@@ -94,7 +94,7 @@ public sealed partial class AspireInteractions
             }
             if (resourceWatch is null || !loaded.IsCompletedSuccessfully)
             {
-                throw new IOException("The AppHost resource stream ended.");
+                throw new AspireConnectionException(AspireWords.ResourceConnectionEnded);
             }
             return (ResourceSnapshot(), resourcesMoved.Task);
         }
@@ -189,7 +189,7 @@ public sealed partial class AspireInteractions
         {
             throw cancellation.IsCancellationRequested
                 ? new AspireConnectionException(Failure ?? AspireWords.ResourceConnectionEnded)
-                : new TimeoutException($"The AppHost sent no resources within {Durations.Said(ResourcesWait)}.");
+                : new AspireTimeoutException(AspireWords.NoResourcesWithin(Durations.Words(ResourcesWait)));
         }
     }
 
@@ -269,14 +269,14 @@ public sealed partial class AspireInteractions
                         resourceTypeCommands.Clear();
                         if (initial.Resources.Count > ResourceLimit || initial.ResourceTypes.Count > ResourceLimit)
                         {
-                            throw new InvalidDataException("The AppHost exceeds the 256 resource/type limit.");
+                            throw new AspireDataException(AspireWords.TooManyResourcesOrTypes(ResourceLimit));
                         }
                         foreach (ResourceType type in initial.ResourceTypes)
                         {
                             ValidateIdentity(type.UniqueName);
                             if (!resourceTypeCommands.TryAdd(type.UniqueName, type.Commands.Select(SafeCommand).ToArray()))
                             {
-                                throw new InvalidDataException("The AppHost sent duplicate resource types.");
+                                throw new AspireDataException(AspireWords.ResourceTypesRepeated);
                             }
                         }
                         foreach (Resource resource in initial.Resources)
@@ -300,23 +300,23 @@ public sealed partial class AspireInteractions
                                 if (next.TryGetValue(deletion.ResourceName, out (Resource Protocol, AspireResource Snapshot) existing)
                                     && existing.Protocol.ResourceType != deletion.ResourceType)
                                 {
-                                    throw new InvalidDataException("The AppHost deleted a resource with a different type.");
+                                    throw new AspireDataException(AspireWords.ResourceDeletedOtherType);
                                 }
                                 next.Remove(deletion.ResourceName);
                             }
                             else
                             {
-                                throw new InvalidDataException("The AppHost sent an unsupported resource update.");
+                                throw new AspireDataException(AspireWords.ResourceUpdateUnsupported);
                             }
                         }
                     }
                     else
                     {
-                        throw new InvalidDataException("The AppHost resource stream did not follow its initial-snapshot protocol.");
+                        throw new AspireDataException(AspireWords.ResourceStreamOutOfOrder);
                     }
                     if (next.Count > ResourceLimit)
                     {
-                        throw new InvalidDataException("The AppHost exceeded the 256 resource limit.");
+                        throw new AspireDataException(AspireWords.ResourcesPastLimit(ResourceLimit));
                     }
                     watchedResources.Clear();
                     foreach (KeyValuePair<string, (Resource Protocol, AspireResource Snapshot)> item in next)
@@ -349,7 +349,7 @@ public sealed partial class AspireInteractions
                 }).WaitAsync(cancel).ConfigureAwait(false);
             }
             cancel.ThrowIfCancellationRequested();
-            throw new IOException("The AppHost resource stream ended.");
+            throw new AspireConnectionException(AspireWords.ResourceConnectionEnded);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -362,9 +362,12 @@ public sealed partial class AspireInteractions
                 loaded.TrySetCanceled(cancel);
                 return;
             }
-            IOException failure = new(error is RpcException rpc
-                ? $"The AppHost resource stream failed ({rpc.StatusCode})."
-                : error is InvalidDataException ? error.Message : "The AppHost resource stream returned invalid or incomplete data.");
+            IOException failure = error switch
+            {
+                RpcException rpc => new AspireConnectionException(AspireWords.ResourceStreamFailed(Words.Named(rpc.StatusCode))),
+                IOException said and IWordedFailure => said,
+                _ => new AspireDataException(AspireWords.ResourceStreamInvalid, error),
+            };
             lock (resourceSync)
             {
                 resourceFailure = failure;
@@ -405,7 +408,7 @@ public sealed partial class AspireInteractions
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > 1024 || value.Any(char.IsControl))
         {
-            throw new InvalidDataException("The AppHost sent an invalid resource identity.");
+            throw new AspireDataException(AspireWords.ResourceIdentityInvalid);
         }
     }
 
@@ -416,11 +419,11 @@ public sealed partial class AspireInteractions
         ValidateIdentity(incoming.Uid);
         if (target.Any(item => item.Key != incoming.Name && item.Value.Protocol.Uid == incoming.Uid))
         {
-            throw new InvalidDataException("The AppHost sent duplicate resource UIDs.");
+            throw new AspireDataException(AspireWords.ResourceUidsRepeated);
         }
         if (rejectDuplicate && target.ContainsKey(incoming.Name))
         {
-            throw new InvalidDataException("The AppHost sent duplicate resources.");
+            throw new AspireDataException(AspireWords.ResourcesRepeated);
         }
         // A resource's connection string, kept whole apart for DB Deck, its secrets marked, before it is masked.
         if (incoming.Properties.FirstOrDefault(p => p.Name == ConnectionStringProperty) is { Value.KindCase: Google.Protobuf.WellKnownTypes.Value.KindOneofCase.StringValue } told)
@@ -470,7 +473,7 @@ public sealed partial class AspireInteractions
         }
         if (resource.Commands.Select(command => command.Name).Distinct(StringComparer.Ordinal).Count() != resource.Commands.Count)
         {
-            throw new InvalidDataException("The AppHost sent duplicate resource commands.");
+            throw new AspireDataException(AspireWords.ResourceCommandsRepeated);
         }
         target[resource.Name] = (resource, ToSnapshot(resource));
     }
@@ -539,7 +542,7 @@ public sealed partial class AspireInteractions
         }
         if (resource.HealthReports.Any(report => report.HasStatus && report.Status is not (HealthStatus.Healthy or HealthStatus.Unhealthy or HealthStatus.Degraded)))
         {
-            throw new InvalidDataException("The AppHost sent an unsupported health status.");
+            throw new AspireDataException(AspireWords.HealthStatusUnsupported);
         }
         string? health = resource.State != AspireStates.Running ? null
             : resource.HealthReports.Any(report => !report.HasStatus || report.Status == HealthStatus.Unhealthy) ? "Unhealthy"
@@ -609,6 +612,7 @@ public sealed partial class AspireInteractions
     private static string? Timestamp(Google.Protobuf.WellKnownTypes.Timestamp? value) => value?.ToDateTimeOffset().ToString("O", CultureInfo.InvariantCulture);
 
     /// <summary>Backlog followed by live lines. Enumeration is canceled when this resource's generation changes.</summary>
+    [VerbatimWords("a console's failure, which the Aspire window says only as its console unavailable")]
     public async IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>> WatchConsoleAsync(AspireResource resource,
         [EnumeratorCancellation] CancellationToken cancel = default)
     {
@@ -667,6 +671,7 @@ public sealed partial class AspireInteractions
         }
     }
 
+    [VerbatimWords("a console's failure, which the Aspire window says only as its console unavailable")]
     private static async Task<bool> MoveConsoleNextAsync(IAsyncStreamReader<WatchResourceConsoleLogsUpdate> stream, CancellationToken cancel)
     {
         try

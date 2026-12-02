@@ -34,10 +34,15 @@ public sealed record TelemetrySource(Uri Endpoint, string ApiKey)
     public static bool Said(Exception error) => error is IOException or InvalidDataException or TimeoutException or NotSupportedException
         or System.Net.Http.HttpRequestException;
 
-    /// <summary>What a dashboard's failed read says, in the same words wherever it is read: what failed, its key and any
-    /// secret masked, one line of 512 characters at most.</summary>
+    /// <summary>What a dashboard's failed read says, in the same words wherever it is read: what failed, in the person's
+    /// language where Passenger kept its words, else as written with its key and any secret masked, one line of 512
+    /// characters at most.</summary>
     public Words Unread(Exception error)
     {
+        if (error is IWordedFailure worded)
+        {
+            return TelemetryWords.Unread(worded.Why);
+        }
         string reason = Containers.ContainerSecrets.InValue(error.Message.Replace(ApiKey, Containers.ContainerSecrets.Masked, StringComparison.Ordinal))
             .Replace('\r', ' ').Replace('\n', ' ').TrimEnd('.');
         return TelemetryWords.Unread(Words.Verbatim(reason.Length > 512 ? reason[..512] : reason));

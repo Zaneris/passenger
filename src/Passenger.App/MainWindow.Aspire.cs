@@ -492,7 +492,7 @@ public partial class MainWindow
             }
             string owner = current.Aspire.FindApp(selection.AppHostPath)?.Name ?? Path.GetFileNameWithoutExtension(selection.AppHostPath);
             AspireResourceCommand command = StartOf(selection.Resource)
-                ?? throw new InvalidOperationException($"{selection.Resource.DisplayName} of {owner} advertises no start command");
+                ?? throw new RefusedException(AspireWords.NoStartCommand(selection.Resource.DisplayName, owner));
             current.Aspire.SetDebugMode(selection, debugging);
             await ExecuteAspireCommandAsync(current, selection, command.Name, () => true, cancel);
             if (session == current && !current.IsEnded)
@@ -525,14 +525,14 @@ public partial class MainWindow
             throw new RefusedException(AspireWords.AppHostGone);
         }
         (AspireResourceRun Start, AspireSelection Selected)[] each = [.. starts.Select(start => (start, new AspireSelection(app.Configuration.Project,
-            start.ResourceIn(resources) ?? throw new InvalidOperationException($"{((IRunService)start).Name} is not one resource of {app.Configuration.Name}"))))];
+            start.ResourceIn(resources) ?? throw new RefusedException(AspireWords.NotOneResource(((IRunService)start).Name, app.Configuration.Name)))))];
         if (!build)
         {
             foreach ((_, AspireSelection selected) in each)
             {
                 AspireResourceCommand again = selected.Resource.Commands.FirstOrDefault(command => command.Name is "restart" or "resource-restart" && command.Enabled)
                     ?? selected.Resource.Commands.FirstOrDefault(command => command.Name is "start" or "resource-start" && command.Enabled)
-                    ?? throw new InvalidOperationException($"{selected.Resource.DisplayName} advertises no enabled restart or start command");
+                    ?? throw new RefusedException(AspireWords.NoRestartCommand(selected.Resource.DisplayName));
                 await ExecuteAspireCommandAsync(current, selected, again.Name, () => !app.Stopping, cancel);
             }
             return;
@@ -540,7 +540,7 @@ public partial class MainWindow
         foreach ((_, AspireSelection selected) in each)
         {
             AspireResourceCommand stop = selected.Resource.Commands.FirstOrDefault(command => command.Name is "stop" or "resource-stop" && command.Enabled)
-                ?? throw new InvalidOperationException($"{selected.Resource.DisplayName} advertises no enabled stop command");
+                ?? throw new RefusedException(AspireWords.NoStopCommand(selected.Resource.DisplayName));
             await ExecuteAspireCommandAsync(current, selected, stop.Name, () => !app.Stopping, cancel);
         }
         // Their programs gone before the build writes over their files, which Windows locks while they run.
@@ -555,7 +555,7 @@ public partial class MainWindow
                 }
                 catch (TimeoutException)
                 {
-                    throw new InvalidOperationException($"{((IRunService)start).Name} did not stop within {Durations.Said(limit)} of its AppHost's stop command");
+                    throw new RefusedException(AspireWords.NotStoppedWithin(((IRunService)start).Name, Durations.Words(limit)));
                 }
             }
         }
@@ -581,10 +581,10 @@ public partial class MainWindow
             AspireResource fresh = One(built, candidate => candidate.Name == resource.Name && candidate.Uid == resource.Uid
                     && AspireJson.String(candidate.Data, "type") == AspireJson.String(resource.Data, "type")
                     && candidate.Source is { } source && PathNames.Same(source, start.Project))
-                ?? throw new InvalidOperationException($"{((IRunService)start).Name} is no longer one resource of {app.Configuration.Name} to start again after its build");
+                ?? throw new RefusedException(AspireWords.GoneAfterBuild(((IRunService)start).Name, app.Configuration.Name));
             AspireResourceCommand again = fresh.Commands.FirstOrDefault(command => command.Name is "start" or "resource-start" && command.Enabled)
                 ?? fresh.Commands.FirstOrDefault(command => command.Name is "restart" or "resource-restart" && command.Enabled)
-                ?? throw new InvalidOperationException($"{resource.DisplayName} advertises no enabled start command");
+                ?? throw new RefusedException(AspireWords.NoEnabledStartCommand(resource.DisplayName));
             await ExecuteAspireCommandAsync(current, new(app.Configuration.Project, fresh), again.Name,
                 () => !app.Stopping && current.Aspire.FindApp(app.Configuration.Project) == app, cancel);
         }
@@ -598,7 +598,7 @@ public partial class MainWindow
             throw new RefusedException(AspireWords.AppHostGone);
         }
         return One(resources.Select(resource => new AspireSelection(app.Configuration.Project, resource)), selection => current.Aspire.FindService(selection) == service)
-            ?? throw new InvalidOperationException($"{((IRunService)service).Name} is no longer one resource of {app.Configuration.Name}");
+            ?? throw new RefusedException(AspireWords.NoLongerOneResource(((IRunService)service).Name, app.Configuration.Name));
     }
 
     /// <summary>The one item that matches, or null when none does or several do: what the caller then says, worded.</summary>

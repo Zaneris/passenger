@@ -1032,6 +1032,426 @@
         <target state="translated" state-qualifier="leveraged-mt">Dateibasierte Aspire-Dienste werden von Passenger nicht unterstützt</target>
         <note>Why an AppHost's service could not start: it is a file-based program, which Passenger does not run for Aspire.</note>
       </trans-unit>
+      <trans-unit id="OrchestrationFolderExists">
+        <source>{folder} already exists: choose an existing project or move the folder in its way first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits vorhanden: Wählen Sie ein vorhandenes Projekt, oder verschieben Sie zuerst den Ordner, der im Weg ist</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {folder} the path of the folder a project it would make needs.</note>
+      </trans-unit>
+      <trans-unit id="ChooseServiceProject">
+        <source>choose at least one service project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie mindestens ein Dienstprojekt</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</note>
+      </trans-unit>
+      <trans-unit id="ServicesStillLoading">
+        <source>wait until the selected service projects have loaded their target frameworks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Warten Sie, bis die ausgewählten Dienstprojekte ihre Zielframeworks geladen haben</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". A chosen service project is not read yet.</note>
+      </trans-unit>
+      <trans-unit id="OutsideSolutionFolder">
+        <source>{path} is outside the solution's folder: add orchestration for this project by hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} liegt außerhalb des Ordners der Projektmappe: Fügen Sie die Orchestrierung für dieses Projekt von Hand hinzu</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file it would change.</note>
+      </trans-unit>
+      <trans-unit id="AppHostFrameworkTooOld">
+        <source>the selected AppHost's target framework cannot reference every selected service: choose a newer AppHost</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Zielframework des ausgewählten AppHost kann nicht jeden ausgewählten Dienst referenzieren: Wählen Sie einen neueren AppHost</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". The AppHost chosen targets a framework too old for a service chosen.</note>
+      </trans-unit>
+      <trans-unit id="TemplateNoFramework">
+        <source>the installed {template} template offers no framework compatible with the selected services that can skip its restore</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die installierte Vorlage {template} bietet kein mit den ausgewählten Diensten kompatibles Framework, das ihre Wiederherstellung überspringen kann</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {template} the short name of a dotnet new template (aspire-apphost), as written.</note>
+      </trans-unit>
+      <trans-unit id="TemplateNotCreated">
+        <source>{template} could not be made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{template} konnte nicht erstellt werden: {why}</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {template} the short name of a dotnet new template (aspire-apphost), as written; {why} what dotnet new said.</note>
+      </trans-unit>
+      <trans-unit id="PathExists">
+        <source>{path} already exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ist bereits vorhanden</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file the template made, already taken in the solution.</note>
+      </trans-unit>
+      <trans-unit id="TemplateMadeBinary">
+        <source>the template made a file that is not text: {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Vorlage hat eine Datei erstellt, die kein Text ist: {file}</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {file} the path the file would take in the solution.</note>
+      </trans-unit>
+      <trans-unit id="TemplateMadeNoProject">
+        <source>the template did not make {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Vorlage hat {file} nicht erstellt</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {file} the project file's name it was to make (Shop.AppHost.csproj).</note>
+      </trans-unit>
+      <trans-unit id="AppHostVersionUnread">
+        <source>the AppHost's Aspire version could not be read from its project, for {package} to be added at it; no file was changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Version des AppHost konnte nicht aus seinem Projekt gelesen werden, um {package} in dieser Version hinzuzufügen; keine Datei wurde geändert</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {package} a NuGet package's name (Aspire.Hosting.PostgreSQL), as written.</note>
+      </trans-unit>
+      <trans-unit id="ChangedWhilePreparing">
+        <source>{path} changed while orchestration was being prepared: try again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} wurde geändert, während die Orchestrierung vorbereitet wurde: Versuchen Sie es erneut</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file changed on disk meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="DefaultsFrameworkIncompatible">
+        <source>the selected ServiceDefaults target framework is not compatible with every service</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Zielframework des ausgewählten ServiceDefaults-Projekts ist nicht mit jedem Dienst kompatibel</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". ServiceDefaults is the name of an Aspire project kind, as written.</note>
+      </trans-unit>
+      <trans-unit id="DefaultsLackAddServiceDefaults">
+        <source>the selected ServiceDefaults project does not declare AddServiceDefaults: choose an Aspire ServiceDefaults project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das ausgewählte ServiceDefaults-Projekt deklariert AddServiceDefaults nicht: Wählen Sie ein Aspire-ServiceDefaults-Projekt</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". AddServiceDefaults is a C# method's name, as written.</note>
+      </trans-unit>
+      <trans-unit id="DefaultsLackMapDefaultEndpoints">
+        <source>the selected ServiceDefaults project does not declare MapDefaultEndpoints, which web services need</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das ausgewählte ServiceDefaults-Projekt deklariert MapDefaultEndpoints nicht, das Webdienste brauchen</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". MapDefaultEndpoints is a C# method's name, as written.</note>
+      </trans-unit>
+      <trans-unit id="AppHostSourceNotOne">
+        <source>{project}: expected one AppHost source file that calls DistributedApplication.CreateBuilder; no file was changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}: Es wurde genau eine AppHost-Quelldatei erwartet, die DistributedApplication.CreateBuilder aufruft; keine Datei wurde geändert</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {project} the AppHost project's path; DistributedApplication.CreateBuilder is C#, as written.</note>
+      </trans-unit>
+      <trans-unit id="NeedsNet8">
+        <source>Aspire orchestration needs .NET 8 or later, not {framework}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire-Orchestrierung braucht .NET 8 oder höher, nicht {framework}</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {framework} a target framework as a project names it (netcoreapp3.1).</note>
+      </trans-unit>
+      <trans-unit id="AssignBuiltApp">
+        <source>{path}: assign the built WebApplication to a local variable before adding orchestration</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}: Weisen Sie die erstellte WebApplication einer lokalen Variable zu, bevor Sie die Orchestrierung hinzufügen</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a service's Program.cs; WebApplication is C#, as written.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameNotUnique">
+        <source>{project} has no unique Aspire resource name: rename the project or add its resource by hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} hat keinen eindeutigen Aspire-Ressourcennamen: Benennen Sie das Projekt um, oder fügen Sie seine Ressource von Hand hinzu</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {project} a service project's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameTaken">
+        <source>the AppHost already uses the resource name {name} for another resource: add {project} by hand with a unique name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost verwendet den Ressourcennamen {name} bereits für eine andere Ressource: Fügen Sie {project} von Hand mit einem eindeutigen Namen hinzu</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {name} an Aspire resource's name; {project} a service project's name.</note>
+      </trans-unit>
+      <trans-unit id="AppHostCallUnread">
+        <source>the arguments of the AppHost's {method} call cannot be read: {call}; write its name and {parameter} as literals in an overload Aspire supports before adding orchestration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Argumente des {method}-Aufrufs im AppHost können nicht gelesen werden: {call}; schreiben Sie seinen Namen und {parameter} als Literale in einer Überladung, die Aspire unterstützt, bevor Sie die Orchestrierung hinzufügen</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {method} a C# method's name (AddProject); {call} the call as the code writes it; {parameter} a parameter's name (projectPath).</note>
+      </trans-unit>
+      <trans-unit id="SourceNotPlain">
+        <source>{path} has syntax errors or directives: add orchestration by hand for this layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} enthält Syntaxfehler oder Direktiven: Fügen Sie die Orchestrierung für dieses Layout von Hand hinzu</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path.</note>
+      </trans-unit>
+      <trans-unit id="BuilderNotOne">
+        <source>{path}: expected one local builder made by {types}.CreateBuilder; no file was changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}: Es wurde genau ein lokaler Builder erwartet, der mit {types}.CreateBuilder erstellt wird; keine Datei wurde geändert</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path; {types} the types that make one, as a list said with or (WebApplication or Host), each as written.</note>
+      </trans-unit>
+      <trans-unit id="BuildNotOne">
+        <source>{path}: expected one builder.Build() in the builder's scope; no file was changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}: Es wurde genau ein builder.Build() im Gültigkeitsbereich des Builders erwartet; keine Datei wurde geändert</target>
+        <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path; builder.Build() is C#, as written.</note>
+      </trans-unit>
+      <trans-unit id="NoRestartCommand">
+        <source>{resource} advertises no enabled restart or start command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} bietet keinen aktivierten Neustart- oder Startbefehl an</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</note>
+      </trans-unit>
+      <trans-unit id="NoStopCommand">
+        <source>{resource} advertises no enabled stop command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} bietet keinen aktivierten Stoppbefehl an</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</note>
+      </trans-unit>
+      <trans-unit id="NotStoppedWithin">
+        <source>{service} did not stop within {limit} of its AppHost's stop command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{service} wurde nicht innerhalb von {limit} nach dem Stoppbefehl seines AppHost beendet</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {service} a service's name; {limit} how long Passenger waited.</note>
+      </trans-unit>
+      <trans-unit id="GoneAfterBuild">
+        <source>{resource} is no longer one resource of {apphost} to start again after its build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} ist nach seinem Build nicht mehr genau eine Ressource von {apphost}, die erneut gestartet werden kann</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} a service's name; {apphost} the AppHost's run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="NoEnabledStartCommand">
+        <source>{resource} advertises no enabled start command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} bietet keinen aktivierten Startbefehl an</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerOneResource">
+        <source>{resource} is no longer one resource of {apphost}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} ist nicht mehr genau eine Ressource von {apphost}</target>
+        <note>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} a service's name; {apphost} the AppHost's run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="NotOwnedService">
+        <source>{resource} is not a .NET service Passenger has run for its AppHost</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} ist kein .NET-Dienst, den Passenger für seinen AppHost ausgeführt hat</target>
+        <note>Debug or Run on a stopped Aspire resource refused: Passenger never started it as one of the AppHost's services. {resource} the resource's name.</note>
+      </trans-unit>
+      <trans-unit id="RestartUnavailable">
+        <source>Passenger cannot restart the services of {apphost}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Dienste von {apphost} nicht neu starten</target>
+        <note>Why an AppHost's services could not be restarted (after an edit, or as asked): the run gives no way to. {apphost} the AppHost's run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="TestsNeedOneAppHost">
+        <source>{project} must reference exactly one Aspire AppHost for Passenger to run its integration tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} muss genau einen Aspire-AppHost referenzieren, damit Passenger seine Integrationstests ausführen kann</target>
+        <note>Why a test project's Aspire integration tests could not run. {project} the test project's name.</note>
+      </trans-unit>
+      <trans-unit id="TestsAppHostRunning">
+        <source>Stop {apphost} before running another instance of it for integration tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Beenden Sie {apphost}, bevor Sie eine weitere Instanz davon für Integrationstests ausführen</target>
+        <note>Why a test project's Aspire integration tests could not run: their AppHost runs already. {apphost} the AppHost project's name.</note>
+      </trans-unit>
+      <trans-unit id="JsonNotObject">
+        <source>Aspire returned a JSON value that is not an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire hat einen JSON-Wert zurückgegeben, der kein Objekt ist</target>
+        <note>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. </note>
+      </trans-unit>
+      <trans-unit id="JsonRootNotArray">
+        <source>Aspire returned a JSON value that is not an array</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire hat einen JSON-Wert zurückgegeben, der kein Array ist</target>
+        <note>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. </note>
+      </trans-unit>
+      <trans-unit id="JsonFieldMissing">
+        <source>Aspire JSON is missing ''{field}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Im Aspire-JSON fehlt „{field}“</target>
+        <note>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. {field} a JSON field's name, as written.</note>
+      </trans-unit>
+      <trans-unit id="JsonFieldKind">
+        <source>Aspire JSON field ''{field}'' must be {kind, select, string {a string} boolean {a boolean} number {a finite number} other {an array}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Aspire-JSON-Feld „{field}“ muss {kind, select, string {eine Zeichenfolge} boolean {ein boolescher Wert} number {eine endliche Zahl} other {ein Array}} sein</target>
+        <note>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. {field} a JSON field's name, as written; {kind} the kind of value it must hold.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryValueMissing">
+        <source>Aspire telemetry omitted an attribute's value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat den Wert eines Attributs ausgelassen</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryTimeInvalid">
+        <source>Aspire telemetry returned an invalid nanosecond timestamp</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen ungültigen Zeitstempel in Nanosekunden zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryMalformed">
+        <source>Aspire telemetry returned malformed OTLP JSON</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat fehlerhaftes OTLP-JSON zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryNestedTooDeep">
+        <source>Aspire telemetry nested an AnyValue more than {limit, number} levels deep</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen AnyValue mehr als {limit, number} Ebenen tief verschachtelt</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} the deepest Passenger reads.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryValueKindUnknown">
+        <source>Aspire telemetry returned an invalid AnyValue variant</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat eine ungültige AnyValue-Variante zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryValueKindsMany">
+        <source>Aspire telemetry returned an AnyValue of several variants</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen AnyValue mit mehreren Varianten zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryCollectionTooLong">
+        <source>Aspire telemetry returned an AnyValue list of more than {limit, number} entries</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat eine AnyValue-Liste mit mehr als {limit, number} Einträgen zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} the most entries Passenger reads.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryIdentityInvalid">
+        <source>Aspire telemetry returned an invalid trace or span ID</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat eine ungültige Trace- oder Span-ID zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryTimeOutOfRange">
+        <source>Aspire telemetry returned a timestamp outside the dates Passenger can read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen Zeitstempel außerhalb der Daten zurückgegeben, die Passenger lesen kann</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetrySpanBackwards">
+        <source>Aspire telemetry returned a span that ends before it starts</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen Span zurückgegeben, der endet, bevor er beginnt</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryRequestFailed">
+        <source>Aspire telemetry's {kind} request failed (HTTP {status})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage der Aspire-Telemetrie nach {kind} ist fehlgeschlagen (HTTP {status})</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {status} the HTTP status code.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryRequestFailedAs">
+        <source>Aspire telemetry's {kind} request failed (HTTP {status}, {media})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage der Aspire-Telemetrie nach {kind} ist fehlgeschlagen (HTTP {status}, {media})</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {status} the HTTP status code; {media} the answer's media type (text/html), as written.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryNotMedia">
+        <source>Aspire telemetry did not answer with {media}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat nicht mit {media} geantwortet</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {media} the media type asked for (application/json), as written.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryTooLarge">
+        <source>Aspire telemetry's snapshot exceeded {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Momentaufnahme der Aspire-Telemetrie hat {size} überschritten</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (8 MB).</note>
+      </trans-unit>
+      <trans-unit id="TelemetryNotFound">
+        <source>Aspire telemetry's {kind} request failed (HTTP 404, its answer naming {fields})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage der Aspire-Telemetrie nach {kind} ist fehlgeschlagen (HTTP 404, die Antwort nennt {fields})</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {fields} the names of its answer's fields, a list.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryNoData">
+        <source>Aspire telemetry omitted its snapshot's data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat die Daten ihrer Momentaufnahme ausgelassen</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryLineTooLong">
+        <source>Aspire telemetry sent a line larger than {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat eine Zeile gesendet, die größer als {size} ist</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (1 MB).</note>
+      </trans-unit>
+      <trans-unit id="TelemetryStreamEnded">
+        <source>Aspire telemetry's stream ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Stream der Aspire-Telemetrie wurde beendet</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryNotWithin">
+        <source>Aspire telemetry's snapshot did not complete within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Momentaufnahme der Aspire-Telemetrie wurde nicht innerhalb von {limit} abgeschlossen</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} how long Passenger waited.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryConnectionFailed">
+        <source>Aspire telemetry's {kind} connection to {address} failed ({reason})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Verbindung der Aspire-Telemetrie für {kind} zu {address} ist fehlgeschlagen ({reason})</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {address} the dashboard's address; {reason} what failed, as .NET names it (ConnectionRefused) or an HTTP status.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryNoResource">
+        <source>Aspire telemetry omitted its OTLP resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat ihre OTLP-Ressource ausgelassen</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryResourceInvalid">
+        <source>Aspire telemetry returned an invalid resource identity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat eine ungültige Ressourcenidentität zurückgegeben</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </note>
+      </trans-unit>
+      <trans-unit id="TelemetryRecordTooLarge">
+        <source>Aspire telemetry sent a record larger than {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Telemetrie hat einen Datensatz gesendet, der größer als {size} ist</target>
+        <note>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (1 MB).</note>
+      </trans-unit>
+      <trans-unit id="PromptTooManyInputs">
+        <source>The AppHost's prompt asks for more than {limit, number} inputs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Eingabeaufforderung des AppHost fragt nach mehr als {limit, number} Eingaben.</target>
+        <note>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {limit} the most inputs Passenger shows.</note>
+      </trans-unit>
+      <trans-unit id="PromptInputsUnnamed">
+        <source>The AppHost's prompt has an input with no name, or two of one name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Eingabeaufforderung des AppHost hat eine Eingabe ohne Namen oder zwei mit demselben Namen.</target>
+        <note>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="LinkNotWeb">
+        <source>The AppHost's notification link is not an HTTP or HTTPS address.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Link der Benachrichtigung des AppHost ist keine HTTP- oder HTTPS-Adresse.</target>
+        <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. Its link was clicked and did not open.</note>
+      </trans-unit>
+      <trans-unit id="FileInputChanged">
+        <source>The file input changed. Choose the file again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Dateieingabe hat sich geändert. Wählen Sie die Datei erneut.</target>
+        <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. A file chosen was not sent: the question changed meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="InputTypeUnsupported">
+        <source>The AppHost asked for an input of a type Passenger does not support ({type}).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat eine Eingabe eines Typs angefordert, den Passenger nicht unterstützt ({type}).</target>
+        <note>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {type} the type as the AppHost's protocol names it.</note>
+      </trans-unit>
+      <trans-unit id="FilesNotAllowed">
+        <source>Choose only the files this input allows now.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie nur die Dateien, die diese Eingabe jetzt zulässt.</target>
+        <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. More files, or other files, were chosen than the input takes.</note>
+      </trans-unit>
+      <trans-unit id="InteractionKindUnsupported">
+        <source>The AppHost sent an interaction of a kind Passenger does not support. No answer was sent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat eine Interaktion einer Art gesendet, die Passenger nicht unterstützt. Es wurde keine Antwort gesendet.</target>
+        <note>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="TooManyInteractions">
+        <source>The AppHost asked more than {limit, number} questions at once. The interaction connection was closed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat mehr als {limit, number} Fragen gleichzeitig gestellt. Die Interaktionsverbindung wurde geschlossen.</target>
+        <note>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {limit} the most Passenger shows at once.</note>
+      </trans-unit>
+      <trans-unit id="FileTooLarge">
+        <source>The selected file is larger than the upload limit of {size}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die ausgewählte Datei ist größer als das Upload-Limit von {size}.</target>
+        <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. {size} the most the AppHost's input takes.</note>
+      </trans-unit>
+      <trans-unit id="NoResourcesWithin">
+        <source>The AppHost sent no resources within {limit}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat innerhalb von {limit} keine Ressourcen gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} how long Passenger waited.</note>
+      </trans-unit>
+      <trans-unit id="TooManyResourcesOrTypes">
+        <source>The AppHost sent more than {limit, number} resources or resource types.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat mehr als {limit, number} Ressourcen oder Ressourcentypen gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} the most Passenger reads.</note>
+      </trans-unit>
+      <trans-unit id="ResourceTypesRepeated">
+        <source>The AppHost sent the same resource type twice.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat denselben Ressourcentyp zweimal gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceDeletedOtherType">
+        <source>The AppHost deleted a resource under a type other than its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat eine Ressource unter einem anderen als ihrem eigenen Typ gelöscht.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceUpdateUnsupported">
+        <source>The AppHost sent a resource update of a kind Passenger does not support.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat eine Ressourcenaktualisierung einer Art gesendet, die Passenger nicht unterstützt.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceStreamOutOfOrder">
+        <source>The AppHost's resource stream did not send its snapshot first and its changes after it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ressourcenstream des AppHost hat nicht zuerst seine Momentaufnahme und danach seine Änderungen gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourcesPastLimit">
+        <source>The AppHost sent more than {limit, number} resources.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat mehr als {limit, number} Ressourcen gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} the most Passenger reads.</note>
+      </trans-unit>
+      <trans-unit id="ResourceIdentityInvalid">
+        <source>The AppHost sent an invalid resource identity.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat eine ungültige Ressourcenidentität gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceUidsRepeated">
+        <source>The AppHost sent the same resource UID twice.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat dieselbe Ressourcen-UID zweimal gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. UID is the resource's unique ID, as written.</note>
+      </trans-unit>
+      <trans-unit id="ResourcesRepeated">
+        <source>The AppHost sent the same resource twice.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat dieselbe Ressource zweimal gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceCommandsRepeated">
+        <source>The AppHost sent the same resource command twice.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat denselben Ressourcenbefehl zweimal gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="HealthStatusUnsupported">
+        <source>The AppHost sent a health status Passenger does not support.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost hat einen Integritätsstatus gesendet, den Passenger nicht unterstützt.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
+      <trans-unit id="ResourceStreamFailed">
+        <source>The AppHost's resource stream failed ({status}).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ressourcenstream des AppHost ist fehlgeschlagen ({status}).</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {status} the gRPC status code (a name such as Unavailable).</note>
+      </trans-unit>
+      <trans-unit id="ResourceStreamInvalid">
+        <source>The AppHost's resource stream sent invalid or incomplete data.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ressourcenstream des AppHost hat ungültige oder unvollständige Daten gesendet.</target>
+        <note>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -16,6 +16,12 @@ namespace Passenger.App.Aspire;
 /// <summary>A native AppHost prompt. Server updates retain the interaction and editable field values.</summary>
 public sealed class AspireInteractionDialog : IdeWindow
 {
+    /// <summary>The most inputs an AppHost's prompt may ask.</summary>
+    private const int MostInputs = 100;
+
+    /// <summary>The most files one input's upload takes.</summary>
+    private const int MostFiles = 100;
+
     private readonly StackPanel fields = new() { Spacing = FormRows.Between };
     private readonly TextBlock message = new WrappingWords();
     private readonly TextBlock intent = new();
@@ -109,7 +115,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         UiThread.Check();
         if (update.InteractionId != InteractionId)
         {
-            throw new InvalidDataException("The interaction ID changed during an update.");
+            throw new System.Diagnostics.UnreachableException("The interaction ID changed during an update, which its connection gives only the dialog of its ID.");
         }
         inputGeneration++;
         applying = true;
@@ -146,15 +152,15 @@ public sealed class AspireInteractionDialog : IdeWindow
             controls.Clear();
             if (interaction.InputsDialog is { } form)
             {
-                if (form.InputItems.Count > 100)
+                if (form.InputItems.Count > MostInputs)
                 {
-                    throw new InvalidDataException("The AppHost prompt exceeds 100 inputs.");
+                    throw new AspireDataException(AspireWords.PromptTooManyInputs(MostInputs));
                 }
                 foreach (InteractionInput input in form.InputItems)
                 {
                     if (string.IsNullOrWhiteSpace(input.Name) || !inputs.TryAdd(input.Name, input))
                     {
-                        throw new InvalidDataException("The AppHost prompt has missing or duplicate input names.");
+                        throw new AspireDataException(AspireWords.PromptInputsUnnamed);
                     }
                     if (previous.TryGetValue(input.Name, out InteractionInput? old)
                         && old.InputType == input.InputType && !old.Disabled && !input.Disabled && !(old.Loading && !input.Loading))
@@ -175,11 +181,11 @@ public sealed class AspireInteractionDialog : IdeWindow
                 {
                     if (!Uri.TryCreate(notification.LinkUrl, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("https" or "http"))
                     {
-                        throw new InvalidDataException("The AppHost notification link must use HTTP or HTTPS.");
+                        throw new AspireDataException(AspireWords.LinkNotWeb);
                     }
                     if (Owner is not MainWindow window)
                     {
-                        throw new InvalidOperationException("The notification needs its owning Passenger window to open a link.");
+                        throw new System.Diagnostics.UnreachableException("The notification has no Passenger window to open a link from, where its connection shows it over one.");
                     }
                     window.Browse(uri);
                     return Task.CompletedTask;
@@ -294,10 +300,10 @@ public sealed class AspireInteractionDialog : IdeWindow
                     int version = inputGeneration;
                     if (!ReferenceEquals(CurrentUploadInput(input.Name, version), input))
                     {
-                        throw new InvalidOperationException("The file input changed. Choose the file again.");
+                        throw new RefusedException(AspireWords.FileInputChanged);
                     }
                     // The window's own picker, which tests answer for.
-                    MainWindow window = Owner as MainWindow ?? throw new InvalidOperationException("The AppHost's prompt has no window to choose a file in.");
+                    MainWindow window = Owner as MainWindow ?? throw new System.Diagnostics.UnreachableException("The AppHost's prompt has no Passenger window to choose a file in, where its connection shows it over one.");
                     IReadOnlyList<string> selected = await window.PickFiles(input.Label, FileFilters(input.FileFilter), input.AllowMultipleFiles);
                     if (selected.Count > 0)
                     {
@@ -307,7 +313,7 @@ public sealed class AspireInteractionDialog : IdeWindow
                 control = file;
                 break;
             default:
-                throw new NotSupportedException($"The AppHost requested unsupported input type {(int)input.InputType}.");
+                throw new AspireUnsupportedException(AspireWords.InputTypeUnsupported(Words.Named(input.InputType)));
         }
         control.IsEnabled = !input.Disabled && !input.Loading;
         AutomationProperties.SetName(control, label);
@@ -326,9 +332,9 @@ public sealed class AspireInteractionDialog : IdeWindow
     private async Task UploadFilesCoreAsync(string inputName, IReadOnlyList<string> files, int version)
     {
         InteractionInput input = CurrentUploadInput(inputName, version);
-        if (input.Disabled || input.Loading || files.Count > 100 || (!input.AllowMultipleFiles && files.Count > 1))
+        if (input.Disabled || input.Loading || files.Count > MostFiles || (!input.AllowMultipleFiles && files.Count > 1))
         {
-            throw new InvalidDataException("Select only the files this input currently allows.");
+            throw new RefusedException(AspireWords.FilesNotAllowed);
         }
         if (files.Count == 0)
         {
@@ -355,7 +361,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         if (completed || inputGeneration != version || !inputs.TryGetValue(name, out InteractionInput? current)
             || current.InputType != InputType.File || current.Disabled || current.Loading)
         {
-            throw new InvalidOperationException("The file input changed during selection or upload. Choose the file again.");
+            throw new RefusedException(AspireWords.FileInputChanged);
         }
         return current;
     }
@@ -463,7 +469,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         }
         catch (Exception refused) when (refused is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            ShownWords.Set(Problem, TextBlock.TextProperty, Words.Verbatim(refused.Message));
+            ShownWords.Set(Problem, TextBlock.TextProperty, RefusedException.Of(refused));
         }
         finally
         {

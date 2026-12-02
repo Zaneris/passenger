@@ -171,7 +171,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         }
         if (update.KindCase == WatchInteractionsResponseUpdate.KindOneofCase.None)
         {
-            throw new NotSupportedException("The AppHost sent an unsupported interaction kind. No response was sent.");
+            throw new AspireUnsupportedException(AspireWords.InteractionKindUnsupported);
         }
         if (dialogs.TryGetValue(update.InteractionId, out AspireInteractionDialog? existing))
         {
@@ -180,7 +180,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         }
         if (dialogs.Count >= DialogLimit)
         {
-            throw new InvalidDataException("The AppHost exceeded 16 simultaneous interactions. The interaction connection was closed.");
+            throw new AspireDataException(AspireWords.TooManyInteractions(DialogLimit));
         }
         CancellationTokenSource dialogLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         CancellationToken dialogCancellation = dialogLifetime.Token;
@@ -241,7 +241,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         long limit = input.MaxFileSize > 0 ? Math.Min(input.MaxFileSize, FileLimit) : FileLimit;
         if (new FileInfo(file).Length > limit)
         {
-            throw new InvalidDataException($"The selected file exceeds the {Numbers.Said(limit)} byte upload limit.");
+            throw new RefusedException(AspireWords.FileTooLarge(Sizes.Words(limit)));
         }
         using AsyncClientStreamingCall<UploadFileChunk, UploadFileResponse> upload = client.UploadFile(headers, cancellationToken: cancel);
         await using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
@@ -254,7 +254,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
             total += count;
             if (total > limit)
             {
-                throw new InvalidDataException("The selected file exceeded its upload limit while reading.");
+                throw new RefusedException(AspireWords.FileTooLarge(Sizes.Words(limit)));
             }
             if (count == 0 && !first)
             {
@@ -306,7 +306,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
                 (Resource currentResource, ResourceCommand currentCommand) = await ReadCommandAsync(selected.Resource.Name, commandName, token).ConfigureAwait(false);
                 if (currentResource.Uid != resource.Uid || !currentCommand.Equals(command))
                 {
-                    throw new InvalidOperationException("The resource command changed. Refresh before executing.");
+                    throw new AspireCommandException(AspireWords.ResourceChangedSinceRead);
                 }
             }
             await UiThread.InvokeAsync(() =>
@@ -369,7 +369,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
                     result.TrySetResult(response.MessageBox?.Result == true);
                     dialog!.Complete();
                     return Task.CompletedTask;
-                }, (_, _) => throw new InvalidOperationException("Confirmation dialogs do not accept files."), cancel);
+                }, (_, _) => throw new System.Diagnostics.UnreachableException("A confirmation dialog, which has no inputs, was asked to upload a file."), cancel);
                 if (cancel.IsCancellationRequested || Volatile.Read(ref finished) != 0)
                 {
                     dialog.Complete();
@@ -403,7 +403,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         if (current is null || current.Generation != selected.Resource.Generation
             || current.Commands.FirstOrDefault(item => item.Name == command) is not { Enabled: true })
         {
-            throw new InvalidOperationException("The resource or command changed. Refresh before executing.");
+            throw new AspireCommandException(AspireWords.ResourceChangedSinceRead);
         }
         if (!await UiThread.InvokeAsync(isCurrent).WaitAsync(cancel).ConfigureAwait(false))
         {
@@ -418,13 +418,13 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         {
             if (!watchedResources.TryGetValue(resourceName, out (Resource Protocol, AspireResource Snapshot) current))
             {
-                throw new InvalidOperationException("The resource no longer exists.");
+                throw new AspireCommandException(AspireWords.ResourceGone);
             }
             Resource resource = current.Protocol;
             ResourceCommand? command = resource.Commands.FirstOrDefault(item => item.Name == commandName);
             if (resource.IsHidden || command is null || command.State != ResourceCommandState.Enabled)
             {
-                throw new InvalidOperationException("The resource command is no longer available.");
+                throw new AspireCommandException(AspireWords.CommandNoLongerAdvertised);
             }
             return (resource.Clone(), command.Clone());
         }

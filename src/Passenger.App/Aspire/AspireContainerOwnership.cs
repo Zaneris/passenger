@@ -621,6 +621,7 @@ internal sealed class AspireContainerOwnership
     }
 
     /// <summary>The manifest as the disk has it now (another Passenger over the same state writes it too), read off the UI thread.</summary>
+    [VerbatimWords("a state file grown past its limit, which the IDE's error list and the log name")]
     private Task<Manifest> ReadAsync() => BackgroundWork.Run(() =>
     {
         if (File.Exists(document.Path) && new FileInfo(document.Path).Length > MaximumBytes)

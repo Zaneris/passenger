@@ -466,7 +466,7 @@ public sealed class AspireModel : IDisposable
                 try
                 {
                     Func<AspireSelection, string, Func<bool>, CancellationToken, Task> execute = argumentCommand
-                        ?? throw new InvalidOperationException("Native command arguments are unavailable for this AppHost.");
+                        ?? throw new RefusedException(AspireWords.CommandNeedsOwnRun);
                     await execute(selected, name, () => !disposed && version == generation && Selection is { } current && Same(current, selected), cancel);
                     if (version == generation)
                     {
@@ -502,7 +502,7 @@ public sealed class AspireModel : IDisposable
         if (snapshot.Count > AspireInteractions.ResourceLimit
             || snapshot.Select(resource => resource.Name).Distinct(StringComparer.Ordinal).Count() != snapshot.Count)
         {
-            throw new InvalidDataException("The owned AppHost snapshot exceeds 256 resources or has duplicate names.");
+            throw new System.Diagnostics.UnreachableException("The owned AppHost's snapshot, which its resource stream holds to 256 resources of distinct names, exceeds 256 resources or has duplicate names.");
         }
         AspireResource? old = SelectedResource;
         bool consoleChanged = !resources.Where(resource => !resource.IsHidden)
@@ -691,7 +691,9 @@ public sealed class AspireModel : IDisposable
     internal static bool Expected(Exception error) => error is IOException or InvalidDataException or InvalidOperationException or TimeoutException
         or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception;
 
-    private static Words SafeError(Exception error) => error is InvalidDataException or AspireDataException or TimeoutException or NotSupportedException
+    /// <summary>What a failed read or command says in the window: Passenger's own words where it kept them (a worded failure),
+    /// a protocol's or a time's failure as said, else that Aspire's data is unavailable.</summary>
+    private static Words SafeError(Exception error) => error is IWordedFailure or InvalidDataException or TimeoutException or NotSupportedException
         || error is InvalidOperationException && error.Message.StartsWith("Aspire", StringComparison.Ordinal)
         ? RefusedException.Of(error) : AspireWords.DataUnavailable;
 

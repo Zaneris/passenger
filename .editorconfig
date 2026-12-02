@@ -71,7 +71,3 @@ dotnet_diagnostic.PSG0016.severity = none
 # file is the analyzers' too, which carry no [VerbatimWords] (#2495).
 [src/Passenger.Core/MessagePattern.cs]
 dotnet_diagnostic.PSG0016.severity = none
-
-# Aspire's failures are still to be worded (#2495): PSG0016 holds them once they are.
-[src/{Passenger.App/Aspire/**.cs,Passenger.App/MainWindow.Aspire*.cs}]
-dotnet_diagnostic.PSG0016.severity = none

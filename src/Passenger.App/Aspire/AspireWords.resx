@@ -836,4 +836,340 @@
     <value>File-based Aspire services are not supported by Passenger</value>
     <comment>Why an AppHost's service could not start: it is a file-based program, which Passenger does not run for Aspire.</comment>
   </data>
+  <data name="OrchestrationFolderExists" xml:space="preserve">
+    <value>{folder} already exists: choose an existing project or move the folder in its way first</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {folder} the path of the folder a project it would make needs.</comment>
+  </data>
+  <data name="ChooseServiceProject" xml:space="preserve">
+    <value>choose at least one service project</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</comment>
+  </data>
+  <data name="ServicesStillLoading" xml:space="preserve">
+    <value>wait until the selected service projects have loaded their target frameworks</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". A chosen service project is not read yet.</comment>
+  </data>
+  <data name="OutsideSolutionFolder" xml:space="preserve">
+    <value>{path} is outside the solution's folder: add orchestration for this project by hand</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file it would change.</comment>
+  </data>
+  <data name="AppHostFrameworkTooOld" xml:space="preserve">
+    <value>the selected AppHost's target framework cannot reference every selected service: choose a newer AppHost</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". The AppHost chosen targets a framework too old for a service chosen.</comment>
+  </data>
+  <data name="TemplateNoFramework" xml:space="preserve">
+    <value>the installed {template} template offers no framework compatible with the selected services that can skip its restore</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {template} the short name of a dotnet new template (aspire-apphost), as written.</comment>
+  </data>
+  <data name="TemplateNotCreated" xml:space="preserve">
+    <value>{template} could not be made: {why}</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {template} the short name of a dotnet new template (aspire-apphost), as written; {why} what dotnet new said.</comment>
+  </data>
+  <data name="PathExists" xml:space="preserve">
+    <value>{path} already exists</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file the template made, already taken in the solution.</comment>
+  </data>
+  <data name="TemplateMadeBinary" xml:space="preserve">
+    <value>the template made a file that is not text: {file}</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {file} the path the file would take in the solution.</comment>
+  </data>
+  <data name="TemplateMadeNoProject" xml:space="preserve">
+    <value>the template did not make {file}</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {file} the project file's name it was to make (Shop.AppHost.csproj).</comment>
+  </data>
+  <data name="AppHostVersionUnread" xml:space="preserve">
+    <value>the AppHost's Aspire version could not be read from its project, for {package} to be added at it; no file was changed</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {package} a NuGet package's name (Aspire.Hosting.PostgreSQL), as written.</comment>
+  </data>
+  <data name="ChangedWhilePreparing" xml:space="preserve">
+    <value>{path} changed while orchestration was being prepared: try again</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file changed on disk meanwhile.</comment>
+  </data>
+  <data name="DefaultsFrameworkIncompatible" xml:space="preserve">
+    <value>the selected ServiceDefaults target framework is not compatible with every service</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". ServiceDefaults is the name of an Aspire project kind, as written.</comment>
+  </data>
+  <data name="DefaultsLackAddServiceDefaults" xml:space="preserve">
+    <value>the selected ServiceDefaults project does not declare AddServiceDefaults: choose an Aspire ServiceDefaults project</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". AddServiceDefaults is a C# method's name, as written.</comment>
+  </data>
+  <data name="DefaultsLackMapDefaultEndpoints" xml:space="preserve">
+    <value>the selected ServiceDefaults project does not declare MapDefaultEndpoints, which web services need</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". MapDefaultEndpoints is a C# method's name, as written.</comment>
+  </data>
+  <data name="AppHostSourceNotOne" xml:space="preserve">
+    <value>{project}: expected one AppHost source file that calls DistributedApplication.CreateBuilder; no file was changed</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {project} the AppHost project's path; DistributedApplication.CreateBuilder is C#, as written.</comment>
+  </data>
+  <data name="NeedsNet8" xml:space="preserve">
+    <value>Aspire orchestration needs .NET 8 or later, not {framework}</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {framework} a target framework as a project names it (netcoreapp3.1).</comment>
+  </data>
+  <data name="AssignBuiltApp" xml:space="preserve">
+    <value>{path}: assign the built WebApplication to a local variable before adding orchestration</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a service's Program.cs; WebApplication is C#, as written.</comment>
+  </data>
+  <data name="ResourceNameNotUnique" xml:space="preserve">
+    <value>{project} has no unique Aspire resource name: rename the project or add its resource by hand</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {project} a service project's name.</comment>
+  </data>
+  <data name="ResourceNameTaken" xml:space="preserve">
+    <value>the AppHost already uses the resource name {name} for another resource: add {project} by hand with a unique name</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {name} an Aspire resource's name; {project} a service project's name.</comment>
+  </data>
+  <data name="AppHostCallUnread" xml:space="preserve">
+    <value>the arguments of the AppHost's {method} call cannot be read: {call}; write its name and {parameter} as literals in an overload Aspire supports before adding orchestration</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {method} a C# method's name (AddProject); {call} the call as the code writes it; {parameter} a parameter's name (projectPath).</comment>
+  </data>
+  <data name="SourceNotPlain" xml:space="preserve">
+    <value>{path} has syntax errors or directives: add orchestration by hand for this layout</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path.</comment>
+  </data>
+  <data name="BuilderNotOne" xml:space="preserve">
+    <value>{path}: expected one local builder made by {types}.CreateBuilder; no file was changed</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path; {types} the types that make one, as a list said with or (WebApplication or Host), each as written.</comment>
+  </data>
+  <data name="BuildNotOne" xml:space="preserve">
+    <value>{path}: expected one builder.Build() in the builder's scope; no file was changed</value>
+    <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path; builder.Build() is C#, as written.</comment>
+  </data>
+  <data name="NoRestartCommand" xml:space="preserve">
+    <value>{resource} advertises no enabled restart or start command</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</comment>
+  </data>
+  <data name="NoStopCommand" xml:space="preserve">
+    <value>{resource} advertises no enabled stop command</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</comment>
+  </data>
+  <data name="NotStoppedWithin" xml:space="preserve">
+    <value>{service} did not stop within {limit} of its AppHost's stop command</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {service} a service's name; {limit} how long Passenger waited.</comment>
+  </data>
+  <data name="GoneAfterBuild" xml:space="preserve">
+    <value>{resource} is no longer one resource of {apphost} to start again after its build</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} a service's name; {apphost} the AppHost's run configuration's name.</comment>
+  </data>
+  <data name="NoEnabledStartCommand" xml:space="preserve">
+    <value>{resource} advertises no enabled start command</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} an Aspire resource's name.</comment>
+  </data>
+  <data name="NoLongerOneResource" xml:space="preserve">
+    <value>{resource} is no longer one resource of {apphost}</value>
+    <comment>Why a service of an AppHost Passenger runs could not be started again, a clause after "{service} could not be restarted: ". {resource} a service's name; {apphost} the AppHost's run configuration's name.</comment>
+  </data>
+  <data name="NotOwnedService" xml:space="preserve">
+    <value>{resource} is not a .NET service Passenger has run for its AppHost</value>
+    <comment>Debug or Run on a stopped Aspire resource refused: Passenger never started it as one of the AppHost's services. {resource} the resource's name.</comment>
+  </data>
+  <data name="RestartUnavailable" xml:space="preserve">
+    <value>Passenger cannot restart the services of {apphost}</value>
+    <comment>Why an AppHost's services could not be restarted (after an edit, or as asked): the run gives no way to. {apphost} the AppHost's run configuration's name.</comment>
+  </data>
+  <data name="TestsNeedOneAppHost" xml:space="preserve">
+    <value>{project} must reference exactly one Aspire AppHost for Passenger to run its integration tests</value>
+    <comment>Why a test project's Aspire integration tests could not run. {project} the test project's name.</comment>
+  </data>
+  <data name="TestsAppHostRunning" xml:space="preserve">
+    <value>Stop {apphost} before running another instance of it for integration tests</value>
+    <comment>Why a test project's Aspire integration tests could not run: their AppHost runs already. {apphost} the AppHost project's name.</comment>
+  </data>
+  <data name="JsonNotObject" xml:space="preserve">
+    <value>Aspire returned a JSON value that is not an object</value>
+    <comment>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. </comment>
+  </data>
+  <data name="JsonRootNotArray" xml:space="preserve">
+    <value>Aspire returned a JSON value that is not an array</value>
+    <comment>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. </comment>
+  </data>
+  <data name="JsonFieldMissing" xml:space="preserve">
+    <value>Aspire JSON is missing ''{field}''</value>
+    <comment>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. {field} a JSON field's name, as written.</comment>
+  </data>
+  <data name="JsonFieldKind" xml:space="preserve">
+    <value>Aspire JSON field ''{field}'' must be {kind, select, string {a string} boolean {a boolean} number {a finite number} other {an array}}</value>
+    <comment>Why Aspire's answer could not be read, said in the Aspire window's status or after "The dashboard's logs and traces could not be read: ", with no final stop. {field} a JSON field's name, as written; {kind} the kind of value it must hold.</comment>
+  </data>
+  <data name="TelemetryValueMissing" xml:space="preserve">
+    <value>Aspire telemetry omitted an attribute's value</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryTimeInvalid" xml:space="preserve">
+    <value>Aspire telemetry returned an invalid nanosecond timestamp</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryMalformed" xml:space="preserve">
+    <value>Aspire telemetry returned malformed OTLP JSON</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryNestedTooDeep" xml:space="preserve">
+    <value>Aspire telemetry nested an AnyValue more than {limit, number} levels deep</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} the deepest Passenger reads.</comment>
+  </data>
+  <data name="TelemetryValueKindUnknown" xml:space="preserve">
+    <value>Aspire telemetry returned an invalid AnyValue variant</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryValueKindsMany" xml:space="preserve">
+    <value>Aspire telemetry returned an AnyValue of several variants</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryCollectionTooLong" xml:space="preserve">
+    <value>Aspire telemetry returned an AnyValue list of more than {limit, number} entries</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} the most entries Passenger reads.</comment>
+  </data>
+  <data name="TelemetryIdentityInvalid" xml:space="preserve">
+    <value>Aspire telemetry returned an invalid trace or span ID</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryTimeOutOfRange" xml:space="preserve">
+    <value>Aspire telemetry returned a timestamp outside the dates Passenger can read</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetrySpanBackwards" xml:space="preserve">
+    <value>Aspire telemetry returned a span that ends before it starts</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryRequestFailed" xml:space="preserve">
+    <value>Aspire telemetry's {kind} request failed (HTTP {status})</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {status} the HTTP status code.</comment>
+  </data>
+  <data name="TelemetryRequestFailedAs" xml:space="preserve">
+    <value>Aspire telemetry's {kind} request failed (HTTP {status}, {media})</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {status} the HTTP status code; {media} the answer's media type (text/html), as written.</comment>
+  </data>
+  <data name="TelemetryNotMedia" xml:space="preserve">
+    <value>Aspire telemetry did not answer with {media}</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {media} the media type asked for (application/json), as written.</comment>
+  </data>
+  <data name="TelemetryTooLarge" xml:space="preserve">
+    <value>Aspire telemetry's snapshot exceeded {size}</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (8 MB).</comment>
+  </data>
+  <data name="TelemetryNotFound" xml:space="preserve">
+    <value>Aspire telemetry's {kind} request failed (HTTP 404, its answer naming {fields})</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {fields} the names of its answer's fields, a list.</comment>
+  </data>
+  <data name="TelemetryNoData" xml:space="preserve">
+    <value>Aspire telemetry omitted its snapshot's data</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryLineTooLong" xml:space="preserve">
+    <value>Aspire telemetry sent a line larger than {size}</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (1 MB).</comment>
+  </data>
+  <data name="TelemetryStreamEnded" xml:space="preserve">
+    <value>Aspire telemetry's stream ended</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryNotWithin" xml:space="preserve">
+    <value>Aspire telemetry's snapshot did not complete within {limit}</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {limit} how long Passenger waited.</comment>
+  </data>
+  <data name="TelemetryConnectionFailed" xml:space="preserve">
+    <value>Aspire telemetry's {kind} connection to {address} failed ({reason})</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {kind} what was asked of the dashboard as its API names it (logs, traces, spans), as written. {address} the dashboard's address; {reason} what failed, as .NET names it (ConnectionRefused) or an HTTP status.</comment>
+  </data>
+  <data name="TelemetryNoResource" xml:space="preserve">
+    <value>Aspire telemetry omitted its OTLP resource</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryResourceInvalid" xml:space="preserve">
+    <value>Aspire telemetry returned an invalid resource identity</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. </comment>
+  </data>
+  <data name="TelemetryRecordTooLarge" xml:space="preserve">
+    <value>Aspire telemetry sent a record larger than {size}</value>
+    <comment>Why an Aspire dashboard's logs and traces could not be read, a clause after "The dashboard's logs and traces could not be read: ", with no final stop; AnyValue, OTLP and JSON are names, as written. {size} the most Passenger reads (1 MB).</comment>
+  </data>
+  <data name="PromptTooManyInputs" xml:space="preserve">
+    <value>The AppHost's prompt asks for more than {limit, number} inputs.</value>
+    <comment>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {limit} the most inputs Passenger shows.</comment>
+  </data>
+  <data name="PromptInputsUnnamed" xml:space="preserve">
+    <value>The AppHost's prompt has an input with no name, or two of one name.</value>
+    <comment>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. </comment>
+  </data>
+  <data name="LinkNotWeb" xml:space="preserve">
+    <value>The AppHost's notification link is not an HTTP or HTTPS address.</value>
+    <comment>Shown in the dialog of an AppHost's question, under its inputs; a sentence. Its link was clicked and did not open.</comment>
+  </data>
+  <data name="FileInputChanged" xml:space="preserve">
+    <value>The file input changed. Choose the file again.</value>
+    <comment>Shown in the dialog of an AppHost's question, under its inputs; a sentence. A file chosen was not sent: the question changed meanwhile.</comment>
+  </data>
+  <data name="InputTypeUnsupported" xml:space="preserve">
+    <value>The AppHost asked for an input of a type Passenger does not support ({type}).</value>
+    <comment>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {type} the type as the AppHost's protocol names it.</comment>
+  </data>
+  <data name="FilesNotAllowed" xml:space="preserve">
+    <value>Choose only the files this input allows now.</value>
+    <comment>Shown in the dialog of an AppHost's question, under its inputs; a sentence. More files, or other files, were chosen than the input takes.</comment>
+  </data>
+  <data name="InteractionKindUnsupported" xml:space="preserve">
+    <value>The AppHost sent an interaction of a kind Passenger does not support. No answer was sent.</value>
+    <comment>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. </comment>
+  </data>
+  <data name="TooManyInteractions" xml:space="preserve">
+    <value>The AppHost asked more than {limit, number} questions at once. The interaction connection was closed.</value>
+    <comment>Why an AppHost's question could not be shown, said in its AppHost's console after "Aspire interactions: "; a sentence. {limit} the most Passenger shows at once.</comment>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>The selected file is larger than the upload limit of {size}.</value>
+    <comment>Shown in the dialog of an AppHost's question, under its inputs; a sentence. {size} the most the AppHost's input takes.</comment>
+  </data>
+  <data name="NoResourcesWithin" xml:space="preserve">
+    <value>The AppHost sent no resources within {limit}.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} how long Passenger waited.</comment>
+  </data>
+  <data name="TooManyResourcesOrTypes" xml:space="preserve">
+    <value>The AppHost sent more than {limit, number} resources or resource types.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} the most Passenger reads.</comment>
+  </data>
+  <data name="ResourceTypesRepeated" xml:space="preserve">
+    <value>The AppHost sent the same resource type twice.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceDeletedOtherType" xml:space="preserve">
+    <value>The AppHost deleted a resource under a type other than its own.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceUpdateUnsupported" xml:space="preserve">
+    <value>The AppHost sent a resource update of a kind Passenger does not support.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceStreamOutOfOrder" xml:space="preserve">
+    <value>The AppHost's resource stream did not send its snapshot first and its changes after it.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourcesPastLimit" xml:space="preserve">
+    <value>The AppHost sent more than {limit, number} resources.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {limit} the most Passenger reads.</comment>
+  </data>
+  <data name="ResourceIdentityInvalid" xml:space="preserve">
+    <value>The AppHost sent an invalid resource identity.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceUidsRepeated" xml:space="preserve">
+    <value>The AppHost sent the same resource UID twice.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. UID is the resource's unique ID, as written.</comment>
+  </data>
+  <data name="ResourcesRepeated" xml:space="preserve">
+    <value>The AppHost sent the same resource twice.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceCommandsRepeated" xml:space="preserve">
+    <value>The AppHost sent the same resource command twice.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="HealthStatusUnsupported" xml:space="preserve">
+    <value>The AppHost sent a health status Passenger does not support.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
+  <data name="ResourceStreamFailed" xml:space="preserve">
+    <value>The AppHost's resource stream failed ({status}).</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. {status} the gRPC status code (a name such as Unavailable).</comment>
+  </data>
+  <data name="ResourceStreamInvalid" xml:space="preserve">
+    <value>The AppHost's resource stream sent invalid or incomplete data.</value>
+    <comment>Why the resources of an AppHost Passenger runs could not be read, said in the Aspire window and its AppHost's console; a sentence. </comment>
+  </data>
 </root>

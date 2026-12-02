@@ -328,7 +328,7 @@ public sealed class AspireClient(string? program = null)
 
 /// <summary>Aspire's CLI answered with what Passenger cannot read as it documents it (InvalidDataException's kind of
 /// failure, which lets no type derive from it).</summary>
-public sealed class AspireDataException(Words why) : IOException(why.English), IWordedFailure
+public sealed class AspireDataException(Words why, Exception? inner = null) : IOException(why.English, inner), IWordedFailure
 {
     public Words Why { get; } = why;
 }

@@ -19,7 +19,7 @@ public sealed partial class AspireController
             && testProject.ProjectReferences.Any(reference => PathNames.Same(reference, project.Path)))];
         if (hosts.Count != 1)
         {
-            throw new InvalidOperationException($"{testProject.Name} must reference exactly one evaluated Aspire AppHost to run integration tests in Passenger.");
+            throw new RefusedException(AspireWords.TestsNeedOneAppHost(testProject.Name));
         }
         using CancellationTokenSource starting = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, cancellation);
         starting.Token.ThrowIfCancellationRequested();
@@ -29,7 +29,7 @@ public sealed partial class AspireController
         }
         if (startingPaths.Contains(hosts[0].Path) || apps.Any(app => PathNames.Same(app.Configuration.Project, hosts[0].Path)))
         {
-            throw new InvalidOperationException("Stop this AppHost before running another integration-test instance of it");
+            throw new RefusedException(AspireWords.TestsAppHostRunning(hosts[0].Name));
         }
         RunConfiguration configuration = new() { Name = $"Tests: {testProject.Name}", Project = hosts[0].Path, Aspire = true };
         AspireAppRun app = new(configuration, debug ? RunStart.Debug : RunStart.Run, Guid.NewGuid().ToString("N")) { IsTest = true };

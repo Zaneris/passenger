@@ -158,13 +158,13 @@ internal static class AspireJson
     {
         if (value.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException("Aspire returned an invalid JSON object.");
+            throw new AspireDataException(AspireWords.JsonNotObject);
         }
         return value;
     }
 
     public static string RequiredString(JsonElement value, string name) => String(value, name) is { Length: > 0 } text
-        ? text : throw new InvalidDataException($"Aspire JSON is missing '{name}'.");
+        ? text : throw new AspireDataException(AspireWords.JsonFieldMissing(name));
 
     public static string? String(JsonElement value, string name)
     {
@@ -173,22 +173,22 @@ internal static class AspireJson
             return null;
         }
         return field.ValueKind == JsonValueKind.String ? field.GetString()
-            : throw new InvalidDataException($"Aspire JSON field '{name}' must be a string.");
+            : throw new AspireDataException(AspireWords.JsonFieldKind(name, "string"));
     }
 
     public static bool Boolean(JsonElement value, string name)
     {
         if (JsonMembers.Value(Object(value), name) is not { } field)
         {
-            throw new InvalidDataException($"Aspire JSON is missing '{name}'.");
+            throw new AspireDataException(AspireWords.JsonFieldMissing(name));
         }
         return field.ValueKind is JsonValueKind.True or JsonValueKind.False ? field.GetBoolean()
-            : throw new InvalidDataException($"Aspire JSON field '{name}' must be a boolean.");
+            : throw new AspireDataException(AspireWords.JsonFieldKind(name, "boolean"));
     }
 
     public static double Number(JsonElement value, string name) => JsonMembers.Value(Object(value), name) is { } field
         && field.ValueKind == JsonValueKind.Number && field.TryGetDouble(out double number) && double.IsFinite(number)
-        ? number : throw new InvalidDataException($"Aspire JSON field '{name}' must be a finite number.");
+        ? number : throw new AspireDataException(AspireWords.JsonFieldKind(name, "number"));
 
     public static string Duration(JsonElement value) => DurationMs(value) is { } milliseconds ? $"{Numbers.Said(milliseconds, 3)} ms" : "Duration unavailable";
 
@@ -202,13 +202,13 @@ internal static class AspireJson
         {
             if (JsonMembers.Value(Object(value), name) is not { ValueKind: not JsonValueKind.Null } field)
             {
-                return required ? throw new InvalidDataException($"Aspire JSON is missing '{name}'.") : [];
+                return required ? throw new AspireDataException(AspireWords.JsonFieldMissing(name)) : [];
             }
             value = field;
         }
         if (value.ValueKind != JsonValueKind.Array)
         {
-            throw new InvalidDataException($"Aspire JSON field '{name ?? "root"}' must be an array.");
+            throw new AspireDataException(name is null ? AspireWords.JsonRootNotArray : AspireWords.JsonFieldKind(name, "array"));
         }
         return value.EnumerateArray().ToArray();
     }

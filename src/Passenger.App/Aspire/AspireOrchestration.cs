@@ -38,23 +38,23 @@ public static class AspireOrchestration
             string folder = Path.GetDirectoryName(project)!;
             if (Directory.Exists(folder) || File.Exists(folder))
             {
-                throw new InvalidOperationException($"{folder} already exists: choose an existing project or move the folder in its way first");
+                throw new RefusedException(AspireWords.OrchestrationFolderExists(folder));
             }
             newFolders.Add(folder);
         }
         if (choice.Services.Count == 0)
         {
-            throw new InvalidOperationException("Choose at least one service project");
+            throw new RefusedException(AspireWords.ChooseServiceProject);
         }
         if (choice.Services.Any(p => p.TargetFrameworks.Count == 0))
         {
-            throw new InvalidOperationException("Wait until the selected service projects have loaded their target frameworks");
+            throw new RefusedException(AspireWords.ServicesStillLoading);
         }
         string Staged(string path)
         {
             if (!PathNames.Within(path, root))
             {
-                throw new InvalidOperationException($"{path} is outside the solution folder: add orchestration for this project by hand");
+                throw new RefusedException(AspireWords.OutsideSolutionFolder(path));
             }
             return Path.Combine(staging, Path.GetRelativePath(root, path));
         }
@@ -66,7 +66,7 @@ public static class AspireOrchestration
                 return held.Staged;
             }
             byte[] before = File.ReadAllBytes(path);
-            FileText text = FileText.FromBytes(before) ?? throw new InvalidOperationException($"{path} is not a text file");
+            FileText text = FileText.FromBytes(before) ?? throw new NotTextFileException(path);
             string to = outside && !PathNames.Within(path, root)
                 ? Path.Combine(staging, "outside", files.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Path.GetFileName(path))
                 : Staged(path);
@@ -90,7 +90,7 @@ public static class AspireOrchestration
             byPath = await AddsByPathAsync(host, Read(Staged(host)).Text, choice.AppHost, cancel);
             if (!byPath && choice.Services.Any(service => !CanReference(choice.AppHost.TargetFrameworks, service.TargetFrameworks)))
             {
-                throw new InvalidOperationException("The selected AppHost framework cannot reference every selected service: choose a newer AppHost");
+                throw new RefusedException(AspireWords.AppHostFrameworkTooOld);
             }
         }
         if (choice.ServiceDefaults is not null)
@@ -115,7 +115,7 @@ public static class AspireOrchestration
             async Task Generate(string project, string shortName, bool hostFramework)
             {
                 ProjectTemplate template = catalog.Templates.FirstOrDefault(t => t.Pack is null && t.ShortNames.Contains(shortName))
-                    ?? throw new InvalidOperationException("Install Aspire.ProjectTemplates through Add > New Project > Aspire > Install, then try again");
+                    ?? throw new RefusedException(AspireWords.ChooseAspireTemplates);
                 List<(TemplateVariant Variant, string Framework, Version Version)> available = [.. template.Variants
                     .Where(v => v.Language is null or "C#")
                     .SelectMany(v => v.Frameworks.Select(f => (v, f, Framework(f).Version)))];
@@ -127,7 +127,7 @@ public static class AspireOrchestration
                     (hostFramework ? compatible.OrderBy(a => a.Version) : compatible.OrderByDescending(a => a.Version)).FirstOrDefault();
                 if (picked.Variant is null || picked.Variant.SkipRestoreOption is null)
                 {
-                    throw new InvalidOperationException($"The installed {shortName} template has no compatible framework with skip-restore support for the selected services");
+                    throw new RefusedException(AspireWords.TemplateNoFramework(shortName));
                 }
                 List<string> arguments = [template.ShortName, "--name", Path.GetFileNameWithoutExtension(project),
                     "--output", Path.GetDirectoryName(Staged(project))!, "--no-update-check", $"--{picked.Variant.SkipRestoreOption}", "true"];
@@ -146,7 +146,7 @@ public static class AspireOrchestration
                 cancel.ThrowIfCancellationRequested();
                 if (!result.Succeeded)
                 {
-                    throw new InvalidOperationException($"Could not create {shortName}: {result.Said}");
+                    throw new RefusedException(AspireWords.TemplateNotCreated(shortName, result.Said));
                 }
                 string generated = Path.GetDirectoryName(Staged(project))!;
                 foreach (string file in Directory.EnumerateFiles(generated, "*", SearchOption.AllDirectories))
@@ -154,14 +154,14 @@ public static class AspireOrchestration
                     string destination = Path.Combine(Path.GetDirectoryName(project)!, Path.GetRelativePath(generated, file));
                     if (File.Exists(destination) || Directory.Exists(destination))
                     {
-                        throw new InvalidOperationException($"{destination} already exists");
+                        throw new RefusedException(AspireWords.PathExists(destination));
                     }
-                    _ = FileText.Load(file) ?? throw new InvalidOperationException($"The template produced a binary file: {file}");
+                    _ = FileText.Load(file) ?? throw new RefusedException(AspireWords.TemplateMadeBinary(destination));
                     files.Add(destination, (file, null));
                 }
                 if (!files.ContainsKey(project))
                 {
-                    throw new InvalidOperationException($"The template did not produce {Path.GetFileName(project)}");
+                    throw new RefusedException(AspireWords.TemplateMadeNoProject(Path.GetFileName(project)));
                 }
             }
         }
@@ -194,7 +194,7 @@ public static class AspireOrchestration
         {
             // Aspire's hosting integrations at the AppHost's own Aspire version: its SDK's, else its Aspire.Hosting.AppHost's.
             string version = AspireVersion(hostText) ?? hostCentral?.Versions.GetValueOrDefault(Passenger.Host.AspireHosts.Package)
-                ?? throw new InvalidOperationException($"The AppHost's Aspire version could not be read from its project, for {hosting[0]} to be added at it; no file was changed");
+                ?? throw new RefusedException(AspireWords.AppHostVersionUnread(hosting[0]));
             foreach (string package in hosting)
             {
                 Check(ProjectEdits.AddPackage(Staged(host), package, version));
@@ -248,7 +248,7 @@ public static class AspireOrchestration
             if (write.Before is null ? File.Exists(write.Path) || Directory.Exists(write.Path)
                 : !File.Exists(write.Path) || !File.ReadAllBytes(write.Path).AsSpan().SequenceEqual(write.Before))
             {
-                throw new InvalidOperationException($"{write.Path} changed while orchestration was being prepared: try again");
+                throw new RefusedException(AspireWords.ChangedWhilePreparing(write.Path));
             }
         }
     }
@@ -257,7 +257,7 @@ public static class AspireOrchestration
     {
         if (services.Any(service => !CanReference(service.TargetFrameworks, defaults.TargetFrameworks)))
         {
-            throw new InvalidOperationException("The selected ServiceDefaults target framework is not compatible with every service");
+            throw new RefusedException(AspireWords.DefaultsFrameworkIncompatible);
         }
         // What the project builds, never its output, a link twice or a hidden folder.
         CSharpParseOptions parsing = CompilationSymbols.Of(defaults);
@@ -266,14 +266,14 @@ public static class AspireOrchestration
             .SelectMany(p => CSharpParsing.Parse(Read(p).Text, parsing).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())];
         if (!methods.Any(m => m.Identifier.ValueText == "AddServiceDefaults" && m.ParameterList.Parameters.FirstOrDefault()?.Modifiers.Any(SyntaxKind.ThisKeyword) == true))
         {
-            throw new InvalidOperationException("The selected ServiceDefaults project does not expose AddServiceDefaults: choose an Aspire ServiceDefaults project");
+            throw new RefusedException(AspireWords.DefaultsLackAddServiceDefaults);
         }
         bool web = services.Any(p => CSharpParsing.Parse(Read(Path.Combine(p.Folder, "Program.cs")).Text, CompilationSymbols.Of(p)).GetRoot()
             .DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is MemberAccessExpressionSyntax
             { Expression: IdentifierNameSyntax { Identifier.ValueText: "WebApplication" }, Name.Identifier.ValueText: "CreateBuilder" }));
         if (web && !methods.Any(m => m.Identifier.ValueText == "MapDefaultEndpoints" && m.ParameterList.Parameters.FirstOrDefault()?.Modifiers.Any(SyntaxKind.ThisKeyword) == true))
         {
-            throw new InvalidOperationException("The selected ServiceDefaults project does not expose MapDefaultEndpoints for web services");
+            throw new RefusedException(AspireWords.DefaultsLackMapDefaultEndpoints);
         }
     }
 
@@ -298,7 +298,7 @@ public static class AspireOrchestration
             .DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is MemberAccessExpressionSyntax
                 { Expression: IdentifierNameSyntax { Identifier.ValueText: "DistributedApplication" }, Name.Identifier.ValueText: "CreateBuilder" }))];
         return sources.Count == 1 ? sources[0]
-            : throw new InvalidOperationException($"{project}: expected one AppHost source file with DistributedApplication.CreateBuilder; no file was changed");
+            : throw new RefusedException(AspireWords.AppHostSourceNotOne(project));
     }
 
     private static bool CanReference(IReadOnlyList<string> consumers, IReadOnlyList<string> providers)
@@ -314,12 +314,12 @@ public static class AspireOrchestration
         NuGetFramework parsed = NuGetFramework.ParseFolder(framework);
         if (parsed.IsUnsupported || parsed.Framework != FrameworkConstants.FrameworkIdentifiers.NetCoreApp || parsed.Version.Major < 8)
         {
-            throw new InvalidOperationException($"Aspire orchestration requires .NET 8 or later: {framework}");
+            throw new RefusedException(AspireWords.NeedsNet8(framework));
         }
         return parsed;
     }
 
-    private static FileText Read(string path) => FileText.Load(path) ?? throw new InvalidOperationException($"{path} is not text");
+    private static FileText Read(string path) => FileText.Load(path) ?? throw new NotTextFileException(path);
 
     private static void Save(string path, string text)
     {
@@ -350,7 +350,7 @@ public static class AspireOrchestration
         if (create.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "WebApplication" } })
         {
             VariableDeclaratorSyntax app = build.Ancestors().OfType<VariableDeclaratorSyntax>().FirstOrDefault()
-                ?? throw new InvalidOperationException($"{path}: assign the built WebApplication to a local variable before adding orchestration");
+                ?? throw new RefusedException(AspireWords.AssignBuiltApp(path));
             if (!Calls(root, app.Identifier.Text, "MapDefaultEndpoints").Any())
             {
                 StatementSyntax statement = app.Ancestors().OfType<StatementSyntax>().First();
@@ -381,7 +381,7 @@ public static class AspireOrchestration
             string name = Path.GetFileNameWithoutExtension(service.Path).ToLowerInvariant().Replace('.', '-').Replace('_', '-');
             if (name.Length == 0 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') || !char.IsAsciiLetter(name[0]) || !names.Add(name))
             {
-                throw new InvalidOperationException($"{service.Name} does not have a unique Aspire resource name: rename the project or add its resource by hand");
+                throw new RefusedException(AspireWords.ResourceNameNotUnique(service.Name));
             }
             string relative = PathNames.Route(service.Path, Path.GetDirectoryName(host)!);
             string generatedType = Path.GetFileNameWithoutExtension(service.Path).Replace('.', '_').Replace('-', '_');
@@ -398,7 +398,7 @@ public static class AspireOrchestration
                 && !(AspireServices.CalledAs(call) is not null && projects.Any(p => p.Call == call && SameProject(p))));
             if (occupied)
             {
-                throw new InvalidOperationException($"The AppHost already uses resource name {name} for another resource: add {service.Name} by hand with a unique name");
+                throw new RefusedException(AspireWords.ResourceNameTaken(name, service.Name));
             }
             // Each backing service it reads, by the name its connection string uses, referenced and waited for.
             IReadOnlyList<string> uses = backing.Used(needs.GetValueOrDefault(service.Path) ?? new BackingNeeds([], []));
@@ -523,7 +523,7 @@ public static class AspireOrchestration
             || AspireServices.Written(service.Name) is not { } name || string.IsNullOrWhiteSpace(name)
             || service.Type is null && string.IsNullOrWhiteSpace(AspireServices.Written(service.Path)))
         {
-            throw new InvalidOperationException($"Cannot resolve AppHost {service.Adding.Method} arguments: {service.Call}; use literal name and {service.Adding.PathParameter} arguments and a supported Aspire overload before adding orchestration");
+            throw new RefusedException(AspireWords.AppHostCallUnread(Words.Code(service.Adding.Method), Words.Code(service.Call.ToString()), Words.Code(service.Adding.PathParameter)));
         }
         return (service.Call, name, service.Type is null ? AspireServices.Written(service.Path) : null, service.Type?.ToString());
     }
@@ -542,7 +542,7 @@ public static class AspireOrchestration
         CompilationUnitSyntax root = CSharpParsing.Parse(text, parsing).GetCompilationUnitRoot();
         if (root.ContainsDiagnostics || root.ContainsDirectives)
         {
-            throw new InvalidOperationException($"{path}: source contains syntax errors or directives: add orchestration by hand for this layout");
+            throw new RefusedException(AspireWords.SourceNotPlain(path));
         }
         return root;
     }
@@ -556,7 +556,7 @@ public static class AspireOrchestration
         if (builders.Count != 1 || builders[0].Builder.Ancestors().OfType<StatementSyntax>().FirstOrDefault()
             is not LocalDeclarationStatementSyntax { Declaration.Variables.Count: 1 })
         {
-            throw new InvalidOperationException($"{path}: expected one local builder created with {Plural.Either(types)}.CreateBuilder; no file was changed");
+            throw new RefusedException(AspireWords.BuilderNotOne(path, Plural.Either(Words.Names(types))));
         }
         return builders[0];
     }
@@ -568,7 +568,7 @@ public static class AspireOrchestration
         if (builds.Count != 1 || builds[0].SpanStart <= builder.Span.End
             || Scope(builds[0].Ancestors().OfType<StatementSyntax>().First()) != Scope(declaration))
         {
-            throw new InvalidOperationException($"{path}: expected one builder.Build() in the builder's scope; no file was changed");
+            throw new RefusedException(AspireWords.BuildNotOne(path));
         }
         return builds[0];
     }

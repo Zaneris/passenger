@@ -235,7 +235,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             || identity.Name != selection.Resource.Name || selection.Resource.Source is not { } source
             || !Path.IsPathFullyQualified(source) || !PathNames.Same(identity.Project, source))
         {
-            throw new InvalidOperationException("The selected resource does not identify one previously owned .NET service");
+            throw new RefusedException(AspireWords.NotOwnedService(selection.Resource.DisplayName));
         }
         // The start it was, its replica's own key (which its restart keeps), so a choice of one replica is its alone.
         app.Choose(selection.Resource.DisplayName, debugging, identity.IdentityKey);
@@ -418,7 +418,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 ProfileTarget = profileTarget,
                 BuildBegan = began,
                 OverHttp = https.OverHttp is not null,
-                Restarting = (run, starts, build, cancel) => (RestartCommand ?? throw new InvalidOperationException("Aspire resource restart is unavailable"))(run, starts, build, cancel),
+                Restarting = (run, starts, build, cancel) => (RestartCommand ?? throw new RefusedException(AspireWords.RestartUnavailable(run.Name)))(run, starts, build, cancel),
                 Built = followed,
             };
             followed = null;
@@ -1861,7 +1861,7 @@ public sealed class AspireAppRun : ServiceRun
             {
                 Console.Say(why is null ? AspireWords.ServiceRestarting(name) : AspireWords.ServiceRestartingWhy(name, why));
             }
-            await (Restarting ?? throw new InvalidOperationException("Aspire resource restart is unavailable"))(this, round, build, cancel);
+            await (Restarting ?? throw new RefusedException(AspireWords.RestartUnavailable(Name)))(this, round, build, cancel);
             TimeSpan limit = Waits.Of(StartLimit);
             foreach ((string name, Task<string?> next) in nexts)
             {

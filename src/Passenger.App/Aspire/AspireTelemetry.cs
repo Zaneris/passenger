@@ -9,6 +9,9 @@ namespace Passenger.App.Aspire;
 /// <summary>View-scoped Dashboard streams. Snapshots are bounded recent history, not lossless telemetry storage.</summary>
 public static class AspireTelemetry
 {
+    /// <summary>How long a snapshot's read is given before it is said to have run out of time.</summary>
+    private static readonly TimeSpan SnapshotLimit = TimeSpan.FromSeconds(30);
+
     /// <summary>Calls back on the reader thread with what each envelope changed of the recent logs kept, until canceled. Does
     /// not retry.</summary>
     public static Task WatchLogsAsync(Uri baseUri, string dashboardApiKey,
@@ -113,7 +116,7 @@ public static class AspireTelemetry
                 ulong end = records.Nanoseconds(row, "endTimeUnixNano");
                 if (end < start)
                 {
-                    throw new InvalidDataException("Aspire telemetry returned a span ending before it starts.");
+                    throw new AspireDataException(AspireWords.TelemetrySpanBackwards);
                 }
                 int status = JsonMembers.Number(JsonMembers.Value(row, "status"), "code") ?? 0;
                 (byte[] json, string writtenSpanId, string? parentSpanId, string? name, string source, string writtenService) =
@@ -255,7 +258,7 @@ public static class AspireTelemetry
         using CancellationTokenSource bounded = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         if (!follow)
         {
-            bounded.CancelAfter(TimeSpan.FromSeconds(30));
+            bounded.CancelAfter(SnapshotLimit);
         }
         cancel = bounded.Token;
         using HttpRequestMessage request = new(HttpMethod.Get, new Uri(baseUri, $"/api/telemetry/{kind}?{(follow ? "follow=true" : query)}"));
@@ -271,13 +274,15 @@ public static class AspireTelemetry
                     || string.Equals(response.Content.Headers.ContentType?.MediaType, "application/json", StringComparison.OrdinalIgnoreCase));
             if (!response.IsSuccessStatusCode && !missingResource)
             {
-                throw new IOException($"Aspire telemetry {kind} request failed (HTTP {(int)response.StatusCode}; media type {response.Content.Headers.ContentType?.MediaType ?? "none"}; resource filter {query?.Contains("&resource=", StringComparison.Ordinal) == true}).");
+                Words status = Words.Verbatim(((int)response.StatusCode).ToString(CultureInfo.InvariantCulture));
+                throw new AspireConnectionException(response.Content.Headers.ContentType?.MediaType is { Length: > 0 } media
+                    ? AspireWords.TelemetryRequestFailedAs(kind, status, media) : AspireWords.TelemetryRequestFailed(kind, status));
             }
             if (!follow)
             {
                 if (!missingResource && !string.Equals(response.Content.Headers.ContentType?.MediaType, "application/json", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidDataException("Aspire telemetry did not return application/json.");
+                    throw new AspireDataException(AspireWords.TelemetryNotMedia(Words.Code("application/json")));
                 }
                 await using Stream snapshot = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
                 using MemoryStream body = new();
@@ -287,7 +292,7 @@ public static class AspireTelemetry
                 {
                     if (body.Length + length > AspireClient.ResponseByteLimit)
                     {
-                        throw new InvalidDataException("Aspire telemetry snapshot exceeded 8 MB.");
+                        throw new AspireDataException(AspireWords.TelemetryTooLarge(Sizes.Words(AspireClient.ResponseByteLimit)));
                     }
                     body.Write(chunk, 0, length);
                 }
@@ -300,18 +305,19 @@ public static class AspireTelemetry
                     {
                         return;
                     }
-                    throw new IOException($"Aspire telemetry {kind} request failed (HTTP 404; fields {string.Join(",", document.RootElement.EnumerateObject().Take(8).Select(property => property.Name.Length <= 32 && property.Name.All(char.IsAsciiLetter) ? property.Name : "other"))}).");
+                    throw new AspireConnectionException(AspireWords.TelemetryNotFound(kind, Plural.Listed(Words.Names(document.RootElement.EnumerateObject().Take(8)
+                        .Select(property => property.Name.Length <= 32 && property.Name.All(char.IsAsciiLetter) ? property.Name : "?").ToArray()))));
                 }
                 if (JsonMembers.Value(document.RootElement, "data") is not { } data)
                 {
-                    throw new InvalidDataException("Aspire telemetry omitted its snapshot data.");
+                    throw new AspireDataException(AspireWords.TelemetryNoData);
                 }
                 receive(AspireJson.Object(data));
                 return;
             }
             if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "application/x-ndjson", StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException("Aspire telemetry did not return application/x-ndjson.");
+                throw new AspireDataException(AspireWords.TelemetryNotMedia(Words.Code("application/x-ndjson")));
             }
             await using Stream stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
             using MemoryStream line = new();
@@ -335,29 +341,29 @@ public static class AspireTelemetry
                     {
                         if (line.Length >= AspireClient.LineByteLimit)
                         {
-                            throw new InvalidDataException("Aspire telemetry line exceeded 1 MB.");
+                            throw new AspireDataException(AspireWords.TelemetryLineTooLong(Sizes.Words(AspireClient.LineByteLimit)));
                         }
                         line.WriteByte(buffer[i]);
                     }
                 }
             }
             cancel.ThrowIfCancellationRequested();
-            throw new IOException("The Aspire telemetry stream ended. Reopen the view to reconnect.");
+            throw new AspireConnectionException(AspireWords.TelemetryStreamEnded);
         }
         catch (OperationCanceledException) when (!follow && !requested.IsCancellationRequested)
         {
-            throw new TimeoutException("The Aspire telemetry snapshot did not complete within 30 seconds.");
+            throw new AspireTimeoutException(AspireWords.TelemetryNotWithin(Durations.Words(SnapshotLimit)));
         }
         catch (HttpRequestException error)
         {
-            string reason = error.StatusCode is { } status ? $"HTTP {(int)status}"
-                : error.InnerException is System.Net.Sockets.SocketException socket ? socket.SocketErrorCode.ToString()
-                : error.HttpRequestError.ToString();
-            throw new IOException($"Aspire telemetry {kind} connection to {baseUri.GetLeftPart(UriPartial.Authority)} failed ({reason}).");
+            Words reason = error.StatusCode is { } status ? Words.Verbatim($"HTTP {((int)status).ToString(CultureInfo.InvariantCulture)}")
+                : error.InnerException is System.Net.Sockets.SocketException socket ? Words.Named(socket.SocketErrorCode)
+                : Words.Named(error.HttpRequestError);
+            throw new AspireConnectionException(AspireWords.TelemetryConnectionFailed(kind, baseUri.GetLeftPart(UriPartial.Authority), reason));
         }
-        catch (JsonException)
+        catch (JsonException malformed)
         {
-            throw new InvalidDataException("Aspire telemetry returned malformed OTLP JSON.");
+            throw new AspireDataException(AspireWords.TelemetryMalformed, malformed);
         }
     }
 
@@ -389,7 +395,7 @@ public static class AspireTelemetry
         {
             if (JsonMembers.Value(group, "resource") is not { } resource)
             {
-                throw new InvalidDataException("Aspire telemetry omitted its OTLP resource.");
+                throw new AspireDataException(AspireWords.TelemetryNoResource);
             }
             Dictionary<string, string?> attributes = reader.Strings(resource);
             string name = attributes.GetValueOrDefault("service.name") ?? "unknown";
@@ -397,7 +403,7 @@ public static class AspireTelemetry
             string identity = string.IsNullOrEmpty(instance) ? name : $"{name}-{instance}";
             if (identity.Length > 1024 || identity.Any(char.IsControl))
             {
-                throw new InvalidDataException("Aspire telemetry returned an invalid resource identity.");
+                throw new AspireDataException(AspireWords.TelemetryResourceInvalid);
             }
             foreach (JsonElement scope in AspireJson.Array(group, scopes, required: true))
             {
@@ -405,7 +411,7 @@ public static class AspireTelemetry
                 {
                     if (System.Runtime.InteropServices.JsonMarshal.GetRawUtf8Value(row).Length > AspireClient.LineByteLimit)
                     {
-                        throw new InvalidDataException("Aspire telemetry record exceeded 1 MB.");
+                        throw new AspireDataException(AspireWords.TelemetryRecordTooLarge(Sizes.Words(AspireClient.LineByteLimit)));
                     }
                     yield return (AspireJson.Object(row), identity, name);
                 }

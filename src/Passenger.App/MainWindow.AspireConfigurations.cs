@@ -63,7 +63,7 @@ public partial class MainWindow
     {
         if (session.CSharp?.Session is not { } roslyn)
         {
-            throw new InvalidOperationException("The C# language server is not ready to read AppHost resources");
+            throw new RefusedException(Refusals.CSharpNotRunningSentence);
         }
         AspireRunResourcesResult result = await roslyn.ExtensionAsync<AspireRunResourcesResult>(Handlers.AspireRunResources,
             new AspireResourcesRequest(configuration.Project), cancel).ConfigureAwait(false);

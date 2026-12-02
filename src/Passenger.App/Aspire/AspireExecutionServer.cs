@@ -120,6 +120,7 @@ public sealed class AspireExecutionServer : IAsyncDisposable
         return accepted;
     }
 
+    [VerbatimWords("DCP's notification connection, which this failure closes with no one reading its words")]
     private bool Publish(string instanceId, string sessionId, AspireNotification notification)
     {
         lock (sync)
@@ -784,6 +785,7 @@ public sealed class AspireExecutionServer : IAsyncDisposable
         }
     }
 
+    [VerbatimWords("the sessions' unexpected failures as they were cleaned up, which the IDE's error list and a bug report read in English")]
     private async Task DisposeCoreAsync()
     {
         await shutdown.CancelAsync().ConfigureAwait(false);

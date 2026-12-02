@@ -18,6 +18,12 @@ internal sealed class AspireRecords
     /// <summary>The most attributes looked through one by one for another of the same key; more are kept by key.</summary>
     private const int FewAttributes = 64;
 
+    /// <summary>The deepest an AnyValue is read.</summary>
+    private const int MostNesting = 16;
+
+    /// <summary>The most items one of an AnyValue's lists holds.</summary>
+    private const int MostItems = 1024;
+
     private static readonly JsonEncodedText MaskedValue = JsonEncodedText.Encode(ContainerSecrets.Masked);
 
     private static readonly JsonElement NoItems = JsonElement.Parse("[]");
@@ -150,7 +156,7 @@ internal sealed class AspireRecords
             string key = Key(item).GetString()!;
             if (JsonMembers.Value(item, "value") is not { } value)
             {
-                throw new InvalidDataException("Aspire telemetry omitted an attribute value.");
+                throw new AspireDataException(AspireWords.TelemetryValueMissing);
             }
             result[key] = ContainerSecrets.Secret(key) ? ContainerSecrets.Masked : Text(value, out ReadOnlySpan<char> text) switch
             {
@@ -174,7 +180,7 @@ internal sealed class AspireRecords
         {
             return parsed;
         }
-        throw new InvalidDataException("Aspire telemetry returned an invalid nanosecond timestamp.");
+        throw new AspireDataException(AspireWords.TelemetryTimeInvalid);
     }
 
     private void Begin()
@@ -311,7 +317,7 @@ internal sealed class AspireRecords
             JsonElement key = Key(item);
             if (JsonMembers.Value(item, "value") is not { } value)
             {
-                throw new InvalidDataException("Aspire telemetry omitted an attribute value.");
+                throw new AspireDataException(AspireWords.TelemetryValueMissing);
             }
             if (!ContainerSecrets.Secret(Chars(key)))
             {
@@ -433,7 +439,7 @@ internal sealed class AspireRecords
             }
             catch (Exception unpaired) when (unpaired is InvalidOperationException or ArgumentException)
             {
-                throw new JsonException($"The object or value could not be serialized. Path: $.{field}.", unpaired);
+                throw new AspireDataException(AspireWords.TelemetryMalformed, unpaired);
             }
             if (value.ValueKind == JsonValueKind.String)
             {
@@ -532,9 +538,9 @@ internal sealed class AspireRecords
             into?.WriteNullValue();
             return;
         }
-        if (depth >= 16)
+        if (depth >= MostNesting)
         {
-            throw new InvalidDataException("Aspire telemetry AnyValue nesting exceeded 16 levels.");
+            throw new AspireDataException(AspireWords.TelemetryNestedTooDeep(MostNesting));
         }
         if (OnlyVariant(value) is not { } field)
         {
@@ -594,7 +600,7 @@ internal sealed class AspireRecords
         }
         else
         {
-            throw new InvalidDataException("Aspire telemetry returned an invalid AnyValue variant.");
+            throw new AspireDataException(AspireWords.TelemetryValueKindUnknown);
         }
     }
 
@@ -606,7 +612,7 @@ internal sealed class AspireRecords
             JsonElement key = Key(item);
             if (JsonMembers.Value(item, "value") is not { } child)
             {
-                throw new InvalidDataException("Aspire telemetry omitted an AnyValue attribute value.");
+                throw new AspireDataException(AspireWords.TelemetryValueMissing);
             }
             if (!ContainerSecrets.Secret(Chars(key)))
             {
@@ -654,7 +660,7 @@ internal sealed class AspireRecords
             }
             if (only is not null)
             {
-                throw new InvalidDataException("Aspire telemetry returned multiple AnyValue variants.");
+                throw new AspireDataException(AspireWords.TelemetryValueKindsMany);
             }
             only = field;
         }
@@ -667,9 +673,9 @@ internal sealed class AspireRecords
     private static JsonElement AnyItems(JsonElement value)
     {
         JsonElement items = Items(value, "values");
-        if (items.GetArrayLength() > 1024)
+        if (items.GetArrayLength() > MostItems)
         {
-            throw new InvalidDataException("Aspire telemetry AnyValue collection exceeded 1024 entries.");
+            throw new AspireDataException(AspireWords.TelemetryCollectionTooLong(MostItems));
         }
         return items;
     }
@@ -682,25 +688,25 @@ internal sealed class AspireRecords
         {
             return NoItems;
         }
-        return items.ValueKind == JsonValueKind.Array ? items : throw new InvalidDataException($"Aspire JSON field '{name}' must be an array.");
+        return items.ValueKind == JsonValueKind.Array ? items : throw new AspireDataException(AspireWords.JsonFieldKind(name, "array"));
     }
 
     /// <summary>A member of an entry its list's check has read (its key, its value), which it cannot be without.</summary>
     private static JsonElement Checked(JsonElement item, string name) =>
-        JsonMembers.Value(item, name) ?? throw new InvalidDataException($"Aspire JSON is missing '{name}'.");
+        JsonMembers.Value(item, name) ?? throw new AspireDataException(AspireWords.JsonFieldMissing(name));
 
     /// <summary>An entry's key as <see cref="AspireJson.RequiredString"/> reads it, a string of something.</summary>
     private static JsonElement Key(JsonElement item)
     {
         if (JsonMembers.Value(AspireJson.Object(item), "key") is not { ValueKind: not JsonValueKind.Null } key)
         {
-            throw new InvalidDataException("Aspire JSON is missing 'key'.");
+            throw new AspireDataException(AspireWords.JsonFieldMissing(Words.Code("key")));
         }
         if (key.ValueKind != JsonValueKind.String)
         {
-            throw new InvalidDataException("Aspire JSON field 'key' must be a string.");
+            throw new AspireDataException(AspireWords.JsonFieldKind(Words.Code("key"), "string"));
         }
-        return key.ValueEquals(""u8) ? throw new InvalidDataException("Aspire JSON is missing 'key'.") : key;
+        return key.ValueEquals(""u8) ? throw new AspireDataException(AspireWords.JsonFieldMissing(Words.Code("key"))) : key;
     }
 
     /// <summary>A string field as <see cref="AspireJson.String"/> reads it: false when it is missing or null.</summary>
@@ -711,7 +717,7 @@ internal sealed class AspireRecords
         {
             return false;
         }
-        text = field.ValueKind == JsonValueKind.String ? Chars(field) : throw new InvalidDataException($"Aspire JSON field '{name}' must be a string.");
+        text = field.ValueKind == JsonValueKind.String ? Chars(field) : throw new AspireDataException(AspireWords.JsonFieldKind(name, "string"));
         return true;
     }
 
@@ -726,7 +732,7 @@ internal sealed class AspireRecords
         }
         if (!given || value.Length != into.Length || value.ContainsAnyExcept(Hex))
         {
-            throw new InvalidDataException("Aspire telemetry returned an invalid trace or span identity.");
+            throw new AspireDataException(AspireWords.TelemetryIdentityInvalid);
         }
         value.ToLowerInvariant(into);
         return into;
@@ -739,7 +745,7 @@ internal sealed class AspireRecords
         ulong ticks = Nanoseconds(row, field) / 100;
         if (ticks > (ulong)(DateTimeOffset.MaxValue.Ticks - DateTimeOffset.UnixEpoch.Ticks))
         {
-            throw new InvalidDataException("Aspire telemetry timestamp is outside the supported date range.");
+            throw new AspireDataException(AspireWords.TelemetryTimeOutOfRange);
         }
         DateTimeOffset.UnixEpoch.AddTicks((long)ticks).TryFormat(into, out int length, "O", CultureInfo.InvariantCulture);
         return into[..length];

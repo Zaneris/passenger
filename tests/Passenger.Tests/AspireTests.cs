@@ -801,7 +801,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             changedIdentity["properties"]!.AsObject()["executable.pid"] = int.MaxValue;
             AspireSelection foreignProcess = new(project.Host, new AspireResource(JsonSerializer.SerializeToElement(changedIdentity)));
             Assert.Null(window.AspireRuntime.FindService(foreignProcess));
-            Assert.Throws<InvalidOperationException>(() => window.AspireRuntime.SetDebugMode(foreignProcess, debugging: true));
+            Assert.Throws<RefusedException>(() => window.AspireRuntime.SetDebugMode(foreignProcess, debugging: true));
             ChooseResource(window, "apiservice");
             FindAction(window, "Attach to Service");
             Ui.WaitFor(() => Service(window, api).DebugTab?.IsLive == true, $"Attach to the chosen API ({window.Status})");
