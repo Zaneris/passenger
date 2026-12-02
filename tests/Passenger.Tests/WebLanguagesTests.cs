@@ -49,7 +49,14 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         app.Reset();
         Flow.Step(nameof(A_project_with_its_own_typescript_is_read_by_it), A_project_with_its_own_typescript_is_read_by_it);
         OpenWindows.CloseAll();
-        Flow.Step(nameof(A_project_on_TypeScript_7_is_checked_by_its_own_language_server), A_project_on_TypeScript_7_is_checked_by_its_own_language_server);
+        Flow.Step(nameof(A_project_on_TypeScript_7_is_checked_completed_renamed_and_laid_out_by_its_own_language_server),
+            A_project_on_TypeScript_7_is_checked_completed_renamed_and_laid_out_by_its_own_language_server);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_project_on_TypeScript_7_without_its_program_for_this_system_is_checked_by_Passengers_TypeScript_saying_why_until_it_is_installed),
+            A_project_on_TypeScript_7_without_its_program_for_this_system_is_checked_by_Passengers_TypeScript_saying_why_until_it_is_installed);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_Yarn_Plug_n_Play_project_on_TypeScript_7_is_checked_by_Passengers_TypeScript_saying_why),
+            A_Yarn_Plug_n_Play_project_on_TypeScript_7_is_checked_by_Passengers_TypeScript_saying_why);
     }
 
     /// <summary>Stylesheets, SCSS, Less, a component's style and script and JSON files complete, check and rename
@@ -608,34 +615,169 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     }
 
     /// <summary>A project on TypeScript 7 (the tests' own, installed as npm lays it out, its program for this system beside
-    /// it), which carries no tsserver.js: its own language server checks it, the status bar naming its version, never the
-    /// TypeScript Passenger carries.</summary>
-    private void A_project_on_TypeScript_7_is_checked_by_its_own_language_server()
+    /// it), which carries no tsserver.js: its own language server checks it, the status bar naming its version, completes a
+    /// member, goes to a function's declaration in another file, renames it there and where it is imported, never aliasing
+    /// the import, lays a file out in its own indent, and writes a quick fix's members in the indent of the file it writes
+    /// in, one of two spaces and one of four open together; the refactorings it has none of grey, saying so.</summary>
+    private void A_project_on_TypeScript_7_is_checked_completed_renamed_and_laid_out_by_its_own_language_server()
     {
         SkipWithoutNode();
-        string packages = Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules");
-        string folder = TestFolders.Create("typescript7-");
-        CopyFolder(Path.Combine(packages, "typescript7"), Path.Combine(folder, "node_modules", "typescript"));
-        CopyFolder(Path.Combine(packages, "@typescript"), Path.Combine(folder, "node_modules", "@typescript"));
-        File.WriteAllText(Path.Combine(folder, "tsconfig.json"), "{ \"compilerOptions\": { \"strict\": true } }\n");
-        File.WriteAllText(Path.Combine(folder, "main.ts"), "const label: string = 1;\nconsole.log(label);\n");
+        string folder = TypeScript7Project("typescript7-", withProgram: true);
+        File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[items.ts]\nindent_style = space\nindent_size = 2\n\n[cart.ts]\nindent_style = space\nindent_size = 4\n");
+        File.WriteAllText(Path.Combine(folder, "items.ts"),
+            "export interface Item {\n  name: string;\n  price: number;\n}\n\nexport function total(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price, 0);\n}\n");
+        File.WriteAllText(Path.Combine(folder, "cart.ts"), "import { Item, total } from \"./items\";\n\nconst items: Item[] = [{ name: \"tea\", price: 3 }];\n"
+            + "const sum: number = total(items);\nconst label: string = sum;\nconsole.log(label);\n");
         MainWindow window = Ui.OpenFolder(folder, autosaves: false);
         try
         {
-            window.OpenFile(Path.Combine(PathNames.Canonical(folder), "main.ts"));
-            OpenDocument main = window.EditorArea.Active!;
+            window.OpenFile(Path.Combine(PathNames.Canonical(folder), "cart.ts"));
+            OpenDocument cart = window.EditorArea.Active!;
+            CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.WaitFor(() => window.LanguageShown == "TypeScript 7.0.2",
-                () => $"the status bar to name the project's TypeScript 7 as what checks main.ts ({window.LanguageShown})");
-            Ui.WaitFor(() => main.Markers.Any(m => m.Kind == MarkerKind.Error),
+                () => $"the status bar to name the project's TypeScript 7 as what checks cart.ts ({window.LanguageShown})");
+            Ui.WaitFor(() => cart.Markers.Any(m => m.Kind == MarkerKind.Error),
                 () => $"TypeScript 7's own language server to mark the number given to a string ({window.LanguageShown})");
-            Marker error = Assert.Single(main.Markers, m => m.Kind == MarkerKind.Error);
-            Assert.Equal("label", main.Text.Snapshot.GetText(error.Range.Start, error.Range.Length));
+            Marker error = Assert.Single(cart.Markers, m => m.Kind == MarkerKind.Error);
+            Assert.Equal("label", cart.Text.Snapshot.GetText(error.Range.Start, error.Range.Length));
             Assert.StartsWith("TS2322: Type 'number' is not assignable to type 'string'", error.Message, StringComparison.Ordinal);
+            Assert.Equal("TypeScript 7.0.2's language server offers no refactorings", window.Actions.WhyNot(AppActions.ExtractMethod, window.Actions.Context())?.Shown);
+
+            Ui.PlaceAfter(editor, "console.log(label);");
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("sum");
+            window.KeyTextInput(".");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("toFixed"), "a number's members after its dot, from TypeScript 7");
+            window.KeyTextInput("toF");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "toFixed", "the list narrowed to toFixed");
+            Ui.Press(window, "ENTER");
+            Assert.Equal("sum.toFixed", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
+
+            Ui.PlaceAfter(editor, "const sum: number = tot");
+            Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+            Ui.WaitFor(() => window.EditorArea.Active != cart, () => $"items.ts opened at the function cart.ts imports; the status bar said: {window.Status}");
+            OpenDocument items = window.EditorArea.Active!;
+            Assert.Equal("items.ts", items.Name);
+            Assert.Equal(new TextPosition(5, "export function ".Length), window.EditorArea.CodeEditor.CaretPosition);
+
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming == "total", "the rename box on the function");
+            window.KeyTextInput("sumOf");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => cart.Text.Snapshot.ToString().Contains("const sum: number = sumOf(items);", StringComparison.Ordinal),
+                () => $"the importing file's call renamed with the function; the status bar said: {window.Status}\n{cart.Text.Snapshot}");
+            Assert.Contains("import { Item, sumOf } from \"./items\";", cart.Text.Snapshot.ToString(), StringComparison.Ordinal);
+            Assert.Contains("export function sumOf(items: Item[]): number", items.Text.Snapshot.ToString(), StringComparison.Ordinal);
+
+            CodeEditor shown = window.EditorArea.CodeEditor;
+            shown.ApplyEdits([new TextEdit(shown.Document.Snapshot.Length, 0, "export const  spaced=sumOf( []);\nif (spaced) {\nconsole.log(spaced);\n}\n")]);
+            Ui.Run(window, AppActions.Reformat);
+            Ui.WaitFor(() => items.Text.Snapshot.ToString().Contains("export const spaced = sumOf([]);\nif (spaced) {\n  console.log(spaced);\n}", StringComparison.Ordinal),
+                () => $"the statements laid out by TypeScript 7 in items.ts's two spaces; the status bar said: {window.Status}\n{items.Text.Snapshot}");
+
+            // cart.ts, opened first, then items.ts, told TypeScript 7 their indents: each quick fix writes in its own file's.
+            ImplementItem(window, items, "Basket", "  ");
+            window.OpenFile(cart.Path);
+            Ui.Settle();
+            ImplementItem(window, cart, "Shelf", "    ");
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>A class implementing Item added to a file, its members written by TypeScript's quick fix, each at the indent given.</summary>
+    private static void ImplementItem(MainWindow window, OpenDocument file, string name, string indent)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, $"export class {name} implements Item {{\n}}\n")]);
+        Ui.WaitFor(() => file.Markers.Any(m => m.Message.StartsWith("TS2420:", StringComparison.Ordinal)),
+            () => $"the class marked as not implementing Item in {file.Name}: {string.Join("; ", file.Markers.Select(m => m.Message))}");
+        Ui.PlaceAfter(editor, $"export class {name[..2]}");
+        Ui.Run(window, AppActions.QuickFix);
+        ChooseOffered(window, "Implement interface 'Item'");
+        string written = $"export class {name} implements Item {{\n{indent}name: string;\n{indent}price: number;\n}}";
+        Ui.WaitFor(() => file.Text.Snapshot.ToString().Contains(written, StringComparison.Ordinal),
+            () => $"Item's members written in {file.Name}'s own indent; the status bar said: {window.Status}\n{file.Text.Snapshot}");
+    }
+
+    /// <summary>A project on TypeScript 7 whose node_modules lacks its program for this system, as an install made elsewhere
+    /// leaves it: Passenger's own TypeScript checks it, the banner saying so and why and offering the install that brings
+    /// it, and once the program is there and the lockfile written, the project's own server checks it.</summary>
+    private void A_project_on_TypeScript_7_without_its_program_for_this_system_is_checked_by_Passengers_TypeScript_saying_why_until_it_is_installed()
+    {
+        SkipWithoutNode(typescript: true);
+        string folder = TypeScript7Project("typescript7-programless-", withProgram: false);
+        File.WriteAllText(Path.Combine(folder, "package.json"), "{\n  \"name\": \"programless\",\n  \"private\": true,\n  \"devDependencies\": {\n    \"typescript\": \"7.0.2\"\n  }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "main.ts"), "const label: string = 1;\nconsole.log(label);\n");
+        string program = Path.GetFileName(Assert.Single(Directory.GetDirectories(Path.Combine(TestPackages, "@typescript"))));
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
+        try
+        {
+            window.OpenFile(Path.Combine(PathNames.Canonical(folder), "main.ts"));
+            OpenDocument main = window.EditorArea.Active!;
+            string said = $"The project's TypeScript 7.0.2 cannot run here: its program for this system, @typescript/{program}, is not installed, so Passenger's own TypeScript checks this file.";
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == said,
+                () => $"the banner to say why Passenger's TypeScript checks main.ts, not \"{window.EditorArea.ActiveGroup.BannerText}\" ({window.LanguageShown})");
+            Assert.Equal("Run 'npm install'", window.EditorArea.ActiveGroup.BannerLink);
+            Assert.EndsWith("(Passenger's)", window.LanguageShown, StringComparison.Ordinal);
+            Ui.WaitFor(() => main.Markers.Any(m => m.Kind == MarkerKind.Error), "Passenger's TypeScript to mark the number given to a string");
+
+            CopyFolder(Path.Combine(TestPackages, "@typescript"), Path.Combine(folder, "node_modules", "@typescript"));
+            File.WriteAllText(Path.Combine(folder, "package-lock.json"), "{\n  \"name\": \"programless\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {}\n}\n");
+            Ui.WaitFor(() => window.LanguageShown == "TypeScript 7.0.2" && window.EditorArea.ActiveGroup.BannerText is null,
+                () => $"the project's TypeScript 7 to check main.ts once its program is installed ({window.LanguageShown}; the banner said \"{window.EditorArea.ActiveGroup.BannerText}\")");
+            Ui.WaitFor(() => main.Markers.Any(m => m.Kind == MarkerKind.Error), "TypeScript 7 to mark the number given to a string");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A Yarn Plug'n'Play project on TypeScript 7, whose server reads no such layout: Passenger's own TypeScript
+    /// checks it, the banner saying so and why, offering no install, which would change nothing.</summary>
+    private void A_Yarn_Plug_n_Play_project_on_TypeScript_7_is_checked_by_Passengers_TypeScript_saying_why()
+    {
+        SkipWithoutNode(typescript: true);
+        string folder = PathNames.Canonical(TestFolders.Create("typescript7-pnp-"));
+        string typescript = System.Text.Json.JsonSerializer.Serialize("link:" + PathNames.Canonical(Path.Combine(TestPackages, "typescript7")).Replace('\\', '/'));
+        File.WriteAllText(Path.Combine(folder, "package.json"), $"{{\n  \"name\": \"pnp-typescript7\",\n  \"private\": true,\n  \"devDependencies\": {{\n    \"typescript\": {typescript}\n  }}\n}}\n");
+        EslintPrettierTests.Project.InstalledByYarn(folder);
+        File.WriteAllText(Path.Combine(folder, "tsconfig.json"), "{ \"compilerOptions\": { \"strict\": true } }\n");
+        File.WriteAllText(Path.Combine(folder, "main.ts"), "const label: string = 1;\nconsole.log(label);\n");
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
+        try
+        {
+            window.OpenFile(Path.Combine(folder, "main.ts"));
+            string said = "The project's TypeScript 7.0.2 cannot read a Yarn Plug'n'Play project's packages, so Passenger's own TypeScript checks this file.";
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == said,
+                () => $"the banner to say why Passenger's TypeScript checks main.ts, not \"{window.EditorArea.ActiveGroup.BannerText}\" ({window.LanguageShown})");
+            Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
+            Assert.EndsWith("(Passenger's)", window.LanguageShown, StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The tests' own node packages, TypeScript 7 among them (as typescript7) with its program for this system.</summary>
+    private static string TestPackages => Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules");
+
+    /// <summary>A folder holding a project on the tests' TypeScript 7, installed as npm lays it out, with its program for this
+    /// system or without it, and a tsconfig.json of strict checks.</summary>
+    private static string TypeScript7Project(string prefix, bool withProgram)
+    {
+        string folder = TestFolders.Create(prefix);
+        CopyFolder(Path.Combine(TestPackages, "typescript7"), Path.Combine(folder, "node_modules", "typescript"));
+        if (withProgram)
+        {
+            CopyFolder(Path.Combine(TestPackages, "@typescript"), Path.Combine(folder, "node_modules", "@typescript"));
+        }
+        File.WriteAllText(Path.Combine(folder, "tsconfig.json"), "{ \"compilerOptions\": { \"strict\": true } }\n");
+        return folder;
     }
 
     /// <summary>A folder's files copied into another, its folders made as they come.</summary>

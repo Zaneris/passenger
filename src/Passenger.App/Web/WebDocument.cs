@@ -107,6 +107,9 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Whether its server has started and answers for it.</summary>
     public bool Serving => session is not null;
 
+    /// <summary>Whether its server says it has no refactorings among its code actions (<see cref="LanguageServer.RefactorsNone"/>).</summary>
+    public bool RefactorsNone => session?.Server.RefactorsNone == true;
+
     /// <summary>What asks for its server where none serves it, for what Passenger's own reading has no answer for; none
     /// but for a GDScript, whose server starts only so.</summary>
     public Action? AskServer { get; init; }
@@ -213,7 +216,17 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// own server, as the HTML server, is asked for them.</summary>
     internal bool Tsserver { get; private set; }
 
-    internal void Connect(LanguageSession started, bool tsserver)
+    /// <summary>The settings of TypeScript 7's own server where it is the file's, which the file tells how it indents
+    /// (<see cref="TellIndentation"/>); null for any other server.</summary>
+    private NativeTypeScriptSettings? native;
+
+    /// <summary>How the file lays itself out as last read, for TypeScript 7's server, told it before each request whose
+    /// answer may write in the file.</summary>
+    private FormattingOptions? laid;
+
+    /// <summary>Connects the file to its server: a tsserver's (<paramref name="tsserver"/>), or TypeScript 7's own, whose
+    /// settings (<paramref name="native"/>) it tells how it indents.</summary>
+    internal void Connect(LanguageSession started, bool tsserver, NativeTypeScriptSettings? native)
     {
         if (Lsp is not null)
         {
@@ -221,8 +234,13 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
         session = started;
         Tsserver = tsserver;
+        this.native = native;
         Lsp = started.Open(document.Path, document.Text, LanguageId);
         Lsp.DiagnosticsPushed += OnPushed;
+        if (native is not null)
+        {
+            Lsp.Laying = cancel => Volatile.Read(ref laid) is { } layout ? native.TellAsync(started.Server, layout, cancel) : Task.CompletedTask;
+        }
         TellIndentation();
         AwaitPush();
         Refresh();
@@ -330,26 +348,34 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>Tells TypeScript's tsserver how the file indents, as Reformat Code lays it out (<see cref="FormattingOptions.Of"/>),
-    /// as it opens and whenever that changes: tsserver lays out all it writes from the file (a quick fix, a refactoring's
-    /// new file and every other file it edits) by what it was told of the file, else by its own default of four spaces.</summary>
+    /// <summary>Tells TypeScript's server how the file indents, as Reformat Code lays it out (<see cref="FormattingOptions.Of"/>),
+    /// as it opens and whenever that changes: a tsserver lays out all it writes from the file (a quick fix, a refactoring's
+    /// new file and every other file it edits) by what it was told of the file, else by its own default of four spaces;
+    /// TypeScript 7's own server keeps one layout for every file, so it is told the file's again before each request whose
+    /// answer may write in it (<see cref="LspDocument.Laying"/>).</summary>
     private void TellIndentation()
     {
-        if (!Tsserver || Lsp is not { } lsp || session is not { } running)
+        if (!Tsserver && native is null || Lsp is not { } lsp || session is not { } running)
         {
             return;
         }
-        FormattingOptions laid = FormattingOptions.Of(document.Indentation.Options, document.Conventions, document.Text.Snapshot);
-        object told = new { file = lsp.Uri, formatOptions = new { tabSize = laid.TabSize, indentSize = laid.TabSize, convertTabsToSpaces = laid.InsertSpaces } };
+        FormattingOptions layout = FormattingOptions.Of(document.Indentation.Options, document.Conventions, document.Text.Snapshot);
+        if (native is not null)
+        {
+            Volatile.Write(ref laid, layout);
+            IdeErrors.Observe(TellAsync(() => native.TellAsync(running.Server, layout, CancellationToken.None)));
+            return;
+        }
+        object told = new { file = lsp.Uri, formatOptions = new { tabSize = layout.TabSize, indentSize = layout.TabSize, convertTabsToSpaces = layout.InsertSpaces } };
         LspCommand request = new("configure", TsServerRequest, [JsonSerializer.SerializeToElement("configure"), JsonSerializer.SerializeToElement(told)]);
-        IdeErrors.Observe(TellAsync(running.Server, request));
+        IdeErrors.Observe(TellAsync(() => running.Server.ExecuteCommandAsync(request)));
     }
 
-    private static async Task TellAsync(LanguageServer server, LspCommand request)
+    private static async Task TellAsync(Func<Task> telling)
     {
         try
         {
-            await server.ExecuteCommandAsync(request);
+            await telling();
         }
         catch (LanguageServerFailed failed) when (failed.Ended)
         {

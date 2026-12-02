@@ -824,10 +824,9 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             return window;
         }
 
-        /// <summary>A Yarn Plug'n'Play project written in a folder and laid out by the tests' own Yarn, offline: its every
-        /// package one of the tests' own, linked where it stands (Yarn's fallback giving each the others), its eslint
-        /// configuration, a script and one to format. Its empty lockfile is Yarn's to write, which Yarn refuses by default
-        /// where CI is set.</summary>
+        /// <summary>A Yarn Plug'n'Play project written in a folder and laid out by the tests' own Yarn (<see cref="InstalledByYarn"/>):
+        /// its every package one of the tests' own, linked where it stands (Yarn's fallback giving each the others), its eslint
+        /// configuration, a script and one to format.</summary>
         public static void LaidOutByYarn(string folder)
         {
             string packages = PathNames.Canonical(Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules"));
@@ -837,13 +836,20 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
                 .Order(StringComparer.Ordinal);
             string links = string.Join(",\n", names.Select(n => $"    {System.Text.Json.JsonSerializer.Serialize(n)}: {System.Text.Json.JsonSerializer.Serialize("link:" + Path.Combine(packages, n).Replace('\\', '/'))}"));
             File.WriteAllText(Path.Combine(folder, "package.json"), $"{{\n  \"name\": \"pnp-shop\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {{\n{links}\n  }}\n}}\n");
-            File.WriteAllText(Path.Combine(folder, ".yarnrc.yml"), "nodeLinker: pnp\nenableNetwork: false\nenableTelemetry: false\nenableGlobalCache: false\n");
-            File.WriteAllText(Path.Combine(folder, "yarn.lock"), string.Empty);
             File.WriteAllText(Path.Combine(folder, "eslint.config.js"), Config);
             Directory.CreateDirectory(Path.Combine(folder, "src"));
             File.WriteAllText(Path.Combine(folder, "src", "app.js"), App);
             File.WriteAllText(Path.Combine(folder, "src", "format.js"), Format);
-            string yarn = Path.Combine(packages, "@yarnpkg", "cli-dist", "bin", "yarn.js");
+            InstalledByYarn(folder);
+        }
+
+        /// <summary>A folder's packages, as its package.json lists them, laid out by the tests' own Yarn as a Plug'n'Play project,
+        /// offline. Its empty lockfile is Yarn's to write, which Yarn refuses by default where CI is set.</summary>
+        public static void InstalledByYarn(string folder)
+        {
+            File.WriteAllText(Path.Combine(folder, ".yarnrc.yml"), "nodeLinker: pnp\nenableNetwork: false\nenableTelemetry: false\nenableGlobalCache: false\n");
+            File.WriteAllText(Path.Combine(folder, "yarn.lock"), string.Empty);
+            string yarn = Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules", "@yarnpkg", "cli-dist", "bin", "yarn.js");
             System.Diagnostics.ProcessStartInfo install = ChildProcesses.Command(Programs.Node()!, [yarn, "install", "--no-immutable"], folder,
                 [new("YARN_GLOBAL_FOLDER", Path.Combine(folder, ".yarn", "global")), new("YARN_ENABLE_NETWORK", "0")]);
             ChildResult laid = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(install, limit: TimeSpan.FromMinutes(2).Scaled())), "Yarn to lay the project out");

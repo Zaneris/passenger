@@ -759,6 +759,13 @@ public sealed class LanguageServer : IAsyncDisposable
     public bool Provides(string capability) =>
         JsonMembers.Value(Capabilities, capability) is { ValueKind: not (JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined) };
 
+    /// <summary>Whether the server says its code actions are of kinds none of which is a refactoring (<c>refactor</c>, or one
+    /// below it): TypeScript 7's lists quick fixes and source actions alone. A server naming no kinds may offer any.</summary>
+    public bool RefactorsNone =>
+        JsonMembers.Value(JsonMembers.Object(Capabilities, "codeActionProvider"), "codeActionKinds") is { ValueKind: JsonValueKind.Array } kinds
+        && !kinds.EnumerateArray().Any(k => k.ValueKind == JsonValueKind.String && k.GetString() is { } kind
+            && (kind == "refactor" || kind.StartsWith("refactor.", StringComparison.Ordinal)));
+
     /// <summary>Whether the server takes each change of a document as its whole text (<c>textDocumentSync</c>'s change kind
     /// Full, Godot's), not as the edits made.</summary>
     public bool TakesWholeTexts =>

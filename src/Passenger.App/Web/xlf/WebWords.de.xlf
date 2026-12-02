@@ -212,6 +212,16 @@
         <target state="translated" state-qualifier="leveraged-mt">TypeScript {version} (von Passenger mitgeliefert)</target>
         <note>The status bar's words of a TypeScript file's server running the TypeScript Passenger carries; {version} is its version.</note>
       </trans-unit>
+      <trans-unit id="TypeScriptProgramMissing">
+        <source>The project''s TypeScript {version} cannot run here: its program for this system, {package}, is not installed, so Passenger''s own TypeScript checks this file.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das TypeScript {version} des Projekts kann hier nicht ausgeführt werden: Sein Programm für dieses System, {package}, ist nicht installiert, daher prüft das von Passenger mitgelieferte TypeScript diese Datei.</target>
+        <note>A script's banner where the project's TypeScript 7 or later cannot run, the package of its program for this system missing; {version} is its version (7.0.2), {package} that package (@typescript/typescript-darwin-arm64).</note>
+      </trans-unit>
+      <trans-unit id="TypeScriptPlugAndPlay">
+        <source>The project''s TypeScript {version} cannot read a Yarn Plug''n''Play project''s packages, so Passenger''s own TypeScript checks this file.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das TypeScript {version} des Projekts kann die Pakete eines Yarn-Plug''n''Play-Projekts nicht lesen, daher prüft das von Passenger mitgelieferte TypeScript diese Datei.</target>
+        <note>A script's banner where the project, laid out by Yarn's Plug'n'Play, is on TypeScript 7 or later, which reads no such layout; {version} is its version (7.0.2).</note>
+      </trans-unit>
       <trans-unit id="NeedsServer">
         <source>{what} needs the {server} language server: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">„{what}“ benötigt den {server}-Sprachserver: {why}</target>
