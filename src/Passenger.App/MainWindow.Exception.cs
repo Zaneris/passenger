@@ -31,6 +31,9 @@ public partial class MainWindow
     /// <summary>The exception card's links to its frames' places.</summary>
     public IReadOnlyList<Button> ExceptionCardLinks => exceptionCard?.FrameLinks ?? [];
 
+    /// <summary>The exception card's link to the catch that takes the exception, once its place is found; null without.</summary>
+    public Button? ExceptionCardCatchLink => exceptionCard?.CatchLink;
+
     /// <summary>A session's debugger places its stop's exception in the editor while it is the window's.</summary>
     private void BindExceptionCard(ProjectSession next) =>
         next.Debug.ExceptionShown += (_, at) => WhileBound(next, () =>

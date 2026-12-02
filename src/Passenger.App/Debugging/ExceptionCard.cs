@@ -25,6 +25,18 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     private readonly ConsoleLinks links;
     private readonly string trace;
 
+    /// <summary>The exception's type and how it was thrown, said under its actions (<see cref="DebugController.Thrown"/>).</summary>
+    private readonly Words thrown;
+
+    /// <summary>The method whose catch takes the exception, null where none does or none is known.</summary>
+    private readonly string? caughtIn;
+
+    /// <summary>The catch's place as a stack frame of it reads, found as a frame's is (<see cref="ConsoleLinks"/>), so the
+    /// method named a link to it; null where the debugger could not place the catch.</summary>
+    private readonly string? caughtFrame;
+
+    private readonly StackPanel thrownRow = new();
+
     /// <summary>The open folder, from which a frame's file is named (<see cref="PathNames.Shown"/>).</summary>
     private readonly string? folder;
 
@@ -55,9 +67,11 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         }
         actions.Children.Add(copy);
         parts.Children.Add(actions);
-        TextBlock thrown = new WrappingWords { Classes = { StyleClasses.Error } };
-        ShownWords.Set(thrown, TextBlock.TextProperty, DebugController.Thrown(exception));
-        parts.Children.Add(thrown);
+        thrown = DebugController.Thrown(exception);
+        caughtIn = exception.CaughtIn?.Method;
+        caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? $"   at {caught.Method}() in {path}:line {line}" : null;
+        parts.Children.Add(thrownRow);
+        ShowThrown();
         for (DapExceptionDetails? inner = details?.InnerException?.FirstOrDefault(); inner is not null; inner = inner.InnerException?.FirstOrDefault())
         {
             parts.Children.Add(Caption(DebuggingWords.InnerExceptionCaption));
@@ -72,11 +86,15 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
             parts.Children.Add(Caption(DebuggingWords.StackTraceCaption));
             parts.Children.Add(stack);
             ShowStack();
+        }
+        if (trace.Length > 0 || caughtFrame is not null)
+        {
             // The links the console finds once the disk answers, while the card is shown.
             AttachedToVisualTree += (_, _) =>
             {
                 links.Changed += OnLinksChanged;
                 ShowStack();
+                ShowThrown();
             };
             DetachedFromVisualTree += (_, _) => links.Changed -= OnLinksChanged;
         }
@@ -122,7 +140,50 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
 
     public void WithinHeight(double room) => scroller.MaxHeight = double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(ListRow.Height * 4, room - Padding.Top - Padding.Bottom);
 
-    private void OnLinksChanged(object? sender, EventArgs e) => ShowStack();
+    private void OnLinksChanged(object? sender, EventArgs e)
+    {
+        ShowStack();
+        ShowThrown();
+    }
+
+    /// <summary>The exception's type and how it was thrown, in the error colour, the method whose catch takes it a link to
+    /// the catch once the console finds its place.</summary>
+    private void ShowThrown()
+    {
+        thrownRow.Children.Clear();
+        string said = thrown.Shown;
+        int at = caughtIn is { Length: > 0 } method ? said.IndexOf(method, StringComparison.Ordinal) : -1;
+        if (at < 0 || caughtFrame is null || links.In(caughtFrame).FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
+        {
+            TextBlock words = new WrappingWords { Classes = { StyleClasses.Error } };
+            ShownWords.Set(words, TextBlock.TextProperty, thrown);
+            thrownRow.Children.Add(words);
+            return;
+        }
+        Button link = new()
+        {
+            Classes = { StyleClasses.Link },
+            Content = new WrappingWords { Text = caughtIn },
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(caughtFrame.Substring(place.Start, place.Length)));
+        link.Click += (_, e) =>
+        {
+            e.Handled = true;
+            LinkClicked?.Invoke(this, file);
+        };
+        thrownRow.Children.Add(new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { Thrown(said[..at]), link, Thrown(said[(at + caughtIn!.Length)..]) },
+        });
+    }
+
+    /// <summary>Part of how the exception was thrown, in the error colour.</summary>
+    private static TextBlock Thrown(string part) => new WrappingWords { Text = part, Classes = { StyleClasses.Error } };
+
+    /// <summary>The link to the catch's place, once the console has found it.</summary>
+    public Button? CatchLink => thrownRow.Children.OfType<WrapPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault();
 
     /// <summary>The stack trace's lines, in the code's font, each frame's file and line a link where the console finds one.</summary>
     private void ShowStack()

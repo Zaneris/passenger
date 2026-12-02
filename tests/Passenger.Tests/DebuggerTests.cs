@@ -2670,6 +2670,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal(11, thrown.Line);
         Assert.True(Caught(window, "operation 2"), $"The line said {thrown.Text.English} of {window.Debugger.Stop?.Exception}, where the program's own catch takes the exception");
         Assert.Equal("2", Value(window, "turn"));
+        // The card names the method whose catch takes it as a link, which goes to that catch.
+        Ui.WaitFor(() => window.ExceptionCardCatchLink is not null, () => $"the card's link to the catch: {window.ExceptionCardText ?? "no card"}");
+        Assert.StartsWith("Program", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text, StringComparison.Ordinal);
+        Ui.Click(window.ExceptionCardCatchLink);
+        Ui.WaitFor(() => editor.CaretPosition.Line is 13 or 14, () => $"the caret at the catch, line 14 or 15: it is on line {editor.CaretPosition.Line + 1}");
 
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
