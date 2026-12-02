@@ -17,7 +17,16 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     /// <summary>The language <see cref="sorted"/> was put in order in, as its titles say.</summary>
     private UiLanguage? sortedIn;
 
+    /// <summary>Each action as Find Action matches it, in <see cref="All"/>'s order: its names and group said once in the
+    /// language in force, as <see cref="All"/> is sorted, never again at each key.</summary>
+    private Searched[] searched = [];
+
+    /// <summary>An action's names (its title as the person reads it and in English, then its other names) and its group
+    /// in both, as Find Action matches them.</summary>
+    private sealed record Searched(IdeAction Action, string[] Names, string Group, string GroupEnglish);
+
     /// <summary>Adds an action; an id added twice is a mistake in the code, never a choice between two.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void Add(IdeAction action)
     {
         if (!byId.TryAdd(action.Id, action))
@@ -47,6 +56,7 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
             {
                 sortedIn = UiLanguage.InForce;
                 sorted = InMenuOrder([.. byId.Values.OrderBy(a => a.Group.Shown, StringComparer.Ordinal).ThenBy(a => a.Title.Shown, StringComparer.Ordinal)]);
+                searched = [.. sorted.Select(a => new Searched(a, [a.Title.Shown, a.Title.English, .. a.Words], a.Group.Shown, a.Group.English))];
             }
             return sorted;
         }
@@ -135,13 +145,14 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
             return All;
         }
         string typed = query.Trim();
-        IEnumerable<string> Names(IdeAction action) => [action.Title.Shown, action.Title.English, .. action.Words];
-        return InMenuOrder([.. All
-            .Where(a => words.All(w => Names(a).Any(n => n.Contains(w, StringComparison.OrdinalIgnoreCase)) || a.Group.Shown.Contains(w, StringComparison.OrdinalIgnoreCase) || a.Group.English.Contains(w, StringComparison.OrdinalIgnoreCase)
-                || a.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(a => Names(a).Any(n => n.StartsWith(typed, StringComparison.OrdinalIgnoreCase)) ? 0
-                : Names(a).Any(n => words.All(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))) ? 1 : 2)
-            .ThenBy(a => a.Title.Shown.Length)]);
+        _ = All;
+        return InMenuOrder([.. searched
+            .Where(a => words.All(w => a.Names.Any(n => n.Contains(w, StringComparison.OrdinalIgnoreCase)) || a.Group.Contains(w, StringComparison.OrdinalIgnoreCase)
+                || a.GroupEnglish.Contains(w, StringComparison.OrdinalIgnoreCase) || a.Action.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(a => a.Names.Any(n => n.StartsWith(typed, StringComparison.OrdinalIgnoreCase)) ? 0
+                : a.Names.Any(n => words.All(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))) ? 1 : 2)
+            .ThenBy(a => a.Names[0].Length)
+            .Select(a => a.Action)]);
     }
 
     /// <summary>Null when the action can run in this context, else why not: no action has the id, its work is under way

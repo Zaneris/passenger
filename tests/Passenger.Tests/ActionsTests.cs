@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Navigation;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -31,6 +32,41 @@ public sealed class ActionsTests : IDisposable
         Flow.StepApart<ActionsTests>("a shortcut kept under a service actions former id runs the one action it is now", t => t.A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now());
         Flow.StepApart<ActionsTests>("a windows branch menu and breakpoint popup show the shortcuts its own keys run", t => t.A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run());
         Flow.StepApart<ActionsTests>("the quit is named as the system names it and found in Find Action by Quit and by Exit", t => t.The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit());
+        Flow.StepApart<ActionsTests>("a key in Find Action allocates in German what it does in English", t => t.A_key_in_Find_Action_allocates_in_German_what_it_does_in_English());
+    }
+
+    /// <summary>Find Action matches each key against every action's names as said once for the language in force, so a
+    /// language whose words come from its resources pays no more at a key than English, whose words are written.</summary>
+    private void A_key_in_Find_Action_allocates_in_German_what_it_does_in_English()
+    {
+        MainWindow window = Ui.OpenFolder(folder);
+        long english = FindAllocates(window);
+        UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            long german = FindAllocates(window);
+            Assert.True(german < english * 2 + 16_384,
+                $"A key in Find Action allocated {german} bytes in German against {english} in English: every key says each action's title and group again, which a person feels as a lag while typing");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+    }
+
+    /// <summary>The least the window's thread allocates for a key's match in Find Action over a few rounds, the language's
+    /// names said once first.</summary>
+    private static long FindAllocates(MainWindow window)
+    {
+        window.Actions.Find("debu");
+        long least = long.MaxValue;
+        for (int round = 0; round < 5; round++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            window.Actions.Find("debu");
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        return least;
     }
 
     /// <summary>Also: no key is bound to an action Find Action leaves out, every action is titled by words of its own (a
