@@ -151,10 +151,10 @@
     <!-- Skia and HarfBuzz under Avalonia's renderer, Svg.Skia and the MAUI previewer, at their newest stable line rather
          than the older ones Avalonia.Skia and Avalonia.Controls.Maui name as their least, each with the Linux native
          library of its own version (macOS's and Windows' come with the managed package). -->
-    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.158.0" />
-    <PackageVersion Include="HarfBuzzSharp" Version="15.0.0" />
-    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageVersion Include="HarfBuzzSharp" Version="15.0.0.100" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
     <!-- The MAUI previewer's (src/Passenger.MauiPreview): Avalonia's backend for .NET MAUI, which draws MAUI's controls with
          Avalonia's on every system. Its newest release candidate, as it has no stable release yet. -->
     <PackageVersion Include="Avalonia.Controls.Maui" Version="11.0.0-rc.3.26301.1434" />
