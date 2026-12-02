@@ -22,10 +22,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Sistema ({language})</target>
         <note>Settings › General › Language: the choice that follows the system, naming the language it comes to in that language's own name.</note>
       </trans-unit>
-      <trans-unit id="LanguageEnglish">
-        <source>English</source>
-        <target state="translated" state-qualifier="leveraged-mt">English</target>
-        <note>Settings › General › Language: the choice of English.</note>
+      <trans-unit id="LanguageName">
+        <source>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} pa {Punjabi} pt {Brazilian Portuguese} zh_Hans {Simplified Chinese} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{language, select, en {Inglês} de {Alemão} es {Espanhol} fr {Francês} hi {Hindi} it {Italiano} pa {Panjabi} pt {Português (Brasil)} zh_Hans {Chinês simplificado} other {}}</target>
+        <note>Settings › General › Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
+      </trans-unit>
+      <trans-unit id="LanguageNamedInBoth">
+        <source>{own} — {yours}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{own} — {yours}</target>
+        <note>Settings › General › Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
       </trans-unit>
       <trans-unit id="NoteThenOver">
         <source>{note} {over}</source>

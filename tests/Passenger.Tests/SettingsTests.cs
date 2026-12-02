@@ -129,11 +129,11 @@ public sealed class SettingsTests : IDisposable
         }
     }
 
-    /// <summary>Settings' Language row offers the system's language, named in itself, English and each carried language; a
-    /// language put in force (the pseudo-locale, as --language puts it) says again in place every word the open dialog shows
-    /// through ShownWords (which refuses a property the control lacks), and those a XAML file gives through it (the window's
-    /// Minimize), a page not shown as it shows again, never a closed window's, and English chosen, or the system's languages
-    /// followed (the test run's en-US), each in force as it is applied.</summary>
+    /// <summary>Settings' Language row offers the system's language, English and each carried language, each named in itself
+    /// and in the language in force where that names it otherwise; a language put in force (the pseudo-locale) says again in
+    /// place every word the open dialog shows through ShownWords (which refuses a property the control lacks), and those a
+    /// XAML file gives through it (Minimize), a page not shown as it shows again, never a closed window's, and English chosen,
+    /// or the system's languages followed (the test run's en-US), each in force as it is applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
         // A closed window's fields, still held, which a language change must leave as they are (#2436).
@@ -151,8 +151,15 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
             string[] offered = [.. Editor<ComboBox>(dialog, "Language").Items.Cast<object?>().Select(i => i?.ToString() ?? string.Empty)];
-            string[] expected = ["System (English)", "English", .. LanguageSetting.Carried.Select(c => LanguageSetting.NameOf(LanguageSetting.InForce(c.Name)).Shown)];
-            Assert.True(offered.SequenceEqual(expected), $"The Language row offers [{string.Join(", ", offered)}], not [{string.Join(", ", expected)}]");
+            string[] named = ["Deutsch — German", "Português (Brasil) — Brazilian Portuguese", "简体中文 — Simplified Chinese", "ਪੰਜਾਬੀ — Punjabi"];
+            Assert.True(offered is ["System (English)", "English", ..] && offered.Length == 2 + LanguageSetting.Carried.Count && named.All(offered.Contains),
+                $"The Language row offers [{string.Join(", ", offered)}], where System and English come first and each carried language is named in itself "
+                + $"and in English ({string.Join(", ", named)}), so a person who reads neither finds their own");
+            UiLanguage.Put(LanguageSetting.InForce("de"));
+            string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
+            Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
+                $"In German the Language row names English, German and French [{string.Join(", ", inGerman)}], not in themselves and in German");
+            UiLanguage.Put(LanguageSetting.InForce(null));
             TextBlock label = dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Language");
             Button minimize = window.FindControl<Button>("MinimizeButton")!;
 

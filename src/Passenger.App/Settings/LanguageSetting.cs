@@ -5,8 +5,8 @@ using Passenger.Core;
 namespace Passenger.App.Settings;
 
 /// <summary>The language a person reads Passenger in: the system's (null: its preferred languages followed to the first
-/// Passenger carries, else English), English ("en"), or a language Passenger carries by its tag, each choice named in its
-/// own language. A tag this build does not carry follows the system again.</summary>
+/// Passenger carries, else English), English ("en"), or a language Passenger carries by its tag, each choice named in itself
+/// and in the language in force. A tag this build does not carry follows the system again.</summary>
 public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, SettingRow row) : Setting(row)
 {
     /// <summary>The tag English is kept as.</summary>
@@ -22,14 +22,31 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
     public static UiLanguage InForce(string? value) =>
         value is null ? UiLanguage.Choose(SystemLanguages.Read(), Carried) : UiLanguage.Of(value, Carried) ?? UiLanguage.English;
 
-    /// <summary>A language's name in itself ("Deutsch", "हिन्दी"), English's own for English.</summary>
-    public static Words NameOf(UiLanguage language) => language.Reached is { } reached
-        ? Words.Verbatim(reached.TextInfo.ToTitleCase(reached.NativeName))
-        : SettingsWords.LanguageEnglish;
+    /// <summary>A language's name in itself ("Deutsch", "Português (Brasil)", "English"), as its own words name it, or as its
+    /// culture does where they name it none.</summary>
+    public static Words NameOf(UiLanguage language)
+    {
+        Words name = SettingsWords.LanguageName(KeyOf(language));
+        string own = name.In(language);
+        return Words.Verbatim(language.Reached is { } reached && (own.Length == 0 || own == name.English)
+            ? reached.TextInfo.ToTitleCase(reached.NativeName) : own);
+    }
+
+    /// <summary>A choice of language as Settings lists it: its name in itself, then in the language in force where that
+    /// names it otherwise ("Deutsch — German"), so a person who reads neither can find their own.</summary>
+    public static Words ListedAs(UiLanguage language)
+    {
+        Words own = NameOf(language);
+        Words shown = SettingsWords.LanguageName(KeyOf(language));
+        return shown.Shown is { Length: > 0 } yours && yours != own.Shown ? SettingsWords.LanguageNamedInBoth(own, shown) : own;
+    }
+
+    /// <summary>A language's case of <see cref="SettingsWords.LanguageName"/>: its tag, a script's after an underscore.</summary>
+    private static string KeyOf(UiLanguage language) => (language.Reached?.Name ?? English).Replace('-', '_');
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        Words[] names = [SettingsWords.LanguageSystem(NameOf(InForce(null))), .. Values.Skip(1).Select(v => NameOf(InForce(v)))];
+        Words[] names = [SettingsWords.LanguageSystem(NameOf(InForce(null))), .. Values.Skip(1).Select(v => ListedAs(InForce(v)))];
         FormDropDown box = new()
         {
             ItemsSource = names.Select(n => n.Shown).ToArray(),
