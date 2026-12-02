@@ -474,6 +474,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
 
             // The flame graph whole; zoomed where every bar is wide enough for its label, the most bars so; and into a leaf.
             window.Width = 1200;
+            window.Height = 800;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.FlameGraph);
             Passenger.App.Profiling.FlameGraph flame = view.Flame;
             (long Bytes, int Bars) whole = Frame();
@@ -525,6 +526,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         // What a pointer move of a drag across the timeline allocates on the UI thread to its frame drawn, and one passing over it, the least of eight.
         (long Drag, long Hover) Moves(double width)
         {
+            // At most twice as wide as high, short of the dock's wide layout, whose bottom area stands under the editors alone.
+            window.Height = Math.Max(800, width / Passenger.App.Docking.DockHost.WideUntil);
             window.Width = width;
             Ui.Settle();
             Passenger.App.Profiling.Timeline timeline = window.ProfilerView.Timeline;
