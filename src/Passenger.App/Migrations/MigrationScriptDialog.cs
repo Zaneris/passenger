@@ -20,10 +20,7 @@ public sealed class MigrationScriptDialog : IdeWindow
     {
         FormRows.Scope(this);
         ShownWords.Set(this, TitleProperty, MigrationsWords.ScriptTitle(context));
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
 
         string[] names = [.. migrations.Select(m => m.Name)];
         // The first From is the database with no migration applied, the last To the latest migration.

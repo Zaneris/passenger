@@ -39,10 +39,7 @@ public sealed class AppHostPublishDialog : IdeWindow
         this.configured = configured ?? [];
         string name = Path.GetFileNameWithoutExtension(project);
         ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(name));
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);
         publish.Click += (_, _) => Publish();
         TypedText.Hear(folderBox, Changed);

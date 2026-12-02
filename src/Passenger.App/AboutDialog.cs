@@ -25,10 +25,7 @@ public sealed class AboutDialog : IdeWindow
     public AboutDialog(Action<string> open)
     {
         this[ShownWords.TitleProperty] = ActionTitles.AboutPassenger;
-        Width = DialogWidths.Question;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Question);
 
         Words commit = Product.Commit is { } hash ? WindowWords.AboutCommit(hash[..Math.Min(12, hash.Length)]) : WindowWords.AboutOutsideGit;
         // In English, as a bug report reads it.

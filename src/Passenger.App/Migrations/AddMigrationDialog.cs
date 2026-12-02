@@ -35,10 +35,7 @@ public sealed class AddMigrationDialog : IdeWindow
         this.last = last;
         this.pick = pick;
         ShownWords.Set(this, TitleProperty, MigrationsWords.AddTitle(context));
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
 
         NameBox = new TextBox { Name = "MigrationName", [ShownWords.PlaceholderTextProperty] = MigrationsWords.NamePlaceholder };
         BrowseRow folderRow = BrowseRow.Offering(holding, BrowseAsync);

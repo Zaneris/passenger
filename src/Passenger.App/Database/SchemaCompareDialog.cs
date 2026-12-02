@@ -18,10 +18,7 @@ public sealed class SchemaCompareDialog : IdeWindow
     public SchemaCompareDialog(DatabaseSource source, string sourceDatabase, string sourceSchema, IReadOnlyList<DatabaseSource> targets)
     {
         this[ShownWords.TitleProperty] = DatabaseWords.CompareSchemasTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         target.ItemsSource = targets.Select(t => t.ToString()).ToList();
         StackPanel fields = new() { Spacing = FormRows.Between };
         FormRows.Scope(fields);

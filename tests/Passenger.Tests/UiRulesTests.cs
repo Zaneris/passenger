@@ -5335,7 +5335,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>A dialog opens at one of the widths <see cref="DialogWidths"/> gives a kind of dialog, so a form is one width
     /// wherever it opens: a dialog's width written as a number of its own, or one handed to a refactoring's frame, fails
-    /// here, naming its line.</summary>
+    /// here, naming its line, as does a size fixed by hand rather than by <see cref="DialogWidths.Fix"/>.</summary>
     [Fact]
     public void Every_dialog_opens_at_one_of_the_widths_of_its_kind()
     {
@@ -5349,6 +5349,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(own, "            720)");
         Assert.Matches(own, "            \"Specify a new name\", 720)");
         Assert.DoesNotMatch(own, "        Width = DialogWidths.Form;");
+        Regex fixedByHand = new(@"\bCanResize\s*=\s*(?:false|""False"")");
+        string[] byHand = [.. UiFiles().Where(f => !f.Path.EndsWith("/DialogWidths.cs", StringComparison.Ordinal))
+            .SelectMany(f => fixedByHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(byHand.Length == 0, $"{byHand.Length} dialogs fix their size by hand, so one may grow, start elsewhere or take a width of its own "
+            + $"where the others do not: fix each through DialogWidths.Fix:\n{string.Join("\n", byHand)}");
+        Assert.Matches(fixedByHand, "        CanResize = false;");
     }
 
     /// <summary>Work under way in a dialog is drawn as one line (Shell.axaml's ProgressBar), so a progress bar given a

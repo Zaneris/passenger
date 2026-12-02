@@ -139,10 +139,7 @@ public static class DialogFooter
         Control[] said = [.. paragraphs];
         AutomationProperties.SetHelpText(dialog, string.Join(" ", said.OfType<TextBlock>().Select(words => words.Text)));
         ShownWords.Set(dialog, Window.TitleProperty, title);
-        dialog.Width = DialogWidths.Question;
-        dialog.SizeToContent = SizeToContent.Height;
-        dialog.CanResize = false;
-        dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(dialog, DialogWidths.Question);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
         page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
         page.Children.AddRange(said);

@@ -97,10 +97,7 @@ public sealed class PublishDialog : IdeWindow
         string name = System.IO.Path.GetFileNameWithoutExtension(project.Path);
         ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(name));
         repositoryBox.PlaceholderText = name.ToLowerInvariant().Replace(' ', '-');
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);
 
         publish.Click += (_, _) => IdeErrors.Observe(PublishAsync());

@@ -19,10 +19,7 @@ public abstract class ShortcutDialog : IdeWindow
     protected ShortcutDialog(Words title)
     {
         ShownWords.Set(this, TitleProperty, title);
-        Width = DialogWidths.Question;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Question);
 
         OkButton = DialogFooter.Default();
         OkButton.IsEnabled = false;

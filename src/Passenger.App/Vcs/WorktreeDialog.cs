@@ -57,10 +57,7 @@ public sealed class WorktreeDialog : IdeWindow
         free = [.. start.Branches.Where(b => b.Kind == RefKind.Local && b.Worktree is null).Select(b => b.Name)];
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = VcsWords.NewWorktreeTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
 
         kind.Add(false, VcsWords.BranchThereIs, "ExistingBranch");
