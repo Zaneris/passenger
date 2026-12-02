@@ -143,8 +143,12 @@ fn frame_of(elt: usize) -> (u64, u64) {
         }
         #[cfg(target_arch = "x86_64")]
         {
-            // The stack pointer the hooked method was called with.
-            (*((data + 0x20) as *const usize) as u64, 0)
+            // The stack just past the address the hooked method returns to, where its caller left its arguments.
+            let stack = *((data + 0x20) as *const usize);
+            if stack < 8 || stack % 8 != 0 {
+                return (0, 0);
+            }
+            (stack as u64, *((stack - 8) as *const usize) as u64)
         }
         #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
         {
@@ -363,7 +367,7 @@ fn start(unknown: *mut c_void) -> Option<()> {
         runtime(info, core::ptr::null_mut(), core::ptr::null_mut(), &mut major, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut(), 0,
             core::ptr::null_mut(), core::ptr::null_mut());
     }
-    // The frames the runtime hands its hooks are laid out as these versions lay them; a caller's return address is read on Arm alone so far.
+    // The frames the runtime hands its hooks are laid out as these versions lay them.
     let frames = (8..=11).contains(&major);
     FRAMES.store(frames as u32, Ordering::Relaxed);
     let frequency = platform::tick_frequency();
@@ -371,7 +375,7 @@ fn start(unknown: *mut c_void) -> Option<()> {
     region.set_u64(header::CLOCK_AT_LOAD, platform::ticks());
     region.set_u64(header::WALL_AT_LOAD, platform::wall_microseconds() as u64);
     region.set_u32(header::RUNTIME_MAJOR, major as u32);
-    region.set_u32(header::FRAMES_READ, (frames && cfg!(target_arch = "aarch64")) as u32);
+    region.set_u32(header::FRAMES_READ, (frames && cfg!(any(target_arch = "aarch64", target_arch = "x86_64"))) as u32);
     CALLS.set(Calls::new(region, frequency)).ok()?;
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
