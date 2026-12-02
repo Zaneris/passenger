@@ -1037,16 +1037,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível definir {expression}: {why}</target>
         <note>The status bar: a value could not be set, {why} as the debugger said it.</note>
       </trans-unit>
-      <trans-unit id="RecordingOn">
-        <source>Recording the calls of the programs debugged: Step Back goes back through them at a stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gravando as chamadas dos programas depurados: em uma parada, Passo Atrás volta por elas</target>
-        <note>The status bar: Record Calls turned on (step back debugging).</note>
-      </trans-unit>
-      <trans-unit id="RecordingOff">
-        <source>Calls are no longer recorded; what was recorded stays</source>
-        <target state="translated" state-qualifier="leveraged-mt">As chamadas não são mais gravadas; o que foi gravado permanece</target>
-        <note>The status bar: Record Calls turned off.</note>
-      </trans-unit>
       <trans-unit id="OnThisMachine">
         <source>on this machine</source>
         <target state="translated" state-qualifier="leveraged-mt">nesta máquina</target>

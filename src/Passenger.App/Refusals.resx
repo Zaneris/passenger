@@ -1424,8 +1424,8 @@
     <comment>A value of a snapshot or a recorded moment shown, which no evaluation, setting, watch on it or mark reaches: its program has run on.</comment>
   </data>
   <data name="NothingRecorded" xml:space="preserve">
-    <value>Nothing is recorded before this stop: Record Calls records the calls of the program's own code as it runs</value>
-    <comment>A step back with no moment recorded before the stop.</comment>
+    <value>Nothing is recorded before this stop: the program's own code has made no call yet</value>
+    <comment>A step back with no moment recorded before the stop, in a program that records its calls.</comment>
   </data>
   <data name="EarliestMoment" xml:space="preserve">
     <value>This is the earliest moment the recording keeps</value>
@@ -1445,19 +1445,19 @@
   </data>
   <data name="RecordsDotnet" xml:space="preserve">
     <value>Calls are recorded by Passenger's .NET debugger alone</value>
-    <comment>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
+    <comment>The Timeline and Restart to Record where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
   </data>
   <data name="RecordsStartedHere" xml:space="preserve">
     <value>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</value>
-    <comment>Record Calls and Restart to Record where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</comment>
+    <comment>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</comment>
   </data>
   <data name="RecordsFromItsStart" xml:space="preserve">
-    <value>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with Record Calls on</value>
-    <comment>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Record Calls is the action's title.</comment>
+    <value>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</value>
+    <comment>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger › Record calls turns recording on.</comment>
   </data>
   <data name="StartedUnrecorded" xml:space="preserve">
-    <value>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</value>
-    <comment>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</comment>
+    <value>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</value>
+    <comment>Why a run records nothing where Settings (Debugger › Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</comment>
   </data>
   <data name="RecordsAlready" xml:space="preserve">
     <value>This run records its calls already</value>

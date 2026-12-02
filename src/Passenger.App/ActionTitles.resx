@@ -1360,10 +1360,6 @@
     <value>Toggle Breakpoint Enabled</value>
     <comment>The title of the action app.debug.toggleBreakpointEnabled, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="RecordCalls" xml:space="preserve">
-    <value>Record Calls</value>
-    <comment>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</comment>
-  </data>
   <data name="RestartToRecord" xml:space="preserve">
     <value>Restart to Record</value>
     <comment>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</comment>

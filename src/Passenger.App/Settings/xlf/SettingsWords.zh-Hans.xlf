@@ -755,12 +755,12 @@
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
         <target state="translated">记录调用</target>
-        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
-        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
-        <target state="translated">你调试的每个程序都会从启动起记录其自身代码的调用，以及参数、返回值和异常，供后退调试和调试窗口的时间线使用。只有 Passenger 在本机启动的程序会记录：附加到的程序、在设备或容器中运行的程序，以及加载自己的分析器的程序都不会。调试窗口中的“记录调用”可将其打开或关闭；在未打开时启动的程序在重新启动之前不会记录任何内容。初始为关闭。</target>
-        <note>Settings row note: RecordCalls.</note>
+        <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">你调试的每个程序都会从启动起记录你自己代码的调用，以及参数、返回值和异常，因此在任何停止点，包括未处理的异常处，“后退一步”都能回溯到导致它的过程。每次记录的调用会让你的代码多花约四分之一微秒，超过下方限制的调用约十分之一微秒；在这很重要的地方可以将其关闭。只有 Passenger 在本机启动的程序会记录：附加到的程序、在设备或容器中运行的程序，以及加载自己的分析器的程序都不会。在关闭记录时启动的程序不会记录任何内容，直到“重新启动以记录”重新启动它。初始为开启。</target>
+        <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>

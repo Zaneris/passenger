@@ -975,11 +975,6 @@
         <target state="new">{errors, plural, one {# exception thrown or caught} other {# exceptions thrown or caught}}</target>
         <note>The tip of the bottom lane's swatch in the Debug window's Timeline's overview: the exceptions thrown or caught in the run.</note>
       </trans-unit>
-      <trans-unit id="RecordCallsCost">
-        <source>Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</source>
-        <target state="new">Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</target>
-        <note>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</note>
-      </trans-unit>
       <trans-unit id="TimelineFiltered">
         <source>{said} The filter shows {shown, number, integer} of {all, number, integer}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} फ़िल्टर {all, number, integer} में से {shown, number, integer} दिखाता है।</target>

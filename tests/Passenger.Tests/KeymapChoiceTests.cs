@@ -589,7 +589,7 @@ public sealed class KeymapChoiceTests : IDisposable
                     wrong.Add($"In {name}'s keymap {shared} has keys of its own, [{string.Join("; ", keymap.ShortcutsFor(shared).Select(s => s.Notation()))}], where it takes another's where it is pressed");
                 }
             }
-            foreach ((string action, string[] others, string[] macOS) in RiderKeymaps.Own(preset))
+            foreach ((string action, string[] others, string[] macOS) in RiderKeymaps.Own)
             {
                 string[] have = [.. keymap.ShortcutsFor(action).Select(s => s.Notation()).Order(StringComparer.Ordinal)];
                 string[] own = [.. (OperatingSystem.IsMacOS() ? macOS : others).Select(k => Shortcut.Parse(k).Notation()).Order(StringComparer.Ordinal)];

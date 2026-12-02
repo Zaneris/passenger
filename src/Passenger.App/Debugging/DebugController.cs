@@ -2270,20 +2270,13 @@ public sealed partial class DebugController : IDisposable
         AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
         Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 26));
-        // Over, into and out back, then forward, after Record Calls, as the Debug window's toolbar has them.
+        // Over, into and out back, then forward, as the Debug window's toolbar has them.
         for (int i = 0; i < DebugModel.StepsInTime.Count; i++)
         {
             (string action, string _, Words title, bool back, MomentStep step) = DebugModel.StepsInTime[i];
             Add(action, title, (d, _) => IdeErrors.Observe(d.SaidAsync(back ? d.StepBackAsync(step) : d.StepForwardAsync(step))),
                 (d, _) => back ? d.WhyNotStepBack(step) : d.WhyNotStepForward(), new("Run", 1, 7 + i));
         }
-        // Recorded from the program's start where it is on before Debug, else from then on; before Step Back, as on the toolbar.
-        actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().AskRecording(!current().RecordsCalls))
-        {
-            WhyNot = _ => current().WhyNotRecord(),
-            Menus = [new("Run", 1, 6)],
-            IsChecked = _ => current().RecordsCalls,
-        });
         // Every breakpoint stays as it is, and none stops the program until it is chosen again.
         actions.Add(new IdeAction(AppActions.MuteBreakpoints, ActionTitles.MuteBreakpoints, ActionGroups.Debug, _ => current().Breakpoints.SetMuted(!current().Breakpoints.Muted))
         {

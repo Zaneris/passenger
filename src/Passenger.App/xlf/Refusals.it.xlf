@@ -1768,9 +1768,9 @@
         <note>A value of a snapshot or a recorded moment shown, which no evaluation, setting, watch on it or mark reaches: its program has run on.</note>
       </trans-unit>
       <trans-unit id="NothingRecorded">
-        <source>Nothing is recorded before this stop: Record Calls records the calls of the program's own code as it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla è registrato prima di questo arresto: Registra chiamate registra le chiamate del codice del programma durante l’esecuzione</target>
-        <note>A step back with no moment recorded before the stop.</note>
+        <source>Nothing is recorded before this stop: the program's own code has made no call yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla è registrato prima di questo arresto: il codice del programma non ha ancora fatto chiamate</target>
+        <note>A step back with no moment recorded before the stop, in a program that records its calls.</note>
       </trans-unit>
       <trans-unit id="EarliestMoment">
         <source>This is the earliest moment the recording keeps</source>
@@ -1795,22 +1795,22 @@
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo il debugger .NET di Passenger registra le chiamate</target>
-        <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
+        <note>The Timeline and Restart to Record where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
       <trans-unit id="RecordsStartedHere">
         <source>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</source>
         <target state="translated" state-qualifier="leveraged-mt">Le chiamate sono registrate solo in un programma che Passenger avvia su questa macchina per il suo debugger, non in uno a cui si è collegato mentre era in esecuzione, in uno eseguito con Ricaricamento rapido né su un’altra macchina</target>
-        <note>Record Calls and Restart to Record where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
+        <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
       <trans-unit id="RecordsFromItsStart">
-        <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with Record Calls on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le chiamate sono registrate dall’avvio di un programma, e solo ciò che ha avviato questo lo riavvia: eseguire di nuovo i test o rigiocare il gioco nel debugger, con Registra chiamate attivo</target>
-        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Record Calls is the action's title.</note>
+        <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le chiamate sono registrate dall’avvio di un programma, e solo ciò che ha avviato questo lo riavvia: eseguire di nuovo i test o rigiocare il gioco nel debugger, con la registrazione attiva nelle Impostazioni</target>
+        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger › Record calls turns recording on.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
-        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
-        <target state="translated">Questa esecuzione è iniziata prima che Registra chiamate fosse attivo, quindi non registra nulla: Riavvia per registrare la riavvia registrando</target>
-        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+        <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">Questa esecuzione è iniziata con la registrazione disattivata nelle Impostazioni, quindi non registra nulla: Riavvia per registrare la riavvia registrando</target>
+        <note>Why a run records nothing where Settings (Debugger › Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>

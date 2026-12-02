@@ -646,9 +646,7 @@ public static class AppActions
     // Step back debugging, which Rider's keymaps give no keys: the programs debugged record their calls, and a stop steps
     // back and forward through them, over a call's inside, into it, or out of the call holding a moment. Brackets mean time
     // in every keymap: Ctrl+Cmd's on the Mac (Option's type there), Shift for Into, Option for Out; elsewhere Alt's for Over,
-    // every other bracket a keymap's own, so the keys below them, Ctrl+Alt+; and ' for Out, with Shift for Into. Record
-    // Calls: Ctrl+Cmd+Shift+R on the Mac, else Alt+Shift+R, or Ctrl+Alt+Shift+R in VS Code's, whose Alt+Shift+R reveals.
-    public const string RecordCalls = "app.debug.recordCalls";
+    // every other bracket a keymap's own, so the keys below them, Ctrl+Alt+; and ' for Out, with Shift for Into.
     public const string RestartToRecord = "app.debug.restartToRecord";
     public const string StepBackOver = "app.debug.stepBackOver";
     public const string StepBackInto = "app.debug.stepBackInto";
@@ -1141,8 +1139,7 @@ public static class AppActions
             .Bind(StepBackInto, mac ? "control meta shift OPEN_BRACKET" : "control alt shift SEMICOLON")
             .Bind(StepForwardInto, mac ? "control meta shift CLOSE_BRACKET" : "control alt shift QUOTE")
             .Bind(StepBackOut, mac ? "control meta alt OPEN_BRACKET" : "control alt SEMICOLON")
-            .Bind(StepForwardOut, mac ? "control meta alt CLOSE_BRACKET" : "control alt QUOTE")
-            .Bind(RecordCalls, mac ? "control meta shift R" : preset == KeymapPreset.VSCode ? "control alt shift R" : "alt shift R");
+            .Bind(StepForwardOut, mac ? "control meta alt CLOSE_BRACKET" : "control alt QUOTE");
         // Rider's Console.History.Browse and Console.Transaction.Commit: $default's, the Mac's with Cmd for Ctrl, as KeysIn says.
         bool commandKey = OperatingSystem.IsMacOS() && preset != KeymapPreset.Emacs;
         keymap.Bind(DatabaseCommit, commandKey ? "meta alt shift ENTER" : "control alt shift ENTER");

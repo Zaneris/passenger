@@ -3056,7 +3056,7 @@ public sealed partial class BuildRunController
         parts.Dock.Show(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
-        // Its worker recorded from its start where Record Calls is on, never func's own host, which passes it the variables.
+        // Its worker recorded from its start where recording is on, never func's own host, which passes it the variables.
         (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recording = session.Debug.RecorderFor(plan.Environment, Aspire.FunctionsHost.WorkerArgument);
         Dictionary<string, string> variables = new(plan.Environment);
         foreach ((string name, string value) in recording?.Variables ?? new Dictionary<string, string>())

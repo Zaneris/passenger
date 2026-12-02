@@ -225,7 +225,6 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
             int line = LineOf(editor, "frames++;");
             editor.GoTo(new TextPosition(line, 9));
             Ui.Run(window, AppActions.ToggleBreakpoint);
-            window.ApplySettings(window.Settings with { RecordCalls = true });
             Ui.Launched(window, window.DebugAsync(), "the game's build and start under the debugger", TimeSpan.FromMinutes(3));
             Passenger.App.ToolWindows.DebugModel debug = window.BottomPanel.Debug;
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == line)
@@ -269,8 +268,6 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
         }
         finally
         {
-            // Record Calls is a setting: the next step starts without it.
-            window.ApplySettings(window.Settings with { RecordCalls = false });
             End(window);
         }
     }

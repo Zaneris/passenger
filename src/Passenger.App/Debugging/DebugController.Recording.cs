@@ -5,14 +5,13 @@ using Passenger.Dap;
 
 namespace Passenger.App.Debugging;
 
-/// <summary>Step back debugging: while Record Calls is on, each program debugged records the calls of its own code, from its
-/// start or from then on; at a stop, the steps back and forward go through the moments recorded on the stopped thread,
+/// <summary>Step back debugging: each program debugged records the calls of its own code from its start, unless Settings
+/// turns it off; at a stop, the steps back and forward go through the moments recorded on the stopped thread,
 /// over a call's inside, into it, or out of the call holding a moment (<see cref="MomentSteps"/>), each shown as a past stop
 /// as a snapshot is, the live stop one step past the newest; the program's own steps go forward through them meanwhile.</summary>
 public sealed partial class DebugController
 {
-    /// <summary>Whether the programs debugged record their calls: the setting's (<see cref="AppSettings.RecordCalls"/>), which
-    /// the window's Record Calls asks for (<see cref="RecordingAsked"/>).</summary>
+    /// <summary>Whether the programs debugged record their calls: the setting's (<see cref="AppSettings.RecordCalls"/>).</summary>
     public bool RecordsCalls
     {
         get => recordsCalls;
@@ -48,23 +47,28 @@ public sealed partial class DebugController
         }
     } = AppSettings.DefaultRecordedCallsASecond;
 
-    /// <summary>Record Calls asked turned on or off from the window (its toggle, Find Action, Restart to Record, an agent's
-    /// start), for the window to put in the settings, which every window's debugger then follows.</summary>
-    public event EventHandler<bool>? RecordingAsked;
+    /// <summary>Whether the programs a start under way starts record whatever the setting says: Restart to Record's, on, an
+    /// agent's start told not to record, off; null for the setting's.</summary>
+    private bool? startsRecording;
 
-    /// <summary>Asks for Record Calls on or off, saying so: through the settings where the window keeps them, else at once.</summary>
-    public void AskRecording(bool on)
+    /// <summary>Whether a program starting now records: the setting's, unless a start under way says otherwise.</summary>
+    private bool RecordsStarts => startsRecording ?? RecordsCalls;
+
+    /// <summary>Runs <paramref name="start"/>, every program it starts recording or not as <paramref name="on"/> says, the
+    /// setting left as it is; a program another start makes meanwhile in this window follows it too.</summary>
+    public async Task<T> StartingAsync<T>(bool on, Func<Task<T>> start)
     {
         UiThread.Check();
-        if (RecordingAsked is { } asked)
+        bool? was = startsRecording;
+        startsRecording = on;
+        try
         {
-            asked(this, on);
+            return await start();
         }
-        else
+        finally
         {
-            SetRecording(on);
+            startsRecording = was;
         }
-        Message?.Invoke(this, on ? DebuggingWords.RecordingOn : DebuggingWords.RecordingOff);
     }
 
     /// <summary>The stopped thread's timeline as last read, for the session and stop it was read at.</summary>
@@ -101,19 +105,19 @@ public sealed partial class DebugController
     }
 
     /// <summary>Why Restart to Record goes nowhere: nothing debugged, a program that cannot record (another debugger's, one
-    /// attached to as it ran or elsewhere), one recording already, or one only what started it starts again (a test run's
-    /// host, a game Godot's editor plays); null where restarting it records its calls.</summary>
+    /// attached to as it ran or elsewhere), one recording already (every run started while Settings records), or one only
+    /// what started it starts again (a test run's host, a game Godot's editor plays); null where restarting it records.</summary>
     public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready
         : TabOf(Session) is { StartedElsewhere: true } ? Refusals.RecordsFromItsStart : null);
 
-    /// <summary>The recorder made ready for a program another program starts held for the debugger to attach to, where Record
-    /// Calls is on: its region, which the attach takes (<see cref="DebugSession.AttachAsync"/>), and the variables that load
-    /// it, which the starter adds to the program's environment, taken only by a process whose command line holds
-    /// <paramref name="takes"/> where given; null where nothing records: Record Calls off, no recorder carried, a profiler of
-    /// the program's own named, or no region made.</summary>
+    /// <summary>The recorder made ready for a program another program starts held for the debugger to attach to, where it
+    /// records (<see cref="RecordsStarts"/>): its region, which the attach takes (<see cref="DebugSession.AttachAsync"/>), and
+    /// the variables that load it, which the starter adds to the program's environment, taken only by a process whose command
+    /// line holds <paramref name="takes"/> where given; null where nothing records: recording off, no recorder carried, a
+    /// profiler of the program's own named, or no region made.</summary>
     public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? RecorderFor(IReadOnlyDictionary<string, string> environment, string? takes = null)
     {
-        if (!RecordsCalls || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(OwnVariables()))
+        if (!RecordsStarts || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(OwnVariables()))
         {
             return null;
         }
@@ -131,10 +135,6 @@ public sealed partial class DebugController
     private static Dictionary<string, string> OwnVariables() => Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
         .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty);
 
-    /// <summary>Why Record Calls greys: the program chosen is one whose calls no run of it records (attached to, elsewhere, or
-    /// another debugger's); null with none chosen, the choice then the next run's.</summary>
-    public Words? WhyNotRecord() => Session is { State: not DebugState.Ended, Recordable: { } why } ? why : null;
-
     /// <summary>Says why a step back or forward went nowhere.</summary>
     private async Task SaidAsync(Task<Words?> stepping)
     {
@@ -144,10 +144,10 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>A session as it begins records where Record Calls is on.</summary>
+    /// <summary>A session as it begins records where its start does (<see cref="RecordsStarts"/>).</summary>
     private void RecordFromStart(DebugSession session)
     {
-        if (RecordsCalls && session.Engine == DebugEngine.Managed)
+        if (RecordsStarts && session.Engine == DebugEngine.Managed)
         {
             Send(session.RecordAsync(true, CallsASecond));
         }
@@ -267,10 +267,10 @@ public sealed partial class DebugController
     /// <summary>The stopped thread's timeline as read at this stop; null until it is read.</summary>
     private TimelineResponse? ReadAtStop => timeline is { } read && Session is { } now && read.Session == now && read.Stop == now.Stops ? read.Timeline : null;
 
-    /// <summary>Why a step back goes nowhere now (a program never told to record has recorded nothing; once the timeline is
-    /// read, nothing it keeps is one the step goes to); null where it goes.</summary>
+    /// <summary>Why a step back goes nowhere now (a program started recording nothing has recorded nothing; once the
+    /// timeline is read, nothing it keeps is one the step goes to); null where it goes.</summary>
     private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Recordable is { } unrecordable ? unrecordable
-        : RecordsCalls && !Session.RecordsFromStart ? Refusals.StartedUnrecorded
+        : !Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
         : ReadAtStop is { } read ? NowhereBack(read, step)

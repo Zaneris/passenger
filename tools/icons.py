@@ -126,8 +126,7 @@ ICONS = [
     ("Overlays", "Layer", "20_regular"),
     # A Godot game's loop stepped one frame while it is held.
     ("NextFrame", "Next", "20_regular"),
-    # Step back debugging: Record Calls a trail back to its start; Over Step Over's arrow turned, Into along time, Out up and back.
-    ("RecordCalls", "Arrow Counterclockwise Dashes", "20_regular"),
+    # Step back debugging: Over Step Over's arrow turned, Into along time, Out up and back.
     ("StepBackOver", "Arrow Step Back", "20_regular"),
     ("StepBackInto", "Arrow Step In Left", "20_regular"),
     ("StepBackOut", "Arrow Turn Up Left", "20_regular"),

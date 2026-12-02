@@ -614,11 +614,11 @@
   </data>
   <data name="RecordCallsLabel" xml:space="preserve">
     <value>Record calls</value>
-    <comment>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</comment>
+    <comment>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</comment>
   </data>
   <data name="RecordCallsNote" xml:space="preserve">
-    <value>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</value>
-    <comment>Settings row note: RecordCalls.</comment>
+    <value>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</value>
+    <comment>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</comment>
   </data>
   <data name="RecordedCallsASecondLabel" xml:space="preserve">
     <value>Calls recorded per method</value>

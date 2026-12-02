@@ -260,7 +260,7 @@ public sealed class VsTestRunner : ITestRunner
             bool stopped = false;
             foreach ((List<TestCase> cases, TestHostReload? reload) in parts)
             {
-                // Its host recorded from its start where Record Calls is on, its recorder's region made as it is about to start.
+                // Its host recorded from its start where recording is on, its recorder's region made as it is about to start.
                 (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recorded = debugger is not null && !group.Key.Game
                     ? debugger.Recorder(environment ?? new Dictionary<string, string>()) : null;
                 Dictionary<string, string>? given = reload is null && recorded is null ? environment?.ToDictionary() : new(environment ?? new Dictionary<string, string>());

@@ -1037,16 +1037,6 @@
         <target state="translated" state-qualifier="leveraged-mt">无法设置 {expression}：{why}</target>
         <note>The status bar: a value could not be set, {why} as the debugger said it.</note>
       </trans-unit>
-      <trans-unit id="RecordingOn">
-        <source>Recording the calls of the programs debugged: Step Back goes back through them at a stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在记录被调试程序的调用：停止时，“后退一步”可逐一回到这些调用</target>
-        <note>The status bar: Record Calls turned on (step back debugging).</note>
-      </trans-unit>
-      <trans-unit id="RecordingOff">
-        <source>Calls are no longer recorded; what was recorded stays</source>
-        <target state="translated" state-qualifier="leveraged-mt">不再记录调用；已记录的内容会保留</target>
-        <note>The status bar: Record Calls turned off.</note>
-      </trans-unit>
       <trans-unit id="OnThisMachine">
         <source>on this machine</source>
         <target state="translated" state-qualifier="leveraged-mt">在此计算机上</target>

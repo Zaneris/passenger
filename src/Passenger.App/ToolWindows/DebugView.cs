@@ -120,7 +120,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly Border timelineBar;
     private readonly DockPanel timelinePane;
     private readonly PaneSplit framesColumn;
-    private readonly ToggleButton record;
     private readonly ToggleButton justMyCode;
     private readonly ShrinkingRow steps;
     private bool showingFrames;
@@ -375,16 +374,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 model.ShowTab(console: tab == ConsoleTab);
             }
         };
-        // Pressed while the programs debugged record their calls.
-        record = ToolButtons.Toggle(IconKeys.RecordCalls, ActionTitles.RecordCalls);
-        // What recording keeps and costs, before it is paid.
-        ActionTips.Set(record, AppActions.RecordCalls, ActionTitles.RecordCalls, ToolWindowWords.RecordCallsCost);
-        record.Click += (_, _) =>
-        {
-            model.Request(AppActions.RecordCalls);
-            record.IsChecked = model.ShowsRecording;
-        };
-
         // Pressed while steps and stops keep to the user's own code, the setting's.
         justMyCode = ToolButtons.Toggle(IconKeys.Filter, ActionTitles.JustMyCode);
         ActionTips.Set(justMyCode, AppActions.JustMyCode, ActionTitles.JustMyCode);
@@ -406,7 +395,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, ActionTitles.SmartStepInto),
                 Tool(AppActions.StepOut, IconKeys.StepOut, ActionTitles.StepOut),
                 justMyCode,
-                record,
             },
         };
         foreach ((string action, string icon, Words title, bool _, MomentStep _) in DebugModel.StepsInTime)
@@ -653,8 +641,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         timelineSaid.IsVisible = said is not null;
     }
 
-    /// <summary>Why the Timeline lists no moment, or no call of its method, where it lists none: Record Calls offered where it
-    /// would record, Restart to Record where the run started before it, Debug where nothing is debugged.</summary>
+    /// <summary>Why the Timeline lists no moment, or no call of its method, where it lists none: Restart to Record offered where
+    /// the run started recording nothing, Debug where nothing is debugged.</summary>
     private void ShowWhyNoMoments()
     {
         bool listsCalls = model.TimelineShows == TimelineShows.Calls;
@@ -674,8 +662,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             }
             else
             {
-                noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
-                    why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
+                noMoments.Offer(model.NotLive() is null ? null : AppActions.Debug, ActionTitles.Debug);
             }
         }
     }
@@ -932,7 +919,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         tools[AppActions.ApplyHotReloadChanges].IsVisible = model.HotReloadShown.On;
         tools[AppActions.ApplyHotReloadChanges].IsEnabled = model.HotReloadShown.CanApply;
         mute.IsChecked = model.ShowsMuted;
-        record.IsChecked = model.ShowsRecording;
         justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
         LaysTimeline();

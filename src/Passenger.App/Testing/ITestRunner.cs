@@ -22,7 +22,7 @@ public interface ITestDebugLauncher
     /// null while it is off, or where the assembly's .NET takes no hook.</summary>
     TestHostReload? Reload(string assembly, IReadOnlyDictionary<string, string> environment);
 
-    /// <summary>What the test host the runner starts is started with to record its calls, while Record Calls is on: the
+    /// <summary>What the test host the runner starts is started with to record its calls, while recording is on: the
     /// region its recorder takes and the variables that load it; null while off.</summary>
     (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? Recorder(IReadOnlyDictionary<string, string> environment);
 

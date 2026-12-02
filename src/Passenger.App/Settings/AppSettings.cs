@@ -264,8 +264,8 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     public bool JustMyCode { get; init; } = true;
 
     /// <summary>Whether each program Passenger starts under its .NET debugger records its own code's calls from its start
-    /// (step back debugging), which the Debug window's Record Calls turns. Off at first; a program takes it as it starts.</summary>
-    public bool RecordCalls { get; init; }
+    /// (step back debugging). On at first; a program takes it as it starts, and stops recording as it is turned off.</summary>
+    public bool RecordCalls { get; init; } = true;
 
     /// <summary>The calls a second each method records at most while a program records, those past it left out and counted;
     /// 0 for no limit. 10,000 at first; a program recording takes a change as it runs.</summary>

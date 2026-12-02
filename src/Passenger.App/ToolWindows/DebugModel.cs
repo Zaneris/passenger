@@ -398,14 +398,14 @@ public sealed class DebugModel
     /// <summary>Whether the Timeline pane was asked for by its action, so it stands where nothing is recorded too.</summary>
     private bool timelineAsked;
 
-    /// <summary>Whether the Debugger tab has its Timeline pane: while Record Calls is on, the chosen program recorded, or
-    /// the pane was asked for.</summary>
+    /// <summary>Whether the Debugger tab has its Timeline pane: while Settings records calls, the chosen program recorded,
+    /// or the pane was asked for.</summary>
     public bool HasTimeline => ShowsRecording || HasRecorded || timelineAsked;
 
     /// <summary>Whether the Timeline pane is shown: the Debugger tab, and the pane in it.</summary>
     public bool IsTimelineShown => HasTimeline && !IsConsoleShown && !IsMemoryShown && !IsTelemetryShown && !IsSnapshotsShown;
 
-    /// <summary>Whether Record Calls is on, as its toggle shows.</summary>
+    /// <summary>Whether Settings has the programs debugged record their calls.</summary>
     public bool ShowsRecording { get; private set; }
 
     public ObservableCollection<DapThread> Threads { get; } = [];
@@ -553,7 +553,7 @@ public sealed class DebugModel
         EngineWorkChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Shows Record Calls on or off.</summary>
+    /// <summary>Shows whether Settings records calls.</summary>
     public void ShowRecording(bool on)
     {
         ShowsRecording = on;
@@ -686,12 +686,12 @@ public sealed class DebugModel
     internal void Want(TimelineArguments window) => TimelineWanted?.Invoke(this, window);
 
     /// <summary>Why the Timeline lists no moment, as every action of a stop says it, the debugger's kind known once it
-    /// has started: a program no run of which records, one started before Record Calls came on, else that nothing is
-    /// recorded before the stop.</summary>
+    /// has started: a program no run of which records, one started recording nothing, else that nothing is recorded before
+    /// the stop.</summary>
     public Words TimelineEmpty() => NotLive()
         ?? (Chosen!.Session is { State: not DebugState.Starting, Recordable: { } unrecordable } ? unrecordable : null)
         ?? NotPaused()
-        ?? (ShowsRecording && Chosen.Session is { RecordsFromStart: false } ? Refusals.StartedUnrecorded : null)
+        ?? (Chosen.Session is { RecordsFromStart: false } ? Refusals.StartedUnrecorded : null)
         ?? Refusals.NothingRecorded;
 
     /// <summary>What a timeline keeps and let go, plainly: how many moments led to the stop of how many recorded.</summary>

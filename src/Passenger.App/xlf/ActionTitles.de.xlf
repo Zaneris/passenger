@@ -1687,11 +1687,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Haltepunkt aktivieren/deaktivieren</target>
         <note>The title of the action app.debug.toggleBreakpointEnabled, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="RecordCalls">
-        <source>Record Calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe aufzeichnen</target>
-        <note>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
       <trans-unit id="RestartToRecord">
         <source>Restart to Record</source>
         <target state="translated">Zum Aufzeichnen neu starten</target>

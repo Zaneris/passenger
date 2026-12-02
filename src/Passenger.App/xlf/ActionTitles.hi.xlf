@@ -1687,11 +1687,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट सक्षम/अक्षम करें</target>
         <note>The title of the action app.debug.toggleBreakpointEnabled, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="RecordCalls">
-        <source>Record Calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">कॉल रिकॉर्ड करें</target>
-        <note>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
       <trans-unit id="RestartToRecord">
         <source>Restart to Record</source>
         <target state="translated">रिकॉर्ड करने के लिए फिर से शुरू करें</target>

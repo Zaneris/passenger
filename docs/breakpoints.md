@@ -75,29 +75,31 @@ sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of
 
 ## Recorded calls
 
-Run › Record Calls (or its toggle before the steps back on the Debug window's toolbar; `debug_start`'s `record` for an agent)
-has each program Passenger's own .NET debugger starts record the calls of its own code from its start. It is a setting,
-kept as the window's debugging settings are (Settings › Build, Run and Debug › Debugger, off at first), and a program
-takes it as it starts: the program loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust,
-carried under `debugger/recorder/`), which copies each call of the person's code into memory the debugger shares with
-it, inside the program and with no stop. Measured in a two-processor Arm Linux VM, a recorded call costs about 0.27 µs
-(0.5 µs where it copies an object it was given or returns, 0.9 µs for an async method's call and its runs), a web
-request through five recorded methods took 0.07 ms where it took 0.04 ms unrecorded, and a Godot game of 100 movers kept
-its 145 frames a second; a method past Settings' limit still costs about 0.23 µs a call, and a program whose recording
-was turned off as it ran about 0.15 µs, for the hooks it started with. A program started without it records nothing
-until it starts again: the Timeline offers Restart to Record.
+Every program Passenger's own .NET debugger starts records the calls of its own code from its start, so at any stop, an
+unhandled exception's included, Step Back goes back through what led there with nothing turned on. Settings › Build, Run
+and Debug › Debugger › Record calls (on at first) turns it off for work where its cost counts, and a program takes it as
+it starts; an agent's `debug_start` with `record` false starts one recording nothing, Settings left as it is. The program
+loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust, carried under `debugger/recorder/`),
+which copies each call of the person's code into memory the debugger shares with it, inside the program and with no
+stop. Measured in a two-processor Arm Linux VM, a recorded call costs about 0.27 µs (0.5 µs where it copies an object it
+was given or returns, 0.9 µs for an async method's call and its runs), an exception thrown and caught 1.1 ms where it
+takes 0.86 ms recording nothing (the debugger hears every exception either way), a web request through five recorded
+methods took 0.07 ms where it took 0.04 ms unrecorded, and a Godot game of 100 movers kept its 145 frames a second; a
+method past Settings' limit costs about 0.08 µs a call, and a program whose recording was turned off as it ran about
+0.07 µs, for the hooks it started with. A program started with recording off records nothing until it starts again: the
+Timeline offers Restart to Record, which starts it again recording, Settings left as it is.
 
 Only a program Passenger starts on this machine for its .NET debugger records, and only where nothing else profiles it:
 one Debug launches, a Godot game among them, and one started held at its start until the debugger attaches to it, a
-debugged test run's test host, an AppHost's resource or a Functions app's worker started debugged, a game Godot's
-editor plays while Settings debugs what it plays, or a Windows app package. What starts it makes the recorder's region
-before it starts (the debugger for its own launch, Passenger for the rest, which names it as the debugger attaches), and
-each module of the person's own code is planned as it loads, before any of its code runs. A program attached to as it
-ran (Attach to Process, a service attached to as it runs), one run with Hot Reload, one on a device or simulator, in a
-container, or one naming a profiler of its own (`CORECLR_PROFILER`) records none of its calls, and Record Calls says why.
-Restart to Record starts the program again recording: Debug's own program as Debug starts it, a run's service through
-its run; a test host or a game Godot's editor plays starts again only as the tests run or the game plays again.
-Recording turned off while such a program runs costs it a check at each call of its code.
+debugged test run's test host, an AppHost's resource or a Functions app's worker started debugged, a game Godot's editor
+plays while Settings debugs what it plays, or a Windows app package. What starts it makes the recorder's region before
+it starts (the debugger for its own launch, Passenger for the rest, which names it as the debugger attaches), and each
+module of the person's own code is planned as it loads, before any of its code runs. A program attached to as it ran
+(Attach to Process, a service attached to as it runs), one run with Hot Reload, or one on a device or simulator or in a
+container records none of its calls, its Timeline saying why, and neither does one naming a profiler of its own
+(`CORECLR_PROFILER`). Restart to Record starts the program again recording: Debug's own program as Debug starts it, a
+run's service through its run; a test host or a game Godot's editor plays starts again only as the tests run or the game
+plays again. Recording turned off while such a program runs costs it a check at each call of its code.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
@@ -132,7 +134,6 @@ in every keymap:
 | Step Back Over, Step Forward Over | Alt+[, Alt+] | Ctrl+Cmd+[, Ctrl+Cmd+] |
 | Step Back Into, Step Forward Into | Ctrl+Alt+Shift+;, Ctrl+Alt+Shift+' | Ctrl+Shift+Cmd+[, Ctrl+Shift+Cmd+] |
 | Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
-| Record Calls | Alt+Shift+R (Ctrl+Alt+Shift+R in VS Code's keymap) | Ctrl+Shift+Cmd+R |
 
 While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
 values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists

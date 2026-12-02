@@ -287,7 +287,7 @@ public partial class MainWindow
             {
                 variables[variable] = value;
             }
-            // Recorded from its start where Record Calls is on, as a game Debug starts is.
+            // Recorded from its start where recording is on, as a game Debug starts is.
             if (session.Debug.RecorderFor(new Dictionary<string, string>()) is { } recording)
             {
                 peer.Recorder = recording.Region;

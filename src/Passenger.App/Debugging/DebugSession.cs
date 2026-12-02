@@ -1216,14 +1216,14 @@ public sealed class DebugSession
     /// records its calls.</summary>
     public bool RecordsFromStart { get; private set; }
 
-    /// <summary>Why this session's program can record none of its calls whenever Record Calls comes on: another debugger's,
+    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's,
     /// one attached to as it ran (whose runtime started without the recorder), or one on another machine; null for a program
     /// Passenger starts here under its .NET debugger, or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
         : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere : null;
 
     /// <summary>Whether the program attached to was started here held for the debugger (a test host, an AppHost's resource, a
-    /// game Godot's editor plays), its recorder loaded as it started where Record Calls was on.</summary>
+    /// game Godot's editor plays), its recorder loaded as it started where recording was on.</summary>
     public bool HeldForDebugger { get; private init; }
 
     /// <summary>The region the program's recorder was started with where what started it made one, let go as the session ends.</summary>

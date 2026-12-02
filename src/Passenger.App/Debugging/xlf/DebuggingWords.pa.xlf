@@ -1037,16 +1037,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{expression} ਸੈੱਟ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>The status bar: a value could not be set, {why} as the debugger said it.</note>
       </trans-unit>
-      <trans-unit id="RecordingOn">
-        <source>Recording the calls of the programs debugged: Step Back goes back through them at a stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗ ਹੋ ਰਹੇ ਪ੍ਰੋਗਰਾਮਾਂ ਦੀਆਂ ਕਾਲਾਂ ਰਿਕਾਰਡ ਹੋ ਰਹੀਆਂ ਹਨ: ਸਟੈੱਪ ਬੈਕ ਕਿਸੇ ਠਹਿਰਾਅ 'ਤੇ ਇਨ੍ਹਾਂ ਵਿੱਚ ਪਿੱਛੇ ਜਾਂਦਾ ਹੈ</target>
-        <note>The status bar: Record Calls turned on (step back debugging).</note>
-      </trans-unit>
-      <trans-unit id="RecordingOff">
-        <source>Calls are no longer recorded; what was recorded stays</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਹੁਣ ਰਿਕਾਰਡ ਨਹੀਂ ਹੁੰਦੀਆਂ; ਜੋ ਰਿਕਾਰਡ ਹੋਇਆ ਉਹ ਰਹਿੰਦਾ ਹੈ</target>
-        <note>The status bar: Record Calls turned off.</note>
-      </trans-unit>
       <trans-unit id="OnThisMachine">
         <source>on this machine</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਮਸ਼ੀਨ 'ਤੇ</target>

@@ -624,18 +624,21 @@ public partial class MainWindow
     /// is in the status bar.</summary>
     private Task RerunAsync() => buildRun.RerunAsync();
 
-    /// <summary>Debug, from its key or the toolbar: what stopped it, if anything, goes to the status bar.</summary>
-    public void DebugSelected()
+    /// <summary>Debug, from its key or the toolbar: what stopped it, if anything, goes to the status bar. With
+    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says.</summary>
+    public void DebugSelected(bool? record = null)
     {
         AskHotReload();
-        IdeErrors.Observe(Debug());
+        IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
 
-        async Task Debug()
+        async Task<Words?> Debug()
         {
-            if (await DebugAsync() is { } problem)
+            Words? problem = await DebugAsync();
+            if (problem is not null)
             {
                 status.Text = problem;
             }
+            return problem;
         }
     }
 

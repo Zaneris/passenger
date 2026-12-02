@@ -52,7 +52,7 @@ public sealed record ServiceProgram(int Id, AdapterPlace? Place, Profiler.Profil
     /// <summary>The SDK's browser refresh it started with, which keeps a web service's pages up, its session's from the attach.</summary>
     public Debugging.BrowserRefresh? Browser { get; init; }
 
-    /// <summary>The region its recorder was started with, held for the debugger while Record Calls was on, its session's from
+    /// <summary>The region its recorder was started with, held for the debugger while recording was on, its session's from
     /// the attach.</summary>
     public RecorderRegion? Recorder { get; init; }
 }

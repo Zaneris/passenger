@@ -1768,9 +1768,9 @@
         <note>A value of a snapshot or a recorded moment shown, which no evaluation, setting, watch on it or mark reaches: its program has run on.</note>
       </trans-unit>
       <trans-unit id="NothingRecorded">
-        <source>Nothing is recorded before this stop: Record Calls records the calls of the program's own code as it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">此停止点之前没有录制任何内容：“记录调用”会在程序运行时记录其自身代码的调用</target>
-        <note>A step back with no moment recorded before the stop.</note>
+        <source>Nothing is recorded before this stop: the program's own code has made no call yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">此停止点之前没有录制任何内容：程序自身的代码还没有进行任何调用</target>
+        <note>A step back with no moment recorded before the stop, in a program that records its calls.</note>
       </trans-unit>
       <trans-unit id="EarliestMoment">
         <source>This is the earliest moment the recording keeps</source>
@@ -1795,22 +1795,22 @@
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 的 .NET 调试器才能记录调用</target>
-        <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
+        <note>The Timeline and Restart to Record where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
       <trans-unit id="RecordsStartedHere">
         <source>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</source>
         <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 在本机为其调试器启动的程序才会记录调用，运行中附加到的程序、使用热重载运行的程序或在其他机器上运行的程序不会</target>
-        <note>Record Calls and Restart to Record where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
+        <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
       <trans-unit id="RecordsFromItsStart">
-        <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with Record Calls on</source>
-        <target state="translated" state-qualifier="leveraged-mt">调用从程序启动时开始记录，而只有启动此程序的一方才能再次启动它：请在开启“记录调用”后，在调试器下再次运行测试或再次运行游戏</target>
-        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Record Calls is the action's title.</note>
+        <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">调用从程序启动时开始记录，而只有启动此程序的一方才能再次启动它：请在“设置”中开启记录后，在调试器下再次运行测试或再次运行游戏</target>
+        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger › Record calls turns recording on.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
-        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
-        <target state="translated">此次运行在“记录调用”开启之前就已启动，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
-        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+        <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行启动时“设置”中的记录处于关闭状态，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
+        <note>Why a run records nothing where Settings (Debugger › Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>

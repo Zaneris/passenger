@@ -15,8 +15,8 @@
 
   <!-- The recorder a program started to record loads (src/Passenger.Recorder, Rust), built by cargo (Cargo.targets) for
        the build's system and processor (the machine's where the build names none) into recorder/ beside the adapter, so
-       the app carries it under debugger/recorder/. A machine with no cargo builds none, and Record Calls says this build
-       records nothing. -->
+       the app carries it under debugger/recorder/. A machine with no cargo builds none, and the programs this build debugs
+       record nothing. -->
   <PropertyGroup>
     <RecorderRuntime>$(RuntimeIdentifier)</RecorderRuntime>
     <RecorderRuntime Condition="'$(RecorderRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</RecorderRuntime>

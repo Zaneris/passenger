@@ -755,12 +755,12 @@
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
         <target state="translated">Grabar llamadas</target>
-        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
-        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
-        <target state="translated">Cada programa que depuras graba desde su inicio las llamadas de su propio código, con sus argumentos, devoluciones y excepciones, para retroceder y para la Escala de tiempo de la ventana Depurar. Solo graba un programa que Passenger inicia aquí: no uno al que se adjuntó, que se ejecuta en un dispositivo o en un contenedor, ni uno que carga su propio generador de perfiles. «Grabar llamadas» en la ventana Depurar lo activa y desactiva; un programa iniciado sin ello no graba nada hasta que se reinicia. Desactivado al principio.</target>
-        <note>Settings row note: RecordCalls.</note>
+        <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada programa que depura graba desde su inicio las llamadas de su propio código, con sus argumentos, devoluciones y excepciones, para que en cualquier detención, también en una excepción no controlada, Paso atrás recorra lo que llevó hasta ella. Le cuesta a su código alrededor de un cuarto de microsegundo por llamada grabada, y una décima por llamada por encima del límite de abajo; desactívela donde eso importe. Solo graba un programa que Passenger inicia aquí: no uno al que se adjuntó, ejecutado en un dispositivo o en un contenedor, ni uno que carga su propio generador de perfiles. Un programa iniciado sin grabación no graba nada hasta que Reiniciar para grabar lo vuelve a iniciar. Activada al principio.</target>
+        <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>

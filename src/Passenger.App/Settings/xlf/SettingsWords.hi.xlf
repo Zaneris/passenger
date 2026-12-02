@@ -755,12 +755,12 @@
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
         <target state="translated">कॉल रिकॉर्ड करें</target>
-        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
-        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
-        <target state="translated">आप जिस भी प्रोग्राम को डीबग करते हैं, वह शुरू से ही अपने कोड की कॉल उनके आर्ग्युमेंट, रिटर्न और एक्सेप्शन के साथ रिकॉर्ड करता है, ताकि आप पीछे जा सकें और डीबग विंडो की टाइमलाइन देख सकें। केवल वही प्रोग्राम रिकॉर्ड करता है जिसे Passenger यहाँ शुरू करता है: वह नहीं जिससे अटैच किया गया हो, जो किसी डिवाइस या कंटेनर में चलता हो, या जो अपना प्रोफ़ाइलर लोड करता हो। डीबग विंडो का “कॉल रिकॉर्ड करें” इसे चालू और बंद करता है; इसके बिना शुरू हुआ प्रोग्राम फिर से शुरू होने तक कुछ रिकॉर्ड नहीं करता। शुरू में बंद।</target>
-        <note>Settings row note: RecordCalls.</note>
+        <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आप जिस भी प्रोग्राम को डीबग करते हैं, वह शुरू से ही आपके अपने कोड की कॉल उनके आर्ग्युमेंट, रिटर्न और एक्सेप्शन के साथ रिकॉर्ड करता है, ताकि हर ठहराव पर, किसी अनहैंडल्ड एक्सेप्शन पर भी, स्टेप बैक उस तक पहुँचाने वाली बातों से होकर जाए। इसकी कीमत आपके कोड के लिए हर रिकॉर्ड की गई कॉल पर लगभग चौथाई माइक्रोसेकंड है, और नीचे की सीमा से ऊपर की हर कॉल पर दसवाँ हिस्सा; जहाँ यह मायने रखे वहाँ इसे बंद करें। केवल वही प्रोग्राम रिकॉर्ड करता है जिसे Passenger यहाँ शुरू करता है: न जिससे वह जुड़ा हो, न जो किसी डिवाइस या कंटेनर में चले, न जो अपना प्रोफ़ाइलर लोड करे। रिकॉर्डिंग बंद रहते शुरू हुआ प्रोग्राम तब तक कुछ रिकॉर्ड नहीं करता जब तक रिकॉर्ड करने के लिए फिर से शुरू करें उसे फिर से शुरू न करे। शुरू में चालू।</target>
+        <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>

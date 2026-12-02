@@ -293,7 +293,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         });
     }
 
-    /// <summary>Record Calls on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back Into shows Add's
+    /// <summary>Nothing turned on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back Into shows Add's
     /// return (its row in the debugger's words, its line marked apart, its thread named as live), its call, the Timeline's
     /// moments; Step Forward Into comes back, the steps forward greying at the live stop. After a loop, its third pass is three
     /// Step Back Over keys and a Step Back Into away, Out goes to the call holding a moment, Step Over and Step Out go forward
@@ -307,7 +307,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "int Discount(int quantity) => quantity >= 3 ? quantity : 0;\n\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
-        Assert.True(window.Perform(AppActions.RecordCalls) && window.Debugger.RecordsCalls, $"Record Calls did not turn on: {Ui.Said(window)}");
+        // Nothing turned on: a fresh state's settings record every program debugged.
+        Assert.True(new AppSettings().RecordCalls && window.Settings.RecordCalls && window.Debugger.RecordsCalls,
+            "A fresh state's settings, or this window's, record no calls, so a first debug session has nothing to step back to");
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the stop after Add's call");
@@ -591,8 +593,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
         Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
             () => $"the ended program's Timeline to list nothing and say nothing is debugged, where it lists {debug.Moments.Count} and says {noMoments.Text}");
-        // Record Calls is a setting: the next test starts without it.
-        window.ApplySettings(window.Settings with { RecordCalls = false });
         window.Close();
 
         void ShownAfter(string action, string said, string what)
@@ -632,7 +632,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Breakpoints.Toggle(Program, 2);
         window.Debugger.Breakpoints.Toggle(Program, 4);
         window.ApplySettings(window.Settings with { RecordedCallsASecond = 2_000 });
-        Assert.True(window.Perform(AppActions.RecordCalls) && window.Debugger.RecordsCalls, $"Record Calls did not turn on: {Ui.Said(window)}");
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         DebugView view = window.DebugWindow;
@@ -666,7 +665,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the earlier row to read on and show moment {first - 1}, where the Timeline begins at {debug.TimelineRead?.First} showing {window.Debugger.MomentShown?.Index}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.ApplySettings(window.Settings with { RecordCalls = false, RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
+        window.ApplySettings(window.Settings with { RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
         window.Close();
 
         // Tick's calls listed with i plotted, from the live stop: the least a step back allocates as they follow it.

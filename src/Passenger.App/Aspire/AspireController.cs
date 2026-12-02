@@ -1257,7 +1257,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
     }
 
-    /// <summary>A resource's plan held for the debugger, with the variables that load its recorder added where Record Calls is
+    /// <summary>A resource's plan held for the debugger, with the variables that load its recorder added where recording is
     /// on, the region they name kept by the resource for its session to take; taken only by a process whose command line
     /// holds <paramref name="takes"/>, where given (a Functions app's worker, among what func starts).</summary>
     private LaunchPlan Recorded(AspireResourceRun resource, LaunchPlan plan, RunStart? held, string? takes = null)
@@ -2055,7 +2055,7 @@ public sealed class AspireResourceRun(string id, string instanceId, string proje
     /// <summary>The SDK's browser refresh it started with, a web service's held for Hot Reload, which its session takes; ended with it.</summary>
     internal BrowserRefresh? Browser { get; set; }
 
-    /// <summary>The region its recorder was started with, held for the debugger while Record Calls was on, which its session
+    /// <summary>The region its recorder was started with, held for the debugger while recording was on, which its session
     /// takes; ended with it.</summary>
     internal RecorderRegion? Recorder { get; set; }
 

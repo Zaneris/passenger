@@ -193,20 +193,20 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents recorded run steps back into a call it ran past and reads its argument and return", () => new McpDebuggingTests(restored), t => t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return());
     }
 
-    /// <summary>An agent's debug_start with record true runs Twice(1) and stops before Twice(2), saying it records and the moments
-    /// it holds: debug_step back reads Twice's return, 2, beside its argument 1, Twice at its end; back again its call, which
-    /// debug_state names as the window's past stop, counting the moments; of timeline lists them newest first; debug_step to
-    /// the return's moment by its number reads it again; forward comes back to the live stop; back out goes to Main's call,
-    /// holding the stop; and over from there goes on through the recording to the live stop, running nothing.</summary>
+    /// <summary>An agent's debug_start, recording by default, runs Twice(1) and stops before Twice(2), saying it records and
+    /// the moments it holds: debug_step back reads Twice's return, 2, beside its argument 1, Twice at its end; back again its
+    /// call, which debug_state names as the window's past stop, counting the moments; of timeline lists them newest first;
+    /// debug_step to the return's moment by its number reads it again; forward comes back to the live stop; back out goes to
+    /// Main's call, holding the stop; and over from there goes on through the recording to the live stop, running nothing.</summary>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return()
     {
         await TakeFolderAsync();
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["condition"] = "i == 2" });
-        JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["record"] = true });
+        JsonElement stop = await Call(client, McpTools.DebugStart);
         Assert.Equal(("Program.cs:4:5", "2"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         Assert.True(Recording(stop)?.StartsWith("Recording: ", StringComparison.Ordinal) == true && Recording(stop)!.Contains(" moments led to this stop (", StringComparison.Ordinal),
-            $"debug_start with record true answered {stop}, where its stop says the program records and how many moments it holds");
+            $"debug_start answered {stop}, where its stop says the program records by default and how many moments it holds");
 
         JsonElement back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
         Assert.True(back.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(back, "Twice() returned") == "2" && Valued(back, "value") == "1"
@@ -407,7 +407,6 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", tests], languageServer: false);
         Assert.StartsWith("Tests passed: 1, failed: 1 of 2", (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString(), StringComparison.Ordinal);
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "SumTests.cs", ["line"] = 10 });
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["recordCalls"] = true } });
         // Stopped at the breakpoint, and at the failing test's exception where the exception breakpoints say so, in either order.
         JsonElement paused = await Call(client, McpTools.TestsRun, new() { ["debug"] = true });
         Assert.True(paused.GetProperty("summary").GetString()!.StartsWith("Running under the debugger, paused at ", StringComparison.Ordinal) && paused.GetProperty("failures").GetArrayLength() == 0,

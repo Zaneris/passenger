@@ -218,7 +218,7 @@ public sealed class TestController : IAsyncDisposable
     /// its hook where the host was started for them), true once it has.</summary>
     public Func<int, TestHostReload?, RecorderRegion?, Task<bool>>? AttachDebugger { get; set; }
 
-    /// <summary>What a debugged test host is started with to record its calls while Record Calls is on; null while off.</summary>
+    /// <summary>What a debugged test host is started with to record its calls while recording is on; null while off.</summary>
     public Func<IReadOnlyDictionary<string, string>, (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)?>? RecorderFor { get; set; }
 
     /// <summary>What a debugged test host of a test assembly is started with for Hot Reload while the debugger has it on;

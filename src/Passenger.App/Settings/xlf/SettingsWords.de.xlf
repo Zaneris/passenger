@@ -755,12 +755,12 @@
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
         <target state="translated">Aufrufe aufzeichnen</target>
-        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
-        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
-        <target state="translated">Jedes Programm, das Sie debuggen, zeichnet ab seinem Start die Aufrufe seines eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen, für Schritte zurück und die Zeitachse des Debug-Fensters. Nur ein Programm, das Passenger hier startet, zeichnet auf: keines, an das angehängt wurde, das auf einem Gerät oder in einem Container läuft oder einen eigenen Profiler lädt. „Aufrufe aufzeichnen“ im Debug-Fenster schaltet es ein und aus; ein ohne es gestartetes Programm zeichnet nichts auf, bis es neu startet. Anfangs aus.</target>
-        <note>Settings row note: RecordCalls.</note>
+        <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das Sie debuggen, zeichnet ab seinem Start die Aufrufe Ihres eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen, sodass „Schritt zurück“ bei jedem Halt, auch bei einer nicht behandelten Ausnahme, durch das geht, was dorthin führte. Das kostet Ihren Code etwa eine Viertelmikrosekunde je aufgezeichnetem Aufruf und eine Zehntelmikrosekunde je Aufruf über dem Limit unten; schalten Sie es ab, wo das zählt. Nur ein Programm, das Passenger hier startet, zeichnet auf: keines, an das angehängt wurde, keines auf einem Gerät oder in einem Container und keines, das einen eigenen Profiler lädt. Ein Programm, das ohne Aufzeichnung gestartet wurde, zeichnet nichts auf, bis „Zum Aufzeichnen neu starten“ es erneut startet. Anfangs eingeschaltet.</target>
+        <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>

@@ -2706,18 +2706,21 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
         "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end or it to be up. " +
-        "Returns where it is. record true records the calls of the program's own code, their arguments and returns, from its " +
-        "start, as Record Calls does (debug_step back).")]
+        "Returns where it is. It records the calls of the program's own code from its start (debug_step back) unless record " +
+        "is false or Settings turns recording off (record true records then too).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,
-        int waitSeconds = 60, string? resource = null, bool? terminal = null, bool? record = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+        int waitSeconds = 60, string? resource = null, bool? terminal = null, bool? record = null, CancellationToken cancel = default)
     {
-        if (record is bool recording && recording != Session.Debug.RecordsCalls)
-        {
-            // Record Calls as the person turns it, for this start and those after it.
-            Session.Debug.AskRecording(recording);
-        }
+        // Recording as asked for this start alone, Settings left as the person has it.
+        return OnUi(cancel, () => record is bool recording ? Session.Debug.StartingAsync(recording, Start) : Start());
+
+        Task<DebugSnapshot> Start() => DebugStartAsync(configuration, arguments, waitSeconds, resource, terminal, cancel);
+    }
+
+    private async Task<DebugSnapshot> DebugStartAsync(string? configuration, string? arguments, int waitSeconds, string? resource, bool? terminal, CancellationToken cancel)
+    {
         if (resource is not null)
         {
             NoTerminalFor(terminal);
@@ -2753,7 +2756,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         DebugSnapshot snapshot = await AfterLaunch(TimeSpan.FromSeconds(waitSeconds), cancel);
         return started is null ? snapshot : snapshot with { Status = $"{started}. The debugger shows {Session.Debug.Chosen?.Name ?? "none of them"}: {snapshot.Status}" };
-    });
+    }
 
     /// <summary>A start an agent waits on (Run's, Debug's), ended as Stop ends one when the agent gives up on the call before
     /// it has started: a container run comes down rather than coming up for no one. One started is the person's to end.</summary>
@@ -3104,7 +3107,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
         "debugger can attach to, program being the .dll the dotnet host runs (a container's id 0 until debug_attach puts " +
         "Passenger's tools in). of snapshots: the snapshot points' captures, newest first, each with its frames, top frame's " +
-        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start with record true), " +
+        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start's), " +
         "newest first: calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), as the Timeline's This " +
         "Method lists them, newest first: each one's moment, caller, arguments, end (returned, threw, running), result and time.")]
@@ -3196,7 +3199,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         IReadOnlyList<DapMoment> moments = (await debugger.TimelineAsync(paused)).Moments;
         DapMoment chosen = moments.FirstOrDefault(m => m.Index == number) ?? throw new ModelContextProtocol.McpException(moments.Count == 0
-            ? $"No moment is recorded before this stop: {McpTools.DebugStart} with record true records them"
+            ? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
             : $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)");
         await debugger.ShowMomentAsync(paused, chosen);
         return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)

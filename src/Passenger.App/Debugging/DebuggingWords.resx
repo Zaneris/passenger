@@ -840,14 +840,6 @@
     <value>Could not set {expression}: {why}</value>
     <comment>The status bar: a value could not be set, {why} as the debugger said it.</comment>
   </data>
-  <data name="RecordingOn" xml:space="preserve">
-    <value>Recording the calls of the programs debugged: Step Back goes back through them at a stop</value>
-    <comment>The status bar: Record Calls turned on (step back debugging).</comment>
-  </data>
-  <data name="RecordingOff" xml:space="preserve">
-    <value>Calls are no longer recorded; what was recorded stays</value>
-    <comment>The status bar: Record Calls turned off.</comment>
-  </data>
   <data name="OnThisMachine" xml:space="preserve">
     <value>on this machine</value>
     <comment>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</comment>
