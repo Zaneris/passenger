@@ -64,6 +64,7 @@ public sealed partial record LaunchPlan
         || (System.IO.Path.IsPathRooted(Program) && ProgramProcessors.Of(Program) is [System.Runtime.InteropServices.Architecture.X86]));
 
     /// <summary>The program's arguments, the assembly first when it runs under <c>dotnet</c>.</summary>
+    [VerbatimWords("a command line, as the program takes it")]
     public IReadOnlyList<string> Arguments { get; init; } = [];
 
     /// <summary>How many of <see cref="Arguments"/> come first to start the program, rather than being its own: the

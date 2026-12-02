@@ -1719,4 +1719,48 @@
     <value>Browser</value>
     <comment>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</comment>
   </data>
+  <data name="FrameManagedToNative" xml:space="preserve">
+    <value>[Managed to Native Transition]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the program's .NET code calls into native code.</comment>
+  </data>
+  <data name="FrameNativeToManaged" xml:space="preserve">
+    <value>[Native to Managed Transition]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where native code calls into the program's .NET code.</comment>
+  </data>
+  <data name="FrameAppDomainTransition" xml:space="preserve">
+    <value>[AppDomain Transition]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where a call crosses from one AppDomain to another.</comment>
+  </data>
+  <data name="FrameLightweightFunction" xml:space="preserve">
+    <value>[Lightweight Function]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: a method the program made as it ran (a DynamicMethod).</comment>
+  </data>
+  <data name="FrameFuncEval" xml:space="preserve">
+    <value>[Function Evaluation]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the debugger runs a function of the program to evaluate an expression.</comment>
+  </data>
+  <data name="FrameInternalCall" xml:space="preserve">
+    <value>[Internal Call]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: a call into the runtime's own code.</comment>
+  </data>
+  <data name="FrameClassInit" xml:space="preserve">
+    <value>[Class Initialization]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the runtime runs a type's static constructor.</comment>
+  </data>
+  <data name="FrameException" xml:space="preserve">
+    <value>[Exception]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the runtime handles an exception.</comment>
+  </data>
+  <data name="FrameSecurity" xml:space="preserve">
+    <value>[Security]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the runtime checks security.</comment>
+  </data>
+  <data name="FrameJitCompilation" xml:space="preserve">
+    <value>[JIT Compilation]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: where the runtime compiles a method.</comment>
+  </data>
+  <data name="FrameOfUnknownKind" xml:space="preserve">
+    <value>[Unknown]</value>
+    <comment>A frame of the runtime's own in a call stack, named in brackets: of a kind the runtime does not name.</comment>
+  </data>
 </root>

@@ -641,8 +641,8 @@ public sealed class FindView : DockPanel
     private void DrawSides()
     {
         sides.IsVisible = current?.Generated is not null;
-        yoursCount.Text = Numbers.Said(current?.YoursCount ?? 0);
-        generatedCount.Text = Numbers.Said(current?.GeneratedCount ?? 0);
+        ShownWords.SetText(yoursCount, Numbers.Words(current?.YoursCount ?? 0));
+        ShownWords.SetText(generatedCount, Numbers.Words(current?.GeneratedCount ?? 0));
         YourCode.IsChecked = sides.IsVisible && alone == UsageSide.Yours;
         GeneratedCode.IsChecked = sides.IsVisible && alone == UsageSide.Generated;
         noneShown.IsVisible = rows.Count == 0 && current is { Generated: not null } && alone == UsageSide.Yours;

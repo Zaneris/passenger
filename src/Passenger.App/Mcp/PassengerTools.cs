@@ -4746,12 +4746,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             session.Workspace?.Filter?.Path ?? session.Solution?.Path,
             [.. (session.Workspace?.Projects ?? []).Where(p => Here(p.Path)).Select(p => new ProjectInfo(p.Name, Relative(p.Path), p.IsAndroidApp ? "Exe" : p.OutputType, p.TargetFrameworks)
             {
-                Kind = session.Unloaded.Contains(p.Path) ? null : ProjectKinds.Words(ProjectKinds.Of(p)),
+                Kind = session.Unloaded.Contains(p.Path) ? null : ProjectKinds.Words(ProjectKinds.Of(p))?.English,
                 Unloaded = session.Unloaded.Contains(p.Path) ? true : null,
                 ChosenFramework = session.Frameworks.Of(p),
             }), .. (session.Workspace?.SharedProjects ?? []).Where(Here).Select(p => new ProjectInfo(Path.GetFileNameWithoutExtension(p), Relative(p), null, [])
             {
-                Kind = ProjectKinds.Words(ProjectKind.Shared),
+                Kind = ProjectKinds.Words(ProjectKind.Shared)?.English,
                 SharedBy = [.. ImportersOf(session, p)],
             })],
             [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => c.Name)],

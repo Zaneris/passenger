@@ -540,7 +540,7 @@ public static partial class ThemeFiles
         ThemeTokenKind.Thickness => ThemeWords.TakesThickness(Written(Farthest)),
         ThemeTokenKind.Number => ThemeWords.TakesNumber(Written(Farthest)),
         ThemeTokenKind.TextStyle => Listed(Styles),
-        _ => Words.Verbatim(kind.ToString()),
+        _ => Words.Named(kind),
     };
 
     /// <summary>A number as a theme file's JSON writes it.</summary>

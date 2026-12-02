@@ -57,6 +57,15 @@ public sealed class Words : IEquatable<Words>
     /// <summary>Verbatim words: a name, a path, a program's message, said as written in every language.</summary>
     public static Words Verbatim(string text) => new(text);
 
+    /// <summary>Code shown as code (an attribute as C# writes it, a call), said as written in every language, its names and
+    /// keywords the language's own.</summary>
+    public static Words Code([VerbatimWords("code, as its language writes it in every language")] string code) => new(code);
+
+    /// <summary>An enum's value by the name code gives it (a processor's, a Godot type's, an IL operand's), said as written in
+    /// every language, as its documentation names it: never words a person reads as English.</summary>
+    public static Words Named<T>(T value)
+        where T : struct, Enum => new(value.ToString());
+
     /// <summary>Verbatim words, as <see cref="Verbatim"/> makes them; none from none.</summary>
     [return: NotNullIfNotNull(nameof(verbatim))]
     public static implicit operator Words?(string? verbatim) => verbatim is null ? null : new(verbatim);

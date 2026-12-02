@@ -2616,6 +2616,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">“{typed}”: {count, plural, one {# मिलान} other {# मिलान}}</target>
         <note>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</note>
       </trans-unit>
+      <trans-unit id="CountAndMore">
+        <source>{count, number}+</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
+        <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

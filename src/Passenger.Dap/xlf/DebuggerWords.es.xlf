@@ -2138,6 +2138,61 @@
         <target state="translated" state-qualifier="leveraged-mt">Navegador</target>
         <note>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</note>
       </trans-unit>
+      <trans-unit id="FrameManagedToNative">
+        <source>[Managed to Native Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Transición de código administrado a nativo]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the program's .NET code calls into native code.</note>
+      </trans-unit>
+      <trans-unit id="FrameNativeToManaged">
+        <source>[Native to Managed Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Transición de código nativo a administrado]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where native code calls into the program's .NET code.</note>
+      </trans-unit>
+      <trans-unit id="FrameAppDomainTransition">
+        <source>[AppDomain Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Transición de AppDomain]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where a call crosses from one AppDomain to another.</note>
+      </trans-unit>
+      <trans-unit id="FrameLightweightFunction">
+        <source>[Lightweight Function]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Función ligera]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: a method the program made as it ran (a DynamicMethod).</note>
+      </trans-unit>
+      <trans-unit id="FrameFuncEval">
+        <source>[Function Evaluation]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Evaluación de función]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the debugger runs a function of the program to evaluate an expression.</note>
+      </trans-unit>
+      <trans-unit id="FrameInternalCall">
+        <source>[Internal Call]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Llamada interna]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: a call into the runtime's own code.</note>
+      </trans-unit>
+      <trans-unit id="FrameClassInit">
+        <source>[Class Initialization]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Inicialización de clase]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime runs a type's static constructor.</note>
+      </trans-unit>
+      <trans-unit id="FrameException">
+        <source>[Exception]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Excepción]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime handles an exception.</note>
+      </trans-unit>
+      <trans-unit id="FrameSecurity">
+        <source>[Security]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Seguridad]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime checks security.</note>
+      </trans-unit>
+      <trans-unit id="FrameJitCompilation">
+        <source>[JIT Compilation]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Compilación JIT]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime compiles a method.</note>
+      </trans-unit>
+      <trans-unit id="FrameOfUnknownKind">
+        <source>[Unknown]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Desconocido]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: of a kind the runtime does not name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

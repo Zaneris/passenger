@@ -2616,6 +2616,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">« {typed} » : {count, plural, one {# correspondance} many {# de correspondances} other {# correspondances}}</target>
         <note>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</note>
       </trans-unit>
+      <trans-unit id="CountAndMore">
+        <source>{count, number}+</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
+        <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

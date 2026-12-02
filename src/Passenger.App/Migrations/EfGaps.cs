@@ -145,6 +145,10 @@ public static partial class EfGaps
         {
             return new EfGap(MigrationsWords.NoTool, runtime is null ? [] : [PinFix(runtime)]);
         }
+        if (outcome.Why is { } unstarted)
+        {
+            return new EfGap(unstarted, []);
+        }
         // EF's own words where it said any, as it wrote them.
         string? said = outcome.Errors.FirstOrDefault(e => e.Trim().Length > 0 && !IsFrame(e))?.Trim()
             ?? outcome.Lines.Select(l => EfRun.Split(l).Said.Trim()).LastOrDefault(l => l.Length > 0 && !IsFrame(l) && !l.StartsWith("Build ", StringComparison.Ordinal));

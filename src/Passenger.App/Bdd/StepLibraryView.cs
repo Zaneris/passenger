@@ -309,8 +309,9 @@ public sealed class StepLibraryView : DockPanel
             ShownWords.Set(method, TextBlock.TextProperty, Words.Verbatim($"{TypeNames.Short(hook.Type)}.{hook.Method}"));
             tags.IsVisible = tagged.Count > 0;
             tagWords.Text = string.Join(' ', tagged);
-            Words declared = Words.Verbatim($"[{hook.Kind}{(tagged.Count > 0 ? $"(\"{string.Join("\", \"", tagged)}\")" : string.Empty)}] {TypeNames.Short(hook.Type)}.{hook.Method}, order {hook.Order}");
-            ShownWords.Set(line, ToolTip.TipProperty, tagged.Count > 0 ? BddWords.Lines(declared, BddWords.TaggedOnly(Words.Verbatim(Plural.Either(tagged)))) : declared);
+            string scoped = string.Concat(tagged.Select(t => $"\"{t}\", "));
+            Words declared = Words.Code($"[{hook.Kind}({scoped}Order = {hook.Order.ToString(System.Globalization.CultureInfo.InvariantCulture)})] {TypeNames.Short(hook.Type)}.{hook.Method}");
+            ShownWords.Set(line, ToolTip.TipProperty, tagged.Count > 0 ? BddWords.Lines(declared, BddWords.TaggedOnly(Plural.Either(Words.Names(tagged)))) : declared);
         });
     }
 
@@ -341,7 +342,7 @@ public sealed class StepLibraryView : DockPanel
     private static Words Described(LibraryStep step)
     {
         StepBinding binding = step.Binding;
-        List<Words> lines = [Words.Verbatim($"[{binding.Kind}{(binding.Expression is { } expression ? $"(\"{expression}\")" : string.Empty)}] {binding.Shown}")];
+        List<Words> lines = [Words.Code($"[{binding.Kind}{(binding.Expression is { } expression ? $"(\"{expression}\")" : string.Empty)}] {binding.Shown}")];
         foreach (StepScope scope in binding.Scopes)
         {
             Words[] conditions = [.. ((Words?[])[scope.Tag is { } tag ? BddWords.TaggedScenario(Words.Verbatim(tag.TrimStart('@'))) : null,

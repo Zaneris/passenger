@@ -82,7 +82,7 @@ public class GodotContainersTests
         Assert.False(GodotVariant.Same(new GodotObject("Thing", [new("data", new byte[] { 1 })]), new GodotObject("Thing", [new("data", new byte[] { 2 })])), "A byte array in an object");
         Assert.True(GodotVariant.Same(new GodotArray([1L, "a"]), new GodotArray([1L, "a"])), "Arrays alike");
         Assert.False(GodotVariant.Same(new GodotArray([1L]), new GodotArray([1L, 2L])), "Arrays of different lengths");
-        Assert.Equal("[2 bytes]", GodotVariant.Shown(new byte[] { 1, 2 }));
+        Assert.Equal("[2 B]", GodotVariant.Shown(new byte[] { 1, 2 }));
     }
 
     private static object? NewKey(GodotType type, params object?[] keys)

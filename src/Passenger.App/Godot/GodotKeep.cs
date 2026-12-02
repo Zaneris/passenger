@@ -178,7 +178,7 @@ public static class GodotKeep
         }
         if (written is null)
         {
-            return (null, declared is null ? GodotWording.HoldsValueNotWritten(property) : GodotWording.HoldsTypeNotWritten(property, declared.Type.ToString()));
+            return (null, declared is null ? GodotWording.HoldsValueNotWritten(property) : GodotWording.HoldsTypeNotWritten(property, Words.Named(declared.Type)));
         }
         TextSnapshot snapshot = TextSnapshot.From(text);
         int at;

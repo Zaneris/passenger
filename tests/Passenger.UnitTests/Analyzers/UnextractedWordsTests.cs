@@ -9,15 +9,15 @@ using Analyzers::Passenger.Analyzers;
 
 namespace Passenger.UnitTests.Analyzers;
 
-/// <summary>The words rules over code compiled in memory, turned on as a folder's .editorconfig turns them on. PSG0012
-/// (<see cref="UnextractedWords"/>): words written in the code made Words or a control's words, Words made a string or said in
-/// one language and made Words again, are flagged; a name, words with no letter and Words given whole pass, but where a sweep
-/// asks. PSG0014 (<see cref="AgentsWords"/>), in its place where agents read: Words made a string, given as an object or read
-/// as Shown, their English passing. PSG0013 (<see cref="WordsComparisons"/>): Words compared with a string. PSG0015
-/// (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object, ShownWords' properties and what the code keeps
-/// passing. PSG0016 (<see cref="UnwordedFailures"/>): a failure made from a message written in the code, a worded one's too;
-/// a message as given, an argument's exception and one only a bug reaches pass. PSG0017 (<see cref="WordsThroughStrings"/>):
-/// words kept first in a string, made Words or a control's words further on, flagged where written; a name and words kept
+/// <summary>The words rules over code compiled in memory, turned on as .editorconfig turns them on. PSG0012 (<see cref="UnextractedWords"/>):
+/// words written in the code, English for agents and logs ([EnglishOnly]) or an enum's name made Words, a control's words or a
+/// listed item, Words made a string or said in one language and made Words again, are flagged; a name, words with no letter,
+/// Words given whole and code marked [VerbatimWords] pass, but where a sweep asks. PSG0014 (<see cref="AgentsWords"/>), where
+/// agents read: Words made a string, given as an object or read as Shown. PSG0013 (<see cref="WordsComparisons"/>): Words
+/// compared with a string. PSG0015 (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object. PSG0016
+/// (<see cref="UnwordedFailures"/>): a failure made from a message written in the code; an argument's exception and one only a
+/// bug reaches pass. PSG0017 (<see cref="WordsThroughStrings"/>): such words kept first in a string, a list or what a delegate
+/// or a type's ToString returns, made Words or a control's words further on, flagged where written; a name and words kept
 /// where [VerbatimWords] marks another program's own pass.</summary>
 public class UnextractedWordsTests
 {
@@ -80,6 +80,19 @@ public class UnextractedWordsTests
         ("Words w = new Parsed(\"Expected an expression after it.\", 3).Message;", null, null),
         ("string named = \"Program.cs\"; Words w = named;", null, null),
         ("string said = \"Saved every file\"; System.Console.WriteLine(said);", null, null),
+        ("Words w = Numbers.Said(3);", "Numbers.Said writes English for agents and logs, is made Words", null),
+        ("TextBlock t = new() { Text = $\"+{Plural.Of(2, \"line\")}\" };", "Plural.Of writes English for agents and logs, is a control's Text", null),
+        ("Words w = Words.Verbatim(Numbers.Said(3));", "Numbers.Said writes English for agents and logs, is made Words", null),
+        ("Words w = Kind.Failed.ToString();", "Kind.Failed.ToString() names an enum's value in English, is made Words", null),
+        ("Words w = $\"{Kind.Failed}\";", "{Kind.Failed} names an enum's value in English, is made Words", null),
+        ("ListBox l = new() { ItemsSource = new[] { name, \"Open Files\" } };", "\"Open Files\" is an item a control lists", null),
+        ("Words w = Numbers.Words(3); Words v = ForAgents.Said();", null, null),
+        ("string said = Numbers.Said(3); Words w = said;", "Numbers.Said's English for agents and logs reaches words a person reads by way of said", null),
+        ("string said = Kind.Failed.ToString(); Words w = said;", "Kind.Failed.ToString(), an enum's value named in English, reaches words a person reads by way of said", null),
+        ("string[] listed = [name, \"Open every file\"]; ListBox l = new() { ItemsSource = listed };", "\"Open every file\" reaches words a person reads by way of listed", null),
+        ("System.Func<int, string> text = i => \"the file is gone\"; TextBlock t = new() { Text = text(1) };",
+            "\"the file is gone\" reaches words a person reads by way of a lambda in Show → text's call", null),
+        ("ListBox l = new() { ItemsSource = new List<Timed>() };", "\"no time was measured\" reaches words a person reads by way of Timed.ToString's return", null),
     ], async row =>
     {
         string[] found = await FlaggedAsync(row.Code, row.Sweep);
@@ -117,17 +130,32 @@ public class UnextractedWordsTests
         {
             public class TextBlock : Avalonia.AvaloniaObject { public string? Text { get; set; } }
             public class Button : Avalonia.AvaloniaObject { public static readonly Avalonia.AvaloniaProperty ContentProperty = new(); public object? Content { get; set; } }
+            public class ListBox : Avalonia.AvaloniaObject { public System.Collections.IEnumerable? ItemsSource { get; set; } }
             public static class ToolTip { public static void SetTip(Avalonia.AvaloniaObject control, object? tip) { } }
+        }
+        namespace Passenger.Core
+        {
+            public enum Kind { Passed, Failed }
+            public static class Numbers
+            {
+                [Passenger.EnglishOnly("Numbers.Words")] public static string Said(long count) => null!;
+                public static Words Words(long count) => null!;
+            }
+            public static class Plural { [Passenger.EnglishOnly("a message whose count chooses its words")] public static string Of(long count, string one) => null!; }
         }
         namespace Area
         {
             public sealed record Row(string Name, string? Place);
+            public sealed class Timed { public override string ToString() => "no time was measured"; }
+            [Passenger.VerbatimWords("an agent's answer, English in every language")]
+            public static class ForAgents { public static Passenger.Core.Words Said() => "The file is gone"; }
             [Passenger.VerbatimWords("a parser's own words, said as written")]
             public sealed record Parsed(string Message, int Start);
         }
         namespace Passenger
         {
             public sealed class VerbatimWordsAttribute(string why) : System.Attribute { }
+            public sealed class EnglishOnlyAttribute(string instead) : System.Attribute { }
         }
         namespace Passenger.Editor
         {

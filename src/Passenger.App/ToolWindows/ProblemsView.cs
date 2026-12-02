@@ -132,7 +132,7 @@ public sealed class ProblemsView : DockPanel
         (int errors, int warnings, int messages) = model.SeverityCounts();
         foreach ((ProblemSeverity severity, (ToggleButton button, TextBlock count)) in severities)
         {
-            count.Text = Numbers.Said(severity switch { ProblemSeverity.Error => errors, ProblemSeverity.Warning => warnings, _ => messages });
+            ShownWords.SetText(count, Numbers.Words(severity switch { ProblemSeverity.Error => errors, ProblemSeverity.Warning => warnings, _ => messages }));
             button.IsChecked = model.Filter.Shows(severity);
         }
     }

@@ -171,7 +171,7 @@ internal sealed class SyntaxTreeView : Panel
             return;
         }
         List<(Words Name, Control Value)> properties = [];
-        Add(ToolWindowWords.SyntaxKindRow, row.Kind.ToString(), code: true);
+        Add(ToolWindowWords.SyntaxKindRow, Words.Named(row.Kind), code: true);
         Add(ToolWindowWords.SyntaxDescription, row.Description);
         Add(ToolWindowWords.SyntaxRoslynType, row.RoslynType, code: true);
         Add(ToolWindowWords.SyntaxSpan, row.Span.ToString(), code: true);
@@ -285,7 +285,7 @@ internal sealed class SyntaxTreeView : Panel
             glyphs.HasChevron = row.Expands;
             glyphs.Turned = row.IsExpanded;
             glyphs.IconKey = row.Icon;
-            kind.Text = row.Kind.ToString();
+            ShownWords.SetText(kind, Words.Named(row.Kind));
             string span = row.Span.ToString();
             ShownWords.Set(line, ToolTip.TipProperty, row.Description is { } description ? Clauses.Below(description, span) : span);
         });

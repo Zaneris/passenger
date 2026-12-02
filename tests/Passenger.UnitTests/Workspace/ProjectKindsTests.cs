@@ -44,12 +44,12 @@ public class ProjectKindsTests
     private static void Every_kind_but_other_has_words_of_its_own_said_after_a_projects_name()
     {
         ProjectKind[] told = [.. Enum.GetValues<ProjectKind>().Where(k => k != ProjectKind.Other)];
-        string?[] words = [.. told.Select(ProjectKinds.Words)];
+        string?[] words = [.. told.Select(k => ProjectKinds.Words(k)?.English)];
         Assert.True(words.All(w => w is { Length: > 0 }), $"A kind has no words: {string.Join(", ", told.Where(k => ProjectKinds.Words(k) is null))}");
         Assert.True(words.Distinct(StringComparer.OrdinalIgnoreCase).Count() == told.Length, $"Two kinds share their words: {string.Join(", ", words)}");
         Assert.Null(ProjectKinds.Words(ProjectKind.Other));
-        Assert.Equal("Shop.Api, web API", ProjectKinds.Said("Shop.Api", ProjectKind.WebApi));
-        Assert.Equal("Shop", ProjectKinds.Said("Shop", ProjectKind.Other));
+        Assert.Equal("Shop.Api, web API", ProjectKinds.Said("Shop.Api", ProjectKind.WebApi).English);
+        Assert.Equal("Shop", ProjectKinds.Said("Shop", ProjectKind.Other).English);
     }
 
     /// <summary>A project as MSBuild would evaluate the one described.</summary>

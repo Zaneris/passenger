@@ -227,6 +227,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Median {median}</target>
         <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
       </trans-unit>
+      <trans-unit id="PerSecond">
+        <source>{amount}/s</source>
+        <target state="translated" state-qualifier="leveraged-mt">{amount}/s</target>
+        <note>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</note>
+      </trans-unit>
+      <trans-unit id="InUnit">
+        <source>{amount} {unit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{amount} {unit}</target>
+        <note>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

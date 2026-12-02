@@ -5,14 +5,14 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Passenger.Analyzers;
 
 /// <summary>PSG0012: words a person reads written in the code rather than a resource's: a literal or interpolated string with
-/// a letter in it made Words (a Settings row's label, an action's title, a refusal, whatever takes Words) or given to a
-/// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help);
-/// and Words made a string by an interpolation, a + or ToString, which says them in one language at the moment written and
-/// breaks the sentence a translation keeps whole; Words said in one language (Shown, English) made Words again, which
-/// an agent would read in the person's language, or a person in English; and Words said in the language of the moment
-/// given to a control's words, which stay in it as the language changes. Off until a folder's .editorconfig turns it on,
-/// as its area's words move into resources (src/Words.targets). A sweep asks for more there (<see cref="SweepOption"/>):
-/// an exception's message made Words, and any other string made Words as it is.</summary>
+/// a letter in it made Words (a Settings row's label, an action's title, a refusal, whatever takes Words), given to a
+/// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help) or listed by
+/// one; English written for agents and logs (a member marked [EnglishOnly]: Numbers.Said, Plural.Of) or an enum's value
+/// named, there or given to Words.Verbatim; Words made a string by an interpolation, a + or ToString, which says them in one
+/// language and breaks the sentence a translation keeps whole; Words said in one language (Shown, English) made Words
+/// again; and Words said in the language of the moment given to a control's words, which stay in it as the language
+/// changes. On for src/ in .editorconfig, but in code marked [VerbatimWords] (an agent's English). A sweep asks for more
+/// (<see cref="SweepOption"/>): an exception's message made Words, and any other string made Words as it is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Passenger.Core.Words", OperationKind.Conversion,
     OperationKind.SimpleAssignment, OperationKind.Invocation, OperationKind.Interpolation, OperationKind.Binary)
@@ -32,19 +32,18 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
             return null;
         }
         INamedTypeSymbol? control = compilation.GetTypeByMetadataName("Avalonia.AvaloniaObject");
-        return operation => operation switch
+        return operation => Taken(operation, words, control) switch
         {
-            IConversionOperation { OperatorMethod.ContainingType: { } type, Operand: { } from } when SymbolEqualityComparer.Default.Equals(type, words) && Written(from) =>
-                [$"\"{Text(from)}\" is made Words", string.Empty],
+            { Literal: true } taken when Written(taken.Value) => [$"\"{Text(taken.Value)}\" {taken.As}", taken.Given],
+            { } taken when English(taken.Value) is { } english => [$"{english.Said}, {taken.As}", english.Instead],
+            _ => Other(operation),
+        };
+
+        object[]? Other(IOperation operation) => operation switch
+        {
             IConversionOperation { OperatorMethod.ContainingType: { } type, Operand: IPropertyReferenceOperation { Property.Name: "Shown" or "English", Instance.Type: { } of } said }
                 when SymbolEqualityComparer.Default.Equals(type, words) && SymbolEqualityComparer.Default.Equals(of, words) =>
                 [$"Words said in one language ({said.Property.Name}) are made Words again", ", passing on the Words themselves"],
-            ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { } property }, Value: { } value }
-                when Shown.Contains(property.Name) && control is not null && Derives(property.ContainingType, control) && Written(Unconverted(value)) =>
-                [$"\"{Text(Unconverted(value))}\" is a control's {property.Name}", $", given through ShownWords.{property.Name}Property"],
-            IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } call
-                when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && call.Arguments.Length > 1 && Written(Unconverted(call.Arguments[1].Value)) =>
-                [$"\"{Text(Unconverted(call.Arguments[1].Value))}\" is a control's {method.Name.Substring(3)}", $", given through ShownWords.{method.Name.Substring(3)}Property"],
             ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { } property }, Value: { } value }
                 when Shown.Contains(property.Name) && control is not null && Derives(property.ContainingType, control) && Backed(property) && SaidNow(Unconverted(value), words) =>
                 [$"Words said in the language of the moment (Shown) are a control's {property.Name}", $", the Words themselves given through ShownWords.{property.Name}Property, which says them again as the language changes"],
@@ -88,6 +87,94 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                 : null;
         };
     }
+
+    /// <summary>Where a value becomes a person's words: made Words (converted, or given to Words.Verbatim, where a literal is
+    /// said as written), or given to a control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its
+    /// accessible name or help); null for any other operation.</summary>
+    private static (IOperation Value, string As, string Given, bool Literal)? Taken(IOperation operation, INamedTypeSymbol words, INamedTypeSymbol? control) => operation switch
+    {
+        IConversionOperation { OperatorMethod.ContainingType: { } type, Operand: { } from } when SymbolEqualityComparer.Default.Equals(type, words) =>
+            (Unconverted(from), "is made Words", string.Empty, true),
+        IInvocationOperation { TargetMethod: { Name: "Verbatim", ContainingType: { } type }, Arguments.Length: 1 } verbatim when SymbolEqualityComparer.Default.Equals(type, words) =>
+            (Unconverted(verbatim.Arguments[0].Value), "is made Words", string.Empty, false),
+        ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { } property }, Value: { } value }
+            when Shown.Contains(property.Name) && control is not null && Derives(property.ContainingType, control) =>
+            (Unconverted(value), $"is a control's {property.Name}", $", given through ShownWords.{property.Name}Property", true),
+        IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } call
+            when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && call.Arguments.Length > 1 =>
+            (Unconverted(call.Arguments[1].Value), $"is a control's {method.Name.Substring(3)}", $", given through ShownWords.{method.Name.Substring(3)}Property", true),
+        ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { Name: "ItemsSource" } property }, Value: { } value }
+            when control is not null && Derives(property.ContainingType, control) =>
+            (Item(Unconverted(value)), "is an item a control lists", ", each item shown by its words (ShownWords in its row)", true),
+        IInvocationOperation { TargetMethod.Name: "Add" or "Insert", Instance: IPropertyReferenceOperation { Property: { Name: "Items" } items } } listed
+            when control is not null && Derives(items.ContainingType, control) && listed.Arguments.Length > 0 =>
+            (Unconverted(listed.Arguments[listed.Arguments.Length - 1].Value), "is an item a control lists", ", each item shown by its words (ShownWords in its row)", true),
+        _ => null,
+    };
+
+    /// <summary>The item of a list written in place (an array's or a collection expression's) that holds words or English,
+    /// else the list itself.</summary>
+    private static IOperation Item(IOperation list)
+    {
+        IEnumerable<IOperation> items = list switch
+        {
+            ICollectionExpressionOperation collected => collected.Elements,
+            IArrayCreationOperation { Initializer: { } initializer } => initializer.ElementValues,
+            _ => [],
+        };
+        return items.Select(Unconverted).FirstOrDefault(i => Written(i) || English(i) is not null) ?? list;
+    }
+
+    /// <summary>English a value holds that no language says otherwise: a member marked [EnglishOnly] called (Numbers.Said,
+    /// Plural.Of), its result written for agents and logs, or an enum's value named (its ToString, Enum.GetName, a hole of an
+    /// interpolation), whether it is the value, a hole of an interpolation, a part joined by + or a choice (?:, ??, a
+    /// switch); what it is and what says it in each reader's language, or null where it holds none.</summary>
+    internal static (string Said, string Instead)? English(IOperation operation)
+    {
+        switch (Unconverted(operation))
+        {
+            case { ConstantValue.HasValue: true }:
+                return null;
+            case IInvocationOperation { TargetMethod: { } method } when EnglishOnly(method) is { } instead:
+                return ($"{method.ContainingType.Name}.{method.Name} writes English for agents and logs", $", or through {instead}, in each reader's language");
+            case IInvocationOperation { TargetMethod.Name: "ToString", Instance.Type.TypeKind: TypeKind.Enum, Arguments.Length: 0 } named:
+                return ($"{named.Syntax} names an enum's value in English", ", a word for each value");
+            case IInvocationOperation { TargetMethod: { Name: "GetName", ContainingType.SpecialType: SpecialType.System_Enum } } named:
+                return ($"{named.Syntax} names an enum's value in English", ", a word for each value");
+            case IInterpolatedStringOperation interpolated:
+                foreach (IInterpolationOperation hole in interpolated.Parts.OfType<IInterpolationOperation>())
+                {
+                    if (hole.FormatString is null && Unconverted(hole.Expression).Type is { TypeKind: TypeKind.Enum })
+                    {
+                        return ($"{{{hole.Expression.Syntax}}} names an enum's value in English", ", a word for each value");
+                    }
+                    if (English(hole.Expression) is { } held)
+                    {
+                        return held;
+                    }
+                }
+                return null;
+            case IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } joined:
+                return English(joined.LeftOperand) ?? English(joined.RightOperand);
+            case IConditionalOperation chosen:
+                return English(chosen.WhenTrue) ?? (chosen.WhenFalse is { } otherwise ? English(otherwise) : null);
+            case ICoalesceOperation coalesced:
+                return English(coalesced.Value) ?? English(coalesced.WhenNull);
+            case ISwitchExpressionOperation switched:
+                return switched.Arms.Select(a => English(a.Value)).FirstOrDefault(e => e is not null);
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>What a member marked [EnglishOnly] says to use instead, as its mark names it; null for one not marked.</summary>
+    internal static string? EnglishOnly(IMethodSymbol method) => method.OriginalDefinition.GetAttributes()
+        .FirstOrDefault(a => a.AttributeClass?.Name == WordsAttributes.EnglishOnly) is { ConstructorArguments.Length: 1 } marked
+        && marked.ConstructorArguments[0].Value is string instead ? instead : null;
+
+    /// <summary>Whether code is in a place marked [VerbatimWords] (an agent's or another program's words), which PSG0012
+    /// lets be.</summary>
+    protected override bool Passes(ISymbol? containing) => WordsAttributes.InVerbatim(containing);
 
     /// <summary>Whether an operation reads a name (a variable or member called name or ending in Name), said as written.</summary>
     private static bool Named(IOperation operation) => (operation switch

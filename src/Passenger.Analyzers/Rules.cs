@@ -151,8 +151,10 @@ internal static class Rules
             + "where Words go or to a control's words would stay English, and Words joined into a string are said in one "
             + "language and break the sentence a translation keeps whole, as Words said in one language and made Words again keep "
             + "that language for every reader, and Words said as the code runs (Shown) given to a control's words stay in that "
-            + "language as another is put in force. Turned on folder by folder in .editorconfig as "
-            + "each area's words move into resources; a sweep's passenger_words_sweep there (messages, verbatim) asks for an "
+            + "language as another is put in force, and English written for agents and logs (a member marked [EnglishOnly]: "
+            + "Numbers.Said, Plural.Of) or an enum's value named, made Words or a control's words, read alike in every "
+            + "language. Turned on for src/ in .editorconfig; code whose words are English by design (an agent's answer) is "
+            + "marked [VerbatimWords] where it is. A sweep's passenger_words_sweep there (messages, verbatim) asks for an "
             + "exception's message made Words and any other string made Words as it is.");
 
     public static readonly DiagnosticDescriptor WordsComparedWithString = new(
@@ -207,16 +209,18 @@ internal static class Rules
     public static readonly DiagnosticDescriptor WordsThroughString = new(
         "PSG0017",
         "Words a person reads reach their words through a string",
-        "\"{0}\" reaches words a person reads by way of {1}: say it through a resource's Words (a .resx beside its home class), kept as Words on the way; another program's own words, said as written, are kept in a place marked [VerbatimWords]",
+        "{0} reaches words a person reads by way of {1}: {2}",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
         description: "PSG0012 sees words written where Words go; words kept first in a string (a record's field, a tuple's "
-            + "element, a variable, a parameter, a method's return) and made Words or given to a control further on pass it, "
-            + "and stay English. This follows such a string through the compilation to where it becomes a person's words, and "
-            + "reports the words where they are written. Text with no space in it (a name, a path, an identifier) is no "
-            + "sentence and passes, as do words kept in a place marked [VerbatimWords]: another program's own, which it says "
-            + "as written in every language (Godot's parser's errors, ported). Turned on in .editorconfig as PSG0012 is.",
+            + "element, a variable, a parameter, a method's return, a list, what a delegate returns) and made Words, given to a "
+            + "control or listed by one further on pass it, and stay English. This follows such a string through the "
+            + "compilation to where it becomes a person's words, and reports the words where they are written: a sentence, "
+            + "English written for agents and logs (a member marked [EnglishOnly]: Numbers.Said, Plural.Of), an enum's value "
+            + "named, or a type's own ToString. Text with no space in it (a name, a path, an identifier) is no sentence and "
+            + "passes, as do words kept in a place marked [VerbatimWords]: another program's own, which it says as written in "
+            + "every language (Godot's parser's errors, ported). Turned on for src/ in .editorconfig, as PSG0012 is.",
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
 
     public static readonly DiagnosticDescriptor LinkChain = new(

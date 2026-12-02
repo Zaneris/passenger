@@ -14,13 +14,16 @@ public static partial class Numbers
     private static readonly string[] Exactly = ["N0", "N1", "N2", "N3"];
 
     /// <summary>A count: "0", "12", "1,234".</summary>
+    [EnglishOnly("Numbers.Words")]
     public static string Said(long count) => count.ToString("#,0", CultureInfo.InvariantCulture);
 
     /// <summary>A measure rounded to at most <paramref name="places"/> places (up to 3), nothing written past its last digit
     /// that counts: "1.5", "2", "1,234.25".</summary>
+    [EnglishOnly("Numbers.Words")]
     public static string Said(double value, int places) => value.ToString(AtMost[places], CultureInfo.InvariantCulture);
 
     /// <summary>A measure to exactly <paramref name="places"/> places (up to 3), as a column of them lines its points up:
     /// "12.0", "1,234.5".</summary>
+    [EnglishOnly("Numbers.Column")]
     public static string Fixed(double value, int places) => value.ToString(Exactly[places], CultureInfo.InvariantCulture);
 }

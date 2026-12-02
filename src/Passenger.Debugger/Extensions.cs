@@ -539,21 +539,19 @@ public static class Extensions
         return corValue;
     }
 
-    public static string ToDisplayName(this CorDebugInternalFrameType frameType)
+    /// <summary>An internal frame's name as the call stack shows it, in brackets, in the reader's language.</summary>
+    public static Words ToDisplayName(this CorDebugInternalFrameType frameType) => frameType switch
     {
-        return frameType switch
-        {
-            CorDebugInternalFrameType.STUBFRAME_M2U => "[Managed to Native Transition]",
-            CorDebugInternalFrameType.STUBFRAME_U2M => "[Native to Managed Transition]",
-            CorDebugInternalFrameType.STUBFRAME_APPDOMAIN_TRANSITION => "[Appdomain Transition]",
-            CorDebugInternalFrameType.STUBFRAME_LIGHTWEIGHT_FUNCTION => "[Lightweight function]",
-            CorDebugInternalFrameType.STUBFRAME_FUNC_EVAL => "[Func Eval]",
-            CorDebugInternalFrameType.STUBFRAME_INTERNALCALL => "[Internal Call]",
-            CorDebugInternalFrameType.STUBFRAME_CLASS_INIT => "[Class Init]",
-            CorDebugInternalFrameType.STUBFRAME_EXCEPTION => "[Exception]",
-            CorDebugInternalFrameType.STUBFRAME_SECURITY => "[Security]",
-            CorDebugInternalFrameType.STUBFRAME_JIT_COMPILATION => "[JIT Compilation]",
-            _ => "[Unknown]"
-        };
-    }
+        CorDebugInternalFrameType.STUBFRAME_M2U => Dap.DebuggerWords.FrameManagedToNative,
+        CorDebugInternalFrameType.STUBFRAME_U2M => Dap.DebuggerWords.FrameNativeToManaged,
+        CorDebugInternalFrameType.STUBFRAME_APPDOMAIN_TRANSITION => Dap.DebuggerWords.FrameAppDomainTransition,
+        CorDebugInternalFrameType.STUBFRAME_LIGHTWEIGHT_FUNCTION => Dap.DebuggerWords.FrameLightweightFunction,
+        CorDebugInternalFrameType.STUBFRAME_FUNC_EVAL => Dap.DebuggerWords.FrameFuncEval,
+        CorDebugInternalFrameType.STUBFRAME_INTERNALCALL => Dap.DebuggerWords.FrameInternalCall,
+        CorDebugInternalFrameType.STUBFRAME_CLASS_INIT => Dap.DebuggerWords.FrameClassInit,
+        CorDebugInternalFrameType.STUBFRAME_EXCEPTION => Dap.DebuggerWords.FrameException,
+        CorDebugInternalFrameType.STUBFRAME_SECURITY => Dap.DebuggerWords.FrameSecurity,
+        CorDebugInternalFrameType.STUBFRAME_JIT_COMPILATION => Dap.DebuggerWords.FrameJitCompilation,
+        _ => Dap.DebuggerWords.FrameOfUnknownKind,
+    };
 }

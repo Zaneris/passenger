@@ -1309,11 +1309,11 @@ public sealed class ExplorerNode : Observable, ITreeRow
     private ProjectKind projectKind;
 
     /// <summary>What a screen reader names a project's row by: its name and kind; null for a row its words name.</summary>
-    public string? Said => ProjectKind == ProjectKind.Other ? null : ProjectKinds.Said(Name, ProjectKind);
+    public Words? Said => ProjectKind == ProjectKind.Other ? null : ProjectKinds.Said(Name, ProjectKind);
 
     /// <summary>What hovering the row shows: a project's kind, then its <see cref="Tip"/>, which a shared project's names.</summary>
     public Words? Hover => ProjectKinds.Words(ProjectKind) is not { } words || (ProjectKind == ProjectKind.Shared && Tip is not null) ? Tip
-        : Tip is null ? Words.Verbatim(Refusals.Sentence(words)) : Clauses.Below(Words.Verbatim(Refusals.Sentence(words)), Tip);
+        : Tip is null ? words.Capitalized() : Clauses.Below(words.Capitalized(), Tip);
 
     /// <summary>Where the row is among the solution's own folders: a solution folder's path in the solution ("/src/tools/"),
     /// or for a file one holds, that folder's; null for every other row.</summary>

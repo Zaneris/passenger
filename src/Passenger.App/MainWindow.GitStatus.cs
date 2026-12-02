@@ -28,7 +28,7 @@ public partial class MainWindow
         GitChangesButton.IsVisible = tree;
         int changed = vcs.Changes.Count;
         int unversioned = vcs.Changes.Count(c => c.Kind is ChangeKind.Unversioned);
-        GitChangesText.Text = Numbers.Said(changed);
+        ShownWords.SetText(GitChangesText, Numbers.Words(changed));
         GitChangesButton[ShownWords.TipProperty] = changed == 0 ? VcsWords.NoChangesToCommit
             : unversioned > 0 ? VcsWords.ChangesToCommitUnversioned(changed, unversioned) : VcsWords.ChangesToCommit(changed);
         if (!tree || vcs.Branch is not { } branch || vcs.Upstream is not { } upstream || vcs.Divergence is not { } apart)
@@ -37,8 +37,8 @@ public partial class MainWindow
             return;
         }
         GitSyncButton.IsVisible = true;
-        GitIncomingText.Text = Numbers.Said(apart.Behind);
-        GitOutgoingText.Text = Numbers.Said(apart.Ahead);
+        ShownWords.SetText(GitIncomingText, Numbers.Words(apart.Behind));
+        ShownWords.SetText(GitOutgoingText, Numbers.Words(apart.Ahead));
         GitSyncButton[ShownWords.TipProperty] = VcsWords.SyncTip(apart.Behind, upstream, apart.Ahead, branch);
     }
 

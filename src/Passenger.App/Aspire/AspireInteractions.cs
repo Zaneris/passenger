@@ -98,7 +98,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         {
             connection?.Dispose();
             channel.Dispose();
-            throw new AspireConnectionException(AspireWords.InteractionsConnectionFailed(error.StatusCode.ToString(), AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey)));
+            throw new AspireConnectionException(AspireWords.InteractionsConnectionFailed(Words.Named(error.StatusCode), AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey)));
         }
         catch
         {
@@ -135,7 +135,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         {
             if (!lifetime.IsCancellationRequested)
             {
-                Words message = error is RpcException rpc ? AspireWords.InteractionsFailedStatus(rpc.StatusCode.ToString()) : RefusedException.Of(error);
+                Words message = error is RpcException rpc ? AspireWords.InteractionsFailedStatus(Words.Named(rpc.StatusCode)) : RefusedException.Of(error);
                 using IDisposable held = BackgroundWork.Scope();
                 await UiThread.InvokeAsync(() =>
                 {
@@ -333,7 +333,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         }
         catch (RpcException error)
         {
-            throw new AspireConnectionException(AspireWords.ResourceCommandFailed(error.StatusCode.ToString()));
+            throw new AspireConnectionException(AspireWords.ResourceCommandFailed(Words.Named(error.StatusCode)));
         }
         finally
         {

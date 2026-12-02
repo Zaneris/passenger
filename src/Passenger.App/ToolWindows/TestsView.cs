@@ -501,11 +501,11 @@ public sealed class TestsView : DockPanel
     private void ShowFilters()
     {
         int[] counts = Model.Counts();
-        allCount.Text = Numbers.Said(counts.Sum());
+        ShownWords.SetText(allCount, Numbers.Words(counts.Sum()));
         all.IsChecked = Model.Outcomes.Count == 0;
         foreach ((TestState state, (ToggleButton button, TextBlock count)) in filters)
         {
-            count.Text = Numbers.Said(counts[(int)state]);
+            ShownWords.SetText(count, Numbers.Words(counts[(int)state]));
             button.IsChecked = Model.Outcomes.Contains(state);
             button.IsVisible = counts[(int)state] > 0 || Model.Outcomes.Contains(state);
         }

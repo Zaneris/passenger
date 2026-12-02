@@ -2093,4 +2093,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>“{typed}”: {count, plural, one {# match} other {# matches}}</value>
     <comment>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</comment>
   </data>
+  <data name="CountAndMore" xml:space="preserve">
+    <value>{count, number}+</value>
+    <comment>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</comment>
+  </data>
 </root>

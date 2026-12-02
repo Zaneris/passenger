@@ -8,6 +8,7 @@ public static class Sizes
     private const double Kilobyte = 1024;
 
     /// <summary>The size in words, its sign kept.</summary>
+    [EnglishOnly("Sizes.Words")]
     public static string Said(long bytes)
     {
         (double shown, string unit) = Measured(bytes);

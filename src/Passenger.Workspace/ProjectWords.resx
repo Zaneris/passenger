@@ -120,4 +120,76 @@
     <value>{file} is not a project file</value>
     <comment>Why a project file was not changed: its root is no Project element.</comment>
   </data>
+  <data name="KindCompose" xml:space="preserve">
+    <value>Docker Compose project</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Docker Compose project"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindShared" xml:space="preserve">
+    <value>shared project</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindAspireHost" xml:space="preserve">
+    <value>Aspire AppHost</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Aspire AppHost"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindTest" xml:space="preserve">
+    <value>test project</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, test project"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindGodotGame" xml:space="preserve">
+    <value>Godot game</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Godot game"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindFunctions" xml:space="preserve">
+    <value>Azure Functions app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Azure Functions app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindMaui" xml:space="preserve">
+    <value>.NET MAUI app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, .NET MAUI app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindMobile" xml:space="preserve">
+    <value>mobile app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindBlazor" xml:space="preserve">
+    <value>Blazor app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Blazor app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindAvalonia" xml:space="preserve">
+    <value>Avalonia app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Avalonia app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindWpf" xml:space="preserve">
+    <value>WPF app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, WPF app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindWindowsForms" xml:space="preserve">
+    <value>Windows Forms app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Windows Forms app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindWebApp" xml:space="preserve">
+    <value>web app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, web app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindWebApi" xml:space="preserve">
+    <value>web API</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, web API"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindDesktop" xml:space="preserve">
+    <value>desktop app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, desktop app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindConsole" xml:space="preserve">
+    <value>console app</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, console app"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="KindLibrary" xml:space="preserve">
+    <value>class library</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, class library"), and made a sentence in its row's tip.</comment>
+  </data>
+  <data name="NamedOfKind" xml:space="preserve">
+    <value>{name}, {kind}</value>
+    <comment>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</comment>
+  </data>
 </root>

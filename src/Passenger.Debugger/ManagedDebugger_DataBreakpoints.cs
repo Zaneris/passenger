@@ -36,7 +36,7 @@ public partial class ManagedDebugger
     public static Words? DataBreakpointsUnavailable { get; } =
         OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.X64 && RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86
             ? null
-            : DebuggerWords.DataBreakpointsOnWindowsX64(SystemName(), RuntimeInformation.OSArchitecture.ToString());
+            : DebuggerWords.DataBreakpointsOnWindowsX64(SystemName(), Words.Named(RuntimeInformation.OSArchitecture));
 
     private static string SystemName() => OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : RuntimeInformation.OSDescription;
 

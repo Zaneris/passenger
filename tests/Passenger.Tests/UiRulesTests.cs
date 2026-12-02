@@ -1642,6 +1642,96 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
+    /// <summary>In the pseudo-locale every word Passenger says is accented, longer and bracketed, so English left in the window
+    /// shows as plain letters outside brackets: every tool window, every page of Settings and the dialogs a person opens from
+    /// the menus are opened in turn on the project, and what each shows is read for English (<see cref="PseudoEnglish"/>),
+    /// the project's own names, its Git history's, paths, code and the products' names apart.</summary>
+    [AvaloniaFact]
+    public void In_the_pseudo_locale_no_English_shows_in_a_tool_window_a_page_of_Settings_or_a_dialog()
+    {
+        // No container engine, so the Containers window lists no machine's containers, which are their own names.
+        MainWindow window = Ui.OpenFolder(project.Folder, width: 1400, height: 880, languageServer: false, autosaves: false,
+            engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(project.Folder, "no-docker")));
+        Ui.ServeEveryWindow(window);
+        SettingsDialog? settings = null;
+        Passenger.Core.UiLanguage.Put(Passenger.Core.UiLanguage.Of(Passenger.Core.UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
+            window.OpenFile(project.PathOf("Program.cs"));
+            Ui.Settle();
+            PseudoEnglish english = new();
+            foreach (string name in Directory.EnumerateFileSystemEntries(project.Folder, "*", SearchOption.AllDirectories).Append(project.Folder)
+                .SelectMany(p => (string?[])[Path.GetFileName(p), Path.GetFileNameWithoutExtension(p)]).OfType<string>()
+                .Concat(TestGit.Run(project.Folder, "log", "--all", "--format=%s%n%an%n%D").Split('\n').SelectMany(line => line.Split(", ").Append(line)))
+                .Concat(TestGit.Run(project.Folder, "for-each-ref", "--format=%(refname:short)").Split('\n'))
+                .Concat(SettingsDialog.KeymapChoices.Select(Passenger.Editor.DefaultKeymaps.NameOf))
+                .Concat(Passenger.App.Database.DatabaseKinds.Offered)
+                .Concat(Avalonia.Media.FontManager.Current.SystemFonts.Select(f => f.Name))
+                .Concat(ShownAsWritten))
+            {
+                english.Name(name);
+            }
+            foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.ToList())
+            {
+                window.DockHost.Show(tool.Id);
+                Ui.Settle();
+                english.Read(tool.Title.English, window);
+            }
+            settings = window.ShowSettings();
+            Ui.Settle();
+            foreach (string page in settings.Pages.ToList())
+            {
+                settings.Page = page;
+                Ui.Settle();
+                english.Read($"Settings › {page}", settings);
+            }
+            settings.Close();
+            settings = null;
+            Ui.Settle();
+            int dialogs = 0;
+            foreach (string action in PseudoDialogs)
+            {
+                HashSet<Window> before = [.. window.OwnedWindows];
+                Assert.True(window.Perform(action), $"{action} did not run: {Ui.Said(window)}");
+                Ui.Settle();
+                foreach (Window dialog in window.OwnedWindows.Where(w => !before.Contains(w)).ToList())
+                {
+                    dialogs++;
+                    english.Read(action, dialog);
+                    dialog.Close();
+                    Ui.Settle();
+                }
+            }
+            Assert.True(dialogs == PseudoDialogs.Length, $"Only {dialogs} of the {PseudoDialogs.Length} dialogs opened");
+            Assert.True(english.Found.Count == 0, $"{english.Found.Count} places show English in the pseudo-locale, where every word of Passenger's "
+                + $"reads accented and bracketed: say each through a resource's Words, or a name the code shows as written as Words.Verbatim:\n{string.Join("\n", english.Found)}");
+        }
+        finally
+        {
+            settings?.Close();
+            Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
+            Ui.Settle();
+            window.Close();
+        }
+    }
+
+    /// <summary>The dialogs the pseudo-locale's run opens, by the actions a person opens them with.</summary>
+    private static readonly string[] PseudoDialogs =
+    [
+        AppActions.About, AppActions.EditConfigurations, AppActions.DatabaseAdd, AppActions.CloneRepository, AppActions.NewTag,
+        AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning,
+    ];
+
+    /// <summary>Names a window shows as their makers write them, no words of Passenger's: products and agents, the
+    /// carried fonts, configurations, encodings, a licence's name and notice, and keys and mouse buttons as a keymap names
+    /// them, which stay as written in every language.</summary>
+    private static readonly string[] ShownAsWritten =
+    [
+        "Passenger", "Claude Desktop", "OpenCode", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License",
+        "Copyright", "English", "Insert", "Pause", "Space", "Middle Click", "Click", "Back Button", "Forward Button",
+    ];
+
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
     /// (a link offering one, in its words) the keys the keymap in force gives that action (<see cref="ActionTips"/>), and
     /// every tool window's Hide names Hide Tool Window's keys or none: under every keymap Settings offers, each chosen in

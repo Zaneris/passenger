@@ -37,227 +37,40 @@ generated_code = false
 [src/Passenger.Roslyn.Extension/Roslyn/CodeMetrics/**.cs]
 generated_code = true
 
-# Words a person reads kept first in a string and made Words further on, followed through each project (#2122).
+# Words a person reads come from resources everywhere: written in the code they are refused (PSG0012), and kept first
+# in a string they are followed to where they become words (PSG0017) (#2122, #2495). Code whose words are English by
+# design says so where it is: a place marked [VerbatimWords], or a folder's section below with its reason.
 [src/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0017.severity = warning
 
-# The areas whose words are resources', where words a person reads written in the code are refused (#2122).
-[src/Passenger.App/{Refusals.cs,RefusedException.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Run/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/MainWindow.GodotEditorPlay.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{MainWindow.Agents.cs,ConfirmDialog.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Migrations/**.cs,MainWindow.Migrations.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Testing/**.cs,MainWindow.Tests.cs,MainWindow.TestSessions.cs,MainWindow.Continuous.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/CSharp/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/History/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/DependencyMap/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{MainWindow.CodeMetrics.cs,ToolWindows/CodeMetricsView.cs,ColumnTitles.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/IlViewer/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Telemetry/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Bdd/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Welcome/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Docking/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Navigation/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-# The code answering agents, whose words are English whatever language the window is in (#2122); its questions to the person
-# are the person's words.
+# The code answering agents, whose words are English whatever language the window is in, by design (#2122, #2495): what
+# it writes, keeps in strings and fails with is an agent's English, and Words it makes a string must be their English
+# (PSG0014). Its questions to the person are the person's words.
 [src/Passenger.App/Mcp/**.cs]
+dotnet_diagnostic.PSG0012.severity = none
 dotnet_diagnostic.PSG0014.severity = warning
+dotnet_diagnostic.PSG0016.severity = none
+dotnet_diagnostic.PSG0017.severity = none
 
 [src/Passenger.App/Mcp/{AgentAdmissionDialog.cs,AgentToolDialog.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0014.severity = none
-
-[src/Passenger.App/Explorer/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Text/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Core/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Workspace/{GodotGames.cs,ProjectHost.cs,SolutionLaunch.cs,RunsFile.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Editor/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Languages/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Lsp/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Vcs/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Packages/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Xaml/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Dap/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Workspace/Gherkin/StepLibrary.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Workspace/Gherkin/{StepMatcher.cs,StepConversions.cs,StepExpressions.cs,TableColumns.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Profiler/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Terminal/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/MainWindow.Clipboard.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Tables/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-# What Discord shows of the person's work is read by other people there, in English whatever language the window is in.
-[src/Passenger.App/{Discord/**.cs,MainWindow.Discord.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/State/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Mobile/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Debugging/**.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs,MainWindow.BreakpointFiles.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Aspire/AspireController*.cs,MainWindow.Aspire.cs,MainWindow.AspireActions.cs,MainWindow.ContainerServices.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/MainWindow.Containers.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Profiling/ProfilerCommands.cs,MainWindow.Profiler.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Aspire/DeployLogins.cs,Aspire/DeployLoginWords.cs,Containers/RegistryLogins.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Settings/**.cs,MainWindow.Settings.cs,MainWindow.Questions.cs,TitleBars.cs,CopyButton.cs,FilterChip.cs,EditableTable.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Xaml/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{WinForms/**.cs,MainWindow.FormDesigner.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Packages/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-# MSBuildCompletion.cs's and MSBuildSchema.cs's notes stand with the schema's.
-[src/Passenger.App/MSBuild/{CentralPackages,MSBuildDocument,MSBuildFiles,MSBuildInsight,MSBuildNavigation,MSBuildService,MSBuildSyntax}.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Updates/**.cs,MainWindow.Updates.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Vcs/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
+dotnet_diagnostic.PSG0017.severity = warning
 
 # The debugger's own words a person reads cross its protocol as words (DapMessage), said in the person's language in the
 # window, and its failures keep theirs (PSG0016) (#2122).
 [src/{Passenger.Debugger,Passenger.DebugAdapter}/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Debugging/**.cs,Godot/GodotScriptAdapter.cs}]
 dotnet_diagnostic.PSG0016.severity = warning
 
-[src/Passenger.App/{Containers/**.cs,Aspire/**.cs,Profiling/**.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{MainWindow.Run.cs,MainWindow.RunAnything.cs,MainWindow.RunHere.cs,MainWindow.RunMarks.cs,MainWindow.RunTargets.cs,MainWindow.Publish.cs,MainWindow.ServiceSetup.cs,MainWindow.DockerSupport.cs,MainWindow.AspireConfigurations.cs,MainWindow.AspireContainers.cs,MainWindow.AspireOrchestration.cs,MainWindow.AspireTools.cs,MainWindow.Certificate.cs,MainWindow.Coverage.cs,MainWindow.Session.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Godot/GodotChecks,Godot/GodotPreviews,Godot/GodotBeside,Godot/GodotPageEdits,Godot/GodotPageViewer,Godot/GodotProjectPages,Godot/GodotSceneMarks,MainWindow.GodotProject,MainWindow.GodotEditor,MainWindow.GodotAddon,MainWindow.GodotTemplates,MainWindow.GodotExport,MainWindow.GodotOpenInEditor,MainWindow.GodotHolds,MainWindow.GamePane}.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{LiveTree/LiveApp,LiveTree/OverlaysCommands,LiveTree/ValueControls,LiveTree/LiveTreeView,LiveTree/LiveTreeController,LiveTree/LiveTreeController.Tuning,LiveTree/ILiveTreeSource,Godot/GodotGame,Godot/GodotKeep,Godot/GodotPopups,Godot/GodotValueEditors,Godot/GodotValueCells,Godot/GodotSceneValues,Godot/GodotSceneProperties,Godot/GodotVariant,Godot/GodotMessages,MainWindow.LiveTree,MainWindow.GodotSceneProperties}.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Godot/GodotScriptAdapter.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/{Godot/GameAudioCommands,Godot/GameFit,Godot/GameLayer,Godot/GamePane,Godot/GamePane.Layer,Godot/GameWindows,Godot/GDScriptOutline,Godot/GodotAddonFiles,Godot/GodotAgent,Godot/GodotAgent.Script,Godot/GodotConsoleFold,Godot/GodotCSharpMembers,Godot/GodotDocs,Godot/GodotEditorLink,Godot/GodotEditorWire,Godot/GodotEngineApis,Godot/GodotErrorPins,Godot/GodotHints,Godot/GodotIdeLink,Godot/GodotIdeRetry,Godot/GodotInputCodec,Godot/GodotLiveReads,Godot/GodotLiveValues,Godot/GodotMembers,Godot/GodotOffer,Godot/GodotPictures,Godot/GodotPinPopup,Godot/GodotPorts,Godot/GodotProblems,Godot/GodotRelay,Godot/GodotResources,Godot/GodotResources.Files,Godot/GodotSceneIndex,Godot/GodotSceneOutline,Godot/GodotScripts,Godot/GodotScriptTypes,Godot/GodotServerWords,Godot/GodotShaderChecker,Godot/GodotShaderMarks,Godot/GodotState,Godot/GodotText,Godot/GodotTuning,Godot/GodotUserFolders,Godot/GodotValues,Godot/VirtualDisplays}.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/LiveTree/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
 [src/Passenger.App/Godot/{GodotGame,GodotVariant,GodotSceneValues,GodotEditorLink,GodotMessages,GodotEngineApis,GodotAgent.Script,GodotAddonFiles}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Database/**.cs,MainWindow.Database.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0016.severity = warning
-
-[src/Passenger.App/Web/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Workspace/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Editors/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Endpoints/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/ToolWindows/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Templates/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-# The App's root files.
-[src/Passenger.App/*.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.App/Theme/**.cs]
-dotnet_diagnostic.PSG0012.severity = warning
 
 # A theme file's readers refuse one with words (ThemeRefusedException), said where Settings or the status bar says why.
 [src/Passenger.App/Theme/{ThemeFiles,ThemeFiles.Beyond,ThemeFiles.Layout,ThemeJson,ThemeImages,ThemeSources,VsCodeThemes,VsCodeIconThemes}.cs]

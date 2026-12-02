@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Globalization;
+using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
@@ -60,7 +61,7 @@ internal static class CilInstructionDecoder
                 OperandType.InlineSwitch => ReadSwitchTargets(il, ref position),
                 OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineSig or
                 OperandType.InlineString or OperandType.InlineTok or OperandType.InlineType => ReadInt32(il, ref position),
-                _ => throw new UnsupportedException(DebuggerWords.OperandUnsupported(opCode.OperandType.ToString()))
+                _ => throw new UnsupportedException(DebuggerWords.OperandUnsupported(Words.Named(opCode.OperandType)))
             };
             result.Add(new CilInstruction(offset, opCode, operand));
         }

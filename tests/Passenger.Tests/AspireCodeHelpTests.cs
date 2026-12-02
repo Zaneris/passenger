@@ -562,7 +562,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             DialogButtonsTests.Check(dialog);
             Assert.True(dialog.AspireTable.Classes.Contains(StyleClasses.Framed), "The Aspire resources are not the framed services table Compose's are");
             ComboBox worker = dialog.AspireTable.Rows.Single(row => row.Service == "worker").Action;
-            Assert.Equal(["Run", "Debug", "Don't start"], Assert.IsType<string[]>(worker.ItemsSource));
+            Assert.Equal(["Run", "Debug", "Don't start"], Assert.IsType<ComposeServicesTable.Choice[]>(worker.ItemsSource).Select(c => c.Said.English));
             Assert.False(dialog.AspireTable.Rows.Single(row => row.Service == "worker").Project.IsEnabled, "A resource's project was offered as a choice, where its AppHost names it");
             Ui.Click(worker);
             Ui.Press(dialog, "END");

@@ -288,8 +288,8 @@ public sealed class TimelineTrend : TimelineChart
         {
             chart.Read = read;
             chart.Chosen = chosen;
-            ShownWords.Set(greatest, TextBlock.TextProperty, Words.Verbatim(read is { Bins.Count: > 0 } ? Numbers.Said(read.Greatest, 2) : string.Empty));
-            ShownWords.Set(least, TextBlock.TextProperty, Words.Verbatim(read is { Bins.Count: > 0 } && read.Least != read.Greatest ? Numbers.Said(read.Least, 2) : string.Empty));
+            ShownWords.Set(greatest, TextBlock.TextProperty, read is { Bins.Count: > 0 } ? Numbers.Words(read.Greatest, 2) : Words.Verbatim(string.Empty));
+            ShownWords.Set(least, TextBlock.TextProperty, read is { Bins.Count: > 0 } && read.Least != read.Greatest ? Numbers.Words(read.Least, 2) : Words.Verbatim(string.Empty));
             chart.InvalidateVisual();
         }
     }

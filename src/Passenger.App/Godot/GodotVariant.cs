@@ -376,7 +376,7 @@ public static class GodotVariant
         {
             if (item.Type != each)
             {
-                throw new GodotVariantException(GodotWording.PackedCannotHold(each.ToString(), item.Type.ToString()));
+                throw new GodotVariantException(GodotWording.PackedCannotHold(Words.Named(each), Words.Named(item.Type)));
             }
             foreach (double value in item.Values)
             {
@@ -828,7 +828,7 @@ public static class GodotVariant
         GodotNodePath path => quoted ? "^" + CSharpLiterals.Quoted(path.ToString()) : path.ToString(),
         List<object?> items => $"[{string.Join(", ", items.Select(i => Shown(i, quoted: true)))}]",
         string[] strings => $"[{string.Join(", ", strings.Select(CSharpLiterals.Quoted))}]",
-        byte[] packed => $"[{Numbers.Said(packed.Length)} bytes]",
+        byte[] packed => $"[{packed.Length.ToString(CultureInfo.InvariantCulture)} B]",
         System.Array packed => $"[{string.Join(", ", packed.Cast<object?>().Select(i => Shown(i, quoted: true)))}]",
         GodotMath { Type: GodotType.Transform2D or GodotType.Basis or GodotType.Transform3D or GodotType.Aabb or GodotType.Plane or GodotType.Projection } math => Parts(math),
         _ => value.ToString() ?? string.Empty,
@@ -899,7 +899,7 @@ public static class GodotVariant
         int count = Count(type);
         if (count == 0)
         {
-            return (null, GodotWording.NotSetFromText(type.ToString()));
+            return (null, GodotWording.NotSetFromText(Words.Named(type)));
         }
         bool integers = type is GodotType.Vector2I or GodotType.Rect2I or GodotType.Vector3I or GodotType.Vector4I;
         if (TypedNumbers.Of(trimmed) is not { } numbers || (integers && numbers.Any(n => n != Math.Floor(n))))

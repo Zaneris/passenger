@@ -499,7 +499,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                     case ILOpCode.Ret:
                         return stack.Count == 0 ? CilValue.Null() : stack.Pop();
                     default:
-                        throw new UnsupportedException(DebuggerWords.InstructionUnsupported(instruction.OpCode.Name ?? instruction.Code.ToString(), instruction.Offset.ToString("X4", CultureInfo.InvariantCulture)));
+                        throw new UnsupportedException(DebuggerWords.InstructionUnsupported(OpName(instruction), instruction.Offset.ToString("X4", CultureInfo.InvariantCulture)));
                 }
             }
             catch (ArithmeticException thrown)
@@ -509,7 +509,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             // A refusal of the debugger's own says itself, never as a failure of the instruction it came at.
             catch (Exception ex) when (ex is not NotSupportedException and not ManagedDebugger.EvalException and not IWordedFailure)
             {
-                throw new DebuggerException(DebuggerWords.InstructionFailed(instruction.Offset.ToString("X4", CultureInfo.InvariantCulture), instruction.OpCode.Name ?? instruction.Code.ToString(), ex.GetType().Name, Words.Verbatim(ex.Message)), ex);
+                throw new DebuggerException(DebuggerWords.InstructionFailed(instruction.Offset.ToString("X4", CultureInfo.InvariantCulture), OpName(instruction), ex.GetType().Name, Words.Verbatim(ex.Message)), ex);
             }
         }
 
@@ -1168,7 +1168,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         {
             return (ICorDebugGenericValue)eval.CreateValue(elementType, null);
         }
-        EvaluationMetadataResolver types = resolver ?? throw new UnsupportedException(DebuggerWords.CannotMakeHere(elementType.ToString()));
+        EvaluationMetadataResolver types = resolver ?? throw new UnsupportedException(DebuggerWords.CannotMakeHere(Words.Named(elementType)));
         ResolvedRuntimeMethod conversion = elementType is CorElementType.I
             ? types.ResolveRuntimeMethod("System", "IntPtr", "op_Explicit", MetadataTypeNames.Of(PrimitiveTypeCode.Int64))
             : types.ResolveRuntimeMethod("System", "UIntPtr", "op_Explicit", MetadataTypeNames.Of(PrimitiveTypeCode.UInt64));
@@ -1181,8 +1181,8 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             null,
             1,
             [zero],
-            throwOnException: true)) ?? throw new DebuggerException(DebuggerWords.ProgramMadeNoValue(elementType.ToString()));
-        return made.UnwrapDebugValue() as ICorDebugGenericValue ?? throw new DebuggerException(DebuggerWords.ValueNotWritable(elementType.ToString()));
+            throwOnException: true)) ?? throw new DebuggerException(DebuggerWords.ProgramMadeNoValue(Words.Named(elementType)));
+        return made.UnwrapDebugValue() as ICorDebugGenericValue ?? throw new DebuggerException(DebuggerWords.ValueNotWritable(Words.Named(elementType)));
     }
 
     /// <summary>A primitive value type's element type, null for any other type.</summary>
@@ -2150,4 +2150,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         long number => format is null && number >= 0,
         _ => false,
     };
+
+    /// <summary>An instruction's name as IL writes it (ldloc.s), else as its opcode is named.</summary>
+    private static Words OpName(CilInstruction instruction) => instruction.OpCode.Name is { } name ? Words.Verbatim(name) : Words.Named(instruction.Code);
 }
