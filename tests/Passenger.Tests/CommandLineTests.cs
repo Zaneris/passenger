@@ -51,7 +51,7 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task The_gates_screenshot_steps_and_a_double_click_hold_as_one_flow()
     {
-        await Flow.StepApartAsync("a screenshot named with the file before its folder and a click at the corner is taken at its crop", () => new CommandLineTests(), t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop());
+        await Flow.StepApartAsync("a screenshot named with the file before its folder and a click at the corner is taken at its crop, AppKit's own arguments left to AppKit", () => new CommandLineTests(), t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit());
         await Flow.StepApartAsync("a screenshot step clicks a control by its name and a name no shown control has ends it with exit code 2", () => new CommandLineTests(), t => t.A_screenshot_step_clicks_a_control_by_its_name_and_a_name_no_shown_control_has_ends_it_with_exit_code_2());
         await Flow.StepApartAsync("a screenshot with window buttons shows the traffic lights a person sees on macOS and changes nothing elsewhere", () => new CommandLineTests(), t => t.A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere());
         await Flow.StepApartAsync("a screenshot s agent uses the window s tools unasked through mcp attach and one that fails takes no picture", () => new CommandLineTests(), t => t.A_screenshot_s_agent_uses_the_window_s_tools_unasked_through_mcp_attach_and_one_that_fails_takes_no_picture());
@@ -144,11 +144,14 @@ public sealed class CommandLineTests : IDisposable
             $"Passenger with {variable}={value} was to be refused with exit code 2 saying \"{reason}…, not '{value}'\"; it exited {code} and wrote:\n{error}");
     }
 
-    private async Task A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop()
+    /// <summary>On macOS a key of AppKit's argument domain and its value (<c>-AppleLanguages (de)</c>, as <c>open --args</c>
+    /// gives it) is AppKit's, never a flag Passenger refuses.</summary>
+    private async Task A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit()
     {
-        (int code, string error) = await Run("--file notes.txt . --caret 2:3 --click 0,0 --size 800x500 --scale 1 --crop 0,0,400,250 --screenshot out.png --theme light");
+        string appKit = OperatingSystem.IsMacOS() ? "-AppleLanguages (de) " : string.Empty;
+        (int code, string error) = await Run($"{appKit}--file notes.txt . --caret 2:3 --click 0,0 --size 800x500 --scale 1 --crop 0,0,400,250 --screenshot out.png --theme light");
 
-        Assert.True(code == 0, $"The screenshot was not taken: exit code {code}\n{error}");
+        Assert.True(code == 0, $"The screenshot was not taken{(appKit.Length > 0 ? ", so a Mac's own per-app language refuses Passenger's start" : string.Empty)}: exit code {code}\n{error}");
         // A PNG's width and height are the IHDR chunk's first words, big-endian, after the signature and the chunk's head.
         byte[] png = await File.ReadAllBytesAsync(Path.Combine(folder, "out.png"), TestContext.Current.CancellationToken);
         Assert.Equal((400, 250), (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20))));

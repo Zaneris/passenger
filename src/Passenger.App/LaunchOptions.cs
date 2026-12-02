@@ -89,6 +89,13 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
 
     public static LaunchOptions Empty { get; } = new(null, [], null, null, null);
 
+    /// <summary>Whether the argument at <paramref name="at"/> is, on macOS, a key of AppKit's argument domain before its value
+    /// (<c>-AppleLanguages (de)</c>, as <c>open --args</c> gives it), which the system reads from the process's own
+    /// arguments: one dash and a key of Apple's or AppKit's, never one of Passenger's flags.</summary>
+    private static bool IsAppKitArgument(IReadOnlyList<string> args, int at) => OperatingSystem.IsMacOS() && at + 1 < args.Count
+        && args[at] is ['-', 'A', 'p', 'p', 'l', 'e', >= 'A' and <= 'Z', ..] or ['-', 'N', 'S', >= 'A' and <= 'Z', ..]
+        && args[at].Skip(1).All(char.IsAsciiLetterOrDigit);
+
     /// <summary>The options the arguments ask for, the folder and files among them paths that exist, as the disk names
     /// them; anything malformed, out of range or not for the chosen mode is a <see cref="FormatException"/> whose message
     /// names it.</summary>
@@ -128,6 +135,11 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
             if (flag.Length == 0)
             {
                 // Names nothing: Godot's editor fills in an empty project for a script outside its project.
+                continue;
+            }
+            if (IsAppKitArgument(args, i))
+            {
+                i++;
                 continue;
             }
             given.Add(flag);
