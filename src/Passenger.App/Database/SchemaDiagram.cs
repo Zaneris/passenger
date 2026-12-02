@@ -49,7 +49,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
     /// <summary>Its view, once made.</summary>
     public DiagramCanvas? Shown { get; private set; }
 
-    public string Title => Containers.ContainerSecrets.InSaid(DatabaseWords.DiagramTitle(Schema.Schema.Length > 0 ? Schema.Schema : Database, connection.Name).Shown);
+    public string Title => Containers.ContainerSecrets.InSaid(DatabaseWords.DiagramTitle(Schema.Schema.Length > 0 ? Schema.Schema : Database, connection.Named).Shown);
 
     public Words ShownAs => DatabaseWords.ShownAsDiagram;
 

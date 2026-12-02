@@ -630,6 +630,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">encontrada en la carpeta</target>
         <note>Where a connection was found: a DuckDB file in the open folder.</note>
       </trans-unit>
+      <trans-unit id="FolderFiles">
+        <source>Folder files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Archivos de la carpeta</target>
+        <note>DB Deck: the name of the connection that reads the open folder's Parquet and CSV files through a DuckDB in memory, and of the schema they are listed under in its tree; a title.</note>
+      </trans-unit>
       <trans-unit id="FoundInFolderFiles">
         <source>found in the folder's Parquet and CSV files</source>
         <target state="translated" state-qualifier="leveraged-mt">encontrada en los archivos Parquet y CSV de la carpeta</target>

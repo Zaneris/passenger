@@ -181,12 +181,12 @@ public sealed class DatabaseTableTab : IDatabaseTab
         };
         Words said = (which, sort) switch
         {
-            (null, null) => DatabaseWords.ExportsTable(Table.ToString(), source.Name),
-            (null, { Descending: false } by) => DatabaseWords.ExportsTableSorted(Table.ToString(), by.Column, source.Name),
-            (null, { } by) => DatabaseWords.ExportsTableSortedDescending(Table.ToString(), by.Column, source.Name),
-            ({ } filtered, null) => DatabaseWords.ExportsFiltered(Table.ToString(), filtered, source.Name),
-            ({ } filtered, { Descending: false } by) => DatabaseWords.ExportsFilteredSorted(Table.ToString(), filtered, by.Column, source.Name),
-            ({ } filtered, { } by) => DatabaseWords.ExportsFilteredSortedDescending(Table.ToString(), filtered, by.Column, source.Name),
+            (null, null) => DatabaseWords.ExportsTable(Table.ToString(), source.Named),
+            (null, { Descending: false } by) => DatabaseWords.ExportsTableSorted(Table.ToString(), by.Column, source.Named),
+            (null, { } by) => DatabaseWords.ExportsTableSortedDescending(Table.ToString(), by.Column, source.Named),
+            ({ } filtered, null) => DatabaseWords.ExportsFiltered(Table.ToString(), filtered, source.Named),
+            ({ } filtered, { Descending: false } by) => DatabaseWords.ExportsFilteredSorted(Table.ToString(), filtered, by.Column, source.Named),
+            ({ } filtered, { } by) => DatabaseWords.ExportsFilteredSortedDescending(Table.ToString(), filtered, by.Column, source.Named),
         };
         return new ExportSource(source, Table.ToString(), new InsertTarget(source.Kind, DatabaseClient.Full(source.Kind, Table)))
         {
@@ -208,7 +208,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         DatabaseSource source = Now;
         PendingEdits writing = edits;
         if (source.Mark == DatabaseMark.Production && !await ask(DatabaseWords.SubmitToProduction,
-            DatabaseWords.SubmitToProductionAsked(source.Name, writing.Counted(Noun), Table.ToString()), DatabaseWords.Submit))
+            DatabaseWords.SubmitToProductionAsked(source.Named, writing.Counted(Noun), Table.ToString()), DatabaseWords.Submit))
         {
             return;
         }

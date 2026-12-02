@@ -630,6 +630,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">encontrada na pasta</target>
         <note>Where a connection was found: a DuckDB file in the open folder.</note>
       </trans-unit>
+      <trans-unit id="FolderFiles">
+        <source>Folder files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arquivos da Pasta</target>
+        <note>DB Deck: the name of the connection that reads the open folder's Parquet and CSV files through a DuckDB in memory, and of the schema they are listed under in its tree; a title.</note>
+      </trans-unit>
       <trans-unit id="FoundInFolderFiles">
         <source>found in the folder's Parquet and CSV files</source>
         <target state="translated" state-qualifier="leveraged-mt">encontrada nos arquivos Parquet e CSV da pasta</target>

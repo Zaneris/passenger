@@ -22,6 +22,13 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     /// <summary>Where it was found in English, as what is kept of it is keyed (<see cref="FoundKey"/>); null for one made by hand.</summary>
     public string? Found => FoundWhere?.English;
 
+    /// <summary>Whether it is the DuckDB in memory that reads the open folder's Parquet and CSV files, named
+    /// <see cref="DuckDbFiles.Schema"/> in English, as agents and what is kept name it.</summary>
+    public bool IsFolderFiles => Kind == DatabaseKind.DuckDb && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
+
+    /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own.</summary>
+    public Words Named => IsFolderFiles ? DatabaseWords.FolderFiles : Words.Verbatim(Name);
+
     /// <summary>Whether its secret parts are kept in the system's credential store under <see cref="Account"/>, its
     /// connection string holding the rest; a found connection's string is whole.</summary>
     public bool SecretKept { get; init; }

@@ -357,7 +357,7 @@ public sealed class DatabaseExplorer : DockPanel
             case DatabaseNodeKind.Connection when DatabaseKinds.IsFile(source.Kind):
                 return await ObjectsAsync(node, source.Database, depth);
             case DatabaseNodeKind.Connection:
-                IReadOnlyList<string>? databases = await controller.ReadAsync(source, DatabaseWords.Opening(source.Name), cancel => DatabaseClient.DatabasesAsync(source, cancel));
+                IReadOnlyList<string>? databases = await controller.ReadAsync(source, DatabaseWords.Opening(source.Named), cancel => DatabaseClient.DatabasesAsync(source, cancel));
                 return databases is null ? null : Notes(depth, [.. databases.OrderBy(d => d != source.Database).Select(d =>
                     new DatabaseNode(DatabaseNodeKind.Database, d, depth, source) { Database = d, Detail = d == source.Database ? DatabaseWords.DefaultDatabase : Words.Verbatim(string.Empty) })],
                     DatabaseWords.NoDatabases, source);
@@ -455,7 +455,11 @@ public sealed class DatabaseExplorer : DockPanel
             }
             else
             {
-                shown.Add(new DatabaseNode(DatabaseNodeKind.Schema, schema, depth, source) { Database = database, Schema = schema, Children = groups });
+                shown.Add(new DatabaseNode(DatabaseNodeKind.Schema, schema, depth, source)
+                {
+                    Said = source.Kind == DatabaseKind.DuckDb && schema == DuckDbFiles.Schema ? DatabaseWords.FolderFiles : null, Database = database, Schema = schema,
+                    Children = groups,
+                });
             }
         }
         return Notes(depth, shown, DatabaseWords.NoSchemas, source);
@@ -534,7 +538,7 @@ public sealed class DatabaseExplorer : DockPanel
         List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark } == s)
             ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s)
             {
-                Database = s.Database, Detail = s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? DatabaseKinds.Title(s.Kind), tunnel.Host)
+                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? DatabaseKinds.Title(s.Kind), tunnel.Host)
                     : s.FoundWhere ?? DatabaseKinds.Title(s.Kind),
             })];
         foreach ((DatabaseNode root, DatabaseSource source) in wanted.Zip(controller.Sources))

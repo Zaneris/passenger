@@ -630,6 +630,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">trouvée dans le dossier</target>
         <note>Where a connection was found: a DuckDB file in the open folder.</note>
       </trans-unit>
+      <trans-unit id="FolderFiles">
+        <source>Folder files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fichiers du dossier</target>
+        <note>DB Deck: the name of the connection that reads the open folder's Parquet and CSV files through a DuckDB in memory, and of the schema they are listed under in its tree; a title.</note>
+      </trans-unit>
       <trans-unit id="FoundInFolderFiles">
         <source>found in the folder's Parquet and CSV files</source>
         <target state="translated" state-qualifier="leveraged-mt">trouvée dans les fichiers Parquet et CSV du dossier</target>

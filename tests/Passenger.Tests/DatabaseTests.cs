@@ -934,6 +934,10 @@ public sealed class DatabaseTests
                 Assert.Contains(Explorer(window).Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
                 Assert.Contains(Explorer(window).Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "item" && r.Detail.English.Contains("not null", StringComparison.Ordinal));
                 Open(window, DuckDbFiles.Schema);
+                // The folder's files read in the person's language, though agents and what is kept name them in English.
+                Assert.True(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Schema && r.Title == DuckDbFiles.Schema).Said == DatabaseWords.FolderFiles
+                    && new DatabaseSource(DuckDbFiles.Schema, DatabaseKind.DuckDb, folder) { FoundWhere = DatabaseWords.FoundInFolderFiles }.Named == DatabaseWords.FolderFiles,
+                    "The folder's files are named in English in DB Deck whatever the language, as their schema's and connection's name is");
                 Open(window, "Files");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "data/sales.csv"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table Data did not run: {window.Status}");

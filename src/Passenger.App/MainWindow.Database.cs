@@ -180,7 +180,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.DatabaseExpire, ActionTitles.DatabaseExpire, ActionGroups.Database, _ => IdeErrors.Observe(ExpireKeyAsync()))
         {
             WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : ChosenKey() is not { } chosen ? Refusals.NoRedisKey
-                : chosen.Source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(chosen.Source.Name) : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
+                : chosen.Source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(chosen.Source.Named) : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
             Menus = [new MenuPlace("Tools/Database", 2, 4)],
             Words = ["TTL", "EXPIRE", "PERSIST", "Redis"],
         });
@@ -488,7 +488,7 @@ public partial class MainWindow
         }
         TimeSpan? life = asked.Trim().Length == 0 ? null : TimeSpan.FromSeconds(long.Parse(asked.Trim(), System.Globalization.CultureInfo.InvariantCulture));
         if (source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.ExpireOnProduction,
-            life is null ? DatabaseWords.ExpireOnProductionKept(source.Name, key) : DatabaseWords.ExpireOnProductionIn(source.Name, key, Durations.Words(life.Value)), DatabaseWords.SetTimeToLive))
+            life is null ? DatabaseWords.ExpireOnProductionKept(source.Named, key) : DatabaseWords.ExpireOnProductionIn(source.Named, key, Durations.Words(life.Value)), DatabaseWords.SetTimeToLive))
         {
             return;
         }
@@ -572,7 +572,7 @@ public partial class MainWindow
         {
             return;
         }
-        Words asked = source.Found is null ? DatabaseWords.RemoveMadeAsked(source.Name) : DatabaseWords.RemoveFoundAsked(source.Name);
+        Words asked = source.Found is null ? DatabaseWords.RemoveMadeAsked(source.Named) : DatabaseWords.RemoveFoundAsked(source.Named);
         if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove).ShowDialog<bool>(this))
         {
             database!.Remove(source);
@@ -786,12 +786,12 @@ public partial class MainWindow
         string[] changing = [.. runs.Where(r => SqlText.EffectOf(r, source.Kind) >= SqlEffect.ChangesData)];
         if (changing.Length > 0 && source.Mark == DatabaseMark.ReadOnly)
         {
-            console.Ran(console.Results, Refusals.ReadOnlyConnection(source.Name));
-            Refuse(Refusals.ReadOnlyConnection(source.Name));
+            console.Ran(console.Results, Refusals.ReadOnlyConnection(source.Named));
+            Refuse(Refusals.ReadOnlyConnection(source.Named));
             return;
         }
         if (changing.Length > 0 && source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.RunOnProduction,
-            DatabaseWords.RunOnProductionAsked(source.Name, changing.Length, string.Join("\n\n", changing.Select(Shortened))), DatabaseWords.Run))
+            DatabaseWords.RunOnProductionAsked(source.Named, changing.Length, string.Join("\n\n", changing.Select(Shortened))), DatabaseWords.Run))
         {
             console.Ran(console.Results, DatabaseWords.NotRun);
             return;
@@ -1033,7 +1033,7 @@ public partial class MainWindow
             bool again = rows.More && SqlText.EffectOf(run.Statement, connection.Kind) == SqlEffect.Reads;
             bool asks = SqlParameters.Of([run.Statement], connection.Kind)[0].Count > 0;
             Words said = !rows.More ? DatabaseWords.ExportsResult(rows.RowCount, title)
-                : again ? DatabaseWords.ExportsRunAgain(connection.Name, Containers.ContainerSecrets.InSaid(Shortened(run.Statement)))
+                : again ? DatabaseWords.ExportsRunAgain(connection.Named, Containers.ContainerSecrets.InSaid(Shortened(run.Statement)))
                 : DatabaseWords.ExportsFirstRows(rows.RowCount, title);
             return new ExportSource(connection, title, rows.Into ?? new InsertTarget(connection.Kind, SqlInserts.TableOf(run.Statement, connection.Kind)))
             {
@@ -1086,7 +1086,7 @@ public partial class MainWindow
         }
         string file = Path.GetFileName(choice.File.Path);
         if (to.Source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.ImportOnProduction,
-            (choice.Made ? (Func<Words, Words, Words, Words>)DatabaseWords.ImportOnProductionNewAsked : DatabaseWords.ImportOnProductionAsked)(to.Source.Name, file, choice.Table.ToString()),
+            (choice.Made ? (Func<Words, Words, Words, Words>)DatabaseWords.ImportOnProductionNewAsked : DatabaseWords.ImportOnProductionAsked)(to.Source.Named, file, choice.Table.ToString()),
             DatabaseWords.Import))
         {
             return;

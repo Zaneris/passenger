@@ -512,6 +512,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>found in the folder</value>
     <comment>Where a connection was found: a DuckDB file in the open folder.</comment>
   </data>
+  <data name="FolderFiles" xml:space="preserve">
+    <value>Folder files</value>
+    <comment>DB Deck: the name of the connection that reads the open folder's Parquet and CSV files through a DuckDB in memory, and of the schema they are listed under in its tree; a title.</comment>
+  </data>
   <data name="FoundInFolderFiles" xml:space="preserve">
     <value>found in the folder's Parquet and CSV files</value>
     <comment>Where a connection was found: a DuckDB in memory over the folder's Parquet and CSV files.</comment>

@@ -24,7 +24,7 @@ public sealed class SchemaCompareDialog : IdeWindow
         FormRows.Scope(fields);
         Words from = sourceSchema.Length > 0 && sourceSchema != sourceDatabase ? DatabaseWords.CompareSchemaNamed(Containers.ContainerSecrets.InSaid(sourceDatabase), sourceSchema)
             : Words.Verbatim(Containers.ContainerSecrets.InSaid(sourceDatabase));
-        fields.Children.Add(FormRows.Of(DatabaseWords.SourceLabel, new TextBlock { [ShownWords.TextProperty] = DatabaseWords.CompareSource(from, source.Name) }));
+        fields.Children.Add(FormRows.Of(DatabaseWords.SourceLabel, new TextBlock { [ShownWords.TextProperty] = DatabaseWords.CompareSource(from, source.Named) }));
         fields.Children.Add(FormRows.Of(DatabaseWords.TargetLabel, target));
         Grid databaseRow = FormRows.Of(DatabaseWords.DatabaseLabel, database);
         databaseRow.IsVisible = source.Kind != DatabaseKind.Sqlite;

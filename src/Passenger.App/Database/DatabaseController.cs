@@ -59,7 +59,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     /// was found (or made by hand), else numbered in turn, so a choice of one by its name finds it alone.</summary>
     public static IReadOnlyList<Words> NamesApart(IReadOnlyList<DatabaseSource> sources)
     {
-        Words[] names = [.. sources.Select(s => sources.Count(o => o.Name == s.Name) > 1 ? DatabaseWords.NameFoundWhere(s.Name, s.FoundWhere ?? DatabaseWords.MadeByHand) : Words.Verbatim(s.Name))];
+        Words[] names = [.. sources.Select(s => sources.Count(o => o.Name == s.Name) > 1 ? DatabaseWords.NameFoundWhere(s.Named, s.FoundWhere ?? DatabaseWords.MadeByHand) : s.Named)];
         return [.. names.Select((name, at) => names.Count(n => n == name) > 1 ? DatabaseWords.NameNumbered(name, names.Take(at + 1).Count(n => n == name)) : name)];
     }
 
@@ -270,7 +270,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
             return true;
         }
         List<SqlResult> results = [];
-        return await InConsoleAsync(console, source, AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Name), "Database console failed",
+        return await InConsoleAsync(console, source, AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Named), "Database console failed",
             static error => error is DbException or IOException or UnauthorizedAccessException or ArgumentException
                 or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException,
             async stop =>
@@ -323,7 +323,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     {
         UiThread.Check();
         PlanStep? plan = null;
-        return await InConsoleAsync(console, source, AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Name), "Database explain failed",
+        return await InConsoleAsync(console, source, AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Named), "Database explain failed",
             static error => error is DbException or IOException or InvalidOperationException or FormatException or TimeoutException or JsonException
                 or System.Xml.XmlException or System.Net.Sockets.SocketException or KeyNotFoundException,
             async stop =>
@@ -450,7 +450,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     /// each stand alone (ClickHouse's, where a row refused could not leave those before it unwritten), one read-only.</summary>
     public static Words? WhyNotImport(DatabaseSource source) => !DatabaseKinds.SpeaksSql(source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(source.Kind))
         : !DatabaseKinds.HasTransactions(source.Kind) ? Refusals.NoImport(DatabaseKinds.Title(source.Kind))
-        : source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(source.Name) : null;
+        : source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(source.Named) : null;
 
     /// <summary>Writes a file's rows into a table as <paramref name="choice"/> maps them, in one transaction, under a
     /// <see cref="Working"/> that says how many it has written and that Stop ends, nothing written then; what it came to is
@@ -651,7 +651,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     {
         if (!lasting)
         {
-            Tell((SystemCredentials.Kept ? (Func<Words, Words>)DatabaseWords.SecretsRefused : DatabaseWords.SecretsNoStore)(source.Name));
+            Tell((SystemCredentials.Kept ? (Func<Words, Words>)DatabaseWords.SecretsRefused : DatabaseWords.SecretsNoStore)(source.Named));
         }
     }
 
@@ -879,7 +879,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
             result = await BackgroundWork.Run(() => read(cancel), cancel);
             cancel.ThrowIfCancellationRequested();
             connected.Add(source.Id);
-            Said = DatabaseWords.ConnectionRead(source.Name);
+            Said = DatabaseWords.ConnectionRead(source.Named);
             return true;
         }, source) ?? Task.CompletedTask);
         return result;
@@ -913,7 +913,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     public async Task<IReadOnlyList<SchemaDifference>?> CompareAsync(DatabaseSource source, string sourceSchema, DatabaseSource target, string targetSchema)
     {
         IReadOnlyList<SchemaDifference>? found = null;
-        await (RunAsync(AppActions.DatabaseCompare, DatabaseWords.Comparing(source.Name, target.Name), async cancel =>
+        await (RunAsync(AppActions.DatabaseCompare, DatabaseWords.Comparing(source.Named, target.Named), async cancel =>
         {
             SchemaShape from = await BackgroundWork.Run(() => SchemaReads.ReadAsync(source, sourceSchema, cancel), cancel);
             SchemaShape to = await BackgroundWork.Run(() => SchemaReads.ReadAsync(target, targetSchema, cancel), cancel);
@@ -928,7 +928,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         return found;
 
         static Words Named(DatabaseSource connection, string schema) => schema.Length > 0 && schema != connection.Database
-            ? DatabaseWords.SchemaNamedOf(ContainerSecrets.InSaid(connection.Database), schema, connection.Name) : DatabaseWords.SchemaOf(ContainerSecrets.InSaid(connection.Database), connection.Name);
+            ? DatabaseWords.SchemaNamedOf(ContainerSecrets.InSaid(connection.Database), schema, connection.Named) : DatabaseWords.SchemaOf(ContainerSecrets.InSaid(connection.Database), connection.Named);
     }
 
     /// <summary>Runs one read at a time under a <see cref="Working"/>, saying what it came to; null where another runs.</summary>
