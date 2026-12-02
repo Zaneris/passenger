@@ -223,6 +223,8 @@ public partial class MainWindow
             peer.Games.Clear();
             peer.Kept?.Dispose();
             peer.Kept = null;
+            peer.Recorder?.Dispose();
+            peer.Recorder = null;
         };
     }
 
@@ -276,12 +278,23 @@ public partial class MainWindow
         JsonObject variables = [];
         bool debugs = peer.Debugs ?? settings.GodotDebugPlays;
         peer.Debugs = null;
+        peer.Recorder?.Dispose();
+        peer.Recorder = null;
         if (debugs)
         {
             peer.Kept = edits;
             foreach ((string variable, string value) in HeldStart.Variables(changeable: true))
             {
                 variables[variable] = value;
+            }
+            // Recorded from its start where Record Calls is on, as a game Debug starts is.
+            if (session.Debug.RecorderFor(new Dictionary<string, string>()) is { } recording)
+            {
+                peer.Recorder = recording.Region;
+                foreach ((string variable, string value) in recording.Variables)
+                {
+                    variables[variable] = value;
+                }
             }
         }
         else
@@ -321,6 +334,14 @@ public partial class MainWindow
         game.RelayConnected();
     }
 
+    /// <summary>The region made for the recorder of the game Play starts held, which the first game it starts takes.</summary>
+    private static RecorderRegion? TakeRecorder(GodotEditorPeer peer)
+    {
+        RecorderRegion? taken = peer.Recorder;
+        peer.Recorder = null;
+        return taken;
+    }
+
     /// <summary>A game held at its start for the debugger, taken by its process as it said it: attached to in a Debug tab of its
     /// own, or, where its runtime turns the debugger off or the attach is refused, let go to run on undebugged, saying why.
     /// Either way the addon is told it was released, so it stops no Play for it.</summary>
@@ -335,7 +356,8 @@ public partial class MainWindow
                 undebugged = off;
             }
             else if (await into.Debug.AttachAsync(process, game.Name, hotReload: true, edits: peer.Kept is { } kept ? into.Debug.Copied(kept) : null,
-                startedElsewhere: GodotWording.PlayedByGodotEditor(game.Name), own: into.Debug.OwnOfGodot(game.Folder)) is { } refused)
+                startedElsewhere: GodotWording.PlayedByGodotEditor(game.Name), own: into.Debug.OwnOfGodot(game.Folder), heldForDebugger: true,
+                recorder: TakeRecorder(peer)) is { } refused)
             {
                 undebugged = refused;
             }

@@ -1094,7 +1094,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             LaunchPlan unheld = inspected;
             if (request.Functions && held is not null)
             {
-                inspected = FunctionsHost.Debugged(inspected);
+                inspected = FunctionsHost.Debugged(Recorded(resource, inspected, held, FunctionsHost.WorkerArgument));
             }
             // Held until what attaches lets it go, never where nothing can; the profiler's gets no changeable code to measure.
             else if (held is not null && AspireAppRun.DiagnosticsOff(inspected.Environment) is null)
@@ -1104,7 +1104,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 {
                     holding[name] = value;
                 }
-                inspected = inspected with { Environment = holding };
+                inspected = Recorded(resource, inspected with { Environment = holding }, held);
                 // Debugged with Hot Reload, it runs its update handlers as each update lands, through Passenger's hook.
                 bool reloaded = held == RunStart.HotReload || held == RunStart.Debug && workspace.Debug.HotReloadOn();
                 if (reloaded && UpdateHandlerHook.For(inspected) is ({ } hook, { } hooked))
@@ -1257,6 +1257,24 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
     }
 
+    /// <summary>A resource's plan held for the debugger, with the variables that load its recorder added where Record Calls is
+    /// on, the region they name kept by the resource for its session to take; taken only by a process whose command line
+    /// holds <paramref name="takes"/>, where given (a Functions app's worker, among what func starts).</summary>
+    private LaunchPlan Recorded(AspireResourceRun resource, LaunchPlan plan, RunStart? held, string? takes = null)
+    {
+        if (held != RunStart.Debug || workspace.Debug.RecorderFor(plan.Environment, takes) is not { } recording)
+        {
+            return plan;
+        }
+        resource.Recorder = recording.Region;
+        Dictionary<string, string> environment = new(plan.Environment, StringComparer.Ordinal);
+        foreach ((string name, string value) in recording.Variables)
+        {
+            environment[name] = value;
+        }
+        return plan with { Environment = environment };
+    }
+
     /// <summary>Lets a program held at its runtime's start go (<see cref="HeldStart"/>), its hold cleared for what it starts;
     /// one already going, or gone, is left as it is.</summary>
     private static Task LetGoAsync(int? process) => process is not int id ? Task.CompletedTask : BackgroundWork.Run(async () =>
@@ -1303,6 +1321,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         resource.Inspection?.Dispose();
         resource.Handlers?.Dispose();
         resource.Browser?.Dispose();
+        resource.Recorder?.Dispose();
         resource.Runner?.Dispose();
         app.Resources.Remove(resource.Id);
         if (SelectedService == resource)
@@ -1338,6 +1357,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             resource.Inspection?.Dispose();
             resource.Handlers?.Dispose();
             resource.Browser?.Dispose();
+            resource.Recorder?.Dispose();
             app.Resources.Remove(id);
             if (SelectedService == resource)
             {
@@ -1437,6 +1457,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 // A hook no debugger took waits for its program, held or ended, until it is let go; one a debugger took goes with it too.
                 resource.Handlers?.Dispose();
                 resource.Browser?.Dispose();
+                resource.Recorder?.Dispose();
             }
             captured.Add((app, resources, debuggers));
             app.Resources.Clear();
@@ -1793,6 +1814,7 @@ public sealed class AspireAppRun : ServiceRun
                 App = running.Inspection,
                 Handlers = running.Handlers,
                 Browser = running.Browser,
+                Recorder = running.Recorder,
                 WhyNot = DiagnosticsOff(running.Plan.Environment),
             })
             : throw new ServiceUnreachedException(LaunchWords.NoProgramRunning(NameOf(service)));
@@ -2032,6 +2054,10 @@ public sealed class AspireResourceRun(string id, string instanceId, string proje
 
     /// <summary>The SDK's browser refresh it started with, a web service's held for Hot Reload, which its session takes; ended with it.</summary>
     internal BrowserRefresh? Browser { get; set; }
+
+    /// <summary>The region its recorder was started with, held for the debugger while Record Calls was on, which its session
+    /// takes; ended with it.</summary>
+    internal RecorderRegion? Recorder { get; set; }
 
     /// <summary>Its start's number in its AppHost's run, the newest of a name its service's program.</summary>
     internal long Sequence { get; set; }

@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Debugger.Recorder;
 
 /// <summary>A record of the ring as the debugger reads it at a stop, where no thread of the program writes.</summary>

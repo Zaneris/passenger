@@ -508,7 +508,7 @@ public sealed class DebugAdapter
                 return;
             }
             int processId = arguments.ProcessId ?? throw new DebuggerException(DebuggerWords.NoProcessId);
-            await Locked(() => debugger.Attach(processId, justMyCode, arguments.HotReload ?? false));
+            await Locked(() => debugger.Attach(processId, justMyCode, arguments.HotReload ?? false, arguments.Recorder));
         }
         catch (Exception error)
         {

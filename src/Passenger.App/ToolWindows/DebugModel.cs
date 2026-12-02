@@ -97,6 +97,13 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     /// editor plays), rather than ending it; one Hot Reload changed ends, as no debugger may let it go.</summary>
     public bool StopLetsGo { get; internal set; }
 
+    /// <summary>Whether it debugs a test run's host, which the run starts and ends.</summary>
+    public bool TestHost { get; internal set; }
+
+    /// <summary>Whether only what started its program starts it again (a test run's host, a game Godot's editor plays),
+    /// never Passenger's Debug.</summary>
+    public bool StartedElsewhere => TestHost || StopLetsGo;
+
     /// <summary>The tab of the program this tab's session debugs another part of (a Godot game's C#, whose GDScript this tab
     /// debugs): what names no session takes that one while neither is paused, and the two count as one program.</summary>
     public DebugTab? Companion { get; internal set; }

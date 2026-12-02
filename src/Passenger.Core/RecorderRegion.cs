@@ -1,15 +1,15 @@
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using Passenger.Core;
+using System.Text;
 
-namespace Passenger.Debugger.Recorder;
+namespace Passenger.Core;
 
-/// <summary>The region a recorded program's recorder shares with the debugger (<see cref="RecorderLayout"/>), made by the
-/// debugger before the program starts, under a name the program's environment gives the recorder: shared memory on macOS
-/// and Linux, which the recorder lets go of by its name once it has it mapped, and a section of the paging file on
-/// Windows. It lives in memory alone, so nothing of the ring is written to a disk.</summary>
-internal sealed unsafe partial class RecorderRegion : IDisposable
+/// <summary>The region a recorded program's recorder shares with the debugger (<see cref="RecorderLayout"/>), made before
+/// the program starts by what starts it, under a name the program's environment gives the recorder: shared memory on macOS
+/// and Linux, whose name the last to open it lets go of (<see cref="RecorderLayout.Header.Openers"/>), and a section of the
+/// paging file on Windows. It lives in memory alone, so nothing of the ring is written to a disk.</summary>
+public sealed unsafe partial class RecorderRegion : IDisposable
 {
     private static int made;
 
@@ -17,6 +17,9 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
     private readonly MemoryMappedViewAccessor? view;
     private byte* at;
     private bool unlinked;
+
+    /// <summary>Whether this process made it, and so lets go of its name as it is done with it.</summary>
+    private bool maker;
 
     private RecorderRegion(string name, byte* at, long size, MemoryMappedFile? section, MemoryMappedViewAccessor? view)
     {
@@ -35,19 +38,6 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
     /// <summary>The size of its ring of records.</summary>
     public long RingSize => (long)Read64(RecorderLayout.Header.RingSize);
 
-    /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
-    /// processor; null where it carries none, built where no cargo was.</summary>
-    public static string? Carried
-    {
-        get
-        {
-            string file = OperatingSystem.IsWindows() ? "passenger_recorder.dll" : OperatingSystem.IsMacOS() ? "libpassenger_recorder.dylib" : "libpassenger_recorder.so";
-            string beside = Path.Combine(AppContext.BaseDirectory, "recorder", file);
-            string resources = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "Resources", "debugger", "recorder", file));
-            return File.Exists(beside) ? beside : File.Exists(resources) ? resources : null;
-        }
-    }
-
     /// <summary>The variable that names the region to the recorder.</summary>
     [IdentifierHome]
     public const string Variable = "PASSENGER_RECORDER";
@@ -55,14 +45,14 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
     /// <summary>The class id the runtime loads the recorder as, which its factory answers to.</summary>
     public const string ProfilerClass = "{3C2B6F0A-7E21-4D5B-9F4E-2A6C8D1B5E70}";
 
-    /// <summary>The variables that load the recorder at <paramref name="library"/> as the program's runtime starts, reading
-    /// the region <paramref name="name"/> names.</summary>
-    public static IReadOnlyDictionary<string, string> Variables(string library, string name) => new Dictionary<string, string>
+    /// <summary>The variables that load the recorder at <paramref name="library"/> as the program's runtime starts, taking
+    /// this region.</summary>
+    public IReadOnlyDictionary<string, string> Variables(string library) => new Dictionary<string, string>
     {
         [RuntimeVariables.ClrEnableProfiling] = "1",
         [RuntimeVariables.ClrProfiler] = ProfilerClass,
         [RuntimeVariables.ClrProfilerPath] = library,
-        [Variable] = name,
+        [Variable] = Name,
     };
 
     /// <summary>Whether an environment loads a profiler of its own, which the runtime takes in the recorder's place.</summary>
@@ -70,8 +60,10 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
         environment.Any(entry => (entry.Key.Equals(RuntimeVariables.EnableProfiling, StringComparison.OrdinalIgnoreCase)
             || entry.Key.Equals(RuntimeVariables.ClrEnableProfiling, StringComparison.OrdinalIgnoreCase)) && entry.Value.Trim() == "1");
 
-    /// <summary>Makes a region of the default sizes, its header written; null where the system gives none.</summary>
-    public static RecorderRegion? Make(long ringSize = RecorderLayout.DefaultRingSize)
+    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
+    /// (the recorder alone, or the debugger too where it attaches to the program later), and only a process whose command
+    /// line holds <paramref name="takes"/> takes, where given; null where the system gives none.</summary>
+    public static RecorderRegion? Make(int openers = 1, string? takes = null, long ringSize = RecorderLayout.DefaultRingSize)
     {
         long modules = RecorderLayout.HeaderSize;
         long plans = modules + RecorderLayout.DefaultModules * RecorderLayout.Module.Size;
@@ -103,8 +95,41 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
         region.Write64(RecorderLayout.Header.RingOffset, (ulong)ring);
         region.Write64(RecorderLayout.Header.RingSize, (ulong)ringSize);
         region.Write32(RecorderLayout.Header.ChunkSize, RecorderLayout.DefaultChunkSize);
+        region.Write32(RecorderLayout.Header.Openers, (uint)openers);
+        if (takes is not null)
+        {
+            byte[] held = Encoding.UTF8.GetBytes(takes);
+            region.Write(RecorderLayout.Header.Takes, held.AsSpan(0, Math.Min(held.Length, RecorderLayout.Header.TakesSize - 1)));
+        }
+        region.maker = true;
         return region;
     }
+
+    /// <summary>Opens the region another made under <paramref name="name"/>, counted among its openers; null where it is gone
+    /// or of another layout.</summary>
+    public static RecorderRegion? Open(string name)
+    {
+        RecorderRegion? region = OperatingSystem.IsWindows() ? ExistingSection(name) : ExistingShared(name);
+        if (region is null)
+        {
+            return null;
+        }
+        if (region.Read32(RecorderLayout.Header.Magic) != RecorderLayout.Magic || region.Read32(RecorderLayout.Header.Version) != RecorderLayout.Version
+            || region.Read64(RecorderLayout.Header.Size) != (ulong)region.Size)
+        {
+            region.Dispose();
+            return null;
+        }
+        ref uint opened = ref *(uint*)(region.at + RecorderLayout.Header.Opened);
+        if (Interlocked.Increment(ref opened) >= region.Read32(RecorderLayout.Header.Openers))
+        {
+            region.LetGoOfName();
+        }
+        return region;
+    }
+
+    /// <summary>The process that took the region, 0 before one has.</summary>
+    public int ProcessId => (int)Read32(RecorderLayout.Header.ProcessId);
 
     private static long Aligned(long offset, long to) => (offset + to - 1) / to * to;
 
@@ -124,6 +149,53 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
             section?.Dispose();
             return null;
         }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static RecorderRegion? ExistingSection(string name)
+    {
+        MemoryMappedFile? section = null;
+        try
+        {
+            section = MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.ReadWrite);
+            MemoryMappedViewAccessor view = section.CreateViewAccessor(0, 0, MemoryMappedFileAccess.ReadWrite);
+            byte* pointer = null;
+            view.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
+            long size = Math.Min(view.Capacity, (long)System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(new ReadOnlySpan<byte>(pointer + view.PointerOffset + RecorderLayout.Header.Size, 8)));
+            return new RecorderRegion(name, pointer + view.PointerOffset, size, section, view);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FileNotFoundException)
+        {
+            section?.Dispose();
+            return null;
+        }
+    }
+
+    private static RecorderRegion? ExistingShared(string name)
+    {
+        int descriptor;
+        try
+        {
+            descriptor = OpenShared(name, ReadWrite, 0);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return null;
+        }
+        if (descriptor < 0)
+        {
+            return null;
+        }
+        // The header says how big the region is.
+        nint first = Map(0, 4096, ReadAndWrite, SharedMapping, descriptor, 0);
+        long size = first == -1 ? 0 : (long)System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(new ReadOnlySpan<byte>((byte*)first + RecorderLayout.Header.Size, 8));
+        if (first != -1)
+        {
+            Unmap(first, 4096);
+        }
+        nint mapped = size >= 4096 ? Map(0, (nuint)size, ReadAndWrite, SharedMapping, descriptor, 0) : -1;
+        Libc.Close(descriptor);
+        return mapped == -1 ? null : new RecorderRegion(name, (byte*)mapped, size, null, null);
     }
 
     private static RecorderRegion? Shared(string name, long size)
@@ -184,9 +256,9 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
     [LibraryImport("libc", EntryPoint = "munmap", SetLastError = true)]
     private static partial int Unmap(nint address, nuint length);
 
-    /// <summary>Lets go of the region's name, which the recorder does itself as it maps it; on macOS and Linux a name left
-    /// would hold the memory until the machine restarts.</summary>
-    public void LetGoOfName()
+    /// <summary>Lets go of the region's name, which the last to open it does itself; on macOS and Linux a name left would hold
+    /// the memory until the machine restarts.</summary>
+    private void LetGoOfName()
     {
         if (!unlinked && section is null)
         {
@@ -201,7 +273,10 @@ internal sealed unsafe partial class RecorderRegion : IDisposable
         {
             return;
         }
-        LetGoOfName();
+        if (maker)
+        {
+            LetGoOfName();
+        }
         if (view is not null)
         {
             view.SafeMemoryMappedViewHandle.ReleasePointer();

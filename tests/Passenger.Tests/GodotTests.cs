@@ -212,9 +212,9 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
 
     /// <summary>Debug of the game stops at a breakpoint in its script's _Process, Godot having loaded the script's assembly
     /// itself, the script's frames alone shown as the person's code: never GodotSharp's (which Godot carries built for
-    /// debugging) nor the glue Godot's generators write beside the script, which calls _Process; an edit to the script applied
-    /// by Hot Reload is what the game prints once it goes on, and Step Into at that print, a call into GodotSharp, stays in
-    /// the script.</summary>
+    /// debugging) nor the glue Godot's generators write beside the script, which calls _Process; with Record Calls on, the
+    /// game records from its start, its moments the script's calls alone; an edit to the script applied by Hot Reload is what
+    /// the game prints once it goes on, and Step Into at that print, a call into GodotSharp, stays in the script.</summary>
     private void A_breakpoint_in_Process_stops_the_game_in_its_own_code_alone_and_a_Hot_Reload_edit_reaches_it()
     {
         MainWindow window = game.Open(ScriptPath);
@@ -225,11 +225,19 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
             int line = LineOf(editor, "frames++;");
             editor.GoTo(new TextPosition(line, 9));
             Ui.Run(window, AppActions.ToggleBreakpoint);
+            window.ApplySettings(window.Settings with { RecordCalls = true });
             Ui.Launched(window, window.DebugAsync(), "the game's build and start under the debugger", TimeSpan.FromMinutes(3));
             Passenger.App.ToolWindows.DebugModel debug = window.BottomPanel.Debug;
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == line)
                 && debug.Frames.Count > 1, () => $"the game to stop at the breakpoint in _Process ({window.Debugger.Session?.State}, {Ui.Said(window)}; {window.Debugger.Output()})",
                 TimeSpan.FromMinutes(1));
+            // Recorded from its start inside Godot's .NET: the script's own calls, never GodotSharp's nor the generated glue's.
+            Ui.WaitFor(() => debug.TimelineRead is { Moments.Count: > 0 }, () => $"the stop's recording to be read ({Ui.Said(window)}; {window.Debugger.Summary})");
+            Passenger.Dap.TimelineResponse recorded = debug.TimelineRead!;
+            Assert.True(recorded.Moments.Any(m => m.Said.Format.StartsWith("_Ready(", StringComparison.Ordinal) || m.Said.Format.StartsWith("_Process(", StringComparison.Ordinal))
+                && recorded.Moments.All(m => m.Place.Source?.Path is { } recordedIn && PathNames.Same(recordedIn, ScriptPath)),
+                "The game's recording holds " + string.Join(" · ", recorded.Moments.Take(12).Select(m => $"{m.Said.Format} at {m.Place.Source?.Path}:{m.Place.Line}"))
+                + ", where it holds the script's calls alone");
             string[] owned = [.. debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).Select(f => $"{f.Name} at {f.Source?.Path}:{f.Line}")];
             Assert.True(debug.Frames.Any(f => f.Name.Contains("InvokeGodotClassMethod", StringComparison.Ordinal))
                 && debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).All(f => f.Source?.Path is { } path && PathNames.Same(path, ScriptPath)),
@@ -261,6 +269,8 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
         }
         finally
         {
+            // Record Calls is a setting: the next step starts without it.
+            window.ApplySettings(window.Settings with { RecordCalls = false });
             End(window);
         }
     }

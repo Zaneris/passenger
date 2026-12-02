@@ -303,11 +303,16 @@ public partial class ManagedDebugger
 
     /// <summary>The process to attach to, taken hold of by configurationDone once the client's breakpoints are set;
     /// with <paramref name="hotReload"/> (a program started held, DOTNET_MODIFIABLE_ASSEMBLIES=debug set) the user's
-    /// modules that load after the attach get Edit and Continue.</summary>
-    public void Attach(int processId, bool justMyCode, bool hotReload = false)
+    /// modules that load after the attach get Edit and Continue; with <paramref name="recorder"/>, the region its recorder
+    /// was started with, which its runtime loaded held at its start.</summary>
+    public void Attach(int processId, bool justMyCode, bool hotReload = false, string? recorder = null)
     {
         EnsureNoProcessBeingDebugged();
         _logger?.Invoke($"Storing attach target: {processId}");
+        if (recorder is not null)
+        {
+            OpenRecorder(recorder, processId);
+        }
         _justMyCode = justMyCode;
         _stopAtEntry = false;
         _hotReload = hotReload;

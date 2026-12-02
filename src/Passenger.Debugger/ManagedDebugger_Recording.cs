@@ -65,12 +65,25 @@ public partial class ManagedDebugger
     private sealed record KeptMoment(RecordedMoment Moment, string? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent,
         IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values, int Top, IReadOnlyList<VariableInfo> TopRows, Core.Words? Cut, int Flow);
 
+    /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
+    /// processor; null where it carries none, built where no cargo was.</summary>
+    private static string? CarriedRecorder
+    {
+        get
+        {
+            string file = OperatingSystem.IsWindows() ? "passenger_recorder.dll" : OperatingSystem.IsMacOS() ? "libpassenger_recorder.dylib" : "libpassenger_recorder.so";
+            string beside = Path.Combine(AppContext.BaseDirectory, "recorder", file);
+            string resources = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "Resources", "debugger", "recorder", file));
+            return File.Exists(beside) ? beside : File.Exists(resources) ? resources : null;
+        }
+    }
+
     /// <summary>Loads the recorder into a program about to start with <paramref name="environment"/>, where recording is on
     /// before it starts: the variables that load it added, its region made; nothing where this adapter carries no recorder
-    /// (<see cref="RecorderRegion.Carried"/>), the program loads a profiler of its own, or no region can be made.</summary>
+    /// (<see cref="CarriedRecorder"/>), the program loads a profiler of its own, or no region can be made.</summary>
     public void RecordFromStart(Dictionary<string, string> environment)
     {
-        if (_records && RecorderRegion.Carried is { } library && RecorderFor(library, environment) is { } loading)
+        if (_records && CarriedRecorder is { } library && RecorderFor(library, environment) is { } loading)
         {
             foreach ((string name, string value) in loading)
             {
@@ -99,7 +112,29 @@ public partial class ManagedDebugger
         }
         _recorder.Set(RecorderLayout.States.Recording, _records);
         _recorder.Write32(RecorderLayout.Header.Limit, _callsASecond);
-        return RecorderRegion.Variables(library, _recorder.Name);
+        return _recorder.Variables(library);
+    }
+
+    /// <summary>Takes the region a program attached to was started with, made by what started it before it did (named
+    /// <paramref name="name"/>); one another process took records none of this program's calls.</summary>
+    private void OpenRecorder(string name, int processId)
+    {
+        _recorder?.Dispose();
+        _recorder = RecorderRegion.Open(name);
+        if (_recorder is null)
+        {
+            _logger?.Invoke($"The recorder's region {name} could not be opened, so the program records nothing");
+            return;
+        }
+        if (_recorder.ProcessId is not 0 and int other && other != processId)
+        {
+            _logger?.Invoke($"The recorder's region {name} was taken by process {other}, not {processId}, so the program records nothing");
+            _recorder.Dispose();
+            _recorder = null;
+            return;
+        }
+        _recorder.Set(RecorderLayout.States.Recording, _records);
+        _recorder.Write32(RecorderLayout.Header.Limit, _callsASecond);
     }
 
     /// <summary>The program the region is for, written before it runs.</summary>
@@ -141,11 +176,10 @@ public partial class ManagedDebugger
     /// kept: at a stop, where no thread of the program writes.</summary>
     private void ReadRecorded()
     {
-        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0 || _attachedId > 0 && region.ProcessId != _attachedId)
         {
             return;
         }
-        region.LetGoOfName();
         ulong head = region.Read64(RecorderLayout.Header.Head);
         if (head == _ringRead)
         {

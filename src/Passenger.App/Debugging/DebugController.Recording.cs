@@ -101,8 +101,35 @@ public sealed partial class DebugController
     }
 
     /// <summary>Why Restart to Record goes nowhere: nothing debugged, a program that cannot record (another debugger's, one
-    /// attached to or elsewhere), or one recording already; null where restarting it records its calls.</summary>
-    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready : null);
+    /// attached to as it ran or elsewhere), one recording already, or one only what started it starts again (a test run's
+    /// host, a game Godot's editor plays); null where restarting it records its calls.</summary>
+    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready
+        : TabOf(Session) is { StartedElsewhere: true } ? Refusals.RecordsFromItsStart : null);
+
+    /// <summary>The recorder made ready for a program another program starts held for the debugger to attach to, where Record
+    /// Calls is on: its region, which the attach takes (<see cref="DebugSession.AttachAsync"/>), and the variables that load
+    /// it, which the starter adds to the program's environment, taken only by a process whose command line holds
+    /// <paramref name="takes"/> where given; null where nothing records: Record Calls off, no recorder carried, a profiler of
+    /// the program's own named, or no region made.</summary>
+    public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? RecorderFor(IReadOnlyDictionary<string, string> environment, string? takes = null)
+    {
+        if (!RecordsCalls || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(OwnVariables()))
+        {
+            return null;
+        }
+        // The recorder opens it by its name, then the debugger as it attaches.
+        if (RecorderRegion.Make(openers: 2, takes) is not { } region)
+        {
+            return null;
+        }
+        region.Set(RecorderLayout.States.Recording, true);
+        region.Write32(RecorderLayout.Header.Limit, (uint)Math.Max(0, CallsASecond));
+        return (region, region.Variables(library));
+    }
+
+    /// <summary>Passenger's own environment, which what it starts inherits beneath what it is given.</summary>
+    private static Dictionary<string, string> OwnVariables() => Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+        .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty);
 
     /// <summary>Why Record Calls greys: the program chosen is one whose calls no run of it records (attached to, elsewhere, or
     /// another debugger's); null with none chosen, the choice then the next run's.</summary>

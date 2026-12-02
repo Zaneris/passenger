@@ -49,6 +49,9 @@ internal sealed class GodotEditorPeer(TcpClient client, Stream stream, EditorLin
     /// <summary>The edits made since Play's last build, kept for each game it starts held, which takes its own copy.</summary>
     public Debugging.BuiltEdits? Kept { get; set; }
 
+    /// <summary>The region made for the recorder of the game Play starts held, which its attach takes.</summary>
+    public RecorderRegion? Recorder { get; set; }
+
     /// <summary>Whether the next Play Passenger asked for is debugged (true) or only run (false); null for the editor's own
     /// Play, which Settings decides.</summary>
     public bool? Debugs { get; set; }

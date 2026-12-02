@@ -2,10 +2,19 @@
 
 use core::ffi::c_void;
 
-/// The region the debugger made under `name`, mapped whole, its name let go on systems where a name outlives its
-/// mappings; None where it cannot be opened.
+/// The region the debugger made under `name`, mapped whole; None where it cannot be opened.
 pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
     imp::map_region(name)
+}
+
+/// Unmaps a region `map_region` mapped, which the recorder did not take.
+pub fn unmap_region(base: *mut u8, size: usize) {
+    imp::unmap_region(base, size)
+}
+
+/// Lets go of the region's name, on systems where a name outlives its mappings.
+pub fn let_go(name: &str) {
+    imp::let_go(name)
 }
 
 /// The monotonic clock's ticks now.
@@ -44,13 +53,29 @@ mod imp {
     const PROTECTION: c_int = 3;
     const SHARED: c_int = 1;
 
-    pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
+    /// `name` ending in a NUL, as the system takes it; None where it is no shared memory's name.
+    fn c_name(name: &str) -> Option<[u8; 64]> {
         let mut named = [0u8; 64];
         let bytes = name.as_bytes();
         if bytes.is_empty() || bytes.len() >= named.len() || bytes.contains(&0) {
             return None;
         }
         named[..bytes.len()].copy_from_slice(bytes);
+        Some(named)
+    }
+
+    pub fn let_go(name: &str) {
+        if let Some(named) = c_name(name) {
+            unsafe { shm_unlink(named.as_ptr() as *const c_char) };
+        }
+    }
+
+    pub fn unmap_region(base: *mut u8, size: usize) {
+        unsafe { munmap(base as *mut c_void, size) };
+    }
+
+    pub fn map_region(name: &str) -> Option<(*mut u8, usize)> {
+        let named = c_name(name)?;
         let name = named.as_ptr() as *const c_char;
         unsafe {
             let descriptor = shm_open(name, READ_WRITE, 0 as c_int);
@@ -68,9 +93,6 @@ mod imp {
                 if whole as isize == -1 { None } else { Some((whole as *mut u8, size)) }
             };
             close(descriptor);
-            if mapped.is_some() {
-                shm_unlink(name);
-            }
             mapped
         }
     }
@@ -174,6 +196,13 @@ mod imp {
             mapped
         }
     }
+
+    pub fn unmap_region(base: *mut u8, _size: usize) {
+        unsafe { UnmapViewOfFile(base as *const c_void) };
+    }
+
+    /// A section's name goes with its last handle.
+    pub fn let_go(_name: &str) {}
 
     pub fn ticks() -> u64 {
         let mut count = 0i64;

@@ -17,7 +17,7 @@ public static class FunctionsHost
     private const string DebugFlag = "--dotnet-isolated-debug";
 
     /// <summary>What the host gives every worker it starts on its command line, which tells the worker among its programs.</summary>
-    private const string WorkerArgument = "--functions-worker-id";
+    public const string WorkerArgument = "--functions-worker-id";
 
     /// <summary>Core Tools' func on the PATH, as a terminal finds it (on Windows its program, or npm's script of that name);
     /// null where none is.</summary>

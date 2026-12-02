@@ -1798,9 +1798,14 @@
         <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
       <trans-unit id="RecordsStartedHere">
-        <source>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</source>
-        <target state="translated">只有 Passenger 在本机启动的程序才会记录调用，附加到的程序或在其他机器上运行的程序不会</target>
-        <note>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</note>
+        <source>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 在本机为其调试器启动的程序才会记录调用，运行中附加到的程序、使用热重载运行的程序或在其他机器上运行的程序不会</target>
+        <note>Record Calls and Restart to Record where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
+      </trans-unit>
+      <trans-unit id="RecordsFromItsStart">
+        <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with Record Calls on</source>
+        <target state="translated" state-qualifier="leveraged-mt">调用从程序启动时开始记录，而只有启动此程序的一方才能再次启动它：请在开启“记录调用”后，在调试器下再次运行测试或再次运行游戏</target>
+        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Record Calls is the action's title.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
         <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>

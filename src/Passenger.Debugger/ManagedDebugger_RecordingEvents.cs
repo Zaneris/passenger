@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -15,7 +16,7 @@ public partial class ManagedDebugger
     private readonly HashSet<int> _throwsRecorded = [];
 
     /// <summary>Whether the program records now, and so keeps its debugger's events as moments.</summary>
-    private bool RecordsMoments => _records && _recorder is { } region && (region.State & Recorder.RecorderLayout.States.Loaded) != 0;
+    private bool RecordsMoments => _records && _recorder is { } region && (region.State & RecorderLayout.States.Loaded) != 0;
 
     /// <summary>Keeps an exception's moment: thrown where it is first seen in the user's code, caught where a catch the
     /// person wrote takes it; none for one that ends its thread, which stops, nor where the catch is the compiler's

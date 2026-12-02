@@ -22,9 +22,13 @@ public interface ITestDebugLauncher
     /// null while it is off, or where the assembly's .NET takes no hook.</summary>
     TestHostReload? Reload(string assembly, IReadOnlyDictionary<string, string> environment);
 
-    /// <summary>Attaches the debugger to a test host the runner started (with Hot Reload and its hook, where it was
-    /// started for them); true once the debugger has hold of it.</summary>
-    Task<bool> AttachAsync(int processId, TestHostReload? reload = null);
+    /// <summary>What the test host the runner starts is started with to record its calls, while Record Calls is on: the
+    /// region its recorder takes and the variables that load it; null while off.</summary>
+    (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? Recorder(IReadOnlyDictionary<string, string> environment);
+
+    /// <summary>Attaches the debugger to a test host the runner started (with Hot Reload and its hook, and the region its
+    /// recorder took, where it was started for them); true once the debugger has hold of it.</summary>
+    Task<bool> AttachAsync(int processId, TestHostReload? reload = null, RecorderRegion? recorder = null);
 
     /// <summary>Starts a Godot run of a project's tests (GUT's, GoDotTest's) under the debugger as Debug starts its game: its
     /// GDScript under the GDScript debugger, and its C# under .NET's where the game has C# (<paramref name="csharp"/>), the
