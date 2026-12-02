@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Languages.Aspire;
 using Passenger.Workspace;
 
 namespace Passenger.App.Aspire;
@@ -61,6 +62,16 @@ public static class AspireAppHosts
             ? (chosen.Command is null ? chosen with { Command = LaunchProfile.ProjectCommand } : chosen).Environment()
             : new Dictionary<string, string>(StringComparer.Ordinal);
     }
+
+    /// <summary>The name of the language an AppHost the CLI runs is written in, by its file's extension (JavaScript's apart
+    /// from TypeScript's, which Passenger reads alike); null for none Passenger reads (<see cref="AppHostScripts.LanguageOf"/>).</summary>
+    public static string? LanguageNamed(string appHost) => AppHostScripts.LanguageOf(appHost) switch
+    {
+        AppHostLanguage.Python => "Python",
+        AppHostLanguage.Go => "Go",
+        AppHostLanguage.TypeScript => PathNames.HasExtension(appHost, [".js", ".mjs", ".cjs"]) ? "JavaScript" : "TypeScript",
+        _ => null,
+    };
 
     internal static Words? SingleFileWhyNot(string path, IEnumerable<string> projectPaths)
     {

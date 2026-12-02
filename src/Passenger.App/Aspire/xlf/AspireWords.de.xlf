@@ -752,10 +752,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Live · # Ressource} other {Live · # Ressourcen}}</target>
         <note>The Aspire window's status while it hears the chosen AppHost's resources as they change: how many it lists.</note>
       </trans-unit>
-      <trans-unit id="CodeHelpOfCSharp">
-        <source>{said} · Aspire's code help (resource names, references, parameters) is a C# AppHost's alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} · Die Codehilfe von Aspire (Ressourcennamen, Verweise, Parameter) gibt es nur für einen C#-AppHost</target>
-        <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language (Go, TypeScript, Python), whose code Passenger helps with as that language's alone.</note>
+      <trans-unit id="CodeHelpOfLanguage">
+        <source>{said} · Aspire's code help in {language}: resource names completed, checked and followed; references and parameters are a C# AppHost's alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · Codehilfe von Aspire in {language}: Ressourcennamen werden vervollständigt, geprüft und verfolgt; Verweise und Parameter gibt es nur für einen C#-AppHost</target>
+        <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language than C# ({language}: TypeScript, JavaScript, Python or Go): the code help Passenger gives it, and what only a C# AppHost has.</note>
       </trans-unit>
       <trans-unit id="SnapshotResources">
         <source>{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</source>

@@ -583,9 +583,11 @@ public sealed class AspireModel : IDisposable
     }
 
     /// <summary>What the window says of the chosen AppHost's resources, and of one in another language than C#
-    /// (<see cref="AspireAppHosts.RunsThroughCli"/>), that Aspire's code help in Passenger is a C# AppHost's alone.</summary>
+    /// (<see cref="AspireAppHosts.RunsThroughCli"/>), what Aspire's code help in Passenger gives it (<see cref="AppHostChecks"/>)
+    /// and what is a C# AppHost's alone.</summary>
     private Words OfItsLanguage(Words said) =>
-        SelectedApp is { } app && AspireAppHosts.RunsThroughCli(app.AppHostPath) ? AspireWords.CodeHelpOfCSharp(said) : said;
+        SelectedApp is { } app && AspireAppHosts.RunsThroughCli(app.AppHostPath) && AspireAppHosts.LanguageNamed(app.AppHostPath) is { } language
+            ? AspireWords.CodeHelpOfLanguage(said, Words.Verbatim(language)) : said;
 
     private void Say(Words words)
     {
