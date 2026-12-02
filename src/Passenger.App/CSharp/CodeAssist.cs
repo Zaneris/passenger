@@ -893,18 +893,18 @@ public sealed class CodeAssist
         Code(AppActions.RefactorThis, ActionTitles.RefactorThis, context => IdeErrors.Observe(actions.ShowFixes(AppActions.RefactorThis, a => a.Kind?.StartsWith("refactor", StringComparison.Ordinal) == true, ActionTitles.RefactorThis.TrimmedEnd('…'),
             OwnRefactorings(registry, context))),
             new("Refactor", 0, 0), xaml: true, writes: true);
-        Code(AppActions.ChangeSignature, ActionTitles.ChangeSignature, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.ChangeSignature, GDScriptRefactoring.ChangeSignature, () => actions.AskingAsync(AppActions.ChangeSignature, actions.ChangeSignature))), new("Refactor", 1, 1), gdscript: true, writes: true, csharp: true);
-        Code(AppActions.ExtractMethod, ActionTitles.ExtractMethod, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.ExtractMethod, GDScriptRefactoring.ExtractFunction, () => actions.Refactor(CodeActions.ExtractsMethod, ActionTitles.ExtractMethod.TrimmedEnd('…'), renameMethod: true, AppActions.ExtractMethod))), new("Refactor", 1, 2), gdscript: true, writes: true);
-        Code(AppActions.IntroduceVariable, ActionTitles.IntroduceVariable, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.IntroduceVariable, GDScriptRefactoring.ExtractVariable, () => actions.Refactor(CodeActions.IntroducesLocal, ActionTitles.IntroduceVariable.TrimmedEnd('…'), renameMethod: false, AppActions.IntroduceVariable))),
-            new("Refactor", 1, 3), gdscript: true, writes: true);
+        Refactoring(AppActions.ChangeSignature, ActionTitles.ChangeSignature, GDScriptRefactoring.ChangeSignature, () => actions.AskingAsync(AppActions.ChangeSignature, actions.ChangeSignature), new("Refactor", 1, 1), csharp: true);
+        Refactoring(AppActions.ExtractMethod, ActionTitles.ExtractMethod, GDScriptRefactoring.ExtractFunction, Picked(CodeActions.ExtractsMethod, AppActions.ExtractMethod, ActionTitles.ExtractMethod, renameMethod: true), new("Refactor", 1, 2));
+        Refactoring(AppActions.IntroduceVariable, ActionTitles.IntroduceVariable, GDScriptRefactoring.ExtractVariable, Picked(CodeActions.IntroducesLocal, AppActions.IntroduceVariable, ActionTitles.IntroduceVariable),
+            new("Refactor", 1, 3));
         Code(AppActions.IntroduceField, ActionTitles.IntroduceField, context => IdeErrors.Observe(actions.Refactor(CodeActions.IntroduceField, AppActions.IntroduceField)), new("Refactor", 1, 4), writes: true);
-        Code(AppActions.IntroduceParameter, ActionTitles.IntroduceParameter, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.IntroduceParameter, GDScriptRefactoring.IntroduceParameter, () => actions.Refactor(CodeActions.IntroduceParameter, AppActions.IntroduceParameter))), new("Refactor", 1, 5), gdscript: true, writes: true);
+        Refactoring(AppActions.IntroduceParameter, ActionTitles.IntroduceParameter, GDScriptRefactoring.IntroduceParameter, () => actions.Refactor(CodeActions.IntroduceParameter, AppActions.IntroduceParameter), new("Refactor", 1, 5));
         Code(AppActions.ExtractInterface, ActionTitles.ExtractInterface, context => IdeErrors.Observe(actions.AskingAsync(AppActions.ExtractInterface, actions.ExtractInterface)), new("Refactor", 1, 6), writes: true, csharp: true);
-        Code(AppActions.Inline, ActionTitles.Inline, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.Inline, GDScriptRefactoring.Inline, () => actions.Refactor(CodeActions.Inlines, ActionTitles.Inline.TrimmedEnd('…'), renameMethod: false, AppActions.Inline))),
-            new("Refactor", 1, 7), gdscript: true, writes: true);
-        Code(AppActions.Move, ActionTitles.Move, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.Move, GDScriptRefactoring.Move, () => actions.AskingAsync(AppActions.Move, actions.Move))),
-            new("Refactor", 2, 0), gdscript: true, writes: true, csharp: true);
-        Code(AppActions.SafeDelete, ActionTitles.SafeDelete, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.SafeDelete, GDScriptRefactoring.SafeDelete, () => actions.SafeDelete())), new("Refactor", 2, 1), gdscript: true, writes: true, csharp: true);
+        Refactoring(AppActions.Inline, ActionTitles.Inline, GDScriptRefactoring.Inline, Picked(CodeActions.Inlines, AppActions.Inline, ActionTitles.Inline),
+            new("Refactor", 1, 7));
+        Refactoring(AppActions.Move, ActionTitles.Move, GDScriptRefactoring.Move, () => actions.AskingAsync(AppActions.Move, actions.Move),
+            new("Refactor", 2, 0), csharp: true);
+        Refactoring(AppActions.SafeDelete, ActionTitles.SafeDelete, GDScriptRefactoring.SafeDelete, () => actions.SafeDelete(), new("Refactor", 2, 1), csharp: true);
         Code(AppActions.PullMembersUp, ActionTitles.PullMembersUp, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PullMembersUp, () => actions.MoveMembers(up: true))), new("Refactor", 3, 0), writes: true, csharp: true);
         Code(AppActions.PushMembersDown, ActionTitles.PushMembersDown, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PushMembersDown, () => actions.MoveMembers(up: false))), new("Refactor", 3, 1), writes: true, csharp: true);
         Code(AppActions.EncapsulateField, ActionTitles.EncapsulateField, context => IdeErrors.Observe(actions.Refactor(CodeActions.EncapsulateField, AppActions.EncapsulateField)), new("Refactor", 3, 2), writes: true);
@@ -947,6 +947,14 @@ public sealed class CodeAssist
             bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false, bool config = false,
             bool csharp = false) =>
             registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp));
+
+        // A refactoring of both GDScript's reading and C#'s server (csharp: of C#'s alone among the server's languages).
+        void Refactoring(string id, Words title, GDScriptRefactoring script, Func<Task> inCSharp, MenuPlace menu, bool csharp = false) =>
+            Code(id, title, context => IdeErrors.Observe(ScriptOrCSharp(context, id, script, inCSharp)), menu, gdscript: true, writes: true, csharp: csharp);
+
+        // The server's refactoring its code action of a kind offers, named as its action is.
+        Func<Task> Picked(Func<CodeAction, bool> pick, string id, Words title, bool renameMethod = false) =>
+            () => actions.Refactor(pick, title.TrimmedEnd('…'), renameMethod, id);
 
         // Reformat Code, Code Cleanup and Optimize Imports run over what the Explorer has chosen where they are asked of it.
         IdeAction OverChosen(Tidying kind, IdeAction action) => action with

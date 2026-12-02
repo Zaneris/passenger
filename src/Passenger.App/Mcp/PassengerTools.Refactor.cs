@@ -216,19 +216,29 @@ public sealed partial class PassengerTools
     /// <summary>A GDScript parameter as an agent asks for it: one kept by its old name (from), else a new one with what calls pass.</summary>
     private static Passenger.Workspace.GDScript.GDScriptParameterChange GDScriptParameterOf(JsonElement parameter, Signature had)
     {
-        string? from = parameter.ValueKind == JsonValueKind.String ? parameter.GetString() : JsonMembers.Text(parameter, "from");
-        if (from is not null)
+        if (Kept(parameter, had) is (int was, Parameter old))
         {
-            int was = had.Parameters.ToList().FindIndex(p => p.Name == from);
-            if (was < 0)
-            {
-                throw new ArgumentException($"{had.Name} has no parameter '{from}'; it has {string.Join(", ", had.Parameters.Select(p => p.Name))}");
-            }
-            Parameter old = had.Parameters[was];
             return new(was, JsonMembers.Text(parameter, "name") ?? old.Name, JsonMembers.Text(parameter, "type") ?? old.Type, JsonMembers.Text(parameter, "defaultValue") ?? old.DefaultValue, string.Empty);
         }
         string made = JsonMembers.Text(parameter, "name") ?? throw new ArgumentException("A new parameter needs a name (and from, for one that was there: its old name)");
         return new(-1, made, JsonMembers.Text(parameter, "type") ?? string.Empty, JsonMembers.Text(parameter, "defaultValue") ?? string.Empty, JsonMembers.Text(parameter, "callValue") ?? string.Empty);
+    }
+
+    /// <summary>The parameter an agent's change keeps, named by its old name (the change itself, or its from), with its place;
+    /// null for a new one, and refused where the signature has none of that name.</summary>
+    private static (int At, Parameter Old)? Kept(JsonElement parameter, Signature had)
+    {
+        string? from = parameter.ValueKind == JsonValueKind.String ? parameter.GetString() : JsonMembers.Text(parameter, "from");
+        if (from is null)
+        {
+            return null;
+        }
+        int was = had.Parameters.ToList().FindIndex(p => p.Name == from);
+        if (was < 0)
+        {
+            throw new ArgumentException($"{had.Name} has no parameter '{from}'; it has {string.Join(", ", had.Parameters.Select(p => p.Name))}");
+        }
+        return (was, had.Parameters[was]);
     }
 
     /// <summary>The file a refactoring works on, which only C# files have: any other language is told what it has instead.</summary>
@@ -293,15 +303,8 @@ public sealed partial class PassengerTools
         {
             foreach (JsonElement parameter in asked.EnumerateArray())
             {
-                string? from = parameter.ValueKind == JsonValueKind.String ? parameter.GetString() : JsonMembers.Text(parameter, "from");
-                if (from is not null)
+                if (Kept(parameter, signature) is (int was, Parameter old))
                 {
-                    int was = signature.Parameters.ToList().FindIndex(p => p.Name == from);
-                    if (was < 0)
-                    {
-                        throw new ArgumentException($"{signature.Name} has no parameter '{from}'; it has {string.Join(", ", signature.Parameters.Select(p => p.Name))}");
-                    }
-                    Parameter old = signature.Parameters[was];
                     parameters.Add(new ParameterChange(was, JsonMembers.Text(parameter, "modifier") ?? old.Modifier, JsonMembers.Text(parameter, "type") ?? old.Type,
                         JsonMembers.Text(parameter, "name") ?? old.Name, JsonMembers.Text(parameter, "defaultValue") ?? old.DefaultValue, string.Empty));
                 }

@@ -12,9 +12,10 @@ namespace Passenger.Tests;
 [SameOnEverySystem]
 public sealed class CodeClonesRulesTests
 {
-    /// <summary>The fewest tokens a repeat holds to count: below it, statements alike only in their shape (a menu's items made
-    /// one after another, a check and its message written for each of two tables) read as repeats.</summary>
-    private const int LeastTokens = 80;
+    /// <summary>The fewest tokens a repeat holds to count: below it, statements alike only in their shape (actions registered
+    /// one after another, a list's Add, Copy and Remove buttons made in turn, a dialog's handlers wired one by one) read as
+    /// repeats.</summary>
+    private const int LeastTokens = 76;
 
     [Fact]
     public void Each_thing_is_written_once_or_says_why_its_copies_are_kept_apart()
