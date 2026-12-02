@@ -1792,6 +1792,16 @@
         <target state="needs-review-translation" state-qualifier="leveraged-mt">这是当前停止点：“后退一步”会转到之前录制的时刻</target>
         <note>Step Forward Over, Into or Out at the live stop.</note>
       </trans-unit>
+      <trans-unit id="NotOnException">
+        <source>The program is not stopped on an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序没有停在异常上</target>
+        <note>Step Back to the Throw and Step Back to the Call That Threw at a stop on no exception.</note>
+      </trans-unit>
+      <trans-unit id="ThrowUnrecorded">
+        <source>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有记录此异常的引发：它在程序自身代码之外引发，且尚未经过程序自身的代码</target>
+        <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
+      </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 的 .NET 调试器才能记录调用</target>

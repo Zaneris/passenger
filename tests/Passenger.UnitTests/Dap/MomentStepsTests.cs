@@ -52,6 +52,13 @@ public class MomentStepsTests
         {
             Assert.Equal(Live, MomentSteps.Forward(Loop, Live - 1, 1, MomentStep.Into));
             Assert.Equal(Live, MomentSteps.Forward(Loop, Live, 1, MomentStep.Over));
+        }),
+        ("an exception's stop steps back to its throw and the call it was thrown in, none where a catch came after the newest throw", () =>
+        {
+            Assert.Equal(((int, int?)?)(6, 5), MomentSteps.Throw(Loop[..7]));
+            Assert.Equal(((int, int?)?)(0, null), MomentSteps.Throw(Loop[6..7]));
+            Assert.Null(MomentSteps.Throw(Loop));
+            Assert.Null(MomentSteps.Throw(Loop[..6]));
         }));
 
     /// <summary>What each step in turn shows, from <paramref name="from"/> standing at <paramref name="depth"/>, until it goes

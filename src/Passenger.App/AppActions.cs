@@ -648,6 +648,9 @@ public static class AppActions
     // in every keymap: Ctrl+Cmd's on the Mac (Option's type there), Shift for Into, Option for Out; elsewhere Alt's for Over,
     // every other bracket a keymap's own, so the keys below them, Ctrl+Alt+; and ' for Out, with Shift for Into.
     public const string RestartToRecord = "app.debug.restartToRecord";
+    // At a stop on an exception, the moment it was thrown and the call it was thrown in, which its offer steps back to.
+    public const string StepBackToThrow = "app.debug.stepBackToThrow";
+    public const string StepBackToThrowingCall = "app.debug.stepBackToThrowingCall";
     public const string StepBackOver = "app.debug.stepBackOver";
     public const string StepBackInto = "app.debug.stepBackInto";
     public const string StepBackOut = "app.debug.stepBackOut";

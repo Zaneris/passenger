@@ -1792,6 +1792,16 @@
         <target state="needs-review-translation" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : Pas en arrière va aux moments enregistrés avant lui</target>
         <note>Step Forward Over, Into or Out at the live stop.</note>
       </trans-unit>
+      <trans-unit id="NotOnException">
+        <source>The program is not stopped on an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le programme n’est pas arrêté sur une exception</target>
+        <note>Step Back to the Throw and Step Back to the Call That Threw at a stop on no exception.</note>
+      </trans-unit>
+      <trans-unit id="ThrowUnrecorded">
+        <source>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune levée de cette exception n’est enregistrée : elle a été levée hors du code propre au programme et ne l’a pas traversé</target>
+        <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
+      </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Seul le débogueur .NET de Passenger enregistre les appels</target>

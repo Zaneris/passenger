@@ -647,6 +647,16 @@
         <target state="new">Going on from the live stop at {place}, not from the past stop shown</target>
         <note>The status bar: Resume Program, Run to Cursor or the like pressed while a recorded moment or a snapshot is shown as a past stop, {place} the live stop's file and line (Program.cs:13).</note>
       </trans-unit>
+      <trans-unit id="ThrowRecorded">
+        <source>What led to this exception is recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que llevó a esta excepción está grabado</target>
+        <note>Over the Debug window's frames at a stop on an exception whose throw the program recorded, before the links Step Back to the Throw and Step Back to the Call That Threw.</note>
+      </trans-unit>
+      <trans-unit id="ThrowRecordedIn">
+        <source>What led to this exception is recorded: it was thrown in {call}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que llevó a esta excepción está grabado: se produjo en {call}</target>
+        <note>As ThrowRecorded, where the recording holds the call it was thrown in, {call} that call as the Timeline says it (Fail() or Price(3), code left as written).</note>
+      </trans-unit>
       <trans-unit id="CouldNotGoOn">
         <source>Could not {action}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo {action}: {why}</target>

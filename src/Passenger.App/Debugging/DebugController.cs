@@ -2277,6 +2277,11 @@ public sealed partial class DebugController : IDisposable
             Add(action, title, (d, _) => IdeErrors.Observe(d.SaidAsync(back ? d.StepBackAsync(step) : d.StepForwardAsync(step))),
                 (d, _) => back ? d.WhyNotStepBack(step) : d.WhyNotStepForward(), new("Run", 1, 7 + i));
         }
+        // At a stop on an exception, back to its throw and to the call it was thrown in, as the exception's offer has them.
+        Add(AppActions.StepBackToThrow, ActionTitles.StepBackToThrow, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackToThrowAsync(call: false))),
+            (d, _) => d.WhyNotStepBackToThrow(call: false), null);
+        Add(AppActions.StepBackToThrowingCall, ActionTitles.StepBackToThrowingCall, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackToThrowAsync(call: true))),
+            (d, _) => d.WhyNotStepBackToThrow(call: true), null);
         // Every breakpoint stays as it is, and none stops the program until it is chosen again.
         actions.Add(new IdeAction(AppActions.MuteBreakpoints, ActionTitles.MuteBreakpoints, ActionGroups.Debug, _ => current().Breakpoints.SetMuted(!current().Breakpoints.Muted))
         {

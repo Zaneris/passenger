@@ -35,6 +35,24 @@ public static class MomentSteps
         return null;
     }
 
+    /// <summary>Where the exception a thread stopped on was thrown, and the call it was thrown in, among the thread's moments:
+    /// the newest throw, unless a catch came after it (the exception stopped on was then thrown where nothing records), and
+    /// the call a step back out of it goes to; null where no throw of it is recorded.</summary>
+    public static (int Thrown, int? Call)? Throw(IReadOnlyList<DapMoment> moments)
+    {
+        for (int at = moments.Count - 1; at >= 0; at--)
+        {
+            switch (moments[at].Kind)
+            {
+                case DapMomentKinds.Caught:
+                    return null;
+                case DapMomentKinds.Thrown:
+                    return (at, Back(moments, at, moments[at].Depth, MomentStep.Out));
+            }
+        }
+        return null;
+    }
+
     /// <summary>Where a step forward from <paramref name="from"/>, standing at <paramref name="depth"/>, goes: the live stop
     /// (the moments' count) where no moment after it is one it goes to.</summary>
     public static int Forward(IReadOnlyList<DapMoment> moments, int from, int depth, MomentStep step)

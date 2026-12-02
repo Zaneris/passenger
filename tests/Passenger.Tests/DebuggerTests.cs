@@ -567,11 +567,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, "the moment before shown");
         }
+        // The stop offers the moments that led to it over the frames: its throw, and the call that threw it.
+        Ui.WaitFor(() => view.ThrowOffered == DebuggingWords.ThrowRecordedIn("Fail()").English,
+            () => $"the exception's stop to offer its throw and the call that threw it, where it offers {view.ThrowOffered ?? "nothing"}");
         StepBackOnce();
-        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException thrown: no", 8),
-            $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where Fail threw it at line 8 "
-            + "and Main's catch, the compiler's, caught nothing of the person's");
-        ShownAfter(AppActions.StepBackOut, "Fail()", "the call that threw");
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line, view.ThrowOffered) == ("System.InvalidOperationException thrown: no", 8, null),
+            $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line} offering {view.ThrowOffered}, where "
+            + "Fail threw it at line 8, Main's catch, the compiler's, caught nothing of the person's, and the offer stands at the live stop alone");
+        ShownAfter(AppActions.StepBackToThrowingCall, "Fail()", "the call that threw");
+        ShownAfter(AppActions.StepBackToThrow, "System.InvalidOperationException thrown", "the throw again");
         while (window.Debugger.MomentShown?.Said.Format.StartsWith("Show(", StringComparison.Ordinal) != true)
         {
             StepBackOnce();

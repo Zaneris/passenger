@@ -1443,6 +1443,14 @@
     <value>This is the live stop: the steps back go to the moments recorded before it</value>
     <comment>Step Forward Over, Into or Out at the live stop.</comment>
   </data>
+  <data name="NotOnException" xml:space="preserve">
+    <value>The program is not stopped on an exception</value>
+    <comment>Step Back to the Throw and Step Back to the Call That Threw at a stop on no exception.</comment>
+  </data>
+  <data name="ThrowUnrecorded" xml:space="preserve">
+    <value>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</value>
+    <comment>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</comment>
+  </data>
   <data name="RecordsDotnet" xml:space="preserve">
     <value>Calls are recorded by Passenger's .NET debugger alone</value>
     <comment>The Timeline and Restart to Record where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>

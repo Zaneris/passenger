@@ -1792,6 +1792,16 @@
         <target state="needs-review-translation" state-qualifier="leveraged-mt">यह लाइव ठहराव है: स्टेप बैक इससे पहले रिकॉर्ड किए गए क्षणों पर जाता है</target>
         <note>Step Forward Over, Into or Out at the live stop.</note>
       </trans-unit>
+      <trans-unit id="NotOnException">
+        <source>The program is not stopped on an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम किसी एक्सेप्शन पर नहीं रुका है</target>
+        <note>Step Back to the Throw and Step Back to the Call That Threw at a stop on no exception.</note>
+      </trans-unit>
+      <trans-unit id="ThrowUnrecorded">
+        <source>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस एक्सेप्शन का कोई throw रिकॉर्ड नहीं है: यह प्रोग्राम के अपने कोड के बाहर throw हुआ और उससे होकर नहीं गुज़रा</target>
+        <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
+      </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">कॉल केवल Passenger का .NET डीबगर रिकॉर्ड करता है</target>

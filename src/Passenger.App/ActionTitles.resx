@@ -1364,6 +1364,14 @@
     <value>Restart to Record</value>
     <comment>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</comment>
   </data>
+  <data name="StepBackToThrow" xml:space="preserve">
+    <value>Step Back to the Throw</value>
+    <comment>The title of the action app.debug.stepBackToThrow, as Find Action, its tips and the offer at a stop on an exception show it: the recorded moment the exception was thrown, shown as a past stop.</comment>
+  </data>
+  <data name="StepBackToThrowingCall" xml:space="preserve">
+    <value>Step Back to the Call That Threw</value>
+    <comment>The title of the action app.debug.stepBackToThrowingCall, as Find Action, its tips and the offer at a stop on an exception show it: the recorded call the exception was thrown in, shown as a past stop with its arguments.</comment>
+  </data>
   <data name="StepBackOver" xml:space="preserve">
     <value>Step Back Over</value>
     <comment>The title of the action app.debug.stepBackOver, as the menus, Find Action and its tips show it.</comment>

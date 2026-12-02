@@ -528,6 +528,14 @@
     <value>Going on from the live stop at {place}, not from the past stop shown</value>
     <comment>The status bar: Resume Program, Run to Cursor or the like pressed while a recorded moment or a snapshot is shown as a past stop, {place} the live stop's file and line (Program.cs:13).</comment>
   </data>
+  <data name="ThrowRecorded" xml:space="preserve">
+    <value>What led to this exception is recorded</value>
+    <comment>Over the Debug window's frames at a stop on an exception whose throw the program recorded, before the links Step Back to the Throw and Step Back to the Call That Threw.</comment>
+  </data>
+  <data name="ThrowRecordedIn" xml:space="preserve">
+    <value>What led to this exception is recorded: it was thrown in {call}</value>
+    <comment>As ThrowRecorded, where the recording holds the call it was thrown in, {call} that call as the Timeline says it (Fail() or Price(3), code left as written).</comment>
+  </data>
   <data name="CouldNotGoOn" xml:space="preserve">
     <value>Could not {action}: {why}</value>
     <comment>The status bar: a step or resume the debugger refused, {action} what was asked (ResumeVerb, StepOverVerb…), {why} as the debugger said it.</comment>

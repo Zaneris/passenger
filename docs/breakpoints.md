@@ -135,6 +135,12 @@ in every keymap:
 | Step Back Into, Step Forward Into | Ctrl+Alt+Shift+;, Ctrl+Alt+Shift+' | Ctrl+Shift+Cmd+[, Ctrl+Shift+Cmd+] |
 | Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
 
+Stopped on an exception (one left unhandled, or one an exception breakpoint stops at as it is thrown), the Debugger tab
+offers over its frames the moments that led to it, where the recording holds its throw: Step Back to the Throw shows the
+moment it was thrown, and Step Back to the Call That Threw the recorded call it was thrown in, with its arguments as they
+were (actions Find Action and an agent's `ide_action` run too, `app.debug.stepBackToThrow` and
+`app.debug.stepBackToThrowingCall`).
+
 While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
 values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists
 every recorded call of the method the caret is in (a moment's menu has Show Calls of This Method for another's), a row

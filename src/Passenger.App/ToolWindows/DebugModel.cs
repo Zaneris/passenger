@@ -567,6 +567,19 @@ public sealed class DebugModel
         TimelineChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>At a stop on an exception, what it offers of the moments that led to its throw; null for none.</summary>
+    public Debugging.ThrowMoments? ThrowShown { get; private set; }
+
+    /// <summary>The stop's exception's offer of the moments that led to its throw, or none.</summary>
+    public void ShowThrow(Debugging.ThrowMoments? thrown)
+    {
+        if (ThrowShown != thrown)
+        {
+            ThrowShown = thrown;
+            TimelineChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>The recorded moment shown as a past stop, or the live stop (null).</summary>
     public void ShowMoment(DapMoment? shown)
     {

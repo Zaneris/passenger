@@ -1692,6 +1692,16 @@
         <target state="translated">Reiniciar para grabar</target>
         <note>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</note>
       </trans-unit>
+      <trans-unit id="StepBackToThrow">
+        <source>Step Back to the Throw</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paso atrás hasta el lanzamiento</target>
+        <note>The title of the action app.debug.stepBackToThrow, as Find Action, its tips and the offer at a stop on an exception show it: the recorded moment the exception was thrown, shown as a past stop.</note>
+      </trans-unit>
+      <trans-unit id="StepBackToThrowingCall">
+        <source>Step Back to the Call That Threw</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paso atrás hasta la llamada que la produjo</target>
+        <note>The title of the action app.debug.stepBackToThrowingCall, as Find Action, its tips and the offer at a stop on an exception show it: the recorded call the exception was thrown in, shown as a past stop with its arguments.</note>
+      </trans-unit>
       <trans-unit id="StepBackOver">
         <source>Step Back Over</source>
         <target state="new">Step Back Over</target>

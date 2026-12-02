@@ -216,6 +216,8 @@ public sealed partial class DebugController
         }
         windowAtStop = null;
         view.ForgetTimeline();
+        Throw = null;
+        view.ShowThrow(null);
         if (session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true })
         {
             Task<TimelineResponse?> read = ReadWindowAsync(session, new TimelineArguments(Count: DebugModel.MomentsRead));
@@ -245,9 +247,51 @@ public sealed partial class DebugController
         if (session == Session && session.Stops == stop && session.State == DebugState.Paused)
         {
             view.ShowTimeline(read);
+            ShowThrow(session, read);
         }
         return read;
     }
+
+    /// <summary>At a stop on an exception, the moments that led to its throw where the program recorded them, which the
+    /// stop's exception offers (<see cref="ThrowMoments.Steps"/>); null at any other stop, or before its moments are read.</summary>
+    public ThrowMoments? Throw { get; private set; }
+
+    /// <summary>The exception's offer at a stop on one, from the moments read there; none from none.</summary>
+    private void ShowThrow(DebugSession session, TimelineResponse? read)
+    {
+        Throw = read is not null && session.StopReason == StopReasons.Exception ? ThrowMoments.In(read.Moments) : null;
+        view.ShowThrow(Throw);
+    }
+
+    /// <summary>Why a step back to the throw of the exception stopped on (or to the call it was thrown in) goes nowhere: no
+    /// stop on an exception, a program that records nothing, or none of its throw recorded once read; null where it goes.</summary>
+    private Words? WhyNotStepBackToThrow(bool call) => NotPaused() ?? (Session!.StopReason != StopReasons.Exception ? Refusals.NotOnException
+        : Session.Recordable ?? (!Session.RecordsFromStart ? Refusals.StartedUnrecorded
+        : ReadAtStop is { } read && MomentSteps.Throw(read.Moments) is null ? Refusals.ThrowUnrecorded
+        : call && ReadAtStop is { } whole && MomentSteps.Throw(whole.Moments) is (_, null) ? Refusals.NoCallHolding
+        : null));
+
+    /// <summary>Shows the moment the exception stopped on was thrown, or the recorded call it was thrown in; refused, says why.</summary>
+    public Task<Words?> StepBackToThrowAsync(bool call) => InTurnAsync(async () =>
+    {
+        UiThread.Check();
+        if (WhyNotStepBackToThrow(call) is { } why)
+        {
+            return why;
+        }
+        DebugSession session = Session!;
+        TimelineResponse read = await TimelineAsync(session);
+        if (MomentSteps.Throw(read.Moments) is not { } found)
+        {
+            return Refusals.ThrowUnrecorded;
+        }
+        if (call && found.Call is null)
+        {
+            return Refusals.NoCallHolding;
+        }
+        await ShowMomentAsync(session, read.Moments[call ? found.Call!.Value : found.Thrown]);
+        return null;
+    });
 
     /// <summary>How many moments a program had recorded, as last read at its stop.</summary>
     private (DebugSession Session, int Stop, int Recorded)? recordedAtStop;
