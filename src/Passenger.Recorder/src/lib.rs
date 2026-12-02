@@ -12,7 +12,7 @@ mod region;
 mod ring;
 mod threads;
 
-use calls::{Calls, Moment, Range};
+use calls::{Calls, Moment, Range, Values};
 use core::cell::Cell;
 use core::ffi::c_void;
 use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
@@ -195,31 +195,31 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
+    let moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
+    calls.enter(slot, index, moment, |ranges| values_of(calls, index, elt, ranges), &object_size);
+}
+
+/// A recorded call's values as the runtime hands them, their ranges put into `ranges`.
+fn values_of(calls: &Calls, index: u32, elt: usize, ranges: &mut [Range; calls::MOST_VALUES]) -> Values {
     let entry = plans::entry(calls.region, index);
-    let mut moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot), hidden: None };
     let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
     let info = info_object();
     let mut arguments = ArgumentInfo { count: 0, total: 0, ranges: unsafe { core::mem::zeroed() } };
     let mut size = core::mem::size_of::<ArgumentInfo>() as u32;
     let mut frame_info = 0usize;
-    let mut ranges = [Range { start: core::ptr::null(), length: 0 }; calls::MOST_VALUES];
     let mut count = 0;
-    if calls.region.state() & state::RECORDING != 0 {
-        unsafe {
-            let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut u32, *mut ArgumentInfo) -> Hresult =
-                method(info, info::GET_FUNCTION_ENTER3_INFO);
-            if read(info, function_id, elt, &mut frame_info, &mut size, &mut arguments) == S_OK {
-                count = (arguments.count as usize).min(calls::MOST_VALUES);
-                for (i, range) in arguments.ranges.iter().take(count).enumerate() {
-                    ranges[i] = Range { start: range.start as *const u8, length: range.length };
-                }
+    unsafe {
+        let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut u32, *mut ArgumentInfo) -> Hresult =
+            method(info, info::GET_FUNCTION_ENTER3_INFO);
+        if read(info, function_id, elt, &mut frame_info, &mut size, &mut arguments) == S_OK {
+            count = (arguments.count as usize).min(calls::MOST_VALUES);
+            for (i, range) in arguments.ranges.iter().take(count).enumerate() {
+                ranges[i] = Range { start: range.start as *const u8, length: range.length };
             }
         }
     }
-    if calls.is_runtime_async(entry) {
-        moment.hidden = hidden_of(elt, &ranges[..count]);
-    }
-    calls.enter(slot, index, moment, &ranges[..count], &object_size);
+    let hidden = if calls.is_runtime_async(entry) { hidden_of(elt, &ranges[..count]) } else { None };
+    Values { count, hidden }
 }
 
 /// The argument the runtime passes a runtime-async method before the person's, in the first argument's register (a
@@ -253,7 +253,12 @@ unsafe extern "system" fn leave(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
-    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
+    let moment = || Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    calls.leave(slot, index, moment, || returned_of(calls, index, elt), &object_size);
+}
+
+/// Where a recorded call's returned value lies, as the runtime hands it; None where it gives none.
+fn returned_of(calls: &Calls, index: u32, elt: usize) -> Option<Range> {
     let entry = plans::entry(calls.region, index);
     let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
     let info = info_object();
@@ -264,15 +269,14 @@ unsafe extern "system" fn leave(client: usize, elt: usize) {
             method(info, info::GET_FUNCTION_LEAVE3_INFO);
         read(info, function_id, elt, &mut frame_info, &mut range) == S_OK && range.start != 0
     };
-    let value = returned.then_some(Range { start: range.start as *const u8, length: range.length });
-    calls.leave(slot, index, moment, value, &object_size);
+    returned.then_some(Range { start: range.start as *const u8, length: range.length })
 }
 
 unsafe extern "system" fn tailcall(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
     let Some(slot) = slot_of(calls) else { return };
-    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
-    calls.leave(slot, client.wrapping_sub(1) as u32, moment, None, &object_size);
+    let moment = || Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    calls.leave(slot, client.wrapping_sub(1) as u32, moment, || None, &object_size);
 }
 
 fn os_thread_of(calls: &Calls, slot: Slot) -> u32 {
@@ -444,7 +448,7 @@ unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -
     let Some(calls) = CALLS.get() else { return S_OK };
     let Some(slot) = slot_of(calls) else { return S_OK };
     let region = calls.region;
-    let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
+    let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot) };
     calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64);
     S_OK
 }

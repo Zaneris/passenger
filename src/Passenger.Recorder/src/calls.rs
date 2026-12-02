@@ -18,15 +18,25 @@ pub struct Range {
     pub length: u32,
 }
 
-/// What a hook knows of the moment beside its values: the time, the frame's address and the call's return address, and
-/// for a runtime-async method the argument the runtime passes before the person's (a resumption's continuation, null on
-/// a call) and whether the method's own arguments were seen to begin past it.
+impl Range {
+    pub const NONE: Range = Range { start: core::ptr::null(), length: 0 };
+}
+
+/// What a hook knows of the moment beside its values: the time, the frame's address and the call's return address.
 #[derive(Clone, Copy)]
 pub struct Moment {
     pub time: u64,
     pub frame: u64,
     pub return_address: u64,
     pub thread: u32,
+}
+
+/// What a hook read of a call's values into their ranges: how many, and for a runtime-async method the argument the
+/// runtime passes before the person's (a resumption's continuation, null on a call) and whether the method's own
+/// arguments were seen to begin past it.
+#[derive(Clone, Copy, Default)]
+pub struct Values {
+    pub count: usize,
     pub hidden: Option<(u64, bool)>,
 }
 
@@ -113,17 +123,24 @@ impl Calls {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::STATE_MACHINE != 0
     }
 
-    /// A call of function `index` entered on `slot`, its values where `ranges` says; `size_of` gives an object's size.
-    pub fn enter(&self, slot: Slot, index: u32, moment: Moment, ranges: &[Range], size_of: &dyn Fn(u64) -> u64) {
+    /// A call of function `index` entered on `slot`; `read` puts its values' ranges into those it is given, asked only for
+    /// a call recorded (or a state machine's run begun while recording), as the runtime's reading them is most of a
+    /// recorded call's cost. `size_of` gives an object's size.
+    pub fn enter(&self, slot: Slot, index: u32, moment: Moment, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, size_of: &dyn Fn(u64) -> u64) {
         let r = self.region;
         let entry = plans::entry(r, index);
         let depth = self.threads.depth_now(slot);
         if self.is_state_machine(entry) {
-            self.resumed(slot, index, moment, depth, ranges, size_of);
+            let mut ranges = [Range::NONE; MOST_VALUES];
+            let count = if r.state() & state::RECORDING != 0 { read(&mut ranges).count.min(MOST_VALUES) } else { 0 };
+            self.resumed(slot, index, moment, depth, &ranges[..count], size_of);
             return;
         }
         let mut position = NO_POSITION;
         if self.records(entry, moment.time) {
+            let mut read_into = [Range::NONE; MOST_VALUES];
+            let values = read(&mut read_into);
+            let ranges = &read_into[..values.count.min(MOST_VALUES)];
             let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
             let count = r.u8(planned + plan::COUNT) as usize;
             // A runtime-async method's resumption is entered with its arguments' places holding what they last held.
@@ -144,8 +161,8 @@ impl Calls {
             let mut taken = taken;
             // A runtime-async method's hidden argument after its own: the continuation a resumption goes on from, copied
             // where the method's arguments were seen to begin past it, so it is surely one.
-            let hidden = moment.hidden.unwrap_or((0, false)).0.to_le_bytes();
-            if let Some((value, variant)) = moment.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
+            let hidden = values.hidden.unwrap_or((0, false)).0.to_le_bytes();
+            if let Some((value, variant)) = values.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
                 flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };
                 copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, size_of);
                 taken += 1;
@@ -209,11 +226,12 @@ impl Calls {
 
     /// A state machine's run ended, at an await or done: its object copied again, and its builder's task where its plan
     /// names the builder, whose value a completed run's task holds.
-    fn suspended(&self, call: Open, moment: Moment, size_of: &dyn Fn(u64) -> u64) {
+    fn suspended(&self, call: Open, moment: impl FnOnce() -> Moment, size_of: &dyn Fn(u64) -> u64) {
         let r = self.region;
         if call.position == NO_POSITION || call.this == 0 {
             return;
         }
+        let moment = moment();
         let entry = plans::entry(r, call.function);
         let object_bytes = r.u32(header::OBJECT_BYTES);
         let machine = call.this.to_le_bytes();
@@ -240,8 +258,9 @@ impl Calls {
         self.ring.write(&head, &copied[..count]);
     }
 
-    /// A call of function `index` returning on `slot`, its value where `range` says, recorded where its call was.
-    pub fn leave(&self, slot: Slot, index: u32, moment: Moment, range: Option<Range>, size_of: &dyn Fn(u64) -> u64) {
+    /// A call of function `index` returning on `slot`, recorded where its call was: `moment` and `value`, where its value
+    /// lies, asked only then.
+    pub fn leave(&self, slot: Slot, index: u32, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, size_of: &dyn Fn(u64) -> u64) {
         let Closed::Call(call) = self.threads.pop(slot, index) else {
             return;
         };
@@ -261,13 +280,14 @@ impl Calls {
         } else {
             r.u8(planned + plan::RETURN)
         };
+        let moment = moment();
         let mut copied = [Copied::NONE; 1];
-        let values = match range {
-            Some(range) if kind != value_kind::SKIP => {
+        let values = match if kind == value_kind::SKIP { None } else { value() } {
+            Some(range) => {
                 copied[0] = copy(kind, r.u8(planned + plan::RETURN_SIZE) as u32, 0, range, r.u32(header::OBJECT_BYTES), size_of);
                 &copied[..]
             }
-            _ => &copied[..0],
+            None => &copied[..0],
         };
         self.closed(record_kind::RETURN, call, moment, values);
     }
@@ -363,7 +383,15 @@ mod tests {
     }
 
     fn at(time: u64) -> Moment {
-        Moment { time, frame: 0x1000 - time, return_address: 0xFEED, thread: 42, hidden: None }
+        Moment { time, frame: 0x1000 - time, return_address: 0xFEED, thread: 42 }
+    }
+
+    /// A hook's read of a call's values that finds them in `given`.
+    fn given(given: &[Range]) -> impl FnOnce(&mut [Range; MOST_VALUES]) -> Values + '_ {
+        move |ranges| {
+            ranges[..given.len()].copy_from_slice(given);
+            Values { count: given.len(), hidden: None }
+        }
     }
 
     fn nothing(_: u64) -> u64 {
@@ -380,9 +408,9 @@ mod tests {
         let object: [u64; 3] = [0xC1A55, 5, 6];
         let reference = (object.as_ptr() as u64).to_le_bytes();
         let ranges = [Range { start: number.as_ptr(), length: 4 }, Range { start: reference.as_ptr(), length: 8 }];
-        calls.enter(slot, 0, at(1), &ranges, &|_| 24);
+        calls.enter(slot, 0, at(1), given(&ranges), &|_| 24);
         let result = 12i32.to_le_bytes();
-        calls.leave(slot, 0, at(2), Some(Range { start: result.as_ptr(), length: 4 }), &nothing);
+        calls.leave(slot, 0, || at(2), || Some(Range { start: result.as_ptr(), length: 4 }), &nothing);
         let read = records(test.region, 0);
         assert_eq!(read.iter().map(|r| r.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RETURN]);
         let ring_at = test.region.u64(header::RING_OFFSET) as usize;
@@ -422,10 +450,10 @@ mod tests {
         let machine: [u64; 4] = [0x5EA7, 0xFFFF_FFFE, task.as_ptr() as u64, 4];
         let this = (machine.as_ptr() as u64).to_le_bytes();
         let sizes = |address: u64| if address == machine.as_ptr() as u64 { 32 } else { 24 };
-        calls.enter(slot, 0, at(1), &[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }], &sizes);
-        calls.enter(slot, index, at(2), &[Range { start: this.as_ptr(), length: 8 }], &sizes);
+        calls.enter(slot, 0, at(1), given(&[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }]), &sizes);
+        calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &sizes);
         assert_eq!(calls.threads.depth_now(slot), 1, "a run adds no depth");
-        calls.leave(slot, index, at(3), None, &sizes);
+        calls.leave(slot, index, || at(3), || None, &sizes);
         let read = records(r, 0);
         assert_eq!(read.iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RESUMED, record_kind::SUSPENDED]);
         let ring_at = r.u64(header::RING_OFFSET) as usize;
@@ -444,12 +472,16 @@ mod tests {
         let calls = Calls::new(test.region, 1_000_000_000);
         let slot = calls.threads.take(42, 1).expect("a slot");
         let this = [0u8; 8];
+        let ranges = [Range { start: this.as_ptr(), length: 8 }];
+        let (read, returned) = (core::cell::Cell::new(0), core::cell::Cell::new(0));
         for i in 0..10 {
-            calls.enter(slot, 1, at(10 + i), &[Range { start: this.as_ptr(), length: 8 }], &nothing);
-            calls.leave(slot, 1, at(11 + i), None, &nothing);
+            let reading = given(&ranges);
+            calls.enter(slot, 1, at(10 + i), |ranges| { read.set(read.get() + 1); reading(ranges) }, &nothing);
+            calls.leave(slot, 1, || { returned.set(returned.get() + 1); at(11 + i) }, || None, &nothing);
         }
         let entry = plans::entry(test.region, 1);
         assert_eq!(test.region.u64(entry + function::LEFT_OUT), 7);
+        assert_eq!((read.get(), returned.get()), (3, 3), "a call past the limit had its values read, costing what a recorded one does");
         assert_eq!(records(test.region, 0).len(), 6, "three calls and their returns");
         assert_eq!(calls.threads.depth_now(slot), 0, "every call closed, recorded or not");
     }
@@ -461,8 +493,8 @@ mod tests {
         let slot = calls.threads.take(42, 1).expect("a slot");
         let this = [0u8; 8];
         let ranges = [Range { start: this.as_ptr(), length: 8 }];
-        calls.enter(slot, 1, at(1), &ranges, &nothing);
-        calls.enter(slot, 1, at(2), &ranges, &nothing);
+        calls.enter(slot, 1, at(1), given(&ranges), &nothing);
+        calls.enter(slot, 1, at(2), given(&ranges), &nothing);
         calls.unwound(slot, at(3), |function| function == 1);
         calls.unwound(slot, at(4), |function| function == 1);
         let read = records(test.region, 0);
