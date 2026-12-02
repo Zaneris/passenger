@@ -253,10 +253,10 @@ internal static class Program
     private static string SaidAtStart(FormatException refused) => SystemFailures.Of(refused).In(TerminalLanguage());
 
     /// <summary>The language Passenger's words on standard error are said in, as a program on a command line speaks: the
-    /// command line's <c>--language</c> once it is read, else the system's.</summary>
+    /// command line's <c>--language</c> once it is read, where an installed face draws it, else the system's.</summary>
     private static UiLanguage TerminalLanguage()
     {
-        if (Options.Language is { } asked)
+        if (Options.Language is { } asked && ScriptFonts.Lacking(asked) is null)
         {
             return asked;
         }
@@ -279,11 +279,24 @@ internal static class Program
         Console.Error.WriteLine($"passenger: {why.In(TerminalLanguage())}");
     }
 
-    /// <summary>The theme, its dark or light, the code's colours and the language the command line names, over those in force.</summary>
+    /// <summary>Whether the command line is refused once Avalonia is set up, before any window, as a malformed flag is,
+    /// why said on standard error: a <c>--language</c> no installed face draws, which only Avalonia's fonts can tell.</summary>
+    internal static bool Refused(LaunchOptions launch)
+    {
+        if (launch.Language is not { } asked || ScriptFonts.Lacking(asked) is not { } why)
+        {
+            return false;
+        }
+        Console.Error.WriteLine($"passenger: {CommandLineWords.LanguageUndrawn(Words.Verbatim(asked.Tag), why).In(TerminalLanguage())}");
+        return true;
+    }
+
+    /// <summary>The theme, its dark or light, the code's colours and the language the command line names, over those in
+    /// force; a language no installed face draws never, which <see cref="Refused"/> refuses.</summary>
     public static void ApplyTheme(Application app, LaunchOptions options)
     {
         ApplyTheme(app, options.Theme);
-        if (options.Language is { } language)
+        if (options.Language is { } language && ScriptFonts.Lacking(language) is null)
         {
             UiLanguage.Put(language);
         }
@@ -308,8 +321,9 @@ internal static class Program
 
     /// <summary>Avalonia on the headless platform (<see cref="HeadlessPlatform"/>), the command line's theme over the one in
     /// force, for a Passenger nobody sees (<c>--mcp</c>, <c>--headless</c>, a screenshot), the process first taken as
-    /// headless (<see cref="PassengerApp.RunsHeadless"/>) where it was not already.</summary>
-    internal static void SetUpHeadless(LaunchOptions launch)
+    /// headless (<see cref="PassengerApp.RunsHeadless"/>) where it was not already; false where its command line was
+    /// refused once set up (<see cref="Refused"/>), which ends it with exit code 2.</summary>
+    internal static bool SetUpHeadless(LaunchOptions launch)
     {
         PassengerApp.RunsHeadless();
         AppBuilder.Configure<App>()
@@ -317,6 +331,7 @@ internal static class Program
             .Checked()
             .AfterSetup(builder => ApplyTheme(builder.Instance!, launch))
             .SetupWithoutStarting();
+        return !Refused(launch);
     }
 
     /// <summary>The XAML previewer calls this by name, so it stays public and parameterless. Avalonia's log goes to the

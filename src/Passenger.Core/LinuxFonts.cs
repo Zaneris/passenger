@@ -2,10 +2,9 @@ using System.Globalization;
 
 namespace Passenger.Core;
 
-/// <summary>What a Linux lacking a font for a language's script is told, in English, which the fonts Passenger carries always
-/// draw: the command installing one on the distribution /etc/os-release names (by its ID, then ID_LIKE's, as install.sh
-/// names DejaVu's, and by its VERSION_ID where a release's package has another name), else the font to look for.</summary>
-[VerbatimWords("why a language's words draw as boxes, said in English, the one language whose words the fonts Passenger carries always draw")]
+/// <summary>What adds a font for a language's script to a Linux lacking one: the command installing one on the distribution
+/// /etc/os-release names (by its ID, then ID_LIKE's, as install.sh names DejaVu's, and by its VERSION_ID where a release's
+/// package has another name), else the family to look for.</summary>
 public static class LinuxFonts
 {
     /// <summary>The commands installing a font for a language, by its tag, the first taking a distribution /etc/os-release
@@ -47,13 +46,12 @@ public static class LinuxFonts
             (Below is not int below || release < below) && Ids.Any(i => id == i || id.StartsWith(i + "-", StringComparison.Ordinal));
     }
 
-    /// <summary>What is said where a language's script draws in no face, in English, and the command that adds one where one
-    /// is known.</summary>
-    public sealed record Lack(string Said, string? Command);
+    /// <summary>What adds a font for a language whose script no installed face draws: the command installing one, where one
+    /// is known for the distribution, else the family to look for, where one is known for the language.</summary>
+    public sealed record Lack(string? Command, string? Family);
 
-    /// <summary>What is said of a language (its culture's tag and English name) whose script no installed face draws, naming
-    /// the command that installs one on the distribution an os-release file names, else the font to look for.</summary>
-    public static Lack For(string tag, string name, string? osRelease)
+    /// <summary>What adds a font for a language (its culture's tag) on the distribution an os-release file names.</summary>
+    public static Lack For(string tag, string? osRelease)
     {
         string? command = null;
         string? family = null;
@@ -65,10 +63,7 @@ public static class LinuxFonts
                 .Select(id => known.Commands.FirstOrDefault(c => c.Takes(id, release))?.Command)
                 .FirstOrDefault(c => c is not null);
         }
-        string install = command is not null ? $"install one, as with {command}"
-            : family is not null ? $"install one, such as your distribution's {family}"
-            : "install one from your distribution's packages";
-        return new Lack($"No installed font draws {name}, so its words show as boxes: {install}, then start Passenger again.", command);
+        return new Lack(command, family);
     }
 
     /// <summary>The first number of an os-release file's VERSION_ID ("9" of "9.5"); past every bound where it has none.</summary>

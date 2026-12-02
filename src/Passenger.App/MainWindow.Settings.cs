@@ -158,7 +158,14 @@ public partial class MainWindow
         visualSettings = next;
     }
 
-    private void OnSettingsChanged(object? sender, SettingsChange change) => Follow(change.After);
+    private void OnSettingsChanged(object? sender, SettingsChange change)
+    {
+        Follow(change.After);
+        if (started && change.After.DisplayLanguage != change.Before.DisplayLanguage)
+        {
+            SayLanguageFellBack(change.After);
+        }
+    }
 
     /// <summary>The status bar says a chosen theme being fetched, or why it could not be, a click on it opening Appearance;
     /// words said for the themes before go once the theme came.</summary>
@@ -255,6 +262,22 @@ public partial class MainWindow
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;
         session.Debug.SetRecording(next.RecordCalls);
+    }
+
+    /// <summary>The language kept last said to be one no installed face draws, by its tag.</summary>
+    private static string? fellBackFrom;
+
+    /// <summary>The status bar and the log say, once in the process for each, that the language the settings keep is one no
+    /// installed face draws, which language is in force in its place and what adds a font, a click opening Settings' Language:
+    /// as the window starts, once what it opens is shown, and as the settings come to keep another.</summary>
+    private void SayLanguageFellBack(AppSettings next)
+    {
+        if (next.DisplayLanguage is { } kept && LanguageSetting.FellBack(kept) is { } said && Interlocked.Exchange(ref fellBackFrom, kept) != kept)
+        {
+            IdeErrors.Write($"Settings: {said.English}");
+            status.Say(said, Run.ProblemSeverity.Warning, new StatusPlace(SettingsWords.ChooseLanguageIn(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.Language)),
+                () => ShowSettings().Page = SettingsDialog.GeneralPage));
+        }
     }
 
     /// <summary>Settings (Ctrl+Alt+S, Cmd+, on the Mac), over this window until OK or Cancel.</summary>

@@ -2,8 +2,8 @@ namespace Passenger.App.Settings;
 
 /// <summary>What an open Settings dialog changes of the look, shown before Apply over the settings in force (<see
 /// cref="SettingsStore.Effective"/>): only the looks it changed since it last applied, so another window's change
-/// meanwhile shows beside it, and a font Settings refuses shown as the last one it took. Behaviour waits for Apply.
-/// Disposed as the dialog closes, the settings in force show again.</summary>
+/// meanwhile shows beside it, and a font or a language Settings refuses shown as the last one it took. Behaviour waits for
+/// Apply. Disposed as the dialog closes, the settings in force show again.</summary>
 public sealed class SettingsPreview : IDisposable
 {
     private readonly SettingsStore store;
@@ -36,6 +36,10 @@ public sealed class SettingsPreview : IDisposable
         if (Declared.TerminalFontFamily.Refused(applied, working) is not null)
         {
             shown = shown with { TerminalFontFamily = to.TerminalFontFamily };
+        }
+        if (Declared.DisplayLanguage.Refused(applied, working) is not null)
+        {
+            shown = shown with { DisplayLanguage = to.DisplayLanguage };
         }
         from = applied;
         to = shown;

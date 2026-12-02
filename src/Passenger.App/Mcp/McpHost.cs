@@ -302,7 +302,10 @@ public static partial class McpHost
         }));
         using System.Runtime.InteropServices.PosixSignalRegistration? terminated = EndOnSignal(() => ended.TrySetResult());
 
-        Program.SetUpHeadless(launch);
+        if (!Program.SetUpHeadless(launch))
+        {
+            return 2;
+        }
 
         // The agent's own IDE, which no other agent joins.
         MainWindow window = new() { Width = 1600, Height = 1000, AgentsAllowed = false, AgentsOwn = true, TakesLaunches = false, StartsLanguageServer = StartsLanguageServer, HeadStart = ahead };
@@ -331,7 +334,10 @@ public static partial class McpHost
     {
         // Its starter reads nothing of its output or error: the console goes to the log.
         IdeLog.TakeConsole();
-        Program.SetUpHeadless(launch);
+        if (!Program.SetUpHeadless(launch))
+        {
+            return 2;
+        }
 
         MainWindow window = new() { Width = 1600, Height = 1000, AgentsAllowed = launch.ListenForAgents };
         window.SetRenderScaling(2);

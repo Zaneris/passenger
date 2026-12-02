@@ -36,6 +36,30 @@
     <value>{own} — {yours}</value>
     <comment>Settings › General › Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</comment>
   </data>
+  <data name="LanguageNoFont" xml:space="preserve">
+    <value>No installed font draws {language}: {install}, then start Passenger again</value>
+    <comment>Settings › General › Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</comment>
+  </data>
+  <data name="LanguageFellBack" xml:space="preserve">
+    <value>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</value>
+    <comment>The status bar, once: the language chosen in Settings is one no installed font draws, so Passenger is read in another. {language} the language chosen, named in this language (Simplified Chinese); {shown} the language Passenger is read in instead, named in this language (English); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</comment>
+  </data>
+  <data name="FontInstallAsWith" xml:space="preserve">
+    <value>install one, as with {command}</value>
+    <comment>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language. {command} the terminal command that installs one, typed as written in every language (sudo apt install fonts-noto-cjk).</comment>
+  </data>
+  <data name="FontInstallSuchAs" xml:space="preserve">
+    <value>install one, such as your distribution's {family}</value>
+    <comment>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows no command for this Linux distribution. {family} a font family's name, as written (Noto Sans CJK).</comment>
+  </data>
+  <data name="FontInstallFromPackages" xml:space="preserve">
+    <value>install one from your distribution's packages</value>
+    <comment>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows neither a command nor a font family for it.</comment>
+  </data>
+  <data name="ChooseLanguageIn" xml:space="preserve">
+    <value>choose a language in {place}</value>
+    <comment>The status bar: what a click on words about the language Passenger is read in does, {place} Settings › General › Language.</comment>
+  </data>
   <data name="NoteThenOver" xml:space="preserve">
     <value>{note} {over}</value>
     <comment>Settings: a row's note followed by the sentence naming the .editorconfig keys that say over it.</comment>

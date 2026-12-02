@@ -94,7 +94,7 @@ public partial class MainWindow : IdeWindow
         [
             AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
             AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
-            AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddScriptFont, AddTrust, AddRoutes, AddSteps,
+            AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
             AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
@@ -410,6 +410,7 @@ public partial class MainWindow : IdeWindow
         }
         PreloadTemplates();
         IdeErrors.Observe(ForgetUnmaskedCopiesAsync());
+        SayLanguageFellBack(settings);
         if (SaysLastCrash)
         {
             IdeErrors.Observe(CrashFile.SayLastAsync());

@@ -133,8 +133,6 @@
         </Border>
 
         <DockPanel Grid.Row="1">
-            <!-- No installed font draws the language in force, with the command that adds one (MainWindow.ScriptFont.cs). -->
-            <app:Banner Name="FontBanner" />
             <!-- The open folder is not trusted, so none of its code runs, with Trust Folder (MainWindow.Trust.cs). -->
             <app:Banner Name="TrustBanner" />
             <!-- What .NET the machine or the folder lacks, with its fix (MainWindow.Dotnet.cs). -->

@@ -498,17 +498,16 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>A Linux short of fonts: one whose fontconfig lists none starts in the fonts Passenger carries, saying why;
-    /// one whose fontconfig lists a Latin face alone says, in a Chinese, a Hindi and a Punjabi window, why its words draw as
-    /// boxes and what adds a font for them, as Passenger carries no font for a language's script. Each run's fontconfig is
-    /// the test's own.</summary>
+    /// on one whose fontconfig lists a Latin face alone, a language written in another script (Passenger carries no font
+    /// for one) can't be chosen, saying why and what adds a font. Each run's fontconfig is the test's own.</summary>
     [AvaloniaFact]
     public async Task On_a_Linux_short_of_fonts_a_start_says_why_its_words_would_not_draw_and_what_adds_a_font()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "fontconfig gives the fonts on Linux alone");
         await Flow.StepAsync("a start where fontconfig lists no font draws in the carried fonts and says why naming fc-cache",
             A_start_where_fontconfig_lists_no_font_draws_in_the_carried_fonts_and_says_why_naming_fc_cache);
-        await Flow.StepAsync("a Chinese, a Hindi and a Punjabi window where no font draws their script each say why in English and what installs one",
-            A_Chinese_a_Hindi_and_a_Punjabi_window_where_no_font_draws_their_script_each_say_why_in_English_and_what_installs_one);
+        await Flow.StepAsync("a language no installed font draws is greyed in Settings and refused on the command line and to an agent, and one kept gives way",
+            A_language_no_installed_font_draws_is_greyed_in_Settings_and_refused_on_the_command_line_and_to_an_agent_and_one_kept_gives_way);
     }
 
     /// <summary>On a Linux whose fontconfig lists no font (none installed, or its cache out of date), Passenger starts drawing
@@ -536,13 +535,16 @@ public sealed class CommandLineTests : IDisposable
         }
     }
 
-    /// <summary>With fontconfig listing the carried Inter alone, a Chinese, a Hindi and a Punjabi window each show the banner
-    /// saying why its words draw as boxes, in English, which it draws, and say it on standard error and in the log, naming the
-    /// package of the system's distribution (on Debian and Ubuntu fonts-noto-cjk for Chinese, fonts-noto-core for Hindi's
-    /// Devanagari and Punjabi's Gurmukhi).</summary>
-    private async Task A_Chinese_a_Hindi_and_a_Punjabi_window_where_no_font_draws_their_script_each_say_why_in_English_and_what_installs_one()
+    /// <summary>With fontconfig listing the carried Inter alone, --language refuses Chinese, Hindi and Punjabi as a malformed
+    /// flag is refused, saying why and naming the package of the system's distribution (on Debian and Ubuntu fonts-noto-cjk for
+    /// Chinese, fonts-noto-core for Hindi's Devanagari and Punjabi's Gurmukhi). A Chinese kept in settings.json gives way to
+    /// English, said once in the log; Settings' Language row greys 中文 and the others, each tip saying why, and an agent's
+    /// change to Hindi is refused in the same words.</summary>
+    private async Task A_language_no_installed_font_draws_is_greyed_in_Settings_and_refused_on_the_command_line_and_to_an_agent_and_one_kept_gives_way()
     {
         string fonts = TestFolders.Create("latin-fonts-");
+        string state = TestFolders.Create("undrawn-state-");
+        string agent = TestFolders.Create("undrawn-agent-");
         try
         {
             string latin = Directory.CreateDirectory(Path.Combine(fonts, "fonts")).FullName;
@@ -554,34 +556,82 @@ public sealed class CommandLineTests : IDisposable
             Dictionary<string, string> environment = new() { ["FONTCONFIG_FILE"] = await FontconfigAsync(fonts) };
             string release = File.Exists("/etc/os-release") ? await File.ReadAllTextAsync("/etc/os-release", TestContext.Current.CancellationToken) : string.Empty;
             bool debian = release.Split('\n').Any(l => l is "ID=ubuntu" or "ID=debian" or "ID_LIKE=debian");
-            foreach ((string tag, string name, string package) in new[]
+            (string Tag, string Name, string Package)[] undrawn = [("zh-Hans", "Simplified Chinese", "fonts-noto-cjk"), ("hi", "Hindi", "fonts-noto-core"), ("pa", "Punjabi", "fonts-noto-core")];
+            foreach ((string tag, string name, string package) in undrawn)
             {
-                ("zh-Hans", "Simplified Chinese", "fonts-noto-cjk"), ("hi", "Hindi", "fonts-noto-core"), ("pa", "Punjabi", "fonts-noto-core"),
-            })
-            {
-                string state = TestFolders.Create($"{tag}-state-");
-                try
-                {
-                    (int code, string error) = await Run(["notes.txt", "--language", tag, "--click-name", "FontBanner", "--size", "800x500", "--scale", "1",
-                        "--screenshot", $"{tag}.png"], state, environment);
+                (int code, string error) = await Run(["notes.txt", "--language", tag, "--size", "800x500", "--scale", "1", "--screenshot", $"{tag}.png"], state, environment);
+                string? refused = error.Split('\n').FirstOrDefault(l => l.StartsWith($"passenger: --language {tag}: No installed font draws {name}: install one", StringComparison.Ordinal));
+                Assert.True(code == 2 && refused is not null && !File.Exists(Path.Combine(folder, $"{tag}.png")),
+                    $"--language {tag}, which no installed font draws, was to be refused as a malformed flag is, saying why; it exited {code}, saying: {error}");
+                Assert.True(!debian || refused.EndsWith($"as with sudo apt install {package}, then start Passenger again", StringComparison.Ordinal),
+                    $"On a Debian or Ubuntu the words were to name {package}, the package of {name}'s fonts: {refused}");
+            }
 
-                    string? said = error.Split('\n').FirstOrDefault(l => l.StartsWith($"passenger: No installed font draws {name}, so its words show as boxes: install one", StringComparison.Ordinal));
-                    Assert.True(code == 0 && said is not null,
-                        $"A {name} window where no font draws its script was to show the banner saying why and say it on standard error; it exited {code}, saying: {error}");
-                    Assert.True(!debian || said.Contains($"as with sudo apt install {package}, then start Passenger again", StringComparison.Ordinal),
-                        $"On a Debian or Ubuntu the words were to name {package}, the package of {name}'s fonts: {said}");
-                    string log = await File.ReadAllTextAsync(Path.Combine(state, "logs", "passenger.log"), TestContext.Current.CancellationToken);
-                    Assert.True(log.Contains($"Fonts: {said["passenger: ".Length..]}", StringComparison.Ordinal), $"The log did not say why the {name} words draw as boxes:\n{log}");
-                }
-                finally
+            // Kept from before, with Visual Studio Code's keys, whose Ctrl+, opens Settings, searched for its Language row.
+            await File.WriteAllTextAsync(Path.Combine(state, StateStore.SettingsFile), new System.Text.Json.Nodes.JsonObject
+            {
+                ["version"] = global::Passenger.App.Settings.AppSettings.Upgrades.Count,
+                ["keymap"] = nameof(global::Passenger.Editor.KeymapPreset.VSCode),
+                ["displayLanguage"] = "zh-Hans",
+            }.ToJsonString(), TestContext.Current.CancellationToken);
+            const string Initialize = """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""";
+            const string Initialized = """{"jsonrpc":"2.0","method":"notifications/initialized"}""";
+            const string Choices = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"app_tree","arguments":{"app":"ide","filter":"ComboBoxItem","properties":["ToolTip.Tip"]}}}""";
+            const string Hindi = """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"settings_set","arguments":{"changes":{"displayLanguage":"hi"}}}}""";
+            string answers = Path.Combine(agent, "answers.txt");
+            string script = Path.Combine(agent, "agent.sh");
+            await File.WriteAllTextAsync(script, $$"""
+                cd '{{agent}}'
+                mkfifo calls
+                "$PASSENGER" --mcp-attach "$PASSENGER_PID" < calls > answers.txt &
+                exec 3> calls
+                answered() { until grep -q "\"id\":$1" answers.txt; do sleep 0.1; done; }
+                echo '{{Initialize}}' >&3
+                answered 1
+                echo '{{Initialized}}' >&3
+                echo '{{Choices}}' >&3
+                answered 2
+                echo '{{Hindi}}' >&3
+                answered 3
+                exec 3>&-
+                wait
+                """, TestContext.Current.CancellationToken);
+            (int shown, string shot) = await Run(["notes.txt", "--key", "ctrl+,", "--type", "Language", "--click-name", "LanguageChoice", "--agent", $"sh \"{script}\"",
+                "--size", "1600x1000", "--scale", "1", "--screenshot", "settings.png"], state, environment);
+            string answered = File.Exists(answers) ? await File.ReadAllTextAsync(answers, TestContext.Current.CancellationToken) : "(no answers)";
+            Assert.True(shown == 0, $"A window keeping Chinese was to open, in English, on Settings' Language row for its agent; it exited {shown}, saying: {shot}\nThe agent's answers:\n{answered}");
+            Dictionary<int, (string Text, bool Error)> said = [];
+            foreach (string line in answered.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                using System.Text.Json.JsonDocument answer = System.Text.Json.JsonDocument.Parse(line);
+                if (JsonMembers.Number(answer.RootElement, "id") is int id && JsonMembers.Object(answer.RootElement, "result") is { } result)
                 {
-                    TestFolders.Delete(state);
+                    said[id] = (string.Concat(JsonMembers.Items(result, "content").Select(c => JsonMembers.Text(c, "text"))), JsonMembers.Bool(result, "isError") == true);
                 }
             }
+            string[] choices = said.TryGetValue(2, out (string Text, bool Error) tree) ? tree.Text.Split('\n') : [];
+            foreach ((string tag, string name, _) in undrawn)
+            {
+                string? choice = choices.FirstOrDefault(c => c.Contains($" — {name}\"", StringComparison.Ordinal));
+                Assert.True(choice is not null && choice.Contains("[disabled]", StringComparison.Ordinal)
+                    && choice.Contains($"{{ToolTip.Tip=\"No installed font draws {name}: install one", StringComparison.Ordinal),
+                    $"Settings' Language row was to grey {name} ({tag}), its tip saying why; its choices are:\n{string.Join('\n', choices)}");
+            }
+            Assert.True(choices.Any(c => c.Contains("\"Deutsch — German\"", StringComparison.Ordinal) && !c.Contains("[disabled]", StringComparison.Ordinal)),
+                $"Settings' Language row, in English, was to offer German, which Inter draws; its choices are:\n{string.Join('\n', choices)}");
+            Assert.True(said.TryGetValue(3, out (string Text, bool Error) set) && set.Error
+                && set.Text.Contains("No installed font draws Hindi: install one", StringComparison.Ordinal),
+                $"An agent's change of the language to Hindi was to be refused in the words Settings' tip says; it was answered:\n{answered}");
+            string log = await File.ReadAllTextAsync(Path.Combine(state, "logs", "passenger.log"), TestContext.Current.CancellationToken);
+            int told = log.Split('\n').Count(l => l.Contains("Settings: No installed font draws Simplified Chinese, so Passenger is in English: install one", StringComparison.Ordinal));
+            Assert.True(told == 1, $"The Chinese kept was to give way to English, said once; the log says it {told} times:\n{log}");
         }
         finally
         {
             TestFolders.Delete(fonts);
+            TestFolders.Delete(state);
+            TestFolders.Delete(agent);
+            TestFolders.Delete(global::Passenger.App.Mcp.McpHost.SocketFolderFor(state));
         }
     }
 

@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">--language attend {tags} ou l’étiquette d’une région de l’une d’elles, et non « {text} »</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</note>
       </trans-unit>
+      <trans-unit id="LanguageUndrawn">
+        <source>--language {text}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">--language {text} : {why}</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the language's tag given (zh-Hans); {why} why no installed font draws it and what adds one, a sentence of its own.</note>
+      </trans-unit>
       <trans-unit id="SizeAtLeast">
         <source>--size is at least the window's smallest, {smallest}, not ''{text}''</source>
         <target state="translated" state-qualifier="leveraged-mt">--size vaut au moins la plus petite taille de la fenêtre, {smallest}, et non « {text} »</target>

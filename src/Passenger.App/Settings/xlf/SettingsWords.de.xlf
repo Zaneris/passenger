@@ -32,6 +32,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{own} — {yours}</target>
         <note>Settings › General › Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
       </trans-unit>
+      <trans-unit id="LanguageNoFont">
+        <source>No installed font draws {language}: {install}, then start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar: {install}, und starten Sie Passenger danach neu</target>
+        <note>Settings › General › Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
+      </trans-unit>
+      <trans-unit id="LanguageFellBack">
+        <source>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar, daher ist Passenger auf {shown}: {install}, und starten Sie Passenger danach neu</target>
+        <note>The status bar, once: the language chosen in Settings is one no installed font draws, so Passenger is read in another. {language} the language chosen, named in this language (Simplified Chinese); {shown} the language Passenger is read in instead, named in this language (English); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
+      </trans-unit>
+      <trans-unit id="FontInstallAsWith">
+        <source>install one, as with {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine, etwa mit {command}</target>
+        <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language. {command} the terminal command that installs one, typed as written in every language (sudo apt install fonts-noto-cjk).</note>
+      </trans-unit>
+      <trans-unit id="FontInstallSuchAs">
+        <source>install one, such as your distribution's {family}</source>
+        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine, etwa {family} Ihrer Distribution</target>
+        <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows no command for this Linux distribution. {family} a font family's name, as written (Noto Sans CJK).</note>
+      </trans-unit>
+      <trans-unit id="FontInstallFromPackages">
+        <source>install one from your distribution's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine aus den Paketen Ihrer Distribution</target>
+        <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows neither a command nor a font family for it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseLanguageIn">
+        <source>choose a language in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">eine Sprache unter {place} auszuwählen</target>
+        <note>The status bar: what a click on words about the language Passenger is read in does, {place} Settings › General › Language.</note>
+      </trans-unit>
       <trans-unit id="NoteThenOver">
         <source>{note} {over}</source>
         <target state="translated" state-qualifier="leveraged-mt">{note} {over}</target>

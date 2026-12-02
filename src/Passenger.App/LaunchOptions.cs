@@ -73,7 +73,8 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     public NamedTheme? Scheme { get; init; }
 
     /// <summary>The language <c>--language</c> names over the one kept, or null for that one: English (<c>en</c>), a language
-    /// Passenger carries, or a pseudo-locale (<c>qps-ploc</c>, <c>qps-plocm</c>), which shows every word extracted.</summary>
+    /// Passenger carries, or a pseudo-locale (<c>qps-ploc</c>, <c>qps-plocm</c>), which shows every word extracted. One no
+    /// installed face draws is refused as Avalonia is set up, which alone can tell (<see cref="ScriptFonts.Lacking"/>).</summary>
     public UiLanguage? Language { get; init; }
 
     /// <summary>The run configuration <c>--run</c> or <c>--debug</c> starts in the window once the folder opened has read

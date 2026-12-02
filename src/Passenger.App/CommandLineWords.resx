@@ -44,6 +44,10 @@
     <value>--language takes {tags} or a region's tag of one of them, not ''{text}''</value>
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</comment>
   </data>
+  <data name="LanguageUndrawn" xml:space="preserve">
+    <value>--language {text}: {why}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the language's tag given (zh-Hans); {why} why no installed font draws it and what adds one, a sentence of its own.</comment>
+  </data>
   <data name="SizeAtLeast" xml:space="preserve">
     <value>--size is at least the window's smallest, {smallest}, not ''{text}''</value>
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {smallest} the window's least size as WIDTHxHEIGHT (640x500); {text} the value given.</comment>

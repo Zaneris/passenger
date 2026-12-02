@@ -28,7 +28,10 @@ public static class Screenshot
 
     public static int Run(LaunchOptions launch, ScreenshotOptions options)
     {
-        Program.SetUpHeadless(launch);
+        if (!Program.SetUpHeadless(launch))
+        {
+            return 2;
+        }
         // Every folder a screenshot opens is trusted, but one it asks to see as a person's window first opens it.
         using IDisposable? asked = options.Untrusted && launch.Folder is { } held ? WorkspaceTrust.Ask(held) : null;
 

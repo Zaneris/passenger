@@ -129,11 +129,11 @@ public sealed class SettingsTests : IDisposable
         }
     }
 
-    /// <summary>Settings' Language row offers the system's language, English and each carried language, each named in itself
-    /// and in the language in force where that names it otherwise; a language put in force (the pseudo-locale) says again in
-    /// place every word the open dialog shows through ShownWords (which refuses a property the control lacks), and those a
-    /// XAML file gives through it (Minimize), a page not shown as it shows again, never a closed window's, and English chosen,
-    /// or the system's languages followed (the test run's en-US), each in force as it is applied.</summary>
+    /// <summary>Settings' Language row offers the system's language, English and each carried language, named in itself and
+    /// in the language in force, greyed only where no installed face draws it (macOS draws all); a language put in force (the
+    /// pseudo-locale) says again in place every word the dialog and MainWindow.axaml show through ShownWords (which refuses a
+    /// property the control lacks), a page not shown as it shows again, never a closed window's, and English chosen, or the
+    /// system's languages followed (the test run's en-US), each in force as it is applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
         // A closed window's fields, still held, which a language change must leave as they are (#2436).
@@ -150,11 +150,16 @@ public sealed class SettingsTests : IDisposable
         {
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
-            string[] offered = [.. Editor<ComboBox>(dialog, "Language").Items.Cast<object?>().Select(i => i?.ToString() ?? string.Empty)];
+            ComboBoxItem[] choices = [.. Editor<ComboBox>(dialog, "Language").Items.Cast<ComboBoxItem>()];
+            string[] offered = [.. choices.Select(c => c.Content as string ?? string.Empty)];
             string[] named = ["Deutsch — German", "Português (Brasil) — Brazilian Portuguese", "简体中文 — Simplified Chinese", "ਪੰਜਾਬੀ — Punjabi"];
             Assert.True(offered is ["System (English)", "English", ..] && offered.Length == 2 + LanguageSetting.Carried.Count && named.All(offered.Contains),
                 $"The Language row offers [{string.Join(", ", offered)}], where System and English come first and each carried language is named in itself "
                 + $"and in English ({string.Join(", ", named)}), so a person who reads neither finds their own");
+            // macOS and Windows draw every carried language; a Linux greys one no installed face draws, its tip saying why.
+            string[] greyed = [.. choices.Zip(LanguageSetting.Values).Where(c => c.First.IsEnabled != (LanguageSetting.WhyNot(c.Second) is null)
+                || ToolTip.GetTip(c.First) as string != LanguageSetting.WhyNot(c.Second)?.Shown || (!OperatingSystem.IsLinux() && !c.First.IsEnabled)).Select(c => c.Second ?? "System")];
+            Assert.True(greyed.Length == 0, $"The Language row greys [{string.Join(", ", greyed)}] otherwise than an installed face draws them, or without saying why");
             UiLanguage.Put(LanguageSetting.InForce("de"));
             string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
             Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
