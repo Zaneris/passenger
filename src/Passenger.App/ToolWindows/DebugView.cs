@@ -305,7 +305,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         momentsFilter[Grid.ColumnProperty] = 2;
         timelineBar = ToolBars.Top(new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,*"), Margin = new Thickness(Gaps.Small, 0, 0, 0),
             Children = { timelineViews, timelineSaid, momentsFilter } });
-        timelinePane = new DockPanel { Children = { timelineBar, overview, trend, new Panel { Children = { callsTable, moments, noMoments } } } };
+        // Given way to the values, it keeps its bar and cuts what it has no room for, never drawing it over the bar or them.
+        timelinePane = new DockPanel { ClipToBounds = true, Children = { timelineBar, overview, trend, new Panel { ClipToBounds = true, Children = { callsTable, moments, noMoments } } } };
         // Where its height changes, the charts it has room for.
         timelinePane.SizeChanged += (_, e) =>
         {
@@ -326,7 +327,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         // The frames a third of the width and the variables the rest, so a narrow window narrows both.
         PaneSplit values = new(framesPane, variablesPane, "*,1,2*");
         // While a program records, its Timeline first, the frames and values in sight beside it (LaysTimeline).
-        framesColumn = new PaneSplit(timelinePane, values, "3*,1,2*");
+        framesColumn = new PaneSplit(timelinePane, values, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"3*,{TimelineDivider},2*"));
         LaysTimeline();
         placeholder = new EmptyState(ToolWindowWords.NotDebugging);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
@@ -339,6 +340,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.EngineWorkChanged += (_, _) => busy.Say(model.EngineWork);
         debugger = new DockPanel { Children = { offer, busy, new Panel { Children = { framesColumn, placeholder } } } };
         debugger.SizeChanged += (_, _) => LaysTimeline();
+        // The room it shares out comes as the frames and values first show (the first stop), or the banners over them go.
+        framesColumn.SizeChanged += (_, _) => LaysTimeline();
 
         // The folder's snapshots, the newest first: Enter or a double click shows one as a past stop.
         snapshots = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = model.Snapshots };
@@ -935,9 +938,28 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
     /// leave a call's rows no room under the values; over them where it is narrow (a 640-wide window's), as its columns need
-    /// the width; none where the program neither records nor recorded.</summary>
-    private void LaysTimeline() =>
+    /// the width, giving way down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person
+    /// moves the divider; none where the program neither records nor recorded.</summary>
+    private void LaysTimeline()
+    {
         framesColumn.SetPresentation(stack: debugger is null || debugger.Bounds.Width < TimelineBeside, onlySecond: !model.HasTimeline);
+        // Each by its least as its style sets it, never as a short row last laid it out.
+        double bar = timelineBar.MinHeight;
+        double stop = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom + ValuesKept * ListRow.Height;
+        double room = framesColumn.Bounds.Height - TimelineDivider;
+        framesColumn.FirstLeastHigh = bar;
+        // Short of room for a call's titles and a row under its bar, the Timeline keeps its bar alone, never part of a row.
+        framesColumn.SecondLeastHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
+    }
+
+    /// <summary>The height of the divider's row between the Timeline and the frames and values.</summary>
+    private const int TimelineDivider = 1;
+
+    /// <summary>How many of a stop's values Variables keeps in sight under the Timeline, which gives way to them.</summary>
+    public const int ValuesKept = 5;
+
+    /// <summary>The Timeline over the frames and values, or beside them, and its divider.</summary>
+    public PaneSplit TimelineSplit => framesColumn;
 
     /// <summary>What can be pressed in the state the model shows.</summary>
     private void ShowTools()

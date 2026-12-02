@@ -571,6 +571,24 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 && ShrinkingRow.HasGone(view.Steps.Children.Last(c => c.IsVisible)) && view.Steps.Children.Skip(1).Take(2).All(c => !ShrinkingRow.HasGone(c)),
                 $"At {window.Bounds.Width} wide the Debug window's tools stand at {view.Steps.Bounds} in a bar {bar.Bounds.Height} high, "
                 + "where they stand on one line beside its tabs, Step Over and Step Into kept and the last tools gone whole");
+            // Variables keeps a stop's values in sight, the Timeline over it giving way, until the person moves the divider (#2508).
+            PaneSplit split = view.TimelineSplit;
+            double least = DebugView.ValuesKept * ListRow.Height;
+            double timeline = split.RowDefinitions[0].ActualHeight;
+            Assert.True(split.IsStacked && view.ShowsTimeline && view.VariablesList.Bounds.Height >= least && timeline >= ToolBars.Height - 0.5
+                && (timeline <= ToolBars.Height + 1.5 || timeline >= ToolBars.Height + 2 * ListRow.Height - 1.5),
+                $"At {window.Bounds.Width} wide Variables is {view.VariablesList.Bounds.Height} high under a Timeline {timeline} high, where it keeps "
+                + $"{DebugView.ValuesKept} rows of the stop's values in sight, the Timeline giving way to its bar alone or its bar, titles and a row, never part of one");
+            Point divider = split.Divider.TranslatePoint(new Point(split.Divider.Bounds.Width / 2, split.Divider.Bounds.Height / 2), window)!.Value;
+            Ui.Drag(window, divider, divider + new Vector(0, 3 * ListRow.Height));
+            Ui.Settle();
+            double set = view.VariablesList.Bounds.Height;
+            window.Width = 1200;
+            Ui.Settle();
+            window.Width = MainWindow.SmallestWidth;
+            Ui.Settle();
+            Assert.True(set < least && Math.Abs(view.VariablesList.Bounds.Height - set) < 1,
+                $"Variables stood {set} high once the person moved the divider and {view.VariablesList.Bounds.Height} once the window was laid out again, where their split stands as they set it");
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
             Ui.Settle();
             ColumnTitles titles = view.CallTitles!;

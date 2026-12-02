@@ -6,8 +6,9 @@ namespace Passenger.App.ToolWindows;
 /// <summary>Two panes, a tool window's or an editor's and its file's own (a preview): side by side, and in a place narrow
 /// and tall, as a side dock or the editors beside it are, the first over the second, where side by side would leave
 /// neither room for its words; or either way whatever the shape, as its user sets them (<see cref="SetPresentation"/>).
-/// Each way keeps its own shares, which its divider moves. With no second pane the first takes it all, no divider of its
-/// own standing in the tree; the second may stand alone too, the first hidden.</summary>
+/// Each way keeps its own shares, which its divider moves; one over the other, each may keep a least height the other
+/// gives way to (<see cref="FirstLeastHigh"/>, <see cref="SecondLeastHigh"/>). With no second pane the first takes it all,
+/// no divider of its own standing in the tree; the second may stand alone too, the first hidden.</summary>
 public sealed class PaneSplit : Grid
 {
     private readonly Control first;
@@ -27,6 +28,9 @@ public sealed class PaneSplit : Grid
     /// <summary>Whether the first pane is hidden by <see cref="secondOnly"/>.</summary>
     private bool firstHidden;
 
+    /// <summary>Whether the person moved the divider one over the other since the shares were laid.</summary>
+    private bool moved;
+
     /// <param name="first">The left pane, or the upper.</param>
     /// <param name="second">The right pane, or the lower; null for none yet.</param>
     /// <param name="across">Their columns side by side, the divider's between them ("2*,1,3*").</param>
@@ -40,7 +44,42 @@ public sealed class PaneSplit : Grid
         RowDefinitions = new RowDefinitions(this.down);
         this.second = second;
         Children.AddRange(second is null ? [first] : [first, beside, under, second]);
+        under.Splitter.DragStarted += (_, _) =>
+        {
+            moved = true;
+            Lay();
+        };
         Lay();
+    }
+
+    /// <summary>The least height the first pane takes while the panes stand one over the other, whatever the divider says:
+    /// the part of it that must stay in reach (a bar).</summary>
+    public double FirstLeastHigh
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                Lay();
+            }
+        }
+    }
+
+    /// <summary>The least height the second pane takes while the panes stand one over the other, the first giving way to it
+    /// down to its own least, until the person moves the divider: from then on their split stands, whatever room it leaves.</summary>
+    public double SecondLeastHigh
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                Lay();
+            }
+        }
     }
 
     /// <summary>The right pane, or the lower; null while the first stands alone. One coming where none was takes the first
@@ -62,6 +101,7 @@ public sealed class PaneSplit : Grid
             {
                 ColumnDefinitions = new ColumnDefinitions(across);
                 RowDefinitions = new RowDefinitions(down);
+                moved = false;
                 Children.AddRange([beside, under]);
             }
             second = value;
@@ -131,6 +171,12 @@ public sealed class PaneSplit : Grid
         if (second is not null)
         {
             Place(second, 2, alone);
+        }
+        if (RowDefinitions.Count == 3)
+        {
+            bool both = second is not null && !alone && stacked;
+            RowDefinitions[0].MinHeight = both ? FirstLeastHigh : 0;
+            RowDefinitions[2].MinHeight = both && !moved ? SecondLeastHigh : 0;
         }
     }
 
