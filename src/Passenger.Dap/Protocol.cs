@@ -696,7 +696,12 @@ public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = nu
 public sealed record ThreadEvent([IdentifierOf(typeof(EventReasons))][property: IdentifierOf(typeof(EventReasons))] string Reason, int ThreadId);
 
 /// <summary>Output, of category stdout, stderr or console.</summary>
-public sealed record OutputEvent(string Output, string? Category = null);
+public sealed record OutputEvent(string Output, string? Category = null)
+{
+    /// <summary>Passenger's own: the breakpoint whose log message this is (a tracepoint's), by the debugger's id for it;
+    /// null for any other output.</summary>
+    public int? LoggedBy { get; init; }
+}
 
 /// <summary>Passenger's own event: a snapshot point's capture, the program's state where one of its threads took the point's
 /// hit, read as a stop's frames and values are and copied whole, so it reads alike once the program has run on. The

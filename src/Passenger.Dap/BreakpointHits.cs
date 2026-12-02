@@ -72,6 +72,10 @@ public sealed class HitReading
     /// <summary>A line for the session's console.</summary>
     public required Action<string> Say { get; init; }
 
+    /// <summary>A breakpoint's log message for the session's console, said as that breakpoint's; said as <see cref="Say"/>
+    /// says a line where none is given.</summary>
+    public Action<string, IHitBreakpoint>? SayLogged { get; init; }
+
     /// <summary>The breakpoint's message has changed, for the session to show.</summary>
     public required Action<IHitBreakpoint> Told { get; init; }
 
@@ -274,7 +278,7 @@ public static class BreakpointHits
             bool taken = await CaptureAsync(breakpoint, hit);
             if (taken && breakpoint.LogMessage is { } said)
             {
-                hit.Say(await hit.Logged(said));
+                Log(hit, breakpoint, await hit.Logged(said));
             }
             hit.Passed?.Invoke(taken ? DebuggerWords.PassedTookSnapshot : DebuggerWords.PassedTookAllSnapshots);
             return breakpoint.RunTo;
@@ -282,7 +286,7 @@ public static class BreakpointHits
         if (breakpoint.LogMessage is { } message)
         {
             string logged = await hit.Logged(message);
-            hit.Say(logged);
+            Log(hit, breakpoint, logged);
             hit.Passed?.Invoke(DebuggerWords.PassedLogged(logged));
         }
         else if (!breakpoint.Suspend)
@@ -291,6 +295,19 @@ public static class BreakpointHits
             hit.Passed?.Invoke(DebuggerWords.PassedReached);
         }
         return breakpoint.Suspend || unread is not null || breakpoint.RunTo;
+    }
+
+    /// <summary>A breakpoint's log message said in the session's console as that breakpoint's.</summary>
+    private static void Log(HitReading hit, IHitBreakpoint breakpoint, string logged)
+    {
+        if (hit.SayLogged is { } logs)
+        {
+            logs(logged, breakpoint);
+        }
+        else
+        {
+            hit.Say(logged);
+        }
     }
 
     /// <summary>A snapshot point's hit captured, while it has taken fewer than its limit; the first hit past it tells the

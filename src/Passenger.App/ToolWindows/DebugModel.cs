@@ -478,10 +478,10 @@ public sealed class DebugModel
     internal event EventHandler? EngineWorkChanged;
 
     /// <summary>A console for another session's program, set up as the first is: its links, the folders they are looked
-    /// for in, and its buffer.</summary>
+    /// for in, and its buffer; Rerun and Stop the Debug window's own, never the console's.</summary>
     public OutputView NewConsole()
     {
-        OutputView console = new();
+        OutputView console = new(runs: false);
         if (consoles.Count > 0)
         {
             console.Limit = first.Limit;

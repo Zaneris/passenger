@@ -396,6 +396,7 @@ public sealed class DebugAdapter
         debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent($"process {processId}", processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach));
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
+        debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });
         debugger.SendRunInTerminalRequest += RunInTerminal;
     }
 

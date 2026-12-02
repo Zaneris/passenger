@@ -266,6 +266,9 @@ public partial class ManagedDebugger
     public event Action<string, bool>? OnOutput;
     /// <summary>What the debugger itself has to tell the user, beside the program's output.</summary>
     public event Action<string>? OnConsole;
+
+    /// <summary>A breakpoint's log message for the console, with the id of the breakpoint that logged it.</summary>
+    public event Action<string, int>? OnLogged;
     public event Action<int, string>? OnProcessStarted;
 
     /// <summary>The debugger has hold of a process it attached to, told before configurationDone answers.</summary>

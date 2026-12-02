@@ -64,6 +64,7 @@ public partial class ManagedDebugger
         Logged = async message => (await RenderDebuggerDisplayAsync(message, null, new ThreadId(thread.Id), new FrameStackDepth(0), 0)).Text,
         Reached = reached,
         Say = line => OnConsole?.Invoke($"{line}\n"),
+        SayLogged = (line, logging) => OnLogged?.Invoke($"{line}\n", logging.Id),
         Told = Told,
         Log = _logger,
         Session = _sessionHits,

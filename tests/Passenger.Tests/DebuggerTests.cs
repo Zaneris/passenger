@@ -2649,6 +2649,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
         Assert.Contains("i is 1, total 0\ni is 2, total 1\ni is 3, total 3\n", console, StringComparison.Ordinal);
         Assert.Contains("total 6", console, StringComparison.Ordinal);
+        // The tracepoint's lines are the debugger's, faint and in italics, never read as the program's own.
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        window.BottomPanel.Debug.ShowTab(console: true);
+        Ui.Settle();
+        OutputView debugConsole = window.BottomPanel.Debug.Console;
+        Assert.True(ConsoleColoursTests.LookAt(debugConsole, "i is 2, total 1") is { Opacity: < 1, Style: LookStyle.Italic } && ConsoleColoursTests.LookAt(debugConsole, "total 6") is null,
+            $"The tracepoint's line was drawn {ConsoleColoursTests.LookAt(debugConsole, "i is 2, total 1")}, the program's {ConsoleColoursTests.LookAt(debugConsole, "total 6")}");
+        // Its Rerun and Stop are the Debug window's, never the console's beside them.
+        Assert.DoesNotContain(debugConsole.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible
+            && Avalonia.Automation.AutomationProperties.GetName(b) is "Rerun" or "Stop");
         window.Close();
     }
 

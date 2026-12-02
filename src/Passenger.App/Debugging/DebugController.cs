@@ -1508,7 +1508,12 @@ public sealed partial class DebugController : IDisposable
                     DapOutputCategories.Telemetry => null,
                     _ => ConsoleStream.System,
                 };
-                if (stream is { } into)
+                if (output.LoggedBy is not null)
+                {
+                    // A tracepoint's line, the debugger's, marked apart from the program's own.
+                    console.Logged(output.Output);
+                }
+                else if (stream is { } into)
                 {
                     console.Write(output.Output, into);
                 }

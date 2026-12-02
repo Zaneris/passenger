@@ -66,7 +66,9 @@ public sealed class OutputView : DockPanel, IOwnKeys
     private CodeEditor? editor;
 
     /// <param name="toolbar">Whether it has the run toolbar: none for a dialog's console, which its own buttons run.</param>
-    public OutputView(bool toolbar = true)
+    /// <param name="runs">Whether that toolbar has Rerun and Stop: none in a window whose own toolbar has them for its
+    /// program (the Debug window's), so one program's are never two of each.</param>
+    public OutputView(bool toolbar = true, bool runs = true)
     {
         Document = new TextDocument();
         Sink = new ConsoleSink(Flush, limit);
@@ -80,6 +82,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
         stop.IsEnabled = false;
+        rerun.IsVisible = stop.IsVisible = runs;
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Border tools = ToolBars.Side(rerun, stop, hotReload, clear, foldFilter, ToolBars.Gap(), Overlays);
         if (toolbar)

@@ -217,6 +217,27 @@ public sealed class ConsoleSink
         }
     }
 
+    /// <summary>Adds a breakpoint's logged line (a tracepoint's), the debugger's among the program's own, from any thread:
+    /// faint and in italics, so it is never read as the program's output.</summary>
+    public void Logged(string line)
+    {
+        bool post;
+        lock (gate)
+        {
+            int before = waiting.Length;
+            LetOutUnended(TimeSpan.Zero);
+            Add(line, ConsoleStream.System, LoggedStyle);
+            post = Added(before);
+        }
+        if (post)
+        {
+            Post();
+        }
+    }
+
+    /// <summary>How a breakpoint's logged line is drawn (<see cref="Logged"/>).</summary>
+    private static readonly CellStyle LoggedStyle = new(CellStyle.Default, CellStyle.Default, CellFlags.Dim | CellFlags.Italic);
+
     /// <summary>A stream has ended (its program has): a '\r' it held back, in case a '\n' came next, is let go, and an
     /// unfinished control sequence and the colours in force are dropped, so the next program's text starts clean.</summary>
     public void End(ConsoleStream stream) => End(stream, streams[(int)stream]);
