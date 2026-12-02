@@ -15,9 +15,8 @@ public sealed class AgentAdmissionDialog : IdeWindow
     public AgentAdmissionDialog(Words agent, string? folder)
     {
         Button allow = new() { [ShownWords.ContentProperty] = McpWords.Allow, Classes = { StyleClasses.Primary } };
-        Button dontAllow = new() { [ShownWords.ContentProperty] = McpWords.DontAllow, IsCancel = true };
+        Button dontAllow = DialogFooter.Cancel(() => Answer(Admission.NotAllowed), McpWords.DontAllow);
         allow.Click += (_, _) => Answer(Admission.Allowed);
-        dontAllow.Click += (_, _) => Answer(Admission.NotAllowed);
 
         Words where = folder is null ? McpWords.ThisWindow : Words.Verbatim(Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
         DialogFooter.Question(this, McpWords.WantsWindow(agent),

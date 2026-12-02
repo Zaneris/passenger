@@ -49,12 +49,7 @@ public sealed class AgentToolDialog : IdeWindow
     /// reads as it closes.</summary>
     public Admission? Answered { get; private set; }
 
-    private Button Denial()
-    {
-        Button deny = new() { [ShownWords.ContentProperty] = McpWords.Deny, IsCancel = true };
-        deny.Click += (_, _) => Answer(Admission.NotAllowed);
-        return deny;
-    }
+    private Button Denial() => DialogFooter.Cancel(() => Answer(Admission.NotAllowed), McpWords.Deny);
 
     private void Answer(Admission said)
     {

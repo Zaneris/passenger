@@ -13,10 +13,9 @@ public sealed class EndpointQuestionDialog : IdeWindow
     public EndpointQuestionDialog(string request, string host, IReadOnlyList<EndpointRead> reads)
     {
         Reads = reads;
-        AllowButton = new Button { [ShownWords.ContentProperty] = EndpointWords.Allow, IsDefault = true, Classes = { StyleClasses.Primary } };
-        DontAllowButton = new Button { [ShownWords.ContentProperty] = EndpointWords.DontAllow, IsCancel = true };
+        AllowButton = DialogFooter.Default(EndpointWords.Allow);
+        DontAllowButton = DialogFooter.Cancel(() => Close(false), EndpointWords.DontAllow);
         AllowButton.Click += (_, _) => Close(true);
-        DontAllowButton.Click += (_, _) => Close(false);
 
         StackPanel listed = new() { Spacing = Gaps.Tight };
         foreach (EndpointRead read in reads)

@@ -5181,17 +5181,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>A dialog's OK and Cancel are made one way, by DialogFooter (Default, Cancel, OkCancel, Popup), so each
-    /// stands in the platform's order and Cancel takes Escape where it should: a button worded OK or Cancel made anywhere
-    /// else fails here, naming its line.</summary>
+    /// stands in the platform's order and Cancel takes Escape where it should: a button worded OK or Cancel, or made the
+    /// default or the one Escape clicks, anywhere else fails here, naming its line.</summary>
     [Fact]
     public void A_dialogs_OK_and_Cancel_are_made_by_DialogFooter()
     {
-        Regex byHand = new(@"\bContent\s*=\s*""(?:OK|Cancel)""");
+        Regex byHand = new(@"\bContent\s*=\s*""(?:OK|Cancel)""|\bIs(?:Default|Cancel)\s*=\s*(?:true\b|""True"")");
         string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/DialogFooter.cs", StringComparison.Ordinal))
             .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
             .Where(l => byHand.IsMatch(l.Text)).Select(l => $"{l.Path}:{l.Line}")];
         Assert.True(found.Length == 0, $"{found.Length} OK or Cancel buttons are made by hand, so their order and keys drift from every other dialog's: "
             + $"make each with DialogFooter (Default, Cancel, OkCancel, or Popup in a popup):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };");
+        Assert.DoesNotMatch(byHand, "            Primary.IsCancel = update.PromptTerminal is not null;");
     }
 
     /// <summary>A form's drop-down is a FormDropDown, which narrows with its room up to the form's most, so none stands past

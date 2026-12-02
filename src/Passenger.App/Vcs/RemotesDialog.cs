@@ -67,8 +67,7 @@ public sealed class RemotesDialog : IdeWindow
             Margin = new Thickness(0, 0, 0, Gaps.Wide),
             [ShownWords.TextProperty] = VcsWords.RemotesAbout,
         };
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };
-        close.Click += (_, _) => Close();
+        Button close = DialogFooter.Cancel(Close, SharedWords.Close);
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { about, actions, table } }, DialogFooter.Bar(DialogFooter.Listed(close)));
         Opened += (_, _) =>
         {

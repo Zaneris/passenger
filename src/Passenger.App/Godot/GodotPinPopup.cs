@@ -41,7 +41,7 @@ public sealed class GodotPinPopup : UserControl
         clear.Click += (_, _) => Cleared?.Invoke(this, false);
         Button all = new() { [ShownWords.ContentProperty] = GodotWording.ClearAllPins };
         all.Click += (_, _) => Cleared?.Invoke(this, true);
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, Classes = { StyleClasses.Primary }, IsDefault = true };
+        Button close = DialogFooter.Default(SharedWords.Close);
         close.Click += (_, _) => Done?.Invoke(this, EventArgs.Empty);
         StackPanel answers = DialogFooter.Listed(clear, all, close);
         answers.HorizontalAlignment = HorizontalAlignment.Right;

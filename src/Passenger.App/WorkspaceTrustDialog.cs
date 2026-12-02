@@ -23,10 +23,9 @@ public sealed class WorkspaceTrustDialog : IdeWindow
         Above = ParentOf(Trusting);
         Button trust = new() { [ShownWords.ContentProperty] = WindowWords.Trust, Classes = { StyleClasses.Primary } };
         Button parent = new() { [ShownWords.ContentProperty] = WindowWords.TrustParent, IsVisible = Above is not null };
-        Button untrusted = new() { [ShownWords.ContentProperty] = WindowWords.OpenWithoutTrusting, IsCancel = true };
+        Button untrusted = DialogFooter.Cancel(() => Answer(TrustAnswer.Untrusted), WindowWords.OpenWithoutTrusting);
         trust.Click += (_, _) => Answer(TrustAnswer.Trusted);
         parent.Click += (_, _) => Answer(TrustAnswer.ParentTrusted);
-        untrusted.Click += (_, _) => Answer(TrustAnswer.Untrusted);
         string name = NameOf(Trusting);
         List<Control> said = [DialogFooter.Paragraph(Welcome.RecentRow.Home(Trusting))];
         if (Passenger.Core.PathNames.IsUnder(folder, Trusting))

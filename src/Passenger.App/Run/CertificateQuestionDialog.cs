@@ -11,10 +11,9 @@ public sealed class CertificateQuestionDialog : IdeWindow
 {
     public CertificateQuestionDialog(string configuration, string services, bool missing)
     {
-        CreateButton = new Button { [ShownWords.ContentProperty] = LaunchWords.CreateAndTrust, IsDefault = true, Classes = { StyleClasses.Primary } };
-        HttpButton = new Button { [ShownWords.ContentProperty] = LaunchWords.RunOverHttp, IsCancel = true };
+        CreateButton = DialogFooter.Default(LaunchWords.CreateAndTrust);
+        HttpButton = DialogFooter.Cancel(() => Close(false), LaunchWords.RunOverHttp);
         CreateButton.Click += (_, _) => Close(true);
-        HttpButton.Click += (_, _) => Close(false);
         string many = services.Contains(',', StringComparison.Ordinal) ? "many" : "one";
         DialogFooter.Question(this, missing ? LaunchWords.NoCertificate : LaunchWords.CertificateUntrusted,
         [

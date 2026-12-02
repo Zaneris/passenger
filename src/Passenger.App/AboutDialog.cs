@@ -50,9 +50,8 @@ public sealed class AboutDialog : IdeWindow
         }
 
         Button copy = new() { [ShownWords.ContentProperty] = WindowWords.CopyAndClose };
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsDefault = true, IsCancel = true, Classes = { StyleClasses.Primary } };
+        Button close = DialogFooter.Cancel(Close, SharedWords.Close, chosen: true);
         copy.Click += (_, _) => IdeErrors.Observe(CopyAndCloseAsync());
-        close.Click += (_, _) => Close();
 
         Content = DialogFooter.Page(new StackPanel
         {
