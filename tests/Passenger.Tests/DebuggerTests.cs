@@ -697,7 +697,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Stopped in a lambda written in top-level statements at its third call: This Method at the lambda lists its own
-    /// three calls, named as its frames name it, never Main's; at the program's statements around it, Main's one call alone.</summary>
+    /// three calls, named as its frames name it, never Main's; at a lambda never called it says so, and All Moments, chosen
+    /// then, says nothing of it; at the program's statements around them, Main's one call alone.</summary>
     private void This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls()
     {
         Write("Program.cs", "int total = 0;\nFunc<Plant, int> water = plant =>\n{\n    int minutes = (int)(plant.Litres * 4);\n    if (plant.Name == \"Fern\")\n"
@@ -721,6 +722,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             == ("6 12 ", $"{DapCallEnds.Returned} {DapCallEnds.Returned} {DapCallEnds.Running}"),
             $"The lambda's calls returned {string.Join(" ", Calls().Select(c => c.Result))} and ended {string.Join(" ", Calls().Select(c => c.Ended))}, "
             + "where Fig's returned 6, Ivy's 12, and Fern's runs still at the stop");
+        // At a lambda never called This Method says so, All Moments listing them says nothing of it, and This Method says it again.
+        EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
+        string none = ToolWindowWords.NoCallsOf(RecordedCalls.Said(RecordedCalls.Lambda)).Shown;
+        code.GoTo(new TextPosition(10, 28));
+        Ui.WaitFor(() => noMoments.IsEffectivelyVisible && noMoments.Text == none, () => $"This Method at a lambda never called to say {none}, where it says {noMoments.Text}");
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+        Ui.WaitFor(() => view.MomentsList.IsEffectivelyVisible && view.MomentsList.ItemCount > 0 && !noMoments.IsVisible,
+            () => $"All Moments to list the moments and say nothing of This Method's, where it says {(noMoments.IsVisible ? noMoments.Text : "nothing")} over {view.MomentsList.ItemCount} rows");
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => noMoments.IsEffectivelyVisible && noMoments.Text == none, () => $"This Method chosen again to say {none}, where it says {noMoments.Text}");
         // The program's own statements around the lambda are Main's: its one call, none of the lambda's.
         code.GoTo(new TextPosition(13, 4));
         Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",

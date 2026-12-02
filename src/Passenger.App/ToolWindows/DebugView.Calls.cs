@@ -126,7 +126,8 @@ public sealed partial class DebugView
         model.CallsChanged += (_, _) => ShowCalls();
     }
 
-    /// <summary>The calls' header, overview, plot and rows as the model last read them, the moment shown chosen among them.</summary>
+    /// <summary>The calls' header, overview, plot and rows as the model last read them, the moment shown chosen among them, and
+    /// why the segment chosen lists nothing where it does, each segment saying its own.</summary>
     private void ShowCalls()
     {
         timelineViews.Choice = model.TimelineShows;
@@ -147,6 +148,7 @@ public sealed partial class DebugView
         }
         ShowOverview();
         ShowTimelineSaid();
+        ShowWhyNoMoments();
     }
 
     /// <summary>The overview and the plot as last read, the moment shown marked on both.</summary>
