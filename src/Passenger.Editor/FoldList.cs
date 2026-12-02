@@ -1,4 +1,5 @@
 using System.Collections;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -119,6 +120,29 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
             }
         }
         return made is null ? this : new FoldList(made, Count);
+    }
+
+    /// <summary>These regions with those folded in <paramref name="before"/> folded again where they start (<see cref="FoldedAt"/>),
+    /// the person's own apart; and each of those no region starts at now, which a comment's region holds whole (its code
+    /// commented out folded), kept there folded as a comment, so it stays folded until opened or its code is code again.</summary>
+    public FoldList Refolded(IReadOnlyList<FoldRegion> before)
+    {
+        List<int> starts = [];
+        List<FoldRegion>? kept = null;
+        for (int i = 0; i < before.Count; i++)
+        {
+            if (before[i] is not { Folded: true, Kind: not FoldKind.Own } folded)
+            {
+                continue;
+            }
+            starts.Add(folded.Start);
+            int at = Sorted.FirstAtOrAfter(this, static r => r.Start, folded.Start);
+            if ((at == Count || this[at].Start != folded.Start) && at > 0 && this[at - 1] is { Kind: FoldKind.Comment } comment && comment.End >= folded.End)
+            {
+                (kept ??= []).Add(folded with { Kind = FoldKind.Comment });
+            }
+        }
+        return (kept is null ? this : Of([.. this, .. kept])).FoldedAt(starts);
     }
 
     /// <summary>The first folded region at or after an index, or <see cref="Count"/>: runs with none folded are passed over

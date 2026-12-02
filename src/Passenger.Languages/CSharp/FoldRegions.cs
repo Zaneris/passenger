@@ -10,7 +10,7 @@ namespace Passenger.Languages.CSharp;
 
 /// <summary>What folds in one parse of a C# file: the comments it begins with (its header), the usings, a namespace's,
 /// a type's, a member's, an accessor's, a multi-line lambda's, a switch's and a statement's braces, #region to
-/// #endregion, and doc comments and block comments over several lines, each of its kind. A braced region starts at the
+/// #endregion, doc comments and block comments over several lines and runs of line comments, each of its kind. A braced region starts at the
 /// end of the line before its brace when the brace stands alone, so folded it reads <c>void Run() {...}</c>. Lines are
 /// the editor's. Found from the parse before as well: a subtree the incremental parse took whole from the tree before
 /// keeps the regions it had there, moved, so a key reads the nodes it changed and the lists of their neighbours, never
@@ -218,26 +218,41 @@ public sealed class FoldRegions
         found.Add(new FoldRegion(text.GetLine(header).End, end, placeholder, Kind: FoldKind.Code));
     }
 
-    /// <summary>Doc comments and block comments over several lines in a token's trivia, folded after their first.</summary>
+    /// <summary>Doc comments and block comments over several lines in a token's trivia, folded after their first, and its
+    /// leading trivia's runs of <c>//</c> comments each alone on its line (<see cref="CommentRun"/>).</summary>
     private static void Commented(TextSnapshot text, SyntaxToken token, List<FoldRegion> found)
     {
+        CommentRun run = default;
         foreach (SyntaxTrivia trivia in token.LeadingTrivia)
         {
-            Comment(text, trivia, found);
+            Comment(text, trivia, found, ref run);
         }
+        run.End(text, found);
         foreach (SyntaxTrivia trivia in token.TrailingTrivia)
         {
-            Comment(text, trivia, found);
+            Comment(text, trivia, found, ref run);
         }
+        run.End(text, found);
     }
 
-    private static void Comment(TextSnapshot text, SyntaxTrivia trivia, List<FoldRegion> found)
+    private static void Comment(TextSnapshot text, SyntaxTrivia trivia, List<FoldRegion> found, ref CommentRun run)
     {
+        if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
+        {
+            int line = text.GetLineFromOffset(trivia.SpanStart);
+            if (CommentRun.AloneAt(text, line, trivia.SpanStart - text.GetLineStart(line), "//"))
+            {
+                run.Add(text, found, line);
+            }
+            return;
+        }
         if (!trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
             && !trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
         {
             return;
         }
+        // The run before it folds first, so the regions stay in order of where they start.
+        run.End(text, found);
         // A /// comment's trivia ends after its last line's break; its last line is the one before.
         int end = trivia.Span.End;
         while (end > trivia.SpanStart && text[end - 1] is '\n' or '\r')
@@ -354,7 +369,8 @@ public sealed class FoldRegions
     }
 
     /// <summary>Lists each in order of where their regions start as one, a region of an earlier list first where two
-    /// start together; of two that fold the same text (a header that is one block comment), the earlier list's alone.</summary>
+    /// start together; of two that fold the same text (a header that is one block comment), or start with the file's
+    /// header (a run of its comments), the earlier list's alone.</summary>
     private static FoldRegion[] Merge(IReadOnlyList<IReadOnlyList<FoldRegion>> lists)
     {
         FoldRegion[] merged = new FoldRegion[lists.Sum(l => l.Count)];
@@ -371,7 +387,7 @@ public sealed class FoldRegions
                 }
             }
             FoldRegion region = lists[best][next[best]++];
-            if (count == 0 || merged[count - 1].Start != region.Start || merged[count - 1].End != region.End)
+            if (count == 0 || merged[count - 1].Start != region.Start || (merged[count - 1].End != region.End && merged[count - 1].Kind != FoldKind.FileHeader))
             {
                 merged[count++] = region;
             }

@@ -220,7 +220,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Fold by default: #region to #endregion (Preprocessor regions).</summary>
     public bool FoldPreprocessorRegions { get; init; } = true;
 
-    /// <summary>Fold by default: block comments over several lines.</summary>
+    /// <summary>Fold by default: block comments over several lines, and runs of line comments.</summary>
     public bool FoldComments { get; init; }
 
     /// <summary>Fold by default: XML elements, in the project files too.</summary>

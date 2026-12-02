@@ -37,19 +37,31 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     /// <c>&lt;PropertyGroup&gt;...&lt;/PropertyGroup&gt;</c>, and each comment over several lines.</summary>
     public static FoldScan Xml(TextDocument document) => new(document, new XmlFolds().Find);
 
-    /// <summary>A JSON file's folds: each object and array over several lines, and each block comment.</summary>
+    /// <summary>A JSON file's folds: each object and array over several lines, each block comment, and each run of line
+    /// comments (<see cref="CommentRun"/>).</summary>
     public static FoldScan Json(TextDocument document) => new(document, JsonFolds.Find);
 
     /// <summary>A .feature file's folds, as Gherkin's reader reads it (<see cref="FeatureReading.Folds"/>): the feature, its
-    /// rules, scenarios and examples, its doc strings and tables, each folded after its first line.</summary>
+    /// rules, scenarios and examples, its doc strings and tables, each folded after its first line, and its runs of comments
+    /// (<see cref="CommentRun"/>).</summary>
     public static FoldScan Gherkin(TextDocument document) => new(document, GherkinFolds);
 
     private static void GherkinFolds(TextSnapshot text, List<FoldRegion> found)
     {
-        foreach (FeatureFold fold in FeatureReading.Read(text.ToString(), GherkinDialects.English).Folds())
+        FeatureReading reading = FeatureReading.Read(text.ToString(), GherkinDialects.English);
+        foreach (FeatureFold fold in reading.Folds())
         {
             found.Add(new FoldRegion(text.GetLine(fold.FirstLine).End, text.GetLine(fold.LastLine).End, "...", Kind: FoldKind.Code));
         }
+        CommentRun run = default;
+        for (int line = 0; line < reading.Lines.Count; line++)
+        {
+            if (reading.Lines[line] == FeatureLineKind.Comment)
+            {
+                run.Add(text, found, line);
+            }
+        }
+        run.End(text, found);
     }
 
     public IReadOnlyList<FoldRegion> Folds { get; private set; } = [];
@@ -498,7 +510,12 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     /// over, and the comments JSON with comments allows (appsettings.json, tsconfig.json).</summary>
     private static class JsonFolds
     {
-        public static void Find(TextSnapshot text, List<FoldRegion> found) => new JsonScanner(found).Read(text);
+        public static void Find(TextSnapshot text, List<FoldRegion> found)
+        {
+            JsonScanner scanner = new(found, text);
+            scanner.Read(text);
+            scanner.Ended();
+        }
 
         private enum State
         {
@@ -511,26 +528,65 @@ public sealed class FoldScan : IFoldFinder, IDisposable
             BlockStar,
         }
 
-        private sealed class JsonScanner(List<FoldRegion> found) : Scanner(found)
+        private sealed class JsonScanner(List<FoldRegion> found, TextSnapshot text) : Scanner(found)
         {
             private static readonly SearchValues<char> InValue = SearchValues.Create("\"/{}[]\n");
             private static readonly SearchValues<char> InString = SearchValues.Create("\"\\\n");
             private static readonly SearchValues<char> InBlockComment = SearchValues.Create("*\n");
+            private static readonly SearchValues<char> Blank = SearchValues.Create(" \t\r");
 
             private State state;
             private int commentLine;
 
+            /// <summary>Whether the line being read holds anything but white space before the place read.</summary>
+            private bool code;
+
+            /// <summary>Whether the line comment being read stands alone on its line.</summary>
+            private bool alone;
+
+            private CommentRun run;
+
             protected override int Skip(ReadOnlySpan<char> rest) => state switch
             {
-                State.Value => rest.IndexOfAny(InValue),
+                State.Value => Passed(rest, rest.IndexOfAny(InValue)),
                 State.String => rest.IndexOfAny(InString),
                 State.LineComment => rest.IndexOf('\n'),
                 State.BlockComment => rest.IndexOfAny(InBlockComment),
                 _ => 0,
             };
 
+            /// <summary>The run under way folded once the text is read, a line comment the text ends in taken first.</summary>
+            public void Ended()
+            {
+                if (state == State.LineComment && alone)
+                {
+                    run.Add(text, found, line);
+                }
+                run.End(text, found);
+            }
+
+            private int Passed(ReadOnlySpan<char> rest, int skip)
+            {
+                code |= (skip < 0 ? rest : rest[..skip]).ContainsAnyExcept(Blank);
+                return skip;
+            }
+
             protected override void Next(char c)
             {
+                if (c == '\n')
+                {
+                    if (state == State.LineComment && alone)
+                    {
+                        // The line was counted at its break, just read.
+                        run.Add(text, found, line - 1);
+                    }
+                    code = false;
+                }
+                else
+                {
+                    // Anything read but a slash beginning a comment is the line's code: a block comment too, or a line comment after it.
+                    code |= state is State.Slash ? c != '/' : state is State.BlockStar ? c == '/' : state is State.Value && c != '/';
+                }
                 switch (state)
                 {
                     case State.Value:
@@ -546,6 +602,8 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                     case State.Slash:
                         if (c == '/')
                         {
+                            alone = !code;
+                            code = true;
                             state = State.LineComment;
                         }
                         else if (c == '*')

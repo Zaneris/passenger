@@ -10,8 +10,9 @@ namespace Passenger.Languages.TextMate;
 /// TypeScript, shell, Dockerfile, Python), off the UI thread. Each line keeps the state the grammar ended it in, so a key reads its
 /// line again and goes on only while a line ends in another state than before (a comment opened, a fence closed); until a
 /// pass lands, its colours are carried through the edits since. A long pass shows what it has read as it goes, and a
-/// newer key ends it a little way on, the next pass going on from there.</summary>
-public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, IDisposable
+/// newer key ends it a little way on, the next pass going on from there. A pass that reads the text whole finds its runs
+/// of line comments (<see cref="Folds"/>), where the language has a line comment.</summary>
+public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, IFoldFinder, IDisposable
 {
     /// <summary>A line longer than this (minified, generated) is left plain, read only for the state it ends in, once a pass
     /// within <see cref="LongLineTime"/>, and once more where that runs out.</summary>
@@ -37,6 +38,9 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
     private readonly TextDocument document;
     private readonly Grammar grammar;
 
+    /// <summary>What begins the language's line comment, whose runs fold; null for a language with none.</summary>
+    private readonly string? lineComment;
+
     /// <summary>The edits made since <see cref="tableText"/>, with the lines each changed.</summary>
     private readonly List<Batch> since = [];
     private LineTable? table;
@@ -54,18 +58,26 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
     private int passes;
     private long workTicks;
 
-    private TextMateHighlighter(TextDocument document, Grammar grammar)
+    private TextMateHighlighter(TextDocument document, Grammar grammar, string? lineComment)
     {
         this.document = document;
         this.grammar = grammar;
+        this.lineComment = lineComment;
         document.Changed += OnChanged;
         Tokenize();
     }
 
     public event EventHandler? Changed;
 
-    /// <summary>A highlighter of a file by a grammar carried here.</summary>
-    internal static TextMateHighlighter For(GrammarFile grammar, TextDocument document) => new(document, Grammar.For(grammar));
+    /// <summary>A highlighter of a file by a grammar carried here, in a language whose line comment begins with
+    /// <paramref name="lineComment"/> (none for null).</summary>
+    internal static TextMateHighlighter For(GrammarFile grammar, TextDocument document, string? lineComment) => new(document, Grammar.For(grammar), lineComment);
+
+    /// <summary>The runs of line comments (<see cref="CommentRun"/>) of the newest text a pass read whole, each a line whose
+    /// first token is a comment beginning with the line comment, the line before ending in no block comment or string.</summary>
+    public IReadOnlyList<FoldRegion> Folds { get; private set; } = [];
+
+    public event EventHandler? FoldsChanged;
 
     /// <summary>What colouring this file has cost off the UI thread: the lines the grammar read, the passes, and the time
     /// they took.</summary>
@@ -230,6 +242,11 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
                     return;
                 }
                 Show(done.Result.Lines, text, passVersion, done.Result.Read);
+                if (done.Result.Comments is { } comments && !disposed && since.Count == 0 && ReferenceEquals(text, document.Snapshot))
+                {
+                    Folds = comments;
+                    FoldsChanged?.Invoke(this, EventArgs.Empty);
+                }
                 Tokenize();
             }
             finally
@@ -242,7 +259,7 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
     /// <summary>Reads the lines of <paramref name="text"/> from <paramref name="first"/> on, with the state the line above
     /// ended in, until a line ends in the state its old line did with only unchanged lines after it (the last
     /// <paramref name="tail"/> lines are those of <paramref name="old"/>'s text), and takes the rest from the old table.</summary>
-    private (LineTable Lines, (int From, int To)? Read) Pass(LineTable? old, TextSnapshot text, int first, int tail, int passVersion, SynchronizationContext? landing)
+    private (LineTable Lines, (int From, int To)? Read, FoldList? Comments) Pass(LineTable? old, TextSnapshot text, int first, int tail, int passVersion, SynchronizationContext? landing)
     {
         long began = Stopwatch.GetTimestamp();
         Tokenizer rules = grammar.Rules;
@@ -319,10 +336,12 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
                 shown = Stopwatch.GetTimestamp();
             }
         }
+        LineTable table = built.Build(staleFrom);
+        FoldList? comments = lineComment is { } prefix && table.Complete ? CommentRuns(table, text, prefix) : null;
         Interlocked.Increment(ref passes);
         Interlocked.Add(ref workTicks, Stopwatch.GetTimestamp() - began);
         // The lines read, which alone may have taken other colours, unless the pass stopped short of where they converge.
-        return (built.Build(staleFrom), staleFrom == count && old is not null ? (first, line) : null);
+        return (table, staleFrom == count && old is not null ? (first, line) : null, comments);
 
         // Whether the line before next, past those that changed, ends as its old line did: the rest then the old table's.
         bool Converged(int next)
@@ -347,6 +366,30 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
                 into.AddRange(old!, blankTo - delta, count - blankTo);
             }
         }
+    }
+
+    /// <summary>The runs of line comments of a text whose every line <paramref name="lines"/> holds as the grammar read it.</summary>
+    private static FoldList CommentRuns(LineTable lines, TextSnapshot text, string prefix)
+    {
+        List<FoldRegion> found = [];
+        CommentRun run = default;
+        StateStack? before = null;
+        int line = 0;
+        foreach (ArraySegment<TokenLine> stretch in lines.Slice(0, lines.Count))
+        {
+            foreach (TokenLine tokens in stretch)
+            {
+                if (tokens.Spans is [{ Kind: TokenKind.Comment } first, ..] && CommentRun.AloneAt(text, line, first.Start, prefix)
+                    && !InScope(before, static scope => scope.StartsWith("comment.block", StringComparison.Ordinal) || IsRunningString(scope)))
+                {
+                    run.Add(text, found, line);
+                }
+                before = tokens.End;
+                line++;
+            }
+        }
+        run.End(text, found);
+        return FoldList.Of(found);
     }
 
     /// <summary>Takes a pass's colours, of <paramref name="text"/>, as the newest, and asks for the lines to be drawn again:

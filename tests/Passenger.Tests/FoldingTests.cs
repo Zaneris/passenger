@@ -24,11 +24,11 @@ public sealed class FoldingTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    /// <summary>Folds hide what the person chose and keep it whole: a method folds to its signature, the caret steps
-    /// past it, stands after it from a click past its placeholder, and going into it unfolds it, line commands take a
-    /// folded method whole, keys among three hundred folded methods carry every region to where the parse finds it, a file
-    /// opens folded as it last closed and as Collapse to Definitions folds, collapsing with the view wheeled down draws the
-    /// rows, and a project file and a JSON file fold by their elements and braces as typing goes on.</summary>
+    /// <summary>Folds hide what the person chose and keep it whole: a method folds to its signature, the caret steps past it,
+    /// stands after it from a click past its placeholder, and going into it unfolds it, line commands take a folded method
+    /// whole, keys among three hundred folded methods carry every region to where the parse finds it, a file opens folded as
+    /// it last closed and as Collapse to Definitions folds, collapsing with the view wheeled down draws the rows, a project
+    /// file, a JSON file and a run of line comments fold as typing goes on, and a method commented out stays folded.</summary>
     [AvaloniaFact]
     public void Folds_hide_what_the_person_chose_and_keep_it_whole_as_they_edit_and_come_back()
     {
@@ -43,6 +43,7 @@ public sealed class FoldingTests : IDisposable
         Flow.StepApart<FoldingTests>("Expand and Collapse Recursively and Expand to Level fold by how deep each region is nested", t => t.Expand_and_collapse_recursively_and_expand_to_level_fold_by_how_deep_each_region_is_nested());
         Flow.StepApart<FoldingTests>("statement blocks fold by their braces open at first and Collapse takes the innermost", t => t.Statement_blocks_fold_by_their_braces_open_at_first_and_collapse_takes_the_innermost());
         Flow.StepApart<FoldingTests>("a project file folds by its elements and a JSON file by its braces and typing keeps their folds", t => t.A_project_file_folds_by_its_elements_and_a_JSON_file_by_its_braces_and_typing_keeps_their_folds());
+        Flow.StepApart<FoldingTests>("a run of line comments folds as one in C# a script and JSON and a folded method commented out stays folded", t => t.A_run_of_line_comments_folds_as_one_in_CSharp_a_script_and_JSON_and_a_folded_method_commented_out_stays_folded());
     }
 
     /// <summary>Typing in a large file reads only what each key changed: below five thousand folded lines it colours
@@ -829,6 +830,71 @@ public sealed class FoldingTests : IDisposable
         Ui.Settle();
         Assert.Equal([(0, "...}"), (2, "...]"), (5, "...}"), (9, "...]"), (13, "...*/")], Regions(editor));
         Assert.Equal(5, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
+        window.Close();
+    }
+
+    /// <summary>Two line comments or more in a row, each alone on its line, fold as one region after the first, which shows, in
+    /// C#, in a Python script (whose lines inside a string are none) and in JSON with comments, a comment after code no part
+    /// of one; a method folded then commented out with the comment above it stays folded as the commented code it is, and
+    /// commented in again stays folded as the method.</summary>
+    private void A_run_of_line_comments_folds_as_one_in_CSharp_a_script_and_JSON_and_a_folded_method_commented_out_stays_folded()
+    {
+        const string Notes = "class Notes\n{\n    // What Area does:\n    // it multiplies.\n    int Area(int w, int h)\n    {\n        return w * h;\n    }\n\n"
+            + "    int Twice(int x) => x * 2; // after code\n    // alone\n}\n";
+        string path = Path.Combine(folder, "Notes.cs");
+        File.WriteAllText(path, Notes);
+        MainWindow window = Ui.OpenFolder(folder, width: 1000, height: 700, languageServer: false);
+        window.OpenFile(path);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the file's regions");
+        Assert.Equal([(0, "{...}"), (2, "..."), (4, "{...}")], Regions(editor));
+        Assert.Equal(FoldKind.Comment, editor.FoldRegions[1].Kind);
+        double Top(int line) => editor.PointOf(editor.Document.Snapshot.GetLineStart(line)).Y;
+
+        editor.Focus();
+        editor.GoTo(new TextPosition(2, 8));
+        Ui.Press(window, "control M , control M");
+        Assert.Equal(2, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(Folded(editor)).Start));
+        Assert.Equal(Top(2) + editor.LineHeight, Top(4), 1);
+        Ui.Press(window, "control M , control M");
+        Assert.Empty(Folded(editor));
+        Assert.Equal(Top(2) + (2 * editor.LineHeight), Top(4), 1);
+
+        // The method folded, then commented out from its folded line: its lines join the comments above it, and stay hidden.
+        editor.GoTo(new TextPosition(6, 8));
+        Ui.Press(window, "control M , control S");
+        Ui.Press(window, Ui.Shortcut(EditorActions.ToggleLineComment));
+        Ui.Settle();
+        Assert.StartsWith("    // int Area(int w, int h)\n    // {\n    //     return w * h;\n    // }\n", editor.Document.Snapshot.ToString()[editor.Document.Snapshot.GetLineStart(4)..], StringComparison.Ordinal);
+        Ui.WaitFor(() => Regions(editor).Length == 3 && editor.FoldRegions[1].End == editor.Document.Snapshot.GetLine(7).End,
+            () => $"the comments to run from line 3 to line 8, where the regions are {string.Join(", ", Regions(editor))}");
+        FoldRegion commented = Assert.Single(Folded(editor));
+        Assert.True(commented.Kind == FoldKind.Comment && editor.Document.Snapshot.GetLineFromOffset(commented.Start) == 4,
+            $"The method commented out folded is {commented.Kind} on line {editor.Document.Snapshot.GetLineFromOffset(commented.Start) + 1}, not commented code folded on its line, 5");
+        Assert.Equal(Top(4) + editor.LineHeight, Top(8), 1);
+
+        Ui.Press(window, Ui.Shortcut(EditorActions.ToggleLineComment));
+        Ui.Settle();
+        Ui.WaitFor(() => Regions(editor) is [(0, "{...}"), (2, "..."), (4, "{...}")] && editor.FoldRegions[2].Kind == FoldKind.Body,
+            () => $"the method to be code again, where the regions are {string.Join(", ", Regions(editor))}");
+        Assert.True(editor.FoldRegions[2].Folded, "The method commented in again opened");
+        Assert.Equal(Top(4) + editor.LineHeight, Top(8), 1);
+
+        string script = Path.Combine(folder, "notes.py");
+        File.WriteAllText(script, "# Greets\n# the person.\nNOTE = \"\"\"\n# inside a string\n# still inside\n\"\"\"\n\n\ndef greet(name):  # after code\n    # one\n    # two\n    return name\n");
+        window.OpenFile(script);
+        Ui.Settle();
+        Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the script's regions");
+        Assert.Equal([(0, "..."), (9, "...")], Regions(editor));
+        Assert.All(editor.FoldRegions, r => Assert.Equal(FoldKind.Comment, r.Kind));
+
+        string json = Path.Combine(folder, "tsconfig.json");
+        File.WriteAllText(json, "{\n  // The compiler's\n  // options.\n  \"compilerOptions\": { \"strict\": true }, // after code\n  // alone\n  \"files\": []\n}\n");
+        window.OpenFile(json);
+        Ui.Settle();
+        Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the JSON file's regions");
+        Assert.Equal([(0, "...}"), (1, "...")], Regions(editor));
         window.Close();
     }
 

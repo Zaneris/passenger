@@ -1366,8 +1366,9 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>Regions found for the text as it stands. The first fold as <see cref="FoldsAtFirst"/> says; after, they keep
-    /// the folds of the ones they replace, matched by where they start. The regions carried through the keys are usually
-    /// the finder's already, and stay; with none folded the finder's own are taken.</summary>
+    /// the folds of the ones they replace, matched by where they start, a folded one whose code is now commented out kept
+    /// (<see cref="FoldList.Refolded"/>). The regions carried through the keys are usually the finder's already, and stay;
+    /// with none folded the finder's own are taken.</summary>
     private void TakeFolds(IReadOnlyList<FoldRegion> found)
     {
         if (!FoldsFound)
@@ -1385,16 +1386,13 @@ public sealed class OpenDocument : Observable
         {
             return;
         }
-        List<int>? folded = null;
         IReadOnlyList<FoldRegion> regions = FoldRegions;
-        for (int i = 0; i < regions.Count; i++)
+        bool folded = false;
+        for (int i = 0; i < regions.Count && !folded; i++)
         {
-            if (regions[i] is { Folded: true, Kind: not FoldKind.Own })
-            {
-                (folded ??= []).Add(regions[i].Start);
-            }
+            folded = regions[i] is { Folded: true, Kind: not FoldKind.Own };
         }
-        FoldRegions = WithOwn(folded is null ? found : FoldList.Of(found).FoldedAt(folded));
+        FoldRegions = WithOwn(folded ? FoldList.Of(found).Refolded(regions) : found);
     }
 
     /// <summary>The first regions, folded as the file opens: as <see cref="FoldsAtFirst"/> says, but for one hiding a caret.</summary>

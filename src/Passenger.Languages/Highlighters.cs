@@ -13,11 +13,16 @@ public static class Highlighters
     /// <param name="options">A C# file's preprocessor symbols (<see cref="CSharpParsing"/>), a Debug build's when not given.</param>
     public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null) =>
         language.Parsed ? new CSharpHighlighter(document, options)
-        : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document)
+        : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
         : null;
 
-    /// <summary>What finds a file's folds: the parse that colours it where that finds them, else its language's scan; null
-    /// for a language with neither.</summary>
+    /// <summary>What finds a file's folds: its language's scan where it has one, else the parse that colours it, C#'s, or its
+    /// grammar's runs of line comments; null for a language with none of them.</summary>
     public static IFoldFinder? FoldsFor(Language language, TextDocument document, IHighlighter? colours) =>
-        colours as IFoldFinder ?? language.Folds?.Invoke(document);
+        language.Folds?.Invoke(document) ?? colours switch
+        {
+            CSharpHighlighter parse => parse,
+            TextMateHighlighter grammar when language.LineComment is not null => grammar,
+            _ => null,
+        };
 }
