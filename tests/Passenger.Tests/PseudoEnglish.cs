@@ -11,8 +11,8 @@ namespace Passenger.Tests;
 /// word outside brackets, of plain letters, that Passenger's own English says somewhere (a word of a .resx under src/), in
 /// what a window shows (a text, a tip, a field's placeholder, an accessible name, a list's items), but for code (an
 /// editor's, or words in the code's font), what a person typed, a path, a file's name, an identifier, a word in capitals
-/// (an acronym, initials, a placeholder) and names given as names (a folder's, its Git history's, a product's), each taken out whole
-/// before the words are read.</summary>
+/// (an acronym, initials, a placeholder) and names given as names (a folder's, its Git history's, a product's), each taken out
+/// before the words are read wherever it stands whole, never inside a longer word or number.</summary>
 internal sealed partial class PseudoEnglish
 {
     private static readonly Lazy<HashSet<string>> Dictionary = new(ReadDictionary);
@@ -51,14 +51,13 @@ internal sealed partial class PseudoEnglish
         string outside = Outside(text);
         foreach (string name in names)
         {
-            outside = outside.Replace(name, " ", StringComparison.Ordinal);
+            outside = WithoutWhole(outside, name);
         }
         List<string> english = [];
         foreach (string token in outside.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             string word = token.Trim(Punctuation);
-            // A path, a file's name, code or a moment (a.b, a/b, a_b, 12:30) is a name, as are a word in capitals and an
-            // identifier of words run together (EndOfFileToken).
+            // Names: a path, code or a moment (a/b, a_b, 12:30), a word in capitals, words run together (EndOfFileToken).
             if (word.IndexOfAny(Named) >= 0 || word.Length > 1 && word.All(c => !char.IsLower(c)) || Joined().IsMatch(word))
             {
                 continue;
@@ -71,6 +70,26 @@ internal sealed partial class PseudoEnglish
     private static readonly char[] Punctuation = ['.', ',', ';', ':', '!', '?', '…', '"', '\'', '(', ')', '“', '”', '‘', '’', '·', '-', '–', '—', '|', '›'];
 
     private static readonly char[] Named = ['.', '/', '\\', '_', '@', ':', '=', '<', '>', '{', '}', '$', '#', '`', '[', ']', '(', ')'];
+
+    /// <summary>The text with each place a name stands whole, no word's character beside it, put out as a space: "index"
+    /// is no name inside ".noindex", nor "85" inside "85581".</summary>
+    private static string WithoutWhole(string text, string name)
+    {
+        System.Text.StringBuilder? kept = null;
+        int from = 0;
+        for (int at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
+        {
+            int end = at + name.Length;
+            if (at < from || at > 0 && Passenger.Text.WordCharacters.IsWord(text[at - 1]) || end < text.Length && Passenger.Text.WordCharacters.IsWord(text[end]))
+            {
+                continue;
+            }
+            kept ??= new System.Text.StringBuilder(text.Length);
+            kept.Append(text, from, at - from).Append(' ');
+            from = end;
+        }
+        return kept is null ? text : kept.Append(text, from, text.Length - from).ToString();
+    }
 
     /// <summary>What a window shows that a person reads, but the code an editor draws and what a person typed.</summary>
     private static IEnumerable<(Control Control, string What, string Text)> Shown(Visual within)

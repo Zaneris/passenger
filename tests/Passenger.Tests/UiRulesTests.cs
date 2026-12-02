@@ -1649,6 +1649,15 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void In_the_pseudo_locale_no_English_shows_in_a_tool_window_a_page_of_Settings_or_a_dialog()
     {
+        // A run folder whose number once read as English (#2507): names standing inside its words cut it into none.
+        PseudoEnglish run = new();
+        foreach (string name in (string[])["ui-rules-f7edde24", "Program.cs", "index", "85", "81"])
+        {
+            run.Name(name);
+        }
+        const string Held = "/private/tmp/prun-85364/passenger-run-85581.noindex/ui-rules-f7edde24/Program.cs";
+        string read = run.English(Held);
+        Assert.True(read.Length == 0, $"A tip naming {Held} read as the English \"{read}\": a name inside a longer word or number was taken out of it");
         // No container engine, so the Containers window lists no machine's containers, which are their own names.
         MainWindow window = Ui.OpenFolder(project.Folder, width: 1400, height: 880, languageServer: false, autosaves: false,
             engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(project.Folder, "no-docker")));
@@ -1661,7 +1670,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             window.OpenFile(project.PathOf("Program.cs"));
             Ui.Settle();
             PseudoEnglish english = new();
-            foreach (string name in Directory.EnumerateFileSystemEntries(project.Folder, "*", SearchOption.AllDirectories).Append(project.Folder)
+            // Git's own files under .git are no names the window shows.
+            string git = Path.Combine(project.Folder, ".git");
+            foreach (string name in Directory.EnumerateFileSystemEntries(project.Folder, "*", SearchOption.AllDirectories).Where(p => !Passenger.Core.PathNames.Within(p, git)).Append(project.Folder)
                 .SelectMany(p => (string?[])[Path.GetFileName(p), Path.GetFileNameWithoutExtension(p)]).OfType<string>()
                 .Concat(TestGit.Run(project.Folder, "log", "--all", "--format=%s%n%an%n%D").Split('\n').SelectMany(line => line.Split(", ").Append(line)))
                 .Concat(TestGit.Run(project.Folder, "for-each-ref", "--format=%(refname:short)").Split('\n'))
@@ -1728,7 +1739,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// them, which stay as written in every language.</summary>
     private static readonly string[] ShownAsWritten =
     [
-        "Passenger", "Claude Desktop", "OpenCode", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License",
+        "Passenger", "Claude Code", "Codex", "Claude Desktop", "OpenCode", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License",
         "Copyright", "English", "Insert", "Pause", "Space", "Middle Click", "Click", "Back Button", "Forward Button",
     ];
 
