@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Headless.XUnit;
+using Avalonia.Platform;
 using Passenger.App;
 using Passenger.App.State;
 using Passenger.Core;
@@ -496,25 +497,30 @@ public sealed class CommandLineTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A Linux short of fonts: one whose fontconfig lists none starts in the fonts Passenger carries, saying why;
+    /// one whose fontconfig lists a Latin face alone says, in a Chinese window, why its words draw as boxes and what adds a
+    /// font for them, and in a Hindi window nothing, the Devanagari Passenger carries drawing it. Each run's fontconfig is
+    /// the test's own.</summary>
+    [AvaloniaFact]
+    public async Task On_a_Linux_short_of_fonts_a_start_says_why_its_words_would_not_draw_and_what_adds_a_font()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "fontconfig gives the fonts on Linux alone");
+        await Flow.StepAsync("a start where fontconfig lists no font draws in the carried fonts and says why naming fc-cache",
+            A_start_where_fontconfig_lists_no_font_draws_in_the_carried_fonts_and_says_why_naming_fc_cache);
+        await Flow.StepAsync("a Chinese window where no font draws Chinese says why in English and what installs one, a Hindi one nothing",
+            A_Chinese_window_where_no_font_draws_Chinese_says_why_in_English_and_what_installs_one_a_Hindi_one_nothing);
+    }
+
     /// <summary>On a Linux whose fontconfig lists no font (none installed, or its cache out of date), Passenger starts drawing
     /// in the fonts it carries and says why on standard error and in the log, naming fc-cache -f, where Avalonia's font
-    /// manager ended it at once. The run's fontconfig is the test's own, its one folder of fonts empty.</summary>
-    [Fact]
-    public async Task On_a_Linux_whose_fontconfig_lists_no_font_a_start_draws_in_the_carried_fonts_and_says_why_naming_fc_cache()
+    /// manager ended it at once.</summary>
+    private async Task A_start_where_fontconfig_lists_no_font_draws_in_the_carried_fonts_and_says_why_naming_fc_cache()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "fontconfig gives the default font on Linux alone");
         string fonts = TestFolders.Create("no-fonts-");
         try
         {
-            string configuration = Path.Combine(fonts, "fonts.conf");
-            await File.WriteAllTextAsync(configuration, $"""
-                <?xml version="1.0"?>
-                <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-                <fontconfig><dir>{Directory.CreateDirectory(Path.Combine(fonts, "fonts")).FullName}</dir><cachedir>{Path.Combine(fonts, "cache")}</cachedir></fontconfig>
-                """, TestContext.Current.CancellationToken);
-
             (int code, string error) = await Run(["notes.txt", "--size", "800x500", "--scale", "1", "--screenshot", "out.png"], settings,
-                new Dictionary<string, string> { ["FONTCONFIG_FILE"] = configuration });
+                new Dictionary<string, string> { ["FONTCONFIG_FILE"] = await FontconfigAsync(fonts) });
 
             Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")),
                 $"With fontconfig listing no font, Passenger did not start: it exited {code}, saying: {error}");
@@ -528,6 +534,62 @@ public sealed class CommandLineTests : IDisposable
         {
             TestFolders.Delete(fonts);
         }
+    }
+
+    /// <summary>With fontconfig listing the carried Inter alone, a Chinese window shows the banner saying why its words draw as
+    /// boxes, in English, which it draws, and says it on standard error and in the log, naming the package of the system's
+    /// distribution (Debian's and Ubuntu's fonts-noto-cjk); a Hindi window says nothing, as the Devanagari Passenger carries
+    /// draws its words.</summary>
+    private async Task A_Chinese_window_where_no_font_draws_Chinese_says_why_in_English_and_what_installs_one_a_Hindi_one_nothing()
+    {
+        string fonts = TestFolders.Create("latin-fonts-");
+        string chinese = TestFolders.Create("chinese-state-");
+        string hindi = TestFolders.Create("hindi-state-");
+        try
+        {
+            string latin = Directory.CreateDirectory(Path.Combine(fonts, "fonts")).FullName;
+            await using (Stream inter = AssetLoader.Open(new Uri("avares://Passenger/Fonts/Inter-Regular.ttf")))
+            await using (FileStream copy = File.Create(Path.Combine(latin, "Inter-Regular.ttf")))
+            {
+                await inter.CopyToAsync(copy, TestContext.Current.CancellationToken);
+            }
+            Dictionary<string, string> environment = new() { ["FONTCONFIG_FILE"] = await FontconfigAsync(fonts) };
+
+            (int code, string error) = await Run(["notes.txt", "--language", "zh-Hans", "--click-name", "FontBanner", "--size", "800x500", "--scale", "1",
+                "--screenshot", "chinese.png"], chinese, environment);
+
+            string? said = error.Split('\n').FirstOrDefault(l => l.StartsWith("passenger: No installed font draws Simplified Chinese, so its words show as boxes: install one", StringComparison.Ordinal));
+            Assert.True(code == 0 && said is not null,
+                $"A Chinese window where no font draws Chinese was to show the banner saying why and say it on standard error; it exited {code}, saying: {error}");
+            string release = File.Exists("/etc/os-release") ? await File.ReadAllTextAsync("/etc/os-release", TestContext.Current.CancellationToken) : string.Empty;
+            bool debian = release.Split('\n').Any(l => l is "ID=ubuntu" or "ID=debian" or "ID_LIKE=debian");
+            Assert.True(!debian || said.Contains("as with sudo apt install fonts-noto-cjk, then start Passenger again", StringComparison.Ordinal),
+                $"On a Debian or Ubuntu the words were to name fonts-noto-cjk, its CJK fonts' package: {said}");
+            string log = await File.ReadAllTextAsync(Path.Combine(chinese, "logs", "passenger.log"), TestContext.Current.CancellationToken);
+            Assert.True(log.Contains($"Fonts: {said["passenger: ".Length..]}", StringComparison.Ordinal), $"The log did not say why the Chinese words draw as boxes:\n{log}");
+
+            (code, error) = await Run(["notes.txt", "--language", "hi", "--size", "800x500", "--scale", "1", "--screenshot", "hindi.png"], hindi, environment);
+            Assert.True(code == 0 && !error.Contains("No installed font draws", StringComparison.Ordinal),
+                $"A Hindi window, whose Devanagari Passenger carries, was to say nothing of fonts; it exited {code}, saying: {error}");
+        }
+        finally
+        {
+            TestFolders.Delete(fonts);
+            TestFolders.Delete(chinese);
+            TestFolders.Delete(hindi);
+        }
+    }
+
+    /// <summary>A fontconfig of the test's own, its one folder of fonts <c>fonts</c> in <paramref name="under"/>.</summary>
+    private static async Task<string> FontconfigAsync(string under)
+    {
+        string configuration = Path.Combine(under, "fonts.conf");
+        await File.WriteAllTextAsync(configuration, $"""
+            <?xml version="1.0"?>
+            <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+            <fontconfig><dir>{Directory.CreateDirectory(Path.Combine(under, "fonts")).FullName}</dir><cachedir>{Path.Combine(under, "cache")}</cachedir></fontconfig>
+            """, TestContext.Current.CancellationToken);
+        return configuration;
     }
 
     /// <summary>A start that fails before its log is set up, made to throw in App.Initialize as a font or a theme read may,

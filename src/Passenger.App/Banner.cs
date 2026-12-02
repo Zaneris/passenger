@@ -101,8 +101,8 @@ public sealed class Banner : Border
     }
 
     /// <summary>A link at the banner's right, left of those before it, that copies what it is given (a code the person
-    /// types elsewhere), saying Copied once it has.</summary>
-    public CopyButton Copy(Words label) => Placed(new CopyButton(label));
+    /// types elsewhere), saying Copied once it has, or <paramref name="done"/>.</summary>
+    public CopyButton Copy(Words label, Words? done = null) => Placed(new CopyButton(label, done: done));
 
     private T Placed<T>(T link)
         where T : Button

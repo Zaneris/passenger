@@ -11,14 +11,17 @@ namespace Passenger.App;
 public sealed class CopyButton : Button
 {
     private readonly Words label;
+    private readonly Words done;
     private readonly List<CopyButton>? group;
     private string? text;
 
     /// <param name="label">What the button says until it copies.</param>
     /// <param name="group">The buttons copying beside it, of which only the last to copy says Copied; it joins them.</param>
-    public CopyButton(Words label, List<CopyButton>? group = null)
+    /// <param name="done">What it says once it has copied, for Copied in the person's language.</param>
+    public CopyButton(Words label, List<CopyButton>? group = null, Words? done = null)
     {
         this.label = label;
+        this.done = done ?? SharedWords.CopyDone;
         this.group = group;
         ShownWords.Set(this, ContentProperty, label);
         group?.Add(this);
@@ -50,6 +53,6 @@ public sealed class CopyButton : Button
         {
             ShownWords.Set(other, ContentProperty, other.label);
         }
-        ShownWords.Set(this, ContentProperty, SharedWords.CopyDone);
+        ShownWords.Set(this, ContentProperty, done);
     }
 }

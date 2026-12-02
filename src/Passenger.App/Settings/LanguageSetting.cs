@@ -49,7 +49,7 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
     }
 
     /// <summary>A language's case of <see cref="SettingsWords.LanguageName"/>: its tag, a script's after an underscore.</summary>
-    private static string KeyOf(UiLanguage language) => (language.Reached?.Name ?? English).Replace('-', '_');
+    internal static string KeyOf(UiLanguage language) => (language.Reached?.Name ?? English).Replace('-', '_');
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
