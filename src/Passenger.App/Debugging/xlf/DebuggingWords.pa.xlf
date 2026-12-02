@@ -257,6 +257,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸੈਪਸ਼ਨ ਹੈਂਡਲਰ</target>
         <note>An exception breakpoint's Suspend If: where the exception is handled.</note>
       </trans-unit>
+      <trans-unit id="SuspendsWhere">
+        <source>Stops where an exception is thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}: both must hold.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿੱਥੇ ਐਕਸੈਪਸ਼ਨ {thrown, select, user {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ} external {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ} other {ਕਿਸੇ ਵੀ ਕੋਡ ਵਿੱਚ}} throw ਹੋਵੇ ਅਤੇ {handled, select, user {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਹੋਵੇ} external {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਹੋਵੇ} unhandled {ਅਨਹੈਂਡਲਡ ਰਹੇ} handled {ਕਿਸੇ ਵੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਹੋਵੇ} userUnhandled {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਹੋਵੇ ਜਾਂ ਅਨਹੈਂਡਲਡ ਰਹੇ} externalUnhandled {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਹੋਵੇ ਜਾਂ ਅਨਹੈਂਡਲਡ ਰਹੇ} other {ਕਿਤੇ ਵੀ ਹੈਂਡਲ ਹੋਵੇ ਜਾਂ ਅਨਹੈਂਡਲਡ ਰਹੇ}}, ਉੱਥੇ ਰੁਕਦਾ ਹੈ: ਦੋਵੇਂ ਸ਼ਰਤਾਂ ਪੂਰੀਆਂ ਹੋਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ।</target>
+        <note>Under an exception breakpoint's Suspend If, what its two rows of boxes come to together, as they are ticked: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
+      </trans-unit>
       <trans-unit id="SuspendIf">
         <source>Suspend If</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਦੋਂ ਰੋਕੋ</target>
@@ -288,8 +293,8 @@
         <note>The Breakpoints window's + menu: add a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionBreakpoints">
-        <source>CLR Exception Breakpoints…</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ…</target>
+        <source>.NET Exception Breakpoints…</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ…</target>
         <note>The Breakpoints window's + menu: add exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="SearchExceptionTypes">
@@ -363,8 +368,8 @@
         <note>The Breakpoints window's pane adding a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionsTitle">
-        <source>Add CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜੋੜੋ</target>
+        <source>Add .NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜੋੜੋ</target>
         <note>The Breakpoints window's pane adding exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="Breakpoints">
@@ -1899,8 +1904,8 @@
         <note>The Breakpoints window's heading over Avalonia property breakpoints.</note>
       </trans-unit>
       <trans-unit id="ExceptionGroup">
-        <source>CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ</target>
+        <source>.NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET ਐਕਸੈਪਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ</target>
         <note>The Breakpoints window's heading over exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="BindingErrorGroup">

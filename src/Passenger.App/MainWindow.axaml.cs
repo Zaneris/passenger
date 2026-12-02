@@ -1346,10 +1346,21 @@ public partial class MainWindow : IdeWindow
         return PickColour(editor, document, click) || ShowSceneMarkMenu(editor, document, click.Line) || ShowStepRun(document, click.Line);
     }
 
+    /// <summary>At a stop of the person's own, the Breakpoints window steps aside, its edits kept, so the stop's line it may
+    /// stand over is seen; an agent's stop leaves the person's window be.</summary>
+    private void StepAsideAtStop(Debugging.DebugSession stopped)
+    {
+        if (!AgentsOwn && !stopped.AgentDrives && Popup is Debugging.BreakpointsWindow breakpoints)
+        {
+            breakpoints.Close();
+        }
+    }
+
     /// <summary>The Breakpoints window, a breakpoint chosen in it.</summary>
     public void ShowBreakpoints(Debugging.Breakpoint? chosen)
     {
-        Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync);
+        Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
+            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot) : BackgroundWork.Run(() => EditorArea.Read(path)));
         window.Closed += (_, show) =>
         {
             popups.Close();
@@ -1373,7 +1384,7 @@ public partial class MainWindow : IdeWindow
         }
     }
 
-    /// <summary>The exception types Add CLR Exception Breakpoints offers: the solution's own, as the language server finds
+    /// <summary>The exception types Add .NET Exception Breakpoints offers: the solution's own, as the language server finds
     /// them, then the runtime's.</summary>
     private async Task<IReadOnlyList<string>> ExceptionTypesAsync()
     {

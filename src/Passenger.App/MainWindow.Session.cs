@@ -581,6 +581,7 @@ public partial class MainWindow
                 // Before the window moves among the others, which a stopped game's window it owns would hold.
                 gamePane?.DebuggerStopped(stopped);
                 FollowStop(stopped);
+                StepAsideAtStop(stopped);
             }
         };
     }

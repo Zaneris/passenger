@@ -216,6 +216,10 @@
     <value>Exception handler</value>
     <comment>An exception breakpoint's Suspend If: where the exception is handled.</comment>
   </data>
+  <data name="SuspendsWhere" xml:space="preserve">
+    <value>Stops where an exception is thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}: both must hold.</value>
+    <comment>Under an exception breakpoint's Suspend If, what its two rows of boxes come to together, as they are ticked: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</comment>
+  </data>
   <data name="SuspendIf" xml:space="preserve">
     <value>Suspend If</value>
     <comment>An exception breakpoint's panel of where it stops.</comment>
@@ -241,7 +245,7 @@
     <comment>The Breakpoints window's + menu: add a method breakpoint.</comment>
   </data>
   <data name="AddExceptionBreakpoints" xml:space="preserve">
-    <value>CLR Exception Breakpoints…</value>
+    <value>.NET Exception Breakpoints…</value>
     <comment>The Breakpoints window's + menu: add exception breakpoints.</comment>
   </data>
   <data name="SearchExceptionTypes" xml:space="preserve">
@@ -301,7 +305,7 @@
     <comment>The Breakpoints window's pane adding a method breakpoint.</comment>
   </data>
   <data name="AddExceptionsTitle" xml:space="preserve">
-    <value>Add CLR Exception Breakpoints</value>
+    <value>Add .NET Exception Breakpoints</value>
     <comment>The Breakpoints window's pane adding exception breakpoints.</comment>
   </data>
   <data name="Breakpoints" xml:space="preserve">
@@ -1528,7 +1532,7 @@
     <comment>The Breakpoints window's heading over Avalonia property breakpoints.</comment>
   </data>
   <data name="ExceptionGroup" xml:space="preserve">
-    <value>CLR Exception Breakpoints</value>
+    <value>.NET Exception Breakpoints</value>
     <comment>The Breakpoints window's heading over exception breakpoints.</comment>
   </data>
   <data name="BindingErrorGroup" xml:space="preserve">

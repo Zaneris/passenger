@@ -48,6 +48,9 @@ public sealed class BreakpointProperties : UserControl
     private readonly CheckBox handledInExternalCode = new() { [ShownWords.ContentProperty] = DebuggingWords.ExternalCode };
     private readonly CheckBox unhandled = new() { [ShownWords.ContentProperty] = DebuggingWords.Unhandled };
     private readonly TextBlock inactive = new WrappingWords { IsVisible = false };
+
+    /// <summary>What Suspend If's two rows come to together, as their boxes are ticked.</summary>
+    private readonly TextBlock combined = new WrappingWords { Classes = { StyleClasses.Muted } };
     private readonly StackPanel suspendIf;
 
     public BreakpointProperties()
@@ -112,7 +115,7 @@ public sealed class BreakpointProperties : UserControl
         {
             Spacing = Gaps.Small,
             IsVisible = false,
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = DebuggingWords.SuspendIf }, scenarios, inactive },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = DebuggingWords.SuspendIf }, scenarios, combined, inactive },
         };
         Content = new StackPanel
         {
@@ -232,12 +235,35 @@ public sealed class BreakpointProperties : UserControl
         | (handledInExternalCode.IsChecked == true ? ExceptionScenarios.HandledInExternalCode : 0)
         | (unhandled.IsChecked == true ? ExceptionScenarios.Unhandled : 0);
 
-    /// <summary>Says that an exception breakpoint with no box of a row checked never stops.</summary>
+    /// <summary>Says what the two rows' boxes come to together, both of which must hold, or that an exception breakpoint with
+    /// no box of a row checked never stops.</summary>
     private void CheckScenarios()
     {
         Words? never = ExceptionBreakpoint.InactiveIn(Chosen());
         ShownWords.Set(inactive, TextBlock.TextProperty, never);
         inactive.IsVisible = never is not null;
+        ShownWords.Set(combined, TextBlock.TextProperty, never is null ? Combined(Chosen()) : null);
+        combined.IsVisible = never is null;
+    }
+
+    /// <summary>Where an exception breakpoint of these scenarios stops, as Suspend If's note says it.</summary>
+    internal static Words Combined(ExceptionScenarios scenarios)
+    {
+        bool user = scenarios.HasFlag(ExceptionScenarios.ThrownInUserCode);
+        bool external = scenarios.HasFlag(ExceptionScenarios.ThrownInExternalCode);
+        string thrown = user && external ? "other" : user ? "user" : "external";
+        string handled = (scenarios.HasFlag(ExceptionScenarios.HandledInUserCode), scenarios.HasFlag(ExceptionScenarios.HandledInExternalCode),
+            scenarios.HasFlag(ExceptionScenarios.Unhandled)) switch
+        {
+            (true, false, false) => "user",
+            (false, true, false) => "external",
+            (false, false, true) => "unhandled",
+            (true, true, false) => "handled",
+            (true, false, true) => "userUnhandled",
+            (false, true, true) => "externalUnhandled",
+            _ => "other",
+        };
+        return DebuggingWords.SuspendsWhere(thrown: thrown, handled: handled);
     }
 
     private void CheckHitCount()
@@ -362,14 +388,14 @@ public sealed class BreakpointPopup : UserControl
     }
 }
 
-/// <summary>The Breakpoints window: the line breakpoints (XAML's among them) under ".NET Line Breakpoints", the method
-/// breakpoints under ".NET Method Breakpoints", the session's data breakpoints under "Data Breakpoints", its property
-/// breakpoints under "Avalonia Property Breakpoints", the exception breakpoints under "CLR Exception Breakpoints" ("Any
-/// exception" first) and the binding errors' one under "XAML Binding Errors", each turned on or off by its box, and the
-/// chosen one's properties beside the list. + adds a method breakpoint by its method's name, or an exception breakpoint by
-/// its type, offering the exception types that match what is typed (Add CLR Exception Breakpoints); − removes the chosen
-/// one. Double-click (or Go to Source) shows a line breakpoint's line, or the method a method breakpoint was set at. Import
-/// and Export read and write the breakpoints as a file (<see cref="BreakpointFiles"/>).</summary>
+/// <summary>The Breakpoints window: the line breakpoints (XAML's among them) under ".NET Line Breakpoints", each beside its
+/// line's code, the method breakpoints under ".NET Method Breakpoints", the session's data breakpoints under "Data
+/// Breakpoints", its property breakpoints under "Avalonia Property Breakpoints", the exception breakpoints under ".NET
+/// Exception Breakpoints" ("Any exception" first) and the binding errors' one under "XAML Binding Errors", each turned on or
+/// off by its box, and the chosen one's properties beside the list. + adds a method breakpoint by its method's name, or an
+/// exception breakpoint by its type, offering the exception types that match what is typed (Add .NET Exception
+/// Breakpoints); − removes the chosen one. Double-click (or Go to Source) shows a line breakpoint's line, or the method a
+/// method breakpoint was set at. Import and Export read and write the breakpoints as a file (<see cref="BreakpointFiles"/>).</summary>
 public sealed class BreakpointsWindow : UserControl
 {
     /// <summary>The words of the + menu's two kinds.</summary>
@@ -379,6 +405,9 @@ public sealed class BreakpointsWindow : UserControl
 
     private readonly BreakpointStore store;
     private readonly Func<Task<IReadOnlyList<string>>> exceptionTypes;
+
+    /// <summary>A file's text as the person has it (an open file's in its editor), read off the window's thread.</summary>
+    private readonly Func<string, Task<Passenger.Text.TextSnapshot?>> texts;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly BreakpointProperties properties = new();
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle } };
@@ -394,10 +423,11 @@ public sealed class BreakpointsWindow : UserControl
     private readonly Button add = ToolButtons.Of(IconKeys.Add, DebuggingWords.AddBreakpoint);
     private IReadOnlyList<string> known = [];
 
-    public BreakpointsWindow(BreakpointStore store, Breakpoint? chosen, Func<Task<IReadOnlyList<string>>> exceptionTypes)
+    public BreakpointsWindow(BreakpointStore store, Breakpoint? chosen, Func<Task<IReadOnlyList<string>>> exceptionTypes, Func<string, Task<Passenger.Text.TextSnapshot?>> texts)
     {
         this.store = store;
         this.exceptionTypes = exceptionTypes;
+        this.texts = texts;
         Button done = new() { [ShownWords.ContentProperty] = DebuggingWords.Done, Classes = { StyleClasses.Primary } };
         Button import = new() { [ShownWords.ContentProperty] = DebuggingWords.Import };
         Button export = new() { [ShownWords.ContentProperty] = DebuggingWords.Export };
@@ -458,7 +488,7 @@ public sealed class BreakpointsWindow : UserControl
         properties.Submitted += (_, _) => properties.Apply(store);
         properties.Dismissed += (_, _) => Close();
 
-        // Add CLR Exception Breakpoints, in the window: the types that match what is typed, Enter adds the one chosen.
+        // Add .NET Exception Breakpoints, in the window: the types that match what is typed, Enter adds the one chosen.
         TypedText.Hear(typed, ShowFound);
         typed.AddHandler(KeyDownEvent, OnTypedKeyDown, RoutingStrategies.Tunnel);
         ListKeys.Act(found, new ListActs { Open = AddChosenType });
@@ -563,7 +593,7 @@ public sealed class BreakpointsWindow : UserControl
     /// <summary>The breakpoints as listed, line breakpoints first.</summary>
     public IReadOnlyList<Breakpoint> Listed => [.. list.Items.OfType<ListBoxItem>().Select(i => i.Tag).OfType<Breakpoint>()];
 
-    /// <summary>The exception types Add CLR Exception Breakpoints offers for what is typed, while it is open.</summary>
+    /// <summary>The exception types Add .NET Exception Breakpoints offers for what is typed, while it is open.</summary>
     public IReadOnlyList<string> Offered => [.. found.Items.OfType<ListBoxItem>().Select(i => (string)i.Tag!)];
 
     /// <summary>Applies the chosen breakpoint's fields and closes.</summary>
@@ -626,7 +656,7 @@ public sealed class BreakpointsWindow : UserControl
         }
     }
 
-    /// <summary>Opens Add CLR Exception Breakpoints, the exception types read as it opens.</summary>
+    /// <summary>Opens Add .NET Exception Breakpoints, the exception types read as it opens.</summary>
     private void ShowAdd()
     {
         properties.Apply(store);
@@ -762,6 +792,7 @@ public sealed class BreakpointsWindow : UserControl
     private void Fill(Breakpoint? chosen)
     {
         list.Items.Clear();
+        read.Clear();
         List<LineBreakpoint> all = [.. store.All.OrderBy(b => Path.GetFileName(b.Path), StringComparer.OrdinalIgnoreCase).ThenBy(b => b.Line)];
         foreach ((Words group, List<LineBreakpoint> lines) in new[] { (DebuggingWords.LineGroup, all.Where(b => !Godot.GodotScriptAdapter.Takes(b.Path)).ToList()),
             (DebuggingWords.ScriptLineGroup, all.Where(b => Godot.GodotScriptAdapter.Takes(b.Path)).ToList()) })
@@ -839,17 +870,51 @@ public sealed class BreakpointsWindow : UserControl
         ShrinkingRow.SetKeepsWidth(on, true);
         TextBlock what = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
         ShownWords.Set(what, TextBlock.TextProperty, Kinds(breakpoint));
-        // Its kinds give way first, then its place, each cut at the row's edge.
+        // A line breakpoint's line's code, read as the window opens, so the row says what it stops at.
+        TextBlock code = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        if (breakpoint is LineBreakpoint line)
+        {
+            IdeErrors.Observe(ShowCode(code, line));
+        }
+        // Its code gives way first, then what it does, then its place, each cut at the row's edge.
         return new ListBoxItem
         {
             Tag = breakpoint,
             Content = new ShrinkingRow
             {
                 Spacing = Gaps.Small,
-                Children = { on, new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center }, what },
+                Children = { on, new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center }, what, code },
             },
         };
     }
+
+    /// <summary>The most of a line a row shows, which cuts the rest at its edge anyway.</summary>
+    private const int LongestCode = 200;
+
+    /// <summary>Each file's text the rows read their code from, read once as the window fills.</summary>
+    private readonly Dictionary<string, Task<Passenger.Text.TextSnapshot?>> read = new(PathNames.Comparer);
+
+    /// <summary>A line breakpoint's line's code in its row, once its file's text is read: none for a line the file lacks.</summary>
+    private async Task ShowCode(TextBlock code, LineBreakpoint breakpoint)
+    {
+        // Held until the row shows it, so a picture taken as the window opens shows the code.
+        using IDisposable held = BackgroundWork.Scope();
+        if (!read.TryGetValue(breakpoint.Path, out Task<Passenger.Text.TextSnapshot?>? reading))
+        {
+            read[breakpoint.Path] = reading = texts(breakpoint.Path);
+        }
+        if (await reading is not { } text || breakpoint.Line >= text.LineCount)
+        {
+            return;
+        }
+        Passenger.Text.LineSpan line = text.GetLine(breakpoint.Line);
+        code.Text = text.GetText(line.Start, Math.Min(line.Length, LongestCode)).Trim();
+        code.IsVisible = code.Text.Length > 0;
+    }
+
+    /// <summary>The code each line breakpoint's row shows, in the list's order, as the window has read it.</summary>
+    public IReadOnlyList<string> CodeShown => [.. list.Items.OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
+        .Select(i => ((ShrinkingRow)i.Content!).Children[3] is TextBlock { IsVisible: true } code ? code.Text ?? string.Empty : string.Empty)];
 
     /// <summary>Every kind a breakpoint's row names, what a hit does first (a snapshot, a message logged, going on), then what
     /// it waits for (a condition, a hit count, another breakpoint) and whether it goes once hit; null for a plain one.</summary>

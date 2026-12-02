@@ -56,7 +56,7 @@ public sealed class LinkedDotnetTests(LinkedDotnetTests.Linked linked) : McpRig,
         await Waiting.UntilAsync(async () => (found = Text(await Call(client, McpTools.AppTree, offered))).StartsWith("TextBlock", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(found.StartsWith("TextBlock", StringComparison.Ordinal),
-            $"With dotnet a link on the PATH, Add CLR Exception Breakpoints offers none of the runtime's exception types for \"ArgumentNull\": {found}");
+            $"With dotnet a link on the PATH, Add .NET Exception Breakpoints offers none of the runtime's exception types for \"ArgumentNull\": {found}");
     }
 
     [Fact]

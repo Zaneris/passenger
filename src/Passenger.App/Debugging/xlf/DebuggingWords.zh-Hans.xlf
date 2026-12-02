@@ -257,6 +257,11 @@
         <target state="translated" state-qualifier="leveraged-mt">异常处理程序</target>
         <note>An exception breakpoint's Suspend If: where the exception is handled.</note>
       </trans-unit>
+      <trans-unit id="SuspendsWhere">
+        <source>Stops where an exception is thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}: both must hold.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在{thrown, select, user {用户代码中} external {外部代码中} other {任意代码中}}引发且{handled, select, user {在用户代码中处理} external {在外部代码中处理} unhandled {未经处理} handled {在任意代码中处理} userUnhandled {在用户代码中处理或未经处理} externalUnhandled {在外部代码中处理或未经处理} other {在任意位置处理或未经处理}}的异常处停止：两者都须成立。</target>
+        <note>Under an exception breakpoint's Suspend If, what its two rows of boxes come to together, as they are ticked: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
+      </trans-unit>
       <trans-unit id="SuspendIf">
         <source>Suspend If</source>
         <target state="translated" state-qualifier="leveraged-mt">挂起条件</target>
@@ -288,8 +293,8 @@
         <note>The Breakpoints window's + menu: add a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionBreakpoints">
-        <source>CLR Exception Breakpoints…</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR 异常断点…</target>
+        <source>.NET Exception Breakpoints…</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET 异常断点…</target>
         <note>The Breakpoints window's + menu: add exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="SearchExceptionTypes">
@@ -363,8 +368,8 @@
         <note>The Breakpoints window's pane adding a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionsTitle">
-        <source>Add CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">添加 CLR 异常断点</target>
+        <source>Add .NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加 .NET 异常断点</target>
         <note>The Breakpoints window's pane adding exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="Breakpoints">
@@ -1899,8 +1904,8 @@
         <note>The Breakpoints window's heading over Avalonia property breakpoints.</note>
       </trans-unit>
       <trans-unit id="ExceptionGroup">
-        <source>CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR 异常断点</target>
+        <source>.NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET 异常断点</target>
         <note>The Breakpoints window's heading over exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="BindingErrorGroup">

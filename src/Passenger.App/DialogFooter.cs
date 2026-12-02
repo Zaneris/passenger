@@ -52,7 +52,7 @@ public static class DialogFooter
     /// rightmost with Cancel beside it on macOS, any other (Apply) after Cancel.</summary>
     public static StackPanel Of(Button chosen, Button? cancel, params Button[] more) => Buttons(Ordered(chosen, cancel, more));
 
-    /// <summary>A popup's default and Cancel (the colour picker's, Add CLR Exception Breakpoints'), side by side in
+    /// <summary>A popup's default and Cancel (the colour picker's, Add .NET Exception Breakpoints'), side by side in
     /// <see cref="Of"/>'s order, each as wide as its words. Escape is the popup's own to handle: the window's keys are
     /// its keys too, so its Cancel takes none of them.</summary>
     public static StackPanel Popup(Button chosen, Action cancelled)

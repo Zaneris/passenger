@@ -885,7 +885,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // The Breakpoints window's rows name every kind each is.
         BreakpointsWindow listed = OpenBreakpoints(window);
         Assert.Equal(["once", "does not stop, when i == 3", "after Program.cs:5"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
-            .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().Last().Text));
+            .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().ElementAt(1).Text));
         Ui.Press(window, "Escape");
         // At the window's narrowest the chosen breakpoint's boxes and fields stand within it, none cut or over another.
         double width = window.Width;
@@ -2604,6 +2604,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "i") is not null, "the stop the condition allows");
         Assert.Equal("2", Value(window, "i"));
+
+        // The Breakpoints window open over the code as the program stops again steps aside, keeping the condition typed in it.
+        BreakpointsWindow breakpoints = OpenBreakpoints(window);
+        TextBox condition = breakpoints.GetVisualDescendants().OfType<TextBox>().First(t => t.PlaceholderText?.StartsWith("A C# condition", StringComparison.Ordinal) == true);
+        Ui.Click(condition);
+        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta A" : "control A");
+        window.KeyTextInput("i == 3");
+        Ui.Run(window, AppActions.StepOver);
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, Stops: 2 }, "the step's stop");
+        Ui.WaitFor(() => window.Popup is null, "the Breakpoints window to step aside at the stop");
+        Assert.Equal("i == 3", breakpoint.Condition);
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, Stops: 3 } && Value(window, "i") is not null, "the stop the condition kept allows");
+        Assert.Equal("3", Value(window, "i"));
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
@@ -2650,6 +2664,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ViewBreakpoints);
         BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);
         Assert.Equal(["Program.cs:4", "Program.cs:6", ExceptionBreakpoint.AnyException, BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Select(b => b.Location));
+        // Each line breakpoint beside its line's code, and the runtime's one name over every kind of its breakpoints.
+        Ui.WaitFor(() => breakpoints.CodeShown.SequenceEqual(["total += i;", "Console.WriteLine($\"total {total}\");"]),
+            () => $"each line breakpoint's row beside its code: [{string.Join(", ", breakpoints.CodeShown)}]");
+        Assert.Contains(breakpoints.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == ".NET Exception Breakpoints");
+        Assert.DoesNotContain(breakpoints.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("CLR", StringComparison.Ordinal) == true);
         CheckBox first = breakpoints.GetVisualDescendants().OfType<CheckBox>().First(c => c.Content is null);
         first.IsChecked = false;
         Assert.False(window.Debugger.Breakpoints.In(Program)[0].Enabled);
@@ -2736,8 +2755,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(Row(breakpoints, ExceptionBreakpoint.AnyException).GetVisualDescendants().OfType<CheckBox>().First());
         Assert.False(window.Debugger.Breakpoints.Exceptions[0].Enabled);
         ExceptionBreakpoint operation = AddException(window, breakpoints, "InvalidOperationEx", "System.InvalidOperationException");
-        // User-unhandled: handled outside the user's code, or not at all.
+        // User-unhandled: handled outside the user's code, or not at all, which the note under the rows says with where it is thrown.
         Ui.Click(Scenario(breakpoints, "Exception handler", "User code"));
+        Assert.Contains(breakpoints.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible
+            && t.Text == "Stops where an exception is thrown in any code and handled in external code or left unhandled: both must hold.");
         Ui.Click(Button(breakpoints, "Done"));
         Assert.Equal(ExceptionScenarios.Thrown | ExceptionScenarios.HandledInExternalCode | ExceptionScenarios.Unhandled, operation.Scenarios);
 

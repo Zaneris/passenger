@@ -257,6 +257,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ausnahmehandler</target>
         <note>An exception breakpoint's Suspend If: where the exception is handled.</note>
       </trans-unit>
+      <trans-unit id="SuspendsWhere">
+        <source>Stops where an exception is thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}: both must hold.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hält an, wo eine Ausnahme {thrown, select, user {im Benutzercode} external {im externen Code} other {in beliebigem Code}} ausgelöst und {handled, select, user {im Benutzercode behandelt} external {im externen Code behandelt} unhandled {nicht behandelt} handled {in beliebigem Code behandelt} userUnhandled {im Benutzercode behandelt oder gar nicht behandelt} externalUnhandled {im externen Code behandelt oder gar nicht behandelt} other {irgendwo oder gar nicht behandelt}} wird: Beides muss zutreffen.</target>
+        <note>Under an exception breakpoint's Suspend If, what its two rows of boxes come to together, as they are ticked: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
+      </trans-unit>
       <trans-unit id="SuspendIf">
         <source>Suspend If</source>
         <target state="translated" state-qualifier="leveraged-mt">Anhalten, wenn</target>
@@ -288,8 +293,8 @@
         <note>The Breakpoints window's + menu: add a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionBreakpoints">
-        <source>CLR Exception Breakpoints…</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR-Ausnahmehaltepunkte…</target>
+        <source>.NET Exception Breakpoints…</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET-Ausnahmehaltepunkte…</target>
         <note>The Breakpoints window's + menu: add exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="SearchExceptionTypes">
@@ -363,8 +368,8 @@
         <note>The Breakpoints window's pane adding a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionsTitle">
-        <source>Add CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR-Ausnahmehaltepunkte hinzufügen</target>
+        <source>Add .NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET-Ausnahmehaltepunkte hinzufügen</target>
         <note>The Breakpoints window's pane adding exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="Breakpoints">
@@ -1899,8 +1904,8 @@
         <note>The Breakpoints window's heading over Avalonia property breakpoints.</note>
       </trans-unit>
       <trans-unit id="ExceptionGroup">
-        <source>CLR Exception Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">CLR-Ausnahmehaltepunkte</target>
+        <source>.NET Exception Breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET-Ausnahmehaltepunkte</target>
         <note>The Breakpoints window's heading over exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="BindingErrorGroup">
