@@ -467,6 +467,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             }
             return;
         }
+        if (args is ["handled"])
+        {
+            try
+            {
+                Crash(2);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            return;
+        }
         await Task.Yield();
         if (args is ["here"])
         {
@@ -553,7 +564,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An exception an async program leaves unhandled stops it where it was thrown, with that frame's locals, as a
     /// synchronous program's does, and once: going on ends the program. So does one thrown where its method went on on
     /// another thread before the code awaiting it had its task, as a loaded machine has it, and one thrown through await
-    /// usings. One the code awaiting it catches stops nothing.</summary>
+    /// usings, each said unhandled. One the code awaiting it catches stops nothing; one a breakpoint on its type stops, which
+    /// the program's catch takes, is said caught there.</summary>
     private async Task An_async_programs_unhandled_exception_stops_at_its_throw_with_its_locals_once_and_a_caught_one_stops_nothing()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-async-crash-"));
@@ -579,7 +591,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("reason").GetString() == Passenger.Dap.StopReasons.Exception
                 && At(stop).StartsWith($"Program.cs:{line}:", StringComparison.Ordinal),
                 $"The async program{(arguments is null ? "" : $" run with {arguments}")} left its exception unhandled and did not stop at its throw on line {line}: {stop}");
-            Assert.True(Local(stop, local) == value, $"Stopped at the throw on line {line}, {local} did not read {value}: {stop}");
+            Assert.True(Local(stop, local) == value && stop.GetProperty("thrown").GetString() == "unhandled",
+                $"Stopped at the throw on line {line}, {local} did not read {value} or the exception was not said unhandled: {stop}");
             JsonElement ended = await Call(client, McpTools.DebugContinue);
             Assert.True(ended.GetProperty("state").GetString() == "not debugging",
                 $"Going on from the unhandled exception's stop did not end the program, which stopped again: {ended}");
@@ -588,6 +601,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(caught.GetProperty("state").GetString() == "not debugging",
             $"An exception the awaiting code catches stopped the program: {caught}");
         Assert.Contains("caught crashing at 0", Text(await Result(client, McpTools.Output, new() { ["of"] = "debug" })), StringComparison.Ordinal);
+
+        // Stopped where its type is thrown, one the program's own catch takes is said caught there, at the catch's line.
+        await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException" });
+        JsonElement handled = await Call(client, McpTools.DebugStart, new() { ["arguments"] = "handled" });
+        string[] lines = Crashing.Split('\n');
+        int catches = Array.FindIndex(lines, l => l.Trim() == "Crash(2);") + 1;
+        Assert.True(handled.TryGetProperty("thrown", out JsonElement thrownAt) && thrownAt.GetString() is { } said && said.StartsWith("caught in Program", StringComparison.Ordinal)
+            && (said.EndsWith($" at Program.cs:{catches + 2}", StringComparison.Ordinal) || said.EndsWith($" at Program.cs:{catches + 3}", StringComparison.Ordinal)),
+            $"An exception the program's catch below line {catches} takes was not said caught there: {handled}");
+        await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException", ["remove"] = true });
+        await Call(client, McpTools.Stop);
     }
 
     /// <summary>Where a stop is, as debug_start and its steps say; empty where it names no place of the folder's.</summary>

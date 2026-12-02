@@ -3791,12 +3791,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             }
         }
         string? exception = null;
+        string? thrown = null;
         if (session.StopReason == StopReasons.Exception)
         {
             try
             {
                 ExceptionInfoResponse info = await session.ExceptionInfoAsync(session.StoppedThread.Value);
                 exception = Masked(Describe(info.Details) ?? $"{info.ExceptionId}: {info.Description}");
+                thrown = ThrownOf(info);
             }
             catch (DapException error)
             {
@@ -3818,6 +3820,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
             ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}")] : null,
+            Thrown = thrown,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
             Past = shown && debugger.ShownPast is { } past
@@ -3925,6 +3928,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => $"{Relative(d.Path)}:{a.Line + 1}: {a.Text.English}"))];
         return shown.Count == 0 ? null : shown;
     }
+
+    /// <summary>How the exception a stop is at was thrown, as its line says it: unhandled, or caught and where (the method,
+    /// and its catch's place where the debugger has it); null where the debugger does not say.</summary>
+    private string? ThrownOf(ExceptionInfoResponse info) => info.CaughtIn is { } caught
+        ? $"caught in {caught.Method}{(caught is { Path: { } path, Line: { } line } ? $" at {Relative(path)}:{line}" : string.Empty)}"
+        : info.BreakMode == DapBreakModes.Unhandled ? "unhandled"
+        : info.BreakMode == DapBreakModes.UserUnhandled ? "not caught in the folder's code"
+        : null;
 
     /// <summary>An exception as its type and message, its inner exceptions after it.</summary>
     private static string? Describe(DapExceptionDetails? details)
@@ -5159,6 +5170,10 @@ public sealed record DebugSnapshot(
     /// <summary>The state in an agent's words: starting, running or paused, else not debugging.</summary>
     [JsonPropertyOrder(-1)]
     public string State => Debugged is { } state ? state.ToString().ToLowerInvariant() : "not debugging";
+
+    /// <summary>At a stop at an exception, how it was thrown, as its line says: unhandled, or caught in a method (at its
+    /// catch's place).</summary>
+    public string? Thrown { get; init; }
 
     /// <summary>At a stop, how long the program ran to it, as its line in the editor says.</summary>
     public string? Elapsed { get; init; }
