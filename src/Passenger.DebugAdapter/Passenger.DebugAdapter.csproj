@@ -41,7 +41,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <RecorderSource Include="$(RecorderCrate)Cargo.toml;$(RecorderCrate)Cargo.lock;$(RecorderCrate)src/**/*.rs" />
+    <RecorderSource Include="$(RecorderCrate)Cargo.toml;$(RecorderCrate)Cargo.lock;$(RecorderCrate)build.rs;$(RecorderCrate)src/**/*.rs" />
   </ItemGroup>
 
   <Target Name="BuildRecorder" BeforeTargets="AssignTargetPaths" Condition="'$(RecorderCargo)' != '' And '$(RecorderTarget)' != ''"

@@ -515,9 +515,11 @@ unsafe impl Sync for Object {}
 static PROFILER: Object = Object { table: CALLBACK_TABLE.as_ptr() };
 static FACTORY: Object = Object { table: FACTORY_TABLE.as_ptr() };
 
-/// The runtime's way in: the factory of the recorder's class, the only class it answers.
-#[unsafe(no_mangle)]
-pub unsafe extern "system" fn DllGetClassObject(class: *const Guid, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
+/// The runtime's way in: the factory of the recorder's class, the only class it answers. On Windows it is exported as
+/// DllGetClassObject by build.rs, kept out of the import library, as the runtime finds it by that name alone.
+#[cfg_attr(not(windows), unsafe(export_name = "DllGetClassObject"))]
+#[cfg_attr(windows, unsafe(export_name = "passenger_recorder_class_object"))]
+pub unsafe extern "system" fn class_object(class: *const Guid, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
     if class.is_null() || iid.is_null() || out.is_null() {
         return E_FAIL;
     }
