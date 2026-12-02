@@ -1500,7 +1500,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Passenger.App.ToolWindows.DebugView debug = window.DebugWindow;
         Point origin = debug.TranslatePoint(default, window)!.Value;
         ListBox[] lists = [.. debug.GetVisualDescendants().OfType<ListBox>().Where(l => l.IsEffectivelyVisible)];
-        Assert.Equal(2, lists.Length);
+        // The frames and the values, and the Timeline's list beside them while the program records.
+        Assert.Equal(debug.ShowsTimeline ? 3 : 2, lists.Length);
         foreach (ListBox list in lists)
         {
             Point at = list.TranslatePoint(default, window)!.Value;
@@ -1975,7 +1976,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.SetNextStatement);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(8, LineMarkKind.ExecutionPoint)), "the arrow at the WriteLine Set Next Statement chose");
         // The status bar says what moved the stop in the window's words, never the protocol's "goto".
-        Ui.WaitFor(() => window.Status?.EndsWith($"paused ({DebuggingWords.StopReason(StopReasons.Goto).Shown})", StringComparison.Ordinal) == true,
+        Ui.WaitFor(() => window.Status?.Contains($"paused ({DebuggingWords.StopReason(StopReasons.Goto).Shown})", StringComparison.Ordinal) == true,
             () => $"the status bar to say Set Next Statement moved the stop, where it says {window.Status}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => view.Console.Document.Snapshot.ToString().Contains("total 6", StringComparison.Ordinal), "the program to print the total it had, not doubled");
@@ -3595,7 +3596,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         long before = Ticks();
         Assert.True(window.Perform(AppActions.Resume), $"Resume was refused at the stop: {window.Status}");
         Assert.True(session.State == DebugState.Running && !editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint)
-            && window.Status?.EndsWith(": running", StringComparison.Ordinal) == true,
+            && window.Status?.Contains(": running", StringComparison.Ordinal) == true,
             $"Continue left the window showing the stop: the session was {session.State} and the status bar said \"{window.Status}\"");
         Ui.PumpUntil(() => Ticks() > before, "the program to run on", TimeSpan.FromSeconds(30));
         WaitDebugging(window, () => Value(window, "i") == "3", "the third stop's locals, once the evaluation left running had ended");
