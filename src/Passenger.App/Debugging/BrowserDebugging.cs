@@ -6,9 +6,10 @@ namespace Passenger.App.Debugging;
 
 /// <summary>What debugging a Blazor app's WebAssembly half needs, found before it launches: the Chromium browser it runs in,
 /// .NET's browser debug proxy (BrowserDebugHost, the runtime's own) as the app's restore brought it, the page the browser
-/// opens, and the projects whose code runs there. The proxy is the WebAssembly SDK pack's every browser project restores,
-/// else the development server's or Blazor's server package's the app's own project restored: Passenger carries none.</summary>
-public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri Page, IReadOnlyList<string> Projects)
+/// opens, the projects whose code runs there, and the folders their builds leave the assemblies the page loads in. The
+/// proxy is the WebAssembly SDK pack's every browser project restores, else the development server's or Blazor's server
+/// package's the app's own project restored: Passenger carries none.</summary>
+public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri Page, IReadOnlyList<string> Projects, IReadOnlyList<string> Built)
 {
     /// <summary>The package of the runtime's WebAssembly SDK, which every browser project restores and which holds the proxy.</summary>
     private const string WebAssemblyPack = "Microsoft.NET.Sdk.WebAssembly.Pack";
@@ -51,6 +52,9 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
         {
             return (null, DebuggingWords.NoBrowserProxy(Path.GetFileNameWithoutExtension(plan.InBrowser[0]), BrowserProxy.FileName, WebAssemblyPack));
         }
-        return (new BrowserDebugging(browser, proxy, page, plan.InBrowser), null);
+        IReadOnlyList<string> built = [.. plan.InBrowser.Select(path => projects.FirstOrDefault(p => PathNames.Same(p.Path, path))).OfType<ProjectModel>()
+            .Select(p => ProjectSession.BuildOutputOf(p, LaunchedFrameworks.Of(p.TargetFrameworks, plan.RunsOn))).OfType<string>()
+            .Select(Path.GetDirectoryName).OfType<string>().Distinct(PathNames.Comparer)];
+        return (new BrowserDebugging(browser, proxy, page, plan.InBrowser, built), null);
     }
 }

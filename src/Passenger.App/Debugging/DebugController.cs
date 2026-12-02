@@ -1279,7 +1279,7 @@ public sealed partial class DebugController : IDisposable
         string name = plan.Name;
         DebugTab? companion = view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive);
         InProcessEnd end = new($"WebAssembly adapter of {name}");
-        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, name, end, () => StopAsync(name));
+        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, name, end, OwnOf(plan), () => StopAsync(name));
         adapter.Start();
         return OpenAsync((built, log, output, starting) => DebugSession.AttachInProcessAsync(end, DebugEngine.WebAssembly, BrowserTab(name), Breakpoints, built, log, output,
             ColumnOf, starting), BrowserTab(name), launched: false, companion: companion, inBrowser: (browser.Projects, plan.Project!),
@@ -1293,7 +1293,7 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         InProcessEnd end = new($"WebAssembly adapter of {plan.Name}");
-        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, plan.Name, end, null);
+        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, plan.Name, end, OwnOf(plan), null);
         adapter.Start();
         return OpenAsync((built, log, output, starting) => DebugSession.LaunchInProcessAsync(end, DebugEngine.WebAssembly, plan, Breakpoints, built, log, output, null,
             ColumnOf, starting), plan.Name, launched: true, plan: plan, inBrowser: (browser.Projects, plan.Project!));

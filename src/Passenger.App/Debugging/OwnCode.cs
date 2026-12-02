@@ -8,4 +8,13 @@ namespace Passenger.App.Debugging;
 /// given, says how that host compiles the user's code for debugging, where it was compiled optimized before the debugger
 /// came; no file under one of <see cref="Apart"/>, folders under them, is the user's (a game engine's cache, where its build
 /// writes the code it generates).</summary>
-public sealed record OwnCode(IReadOnlyList<string> Folders, bool Alone = false, Words? OptimizedAdvice = null, IReadOnlyList<string>? Apart = null);
+public sealed record OwnCode(IReadOnlyList<string> Folders, bool Alone = false, Words? OptimizedAdvice = null, IReadOnlyList<string>? Apart = null)
+{
+    /// <summary>Whether a source file (a canonical path) is the user's: under one of <see cref="Folders"/>, none of <see cref="Apart"/>.</summary>
+    public bool Holds(string file) => Folders.Any(folder => folder.Length > 0 && PathNames.IsUnder(file, folder))
+        && !(Apart ?? []).Any(apart => apart.Length > 0 && PathNames.IsUnder(file, apart));
+
+    /// <summary>Whether a module is the user's code, as a debugger judges one: its symbols name a file of the user's
+    /// (<see cref="Holds"/>), or, unless <see cref="Alone"/>, it was built unoptimized, as Debug builds it.</summary>
+    public bool HoldsModule(bool namesOwnFile, bool builtUnoptimized) => namesOwnFile || (builtUnoptimized && !Alone);
+}

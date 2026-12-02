@@ -30,6 +30,7 @@ public static class CdpEvents
     public const string Paused = "Debugger.paused";
     public const string Resumed = "Debugger.resumed";
     public const string BreakpointResolved = "Debugger.breakpointResolved";
+    public const string ScriptParsed = "Debugger.scriptParsed";
     public const string ConsoleCalled = "Runtime.consoleAPICalled";
     public const string ExceptionThrown = "Runtime.exceptionThrown";
     public const string Detached = "Inspector.detached";
