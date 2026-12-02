@@ -1848,6 +1848,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         editor.GoTo(new TextPosition(8, 0));
         Ui.Run(window, AppActions.SetNextStatement);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(8, LineMarkKind.ExecutionPoint)), "the arrow at the WriteLine Set Next Statement chose");
+        // The status bar says what moved the stop in the window's words, never the protocol's "goto".
+        Ui.WaitFor(() => window.Status?.EndsWith($"paused ({DebuggingWords.StopReason(StopReasons.Goto).Shown})", StringComparison.Ordinal) == true,
+            () => $"the status bar to say Set Next Statement moved the stop, where it says {window.Status}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => view.Console.Document.Snapshot.ToString().Contains("total 6", StringComparison.Ordinal), "the program to print the total it had, not doubled");
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program's end");
