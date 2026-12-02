@@ -674,8 +674,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// large array keeps no more of its ranges than the snapshot's values reach.</summary>
     private void A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop()
     {
-        Write("Program.cs", "int total = 0; List<int> seen = []; int[] big = new int[1_000_000];\nfor (int i = 1; i <= 3; i++)\n{\n    total += i; seen.Add(i); Turn turn = new($\"turn {i}\", total);\n"
-            + "    Console.WriteLine($\"at {i}\");\n}\nConsole.WriteLine($\"total {total}\");\n\nrecord Turn(string Name, int Total);\n");
+        Write("Program.cs", "int total = 0; List<int> seen = []; int[] big = new int[1_000_000];\nfor (int i = 1; i <= 3; i++)\n{\n    total += i; seen.Add(i); Shop.Turn turn = new($\"turn {i}\", total);\n"
+            + "    Console.WriteLine($\"at {i}\");\n}\nConsole.WriteLine($\"total {total}\");\n\nnamespace Shop { record Turn(string Name, int Total); }\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Point gutter = Gutter(window, editor, 4);
@@ -731,12 +731,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // A list and a record read from what each stores, shown as a stop shows them.
         VariableNode seen = Row(window, "seen")!;
         VariableNode turn = Row(window, "turn")!;
-        Assert.True((seen.TypeLabel, seen.Value, turn.TypeLabel, turn.Value) == ("{System.Collections.Generic.List<int>} ", "Count = 1", "", "Turn { Name = turn 1, Total = 1 }"),
-            $"The snapshot shows seen as {seen.TypeLabel}{seen.Value} and turn as {turn.TypeLabel}{turn.Value}");
+        VariableNode big = Row(window, "big")!;
+        Assert.True((seen.TypeLabel, seen.Value, turn.TypeLabel, turn.Value, big.TypeLabel) == ("{System.Collections.Generic.List<int>} ", "Count = 1", "", "Turn { Name = turn 1, Total = 1 }", ""),
+            $"The snapshot shows seen as {seen.TypeLabel}{seen.Value}, turn as {turn.TypeLabel}{turn.Value} and big as {big.TypeLabel}{big.Value}, a record's and an array's type said once");
         Ui.Await(debug.Tree.Expand(seen), "seen's items to open");
         Assert.Equal(["1"], debug.Tree.Rows.Where(r => r.Parent == seen && r.Name.StartsWith('[')).Select(r => r.Value));
         // A million elements' ranges kept only as far as the snapshot's thousand values reach.
-        VariableNode big = Row(window, "big")!;
         Ui.Await(debug.Tree.Expand(big), "big's ranges to open");
         int ranges = debug.Tree.Rows.Count(r => r.Parent == big);
         Assert.True(ranges is > 0 and < 1_000, $"The snapshot kept {ranges} of the million-element array's ten thousand ranges, where it reads a thousand values");
@@ -2919,6 +2919,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => Row(window, "item") is not null, "the stop before the line that writes the counts");
 
         VariableNode item = Row(window, "item")!;
+        // An object with nothing of its own to show names its type once.
+        Assert.True((item.TypeLabel, item.Value) == ("", "{Derived}"), $"item shows as {item.TypeLabel}{item.Value}, where it names its type once");
         Task opened = window.BottomPanel.Debug.Tree.Expand(item);
         Ui.WaitFor(() => opened.IsCompleted, "item's rows");
         VariableNode[] counts = [.. (item.Children ?? []).Where(c => c.Name == "count")];

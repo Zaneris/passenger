@@ -144,8 +144,11 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The colour a value of a colour type shows beside it (<see cref="Godot.GodotValues.Swatch"/>), null for any other.</summary>
     public Avalonia.Media.Color? Swatch => Godot.GodotValues.Swatch(Type, Value);
 
-    /// <summary>The type in braces before the value, unless the value already says it.</summary>
-    public string TypeLabel => Type is { Length: > 0 } t && Value != t && !Value.StartsWith(t, StringComparison.Ordinal) ? $"{{{t}}} " : string.Empty;
+    /// <summary>The type in braces before the value, unless the value already says it: the type, the type in braces (an object
+    /// with nothing else to show), a record's own name before its members, or an array's element type with its length.</summary>
+    public string TypeLabel => Type is { Length: > 0 } t && !Value.StartsWith(t, StringComparison.Ordinal) && Value != $"{{{t}}}"
+        && !Value.StartsWith($"{TypeNames.Short(t)} {{", StringComparison.Ordinal)
+        && !(t.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(t[..^1], StringComparison.Ordinal)) ? $"{{{t}}} " : string.Empty;
 
     public Thickness Indent => new(Depth * Gaps.Indent, 0, 0, 0);
     public List<VariableNode>? Children { get; set; }
