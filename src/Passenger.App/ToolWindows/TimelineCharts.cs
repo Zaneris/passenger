@@ -46,12 +46,56 @@ public static class TimelineAxis
     private static double Spread(double width) => Math.Max(1, width - LiveSlot);
 }
 
+/// <summary>A chart on the Timeline's axis, the overview or the plot: the column of its labels, then the chart drawn across
+/// the rest (<see cref="Axis"/>). It takes the keys, Left, Right, Home and End stepping along the calls from the one chosen,
+/// and a press on it gives it them.</summary>
+public abstract class TimelineChart : Grid
+{
+    protected TimelineChart()
+    {
+        ColumnDefinitions = TimelineAxis.Columns();
+        Focusable = true;
+        Cursor = new Cursor(StandardCursorType.Hand);
+    }
+
+    /// <summary>A step along the calls by the keys: -1 or 1, or to the first (<see cref="int.MinValue"/>) or the last
+    /// (<see cref="int.MaxValue"/>).</summary>
+    public event EventHandler<int>? Stepped;
+
+    /// <summary>The chart drawn on the axis, past the labels' column.</summary>
+    public abstract Control Axis { get; }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        int? step = e.Key switch
+        {
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Home => int.MinValue,
+            Key.End => int.MaxValue,
+            _ => null,
+        };
+        if (step is int by && e.KeyModifiers == KeyModifiers.None)
+        {
+            Stepped?.Invoke(this, by);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus(NavigationMethod.Pointer);
+    }
+}
+
 /// <summary>The Timeline's overview of a run: a lane of its method's calls (every call's while every moment is listed) as
 /// bars as tall as the stretch is dense, one of the breakpoints passed, one of the exceptions thrown or caught in the error's
 /// colour, each after its mark as the Timeline's rows mark them; the live stop's line at the right and the chosen moment's.
 /// Drawn again only as what it shows changes; a click picks the place it is at, and Left, Right, Home and End step along
 /// the method's calls from the one chosen.</summary>
-public sealed class TimelineOverview : Grid
+public sealed class TimelineOverview : TimelineChart
 {
     /// <summary>How tall a lane is: the three with the gaps between them about a list row's height.</summary>
     private const double LaneHeight = 6;
@@ -64,7 +108,6 @@ public sealed class TimelineOverview : Grid
 
     public TimelineOverview()
     {
-        ColumnDefinitions = TimelineAxis.Columns();
         Height = 3 * LaneHeight + 2 * LaneGap;
         StackPanel marks = new() { Spacing = LaneGap, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
         foreach (string colour in new[] { TokenKeys.Accent, TokenKeys.Editor_Breakpoint, TokenKeys.Error })
@@ -78,16 +121,12 @@ public sealed class TimelineOverview : Grid
         chart = new Chart(this) { [ColumnProperty] = 1 };
         Children.Add(marks);
         Children.Add(chart);
-        Focusable = true;
-        Cursor = new Cursor(StandardCursorType.Hand);
     }
 
     /// <summary>A place among the run's moments picked by a click.</summary>
     public event EventHandler<int>? Picked;
 
-    /// <summary>A step along the method's calls by the keys: -1 or 1, or to the first (<see cref="int.MinValue"/>) or the last
-    /// (<see cref="int.MaxValue"/>).</summary>
-    public event EventHandler<int>? Stepped;
+    public override Control Axis => chart;
 
     /// <summary>The overview's width changed: how many stretches it has room for, one each two pixels.</summary>
     public event EventHandler<int>? Widened;
@@ -118,28 +157,9 @@ public sealed class TimelineOverview : Grid
     /// <summary>How many stretches its width holds.</summary>
     public int BinsWide => Math.Clamp((int)(chart.Bounds.Width / 2), 1, 1000);
 
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        int? step = e.Key switch
-        {
-            Key.Left => -1,
-            Key.Right => 1,
-            Key.Home => int.MinValue,
-            Key.End => int.MaxValue,
-            _ => null,
-        };
-        if (step is int by && e.KeyModifiers == KeyModifiers.None)
-        {
-            Stepped?.Invoke(this, by);
-            e.Handled = true;
-        }
-    }
-
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        Focus(NavigationMethod.Pointer);
         if (chart.Read is { } read && e.GetCurrentPoint(chart).Properties.IsLeftButtonPressed && e.GetPosition(chart) is { X: >= 0 } point)
         {
             Picked?.Invoke(this, TimelineAxis.At(point.X, read.Moments, chart.Bounds.Width));
@@ -227,7 +247,7 @@ public sealed class TimelineOverview : Grid
 /// stretch's values as a point, or a bar from its lowest to its highest where it holds several, the chosen call's ringed;
 /// the column's range beside it. Drawn again only as what it shows changes; a click picks the call nearest it, and Left,
 /// Right, Home and End step along the calls.</summary>
-public sealed class TimelineTrend : Grid
+public sealed class TimelineTrend : TimelineChart
 {
     /// <summary>How tall it is over the calls' list.</summary>
     public const double Tall = 40;
@@ -242,7 +262,6 @@ public sealed class TimelineTrend : Grid
 
     public TimelineTrend()
     {
-        ColumnDefinitions = TimelineAxis.Columns();
         Height = Tall;
         greatest.VerticalAlignment = VerticalAlignment.Top;
         least.VerticalAlignment = VerticalAlignment.Bottom;
@@ -255,15 +274,12 @@ public sealed class TimelineTrend : Grid
         }
         chart = new Chart { [ColumnProperty] = 1, Margin = new Thickness(0, Gaps.Tight) };
         Children.Add(chart);
-        Focusable = true;
-        Cursor = new Cursor(StandardCursorType.Hand);
     }
 
     /// <summary>A call picked by a click, by its moment's number.</summary>
     public event EventHandler<int>? Picked;
 
-    /// <summary>A step along the calls by the keys, as the overview's (<see cref="TimelineOverview.Stepped"/>).</summary>
-    public event EventHandler<int>? Stepped;
+    public override Control Axis => chart;
 
     /// <summary>What it draws: the column along the run, and the chosen call's place and value (null for none).</summary>
     public void Show(TrendResponse? read, (int At, double Value)? chosen)
@@ -278,28 +294,9 @@ public sealed class TimelineTrend : Grid
         }
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        int? step = e.Key switch
-        {
-            Key.Left => -1,
-            Key.Right => 1,
-            Key.Home => int.MinValue,
-            Key.End => int.MaxValue,
-            _ => null,
-        };
-        if (step is int by && e.KeyModifiers == KeyModifiers.None)
-        {
-            Stepped?.Invoke(this, by);
-            e.Handled = true;
-        }
-    }
-
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        Focus(NavigationMethod.Pointer);
         if (chart.Read is { Bins.Count: > 0 } read && e.GetCurrentPoint(chart).Properties.IsLeftButtonPressed)
         {
             Point point = e.GetPosition(chart);
