@@ -205,6 +205,15 @@ jobs:
               throw "$extension does not list Passenger among the programs that open it"
             }
           }
+          # The passenger-ide command alone in bin\ beside current\, which an update renames, and found there by a new
+          # terminal, the Path naming no folder inside current\.
+          $bin = Join-Path $root 'bin'
+          $held = @(Get-ChildItem -Force $bin | ForEach-Object Name) -join ', '
+          if ($held -ne 'passenger-ide.exe') { throw "$bin holds '$held', not the passenger-ide command alone" }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $found = (Get-Command passenger-ide -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+          if ($found -ne (Join-Path $bin 'passenger-ide.exe')) { throw "A new terminal finds passenger-ide at '$found', not in $bin" }
+          if (($env:Path -split ';') -like "$root\current*") { throw "The Path names a folder inside $root\current, which an update renames" }
           "PASSENGER_EXECUTABLE=$exe" >> $env:GITHUB_ENV
 
       - name: Build the tests
@@ -212,6 +221,12 @@ jobs:
 
       - name: An agent debugs through the installed Passenger, whose helpers run on its own runtime
         run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python -I tools/test-shards.py hang)
+
+      # With Velopack's own Update.exe, which the installer's vpk left in the package cache: an update of an install of the
+      # test's own, while a change notification holds the folder its hook put on the Path, as a program watching the Path's
+      # folders holds it.
+      - name: An update replaces current\ while a program watching the Path's folders holds the command's
+        run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~PassengerCommandTests.On_Windows_Velopacks_Update_exe_replaces_current_while_a_program_watching_the_Paths_folders_holds_the_commands" $(python -I tools/test-shards.py hang)
 
       # Update.exe removes the folder a few seconds after it exits; the person's state and Velopack's own logs
       # (%LocalAppData%\velopack) stay.
@@ -238,6 +253,8 @@ jobs:
             $type = Get-Item "HKCU:\Software\Classes\$extension" -ErrorAction SilentlyContinue
             if ($type -and $type.GetValue('') -eq "Passenger$extension") { $left += "Passenger as what opens $extension" }
           }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -like "$root*") { $left += "the user's Path naming a folder of $root ('$userPath')" }
           if ($left) { throw "The uninstall left $($left -join '; ')" }
           if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Passenger\kept-by-uninstall.txt'))) { throw "The uninstall took the person's state" }
 
