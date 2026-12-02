@@ -33,6 +33,10 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     /// <summary>The frame shown first: the top one with a source, else the top one.</summary>
     public DapStackFrame? Top => Frames.FirstOrDefault(f => f.Source?.Path is not null) ?? Frames.FirstOrDefault();
 
+    /// <summary>What its point reads at each snapshot (its Also read), each as its row says it, its value cut as a line's is
+    /// ("total * 10 = 30 · seen.Count = 2"); empty for a point that reads nothing more.</summary>
+    public string ReadSaid => string.Join(" · ", Taken.Asked.Select(v => $"{v.Name} = {InlineValues.Cut(v.ValueWords?.Said.Shown ?? v.Value)}"));
+
     /// <summary>The rows a reference names: a frame's locals, a row's members.</summary>
     public IReadOnlyList<DapVariable> Values(int reference) => Taken.Values.TryGetValue(reference, out IReadOnlyList<DapVariable>? rows) ? rows : [];
 

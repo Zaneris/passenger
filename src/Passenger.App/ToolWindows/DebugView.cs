@@ -852,15 +852,19 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    /// <summary>A snapshot's row: its point and number, then when, on which thread and how long the program was held, muted.</summary>
+    /// <summary>A snapshot's row: its point and number, what its point reads at each (its Also read, "total = 6"), then when,
+    /// on which thread and how long the program was held, muted; so a snapshot point reads as a log, none opened.</summary>
     private Control SnapshotRow()
     {
         TextBlock point = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock read = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock when = After();
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { point, when } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Spacing = Gaps.Normal, Children = { point, read, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
             point.Text = $"{snapshot.Point} #{snapshot.Number}";
+            read.Text = snapshot.ReadSaid;
+            read.IsVisible = read.Text.Length > 0;
             ShownWords.Set(when, TextBlock.TextProperty, ToolWindowWords.SnapshotTaken(snapshot.Time, snapshot.Program, snapshot.ThreadName, Core.Durations.Words(snapshot.Paused)));
         });
     }

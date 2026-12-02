@@ -814,6 +814,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal([3, 2, 1], debug.Snapshots.Select(s => s.Number));
         DebugView view = window.DebugWindow;
         Assert.True(window.Perform(AppActions.ShowDebugSnapshots), $"Snapshots did not show: {Ui.Said(window)}");
+        // Each row says what its point read at that turn, so the snapshots read as a log, none opened.
+        Ui.Settle();
+        string[] read = [.. debug.Snapshots.Select(taken => Ui.Row(view.SnapshotsList, taken).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.Text).FirstOrDefault(t => t?.StartsWith("total * 10 = ", StringComparison.Ordinal) == true) ?? "nothing read")];
+        Assert.Equal(["total * 10 = 60", "total * 10 = 30", "total * 10 = 10"], read);
         Ui.Click(Ui.Row(view.SnapshotsList, debug.Snapshots[^1]));
         Ui.Press(window, "Enter");
         Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == 5,
