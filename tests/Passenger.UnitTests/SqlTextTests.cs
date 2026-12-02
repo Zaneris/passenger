@@ -280,6 +280,30 @@ public sealed class SqlTextTests
         // A vector is shown as its values, a float16's as exactly as it holds them, its type its column's, and inserted as their array.
         DatabaseVector vector = DatabaseVector.Of([(Half)0.1, (Half)1.25, (Half)(-2)]);
         Assert.Equal(("[0.099975586,1.25,-2]", "vector(3, float16)"), (vector.ToString(), vector.Type));
+        // An array, a list, a struct, a map or a tuple is written as its database writes it, as it reads it back, and into JSON as its JSON.
+        Cases.Each(new (string Holds, object Value, CompositeNotation Notation, string Text, string Json)[]
+        {
+            ("PostgreSQL quotes text holding white space, a delimiter or a quote, empty or NULL", new[] { "a", "b c", "", "NULL", null, "x\"y", "q,r", "back\\slash" },
+                CompositeNotation.Postgres, "{a,\"b c\",\"\",\"NULL\",NULL,\"x\\\"y\",\"q,r\",\"back\\\\slash\"}", "[\"a\",\"b c\",\"\",\"NULL\",null,\"x\\\"y\",\"q,r\",\"back\\\\slash\"]"),
+            ("PostgreSQL's array of two dimensions, its true as t, its bytea's hex and a time's space quoted",
+                new object?[,] { { true, 1e-05 }, { new byte[] { 10, 255 }, new DateTime(2024, 5, 1, 13, 45, 0) } }, CompositeNotation.Postgres,
+                "{{t,1e-05},{\"\\\\x0aff\",\"2024-05-01 13:45:00\"}}", "[[true,1E-05],[\"Cv8=\",\"2024-05-01T13:45:00\"]]"),
+            ("DuckDB quotes text only where its list or struct would end it, a whole double keeping its point", new List<object?>
+                {
+                    new List<string?> { "a", "b c", "", "NULL", null, "x\"y", "q,r", "it's", "[x]" }, new List<double> { 1.5, 2 },
+                    new Dictionary<string, object> { ["a"] = 1, ["b"] = "x" }, new Dictionary<string, int> { ["k"] = 1 },
+                }, CompositeNotation.DuckDb, "[[a, b c, '', 'NULL', NULL, 'x\"y', 'q,r', 'it\\'s', '[x]'], [1.5, 2.0], {'a': 1, 'b': x}, {k=1}]",
+                "[[\"a\",\"b c\",\"\",\"NULL\",null,\"x\\\"y\",\"q,r\",\"it's\",\"[x]\"],[1.5,2],{\"a\":1,\"b\":\"x\"},{\"k\":1}]"),
+            ("ClickHouse quotes all its text, its Array(UInt8) read as bytes its numbers, a tuple in brackets and a map",
+                new object[] { new[] { "b c", "x'y" }, new byte[] { 1, 2 }, Tuple.Create((byte)1, "a"), new Dictionary<string, byte> { ["k"] = 1 } }, CompositeNotation.ClickHouse,
+                "[['b c','x\\'y'],[1,2],(1,'a'),{'k':1}]", "[[\"b c\",\"x'y\"],[1,2],[1,\"a\"],{\"k\":1}]"),
+        }, row =>
+        {
+            DatabaseComposite composite = DatabaseComposite.Of(row.Value, row.Notation)!;
+            Assert.Equal((row.Text, row.Json), (composite.ToString(), composite.Json));
+        }, row => row.Holds);
+        DatabaseComposite list = DatabaseComposite.Of(new[] { 1, 2 }, CompositeNotation.ClickHouse)!;
+        Assert.Equal(("[1,2]", "'[1,2]'"), (SqlInserts.Literal(list, "Array(Int32)", DatabaseKind.ClickHouse), SqlInserts.Literal(list, "INTEGER[]", DatabaseKind.DuckDb)));
         object?[] values = [null, true, "it's a \\ path", new byte[] { 10, 255 }, new DateTime(2024, 5, 1, 13, 45, 0), 2.5m, vector];
         Passenger.App.Tables.RowColumn[] columns = [new("id"), new("ok"), new("note"), new("data"), new("at"), new("price"), new("v", "vector")];
         Cases.Each(new (string Holds, DatabaseKind Kind, string Table, string Inserts)[]

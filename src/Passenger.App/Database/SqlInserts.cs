@@ -8,7 +8,7 @@ public sealed record InsertTarget(DatabaseKind Kind, string Table);
 /// <summary>Rows as SQL inserts in a database's own SQL, one INSERT a row, each ended by a semicolon on a line of its own,
 /// so a console runs them as they are: its columns quoted as it quotes names, NULL for no value, text quoted as it reads a
 /// string (MySQL's backslashes doubled, SQL Server's as N'…'), bytes as its byte literal, true and false as it writes them,
-/// and a date or time as text its columns read.</summary>
+/// and a date or time, an array or a list as text its columns read (ClickHouse's array, tuple or map as its literal).</summary>
 public sealed class SqlInserts(TextWriter into, InsertTarget target, string lineBreak) : RowWriter(into)
 {
     private string head = string.Empty;
@@ -50,6 +50,8 @@ public sealed class SqlInserts(TextWriter into, InsertTarget target, string line
             _ => $"X'{Convert.ToHexString(bytes)}'",
         },
         _ when RowValues.IsNumber(value) => RowValues.Text(value)!,
+        // ClickHouse's text of an array, a tuple or a map is its literal; the others read theirs from a string.
+        DatabaseComposite composite when kind == DatabaseKind.ClickHouse => composite.Text,
         _ => Quoted(RowValues.Text(value, type) ?? string.Empty, kind),
     };
 

@@ -64,7 +64,9 @@ internal static partial class DatabaseClient
             through = host;
         }
         bool readOnly = source.Mark == DatabaseMark.ReadOnly;
-        NpgsqlConnectionStringBuilder? postgres = DatabaseKinds.SpeaksPostgres(source.Kind) ? new NpgsqlConnectionStringBuilder(whole) { Pooling = false } : null;
+        // An array holding a NULL reads as one of a nullable type, as one holding none still reads.
+        NpgsqlConnectionStringBuilder? postgres = DatabaseKinds.SpeaksPostgres(source.Kind)
+            ? new NpgsqlConnectionStringBuilder(whole) { Pooling = false, ArrayNullabilityMode = ArrayNullabilityMode.PerInstance } : null;
         if (postgres is not null && readOnly && source.Kind == DatabaseKind.Postgres)
         {
             postgres.Options = $"{postgres.Options} -c default_transaction_read_only=on".Trim();
@@ -1010,7 +1012,7 @@ internal static partial class DatabaseClient
             object?[] values = new object?[reader.FieldCount];
             for (int i = 0; i < values.Length; i++)
             {
-                values[i] = await reader.IsDBNullAsync(i, cancel) ? null : Cell(reader.GetValue(i));
+                values[i] = await reader.IsDBNullAsync(i, cancel) ? null : Cell(reader, i);
             }
             rows.Add(values);
         }
@@ -1031,14 +1033,58 @@ internal static partial class DatabaseClient
         return types;
     }
 
-    /// <summary>A value as a row's cell holds it: a SQL Server vector as its values (<see cref="DatabaseVector"/>), any other
-    /// as its driver read it.</summary>
-    internal static object Cell(object value) => value switch
+    /// <summary>A reader's value that is not null as a row's cell holds it, the one read every table page, console result
+    /// and export takes: a SQL Server vector as its values (<see cref="DatabaseVector"/>), an array, a list or another value
+    /// made of others as its database writes it (<see cref="DatabaseComposite"/>), a stream of bytes as its bytes, any other
+    /// as its driver reads it, or as its text where the driver maps its type to none of .NET's.</summary>
+    internal static object Cell(DbDataReader reader, int column)
     {
-        SqlVector<float> single => DatabaseVector.Of(single.Memory.Span),
-        SqlVector<Half> half => DatabaseVector.Of(half.Memory.Span),
-        _ => value,
+        object value;
+        try
+        {
+            value = reader.GetValue(column);
+        }
+        catch (InvalidCastException) when (reader is DuckDB.NET.Data.DuckDBDataReader && NullableList(reader.GetFieldType(column)) is { } nullable)
+        {
+            // DuckDB reads a list holding a NULL only as a list of a nullable type.
+            value = typeof(DbDataReader).GetMethod(nameof(DbDataReader.GetFieldValue))!.MakeGenericMethod(nullable).Invoke(reader, [column])!;
+        }
+        catch (Exception unmapped) when (unmapped is InvalidCastException or NotSupportedException)
+        {
+            return reader.GetString(column);
+        }
+        return value switch
+        {
+            SqlVector<float> single => DatabaseVector.Of(single.Memory.Span),
+            SqlVector<Half> half => DatabaseVector.Of(half.Memory.Span),
+            Stream stream => DatabaseComposite.BytesOf(stream),
+            // ClickHouse reads an Array(UInt8) as bytes, and a FixedString too.
+            byte[] bytes when reader is not ClickHouse.Driver.ADO.Readers.ClickHouseDataReader || !reader.GetDataTypeName(column).StartsWith("Array(", StringComparison.Ordinal) => bytes,
+            _ when Notation(reader) is { } notation && DatabaseComposite.Of(value, notation) is { } composite => composite,
+            _ => value,
+        };
+    }
+
+    /// <summary>How a reader's database writes a value made of others; null for one whose driver reads none as such.</summary>
+    private static CompositeNotation? Notation(DbDataReader reader) => reader switch
+    {
+        NpgsqlDataReader => CompositeNotation.Postgres,
+        DuckDB.NET.Data.DuckDBDataReader => CompositeNotation.DuckDb,
+        ClickHouse.Driver.ADO.Readers.ClickHouseDataReader => CompositeNotation.ClickHouse,
+        _ => null,
     };
+
+    /// <summary>A list type (of lists) with each element type that is a value nullable, as DuckDB reads a list holding a NULL.</summary>
+    private static Type? NullableList(Type type)
+    {
+        if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(List<>))
+        {
+            return null;
+        }
+        Type element = type.GetGenericArguments()[0];
+        return typeof(List<>).MakeGenericType(NullableList(element) ?? (element.IsValueType && Nullable.GetUnderlyingType(element) is null ? typeof(Nullable<>).MakeGenericType(element) : element));
+    }
+
 
     /// <summary>Each of a reader's columns' types as its database names them, empty where it names none.</summary>
     internal static string[] Types(DbDataReader reader) => [.. Enumerable.Range(0, reader.FieldCount).Select(i =>

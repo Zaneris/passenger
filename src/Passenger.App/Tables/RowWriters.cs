@@ -9,7 +9,7 @@ namespace Passenger.App.Tables;
 /// <summary>A column as a writer of rows takes it: its name, and its type as its database names it (empty where none does).</summary>
 public readonly record struct RowColumn(string Name, string Type = "");
 
-/// <summary>A value whose text is JSON: a JSON file of rows holds it as the value it is, every other format as that text.</summary>
+/// <summary>A value a JSON file of rows holds as the JSON it is (<see cref="Json"/>), every other format as its text.</summary>
 public interface IJsonValue
 {
     string Json { get; }
@@ -46,7 +46,7 @@ public abstract class RowWriter(TextWriter into)
 
 /// <summary>A value as a file of rows holds it, one rule for every format: no value is null, a date and a time ISO 8601's
 /// (2024-05-01 13:45:00, a date column's date alone, a UTC one ending in Z), a number as invariant culture writes it,
-/// true or false, bytes as Base64, an array as PostgreSQL writes one ({1,2,3}), and a value that is JSON as its JSON.</summary>
+/// true or false, bytes as Base64, and any other value as its own text (a database's array as its database writes it).</summary>
 public static class RowValues
 {
     public static bool IsNull(object? value) => value is null or DBNull;
@@ -57,7 +57,6 @@ public static class RowValues
     {
         null or DBNull => null,
         string text => text,
-        IJsonValue json => json.Json,
         bool truth => truth ? "true" : "false",
         byte[] bytes => Convert.ToBase64String(bytes),
         DateTime date => Dated(date, type, between),
@@ -70,7 +69,6 @@ public static class RowValues
         float number => number.ToString("R", CultureInfo.InvariantCulture),
         Guid id => id.ToString("D", CultureInfo.InvariantCulture),
         char[] characters => new string(characters),
-        Array array => "{" + string.Join(",", array.Cast<object?>().Select(Element)) + "}",
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? string.Empty,
     };
@@ -103,16 +101,6 @@ public static class RowValues
         long part = ticks % TimeSpan.TicksPerSecond;
         return part == 0 ? string.Empty : "." + part.ToString("0000000", CultureInfo.InvariantCulture).TrimEnd('0');
     }
-
-    /// <summary>An array's element as PostgreSQL's array text writes it: quoted where it holds what ends one.</summary>
-    private static string Element(object? value) => Text(value) switch
-    {
-        null => "NULL",
-        { Length: 0 } => "\"\"",
-        string text when text.AsSpan().IndexOfAny(",{}\"\\ ") >= 0 || text.Equals("NULL", StringComparison.OrdinalIgnoreCase) =>
-            "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"",
-        string text => text,
-    };
 }
 
 /// <summary>Rows as RFC 4180 writes them: fields between <paramref name="separator"/>s, each record ended by
@@ -215,6 +203,14 @@ public sealed class JsonRows(TextWriter into, string lineBreak) : RowWriter(into
         Into.Write(any ? lineBreak + "]" + lineBreak : "]" + lineBreak);
     }
 
+    /// <summary>A value alone as a JSON file of rows holds it: a list or an array a JSON array, a map or a struct an object.</summary>
+    public static string Of(object? value)
+    {
+        using StringWriter text = new(CultureInfo.InvariantCulture);
+        new JsonRows(text, "\n").Value(value, string.Empty);
+        return text.ToString();
+    }
+
     private void Value(object? value, string type)
     {
         switch (value)
@@ -231,10 +227,26 @@ public sealed class JsonRows(TextWriter into, string lineBreak) : RowWriter(into
             case IJsonValue json:
                 Into.Write(json.Json);
                 return;
-            case Array array when value is not (byte[] or char[]):
+            case IDictionary entries:
+                Into.Write('{');
+                bool firstEntry = true;
+                foreach (DictionaryEntry entry in entries)
+                {
+                    if (!firstEntry)
+                    {
+                        Into.Write(',');
+                    }
+                    firstEntry = false;
+                    Into.Write(Quoted(RowValues.Text(entry.Key) ?? string.Empty));
+                    Into.Write(':');
+                    Value(entry.Value, string.Empty);
+                }
+                Into.Write('}');
+                return;
+            case IEnumerable items when value is not (string or byte[] or char[]):
                 Into.Write('[');
                 bool first = true;
-                foreach (object? element in (IEnumerable)array)
+                foreach (object? element in items)
                 {
                     if (!first)
                     {

@@ -135,7 +135,7 @@ public sealed class RowExport
                 {
                     for (int i = 0; i < values.Length; i++)
                     {
-                        values[i] = reader.IsDBNull(i) ? null : Value(reader, i);
+                        values[i] = reader.IsDBNull(i) ? null : DatabaseClient.Cell(reader, i);
                     }
                     writer.Row(values);
                     await WroteAsync();
@@ -144,20 +144,6 @@ public sealed class RowExport
             reader = null;
         }
         connection = null;
-    }
-
-    /// <summary>A value as a row's cell holds it (<see cref="DatabaseClient.Cell"/>), or as its text where the driver maps its
-    /// type to none of .NET's (a type of the database's own it knows no reader for).</summary>
-    private static object Value(DbDataReader reader, int column)
-    {
-        try
-        {
-            return DatabaseClient.Cell(reader.GetValue(column));
-        }
-        catch (Exception unmapped) when (unmapped is InvalidCastException or NotSupportedException)
-        {
-            return reader.GetString(column);
-        }
     }
 
     private async Task WroteAsync()
