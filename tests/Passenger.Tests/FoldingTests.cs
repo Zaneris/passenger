@@ -147,11 +147,11 @@ public sealed class FoldingTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A folded method is one line to every line command, as the person sees it: Move Line takes it whole and
-    /// steps whole over a folded method beside it, both staying folded, and Duplicate, Copy, Cut and Delete Line take its
-    /// body with its signature. From the caret after its placeholder as from its signature, Comment Line comments it whole,
-    /// Outdent takes it a level back folded, a whole line pasted goes above it, Move Line takes it whole and Delete to Line
-    /// Start deletes it to its signature's start. Each command leaves every method whole.</summary>
+    /// <summary>A folded method is one line to every line command: Move Line takes it whole and steps whole over a folded
+    /// method beside it, both staying folded, and Duplicate, Copy, Cut, Delete Line and Cut to Line End take its body with
+    /// its signature. From the caret after its placeholder as from its signature, Comment Line comments it whole, Outdent
+    /// takes it a level back folded, a whole line pasted goes above it, Move Line takes it whole and Delete to Line Start
+    /// deletes it to its signature's start. Each command leaves every method whole.</summary>
     private void Line_commands_take_a_folded_method_whole_and_step_over_one_whole_leaving_every_body_whole()
     {
         const string Area = "    int Area(int w, int h)\n    {\n        int area = w * h;\n        return area;\n    }\n";
@@ -265,6 +265,21 @@ public sealed class FoldingTests : IDisposable
         Kept("Move Line Up after folded Area", Shapes(Area, Perimeter, Twice), ["int Area(int w, int h)", "int Perimeter(int w, int h)"], Area);
         After(Area, EditorActions.DeleteToLineStart);
         Kept("Delete to Line Start after folded Area", Shapes("\n", Perimeter, Twice), ["int Perimeter(int w, int h)"], null);
+        // Cut to Line End on folded Area's signature takes the rest of the row it shows on, its body with it.
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, EditorActions.FoldToDefinitions);
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf(Area, StringComparison.Ordinal) + 8);
+        if (AppActions.Keymap().ShortcutsFor(EditorActions.CutToLineEnd).Count > 0)
+        {
+            Ui.Run(window, EditorActions.CutToLineEnd);
+        }
+        else
+        {
+            Assert.True(editor.TryExecute(EditorActions.CutToLineEnd), $"The editor ran no {EditorActions.CutToLineEnd}");
+            Ui.Settle();
+        }
+        Kept("Cut to Line End on folded Area's signature", Shapes("    int \n", Perimeter, Twice), ["int Perimeter(int w, int h)"], null);
+        Assert.Equal(Area[8..^1], Ui.Clipboard(window));
         window.Close();
     }
 

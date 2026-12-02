@@ -239,7 +239,7 @@ public sealed partial class CodeEditor
                 ColumnMode = !ColumnMode;
                 return true;
             case EditorActions.CutToLineEnd:
-                (EditPlan? plan, string removed) = TextEditing.CutToLineEnd(text, selections);
+                (EditPlan? plan, string removed) = TextEditing.CutToLineEnd(text, selections, Folding.Hidden);
                 if (plan is not null)
                 {
                     SetClipboard(removed, wholeLines: false);

@@ -1224,16 +1224,17 @@ public static class TextEditing
         return (line, content, content.Length > 0 && !strings.Contains(number) && content.StartsWith(from, StringComparison.Ordinal));
     }
 
-    /// <summary>Ctrl+K on macOS: removes from each caret to the end of its line, or the line break if
-    /// the caret is already there. Also returns the removed text, for the clipboard.</summary>
-    public static (EditPlan? Plan, string Removed) CutToLineEnd(TextSnapshot text, SelectionSet selections)
+    /// <summary>Ctrl+K on macOS: removes from each caret to the end of its line, or the line break if the caret is already
+    /// there, a line taken with the lines <paramref name="folded"/> hides behind it. Also returns the removed text, for
+    /// the clipboard.</summary>
+    public static (EditPlan? Plan, string Removed) CutToLineEnd(TextSnapshot text, SelectionSet selections, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         List<Replacement> replacements = [];
         List<string> removed = [];
         for (int i = 0; i < selections.Count; i++)
         {
             Selection s = selections.Items[i];
-            LineSpan line = text.GetLine(text.GetLineFromOffset(s.Caret));
+            LineSpan line = text.GetLine(ShownLine(text.GetLineFromOffset(s.Caret), folded).Last);
             int end = s.Caret < line.End ? line.End : line.EndIncludingBreak;
             if (end > s.Caret)
             {
