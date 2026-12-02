@@ -398,9 +398,9 @@ public sealed class DebugModel
     /// <summary>Whether the Timeline pane was asked for by its action, so it stands where nothing is recorded too.</summary>
     private bool timelineAsked;
 
-    /// <summary>Whether the Debugger tab has its Timeline pane: while Settings records calls, the chosen program recorded,
-    /// or the pane was asked for.</summary>
-    public bool HasTimeline => ShowsRecording || HasRecorded || timelineAsked;
+    /// <summary>Whether the Debugger tab has its Timeline pane: while Settings records calls and a program is chosen, the
+    /// chosen program recorded, or the pane was asked for.</summary>
+    public bool HasTimeline => ShowsRecording && Chosen is not null || HasRecorded || timelineAsked;
 
     /// <summary>Whether the Timeline pane is shown: the Debugger tab, and the pane in it.</summary>
     public bool IsTimelineShown => HasTimeline && !IsConsoleShown && !IsMemoryShown && !IsTelemetryShown && !IsSnapshotsShown;
