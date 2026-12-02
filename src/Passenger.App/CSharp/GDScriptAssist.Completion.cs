@@ -244,13 +244,7 @@ internal sealed partial class GDScriptAssist
             }
         }
         GDScriptProject project = typed.Analyzer.Project;
-        foreach (string named in project.ClassNames)
-        {
-            if (seen.Add(named))
-            {
-                items.Add(Item(named, CompletionItemKind.Class, project.ClassPath(named), "3", new OfClass(named, "class_name")));
-            }
-        }
+        AddClassNames(project, items, seen, "3");
         foreach (string autoload in project.Autoloads)
         {
             if (seen.Add(autoload))
@@ -439,19 +433,25 @@ internal sealed partial class GDScriptAssist
                 items.Add(MemberItem(typed, own, null, "0"));
             }
         }
-        GDScriptProject project = typed.Analyzer.Project;
-        foreach (string named in project.ClassNames)
-        {
-            if (seen.Add(named))
-            {
-                items.Add(Item(named, CompletionItemKind.Class, project.ClassPath(named), "0", new OfClass(named, "class_name")));
-            }
-        }
+        AddClassNames(typed.Analyzer.Project, items, seen, "0");
         if (typed.Analyzer.Engine is { } api)
         {
             items.AddRange(GlobalsOf(api).Types.Where(i => !seen.Contains(i.Label)));
         }
         return new Listed(at.Start, items);
+    }
+
+    /// <summary>The project's named classes (<c>class_name</c>) as items, each ranked <paramref name="rank"/>, but those listed
+    /// by name already.</summary>
+    private void AddClassNames(GDScriptProject project, List<CompletionItem> items, HashSet<string> seen, string rank)
+    {
+        foreach (string named in project.ClassNames)
+        {
+            if (seen.Add(named))
+            {
+                items.Add(Item(named, CompletionItemKind.Class, project.ClassPath(named), rank, new OfClass(named, "class_name")));
+            }
+        }
     }
 
     /// <summary>The engine's virtual functions the script's class may override and has not, each put in whole: its name, its

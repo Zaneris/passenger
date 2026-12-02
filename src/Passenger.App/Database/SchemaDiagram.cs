@@ -38,7 +38,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
         this.keep = keep;
         Database = database;
         Schema = schema;
-        Document = OpenDocument.OfDatabase(this, Path.Combine(connection.Folder, $".passenger-diagram-{Guid.NewGuid():N}"));
+        Document = OpenDocument.OfDatabase(this, connection.Folder, "diagram");
     }
 
     public OpenDocument Document { get; }

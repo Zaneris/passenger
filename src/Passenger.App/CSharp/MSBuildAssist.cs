@@ -38,12 +38,7 @@ internal sealed class MSBuildAssist : LanguageAssist
         {
             return false;
         }
-        char last = text[^1];
-        int caret = Editor.Selections.Primary.Caret;
-        if (MSBuildTrigger(text) || context.StartsName(last, caret))
-        {
-            IdeErrors.Observe(completion.Start(null));
-        }
+        OpenOnName(context, completion, text, MSBuildTrigger(text));
         return true;
     }
 

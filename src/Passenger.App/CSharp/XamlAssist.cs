@@ -84,12 +84,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return false;
         }
-        char last = text[^1];
-        int caret = Editor.Selections.Primary.Caret;
-        if (XamlTrigger(text) || context.StartsName(last, caret))
-        {
-            IdeErrors.Observe(completion.Start(null));
-        }
+        char last = OpenOnName(context, completion, text, XamlTrigger(text));
         // A call's bracket or comma typed in x:Code shows its signatures, as in a C# file.
         parameters.AfterTyped(last);
         return true;

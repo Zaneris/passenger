@@ -30,18 +30,7 @@ public partial class MainWindow
         };
         // Leaving Passenger saves (OnLeft), as does going to its terminal; going to one of its own windows does not.
         Editors.Opened += (_, document) => document.Text.Changed += (_, _) => RestartIdleSave();
-        Editors.Opened += (_, document) =>
-        {
-            document.Converted += (_, message) => status.Text = message;
-            // The status bar's encoding follows a file's: saved as UTF-8, or a BOM added on disk.
-            document.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(OpenDocument.EncodingName) && Editors.Active == document)
-                {
-                    status.ShowStorage(document);
-                }
-            };
-        };
+        Editors.Opened += (_, document) => document.Converted += (_, message) => status.Text = message;
     }
 
     private void SaveOnLeaving()
