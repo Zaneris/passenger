@@ -411,6 +411,10 @@ SHAPES = {
 # Kinds of code drawn in the code's plain words unless a palette's code roles name a hue for one (parameter, local, ...).
 PLAIN_KINDS = ["Parameter", "Local", "Namespace", "Operator"]
 
+# The code's kinds a list's row draws its words in (a step's argument, an element's name, an HTTP method's tag), held to AA
+# on the chosen row as well.
+ROW_KINDS = ["Constant", "Field", "Method", "Number"]
+
 SYNTAX_KINDS = ["Keyword", "ControlKeyword", "Comment", "DocComment", "DocCommentTag", "DocCommentAttributeName",
                 "DocCommentAttributeValue", "String", "StringEscape", "Number",
                 "Preprocessor", "Class", "Interface", "Struct", "Enum", "Delegate", "TypeParameter", "Method",
@@ -422,13 +426,13 @@ SYNTAX_KINDS = ["Keyword", "ControlKeyword", "Comment", "DocComment", "DocCommen
 # ---------------------------------------------------------------------------------------------------------------------
 # Every token from a variant's palette.
 
-def file_icons(hue, text, muted, panel, dark, least):
+def file_icons(hue, text, muted, grounds, dark, least):
     """The file icons' colours (Passenger.FileIcon.*): file-icons' ten hues in a theme's own, each a mark that reads on
-    the Explorer's ground."""
+    the grounds given: the Explorer's and its chosen row's."""
     icons = {name.capitalize(): hue(name) for name in ("red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink")}
     icons["Maroon"] = shift(mix(hue("red"), hue("orange"), 0.45), -0.08)
     icons["Grey"] = mix(text, muted, 0.8)
-    return {f"Passenger.FileIcon.{name}": legible(colour, [panel], least, dark) for name, colour in icons.items()}
+    return {f"Passenger.FileIcon.{name}": legible(colour, grounds, least, dark) for name, colour in icons.items()}
 
 
 def variant(theme, p, dark):
@@ -507,10 +511,10 @@ def variant(theme, p, dark):
     t["Passenger.TextDisabled"] = mix(panel, text, 0.36)
     t["Passenger.DisabledBorder"] = t["Passenger.Separator"]
     marks = [panel, frame, popup, editor]
-    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + [past], M, dark)
-    link = legible(hue("blue"), marks + [past], T, dark)
+    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + [past, row], M, dark)
+    link = legible(hue("blue"), marks + [past, row], T, dark)
     t["Passenger.Link"] = link
-    t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), [panel], T, dark)
+    t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), [panel, row], T, dark)
     t["Passenger.AccentText"] = accent_text
     t["Passenger.BadgeText"] = field if dark else "#FFFFFF"
     t["Passenger.Error"] = legible(hue("red"), marks + [row], T, dark)
@@ -572,7 +576,7 @@ def variant(theme, p, dark):
     # The mark beside every choice, read on the page and on each chosen ground beside it.
     t["Passenger.ChosenMark"] = legible(accent, [panel, frame, popup, lst, over(hover, panel), row, over(selected, panel),
                                                  over(selected, frame), over(selected, popup), tab, stripe], M, dark)
-    t["Passenger.Modified"] = legible(glance, [frame, panel], M, dark)
+    t["Passenger.Modified"] = legible(glance, [frame, panel, row], M, dark)
 
     t["Passenger.Welcome.Tile"] = tile
     t["Passenger.Welcome.TileBorder"] = mix(tile, text, 0.5) if strong else mix(tile, text, 0.1) if theme["shape"] in ("pill", "square") else tile
@@ -587,14 +591,14 @@ def variant(theme, p, dark):
     else:
         t["Passenger.Welcome.Badge"] = accent
 
-    t["Passenger.Run"] = legible(hue("green"), [panel, frame], M, dark)
+    t["Passenger.Run"] = legible(hue("green"), [panel, frame, row], M, dark)
     t["Passenger.HotReload"] = legible(hue("orange"), [panel, frame], M, dark)
     t["Passenger.Debug"] = legible(hue("purple"), [panel, frame], M, dark)
     t["Passenger.Test.Passed"] = t["Passenger.Run"]
-    t["Passenger.Test.Failed"] = legible(hue("red"), [panel], M, dark)
-    t["Passenger.Test.Skipped"] = legible(mix(muted, panel, 0.15), [panel], M, dark)
-    t["Passenger.Test.Running"] = legible(hue("blue"), [panel], M, dark)
-    t["Passenger.Test.NotRun"] = t["Passenger.CheckBorder"]
+    t["Passenger.Test.Failed"] = legible(hue("red"), [panel, row], M, dark)
+    t["Passenger.Test.Skipped"] = legible(mix(muted, panel, 0.15), [panel, row], M, dark)
+    t["Passenger.Test.Running"] = legible(hue("blue"), [panel, row], M, dark)
+    t["Passenger.Test.NotRun"] = legible(t["Passenger.CheckBorder"], [panel, row], M, dark)
 
     t["Passenger.Vcs.Added"] = legible(hue("green"), [editor], M, dark)
     t["Passenger.Vcs.Modified"] = legible(hue("blue"), [editor], M, dark)
@@ -610,7 +614,7 @@ def variant(theme, p, dark):
         t[f"Passenger.Graph.{i}"] = legible(hue(name), [panel], round(M - 0.9, 2), dark)
     t["Passenger.Vcs.Ref"] = mix(panel, text, 0.1)
     t["Passenger.Vcs.RefText"] = legible(mix(text, muted, 0.5), [t["Passenger.Vcs.Ref"]], T, dark)
-    t["Passenger.Vcs.Favorite"] = legible(hue("yellow"), [panel], M, dark)
+    t["Passenger.Vcs.Favorite"] = legible(hue("yellow"), [panel, row], M, dark)
     t["Passenger.Vcs.Signature.Good"] = t["Passenger.Run"]
     t["Passenger.Vcs.Signature.Unverified"] = t["Passenger.Test.Skipped"]
     t["Passenger.Vcs.Signature.Bad"] = t["Passenger.Test.Failed"]
@@ -635,10 +639,10 @@ def variant(theme, p, dark):
     t["Passenger.Terminal.Ansi8"] = mix(editor, text, 0.42)
     t["Passenger.Terminal.Ansi15"] = shift(text, 0.08) if dark else mix(editor, text, 0.32)
 
-    t["Passenger.File.Folder"] = legible(mix(text, muted, 0.6), [panel], M, dark)
-    t["Passenger.File.SolutionFolder"] = legible(hue("purple"), [panel], M, dark)
+    t["Passenger.File.Folder"] = legible(mix(text, muted, 0.6), [panel, row], M, dark)
+    t["Passenger.File.SolutionFolder"] = legible(hue("purple"), [panel, row], M, dark)
     t["Passenger.File.Plain"] = t["Passenger.File.Folder"]
-    t.update(file_icons(hue, text, muted, panel, dark, M))
+    t.update(file_icons(hue, text, muted, [panel, row], dark, M))
 
     t["Passenger.Editor.Background"] = editor
     t["Passenger.Editor.Gutter"] = editor
@@ -664,7 +668,7 @@ def variant(theme, p, dark):
                                             badge != "#FFFFFF")
     t["Passenger.Editor.Info"] = legible(muted, [editor], M, dark)
     t["Passenger.Editor.Fine"] = legible(hue("green"), [editor], M, dark)
-    t["Passenger.Editor.Breakpoint"] = legible(hue("red"), [editor], M, dark)
+    t["Passenger.Editor.Breakpoint"] = legible(hue("red"), [editor, panel, row], M, dark)
     t["Passenger.Editor.BreakpointLine"] = mix(editor, hue("red"), 0.12)
     t["Passenger.Editor.BreakpointMuted"] = t["Passenger.Icon"]
     t["Passenger.Editor.Tracepoint"] = legible(hue("yellow"), [editor], M, dark)
@@ -721,7 +725,7 @@ def variant(theme, p, dark):
         "Quote": hue("comment"), "LinkDestination": hue("blue"),
     }
     for kind in SYNTAX_KINDS:
-        t[f"Passenger.Syntax.{kind}"] = legible(syntax[kind], code_grounds, T, dark)
+        t[f"Passenger.Syntax.{kind}"] = legible(syntax[kind], code_grounds + ([row] if kind in ROW_KINDS else []), T, dark)
     for kind in PLAIN_KINDS:
         role = roles.get(kind.lower())
         t[f"Passenger.Syntax.{kind}"] = legible(hue(role), code_grounds, T, dark) if role else t["Passenger.Editor.Text"]

@@ -33,22 +33,23 @@ public static class StateColours
         double marks = highContrast ? 4.6 : 3.1;
         uint panel = given["Panel"];
         uint editor = given["Editor.Background"];
-        uint[] files = [panel, given["RowSelected"]];
+        // What a list's row draws (a file's state, a test's, a signature) reads on its chosen ground too.
+        uint[] rows = [panel, given["RowSelected"]];
         uint[] gutter = [given["Editor.Gutter"]];
         bool dark = IsDark(editor);
         bool panelDark = IsDark(panel);
         Dictionary<string, uint> t = new()
         {
-            ["Test.Passed"] = Legible(Blue, [panel], marks, panelDark),
-            ["Test.Failed"] = Legible(Vermilion, [panel], marks, panelDark),
-            ["Test.Running"] = Legible(Orange, [panel], marks, panelDark),
+            ["Test.Passed"] = Legible(Blue, rows, marks, panelDark),
+            ["Test.Failed"] = Legible(Vermilion, rows, marks, panelDark),
+            ["Test.Running"] = Legible(Orange, rows, marks, panelDark),
             ["Vcs.Added"] = Legible(Blue, gutter, marks, dark),
             ["Vcs.Modified"] = Legible(Orange, gutter, marks, dark),
             ["Vcs.Conflict"] = Legible(Vermilion, gutter, marks, dark),
-            ["Vcs.File.Added"] = Legible(Blue, files, words, panelDark),
-            ["Vcs.File.Modified"] = Legible(Orange, files, words, panelDark),
-            ["Vcs.File.Unversioned"] = Legible(Purple, files, words, panelDark),
-            ["Vcs.File.Conflicted"] = Legible(Vermilion, files, words, panelDark),
+            ["Vcs.File.Added"] = Legible(Blue, rows, words, panelDark),
+            ["Vcs.File.Modified"] = Legible(Orange, rows, words, panelDark),
+            ["Vcs.File.Unversioned"] = Legible(Purple, rows, words, panelDark),
+            ["Vcs.File.Conflicted"] = Legible(Vermilion, rows, words, panelDark),
         };
         t["Vcs.Signature.Good"] = t["Test.Passed"];
         t["Vcs.Signature.Bad"] = t["Test.Failed"];

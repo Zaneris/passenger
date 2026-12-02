@@ -202,10 +202,16 @@ public class VsCodeColoursTests
             yield return ("Focus", ground, 3);
             yield return ("Icon", ground, 3);
         }
-        // A state's words on a chosen row: a value a step changed, an error or a warning in a list.
-        foreach (string state in (string[])["Error", "Warning", "Debug.Changed"])
+        // Words a list's row draws on its chosen ground: a state's (a value a step changed, an error, a warning), a link's, the code's in a step or a name.
+        foreach (string words in (string[])["Error", "Warning", "Debug.Changed", "Link", "LinkHover", "Syntax.Constant", "Syntax.Field", "Syntax.Method", "Syntax.Number"])
         {
-            yield return (state, "RowSelected", 4.5);
+            yield return (words, "RowSelected", 4.5);
+        }
+        // And its marks there: an icon, a file's, a test's state, a run, a favourite, a breakpoint, an unsaved change.
+        foreach (string mark in (string[])["Icon", "File.Folder", "File.SolutionFolder", "FileIcon.Red", "FileIcon.Yellow", "FileIcon.Grey", "Test.Passed",
+            "Test.Failed", "Test.Skipped", "Test.Running", "Test.NotRun", "Run", "Vcs.Favorite", "Editor.Breakpoint", "Modified"])
+        {
+            yield return (mark, "RowSelected", 3);
         }
         yield return ("AccentText", "Accent", 4.5);
         yield return ("AccentText", "AccentHover", 4.5);
@@ -221,6 +227,7 @@ public class VsCodeColoursTests
             yield return ("Editor.Text", ground, 4.5);
         }
         yield return ("Editor.LineNumber", "Editor.Gutter", 4.5);
+        yield return ("Editor.LineNumber", "Editor.Background", 4.5);
         yield return ("Editor.Caret", "Editor.Background", 3);
         foreach (string kind in ThemePalettes.SyntaxKinds)
         {

@@ -704,9 +704,8 @@ public sealed class BreakpointsWindow : UserControl
             found.Items.Add(new ListBoxItem
             {
                 Tag = type,
-                Content = new StackPanel
+                Content = new ShrinkingRow
                 {
-                    Orientation = Orientation.Horizontal,
                     Spacing = Gaps.Small,
                     Children =
                     {

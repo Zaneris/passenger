@@ -3434,6 +3434,92 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(wrong.Count == 0, $"{wrong.Count} colours are held to no contrast, or to one that cannot be read, so they may be unreadable unseen:\n" + string.Join("\n", wrong));
     }
 
+    /// <summary>Every colour a list's row draws its words or icons in is declared read on the chosen row's ground, so the WCAG
+    /// rule holds it there in every look: each a row's code names (its theme key, a key made of a prefix, a style class's
+    /// colour as Shell.axaml gives it) and the words' and icons' own (Text, Icon), but a colour it draws on a ground of its
+    /// own it names too (a tag's, a kind's badge) and that ground. One read on no chosen row fails here, naming the rows.</summary>
+    [Fact]
+    public void Every_colour_a_lists_row_draws_is_read_on_the_chosen_rows_ground_too()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(token);
+        Dictionary<Microsoft.CodeAnalysis.SyntaxTree, string> pathOf = files.ToDictionary(f => f.Root.SyntaxTree, f => f.Path);
+        Dictionary<string, string[]> readOn = ReadOnPairs.Where(p => !p.Edge).GroupBy(p => p.Fore).ToDictionary(g => g.Key, g => g.Select(p => p.Ground).Distinct().ToArray());
+        string[] colours = [.. SourceColours(TokensSource(), "Dark").Select(c => c.Key)];
+        // Each style class's colours, of a style naming the control's own classes alone.
+        Dictionary<string, HashSet<string>> classColours = [];
+        XDocument shell = XDocument.Load(Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src", "Passenger.App", "Theme", "Shell.axaml"));
+        foreach (XElement style in shell.Descendants().Where(e => e.Name.LocalName == "Style" && e.Attribute("Selector") is not null))
+        {
+            string own = ((string)style.Attribute("Selector")!).Split(" /template/ ")[0];
+            string[] given = [.. style.Elements().Where(s => s.Name.LocalName == "Setter" && (string?)s.Attribute("Property") is "Foreground" or "Fill" or "Stroke")
+                .Select(s => Regex.Match((string?)s.Attribute("Value") ?? string.Empty, @"^\{DynamicResource (Passenger\.[\w.]+)\}$").Groups[1].Value).Where(k => k.Length > 0)];
+            if (given.Length > 0 && !own.Contains(' ', StringComparison.Ordinal) && !own.Contains('>', StringComparison.Ordinal))
+            {
+                foreach (string named in Regex.Matches(own, @"\.(\w+)").Select(m => m.Groups[1].Value))
+                {
+                    if (!classColours.TryGetValue(named, out HashSet<string>? some))
+                    {
+                        classColours[named] = some = [];
+                    }
+                    some.UnionWith(given);
+                }
+            }
+        }
+        string? Constant(Type home, string name) => home.GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string;
+        SortedDictionary<string, SortedSet<string>> undeclared = new(StringComparer.Ordinal);
+        HashSet<string> seen = [];
+        Dictionary<Microsoft.CodeAnalysis.SyntaxNode, RowCode> rows = RowsCode(files, deep: true);
+        foreach ((Microsoft.CodeAnalysis.SyntaxNode row, (HashSet<Microsoft.CodeAnalysis.SyntaxNode> code, bool strip)) in rows)
+        {
+            if (strip)
+            {
+                continue;
+            }
+            HashSet<string> drawn = [TokenKeys.Text];
+            foreach (Microsoft.CodeAnalysis.SyntaxNode node in code.SelectMany(part => part.DescendantNodesAndSelf()))
+            {
+                switch (node)
+                {
+                    case Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(TokenKeys) }, Name: { } key }
+                        when Constant(typeof(TokenKeys), key.Identifier.ValueText) is { } named:
+                        drawn.Add(named);
+                        break;
+                    case Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(StyleClasses) }, Name: { } style }
+                        when Constant(typeof(StyleClasses), style.Identifier.ValueText) is { } named && classColours.TryGetValue(named, out HashSet<string>? given):
+                        drawn.UnionWith(given);
+                        break;
+                    case Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(RowIcon) or nameof(RowGlyphs) or nameof(RowExpander) or nameof(ToolButtons) }:
+                        drawn.Add(TokenKeys.Icon);
+                        break;
+                    // A key made of a prefix and a name: every colour of that prefix, written whole or as ThemeResources.KeyOf takes it.
+                    case Syntax.InterpolatedStringExpressionSyntax { Contents: [Syntax.InterpolatedStringTextSyntax { TextToken.ValueText: { } start }, ..] } made:
+                        string? prefix = start.StartsWith("Passenger.", StringComparison.Ordinal) ? start
+                            : made.Parent is Syntax.ArgumentSyntax { Parent.Parent: Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ThemeResources.KeyOf) } } }
+                                ? "Passenger." + start : null;
+                        drawn.UnionWith(prefix is null ? [] : colours.Where(c => c.StartsWith(prefix, StringComparison.Ordinal)));
+                        break;
+                }
+            }
+            seen.UnionWith(drawn);
+            // A ground of the row's own: a colour another it draws is read on.
+            HashSet<string> grounds = [.. drawn.Where(g => drawn.Any(d => readOn.GetValueOrDefault(d)?.Contains(g) == true))];
+            foreach (string colour in drawn.Where(c => readOn.TryGetValue(c, out string[]? on) && !on.Contains(TokenKeys.RowSelected) && !grounds.Contains(c) && !on.Any(grounds.Contains)))
+            {
+                if (!undeclared.TryGetValue(colour, out SortedSet<string>? drawing))
+                {
+                    undeclared[colour] = drawing = new(StringComparer.Ordinal);
+                }
+                drawing.Add($"{pathOf[row.SyntaxTree]}:{row.GetLocation().GetLineSpan().StartLinePosition.Line + 1}");
+            }
+        }
+        Assert.True(undeclared.Count == 0, $"{undeclared.Count} colours a list's row draws are read on no chosen row, so a chosen row may draw them unreadably: declare "
+            + "each read on RowSelected in Tokens.axaml and work it out against the chosen row in tools/themes.py and ThemePalettes:\n"
+            + string.Join("\n", undeclared.Select(u => $"{u.Key}, drawn by the rows at {string.Join(", ", u.Value.Take(3))}{(u.Value.Count > 3 ? $" and {u.Value.Count - 3} more" : "")}")));
+        Assert.True(rows.Count > 80 && seen.IsSupersetOf([TokenKeys.Syntax_Constant, TokenKeys.Test_Failed, TokenKeys.FileIcon_Red, TokenKeys.Link]),
+            $"Only {rows.Count} rows were read, drawing {string.Join(", ", seen.Order(StringComparer.Ordinal))}: the search no longer reads what a row draws");
+    }
+
     /// <summary>Passenger's themes repository and the source Passenger carries read whole: each theme an index lists reads
     /// with no problem, named as its file, giving every token Tokens.axaml gives in Dark and Light, and each code colour
     /// scheme every colour of the code but the editor's ground, and no other; the source Passenger carries lists the themes
@@ -4770,65 +4856,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     public void Every_rows_parts_side_by_side_are_a_ShrinkingRow_never_a_horizontal_StackPanel()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
-        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
-            .Select(f => (f.Path, Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(f.Text, cancellationToken: token).GetRoot(token)))];
+        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(token);
         Dictionary<Microsoft.CodeAnalysis.SyntaxTree, string> pathOf = files.ToDictionary(f => f.Root.SyntaxTree, f => f.Path);
-        Dictionary<(string Type, string Name), List<Microsoft.CodeAnalysis.SyntaxNode>> members = [];
-        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
-        {
-            foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>())
-            {
-                foreach (Syntax.MethodDeclarationSyntax method in type.Members.OfType<Syntax.MethodDeclarationSyntax>())
-                {
-                    (string, string) key = (type.Identifier.ValueText, method.Identifier.ValueText);
-                    members[key] = [.. members.GetValueOrDefault(key) ?? [], method];
-                }
-            }
-        }
-        // A row's own code: round each Showing, a factory a list is given by name, and a row's class a factory makes.
-        HashSet<Microsoft.CodeAnalysis.SyntaxNode> rows = [];
-        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
-        {
-            foreach (Syntax.InvocationExpressionSyntax call in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
-            {
-                if (call.Expression is Syntax.MemberAccessExpressionSyntax { Name: Syntax.GenericNameSyntax { Identifier.ValueText: "Showing" } })
-                {
-                    rows.Add(call.Ancestors().First(a => a is Syntax.BlockSyntax or Syntax.MemberDeclarationSyntax));
-                }
-                else if (call.Expression is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ReusedRows" }, Name.Identifier.ValueText: "Use" }
-                    && call.ArgumentList.Arguments.ElementAtOrDefault(1)?.Expression is { } factory)
-                {
-                    Syntax.TypeDeclarationSyntax? at = call.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault();
-                    if (factory is Syntax.IdentifierNameSyntax named && at is not null)
-                    {
-                        rows.UnionWith(members.GetValueOrDefault((at.Identifier.ValueText, named.Identifier.ValueText)) ?? []);
-                    }
-                    else if (factory is Syntax.LambdaExpressionSyntax { Body: Syntax.ObjectCreationExpressionSyntax made } && TypeName(made.Type) is { } kind
-                        && files.SelectMany(f => f.Root.DescendantNodes().OfType<Syntax.ClassDeclarationSyntax>()).FirstOrDefault(c => c.Identifier.ValueText == kind) is { } row)
-                    {
-                        rows.Add(row);
-                    }
-                }
-            }
-        }
-        // And the methods a row's code calls to make its parts: its own type's by name, another's through its type.
-        foreach (Microsoft.CodeAnalysis.SyntaxNode row in rows.ToList())
-        {
-            string? type = row.AncestorsAndSelf().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText;
-            foreach (Syntax.InvocationExpressionSyntax call in row.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
-            {
-                (string? owner, Syntax.SimpleNameSyntax? name) = call.Expression switch
-                {
-                    Syntax.SimpleNameSyntax own => (type, own),
-                    Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax other, Name: { } member } => (other.Identifier.ValueText, member),
-                    _ => (null, null),
-                };
-                if (owner is not null && name is not null)
-                {
-                    rows.UnionWith(members.GetValueOrDefault((owner, name.Identifier.ValueText)) ?? []);
-                }
-            }
-        }
+        HashSet<Microsoft.CodeAnalysis.SyntaxNode> rows = [.. RowsCode(files, deep: false).Values.SelectMany(row => row.Code)];
         SortedSet<string> found = new(StringComparer.Ordinal);
         foreach (Microsoft.CodeAnalysis.SyntaxNode row in rows)
         {
@@ -5853,6 +5883,113 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         return declared;
     }
+
+    /// <summary>The C# files of the projects that draw the window, each parsed.</summary>
+    private static List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> UiSyntax(CancellationToken token) =>
+        [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
+            .Select(f => (f.Path, Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(f.Text, cancellationToken: token).GetRoot(token)))];
+
+    /// <summary>The code of each row a list reuses, by where it is made (round its Showing, a factory a list is given by name,
+    /// a row's class a factory makes, a list's item made by hand), with the methods of the App that code calls to make its
+    /// parts, its own type's by name and another's through its type; <paramref name="deep"/>, those they call in turn too,
+    /// and the theme keys its items hand it (a property named …Key), but for what a button or an event runs (a lambda
+    /// handed to a call or to <c>+=</c>); each said to be a strip's (an ItemsControl's, whose items no choice marks) or not.</summary>
+    private static Dictionary<Microsoft.CodeAnalysis.SyntaxNode, RowCode> RowsCode(
+        IReadOnlyList<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files, bool deep)
+    {
+        Dictionary<(string Type, string Name), List<Microsoft.CodeAnalysis.SyntaxNode>> members = [];
+        Dictionary<string, List<Microsoft.CodeAnalysis.SyntaxNode>> keys = [];
+        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>())
+            {
+                foreach (Syntax.MethodDeclarationSyntax method in type.Members.OfType<Syntax.MethodDeclarationSyntax>())
+                {
+                    (string, string) key = (type.Identifier.ValueText, method.Identifier.ValueText);
+                    members[key] = [.. members.GetValueOrDefault(key) ?? [], method];
+                }
+                foreach (Syntax.PropertyDeclarationSyntax key in type.Members.OfType<Syntax.PropertyDeclarationSyntax>().Where(p => p.Identifier.ValueText.EndsWith("Key", StringComparison.Ordinal)))
+                {
+                    keys[key.Identifier.ValueText] = [.. keys.GetValueOrDefault(key.Identifier.ValueText) ?? [], key];
+                }
+            }
+        }
+        HashSet<Microsoft.CodeAnalysis.SyntaxNode> roots = [];
+        HashSet<Microsoft.CodeAnalysis.SyntaxNode> strips = [];
+        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.InvocationExpressionSyntax call in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            {
+                if (call.Expression is Syntax.MemberAccessExpressionSyntax { Name: Syntax.GenericNameSyntax { Identifier.ValueText: "Showing" } })
+                {
+                    roots.Add(call.Ancestors().First(a => a is Syntax.BlockSyntax or Syntax.MemberDeclarationSyntax));
+                }
+                else if (call.Expression is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ReusedRows" }, Name.Identifier.ValueText: "Use" }
+                    && call.ArgumentList.Arguments.ElementAtOrDefault(1)?.Expression is { } factory)
+                {
+                    Syntax.TypeDeclarationSyntax? at = call.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault();
+                    if (factory is Syntax.IdentifierNameSyntax named && at is not null)
+                    {
+                        List<Microsoft.CodeAnalysis.SyntaxNode> made = members.GetValueOrDefault((at.Identifier.ValueText, named.Identifier.ValueText)) ?? [];
+                        roots.UnionWith(made);
+                        if (call.ArgumentList.Arguments[0].Expression is Syntax.IdentifierNameSyntax list && at.DescendantNodes().OfType<Syntax.VariableDeclarationSyntax>()
+                            .Any(v => TypeName(v.Type) == nameof(ItemsControl) && v.Variables.Any(d => d.Identifier.ValueText == list.Identifier.ValueText)))
+                        {
+                            strips.UnionWith(made);
+                        }
+                    }
+                    else if (factory is Syntax.LambdaExpressionSyntax { Body: Syntax.ObjectCreationExpressionSyntax made } && TypeName(made.Type) is { } kind
+                        && files.SelectMany(f => f.Root.DescendantNodes().OfType<Syntax.ClassDeclarationSyntax>()).FirstOrDefault(c => c.Identifier.ValueText == kind) is { } row)
+                    {
+                        roots.Add(row);
+                    }
+                }
+            }
+            roots.UnionWith(root.DescendantNodes().OfType<Syntax.ObjectCreationExpressionSyntax>().Where(made => TypeName(made.Type) == nameof(ListBoxItem))
+                .Select(made => made.Ancestors().OfType<Syntax.MemberDeclarationSyntax>().First()));
+        }
+        Dictionary<Microsoft.CodeAnalysis.SyntaxNode, RowCode> rows = [];
+        // A row made inside another (a factory's Showing) is that row.
+        foreach (Microsoft.CodeAnalysis.SyntaxNode row in roots.Where(r => !r.Ancestors().Any(roots.Contains)))
+        {
+            HashSet<Microsoft.CodeAnalysis.SyntaxNode> code = [row];
+            Queue<Microsoft.CodeAnalysis.SyntaxNode> calling = new([row]);
+            while (calling.TryDequeue(out Microsoft.CodeAnalysis.SyntaxNode? part))
+            {
+                string? type = part.AncestorsAndSelf().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText;
+                foreach (Syntax.ExpressionSyntax used in part.DescendantNodes().OfType<Syntax.ExpressionSyntax>().Where(e => e is Syntax.InvocationExpressionSyntax
+                    || (deep && e is Syntax.MemberAccessExpressionSyntax { Parent: not Syntax.InvocationExpressionSyntax } read && read.Name.Identifier.ValueText.EndsWith("Key", StringComparison.Ordinal))))
+                {
+                    if (deep && used.Ancestors().TakeWhile(a => a != part).Any(a => a is Syntax.AnonymousFunctionExpressionSyntax
+                        { Parent: Syntax.ArgumentSyntax { Parent.Parent: Syntax.InvocationExpressionSyntax { Expression: not Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Showing" } } }
+                            or Syntax.AssignmentExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.AddAssignmentExpression } }))
+                    {
+                        continue;
+                    }
+                    (string? owner, Syntax.SimpleNameSyntax? name) = used switch
+                    {
+                        Syntax.InvocationExpressionSyntax { Expression: Syntax.SimpleNameSyntax own } => (type, own),
+                        Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax other, Name: { } member } } => (other.Identifier.ValueText, member),
+                        _ => (null, null),
+                    };
+                    IEnumerable<Microsoft.CodeAnalysis.SyntaxNode> reached = used is Syntax.MemberAccessExpressionSyntax given ? keys.GetValueOrDefault(given.Name.Identifier.ValueText) ?? []
+                        : owner is not null && name is not null ? members.GetValueOrDefault((owner, name.Identifier.ValueText)) ?? [] : [];
+                    foreach (Microsoft.CodeAnalysis.SyntaxNode called in reached)
+                    {
+                        if (code.Add(called) && deep)
+                        {
+                            calling.Enqueue(called);
+                        }
+                    }
+                }
+            }
+            rows[row] = new RowCode(code, row.AncestorsAndSelf().Any(strips.Contains));
+        }
+        return rows;
+    }
+
+    /// <summary>A row's code, and whether it is a strip's, whose items no choice marks.</summary>
+    private sealed record RowCode(HashSet<Microsoft.CodeAnalysis.SyntaxNode> Code, bool Strip);
 
     /// <summary>A type's own name, its namespace, generic arguments and nullability left off; null for a var, a tuple or an array.</summary>
     private static string? TypeName(Syntax.TypeSyntax? type) => type switch

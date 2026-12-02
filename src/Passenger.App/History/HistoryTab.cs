@@ -391,7 +391,7 @@ public sealed class HistoryTab : DockPanel
             ShownWords.Set(time, TextBlock.TextProperty, Moments.Words(row.Time, MomentParts.Recent));
             tag.IsVisible = row.IsLabel;
             tag.DataKey = row.IsLabel ? IconKeys.Label : null;
-            tag.ForegroundKey = !row.IsLabel ? null : row.System ? TokenKeys.TextMuted : TokenKeys.Accent;
+            tag.ForegroundKey = row.IsLabel && row.System ? TokenKeys.TextMuted : null;
             ShownWords.Set(title, TextBlock.TextProperty, row.Title);
             title.Classes.Set(StyleClasses.Strong, row.IsLabel);
         });
