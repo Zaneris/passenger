@@ -7,7 +7,8 @@
     just xlf check LANG [--file NAME | --area AREA] [--notes]   # what the build refuses, and what reads wrong
 
 export writes records {resx, id, source, note, target, state}: fill in each "target" and give them to import, which
-writes each as made by machine (leveraged-mt), or as a person's review with --reviewed, refusing one check errs on.
+writes each as made by machine (leveraged-mt), or as a person's review with --reviewed, refusing one check errs on. A unit
+marked a person's review by a commit an agent made counts as a machine's, and check errs on it (tools/words.py's AGENT).
 """
 import argparse
 import importlib.util
@@ -413,14 +414,15 @@ def command_status(root, words, args):
     totals = {}
     for resx in neutral_files(words, root):
         counts = totals.setdefault(area(resx), {"new": 0, REVIEW: 0, "mt": 0, "reviewed": 0})
-        _, entries, units = units_of(words, root, resx, args.lang)
+        path, entries, units = units_of(words, root, resx, args.lang)
+        by_agent = {key for key, by in words.marked_by(path, words.persons_marks(path, units)).items() if by == words.BY_AGENT}
         for key, english, _ in entries:
             source, target, state, qualifier = units.get(key, (english, None, "new", None))
             if state == "new" or target is None:
                 counts["new"] += 1
             elif state == REVIEW or source != english:
                 counts[REVIEW] += 1
-            elif qualifier == MT:
+            elif qualifier == MT or key in by_agent:
                 counts["mt"] += 1
             else:
                 counts["reviewed"] += 1
@@ -479,12 +481,16 @@ def command_import(root, words, args):
 def command_check(root, words, args):
     totals = {"error": 0, "warn": 0, "note": 0}
     for resx in chosen(root, words, args):
-        _, entries, units = units_of(words, root, resx, args.lang)
+        path, entries, units = units_of(words, root, resx, args.lang)
         name = os.path.basename(resx)[:-len(".resx")]
+        by_agent = {key for key, by in words.marked_by(path, words.persons_marks(path, units)).items() if by == words.BY_AGENT}
         for key, english, comment in entries:
             source, target, state, qualifier = units.get(key, (english, None, "new", None))
             if target is None:
                 continue
+            if key in by_agent:
+                print(f"error {name} {key}: is {words.MADE_BY_AGENT}: write it state-qualifier=\"{MT}\" until a person reviews it")
+                totals["error"] += 1
             if state == "new":
                 if target != english:
                     print(f"warn  {name} {key}: its target is written but its state is new, so the build passes it over")

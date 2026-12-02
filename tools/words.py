@@ -7,10 +7,12 @@ each language of a translation file under src/, as its build does (WordsResource
 
     just words              # every file brought in step, a .resx under src/ begun in each language carried
     just words --add de     # and a file begun for a new language beside every .resx under src/
-    just words --check      # nothing written: fails naming each word unfinished and each file missing or out of step
+    just words --check      # nothing written: fails naming each word unfinished and each file missing or out of step,
+                            # and each marked a person's review by a commit an agent made
 """
 import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 
@@ -20,11 +22,18 @@ FOLDERS = [SOURCE, os.path.join(ROOT, "tests", "Passenger.UnitTests")]
 XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
 X = "{" + XLIFF + "}"
 REVIEW = "needs-review-translation"
-# Why a unit is unfinished, as stood says it.
+# Why a unit is unfinished, as stood says it, and why one marked a person's review is refused (check).
 UNTRANSLATED = "untranslated"
 OLDER = "older than its English"
-# A translation made by machine, which a person has not read yet; one with no qualifier is a person's.
+MADE_BY_AGENT = "marked a person's review by a commit an agent made: an agent's translation is a machine's (leveraged-mt)"
+# A translation made by machine, which a person has not read yet; one with no qualifier is a person's, unless a commit an
+# agent made wrote it (AGENT).
 MACHINE = "leveraged-mt"
+# A commit an agent made: its author a bot, or a trailer of its message naming an agent (Claude's, Copilot's, Codex's).
+AGENT = re.compile(r"^(?:co-authored-by:.*(?:claude|anthropic\.com|copilot|codex|openai\.com|\[bot\])|claude-session:)", re.I | re.M)
+# How a unit marked a person's came to be so marked, as its target's lines' commits tell (marked_by), or that no history
+# tells it (no repository, or no git).
+BY_AGENT, BY_PERSON, UNTOLD, NO_HISTORY = "agent", "person", None, "no history"
 # The words the desktop shows of Passenger outside its window, and the files each system reads them from: the desktop
 # entry's keys and the shared MIME info's comments by file type (Linux), and each language's InfoPlist.strings, keyed by
 # the bundle's document kinds in English (macOS, package-mac.sh's Info.plist naming each kind so).
@@ -133,6 +142,80 @@ def written(culture, original, entries, units):
         ]
     lines += ["    </body>", "  </file>", "</xliff>"]
     return "\n".join(lines) + "\n", stands
+
+
+def target_lines(text):
+    """Each unit's target in an XLIFF file's text, by key: the numbers of its first and last lines (from 1)."""
+    spans, key, first = {}, None, None
+    for number, line in enumerate(text.split("\n"), 1):
+        opened = re.search(r'<trans-unit id="([^"]+)"', line)
+        if opened:
+            key, first = opened.group(1), None
+        if key is not None and first is None and "<target" in line:
+            first = number
+        if key is not None and first is not None and ("</target>" in line or re.search(r"<target[^>]*/>", line)):
+            spans[key], key = (first, number), None
+    return spans
+
+
+def blamed(path):
+    """The commit that last wrote each line of a file (by its number, from 1) as git blame tells it: None for a line not
+    committed yet or at a shallow history's edge (a root commit is one only there); None for the whole file where git
+    cannot tell (no repository, no git)."""
+    folder = os.path.dirname(path)
+    try:
+        shallow = subprocess.run(["git", "-C", folder, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+        run = subprocess.run(["git", "-C", folder, "blame", "--porcelain", *([] if shallow.stdout.strip() == "true" else ["--root"]),
+                              "--", os.path.basename(path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    if run.returncode != 0:
+        return None
+    lines, edge, commit = {}, set(), None
+    for line in run.stdout.split("\n"):
+        header = re.match(r"([0-9a-f]{40}) \d+ (\d+)", line)
+        if header:
+            commit = header.group(1)
+            lines[int(header.group(2))] = commit
+        elif line == "boundary":
+            edge.add(commit)
+    return {number: None if set(commit) == {"0"} or commit in edge else commit for number, commit in lines.items()}
+
+
+def agents(commits):
+    """Those of the commits an agent made (AGENT), as git tells each's author and message."""
+    if not commits:
+        return set()
+    run = subprocess.run(["git", "-C", ROOT, "show", "-s", "--format=%H%x00%an%x00%B%x1e", *sorted(commits)],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    found = set()
+    for record in run.stdout.split("\x1e"):
+        parts = record.strip("\n").split("\x00")
+        if len(parts) == 3 and (parts[1].endswith("[bot]") or AGENT.search(parts[2])):
+            found.add(parts[0])
+    return found
+
+
+def marked_by(path, keys):
+    """How each of the keys' units in an XLIFF file came to be marked a person's review (translated, no qualifier):
+    BY_AGENT where a commit an agent made wrote a line of its target, BY_PERSON where commits no agent made wrote them all,
+    UNTOLD where history cannot tell yet (a line not committed, a shallow history's edge), NO_HISTORY where there is none
+    (no repository, no git)."""
+    lines = blamed(path) if keys else None
+    if lines is None:
+        return {key: NO_HISTORY for key in keys}
+    spans = target_lines(open(path, encoding="utf-8").read())
+    commits = {key: [lines.get(number) for number in range(spans[key][0], spans[key][1] + 1)] if key in spans else [None]
+               for key in keys}
+    made = agents({commit for written in commits.values() for commit in written if commit})
+    return {key: BY_AGENT if any(commit in made for commit in written) else UNTOLD if None in written else BY_PERSON
+            for key, written in commits.items()}
+
+
+def persons_marks(path, units):
+    """The keys of an XLIFF file's units (as read_xliff reads them) marked a person's review: translated, no qualifier."""
+    return [key for key, (_, target, state, qualifier) in units.items()
+            if state == "translated" and not qualifier and target and target.strip()]
 
 
 def counted(count, thing):
@@ -277,11 +360,12 @@ def write_desktop():
 
 
 def check():
-    """Fails naming each language's file a .resx of Passenger's words lacks and each unit unfinished in one, writing
-    nothing; tells first, never failing for them, the units translated as their English, as a name may be."""
+    """Fails naming each language's file a .resx of Passenger's words lacks, each unit unfinished in one, and each marked a
+    person's review by a commit an agent made, writing nothing; tells first, never failing for them, the units translated
+    as their English, as a name may be, and those marked a person's that history cannot tell of yet."""
     languages = sorted(carried())
-    refused, same = [], {}
-    missing = 0
+    refused, same, untold = [], {}, []
+    missing = marked = unhistoried = 0
     for resx in filter(passengers, neutral_files()):
         folder, name = os.path.split(resx)
         stem = name[:-len(".resx")]
@@ -292,15 +376,32 @@ def check():
                 missing += 1
                 refused.append((culture, f"{shown(path)} is missing, so {name} is {UNTRANSLATED}"))
                 continue
-            _, stands = written(culture, f"../{name}", entries, read_xliff(path))
+            units = read_xliff(path)
+            _, stands = written(culture, f"../{name}", entries, units)
             for key, english, target, why, _ in stands:
                 if why:
                     refused.append((culture, f"{shown(path)}: {key} is {why}"))
                 elif target == english:
                     same.setdefault((shown(resx), key, english), []).append(culture)
+            for key, by in marked_by(path, persons_marks(path, units)).items():
+                if by == BY_AGENT:
+                    marked += 1
+                    refused.append((culture, f"{shown(path)}: {key} is {MADE_BY_AGENT}"))
+                elif by == UNTOLD:
+                    untold.append(f"{shown(path)}: {key}")
+                elif by == NO_HISTORY:
+                    unhistoried += 1
     print(f"words: {counted(len(same), 'unit')} read as the English in some language, as a name may (never refused):")
     for (resx, key, english), cultures in sorted(same.items()):
         print(f"  {resx}: {key} in {', '.join(cultures)}: {english}".replace("\n", "\\n"))
+    if unhistoried:
+        print(f"words: no git history here tells whose review a unit marked a person's is, so {counted(unhistoried, 'unit')} "
+              "marked so are not judged (a release's check runs over the repository's whole history)")
+    if untold:
+        print(f"words: {counted(len(untold), 'unit')} marked a person's review that no commit tells of yet (not committed, or "
+              "past a shallow history's edge), judged once committed:")
+        for line in untold:
+            print(f"  {line}")
     stale = desktop_stale()
     if stale:
         print(f"words: {counted(len(stale), 'file')} of the desktop's words not as just words writes them from "
@@ -308,9 +409,10 @@ def check():
         for path in stale:
             print(f"  {shown(path)}")
     if refused:
-        print(f"words: {counted(len(refused) - missing, 'unit')} unfinished and {counted(missing, 'file')} missing in the languages "
-              f"Passenger carries ({', '.join(languages)}), which a release refuses until each is translated (just words begins "
-              "a missing file):")
+        print(f"words: {counted(len(refused) - missing - marked, 'unit')} unfinished, {counted(marked, 'unit')} marked a person's "
+              f"review by an agent and {counted(missing, 'file')} missing in the languages Passenger carries ({', '.join(languages)}), "
+              "which a release refuses until each is translated and each machine's translation marked so (just words begins a "
+              "missing file):")
         for culture, line in sorted(refused, key=lambda refusal: refusal[0]):
             print(f"  {culture}: {line}")
         return 1
@@ -348,15 +450,18 @@ def main():
                     out.write(text)
                 print(f"wrote {shown(path)}")
             if passengers(resx):
-                total = totals.setdefault(culture, {None: 0, UNTRANSLATED: 0, OLDER: 0, MACHINE: 0})
-                for _, _, _, why, machine in stands:
+                total = totals.setdefault(culture, {None: 0, UNTRANSLATED: 0, OLDER: 0, MACHINE: 0, BY_AGENT: 0})
+                by_agent = {key for key, by in marked_by(path, persons_marks(path, read_xliff(path))).items() if by == BY_AGENT}
+                for key, _, _, why, machine in stands:
                     total[why] += 1
-                    total[MACHINE] += why is None and machine
+                    total[MACHINE] += why is None and (machine or key in by_agent)
+                total[BY_AGENT] += len(by_agent)
     write_desktop()
     for culture, total in sorted(totals.items()):
         units = total[None] + total[UNTRANSLATED] + total[OLDER]
+        agent = f" ({total[BY_AGENT]} marked a person's by an agent's commit, which just words --check refuses)" if total[BY_AGENT] else ""
         print(f"{culture}: {total[None]} of {units} translated ({total[None] - total[MACHINE]} reviewed by a person, "
-              f"{total[MACHINE]} by machine alone), {total[UNTRANSLATED]} untranslated, {total[OLDER]} older than their English")
+              f"{total[MACHINE]} by machine alone{agent}), {total[UNTRANSLATED]} untranslated, {total[OLDER]} older than their English")
 
 
 if __name__ == "__main__":

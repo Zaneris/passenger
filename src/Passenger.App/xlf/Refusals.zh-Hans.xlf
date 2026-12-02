@@ -1834,7 +1834,7 @@
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
-        <target state="translated">此次运行已在记录其调用</target>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行已在记录其调用</target>
         <note>Restart to Record where the program debugged records its calls already.</note>
       </trans-unit>
       <trans-unit id="NoSnapshots">

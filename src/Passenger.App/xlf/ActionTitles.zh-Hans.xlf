@@ -1689,7 +1689,7 @@
       </trans-unit>
       <trans-unit id="RestartToRecord">
         <source>Restart to Record</source>
-        <target state="translated">重新启动以记录</target>
+        <target state="translated" state-qualifier="leveraged-mt">重新启动以记录</target>
         <note>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</note>
       </trans-unit>
       <trans-unit id="StepBackToThrow">

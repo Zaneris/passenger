@@ -1500,12 +1500,12 @@
       </trans-unit>
       <trans-unit id="RecordedNotCopied">
         <source>Not read: the recording kept no more of it</source>
-        <target state="translated">Non lu : l’enregistrement n’en a pas gardé davantage</target>
+        <target state="translated" state-qualifier="leveraged-mt">Non lu : l’enregistrement n’en a pas gardé davantage</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
       <trans-unit id="RecordedMovedSince">
         <source>Not read: a garbage collection has run since it was recorded</source>
-        <target state="translated">Non lu : un garbage collection a eu lieu depuis son enregistrement</target>
+        <target state="translated" state-qualifier="leveraged-mt">Non lu : un garbage collection a eu lieu depuis son enregistrement</target>
         <note>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</note>
       </trans-unit>
       <trans-unit id="SnapshotLevels">

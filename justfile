@@ -191,8 +191,8 @@ cldr:
 
 # Bring every translation (xlf/Name.<culture>.xlf beside each .resx) in step with its English, marking a translation
 # older than its English for review, write the desktop's words into tools/linux and tools/mac, and count what each
-# language lacks (tools/words.py); --check writes nothing and fails naming each word unfinished and each desktop file out
-# of step, as a release does: just words [--add LANGUAGE | --check]
+# language lacks (tools/words.py); --check writes nothing and fails naming each word unfinished, each a commit an agent
+# made marked a person's review, and each desktop file out of step, as a release does: just words [--add LANGUAGE | --check]
 words *args:
     python3 -I tools/words.py {{args}}
 

@@ -754,7 +754,7 @@
       </trans-unit>
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
-        <target state="translated">Aufrufe aufzeichnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aufrufe aufzeichnen</target>
         <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
@@ -764,12 +764,12 @@
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>
-        <target state="translated">Aufgezeichnete Aufrufe je Methode</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aufgezeichnete Aufrufe je Methode</target>
         <note>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondNote">
         <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
-        <target state="translated">Nach so vielen Aufrufen in einer Sekunde zeichnet eine Methode bis zur nächsten nichts mehr auf, damit eine viel durchlaufene Schleife Platz für den Rest lässt; die Zeitachse sagt, wie viele Aufrufe ausgelassen wurden. 0 zeichnet jeden Aufruf auf. Anfangs 10.000.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nach so vielen Aufrufen in einer Sekunde zeichnet eine Methode bis zur nächsten nichts mehr auf, damit eine viel durchlaufene Schleife Platz für den Rest lässt; die Zeitachse sagt, wie viele Aufrufe ausgelassen wurden. 0 zeichnet jeden Aufruf auf. Anfangs 10.000.</target>
         <note>Settings row note: RecordedCallsASecond.</note>
       </trans-unit>
       <trans-unit id="SymbolServersLabel">
@@ -794,7 +794,7 @@
       </trans-unit>
       <trans-unit id="RecordCallsOff">
         <source>Recording calls is off</source>
-        <target state="translated">Das Aufzeichnen von Aufrufen ist ausgeschaltet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Aufzeichnen von Aufrufen ist ausgeschaltet</target>
         <note>Why the Calls recorded per method row is greyed.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunLabel">
@@ -1674,12 +1674,12 @@
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>
-        <target state="translated">debugger step back debugging timeline record recording calls moments history past schritt zurück zeitachse aufzeichnen aufzeichnung aufrufe verlauf</target>
+        <target state="translated" state-qualifier="leveraged-mt">debugger step back debugging timeline record recording calls moments history past schritt zurück zeitachse aufzeichnen aufzeichnung aufrufe verlauf</target>
         <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondWords">
         <source>debugger step back recording limit calls per second busy loop left out method</source>
-        <target state="translated">debugger step back recording limit calls per second busy loop left out method grenze aufrufe pro sekunde schleife ausgelassen methode</target>
+        <target state="translated" state-qualifier="leveraged-mt">debugger step back recording limit calls per second busy loop left out method grenze aufrufe pro sekunde schleife ausgelassen methode</target>
         <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
@@ -2224,7 +2224,7 @@
       </trans-unit>
       <trans-unit id="UnitASecond">
         <source>a second</source>
-        <target state="translated">pro Sekunde</target>
+        <target state="translated" state-qualifier="leveraged-mt">pro Sekunde</target>
         <note>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</note>
       </trans-unit>
       <trans-unit id="SameAsEditor">

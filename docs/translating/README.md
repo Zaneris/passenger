@@ -41,8 +41,14 @@ applications menu and its file types, and the macOS bundle's document kinds. `ju
 |---|---|---|
 | `state="new"` | not yet translated (its target is the English) | passes it over: the English shows |
 | `state="translated" state-qualifier="leveraged-mt"` | made by machine, not yet read by a person who speaks the language | shows it |
-| `state="translated"`, no qualifier | read and kept, or written, by a person who speaks the language | shows it |
+| `state="translated"`, no qualifier | read and kept, or written, by a person who speaks the language, in a commit no agent made | shows it |
 | `state="needs-review-translation"` | its English changed since it was translated (`just words` marks it) | shows it while its arguments are still the English's |
+
+A person's review is a person's alone. A unit marked `translated` with no qualifier counts as reviewed only where commits
+no agent made wrote its target: one a commit an agent made wrote (a commit whose trailers name an agent, as
+`Co-Authored-By: Claude …`, Copilot or Codex do, or whose author is a bot) counts as the machine's, and `just words
+--check` and `just xlf check` refuse it, as a release does. An agent's translation, however careful, is written
+`leveraged-mt` (`just xlf import` without `--reviewed`). A unit not committed yet is judged once it is.
 
 Never edit a unit's `<source>` or `<note>`, the order or the set of units, or a `.resx` to change a translation: the
 English and the units are `just words`'s, and the build refuses a file out of step with its English. An English word
@@ -187,7 +193,7 @@ marked for review with your translation kept.
 ## Counting what is reviewed
 
 `just words` ends with a line per language: how many of its units are translated, how many of those a person has
-reviewed and how many a machine made alone. `just xlf status LANG` gives the same per area (`Passenger.App/Debugging`),
+reviewed and how many a machine made alone (those an agent's commit marked a person's among them). `just xlf status LANG` gives the same per area (`Passenger.App/Debugging`),
 so a reviewer can take an area at a time.
 
 ## Adding a language
