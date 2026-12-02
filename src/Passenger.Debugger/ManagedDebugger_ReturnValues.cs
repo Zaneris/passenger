@@ -77,7 +77,7 @@ public partial class ManagedDebugger
             {
                 ICorDebugFunctionBreakpoint breakpoint = code.CreateBreakpoint(checked((int)offset));
                 breakpoint.Activate(true);
-                calls.Add(new WatchedCall(breakpoint, call.Offset, MethodLabel(called.Name)));
+                calls.Add(new WatchedCall(breakpoint, call.Offset, MethodLabel(called)));
             }
         }
         _returnWatch = calls.Count == 0 ? null : new ReturnWatch(thread.Id, range, calls);
@@ -152,7 +152,7 @@ public partial class ManagedDebugger
         foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(token, start, end > start ? end : int.MaxValue, version).Reverse())
         {
             if (call.Kind == ModuleMetadataReader.CallKind.Call && module.MetadataReader.DescribeCall(call.Token) is { ReturnType: not "void" } called
-                && !IsCompilersOwn(called) && await ReadReturnedValue(thread, frame, call.Offset, MethodLabel(called.Name)))
+                && !IsCompilersOwn(called) && await ReadReturnedValue(thread, frame, call.Offset, MethodLabel(called)))
             {
                 return;
             }
@@ -171,7 +171,7 @@ public partial class ManagedDebugger
     internal string? AsyncMethodGivingValue(ICorDebugILFrame frame) =>
         FindModule(frame.Function.Module) is { } module && module.MetadataReader.GetStateMachineKickoffMethodToken(frame.Function.Token) is int kickoff
         && module.MetadataReader.DescribeCall(kickoff) is { ReturnType: not ("void" or "Task" or "ValueTask") } method
-            ? MethodLabel(method.Name)
+            ? MethodLabel(method)
             : null;
 
     /// <summary>What a step out of an async method lists, read where its caller's await is told the method's task has
@@ -237,7 +237,7 @@ public partial class ManagedDebugger
     /// read where it returns (<see cref="ModuleMetadataReader.ReturnsOfLocals"/>).</summary>
     internal string? RuntimeAsyncMethodGivingValue(ICorDebugILFrame frame) =>
         FindModule(frame.Function.Module) is { } module && module.MetadataReader.DescribeCall(frame.Function.Token) is { ReturnType: not ("void" or "Task" or "ValueTask") } method
-            ? MethodLabel(method.Name)
+            ? MethodLabel(method)
             : null;
 
     /// <summary>A task's result, the m_result its Task&lt;TResult&gt; holds; null for a task without one.</summary>
@@ -265,7 +265,7 @@ public partial class ManagedDebugger
         ICorDebugILFrame[] frames = [.. EnumerateFramesForThread(thread).OfType<ICorDebugILFrame>().Take(2)];
         return frames is [var top, var caller] && RangeOf(caller) is { } range && FindModule(top.Function.Module) is { } module
             && module.MetadataReader.DescribeCall(top.Function.Token) is { ReturnType: not "void" } method
-            ? new StepBegan(thread.Id, range, MethodLabel(method.Name), method.ReturnType)
+            ? new StepBegan(thread.Id, range, MethodLabel(method), method.ReturnType)
             : null;
     }
 
@@ -411,13 +411,14 @@ public partial class ManagedDebugger
 
     /// <summary>The method a call names as its row names it: a property's accessor by the property, a local function by its
     /// own name, anything else by its name and "()".</summary>
-    private static string MethodLabel(string name)
+    private static string MethodLabel(ModuleMetadataReader.CalledMethod called)
     {
+        string name = called.Name;
         if (name.StartsWith("get_", StringComparison.Ordinal) || name.StartsWith("set_", StringComparison.Ordinal))
         {
             return name[4..];
         }
-        return $"{FrameNames.WrittenName(name)}()";
+        return $"{FrameNames.WrittenName(name, called.WrittenIn)}()";
     }
 
     /// <summary>The return values' rows, at the top of the frame a step stopped in.</summary>

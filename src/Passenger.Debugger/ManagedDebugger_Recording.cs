@@ -462,7 +462,7 @@ public partial class ManagedDebugger
         null => DebuggerWords.AMethod,
         ".ctor" or ".cctor" => Core.Words.Verbatim($"new {method.DeclaringType}()"),
         "<Main>$" => Core.Words.Verbatim("Main()"),
-        _ => Core.Words.Verbatim(MethodLabel(method.Name)),
+        _ => Core.Words.Verbatim(MethodLabel(method)),
     };
 
     private static string Cut(string value) => TextCuts.To(value, SaidValueLength);

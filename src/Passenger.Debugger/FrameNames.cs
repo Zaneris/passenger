@@ -64,12 +64,13 @@ internal static class FrameNames
     }
 
     /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own, a
-    /// lambda's by the method it is written in (<see cref="RecordedCalls.LambdaIn"/>), any other's as it stands.</summary>
-    public static string WrittenName(string name) => GeneratedNameParser.GetKind(name) switch
+    /// lambda's by the method it is written in and <paramref name="type"/>, the type that is of (<see cref="RecordedCalls.LambdaOf"/>),
+    /// any other's as it stands.</summary>
+    public static string WrittenName(string name, string? type) => GeneratedNameParser.GetKind(name) switch
     {
         GeneratedNameKind.LocalFunction when GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null => local,
         GeneratedNameKind.LambdaMethod when GeneratedNameParser.TryParseSourceMethodNameFromGeneratedName(name, GeneratedNameKind.LambdaMethod, out string? enclosing)
-            && enclosing is not null => RecordedCalls.LambdaIn(enclosing == TopLevel ? null : enclosing.TrimStart('.')),
+            && enclosing is not null => RecordedCalls.LambdaOf(enclosing == TopLevel ? null : enclosing, type),
         _ => name,
     };
 

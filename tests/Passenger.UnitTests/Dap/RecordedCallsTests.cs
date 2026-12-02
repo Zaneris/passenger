@@ -127,7 +127,21 @@ public class RecordedCallsTests
             Assert.Equal("Total.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger.get_Total.lambda(Bank.Entry entry)"));
             Assert.Equal("lambda", RecordedCalls.NameOf("Bank.dll!lambda(string name) in top-level statements"));
             Assert.Equal(("lambda in top-level statements", "Close.lambda"), (RecordedCalls.Said("lambda").English, RecordedCalls.Said("Close.lambda").English));
-        }));
+        }),
+        ("a lambda is named alike by its frame and by its moments, as This Method names it: a constructor's by its type", () => Cases.Each(
+        [
+            ("Bank.Ledger..ctor.lambda(object sender)", "<.ctor>b__0_0", "Ledger", "Ledger.lambda"),
+            ("Bank.Ledger..cctor.lambda()", "<.cctor>b__1_0", "Ledger", "Ledger.lambda"),
+            ("Bank.Box<int>..ctor.lambda(int item)", "<.ctor>b__0", "Box", "Box.lambda"),
+            ("Bank.Ledger.get_Total.lambda(Bank.Entry entry)", "<get_Total>b__2_0", "Ledger", "Total.lambda"),
+            ("Bank.Ledger.add_Closed.lambda()", "<add_Closed>b__3_0", "Ledger", "Closed.lambda"),
+            ("Bank.Ledger.Close.lambda(int day)", "<Close>b__4_0", "Ledger", "Close.lambda"),
+        ], row =>
+        {
+            (string frame, string compiled, string type, string name) = row;
+            (string framed, string moment) = (RecordedCalls.NameOf(frame), Passenger.Debugger.FrameNames.WrittenName(compiled, type));
+            Assert.True(framed == name && moment == name, $"The lambda This Method names {name} is {framed} by its frame {frame} and {moment} by its moments' {compiled} of {type}");
+        }, row => row.Item1)));
 
     private static DapMoment Moment(int index, string kind, int depth, string path, int line, string said) =>
         new(index, kind, 1, DateTimeOffset.UnixEpoch.AddSeconds(index), new DapStackFrame { Name = said, Source = new DapSource { Path = path }, Line = line, Column = 5 }, depth,

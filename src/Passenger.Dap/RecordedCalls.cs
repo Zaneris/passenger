@@ -304,12 +304,26 @@ public sealed class RecordedCalls
     /// top-level statements, whose words say so (<see cref="Said"/>).</summary>
     public static string LambdaIn(string? method) => method is null ? Lambda : $"{method}.{Lambda}";
 
+    /// <summary>A lambda's short name (<see cref="LambdaIn"/>) by the method the compiler's name for it says it is written in
+    /// (<c>Close</c>, <c>.ctor</c>, <c>get_Total</c>) and the type that method is of, as This Method names it: a constructor's
+    /// by its type, without type arguments, an accessor's by its property or event; null for top-level statements.</summary>
+    public static string LambdaOf(string? method, string? type) => LambdaIn(method switch
+    {
+        null => null,
+        ".ctor" or ".cctor" when type is { Length: > 0 } => type.IndexOf('<', StringComparison.Ordinal) is > 0 and int arguments ? type[..arguments] : type,
+        _ => AccessorPrefixes.FirstOrDefault(prefix => method.Length > prefix.Length && method.StartsWith(prefix, StringComparison.Ordinal)) is { } accessor
+            ? method[accessor.Length..] : method.TrimStart('.'),
+    });
+
+    /// <summary>What the compiler names a property's and an event's accessors by, before the member's name.</summary>
+    private static readonly string[] AccessorPrefixes = ["get_", "set_", "add_", "remove_"];
+
     /// <summary>A method's short name in the person's language: a lambda written in top-level statements as the frames say one.</summary>
     public static Words Said(string name) => name == Lambda ? DebuggerWords.InTopLevelStatements(Lambda) : Words.Verbatim(name);
 
     /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first);
     /// a program's top-level statements, named by their class and words after it, its Main; a lambda by the method it is
-    /// written in (<see cref="LambdaIn"/>), a constructor's by its type, an accessor's by its property.</summary>
+    /// written in (<see cref="LambdaOf"/>).</summary>
     public static string NameOf(string frame)
     {
         string name = frame[(frame.IndexOf('!', StringComparison.Ordinal) + 1)..];
@@ -346,8 +360,7 @@ public sealed class RecordedCalls
             return Lambda;
         }
         // A constructor's name (.ctor) leaves an empty part before it.
-        string method = parts[^2] is "ctor" or "cctor" && parts.Count >= 4 && parts[^3].Length == 0 ? parts[^4] : parts[^2];
-        return LambdaIn(method.StartsWith("get_", StringComparison.Ordinal) || method.StartsWith("set_", StringComparison.Ordinal) ? method[4..] : method);
+        return parts[^2] is "ctor" or "cctor" && parts.Count >= 4 && parts[^3].Length == 0 ? LambdaOf($".{parts[^2]}", parts[^4]) : LambdaOf(parts[^2], null);
     }
 
     /// <summary>Whether a value's type is one of .NET's numbers, as the debugger names it.</summary>
