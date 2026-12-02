@@ -29,7 +29,7 @@ public partial class MainWindow
 
     private void AddGodotOpenInEditor()
     {
-        actions!.Add(new IdeAction(AppActions.GodotOpenInEditor, ActionTitles.GodotOpenInEditor, ActionGroups.Godot, _ => IdeErrors.Observe(OpenInGodotEditorAsync()))
+        actions!.Add(new IdeAction(AppActions.GodotOpenInEditor, ActionTitles.GodotOpenInEditor, ActionGroups.Godot, _ => IdeErrors.Observe(RunToldAsync(AppActions.GodotOpenInEditor, GodotWording.FindingSceneAtHand, OpenInGodotEditorAsync)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : Untrusted() is { } untrusted ? untrusted : GodotAtHand() is null ? Refusals.NoGodotProject
                 : Editors.Active?.Path is { } path && GodotOfFile(path) is not null && (GodotFileKinds.IsScene(path) || IsGodotScript(path)) ? null : Refusals.NoGodotScene,
@@ -41,20 +41,6 @@ public partial class MainWindow
 
     private static bool IsGodotScript(string path) =>
         path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || GodotFileKinds.IsScript(path);
-
-    private async Task OpenInGodotEditorAsync()
-    {
-        UiThread.Check();
-        if (work.Begin(AppActions.GodotOpenInEditor, GodotWording.FindingSceneAtHand, stoppable: false) is not { } working)
-        {
-            return;
-        }
-        using (working)
-        {
-            (bool done, Words said) = await OpenInGodotEditorAsync(working);
-            Told(working, done, said);
-        }
-    }
 
     private async Task<(bool Done, Words Said)> OpenInGodotEditorAsync(Working working)
     {

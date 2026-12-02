@@ -20,7 +20,7 @@ public partial class MainWindow
 {
     private void AddUnityPackage()
     {
-        actions!.Add(new IdeAction(A.UnityPackage, ActionTitles.UnityPackage, ActionGroups.Unity, _ => IdeErrors.Observe(InstallUnityPackageAsync()))
+        actions!.Add(new IdeAction(A.UnityPackage, ActionTitles.UnityPackage, ActionGroups.Unity, _ => IdeErrors.Observe(RunToldAsync(A.UnityPackage, UnityWording.ReadingPackages, InstallUnityPackageAsync)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null,
             Menus = [new MenuPlace("Tools", 2, 5)],
@@ -32,21 +32,7 @@ public partial class MainWindow
     /// <summary>How many Unity editors on the open folder's project their package has linked to this window.</summary>
     public int UnityEditorsLinked => session.UnityEditors.Editors.Count;
 
-    /// <summary>Installs the package once the person agrees, saying what it writes; says what it came to.</summary>
-    private async Task InstallUnityPackageAsync()
-    {
-        UiThread.Check();
-        if (work.Begin(A.UnityPackage, UnityWording.ReadingPackages, stoppable: false) is not { } working)
-        {
-            return;
-        }
-        using (working)
-        {
-            (bool done, Words said) = await InstallUnityPackageAsync(working);
-            Told(working, done, said);
-        }
-    }
-
+    /// <summary>Installs the package once the person agrees, saying what it writes; what it came to.</summary>
     private async Task<(bool Done, Words Said)> InstallUnityPackageAsync(Working working)
     {
         if (session.Workspace?.Unity is not { } project)
