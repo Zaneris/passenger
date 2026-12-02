@@ -8,7 +8,7 @@ site/<lang>/<page>.html, each page's switch and alternates, an English page's of
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
     just site-words put LANG FILE   # FILE's NUMBER<TAB>translation lines (or "NUMBER| "), as todo numbered them, written
     just site-words fonts           # the scripts' fonts subset to what the pages say (fontTools and brotli, in a venv)
-    just site-words cards           # each language's share card drawn by Chrome (macOS), and the pages naming it"""
+    just site-words cards           # each language's share card, English's too, drawn by Chrome (macOS), and the pages naming it"""
 import hashlib
 import json
 import os
@@ -483,9 +483,9 @@ def written_page(page, language, source, found, units, have, offered=""):
         text = localized_links(text, language, have)
         text = re.sub(r'<html lang="[^"]*">', f'<html lang="{language.lang}">', text, count=1)
         text = re.sub(r'(<meta property="og:locale" content=")[^"]*(")', rf"\g<1>{language.locale}\g<2>", text, count=1)
-        card = card_of(language)
-        if card:
-            text = re.sub(re.escape(ORIGIN) + r"/images/social-[0-9a-f]+\.png", ORIGIN + card, text)
+    card = card_of(language)
+    if card:
+        text = re.sub(re.escape(ORIGIN) + r"/images/social-[0-9a-f]+\.png", ORIGIN + card, text)
     return with_generated(page, language, text, units, have, offered)
 
 
@@ -643,7 +643,7 @@ def everything():
             review = [(key, unit) for key, unit in units.items() if unit.state == REVIEW]
             untranslated[language.tag] = (left, review, sorted(set(by_page) - have[language.tag]))
     files[os.path.join(SITE, "sitemap.xml")], missing = sitemap(have)
-    cards = {language.tag: card_page(language, all_units[language.tag], card) for language in LANGUAGES}
+    cards = {language.tag: card_page(language, all_units[language.tag], card) for language in [ENGLISH, *LANGUAGES]}
     return files, untranslated, missing, all_units, by_page, cards
 
 
@@ -914,12 +914,17 @@ def drawn_cards(cards):
     return {os.path.join(CARDS, f"{tag}.html"): text for tag, text in cards.items()}
 
 
+def card_folder(language):
+    """Where a language's share card lies under site/images: English's at its top, each other's in its own folder."""
+    return "images" if language is ENGLISH else f"images/{language.tag}"
+
+
 def card_of(language):
     """A language's drawn share card's address on the site, or None."""
-    folder = os.path.join(SITE, "images", language.tag)
+    folder = os.path.join(SITE, card_folder(language))
     found = sorted(name for name in os.listdir(folder) if re.fullmatch(r"social-[0-9a-f]{8}\.png", name)) \
         if os.path.isdir(folder) else []
-    return f"/images/{language.tag}/{found[-1]}" if found else None
+    return f"/{card_folder(language)}/{found[-1]}" if found else None
 
 
 def card_digest(text):
@@ -935,9 +940,9 @@ def card_digest(text):
 def cards_out_of_step(cards):
     kept = json.loads(read(CARDS_DRAWN)) if os.path.exists(CARDS_DRAWN) else {}
     problems = []
-    for language in LANGUAGES:
+    for language in [ENGLISH, *LANGUAGES]:
         if card_of(language) is None:
-            problems.append(f"{language.tag}: no share card in site/images/{language.tag}/ (just site-words cards)")
+            problems.append(f"{language.tag}: no share card in site/{card_folder(language)}/ (just site-words cards)")
         elif kept.get(language.tag) != card_digest(cards[language.tag]):
             problems.append(f"{language.tag}: the share card was drawn from other words, picture or font (just site-words cards)")
     return problems
@@ -952,7 +957,7 @@ def cards():
     _, _, _, _, _, made = everything()
     os.makedirs(CARDS, exist_ok=True)
     kept = {}
-    for language in LANGUAGES:
+    for language in [ENGLISH, *LANGUAGES]:
         page = os.path.join(CARDS, f"{language.tag}.html")
         with open(page, "w", encoding="utf-8", newline="\n") as out:
             out.write(made[language.tag])
@@ -965,14 +970,14 @@ def cards():
         subprocess.run(["sips", "-z", "630", "1200", large, "--out", card], check=True, capture_output=True, timeout=60)
         with open(card, "rb") as file:
             name = f"social-{hashlib.sha256(file.read()).hexdigest()[:8]}.png"
-        folder = os.path.join(SITE, "images", language.tag)
+        folder = os.path.join(SITE, card_folder(language))
         os.makedirs(folder, exist_ok=True)
         for old in os.listdir(folder):
             if re.fullmatch(r"social-[0-9a-f]{8}\.png", old) and old != name:
                 os.remove(os.path.join(folder, old))
         shutil.move(card, os.path.join(folder, name))
         kept[language.tag] = card_digest(made[language.tag])
-        print(f"drew site/images/{language.tag}/{name}")
+        print(f"drew site/{card_folder(language)}/{name}")
     with open(CARDS_DRAWN, "w", encoding="utf-8", newline="\n") as out:
         json.dump(kept, out, indent=1)
         out.write("\n")
