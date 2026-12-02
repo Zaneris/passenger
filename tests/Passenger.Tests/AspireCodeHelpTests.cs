@@ -27,8 +27,8 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// <summary>Code help over an AppHost's resources as one flow, each step one test's check in an instance of its
     /// own: AddProject and an identifier going to their declarations, a connection string to its AppHost line, a
     /// resource renamed everywhere under one Undo, a parameter with no value marked and set in user secrets or
-    /// appsettings, a secret one giving the AppHost a UserSecretsId, and the marks following what the AppHost
-    /// reads.</summary>
+    /// appsettings, a secret one giving the AppHost a UserSecretsId, the marks following what the AppHost
+    /// reads, and a TypeScript AppHost's resource names completed, checked and followed.</summary>
     [AvaloniaFact]
     public void An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably()
     {
@@ -41,6 +41,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Flow.StepApart("a parameter s value typed in appsettings and not saved takes its mark away", () => new AspireCodeHelpTests(project), t => t.A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away());
         Flow.StepApart("a parameter only settings files the AppHost never reads give is marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked());
         Flow.StepApart("a parameter made optional or given by Aspire s secrets of its environment is not marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked());
+        Flow.StepApart("a TypeScript AppHosts resource names are completed checked changed and followed", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed());
     }
 
     /// <summary>Connections as one flow, each step one test's check in an instance of its own: completion offering only
@@ -383,6 +384,85 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             window.Close();
             Directory.Delete(secrets, recursive: true);
         }
+    }
+
+    /// <summary>A TypeScript AppHost, Aspire 17's apphost.mts its aspire.config.json names, read by the SDK the aspire CLI
+    /// generates beside it (here its lines that matter): a string waitForResourceHealthy takes completes the AppHost's
+    /// resources, a name no resource has is warned of and changed to the one near it as one step of Undo, a name Aspire's
+    /// rule refuses is warned of in its words, and Go to Declaration goes from a name to the resource that adds it and
+    /// from a .NET project's path to the project. Read by Passenger alone, so with no language server.</summary>
+    private void A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed()
+    {
+        const string Sdk = """
+                addContainer(name: string, image: string | AddContainerOptions): ContainerResourcePromise;
+                addProject(name: string, projectPath: string, options?: AddProjectOptions): ProjectResourcePromise;
+                addHealthCheck(name: string, check: (arg: HealthCheckContext) => Promise<HealthCheckResult>): DistributedApplicationBuilderPromise;
+                waitForResourceHealthy(resourceName: string): Promise<ResourceEventDto>;
+            """;
+        const string Host = """
+            import { createBuilder } from './.aspire/modules/aspire.mjs';
+
+            const builder = await createBuilder();
+            const cache = await builder.addContainer("cache", "redis:latest");
+            const api = await builder.addProject("api", "../Api/Api.csproj").withReference(cache);
+            await builder.addContainer("my_db", "postgres");
+            await builder.addHealthCheck("alive", async () => ({ status: "healthy" }));
+            await builder.subscribeBeforeStart(async (e) => {
+                const notes = await e.services().getResourceNotificationService();
+                await notes.waitForResourceHealthy("cahce");
+                await notes.waitForResourceHealthy("");
+            });
+            await builder.build().run();
+            """;
+        string folder = PathNames.Canonical(TestFolders.Create("ts-apphost-"));
+        TestFolders.WriteAll(folder, [
+            ("TsHost/aspire.config.json", "{ \"appHost\": { \"path\": \"apphost.mts\", \"language\": \"typescript/nodejs\" } }\n"),
+            ("TsHost/.aspire/modules/aspire.mts", Sdk),
+            ("TsHost/apphost.mts", Host),
+            ("Api/Api.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />\n")]);
+        string appHost = Path.Combine(folder, "TsHost", "apphost.mts");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
+        try
+        {
+            Ui.Await(window.Session.AspireFiles.Read, "the folder's first read for its AppHosts");
+            Ui.WaitFor(() => window.Session.Configurations.SingleFileAppHosts.Contains(appHost, PathNames.Comparer), "the TypeScript AppHost its aspire.config.json names");
+            window.OpenFile(appHost);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string[] warned = ["A resource's name has only letters, digits and dashes", "No resource of the AppHost is named 'cahce'. Did you mean 'cache'?"];
+            Ui.WaitFor(() => Warned(window).SequenceEqual(warned), () => $"the name Aspire refuses and the one no resource has, and only those, to be warned of: {string.Join("; ", Warned(window))}");
+
+            Ui.PlaceAfter(editor, "waitForResourceHealthy(\"cahce\");\n    await notes.waitForResourceHealthy(\"");
+            Ui.Run(window, AppActions.Complete);
+            Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["api", "cache", "my_db"]), () => $"the AppHost's resources, and no health check, to be offered: {string.Join(", ", window.Assist.CompletionLabels)}");
+            window.KeyTextInput("ca");
+            Ui.Press(window, "ENTER");
+            Assert.Contains("await notes.waitForResourceHealthy(\"cache\");\n});", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            Ui.PlaceAfter(editor, "(\"cah");
+            Ui.Run(window, AppActions.QuickFix);
+            Ui.WaitFor(() => window.Assist.Offered.Contains("Change to cache"), "the resource near the name no resource has, offered");
+            Assert.Equal(("Change to cache", "a resource the AppHost declares"), (window.Assist.Offered[0], window.Assist.OfferedDetails[0]));
+            Ui.Press(window, "ENTER");
+            Assert.DoesNotContain("cahce", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Ui.WaitFor(() => Warned(window).SequenceEqual(warned[..1]), "the warning to go once the name is a resource's");
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Contains("waitForResourceHealthy(\"cahce\")", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            Ui.PlaceAfter(editor, "waitForResourceHealthy(\"cac");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            int declared = editor.Document.Snapshot.ToString().IndexOf("\"cache\"", StringComparison.Ordinal) + 1;
+            Ui.WaitFor(() => editor.Selections.Primary.Caret == declared, () => $"Go to Declaration to go from the name to the resource that adds it, not to line {editor.CaretPosition.Line + 1}");
+            Ui.PlaceAfter(editor, "../Api/Ap");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Api.csproj", "Go to Declaration to go from the project's path to the project");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static IEnumerable<string> Warned(MainWindow window) =>
+            window.EditorArea.Documents.First(d => d.Name == "apphost.mts").Markers.Where(m => m.Kind == MarkerKind.Warning && m.Code is null).Select(m => m.Message);
     }
 
     /// <summary>A parameter's fix chosen at the caret placed after some text, its value typed into the box it asks with

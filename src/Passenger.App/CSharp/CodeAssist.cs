@@ -91,7 +91,7 @@ public sealed class CodeAssist
         context.Languages = new LanguageAssists(new LinkAssist(context), new HttpAssist(context, navigation), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
-            new CssClassAssist(context, completion, navigation), gdscript, new WebAssist(context, popups, completion, parameterInfo, actions),
+            new CssClassAssist(context, completion, navigation), gdscript, new AppHostAssist(context, completion, navigation), new WebAssist(context, popups, completion, parameterInfo, actions),
             new GodotShaderAssist(context, completion, navigation, csharp), new GodotAssist(context, popups, completion, navigation, actions, csharp),
             new GherkinAssist(context, popups, completion, navigation, actions), new SqlAssist(context, completion), csharp);
         // Every editor a split makes is wired the same; what it asks is answered for the active one, which it is.
@@ -641,6 +641,13 @@ public sealed class CodeAssist
     {
         get => context.CompanionsOf;
         set => context.CompanionsOf = value;
+    }
+
+    /// <summary>The session's reading of each open AppHost of another language than C#, which its code help answers from.</summary>
+    internal Func<Aspire.AppHostChecks?>? AppHostChecks
+    {
+        get => context.Languages.AppHosts.Checks;
+        set => context.Languages.AppHosts.Checks = value;
     }
 
     /// <summary>The solution's projects, which a Dockerfile's project is found among.</summary>

@@ -150,12 +150,16 @@ internal abstract class LanguageAssist
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an
 /// .editorconfig's keys, a .gitattributes' attributes, a .gitignore's paths, an MSBuild file's,
 /// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a GDScript's own reading
-/// while Godot's server has not started, a web language's, a Godot shader's, a Godot scene's, a .feature file's (and a C# step
+/// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Godot scene's, a .feature file's (and a C# step
 /// definition's steps), a SQL file's, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
 internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
-    CssClassAssist classes, GDScriptAssist gdscript, WebAssist web, GodotShaderAssist shaders, GodotAssist godot, GherkinAssist gherkin, SqlAssist sql, CSharpAssist csharp)
+    CssClassAssist classes, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, GodotAssist godot, GherkinAssist gherkin, SqlAssist sql,
+    CSharpAssist csharp)
 {
-    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, gdscript, web, shaders, godot, gherkin, sql, csharp];
+    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, gdscript, appHosts, web, shaders,
+        godot, gherkin, sql, csharp];
+
+    public AppHostAssist AppHosts => appHosts;
 
     public SqlAssist Sql => sql;
 

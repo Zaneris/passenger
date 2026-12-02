@@ -2339,6 +2339,14 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</value>
     <comment>A warning on a connection string's name a service reads; {name} the name.</comment>
   </data>
+  <data name="AppHostNamesNoResource" xml:space="preserve">
+    <value>No resource of the AppHost is named ''{name}''.</value>
+    <comment>A warning on a name an AppHost of another language than C# gives where a resource's name is taken (waitForResourceHealthy's); {name} the name.</comment>
+  </data>
+  <data name="AppHostNamesNoResourceNear" xml:space="preserve">
+    <value>No resource of the AppHost is named ''{name}''. Did you mean ''{near}''?</value>
+    <comment>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</comment>
+  </data>
   <data name="NoResourceNamedNear" xml:space="preserve">
     <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</value>
     <comment>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</comment>

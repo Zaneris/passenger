@@ -114,6 +114,15 @@ public sealed class ProjectSession : IAsyncDisposable
         Configurations = new RunConfigurations(folder, () => Workspace);
         // Made again as the projects are read, evaluated, unloaded or a single-file AppHost comes: what the folder holds too.
         Configurations.Changed += (_, _) => FollowHolds(projects: true);
+        // The folder's AppHosts of another language came or went: the open files are read again for them.
+        Configurations.Changed += (_, _) =>
+        {
+            if (!ReferenceEquals(appHostsChecked, Configurations.SingleFileAppHosts))
+            {
+                appHostsChecked = Configurations.SingleFileAppHosts;
+                AppHostChecks.Changed();
+            }
+        };
         Aspire = new AspireController(this, setup.StateFolder);
         Aspire.Inspected = app => Reloaded(app);
         AspireFiles = new AspireFiles(this);
@@ -1636,6 +1645,13 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open .feature files read and their steps matched to their project's bindings.</summary>
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);
 
+    /// <summary>The open AppHosts of another language than C# read for their resource names (<see cref="Passenger.App.Aspire.AppHostChecks"/>).</summary>
+    internal AppHostChecks AppHostChecks => field ??= new AppHostChecks(
+        path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document));
+
+    /// <summary>The AppHosts the open files were last read for.</summary>
+    private IReadOnlyList<string>? appHostsChecked;
+
     /// <summary>The folder's NuGet: its package sources, feeds and known vulnerabilities, and the one way its projects'
     /// packages change, which the NuGet window, MSBuild files' code help, Migrations and an agent all use.</summary>
     public FolderPackages Packages { get; }
@@ -1952,7 +1968,8 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
-        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document)])
+        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document),
+            AppHostChecks.CheckOf(document)])
         {
             if (check is not null)
             {
@@ -2031,6 +2048,7 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (MSBuild.Attach, MSBuild.Detach);
         yield return (FileChecks.Attach, FileChecks.Detach);
         yield return (Features.Attach, Features.Detach);
+        yield return (AppHostChecks.Attach, AppHostChecks.Detach);
     }
 
     /// <summary>Reads the folder's solution again (after a package or project change, here or on disk), keeping the run
@@ -2389,6 +2407,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MSBuild.Dispose();
         FileChecks.Dispose();
         Features.Dispose();
+        AppHostChecks.Dispose();
         return parts;
     }
 

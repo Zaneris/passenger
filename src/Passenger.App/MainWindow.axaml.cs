@@ -331,6 +331,7 @@ public partial class MainWindow : IdeWindow
         // The session as each call finds it.
         assist.ConfiguredCodeOf = path => session.ConfiguredCodeOf(path);
         assist.ConfiguredBy = path => session.ConfiguredBy(path);
+        assist.AppHostChecks = () => session.AppHostChecks;
         assist.IndexedFiles = () => session.Folder is { } folder ? (folder, session.Index.Files) : null;
         assist.Repository = () => session.Vcs.Repository;
         FollowSqlConsoles();

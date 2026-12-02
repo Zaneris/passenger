@@ -2919,6 +2919,16 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">Nenhum recurso do AppHost se chama “{name}”, e o appsettings do serviço não fornece nenhuma cadeia de conexão com esse nome.</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
+      <trans-unit id="AppHostNamesNoResource">
+        <source>No resource of the AppHost is named ''{name}''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum recurso do AppHost se chama “{name}”.</target>
+        <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken (waitForResourceHealthy's); {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="AppHostNamesNoResourceNear">
+        <source>No resource of the AppHost is named ''{name}''. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum recurso do AppHost se chama “{name}”. Você quis dizer “{near}”?</target>
+        <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
+      </trans-unit>
       <trans-unit id="NoResourceNamedNear">
         <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum recurso do AppHost se chama “{name}”, e o appsettings do serviço não fornece nenhuma cadeia de conexão com esse nome. Você quis dizer “{near}”?</target>

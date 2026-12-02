@@ -56,6 +56,10 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// marks stand alone and each mark is said once.</summary>
     private readonly AnchoredList<Marker> passengers = new(m => m.Range, (m, range) => m with { Range = range });
 
+    /// <summary>Marks of Passenger's own reading the server never gives (an AppHost's resource names,
+    /// <see cref="Aspire.AppHostChecks"/>), shown beside the server's whether it has spoken of the file or not.</summary>
+    private readonly AnchoredList<Marker> beside = new(m => m.Range, (m, range) => m with { Range = range });
+
     /// <summary>Whether the server has pushed its diagnostics for the file since it connected.</summary>
     private bool spoken;
 
@@ -155,12 +159,26 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
     }
 
+    /// <summary>The marks of Passenger's own reading shown beside the server's, as the text has carried them.</summary>
+    public IReadOnlyList<Marker> Beside => beside.Items;
+
+    /// <summary>Marks of Passenger's own reading the server never gives, in the order of their starts, shown beside the server's.</summary>
+    public void ShowBeside(IReadOnlyList<Marker> markers)
+    {
+        if (markers.Count == 0 && beside.Count == 0)
+        {
+            return;
+        }
+        beside.Set(document.Text, markers);
+        document.Markers = Shown();
+    }
+
     /// <summary>Every source's markers where the text has carried them, in the order of their starts, but an engine's on a
     /// line the server already marks as gravely: the engine's checks and the server's often find the same problem, so the
     /// line is marked once. Each source's are in order already, so a key merges them rather than sorting them.</summary>
     private IReadOnlyList<Marker> Shown()
     {
-        IReadOnlyList<Marker> own = spoken || passengers.Count == 0 ? diagnostics.Markers : Merged(diagnostics.Markers, passengers.Items);
+        IReadOnlyList<Marker> own = Merged(spoken || passengers.Count == 0 ? diagnostics.Markers : Merged(diagnostics.Markers, passengers.Items), beside.Items);
         IReadOnlyList<Marker> lint = Linted();
         if (engine.Count == 0)
         {
