@@ -188,9 +188,9 @@
         <note>A Mac Catalyst app not built; {bundle} is its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoBundleIdentifier">
-        <source>MSBuild did not say {name}'s bundle identifier, which names the container its sandbox keeps it in: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">MSBuild no indicó el identificador de paquete de {name}, que designa el contenedor en el que lo guarda su espacio aislado: {said}</target>
-        <note>A sandboxed Mac Catalyst app whose bundle identifier MSBuild did not say; {said} is its first line.</note>
+        <source>Could not run {name}: the bundle identifier of its Mac Catalyst app {bundle}, which names the container its sandbox keeps it in, could not be read from its Info.plist</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo ejecutar {name}: no se pudo leer de su Info.plist el identificador de paquete de su aplicación Mac Catalyst {bundle}, que designa el contenedor en el que la guarda su espacio aislado</target>
+        <note>A sandboxed Mac Catalyst app whose bundle identifier could not be read from the built app; {bundle} is its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoOwnFolder">
         <source>Could not run {name}: Passenger has no folder of its own to carry its inspector into: {why}</source>

@@ -161,8 +161,8 @@
     <comment>A Mac Catalyst app not built; {bundle} is its name (Shop.app).</comment>
   </data>
   <data name="NoBundleIdentifier" xml:space="preserve">
-    <value>MSBuild did not say {name}'s bundle identifier, which names the container its sandbox keeps it in: {said}</value>
-    <comment>A sandboxed Mac Catalyst app whose bundle identifier MSBuild did not say; {said} is its first line.</comment>
+    <value>Could not run {name}: the bundle identifier of its Mac Catalyst app {bundle}, which names the container its sandbox keeps it in, could not be read from its Info.plist</value>
+    <comment>A sandboxed Mac Catalyst app whose bundle identifier could not be read from the built app; {bundle} is its name (Shop.app).</comment>
   </data>
   <data name="NoOwnFolder" xml:space="preserve">
     <value>Could not run {name}: Passenger has no folder of its own to carry its inspector into: {why}</value>

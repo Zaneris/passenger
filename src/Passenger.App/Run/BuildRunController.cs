@@ -1048,6 +1048,7 @@ public sealed partial class BuildRunController
         }
         if (build && plan.MacCatalyst is { App: null } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.Project!)) is { } catalyst)
         {
+            work.Say(LaunchWords.ReadingCatalystApp(chosen.Name));
             (LaunchPlan? opened, Words? unopened) = await Devices.MacCatalystApps.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, catalyst), work.Stopping);
             if (opened is null)
             {
