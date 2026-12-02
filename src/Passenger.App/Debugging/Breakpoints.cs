@@ -1399,11 +1399,7 @@ public sealed class BreakpointStore
             Changed?.Invoke(this, was);
             RaiseMethods(method.Path);
         }
-        foreach (string path in open.Keys.Where(p => PathNames.Within(p, from)).ToList())
-        {
-            open.Remove(path, out TextDocument? text);
-            open[PathNames.Moved(path, from, to)] = text!;
-        }
+        PathNames.MoveKeys(open, from, to);
         Pins.Move(from, to);
     }
 

@@ -222,11 +222,7 @@ public sealed class NavigationHistory
         {
             spot.Move(from, to);
         }
-        foreach (string path in open.Keys.Where(p => PathNames.Within(p, from)).ToList())
-        {
-            open.Remove(path, out TextDocument? text);
-            open[PathNames.Moved(path, from, to)] = text!;
-        }
+        PathNames.MoveKeys(open, from, to);
     }
 
     /// <summary>Forgets every place, as another folder opens: each folder's are its own.</summary>

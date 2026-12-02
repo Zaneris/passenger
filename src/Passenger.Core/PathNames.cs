@@ -163,6 +163,16 @@ public static partial class PathNames
     /// <summary>Where a path is once a file or folder moved: the new place when it was that or under it, else itself.</summary>
     public static string Moved(string path, string from, string to) => Within(path, from) ? to + path[from.Length..] : path;
 
+    /// <summary>Carries what is kept by the path of a file, or of each file in a folder, to where it moved.</summary>
+    public static void MoveKeys<T>(Dictionary<string, T> kept, string from, string to)
+    {
+        foreach (KeyValuePair<string, T> moving in kept.Where(k => Within(k.Key, from)).ToList())
+        {
+            kept.Remove(moving.Key);
+            kept[Moved(moving.Key, from, to)] = moving.Value;
+        }
+    }
+
     /// <summary>Where a path is once files and folders moved, the moves taken in turn as they were made: one may move again
     /// what one before it moved.</summary>
     public static string AfterMoves(string path, IReadOnlyList<(string From, string To)> moves)
