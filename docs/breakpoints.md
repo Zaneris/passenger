@@ -91,14 +91,18 @@ Timeline offers Restart to Record, which starts it again recording, Settings lef
 
 Only a program Passenger starts on this machine for its .NET debugger records, and only where nothing else profiles it:
 one Debug launches, a Godot game among them, and one started held at its start until the debugger attaches to it, a
-debugged test run's test host, an AppHost's resource or a Functions app's worker started debugged, a game Godot's editor
-plays while Settings debugs what it plays, or a Windows app package. What starts it makes the recorder's region before
-it starts (the debugger for its own launch, Passenger for the rest, which names it as the debugger attaches), and each
-module of the person's own code is planned as it loads, before any of its code runs. A program attached to as it ran
-(Attach to Process, a service attached to as it runs), one run with Hot Reload, or one on a device or simulator or in a
-container records none of its calls, its Timeline saying why, and neither does one whose environment loads a profiler of
-its own (`CORECLR_ENABLE_PROFILING`, its launch profile's or Passenger's own), as .NET loads one alone, which its Timeline,
-a step back and an agent's stop say too. Restart to Record starts the program again recording: Debug's own program as
+debugged test run's test host, an AppHost's resource started debugged, a game Godot's editor plays while Settings debugs
+what it plays, or a Windows app package. What starts it makes the recorder's region before it starts (the debugger for its
+own launch, Passenger for the rest, which names it as the debugger attaches), and each module of the person's own code is
+planned as it loads, before any of its code runs. A program attached to as it ran (Attach to Process, a service attached
+to as it runs), one run with Hot Reload, or one on a device or simulator or in a container records none of its calls, its
+Timeline saying why, and neither does one whose environment loads a profiler of its own (`CORECLR_ENABLE_PROFILING`, its
+launch profile's or Passenger's own), as .NET loads one alone, which its Timeline, a step back and an agent's stop say too.
+An Azure Functions app's worker records none either, its own project's Debug or an AppHost's: func starts it with startup
+hooks of its own in place of Passenger's, which a recorded program on .NET 9 or 10 takes as it starts, so the debugger's
+trace of each new thread's start finds the entry threads start through where .NET can read before it (dotnet/runtime's
+`PrecodeStubManager::DoTraceStub` reads the bytes before that entry, and recording, which compiles every method the
+program runs, moves where it falls). Restart to Record starts the program again recording: Debug's own program as
 Debug starts it, a run's service through its run; a test host or a game Godot's editor plays starts again only as the
 tests run or the game plays again. Recording turned off while such a program runs costs it a check at each call of its
 code.

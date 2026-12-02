@@ -1081,7 +1081,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             RunStart? held = profiling ? RunStart.Profile : chosen;
             if (request.Functions)
             {
-                // A Functions app's worker, which func starts, is debugged alone: never recorded, nor attached to quietly.
+                // A Functions app's worker, which func starts, is debugged alone: never profiled, nor attached to quietly.
                 held = held == RunStart.Profile ? throw new LaunchException(Refusals.FunctionsUnprofiled(serviceName)) : held == RunStart.Debug ? held : null;
             }
             resource.Inspection = request.Functions ? null : LiveApp.For(plan, workspace.Overlays);
@@ -1094,7 +1094,8 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             LaunchPlan unheld = inspected;
             if (request.Functions && held is not null)
             {
-                inspected = FunctionsHost.Debugged(Recorded(resource, inspected, held, FunctionsHost.WorkerArgument));
+                // Never recorded: func gives it startup hooks of its own in place of the one a recorded program needs.
+                inspected = FunctionsHost.Debugged(inspected);
             }
             // Held until what attaches lets it go, never where nothing can; the profiler's gets no changeable code to measure.
             else if (held is not null && AspireAppRun.DiagnosticsOff(inspected.Environment) is null)
@@ -1263,11 +1264,10 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     }
 
     /// <summary>A resource's plan held for the debugger, with the variables that load its recorder added where recording is
-    /// on, the region they name kept by the resource for its session to take; taken only by a process whose command line
-    /// holds <paramref name="takes"/>, where given (a Functions app's worker, among what func starts).</summary>
-    private LaunchPlan Recorded(AspireResourceRun resource, LaunchPlan plan, RunStart? held, string? takes = null)
+    /// on, the region they name kept by the resource for its session to take.</summary>
+    private LaunchPlan Recorded(AspireResourceRun resource, LaunchPlan plan, RunStart? held)
     {
-        if (held != RunStart.Debug || workspace.Debug.RecorderFor(plan.Environment, takes) is not { } recording)
+        if (held != RunStart.Debug || workspace.Debug.RecorderFor(plan.Environment) is not { } recording)
         {
             return plan;
         }
@@ -1820,6 +1820,7 @@ public sealed class AspireAppRun : ServiceRun
                 Handlers = running.Handlers,
                 Browser = running.Browser,
                 Recorder = running.Recorder,
+                FunctionsWorker = running.Worker is not null,
                 WhyNot = DiagnosticsOff(running.Plan.Environment),
             })
             : throw new ServiceUnreachedException(LaunchWords.NoProgramRunning(NameOf(service)));

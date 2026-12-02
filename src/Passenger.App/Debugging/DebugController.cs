@@ -1041,10 +1041,11 @@ public sealed partial class DebugController : IDisposable
     /// is had (<see cref="X86HostAsync"/>, by <paramref name="work"/>). With <paramref name="hotReload"/> it started held for
     /// Hot Reload, offered while Settings has it on (its build checked, <paramref name="builds"/>), told to <paramref name="handlers"/>;
     /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; Stop lets it go on running where
-    /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code.</summary>
+    /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code; <paramref name="functionsWorker"/>, a Functions app's worker (<see cref="DebugSession.FunctionsWorker"/>).</summary>
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
         LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
-        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null)
+        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null,
+        bool functionsWorker = false)
     {
         string? x86Host = null;
         Words? unattached;
@@ -1072,7 +1073,7 @@ public sealed partial class DebugController : IDisposable
             TakeRefusal(name);
             return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host,
                 justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder,
-                profilesItself: heldForDebugger && ProfilesItself(recorder));
+                profilesItself: heldForDebugger && ProfilesItself(recorder), functionsWorker: functionsWorker);
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
@@ -1107,10 +1108,10 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Debugs a program another starts from <paramref name="plan"/> (func a Functions app's worker, Passenger's starter
     /// a Windows app package): the starter's output in the console from its first line, the debugger attached to the program
     /// <paramref name="started"/> finds, else failing with <paramref name="unfound"/>, and the starter ended with the session
-    /// or a failed start, saying so; <paramref name="hotReload"/>, <paramref name="app"/> and <paramref name="by"/> as an
-    /// attach takes them. Null once the session is open, else why not.</summary>
+    /// or a failed start, saying so; <paramref name="hotReload"/>, <paramref name="app"/>, <paramref name="by"/> and
+    /// <paramref name="functionsWorker"/> as an attach takes them. Null once the session is open, else why not.</summary>
     public Task<Words?> StartThroughAsync(Run.LaunchPlan plan, Func<int, CancellationToken, Task<int?>> started, Words unfound, BuiltEdits? edits = null,
-        Working? work = null, bool hotReload = false, LiveApp? app = null, string? by = null, RecorderRegion? recorder = null)
+        Working? work = null, bool hotReload = false, LiveApp? app = null, string? by = null, RecorderRegion? recorder = null, bool functionsWorker = false)
     {
         System.Diagnostics.Process? starter = null;
         by ??= Path.GetFileNameWithoutExtension(plan.Program);
@@ -1128,7 +1129,8 @@ public sealed partial class DebugController : IDisposable
                 TakeRefusal(plan.Name);
                 string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
                 return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host,
-                    justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder, profilesItself: ProfilesItself(recorder, plan.Environment));
+                    justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder, profilesItself: ProfilesItself(recorder, plan.Environment),
+                    functionsWorker: functionsWorker);
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {

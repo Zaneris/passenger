@@ -1817,6 +1817,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden nicht in einer App aufgezeichnet, die auf einem Gerät, Emulator oder Simulator oder als Mac Catalyst-App debuggt wird</target>
         <note>Restart to Record and the Timeline where the program debugged is an app Passenger's debugger reaches through a relay inside it: a .NET app on an Android device or emulator, on an iOS simulator, or a Mac Catalyst app on this Mac, whose runtime loads that relay where it would load Passenger's recorder.</note>
       </trans-unit>
+      <trans-unit id="RecordsNoFunctionsWorker">
+        <source>Calls are not recorded in an Azure Functions app's worker: func starts it with startup hooks of its own in place of Passenger's, which a recorded program needs to start its threads under the debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden nicht im Worker einer Azure Functions-App aufgezeichnet: func startet ihn mit eigenen Start-Hooks statt dem von Passenger, den ein aufgezeichnetes Programm braucht, um im Debugger seine Threads zu starten</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged is the worker of an Azure Functions app, which Azure Functions Core Tools' func starts (the app's own Debug, or an AppHost's that adds it): func's debug start sets the worker's startup hooks (DOTNET_STARTUP_HOOKS), so Passenger's own hook, without which a recorded program on .NET 9 or 10 may end as the debugger follows a new thread's start, never reaches it. func is the tool's command, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsBesideProfiler">
         <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
         <target state="translated" state-qualifier="leveraged-mt">Dieses Programm lädt einen eigenen .NET-Profiler (CORECLR_ENABLE_PROFILING in seiner Umgebung), und .NET lädt nur einen, daher werden seine Aufrufe nicht aufgezeichnet: Debuggen Sie es ohne diesen Profiler, um sie aufzuzeichnen</target>

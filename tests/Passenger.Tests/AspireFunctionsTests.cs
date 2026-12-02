@@ -202,7 +202,8 @@ public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, ID
         return started;
     }
 
-    /// <summary>A request of the function stops at its breakpoint with its local shown, and once let go answers.</summary>
+    /// <summary>A request of the function stops at its breakpoint with its local shown, the Timeline saying why its worker records
+    /// nothing, and once let go answers.</summary>
     private void StopsAndAnswers(MainWindow window, DebugTab tab, Uri function, int line, HttpClient http)
     {
         Task<string> request = http.GetStringAsync(Listening(function));
@@ -216,9 +217,12 @@ public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, ID
         Assert.Equal(line + 1, top.Line);
         Assert.True(PathNames.Same(project.Function, top.Source!.Path!), $"The worker stopped in {top.Source.Path}, not the function's file");
         Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(row => row.Name == "answer" && row.Value == "42"), "the function's local in the Variables");
-        // Its worker recorded from its start with nothing turned on, func's own host none: the stop's Timeline holds the function's call.
-        Ui.WaitFor(() => window.BottomPanel.Debug.TimelineRead?.Moments.Any(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Run(", StringComparison.Ordinal)) == true,
-            () => $"the worker's recording to hold the function's call, where it holds {string.Join(", ", window.BottomPanel.Debug.TimelineRead?.Moments.Select(m => m.Said.Format) ?? [])}");
+        // Recording on, its worker records nothing, which func starts with startup hooks of its own: the Timeline and a step back say why.
+        Assert.True(window.Debugger.RecordsCalls && session.Recordable?.English == Refusals.RecordsNoFunctionsWorker.English
+            && window.BottomPanel.Debug.TimelineEmpty().English == Refusals.RecordsNoFunctionsWorker.English
+            && window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.English == Refusals.RecordsNoFunctionsWorker.English,
+            $"With recording {(window.Debugger.RecordsCalls ? "on" : "off")}, the worker's Timeline says \"{window.BottomPanel.Debug.TimelineEmpty().English}\" and Step Back Into "
+            + $"\"{window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.English}\", where both say a Functions app's worker records nothing");
         window.Perform(AppActions.Resume);
         Assert.Equal(AspireFunctionsApp.Answer, Ui.AwaitPumped(request, "the function's answer once let go"));
     }

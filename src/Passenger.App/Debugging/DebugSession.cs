@@ -482,6 +482,10 @@ public sealed class DebugSession
     /// simulator, or a Mac Catalyst app.</summary>
     public bool Relayed { get; private init; }
 
+    /// <summary>The program is an Azure Functions app's worker, which func starts with startup hooks of its own in place of
+    /// Passenger's, so it is never recorded (<see cref="Recordable"/>).</summary>
+    public bool FunctionsWorker { get; private init; }
+
     /// <summary>The program runs on another machine (a container's): its process id is that machine's, so the session never
     /// holds, signals or kills a process of this one by it, and its adapter says so of the processes it tells of.</summary>
     public bool Elsewhere { get; }
@@ -543,16 +547,17 @@ public sealed class DebugSession
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
     /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug; with <paramref name="elsewhere"/> it is not on this machine, with <paramref
-    /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own.</summary>
+    /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own; <paramref name="functionsWorker"/>, a Functions app's worker.</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
         bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false) =>
+        bool profilesItself = false, bool functionsWorker = false) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
             Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name }, justMyCode, symbolServers, hotReload ? true : null, own),
-            breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet, heldForDebugger: heldForDebugger, recorder: recorder, profilesItself: profilesItself);
+            breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet, heldForDebugger: heldForDebugger, recorder: recorder, profilesItself: profilesItself,
+            functionsWorker: functionsWorker);
 
     /// <summary>Starts the adapter and attaches it to an app on a device through Passenger's relay in it, the app's start
     /// waiting for it there: the relay's local address and token, and the build's copies of the app's assemblies, with the
@@ -621,7 +626,7 @@ public sealed class DebugSession
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false)
+        bool profilesItself = false, bool functionsWorker = false)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
@@ -642,6 +647,7 @@ public sealed class DebugSession
             Relayed = arguments is AttachArguments { Relay: not null },
             HeldForDebugger = heldForDebugger,
             ProfilesItself = profilesItself,
+            FunctionsWorker = functionsWorker,
             recorder = recorder,
         };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
@@ -1245,12 +1251,13 @@ public sealed class DebugSession
     public bool RecordsFromStart { get; private set; }
 
     /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
-    /// app reached through the relay (whose runtime loads the relay where the recorder would load), one attached to as it ran
-    /// (whose runtime started without the recorder), one on another machine, or one loading a profiler of its own
-    /// (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger, or starts held for
-    /// it to attach to (<see cref="HeldForDebugger"/>).</summary>
+    /// app reached through the relay (whose runtime loads the relay where the recorder would load), a Functions app's worker
+    /// (<see cref="FunctionsWorker"/>), one attached to as it ran (whose runtime started without the recorder), one on
+    /// another machine, or one loading a profiler of its own (<see cref="ProfilesItself"/>); null for a program Passenger
+    /// starts here under its .NET debugger, or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
         : Relayed ? Refusals.RecordsNoDeviceApp
+        : FunctionsWorker ? Refusals.RecordsNoFunctionsWorker
         : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere
         : ProfilesItself ? Refusals.RecordsBesideProfiler : null;
 

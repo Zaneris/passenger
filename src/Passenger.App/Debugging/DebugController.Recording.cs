@@ -112,17 +112,17 @@ public sealed partial class DebugController
 
     /// <summary>The recorder made ready for a program another program starts held for the debugger to attach to, where it
     /// records (<see cref="RecordsStarts"/>): its region, which the attach takes (<see cref="DebugSession.AttachAsync"/>), and
-    /// the variables that load it, which the starter adds to the program's environment, taken only by a process whose command
-    /// line holds <paramref name="takes"/> where given; null where nothing records: recording off, no recorder carried, a
-    /// profiler of the program's own named, or no region made.</summary>
-    public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? RecorderFor(IReadOnlyDictionary<string, string> environment, string? takes = null)
+    /// the variables that load it, which the starter adds to the program's environment; null where nothing records: recording
+    /// off, no recorder carried, a profiler of the program's own named, or no region made. A Functions app's worker is never
+    /// asked for one (<see cref="DebugSession.FunctionsWorker"/>).</summary>
+    public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? RecorderFor(IReadOnlyDictionary<string, string> environment)
     {
         if (!RecordsStarts || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamedStarting(environment))
         {
             return null;
         }
         // The recorder opens it by its name, then the debugger as it attaches.
-        if (RecorderRegion.Make(openers: 2, takes) is not { } region)
+        if (RecorderRegion.Make(openers: 2) is not { } region)
         {
             return null;
         }

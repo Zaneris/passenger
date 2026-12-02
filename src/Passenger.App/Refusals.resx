@@ -1463,6 +1463,10 @@
     <value>Calls are not recorded in an app debugged on a device, an emulator or a simulator, or as a Mac Catalyst app</value>
     <comment>Restart to Record and the Timeline where the program debugged is an app Passenger's debugger reaches through a relay inside it: a .NET app on an Android device or emulator, on an iOS simulator, or a Mac Catalyst app on this Mac, whose runtime loads that relay where it would load Passenger's recorder.</comment>
   </data>
+  <data name="RecordsNoFunctionsWorker" xml:space="preserve">
+    <value>Calls are not recorded in an Azure Functions app's worker: func starts it with startup hooks of its own in place of Passenger's, which a recorded program needs to start its threads under the debugger</value>
+    <comment>The Timeline, a step back and Restart to Record where the program debugged is the worker of an Azure Functions app, which Azure Functions Core Tools' func starts (the app's own Debug, or an AppHost's that adds it): func's debug start sets the worker's startup hooks (DOTNET_STARTUP_HOOKS), so Passenger's own hook, without which a recorded program on .NET 9 or 10 may end as the debugger follows a new thread's start, never reaches it. func is the tool's command, kept as written.</comment>
+  </data>
   <data name="RecordsBesideProfiler" xml:space="preserve">
     <value>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</value>
     <comment>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</comment>

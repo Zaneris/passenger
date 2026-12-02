@@ -1817,6 +1817,11 @@
         <target state="translated" state-qualifier="leveraged-mt">在设备、仿真器或模拟器上调试的应用，或作为 Mac Catalyst 应用调试的应用，不会记录调用</target>
         <note>Restart to Record and the Timeline where the program debugged is an app Passenger's debugger reaches through a relay inside it: a .NET app on an Android device or emulator, on an iOS simulator, or a Mac Catalyst app on this Mac, whose runtime loads that relay where it would load Passenger's recorder.</note>
       </trans-unit>
+      <trans-unit id="RecordsNoFunctionsWorker">
+        <source>Calls are not recorded in an Azure Functions app's worker: func starts it with startup hooks of its own in place of Passenger's, which a recorded program needs to start its threads under the debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">不会记录 Azure Functions 应用工作进程中的调用：func 以自己的启动挂钩代替 Passenger 的挂钩来启动它，而记录调用的程序需要 Passenger 的挂钩才能在调试器下启动线程</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged is the worker of an Azure Functions app, which Azure Functions Core Tools' func starts (the app's own Debug, or an AppHost's that adds it): func's debug start sets the worker's startup hooks (DOTNET_STARTUP_HOOKS), so Passenger's own hook, without which a recorded program on .NET 9 or 10 may end as the debugger follows a new thread's start, never reaches it. func is the tool's command, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsBesideProfiler">
         <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
         <target state="translated" state-qualifier="leveraged-mt">此程序加载了自己的 .NET 探查器（其环境中的 CORECLR_ENABLE_PROFILING），而 .NET 只加载一个，因此不会记录其调用：不使用该探查器调试它即可记录调用</target>

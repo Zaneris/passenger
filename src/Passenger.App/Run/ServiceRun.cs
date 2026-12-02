@@ -55,6 +55,9 @@ public sealed record ServiceProgram(int Id, AdapterPlace? Place, Profiler.Profil
     /// <summary>The region its recorder was started with, held for the debugger while recording was on, its session's from
     /// the attach.</summary>
     public RecorderRegion? Recorder { get; init; }
+
+    /// <summary>Whether it is a Functions app's worker, which records nothing (<see cref="Debugging.DebugSession.FunctionsWorker"/>).</summary>
+    public bool FunctionsWorker { get; init; }
 }
 
 /// <summary>Why a service's program could not be reached where its run's kind runs it (its container, its tools, its

@@ -3049,23 +3049,16 @@ public sealed partial class BuildRunController
 
     /// <summary>Debugs a Functions app as func runs it (<see cref="Aspire.FunctionsHost"/>): func started with the app's worker
     /// held for the debugger, which attaches to the worker once func has started it, func's output the session's console,
-    /// and func ended with the session. Null once the session is open, else why not.</summary>
+    /// and func ended with the session; the worker records nothing (<see cref="DebugSession.FunctionsWorker"/>). Null once
+    /// the session is open, else why not.</summary>
     private async Task<Words?> DebugFunctionsAsync(LaunchPlan plan, Working work, BuiltEdits? edits)
     {
         work.Say(LaunchWords.StartingByFunc(plan.Name));
         parts.Dock.Show(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
-        // Its worker recorded from its start where recording is on, never func's own host, which passes it the variables.
-        (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recording = session.Debug.RecorderFor(plan.Environment, Aspire.FunctionsHost.WorkerArgument);
-        Dictionary<string, string> variables = new(plan.Environment);
-        foreach ((string name, string value) in recording?.Variables ?? new Dictionary<string, string>())
-        {
-            variables[name] = value;
-        }
-        LaunchPlan recorded = plan with { Environment = variables };
-        Words? refused = await session.Debug.StartThroughAsync(Aspire.FunctionsHost.Debugged(recorded), Aspire.FunctionsHost.StartedWorkerAsync, Aspire.FunctionsHost.NoWorker, edits,
-            work, recorder: recording?.Region);
+        Words? refused = await session.Debug.StartThroughAsync(Aspire.FunctionsHost.Debugged(plan), Aspire.FunctionsHost.StartedWorkerAsync, Aspire.FunctionsHost.NoWorker, edits,
+            work, functionsWorker: true);
         if (refused is null)
         {
             parts.OpenBrowser(plan, DebugEnded(session.Debug.SessionNamed(plan.Name)));
