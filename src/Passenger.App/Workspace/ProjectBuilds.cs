@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Passenger.App.State;
@@ -227,7 +228,7 @@ public sealed class ProjectBuilds
         DateTime looked = DateTime.UtcNow;
         // Read off the window's thread: a large solution's builds are megabytes.
         Dictionary<string, ProjectToOpen> standing = await BackgroundWork.Run(() => all
-            .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Inputs.All(Stamps.Holds))
+            .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Stands())
             .ToDictionary(p => p, p => new ProjectToOpen(p, held[p].Read(), Said(held[p].Diagnostics)), StringComparer.Ordinal));
         if (mine != generation)
         {
@@ -302,7 +303,7 @@ public sealed class ProjectBuilds
         }
         await TakeCacheAsync();
         await LetGoneAsync(path, known.GetValueOrDefault(path)?.Inputs);
-        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && await LookAsync(path, held.Inputs, () => held.Inputs.All(Stamps.Holds)))
+        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && await LookAsync(path, held.Inputs, held.Stands))
         {
             return new FedProject(new ProjectInfoResult(held.Read(), null, Said(held.Diagnostics)), [], AsRead(held.Inputs));
         }
@@ -488,8 +489,16 @@ public sealed class ProjectBuilds
     public static Dictionary<string, string> Properties(IReadOnlyDictionary<string, string> solution) => new(solution, StringComparer.OrdinalIgnoreCase)
     {
         // What Roslyn's server gives its own build host, so Razor's generated C# is in the builds as it would be there.
-        [MSBuildNames.RazorDesignTimeTargets] = Path.Combine(RoslynServerFolder.Carried, "Targets", "Microsoft.NET.Sdk.Razor.DesignTime.targets"),
+        [MSBuildNames.RazorDesignTimeTargets] = Path.Combine(Carried, "Targets", "Microsoft.NET.Sdk.Razor.DesignTime.targets"),
     };
+
+    /// <summary>A test's stand-in for the folder this Passenger carries Roslyn's server in, as another copy of Passenger
+    /// lies elsewhere.</summary>
+    public static string? CarriedStandIn { get; set; }
+
+    /// <summary>The folder this Passenger carries the files its builds read in (<see cref="CarriedRead"/>): Roslyn's
+    /// server's (<see cref="RoslynServerFolder.Carried"/>), or a test's stand-in.</summary>
+    internal static string Carried => CarriedStandIn ?? RoslynServerFolder.Carried;
 
     /// <summary>The solution the projects are built under now, by the path its global properties give.</summary>
     private string? Under() => solution().GetValueOrDefault(MSBuildNames.SolutionPath);
@@ -660,12 +669,14 @@ public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
 }
 
 /// <summary>One project's builds, compressed (Brotli, as Base64: a large solution's command lines repeat themselves many
-/// times over), and what they read.</summary>
+/// times over), and what they read: the files this Passenger carries apart (<see cref="CarriedRead"/>).</summary>
 public sealed record KeptBuild
 {
     public string Builds { get; init; } = string.Empty;
 
     public List<Stamp> Inputs { get; init; } = [];
+
+    public List<CarriedRead> Carried { get; init; } = [];
 
     /// <summary>The errors and warnings the builds logged, which the server is given again with them.</summary>
     public List<BuildDiagnostic> Diagnostics { get; init; } = [];
@@ -677,13 +688,64 @@ public sealed record KeptBuild
         {
             brotli.Write(built.Infos.Utf8.Span);
         }
-        return new KeptBuild { Builds = Convert.ToBase64String(packed.ToArray()), Inputs = [.. built.Inputs], Diagnostics = [.. built.Diagnostics ?? []] };
+        List<Stamp> inputs = [];
+        List<CarriedRead> carried = [];
+        foreach (Stamp input in built.Inputs)
+        {
+            if (CarriedRead.Of(input) is { } own)
+            {
+                carried.Add(own);
+            }
+            else
+            {
+                inputs.Add(input);
+            }
+        }
+        return new KeptBuild { Builds = Convert.ToBase64String(packed.ToArray()), Inputs = inputs, Carried = carried, Diagnostics = [.. built.Diagnostics ?? []] };
     }
+
+    /// <summary>Whether everything the builds read is as they found it; asked off the window's thread, as a large
+    /// solution's inputs are files by the hundred.</summary>
+    public bool Stands() => Inputs.All(Stamps.Holds) && Carried.All(c => c.Holds());
 
     public string Read()
     {
         using BrotliStream brotli = new(new MemoryStream(Convert.FromBase64String(Builds)), CompressionMode.Decompress);
         using StreamReader reader = new(brotli, Encoding.UTF8);
         return reader.ReadToEnd();
+    }
+}
+
+/// <summary>A file this Passenger carries that a project's builds read (the Razor design-time targets), kept by where it
+/// lies below the folder carrying it (<see cref="ProjectBuilds.Carried"/>) and its content's hash (SHA-256, null where it
+/// was not there), never by where this copy of Passenger lies: a build kept by a Passenger in another folder (an installed
+/// one, a build of the source) stands where the file is the same.</summary>
+public sealed record CarriedRead(string Path, string? Hash)
+{
+    /// <summary>A file input of the builds that this Passenger carries, kept by what it is; null for any other.</summary>
+    public static CarriedRead? Of(Stamp input) =>
+        input is { Folder: false, Head: false, Presence: false } && PathNames.Relative(input.Path, ProjectBuilds.Carried) is { } below
+            ? new CarriedRead(below, input.Length < 0 ? null : HashOf(input.Path) ?? string.Empty)
+            : null;
+
+    /// <summary>Whether the file this Passenger carries there is what the builds read.</summary>
+    public bool Holds() => HashOf(System.IO.Path.Combine(ProjectBuilds.Carried, Path)) == Hash;
+
+    /// <summary>A file's content hash; null where it is not there, empty where it cannot be read, which no hash is.</summary>
+    private static string? HashOf(string path)
+    {
+        try
+        {
+            using FileStream read = File.OpenRead(path);
+            return Convert.ToHexStringLower(SHA256.HashData(read));
+        }
+        catch (Exception gone) when (gone is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
     }
 }

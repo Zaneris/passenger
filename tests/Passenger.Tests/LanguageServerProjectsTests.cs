@@ -93,6 +93,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Flow.StepApart("a project whose packages arrive during its first build is built again as the server hears of them", () => new LanguageServerProjectsTests(folders), t => t.A_project_whose_packages_arrive_during_its_first_build_is_built_again_as_the_server_hears_of_them());
         Flow.StepApart("an .editorconfig made or deleted above the projects reaches the language server's formatting, with the folder closed or open", () => new LanguageServerProjectsTests(folders), t => t.An_editorconfig_made_or_deleted_above_the_projects_reaches_the_language_servers_formatting_with_the_folder_closed_or_open());
         Flow.StepApart("Find Usages answers at once without a file another project has yet to load, and a rename waits for it", () => new LanguageServerProjectsTests(folders), t => t.Find_usages_answers_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
+        Flow.StepApart("a build kept by a Passenger in one folder stands for one in another carrying the same Razor targets, and not once they differ", () => new LanguageServerProjectsTests(folders), t => t.A_build_kept_by_a_passenger_in_one_folder_stands_for_one_in_another_carrying_the_same_razor_targets_and_not_once_they_differ());
         Flow.StepApart("a link under a project's obj to a target rooted on no drive holds no load, built afresh or from the builds kept", () => new LanguageServerProjectsTests(folders), t => t.A_link_under_a_projects_obj_to_a_target_rooted_on_no_drive_holds_no_load_built_afresh_or_from_the_builds_kept());
         Flow.StepApart("a folder deleted under its design-time build leaves another window's project to be built and loaded", () => new LanguageServerProjectsTests(folders), t => t.A_folder_deleted_under_its_design_time_build_leaves_another_windows_project_to_be_built_and_loaded());
         Flow.StepApart("a folder deleted under its design-time build never holds another window's project while its window stays open", () => new LanguageServerProjectsTests(folders), t => t.A_folder_deleted_under_its_design_time_build_never_holds_another_windows_project_while_its_window_stays_open());
@@ -182,6 +183,66 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         {
             TestFolders.Delete(root);
         }
+    }
+
+    /// <summary>A Web project, whose builds read the Razor design-time targets Passenger carries: its builds kept by a
+    /// Passenger carrying them in one folder stand for one carrying the same file in another, the first gone, and are
+    /// built again once the file differs.</summary>
+    private void A_build_kept_by_a_passenger_in_one_folder_stands_for_one_in_another_carrying_the_same_razor_targets_and_not_once_they_differ()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("carried-"));
+        string copies = PathNames.Canonical(TestFolders.Create("passengers-"));
+        try
+        {
+            Write(root, "Site/Site.csproj", TestProjects.Web());
+            string page = Write(root, "Site/Page.cs", "class Page\n{\n    int Count() => Missing;\n}\n");
+            Restore.Run(Path.Combine(root, "Site", "Site.csproj"));
+
+            string installed = Carrying(Path.Combine(copies, "installed"));
+            int first = Opened("first");
+            Assert.True(first == 1, $"Opened first, the Web project was built {first} time(s) at design time, not once");
+            Directory.Delete(installed, recursive: true);
+
+            string source = Carrying(Path.Combine(copies, "source"));
+            int same = Opened("by a Passenger in another folder, carrying the same targets");
+            Assert.True(same == 0,
+                $"Opened by a Passenger in another folder carrying the same Razor design-time targets, the Web project was built {same} time(s) rather than loaded from the builds kept by the first");
+            File.AppendAllText(Path.Combine(source, "Targets", "Microsoft.NET.Sdk.Razor.DesignTime.targets"), "<!-- Another version's. -->\n");
+            int other = Opened("by a Passenger carrying other targets");
+            Assert.True(other == 1,
+                $"Opened by a Passenger whose Razor design-time targets differ from those the kept builds read, the Web project was built {other} time(s), not once again");
+
+            int Opened(string how)
+            {
+                MainWindow window = Keeping(root);
+                window.OpenFile(page);
+                WaitForCode(window, page, "CS0103", $"the error on Missing as the folder opened {how} loads the Web project");
+                int builds = window.Session.DesignTimeBuilds.Builds;
+                window.Close();
+                return builds;
+            }
+        }
+        finally
+        {
+            ProjectBuilds.CarriedStandIn = null;
+            TestFolders.Delete(copies);
+            TestFolders.Delete(root);
+        }
+    }
+
+    /// <summary>A copy of the Razor design-time targets this Passenger carries, each file written now, so no time it keeps
+    /// says it is the same: the folder of another copy of Passenger's, which the builds take from now on.</summary>
+    private static string Carrying(string folder)
+    {
+        string targets = Path.Combine(Passenger.Lsp.RoslynServerFolder.Carried, "Targets");
+        foreach (string file in Directory.EnumerateFiles(targets, "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(folder, "Targets", Path.GetRelativePath(targets, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.WriteAllBytes(copy, File.ReadAllBytes(file));
+        }
+        ProjectBuilds.CarriedStandIn = folder;
+        return folder;
     }
 
     private void A_folder_opened_with_builds_kept_before_restore_inputs_were_stamped_is_built_again_once()

@@ -292,7 +292,7 @@ public sealed class HeadStart
             Dictionary<string, IReadOnlyList<InputRead>> inputs = new(StringComparer.Ordinal);
             foreach (string path in Loaded(read))
             {
-                if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Inputs.All(Stamps.Holds))
+                if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands())
                 {
                     projects.Add(new ProjectToOpen(path, kept.Read(), ProjectBuilds.Said(kept.Diagnostics)));
                     inputs[path] = ProjectBuilds.AsRead(kept.Inputs);
@@ -307,7 +307,7 @@ public sealed class HeadStart
 
         public async Task<FedProject> InfoAsync(string path, CancellationToken cancel)
         {
-            if ((await head.Builds).Projects.TryGetValue(path, out KeptBuild? kept) && kept.Inputs.All(Stamps.Holds))
+            if ((await head.Builds).Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands())
             {
                 return new FedProject(new ProjectInfoResult(kept.Read(), null, ProjectBuilds.Said(kept.Diagnostics)), [], ProjectBuilds.AsRead(kept.Inputs));
             }
