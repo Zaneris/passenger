@@ -2136,7 +2136,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Choose(window.OpenContextMenu, "i => i > 1");
         Ui.Run(window, AppActions.ViewBreakpoints);
         BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);
-        Assert.Equal([.. listed, ExceptionBreakpoint.AnyException, BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Select(b => b.Location));
+        Assert.Equal([.. listed, ExceptionBreakpoint.AnyException], breakpoints.Listed.Select(b => b.Location));
         Ui.Press(window, "Escape");
 
         StartDebugging(window);
@@ -2199,7 +2199,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains(new LineMark(1, LineMarkKind.Breakpoint), editor.LineMarks);
         Ui.Run(window, AppActions.ViewBreakpoints);
         BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);
-        Assert.Equal(["Program.cs:2", ExceptionBreakpoint.AnyException, BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Select(b => b.Location));
+        Assert.Equal(["Program.cs:2", ExceptionBreakpoint.AnyException], breakpoints.Listed.Select(b => b.Location));
         Ui.Press(window, "Escape");
 
         StartDebugging(window);
@@ -2767,7 +2767,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Ui.Run(window, AppActions.ViewBreakpoints);
         BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);
-        Assert.Equal(["Program.cs:4", "Program.cs:6", ExceptionBreakpoint.AnyException, BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Select(b => b.Location));
+        Assert.Equal(["Program.cs:4", "Program.cs:6", ExceptionBreakpoint.AnyException], breakpoints.Listed.Select(b => b.Location));
         // Each line breakpoint beside its line's code, and the runtime's one name over every kind of its breakpoints.
         Ui.WaitFor(() => breakpoints.CodeShown.SequenceEqual(["total += i;", "Console.WriteLine($\"total {total}\");"]),
             () => $"each line breakpoint's row beside its code: [{string.Join(", ", breakpoints.CodeShown)}]");
@@ -3003,14 +3003,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Click(Scenario(breakpoints, "Exception handler", "User code"));
             AddException(first, breakpoints, "ArgumentNull", "System.ArgumentNullException");
             Ui.Click(Row(breakpoints, ExceptionBreakpoint.AnyException).GetVisualDescendants().OfType<CheckBox>().First());
-            Assert.Equal([ExceptionBreakpoint.AnyException, "System.InvalidOperationException", "System.ArgumentNullException", BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError],
-                breakpoints.Listed.Select(b => b.Location));
+            // A folder of no XAML or GDScript files lists neither's errors.
+            Assert.Equal([ExceptionBreakpoint.AnyException, "System.InvalidOperationException", "System.ArgumentNullException"], breakpoints.Listed.Select(b => b.Location));
+            Assert.DoesNotContain(breakpoints.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "XAML Binding Errors" or "GDScript Errors");
+            // Each exception breakpoint's row says which exceptions it stops at, as its Suspend If does.
+            foreach ((string type, string taken) in new[] { (ExceptionBreakpoint.AnyException, "thrown in any code and handled in external code or left unhandled"),
+                ("System.InvalidOperationException", "thrown in any code and handled in external code or left unhandled"), ("System.ArgumentNullException", "thrown in any code and handled anywhere or left unhandled") })
+            {
+                Assert.True(Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == taken),
+                    $"{type}'s row says {string.Join(" ", Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))}, where it should say it stops at exceptions {taken}");
+            }
             Assert.False(first.Debugger.Breakpoints.BindingErrors.Enabled, "XAML Binding Errors was on in a folder that never turned it on");
-            Assert.Contains(breakpoints.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "XAML Binding Errors");
-            Ui.Click(Row(breakpoints, BindingErrorBreakpoint.AnyBindingError).GetVisualDescendants().OfType<CheckBox>().First());
-            Ui.Click(Row(breakpoints, BindingErrorBreakpoint.AnyBindingError));
-            Ui.Click(breakpoints.GetVisualDescendants().OfType<TextBox>().First(t => t.PlaceholderText?.StartsWith("A C# condition", StringComparison.Ordinal) == true));
-            first.KeyTextInput("$bindingError.Path == \"Name\"");
+            BindingErrorBreakpoint turnedOn = first.Debugger.Breakpoints.BindingErrors;
+            first.Debugger.Breakpoints.Update(turnedOn, enabled: true, turnedOn.Suspend, "$bindingError.Path == \"Name\"", turnedOn.HitCondition, turnedOn.LogMessage);
             Ui.Click(Button(breakpoints, "Done"));
             first.Close();
 
@@ -3028,9 +3033,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Press(second, "Delete");
             Ui.Click(Row(breakpoints, ExceptionBreakpoint.AnyException));
             Ui.Press(second, "Delete");
-            Ui.Click(Row(breakpoints, BindingErrorBreakpoint.AnyBindingError));
-            Ui.Press(second, "Delete");
-            Assert.Equal([ExceptionBreakpoint.AnyException, "System.InvalidOperationException", BindingErrorBreakpoint.AnyBindingError, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Select(b => b.Location));
+            Assert.Equal([ExceptionBreakpoint.AnyException, "System.InvalidOperationException"], breakpoints.Listed.Select(b => b.Location));
             Ui.Press(second, "Escape");
             second.Close();
 

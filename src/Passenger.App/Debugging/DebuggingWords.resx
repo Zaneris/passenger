@@ -1511,6 +1511,14 @@
     <value>once</value>
     <comment>The Breakpoints window's row: a temporary breakpoint, removed once hit.</comment>
   </data>
+  <data name="RowExceptionsWhere" xml:space="preserve">
+    <value>thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}</value>
+    <comment>The Breakpoints window's row: the exceptions an exception breakpoint takes, as its Suspend If's two rows of boxes come to together: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</comment>
+  </data>
+  <data name="RowInactive" xml:space="preserve">
+    <value>inactive</value>
+    <comment>The Breakpoints window's row: an exception breakpoint with no box of a row of its Suspend If checked, which is never hit.</comment>
+  </data>
   <data name="LineGroup" xml:space="preserve">
     <value>.NET Line Breakpoints</value>
     <comment>The Breakpoints window's heading over .NET line breakpoints.</comment>

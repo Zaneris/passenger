@@ -303,6 +303,11 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
             Assert.True(ConsoleColoursTests.LookAt(console, "at 3") is { Opacity: < 1, Style: Passenger.Editor.LookStyle.Italic }
                 && Ui.LinksIn(console.Links, $"at 3{place}").SingleOrDefault().Target is Passenger.App.ToolWindows.BreakpointLink { Breakpoint: LineBreakpoint { Line: var linked } } && linked == counted,
                 $"The tracepoint's line was drawn {ConsoleColoursTests.LookAt(console, "at 3")} with links {string.Join(", ", Ui.LinksIn(console.Links, $"at 3{place}"))}, where it is the debugger's, faint, its place a link to the tracepoint");
+            // A Godot folder's Breakpoints window lists GDScript's errors, and no XAML's.
+            Ui.Run(window, AppActions.ViewBreakpoints);
+            BreakpointsWindow breakpoints = Assert.IsType<BreakpointsWindow>(window.Popup);
+            Assert.Equal([ExceptionBreakpoint.AnyException, ScriptErrorBreakpoint.AnyScriptError], breakpoints.Listed.Where(b => b is not LineBreakpoint).Select(b => b.Location));
+            Ui.Press(window, "Escape");
 
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => Console(window).Contains("ready 44850", StringComparison.Ordinal), () => $"the game to say its sum ({Sessions(window)}; {Console(window)})", TimeSpan.FromMinutes(1));

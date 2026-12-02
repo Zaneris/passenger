@@ -1878,6 +1878,16 @@
         <target state="translated" state-qualifier="leveraged-mt">une fois</target>
         <note>The Breakpoints window's row: a temporary breakpoint, removed once hit.</note>
       </trans-unit>
+      <trans-unit id="RowExceptionsWhere">
+        <source>thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">levée {thrown, select, user {dans le code utilisateur} external {dans du code externe} other {dans n’importe quel code}} et {handled, select, user {gérée dans le code utilisateur} external {gérée dans du code externe} unhandled {non gérée} handled {gérée dans n’importe quel code} userUnhandled {gérée dans le code utilisateur ou non gérée} externalUnhandled {gérée dans du code externe ou non gérée} other {gérée n’importe où ou non gérée}}</target>
+        <note>The Breakpoints window's row: the exceptions an exception breakpoint takes, as its Suspend If's two rows of boxes come to together: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
+      </trans-unit>
+      <trans-unit id="RowInactive">
+        <source>inactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">inactif</target>
+        <note>The Breakpoints window's row: an exception breakpoint with no box of a row of its Suspend If checked, which is never hit.</note>
+      </trans-unit>
       <trans-unit id="LineGroup">
         <source>.NET Line Breakpoints</source>
         <target state="translated" state-qualifier="leveraged-mt">Points d’arrêt de ligne .NET</target>

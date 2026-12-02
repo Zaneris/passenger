@@ -1878,6 +1878,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਵਾਰ</target>
         <note>The Breakpoints window's row: a temporary breakpoint, removed once hit.</note>
       </trans-unit>
+      <trans-unit id="RowExceptionsWhere">
+        <source>thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{thrown, select, user {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ} external {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ} other {ਕਿਸੇ ਵੀ ਕੋਡ ਵਿੱਚ}} throw ਅਤੇ {handled, select, user {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ} external {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ} unhandled {ਅਨਹੈਂਡਲਡ} handled {ਕਿਸੇ ਵੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ} userUnhandled {ਯੂਜ਼ਰ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਜਾਂ ਅਨਹੈਂਡਲਡ} externalUnhandled {ਬਾਹਰੀ ਕੋਡ ਵਿੱਚ ਹੈਂਡਲ ਜਾਂ ਅਨਹੈਂਡਲਡ} other {ਕਿਤੇ ਵੀ ਹੈਂਡਲ ਜਾਂ ਅਨਹੈਂਡਲਡ}}</target>
+        <note>The Breakpoints window's row: the exceptions an exception breakpoint takes, as its Suspend If's two rows of boxes come to together: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
+      </trans-unit>
+      <trans-unit id="RowInactive">
+        <source>inactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾ-ਸਰਗਰਮ</target>
+        <note>The Breakpoints window's row: an exception breakpoint with no box of a row of its Suspend If checked, which is never hit.</note>
+      </trans-unit>
       <trans-unit id="LineGroup">
         <source>.NET Line Breakpoints</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET ਲਾਈਨ ਬ੍ਰੇਕਪੁਆਇੰਟ</target>

@@ -1356,11 +1356,14 @@ public partial class MainWindow : IdeWindow
         }
     }
 
-    /// <summary>The Breakpoints window, a breakpoint chosen in it.</summary>
+    /// <summary>The Breakpoints window, a breakpoint chosen in it, the XAML and GDScript errors' groups listed only where the
+    /// folder has such files.</summary>
     public void ShowBreakpoints(Debugging.Breakpoint? chosen)
     {
+        IReadOnlyList<string> files = FileIndex.Files;
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
-            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot) : BackgroundWork.Run(() => EditorArea.Read(path)));
+            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot) : BackgroundWork.Run(() => EditorArea.Read(path)),
+            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)));
         window.Closed += (_, show) =>
         {
             popups.Close();
