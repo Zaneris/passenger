@@ -495,9 +495,11 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/EscapedDocumentationTags.cs" Link="Roslyn/EscapedDocumentationTags.cs" />
   </ItemGroup>
 
-  <!-- The services an Aspire AppHost names, read from its syntax as Passenger.Languages compiles the reader. -->
+  <!-- The services an Aspire AppHost names, read from its syntax as Passenger.Languages compiles the reader, and an AppHost of
+       another language read by Passenger.Languages' own reader. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/AspireServices.cs" Link="Roslyn/AspireServices.cs" />
+    <Compile Include="../../src/Passenger.Languages/Aspire/AppHostScripts.cs" Link="Languages/AppHostScripts.cs" />
   </ItemGroup>
 
   <!-- Where a launch profile's browser opens, read from its URLs alone, the Node.js versions a package.json's engines

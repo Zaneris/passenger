@@ -93,6 +93,15 @@ public static class AspireServices
     /// <summary>The string a service's expression is, written as a literal, for a reader with no compilation; null for any other.</summary>
     public static string? Written(ExpressionSyntax? expression) => expression is LiteralExpressionSyntax { Token.Value: string value } ? value : null;
 
+    /// <summary>Why a name is no resource's, by Aspire's rule for them: ASCII letters, digits and single dashes, beginning with
+    /// a letter and ending with no dash, at most 64 characters; null for one that is. One rule for every AppHost's language.</summary>
+    public static Wording? ResourceNameProblem(string name) =>
+        name.Length is 0 or > 64 ? Wordings.ResourceNameLength
+        : !char.IsAsciiLetter(name[0]) ? Wordings.ResourceNameStart
+        : name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ? Wordings.ResourceNameCharacters
+        : name.EndsWith('-') || name.Contains("--", StringComparison.Ordinal) ? Wordings.ResourceNameDashes
+        : null;
+
     /// <summary>The project a path names as Aspire takes it, from the AppHost's folder: a project or C# file as named, a folder
     /// by the one project file in it; null for a path that names none.</summary>
     public static string? ProjectOf(string path, string? folder)

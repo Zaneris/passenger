@@ -810,7 +810,7 @@ internal static class AspireSource
         {
             return described;
         }
-        if (ResourceNameProblem(newName) is { } wrong)
+        if (AspireServices.ResourceNameProblem(newName) is { } wrong)
         {
             return described with { Made = new Refactored(wrong, []) };
         }
@@ -943,12 +943,4 @@ internal static class AspireSource
         literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.Text == "\"" + literal.Token.ValueText + "\""
             ? new TextSpan(literal.SpanStart + 1, literal.Token.ValueText.Length) : null;
 
-    /// <summary>Why a name is no resource's, by Aspire's rule for them: ASCII letters, digits and single dashes, beginning with
-    /// a letter and ending with no dash, at most 64 characters; null for one that is.</summary>
-    private static Wording? ResourceNameProblem(string name) =>
-        name.Length is 0 or > 64 ? Wordings.ResourceNameLength
-        : !char.IsAsciiLetter(name[0]) ? Wordings.ResourceNameStart
-        : name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ? Wordings.ResourceNameCharacters
-        : name.EndsWith('-') || name.Contains("--", StringComparison.Ordinal) ? Wordings.ResourceNameDashes
-        : null;
 }
