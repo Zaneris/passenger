@@ -175,9 +175,10 @@ public partial class ManagedDebugger
                         depths.Add((RecorderLayout.NoPosition, uint.MaxValue));
                     }
                     depths.Add((record.Position, record.Function));
-                    if (kept)
+                    (ulong Position, uint Function)? calledFrom = context.Inside(record) ? null : parent;
+                    if (!TookRuntimeAsyncCall(region, records, i, calledFrom, context, clock, collections, kept) && kept)
                     {
-                        KeepCall(region, record, context.Inside(record) ? null : parent, context, clock, collections);
+                        KeepCall(region, record, calledFrom, context, clock, collections);
                     }
                     break;
                 case RecorderLayout.RecordKind.Return or RecorderLayout.RecordKind.Unwound:
@@ -185,7 +186,7 @@ public partial class ManagedDebugger
                     {
                         depths.RemoveRange(record.Depth, depths.Count - record.Depth);
                     }
-                    if (kept && record.Kind == RecorderLayout.RecordKind.Return)
+                    if (record.Kind == RecorderLayout.RecordKind.Return && !TookRuntimeAsyncReturn(region, record, clock, collections, kept) && kept)
                     {
                         KeepReturn(region, record, clock, collections);
                     }

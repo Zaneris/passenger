@@ -2,7 +2,7 @@ namespace Passenger.Debugger.Recorder;
 
 /// <summary>A record of the ring as the debugger reads it at a stop, where no thread of the program writes.</summary>
 internal readonly record struct RingRecord(ulong Position, long Offset, RecorderLayout.RecordKind Kind, ushort Depth, uint Function, uint Thread, ulong Time, ulong Link,
-    ulong Frame, uint Collections, int ValueCount)
+    ulong Frame, uint Collections, int ValueCount, RecorderLayout.RecordFlags Flags = RecorderLayout.RecordFlags.None)
 {
     /// <summary>Its values, each its kind, whether it was cut, the address it holds (none for bytes) and its bytes.</summary>
     public IReadOnlyList<RingValue> Values(RecorderRegion region)
@@ -66,7 +66,8 @@ internal static class RingRecords
             {
                 records.Add(new RingRecord(position, at, kind, region.Read16(at + RecorderLayout.Record.Depth), region.Read32(at + RecorderLayout.Record.Function),
                     region.Read32(at + RecorderLayout.Record.Thread), region.Read64(at + RecorderLayout.Record.Time), region.Read64(at + RecorderLayout.Record.Link),
-                    region.Read64(at + RecorderLayout.Record.Frame), region.Read32(at + RecorderLayout.Record.Collections), region.Read8(at + RecorderLayout.Record.Values)));
+                    region.Read64(at + RecorderLayout.Record.Frame), region.Read32(at + RecorderLayout.Record.Collections), region.Read8(at + RecorderLayout.Record.Values),
+                    (RecorderLayout.RecordFlags)region.Read32(at + RecorderLayout.Record.Flags)));
             }
             position += length;
         }

@@ -28,6 +28,9 @@
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('osx'))">libpassenger_recorder.dylib</RecorderFile>
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('linux'))">libpassenger_recorder.so</RecorderFile>
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('win'))">passenger_recorder.dll</RecorderFile>
+    <!-- On Windows the C runtime goes in the library, so a machine without Visual C++'s redistributable loads it too. -->
+    <RecorderRustFlags>-D warnings</RecorderRustFlags>
+    <RecorderRustFlags Condition="$(RecorderRuntime.StartsWith('win'))">$(RecorderRustFlags) -C target-feature=+crt-static</RecorderRustFlags>
     <RecorderCargo Condition="'$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo')">$(CARGO_HOME)/bin/cargo</RecorderCargo>
     <RecorderCargo Condition="'$(RecorderCargo)' == '' And '$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo.exe')">$(CARGO_HOME)/bin/cargo.exe</RecorderCargo>
     <RecorderCargo Condition="'$(RecorderCargo)' == '' And Exists('$(HOME)/.cargo/bin/cargo')">$(HOME)/.cargo/bin/cargo</RecorderCargo>
@@ -45,7 +48,7 @@
           Inputs="@(RecorderSource)" Outputs="$(RecorderBuilt)">
     <!-- Warnings are errors here as everywhere; the lock file is the crate's, no crate beyond the standard library. -->
     <Exec Command="&quot;$(RecorderCargo)&quot; build --release --locked --offline --target $(RecorderTarget) --manifest-path &quot;$(RecorderCrate)Cargo.toml&quot; --target-dir &quot;$(RecorderBuilds.TrimEnd('/'))&quot;"
-          EnvironmentVariables="RUSTFLAGS=-D warnings" />
+          EnvironmentVariables="RUSTFLAGS=$(RecorderRustFlags)" />
     <Touch Files="$(RecorderBuilt)" />
   </Target>
 

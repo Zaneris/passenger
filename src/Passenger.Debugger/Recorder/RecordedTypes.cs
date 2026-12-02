@@ -6,8 +6,9 @@ using Passenger.Debugger.Interop;
 namespace Passenger.Debugger.Recorder;
 
 /// <summary>A value's type as a method declares it, so far as its recorded bytes are read by it: its name as a row shows it,
-/// its element type, and for a struct or enum the type's definition or reference in the module; a type parameter's none.</summary>
-internal sealed record RecordedType(string Name, CorElementType Element, EntityHandle Type = default, RecordedType? Pointee = null)
+/// its element type, for a struct or enum the type's definition or reference in the module (a type parameter's none), a
+/// managed pointer's pointee, and a generic instantiation's type arguments.</summary>
+internal sealed record RecordedType(string Name, CorElementType Element, EntityHandle Type = default, RecordedType? Pointee = null, IReadOnlyList<RecordedType>? Arguments = null)
 {
     public static RecordedType None { get; } = new(string.Empty, CorElementType.END);
 }
@@ -82,7 +83,12 @@ internal static class RecordedTypes
         public RecordedType GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind) =>
             reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
         public RecordedType GetGenericInstantiation(RecordedType genericType, ImmutableArray<RecordedType> typeArguments) =>
-            genericType with { Name = $"{MetadataTypeNames.WithoutArity(genericType.Name)}<{string.Join(", ", typeArguments.Select(t => t.Name))}>", Type = genericType.Element == CorElementType.VALUETYPE ? default : genericType.Type };
+            genericType with
+            {
+                Name = $"{MetadataTypeNames.WithoutArity(genericType.Name)}<{string.Join(", ", typeArguments.Select(t => t.Name))}>",
+                Type = genericType.Element == CorElementType.VALUETYPE ? default : genericType.Type,
+                Arguments = typeArguments,
+            };
         public RecordedType GetSZArrayType(RecordedType elementType) => new($"{elementType.Name}[]", CorElementType.SZARRAY);
         public RecordedType GetArrayType(RecordedType elementType, ArrayShape shape) => new($"{elementType.Name}[{new string(',', shape.Rank - 1)}]", CorElementType.ARRAY);
         public RecordedType GetByReferenceType(RecordedType elementType) => new(elementType.Name, CorElementType.BYREF, Pointee: elementType);

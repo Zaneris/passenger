@@ -17,13 +17,14 @@ public partial class ManagedDebugger
 {
     /// <summary>A call of an async method being followed: its moment, depth and run, its method, and where its state machine
     /// lay as last heard, with the collections begun by then.</summary>
-    private sealed class AsyncRun(int? call, int callDepth, int flow, RecordedMethod kickoff, ModuleMetadataReader.AsyncMethod method)
+    private sealed class AsyncRun(int? call, int callDepth, int flow, RecordedMethod kickoff, ModuleMetadataReader.AsyncMethod? method)
     {
         public int? Call { get; } = call;
         public int CallDepth { get; } = callDepth;
         public int Flow { get; } = flow;
         public RecordedMethod Kickoff { get; } = kickoff;
-        public ModuleMetadataReader.AsyncMethod Method { get; } = method;
+        /// <summary>Its state machine's method; null for a runtime-async method's, which has none.</summary>
+        public ModuleMetadataReader.AsyncMethod? Method { get; } = method;
         public ulong Machine { get; set; }
         public uint Collections { get; set; }
 
@@ -125,7 +126,7 @@ public partial class ManagedDebugger
         }
         // Begun inside another of its runs (a consumer going on inside the yield that gave its item): that yield, gone by its end.
         if (runs.Any(each => each.Run == run) && record.Values(region) is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is ({ } layout, int now)
-            && run.Method.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+            && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
         {
             KeepYielded(run, record, machine.Bytes, current, offset, RecorderClock.Of(region), record.Collections == (uint)region.Read64(RecorderLayout.Header.Collections));
         }
@@ -165,7 +166,7 @@ public partial class ManagedDebugger
                 KeepCompleted(run, record, values.Count > 1 ? values[1] : null, clock, fresh);
             }
         }
-        else if (kept && run.Method.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+        else if (kept && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
         {
             KeepYielded(run, record, machine.Bytes, current, offset, clock, fresh);
         }
@@ -187,7 +188,7 @@ public partial class ManagedDebugger
             {
                 return;
             }
-            if (run.Method.Result is not null && FieldNamed(taskLayout, "m_result") is { } result)
+            if (run.Method?.Result is not null && FieldNamed(taskLayout, "m_result") is { } result)
             {
                 returned.Add(FieldRow(name.English, result, held.Bytes, fresh));
                 capture.Count++;
@@ -216,7 +217,7 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> top = [.. yielded, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
         StackFrameInfo place = Framed(run.Kickoff.End, 0);
-        if (run.Kickoff.Module.MetadataReader.VisibleSequencePoints(run.Method.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } at)
+        if (run.Method is { } stateMachine && run.Kickoff.Module.MetadataReader.VisibleSequencePoints(stateMachine.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } at)
         {
             (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
         }

@@ -191,8 +191,8 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
-    let moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
     let entry = plans::entry(calls.region, index);
+    let mut moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot), hidden: None };
     let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
     let info = info_object();
     let mut arguments = ArgumentInfo { count: 0, total: 0, ranges: unsafe { core::mem::zeroed() } };
@@ -212,14 +212,44 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
             }
         }
     }
+    if calls.is_runtime_async(entry) {
+        moment.hidden = hidden_of(elt, &ranges[..count]);
+    }
     calls.enter(slot, index, moment, &ranges[..count], &object_size);
+}
+
+/// The argument the runtime passes a runtime-async method before the person's, in the first argument's register (a
+/// resumption's continuation, null on a call), and whether the method's own first argument is in the second's.
+fn hidden_of(elt: usize, ranges: &[Range]) -> Option<(u64, bool)> {
+    if FRAMES.load(Ordering::Relaxed) == 0 || elt == 0 {
+        return None;
+    }
+    unsafe {
+        let data = *(elt as *const usize);
+        if data == 0 {
+            return None;
+        }
+        #[cfg(target_arch = "aarch64")]
+        let (first, second) = (data + 24, data + 32);
+        #[cfg(all(target_arch = "x86_64", unix))]
+        let (first, second) = (data + 0x78, data + 0x80);
+        #[cfg(all(target_arch = "x86_64", windows))]
+        let (first, second) = {
+            let homes = *((data + 0x20) as *const usize);
+            (homes, homes + 8)
+        };
+        #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return None;
+        #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
+        Some(((first as *const u64).read_unaligned(), ranges.first().is_some_and(|range| range.start as usize == second)))
+    }
 }
 
 unsafe extern "system" fn leave(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
-    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
     let entry = plans::entry(calls.region, index);
     let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
     let info = info_object();
@@ -237,7 +267,7 @@ unsafe extern "system" fn leave(client: usize, elt: usize) {
 unsafe extern "system" fn tailcall(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
     let Some(slot) = slot_of(calls) else { return };
-    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
     calls.leave(slot, client.wrapping_sub(1) as u32, moment, None, &object_size);
 }
 
@@ -390,7 +420,7 @@ unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -
     let Some(calls) = CALLS.get() else { return S_OK };
     let Some(slot) = slot_of(calls) else { return S_OK };
     let region = calls.region;
-    let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot) };
+    let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot), hidden: None };
     calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64);
     S_OK
 }

@@ -193,7 +193,7 @@ internal static class RecorderLayout
     /// <summary>A record in the ring, 8-byte aligned, within one chunk: its size (u32), <see cref="RecordKind"/> (u8), how
     /// many values follow (u8), the recorded calls it runs inside (u16), its function (u32), its OS thread (u32), its time
     /// (u64 ticks), its link (u64: a call's return address, a return's or unwind's call position), its frame's address
-    /// (u64), the collections begun before it (u32, the low half); then its values.</summary>
+    /// (u64), the collections begun before it (u32, the low half), its <see cref="RecordFlags"/> (u32); then its values.</summary>
     public static class Record
     {
         public const int HeaderSize = 48;
@@ -207,6 +207,20 @@ internal static class RecorderLayout
         public const int Link = 24;
         public const int Frame = 32;
         public const int Collections = 40;
+        /// <summary>u32: the record's <see cref="RecordFlags"/>.</summary>
+        public const int Flags = 44;
+    }
+
+    /// <summary>What a record says of itself beside its kind.</summary>
+    [Flags]
+    public enum RecordFlags : uint
+    {
+        None = 0,
+        /// <summary>A runtime-async call's: its last values are the argument the runtime passes before the person's (a
+        /// resumption's continuation, null on a call), as its bytes, then where it is surely one, a copy of it.</summary>
+        Hidden = 1,
+        /// <summary>The call's own arguments were seen to begin past the hidden one, so it is the method's async variant.</summary>
+        Variant = 2,
     }
 
     public enum RecordKind : byte

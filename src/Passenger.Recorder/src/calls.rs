@@ -1,7 +1,7 @@
 //! A call's record and its return's, as the hooks take them: what the plan says to copy of each value, the method's limit
 //! of calls a second, the chosen code where only it records, and the thread's open calls kept whether or not it records.
 
-use crate::layout::{NO_POSITION, function, header, plan, plan_flags, record_kind, state, value_kind};
+use crate::layout::{NO_POSITION, function, header, plan, plan_flags, record_flags, record_kind, state, value_kind};
 use crate::plans;
 use crate::region::Region;
 use crate::ring::{Copied, Head, Ring};
@@ -18,13 +18,16 @@ pub struct Range {
     pub length: u32,
 }
 
-/// What a hook knows of the moment beside its values: the time, the frame's address and the call's return address.
+/// What a hook knows of the moment beside its values: the time, the frame's address and the call's return address, and
+/// for a runtime-async method the argument the runtime passes before the person's (a resumption's continuation, null on
+/// a call) and whether the method's own arguments were seen to begin past it.
 #[derive(Clone, Copy)]
 pub struct Moment {
     pub time: u64,
     pub frame: u64,
     pub return_address: u64,
     pub thread: u32,
+    pub hidden: Option<(u64, bool)>,
 }
 
 /// The recorder over its region.
@@ -100,6 +103,11 @@ impl Calls {
         self.region.u64(header::PLANS_OFFSET) as usize + self.region.u32(entry + function::PLAN) as usize
     }
 
+    /// Whether the function at `entry` is a runtime-async method's.
+    pub fn is_runtime_async(&self, entry: usize) -> bool {
+        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0
+    }
+
     /// Whether the function at `entry` is a state machine's MoveNext.
     fn is_state_machine(&self, entry: usize) -> bool {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::STATE_MACHINE != 0
@@ -132,6 +140,20 @@ impl Calls {
                 };
                 copied[i] = copy(kind, size, value_size, *range, object_bytes, size_of);
             }
+            let mut flags = 0;
+            let mut taken = taken;
+            // A runtime-async method's hidden argument after its own: the continuation a resumption goes on from, copied
+            // where the method's arguments were seen to begin past it, so it is surely one.
+            let hidden = moment.hidden.unwrap_or((0, false)).0.to_le_bytes();
+            if let Some((value, variant)) = moment.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
+                flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };
+                copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, size_of);
+                taken += 1;
+                if variant && value != 0 {
+                    copied[taken] = copy(value_kind::OBJECT, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, size_of);
+                    taken += 1;
+                }
+            }
             let head = Head {
                 kind: record_kind::CALL,
                 depth,
@@ -141,6 +163,7 @@ impl Calls {
                 link: moment.return_address,
                 frame: moment.frame,
                 collections: self.collections(),
+                flags,
             };
             position = self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION);
         }
@@ -172,6 +195,7 @@ impl Calls {
                 link: machine,
                 frame: moment.frame,
                 collections: self.collections(),
+                flags: 0,
             };
             position = self.ring.write(&head, &copied).unwrap_or(NO_POSITION);
         }
@@ -211,6 +235,7 @@ impl Calls {
             link: call.this,
             frame: call.address,
             collections: self.collections(),
+            flags: 0,
         };
         self.ring.write(&head, &copied[..count]);
     }
@@ -266,6 +291,7 @@ impl Calls {
             link: call.position,
             frame: call.address,
             collections: self.collections(),
+            flags: 0,
         };
         self.ring.write(&head, values);
     }
@@ -337,7 +363,7 @@ mod tests {
     }
 
     fn at(time: u64) -> Moment {
-        Moment { time, frame: 0x1000 - time, return_address: 0xFEED, thread: 42 }
+        Moment { time, frame: 0x1000 - time, return_address: 0xFEED, thread: 42, hidden: None }
     }
 
     fn nothing(_: u64) -> u64 {

@@ -122,6 +122,12 @@ pub mod record {
     pub const LINK: usize = 24;
     pub const FRAME: usize = 32;
     pub const COLLECTIONS: usize = 40;
+    pub const FLAGS: usize = 44;
+}
+
+pub mod record_flags {
+    pub const HIDDEN: u32 = 1;
+    pub const VARIANT: u32 = 2;
 }
 
 pub mod record_kind {

@@ -37,6 +37,7 @@ pub struct Head {
     pub link: u64,
     pub frame: u64,
     pub collections: u32,
+    pub flags: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -102,7 +103,7 @@ impl Ring {
         r.set_u64(at + record::LINK, head.link);
         r.set_u64(at + record::FRAME, head.frame);
         r.set_u32(at + record::COLLECTIONS, head.collections);
-        r.set_u32(at + 44, 0);
+        r.set_u32(at + record::FLAGS, head.flags);
         let mut cursor = at + record::HEADER_SIZE;
         for copied in values {
             r.set_u8(cursor + value::KIND, copied.kind);
@@ -192,7 +193,7 @@ pub mod tests {
     }
 
     fn head(kind: u8, function: u32) -> Head {
-        Head { kind, depth: 0, function, thread: 7, time: 1, link: 0, frame: 0, collections: 0 }
+        Head { kind, depth: 0, function, thread: 7, time: 1, link: 0, frame: 0, collections: 0, flags: 0 }
     }
 
     #[test]

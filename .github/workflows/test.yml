@@ -256,6 +256,11 @@ jobs:
           "$RUNNER_TEMP/func/func" --version
           echo "$RUNNER_TEMP/func" >> "$GITHUB_PATH"
 
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust) is built by the build with the runner's cargo,
+      # for the runner's own processor; a build with no cargo carries none, and the recorded-calls tests would fail.
+      - name: Rust for the recorder
+        run: cargo --version
+
       # The build's check, every analyzer and code-style rule with warnings as errors, is the gate's first shard's on
       # each system, which every run has; the others skip the analyzers (generators still run), which change nothing
       # built and take about half the build's time, and both deals give that job's shards less to run for it

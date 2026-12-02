@@ -501,6 +501,32 @@ them under their own notices:
   (https://github.com/llvm/llvm-project): Apache-2.0 WITH LLVM-exception, whose exception lets a binary carry them
   without their notice; named here all the same.
 
+## The recorder's Rust standard library
+
+The recorder under `debugger/recorder/` (Passenger's own `src/Passenger.Recorder`, which a program Passenger debugs loads
+to record its calls) carries the parts of the Rust standard library it is built with (`std`, `core`, `alloc` and
+`compiler_builtins`, https://github.com/rust-lang/rust), MIT or Apache 2.0 at one's choice, here under the MIT licence:
+
+```
+Copyright (c) The Rust Project Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ## SharpDbg and ICorDebugSharp
 
 Passenger's debugger began as a copy of two MIT-licensed projects by Matthew Parker (MattParkerDev), and is
