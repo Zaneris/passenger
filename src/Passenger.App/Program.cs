@@ -166,6 +166,10 @@ internal static class Program
         {
             return Apart(() => Screenshot.Run(options, screenshot));
         }
+        if (OperatingSystem.IsMacOS())
+        {
+            AppKitLanguage.Follow(options.Language ?? Settings.LanguageSetting.Kept());
+        }
         int code = BuildAvaloniaApp()
             .Checked()
             .AfterSetup(builder => ApplyTheme(builder.Instance!, options))

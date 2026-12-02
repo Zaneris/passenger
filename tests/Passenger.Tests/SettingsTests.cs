@@ -159,11 +159,22 @@ public sealed class SettingsTests : IDisposable
             string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
             Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
                 $"In German the Language row names English, German and French [{string.Join(", ", inGerman)}], not in themselves and in German");
-            // What the system shows of Passenger outside its words: Windows' file types.
+            // What the system shows of Passenger outside its words: Windows' file types and, from the next start, macOS's panels.
             (string Extension, string Name)[] types = [.. Installation.FileTypeNames(LanguageSetting.InForce("de"))];
             (string Extension, string Name)[] english = [.. Installation.FileTypeNames(UiLanguage.English)];
             Assert.True(types.Length == 4 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
                 $"Windows names the file types Passenger registers [{string.Join(", ", types)}] in German, as [{string.Join(", ", english)}] in English: a German Explorer reads them in English");
+            string note = Declared.DisplayLanguage.Row!.Note!.Shown;
+            Assert.True(note.Contains("Passenger", StringComparison.Ordinal) && OperatingSystem.IsMacOS() == note.Contains("macOS", StringComparison.Ordinal),
+                $"The Language row's note reads \"{note}\", where on macOS alone it says the system's own panels take a language at the next start");
+            if (OperatingSystem.IsMacOS())
+            {
+                AppKitLanguage.Follow(LanguageSetting.InForce("de"));
+                string? followed = AppKitLanguage.First();
+                AppKitLanguage.Follow(null);
+                Assert.True(followed == "de" && AppKitLanguage.First() != "de",
+                    $"AppKit read {followed ?? "no language"} first once German was chosen, then {AppKitLanguage.First()} once the system's were again, so its Open and Save panels stay in the system's language");
+            }
             UiLanguage.Put(LanguageSetting.InForce(null));
             TextBlock label = dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Language");
             Button minimize = window.FindControl<Button>("MinimizeButton")!;

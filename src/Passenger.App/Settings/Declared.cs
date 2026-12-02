@@ -125,7 +125,7 @@ public static class Declared
         });
 
     public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
-        new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote));
+        new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
 
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
         new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
