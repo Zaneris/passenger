@@ -1605,7 +1605,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => Value(window, "i") == "2", "the second stop");
         TimeSpan waited = Stopwatch.GetElapsedTime(resumed);
         Assert.Equal("1", Value(window, "total"));
-        Assert.Contains(new LineAnnotation(1, "i: 2", LineAnnotationLook.Muted), editor.LineAnnotations);
+        // i changed since the first stop, so its value after its line is drawn as changed.
+        Assert.Contains(new LineAnnotation(1, "i: 2", LineAnnotationLook.Changed), editor.LineAnnotations);
         Assert.True(window.Debugger.Session?.Ran is { } ran && !ran.SinceStart && ran.Time > TimeSpan.Zero && ran.Time <= waited
             && editor.LineAnnotations.Contains(new LineAnnotation(3, DebugController.Elapsed(ran), LineAnnotationLook.Chip)),
             $"The second stop's line said {string.Join(" | ", editor.LineAnnotations.Select(a => $"{a.Line + 1}: {a.Text}"))} of a run of {window.Debugger.Session?.Ran}, "
@@ -1925,7 +1926,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal(5, window.BottomPanel.Debug.Frames[0].Line);
         Assert.Contains(new LineMark(4, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Contains(new LineMark(4, LineMarkKind.BreakpointBound), editor.LineMarks);
-        Assert.Contains(new LineAnnotation(2, "i: 2", LineAnnotationLook.Muted), editor.LineAnnotations);
+        // i changed since the stop before, so its value after its line is drawn as changed.
+        Assert.Contains(new LineAnnotation(2, "i: 2", LineAnnotationLook.Changed), editor.LineAnnotations);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
