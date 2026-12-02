@@ -674,8 +674,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>EdgeThread on .NET 10, which makes the entry .NET starts each thread through first in a fresh page of its
     /// precodes, the page before it uncommitted, then starts a thread: .NET's trace of that start under a debugger reads the
-    /// bytes before the entry, which would end the program, so Passenger's startup hook makes the entry before Main. Debugged
-    /// recording with Hot Reload off (the hook recording alone gives) and unrecorded with Hot Reload on (Hot Reload's own), its
+    /// bytes before the entry, which would end the program, so Passenger's startup hook makes the entry before Main. Run alone
+    /// it says it made the entry there, as it finds its own way on each system; debugged recording with Hot Reload off (the
+    /// hook recording alone gives) and unrecorded with Hot Reload on (Hot Reload's own), it finds the entry made before, its
     /// thread runs and the program ends as it would run alone.</summary>
     private void A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded()
     {
@@ -685,15 +686,23 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
+            Ui.Launched(window, window.Builds.RunAsync(hotReload: false), "the program's run, with no hook", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the program run alone to end");
+            string alone = window.BottomPanel.Run.Document.Snapshot.ToString();
+            Assert.True(alone.Contains("entry 0x", StringComparison.Ordinal) && alone.Contains(", first in a fresh reservation", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(alone, @"the new thread ran\r?\ndone"),
+                $"Run alone, the program did not make the entry each thread starts through first in a fresh reservation, so debugged without Passenger's hook it would not end at its thread's start and the runs below hold nothing; it says:\n{alone}");
             foreach ((bool recorded, bool hotReload) in new[] { (true, false), (false, true) })
             {
                 window.ApplySettings(window.Settings with { RecordCalls = recorded, HotReloadWhileDebugging = hotReload });
                 StartDebugging(window);
                 Ui.WaitFor(() => !window.Debugger.IsDebugging, $"the program debugged {(recorded ? "recording" : "unrecorded")} to end");
                 string said = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
+                string debugged = recorded ? "recording with Hot Reload off" : "unrecorded with Hot Reload on";
                 Assert.True(System.Text.RegularExpressions.Regex.IsMatch(said, @"the new thread ran\r?\ndone"),
-                    $"Debugged {(recorded ? "recording with Hot Reload off" : "unrecorded with Hot Reload on")}, the program did not run its thread to its end, so .NET's trace "
-                    + $"of the thread's start ended it; its console says:\n{said}");
+                    $"Debugged {debugged}, the program did not run its thread to its end, so .NET's trace of the thread's start ended it; its console says:\n{said}");
+                Assert.True(said.Contains(", made before", StringComparison.Ordinal),
+                    $"Debugged {debugged}, the program made the entry each thread starts through itself, so Passenger's hook did not make it before Main; its console says:\n{said}");
             }
         }
         finally
