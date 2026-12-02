@@ -126,7 +126,7 @@ public partial class MainWindow
                 : handedOff ? GodotWording.OpensScriptsHere(setUp.Version ?? string.Empty)
                 : GodotWording.OpensScriptsElsewhere(setUp.Version ?? string.Empty);
             List<GodotPageLayer> layers = [.. GodotDefinitions.LayerKinds.SelectMany(kind => defined.Layers(kind).Where(l => l.Places.Count > 0)
-                .Select(l => new GodotPageLayer(GodotChecks.LayersOf(kind), int.Parse(l.Name, System.Globalization.CultureInfo.InvariantCulture), l.Detail, Line(l.Places[0]), kind)))];
+                .Select(l => new GodotPageLayer(GodotChecks.LayersOf(kind), int.Parse(l.Name, System.Globalization.CultureInfo.InvariantCulture), l.Detail.Shown, Line(l.Places[0]), kind)))];
             List<GodotPageScene> listed = [.. scenes.Files.Where(f => f.Value.Header?.Tag == "gd_scene").OrderBy(f => f.Key, StringComparer.Ordinal)
                 .Select(f => new GodotPageScene(f.Key, f.Value.Header?.Text("uid")))];
             return new GodotPageFacts(folder, project.Name, godot, runs, main, autoloads, inputs, presets, templates, plugins, handOff, handedOff, layers, listed);

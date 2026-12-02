@@ -82,7 +82,7 @@ internal sealed partial class CSharpAssist
         {
             Label = n.Name,
             Kind = CompletionItemKind.Constant,
-            Detail = n.Places.FirstOrDefault(p => p.Defines) is { } place ? $"{n.Detail} · {place.Shown}" : n.Detail,
+            Detail = n.Places.FirstOrDefault(p => p.Defines) is { } place ? $"{n.Detail.Shown} · {place.Shown}" : n.Detail.Shown,
             FilterText = n.Name,
             SortText = (n.Places.Count == 0 ? "~" : " ") + n.Name,
         })];
@@ -114,13 +114,13 @@ internal sealed partial class CSharpAssist
         if (kind.Kind == GodotStringKind.Layer && kind.Member is { } layers && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } layer)
         {
             Words shown = Words.Verbatim(GodotDefinitions.LayersShown(layers));
-            return layer.Places is [{ } key, ..] ? AssistWords.LayerNamedIn(shown, name, Words.Verbatim(layer.Detail), Words.Verbatim(key.Shown)) : AssistWords.LayerUnnamed(shown, name);
+            return layer.Places is [{ } key, ..] ? AssistWords.LayerNamedIn(shown, name, layer.Detail, Words.Verbatim(key.Shown)) : AssistWords.LayerUnnamed(shown, name);
         }
         List<GodotPlace> places = [.. named.Names.Where(n => n.Name == kind.Name).SelectMany(n => n.Places.Where(p => p.Defines))];
         Words? described = GodotChecks.IsTheme(kind.Kind) && GodotChecks.ThemeDocumented(read.Scenes, kind.Kind, GodotChecks.ScriptsOf(read.Found, kind.Class), kind.Node, kind.Export,
             kind.Member, kind.Name) is ({ } documenting, { } words) ? AssistWords.ThemeDocumented(Words.Verbatim(words), Words.Verbatim(documenting)) : null;
         Words said = places.Count > 0 ? AssistWords.KindDefinedIn(what, name, Words.Verbatim(string.Join('\n', places.Select(p => p.Shown))))
-            : GodotChecks.IsTheme(kind.Kind) && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } item ? AssistWords.NameIs(name, Words.Verbatim(item.Detail))
+            : GodotChecks.IsTheme(kind.Kind) && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } item ? AssistWords.NameIs(name, item.Detail)
             : named.Names.Any(n => n.Name == kind.Name) ? AssistWords.GodotsOwn(name, what)
             : named.Others.Contains(kind.Name) ? AssistWords.OfDerivedClass(name, GodotChecks.Article(what), Words.Verbatim(kind.Member ?? string.Empty))
             : AssistWords.NoKindIs(what, name, named.Where);
@@ -234,7 +234,7 @@ internal sealed partial class CSharpAssist
         Words none = named.Layers is { } layers && named.Candidates.Names.Any(n => n.Name == named.Name)
             ? AssistWords.LayerHasNoName(Words.Verbatim(GodotDefinitions.LayersShown(layers)), Words.Verbatim(named.Name))
             : GodotChecks.IsTheme(named.Kind) && named.Candidates.Names.FirstOrDefault(n => n.Name == named.Name) is { } item
-                ? AssistWords.NoFileDefines(Words.Verbatim(named.Name), Words.Verbatim(item.Detail))
+                ? AssistWords.NoFileDefines(Words.Verbatim(named.Name), item.Detail)
             : AssistWords.NoKindIs(GodotChecks.What(named.Kind), Words.Verbatim(named.Name), named.Candidates.Where);
         return new Declared(places, none) { Names = names, Title = AssistWords.Definitions };
     }

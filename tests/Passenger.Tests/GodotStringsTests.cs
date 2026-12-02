@@ -4,6 +4,7 @@ using Passenger.App;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -220,6 +221,29 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
         return labels;
     }
 
+    /// <summary>The pseudo-locale, whose words show accented, longer and bracketed.</summary>
+    private static UiLanguage Pseudo => UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+
+    /// <summary>Completion at a place in the shown file in the pseudo-locale, whose words show accented, once it offers each
+    /// label wanted; each item's label and detail.</summary>
+    private static IReadOnlyList<(string Label, string Detail)> Detailed(MainWindow window, string after, params string[] wanted)
+    {
+        UiLanguage.Put(Pseudo);
+        try
+        {
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+            Ui.Run(window, AppActions.Complete);
+            Ui.WaitFor(() => wanted.All(window.Assist.CompletionLabels.Contains), () => $"{string.Join(", ", wanted)} to be offered after {after}: {string.Join(", ", window.Assist.CompletionLabels)}");
+            IReadOnlyList<(string Label, string Detail)> details = [.. window.Assist.CompletionDetails];
+            Ui.Press(window, "ESCAPE");
+            return details;
+        }
+        finally
+        {
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+        }
+    }
+
     /// <summary>Go to Declaration from a place in Main.cs, once it opens a file whose caret's line holds what is wanted.</summary>
     private static void Declared(MainWindow window, string after, string file, string line)
     {
@@ -345,8 +369,8 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
     private string Code(MainWindow window) => window.EditorArea.Documents.First(d => PathNames.Same(d.Path, PathNames.Canonical(ScriptPath))).Text.Snapshot.ToString();
 
     /// <summary>An input action project.godot lacks is an error, its own and Godot's ui_ ones are not; completion offers them,
-    /// Go to Declaration opens project.godot on the action, Find Usages lists project.godot's key, the C# string and the
-    /// GDScript's, and Rename renames it in all three.</summary>
+    /// saying what each is in the person's language, Go to Declaration opens project.godot on the action, Find Usages lists
+    /// project.godot's key, the C# string and the GDScript's, and Rename renames it in all three.</summary>
     private void An_input_action_completes_from_project_godot_is_checked_leads_to_it_is_listed_and_is_renamed_there()
     {
         MainWindow window = game.Open(ScriptPath);
@@ -358,6 +382,10 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "IsActionPressed(\"");
             GodotSceneTests.Hover(window, "jump\")", $"project.godot:{GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={")}");
             Completed(window, "IsActionPressed(\"", "jump", "ui_accept");
+            IReadOnlyList<(string Label, string Detail)> details = Detailed(window, "IsActionPressed(\"", "jump", "ui_accept");
+            (string, string)[] said = [("jump", $"{GodotDefinedWords.InputAction.In(Pseudo)} · project.godot:{GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={")}"),
+                ("ui_accept", Passenger.App.Godot.GodotWording.OwnInputAction.In(Pseudo))];
+            Assert.True(said.All(details.Contains), $"Completion was to say what jump and ui_accept are in the person's language, {string.Join(", ", said)}: {string.Join(", ", details.Take(8))}");
 
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "IsActionPressed(\"ju");
             Ui.Run(window, AppActions.FindUsages);
@@ -403,8 +431,8 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
     }
 
     /// <summary>An animation the player the code gets lacks is an error naming the player; completion offers its library's,
-    /// Go to Declaration opens the scene on the library's animation, and Rename renames it there, in the player's autoplay
-    /// and in every string naming it.</summary>
+    /// each the player's in the person's language, Go to Declaration opens the scene on the library's animation, and Rename
+    /// renames it there, in the player's autoplay and in every string naming it.</summary>
     private void An_animation_completes_from_its_players_library_is_checked_leads_to_it_and_is_renamed_there()
     {
         MainWindow window = game.Open(ScriptPath);
@@ -412,6 +440,10 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
         {
             MarkedOnce(window, $"No animation 'rnu' is in the animation libraries of Anim (main.tscn:{GodotSceneTests.LineOf(Scene, "[node name=\"Anim\"")})");
             Completed(window, "Play(\"", "run", "idle");
+            IReadOnlyList<(string Label, string Detail)> details = Detailed(window, "Play(\"", "run");
+            string run = GodotDefinedWords.AnimationOf(Words.Verbatim("Anim")).In(Pseudo);
+            Assert.True(details.Any(d => d.Label == "run" && d.Detail.StartsWith($"{run} · main.tscn:", StringComparison.Ordinal)),
+                $"Completion was to say run is an animation of Anim in the person's language, {run}: {string.Join(", ", details.Take(8))}");
             Declared(window, "Play(\"r", "main.tscn", "&\"run\": SubResource");
             Renamed(window, "Play(\"r", "run", "sprint");
             Ui.WaitFor(() => TextOf(window, ScenePath).Contains("&\"sprint\": SubResource(\"Animation_run\")", StringComparison.Ordinal),

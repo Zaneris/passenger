@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InputAction" xml:space="preserve">
+    <value>input action</value>
+    <comment>What a name in a Godot string is, beside it in completion's list (then · where it is): an input action project.godot's [input] defines.</comment>
+  </data>
+  <data name="Autoload" xml:space="preserve">
+    <value>autoload</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: an autoload project.godot's [autoload] defines.</comment>
+  </data>
+  <data name="ShaderGlobal" xml:space="preserve">
+    <value>global shader uniform</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a global shader uniform project.godot's [shader_globals] defines.</comment>
+  </data>
+  <data name="Translation" xml:space="preserve">
+    <value>translation</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a translation's key the project's translations define.</comment>
+  </data>
+  <data name="GroupOf" xml:space="preserve">
+    <value>{count, plural, one {group of # node} other {group of # nodes}}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a group the project's scenes give {count} nodes.</comment>
+  </data>
+  <data name="AnimationOf" xml:space="preserve">
+    <value>animation of {player}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: an animation of an AnimationPlayer or AnimatedSprite node; {player} the node's name, as the scene writes it.</comment>
+  </data>
+  <data name="TreeParameterOf" xml:space="preserve">
+    <value>{kind} parameter of {tree}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a parameter an AnimationTree's node makes; {kind} the node's class as Godot names it after AnimationNode (StateMachine, BlendSpace2D, OneShot), {tree} the AnimationTree node's name, as the scene writes it.</comment>
+  </data>
+  <data name="TreeConditionOf" xml:space="preserve">
+    <value>condition parameter of {tree}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a condition parameter an AnimationTree's state machine makes of a transition's advance condition; {tree} the AnimationTree node's name, as the scene writes it.</comment>
+  </data>
+  <data name="UniformOf" xml:space="preserve">
+    <value>uniform of {shader}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a shader's uniform; {shader} the shader's file name, or the scene's that writes it.</comment>
+  </data>
+</root>

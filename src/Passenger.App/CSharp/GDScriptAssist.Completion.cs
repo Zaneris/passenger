@@ -552,8 +552,8 @@ internal sealed partial class GDScriptAssist
         (string? node, string? export, string? held) = Told(typed, call);
         string? themeType = GodotChecks.IsTheme(kind) ? NativeOf(typed, ReceiverType(typed, call) ?? GDScriptAnalyzer.ScriptClass(typed.Tree, res)) : null;
         GodotChecks.Candidates candidates = await BackgroundWork.Run(() => GodotChecks.Named(scenes, kind, [res], node, export, themeType ?? held));
-        items.AddRange(candidates.Names.Select(n => Item(n.Name, CompletionItemKind.Value, n.Places.FirstOrDefault() is { } place ? $"{n.Detail} · {place.Shown}" : n.Detail, " ",
-            new OfWords(Words.Verbatim($"{n.Name}: {n.Detail}")), null, 0, Replacing.String)));
+        items.AddRange(candidates.Names.Select(n => Item(n.Name, CompletionItemKind.Value, n.Places.FirstOrDefault() is { } place ? $"{n.Detail.Shown} · {place.Shown}" : n.Detail.Shown, " ",
+            new OfWords(AssistWords.NameIs(Words.Verbatim(n.Name), n.Detail)), null, 0, Replacing.String)));
         return new Listed(at.Start, items, PathCharacters);
     }
 

@@ -475,10 +475,10 @@ public class GodotChecksTests
             GodotChecks.Findings(scenes, asked, found, _ => true).Select(f => f.Message));
 
         GodotChecks.Candidates colors = GodotChecks.Named(scenes, GodotStringKind.ThemeColor, [], ".", null, "Label", ["font_color", "editor_only"]);
-        Assert.Equal(("glow", "Label's theme color"), (colors.Names[0].Name, colors.Names[0].Detail));
-        Assert.Contains(colors.Names, n => n.Name == "font_color" && n.Detail == "Label's theme color in Godot's default theme");
+        Assert.Equal(("glow", "Label's theme color"), (colors.Names[0].Name, colors.Names[0].Detail.English));
+        Assert.Contains(colors.Names, n => n.Name == "font_color" && n.Detail.English == "Label's theme color in Godot's default theme");
         Assert.Single(colors.Names, n => n.Name == "font_color");
-        Assert.Equal("theme color the open Godot editor holds", colors.Names[^1].Detail);
+        Assert.Equal("theme color the open Godot editor holds", colors.Names[^1].Detail.English);
         Assert.Equal("editor_only", colors.Names[^1].Name);
     }
 

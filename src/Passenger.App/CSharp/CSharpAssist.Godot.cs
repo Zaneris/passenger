@@ -69,7 +69,7 @@ internal sealed partial class CSharpAssist
         {
             Label = n.Name,
             Kind = kind,
-            Detail = n.Places.FirstOrDefault() is { } place ? $"{n.Detail} · {place.Shown}" : n.Detail,
+            Detail = n.Places.FirstOrDefault() is { } place ? $"{n.Detail.Shown} · {place.Shown}" : n.Detail.Shown,
             FilterText = n.Name,
             SortText = " " + n.Name,
         })];
@@ -403,7 +403,7 @@ internal sealed partial class CSharpAssist
                 if (LocationOf(read.Scenes, place) is { } location)
                 {
                     places.Add(location);
-                    names.Add(AssistWords.KindNameIn(Words.Code(member.Detail), Words.Verbatim(member.Name), Words.Verbatim(place.Shown)));
+                    names.Add(AssistWords.KindNameIn(member.Detail, Words.Verbatim(member.Name), Words.Verbatim(place.Shown)));
                 }
             }
         }

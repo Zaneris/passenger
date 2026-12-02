@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../GodotDefinedWords.resx">
+    <body>
+      <trans-unit id="InputAction">
+        <source>input action</source>
+        <target state="translated" state-qualifier="leveraged-mt">ação de entrada</target>
+        <note>What a name in a Godot string is, beside it in completion's list (then · where it is): an input action project.godot's [input] defines.</note>
+      </trans-unit>
+      <trans-unit id="Autoload">
+        <source>autoload</source>
+        <target state="translated" state-qualifier="leveraged-mt">autoload</target>
+        <note>What a name in a Godot string is, beside it in completion's list: an autoload project.godot's [autoload] defines.</note>
+      </trans-unit>
+      <trans-unit id="ShaderGlobal">
+        <source>global shader uniform</source>
+        <target state="translated" state-qualifier="leveraged-mt">uniform global de shader</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a global shader uniform project.godot's [shader_globals] defines.</note>
+      </trans-unit>
+      <trans-unit id="Translation">
+        <source>translation</source>
+        <target state="translated" state-qualifier="leveraged-mt">tradução</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a translation's key the project's translations define.</note>
+      </trans-unit>
+      <trans-unit id="GroupOf">
+        <source>{count, plural, one {group of # node} other {group of # nodes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {grupo de # nó} many {grupo de # de nós} other {grupo de # nós}}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a group the project's scenes give {count} nodes.</note>
+      </trans-unit>
+      <trans-unit id="AnimationOf">
+        <source>animation of {player}</source>
+        <target state="translated" state-qualifier="leveraged-mt">animação de {player}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: an animation of an AnimationPlayer or AnimatedSprite node; {player} the node's name, as the scene writes it.</note>
+      </trans-unit>
+      <trans-unit id="TreeParameterOf">
+        <source>{kind} parameter of {tree}</source>
+        <target state="translated" state-qualifier="leveraged-mt">parâmetro {kind} de {tree}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a parameter an AnimationTree's node makes; {kind} the node's class as Godot names it after AnimationNode (StateMachine, BlendSpace2D, OneShot), {tree} the AnimationTree node's name, as the scene writes it.</note>
+      </trans-unit>
+      <trans-unit id="TreeConditionOf">
+        <source>condition parameter of {tree}</source>
+        <target state="translated" state-qualifier="leveraged-mt">parâmetro de condição de {tree}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a condition parameter an AnimationTree's state machine makes of a transition's advance condition; {tree} the AnimationTree node's name, as the scene writes it.</note>
+      </trans-unit>
+      <trans-unit id="UniformOf">
+        <source>uniform of {shader}</source>
+        <target state="translated" state-qualifier="leveraged-mt">uniform de {shader}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a shader's uniform; {shader} the shader's file name, or the scene's that writes it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

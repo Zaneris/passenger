@@ -749,7 +749,7 @@ internal static class GodotChecks
         return joined.Count == 0 ? read : read with
         {
             Names = [.. read.Names, .. joined.Select(e => new GodotDefined(e, kind == GodotStringKind.Action && e.StartsWith("ui_", StringComparison.Ordinal)
-                ? "Godot's own input action" : $"{What(kind).English} the open Godot editor holds", []))],
+                ? GodotWording.OwnInputAction : GodotWording.EditorHolds(What(kind)), []))],
         };
     }
 
@@ -769,7 +769,7 @@ internal static class GodotChecks
             case GodotStringKind.ShaderGlobal:
                 return new Candidates(defined.ShaderGlobals, GodotWording.InShaderGlobals, project);
             case GodotStringKind.Action:
-                return new Candidates([.. defined.Actions, .. GodotDefinitions.BuiltInActions.Where(b => !defined.Actions.Any(a => a.Name == b)).Select(b => new GodotDefined(b, "Godot's own input action", []))],
+                return new Candidates([.. defined.Actions, .. GodotDefinitions.BuiltInActions.Where(b => !defined.Actions.Any(a => a.Name == b)).Select(b => new GodotDefined(b, GodotWording.OwnInputAction, []))],
                     GodotWording.InInputActions, project);
             case GodotStringKind.Group:
                 return new Candidates(defined.Groups, GodotWording.InGroups, true);
@@ -890,7 +890,7 @@ internal static class GodotChecks
     /// only for types the carried table or a theme knows, of a Godot the carried table tells.</summary>
     private static Candidates ThemeNamed(GodotDefinitions defined, GodotStringKind kind, IReadOnlyList<(string Type, IReadOnlyList<string> Chain)> types)
     {
-        string what = What(kind).English;
+        Words what = What(kind);
         if (types.Count == 0)
         {
             return new Candidates([], GodotWording.AmongControls(GodotWording.Kinds(kind.ToString())), false);
@@ -901,11 +901,11 @@ internal static class GodotChecks
         List<GodotDefined> names = [];
         foreach (GodotThemeItem item in defined.ThemeItems.Where(i => i.Kind == items && chain.Contains(i.Type)))
         {
-            names.Add(new GodotDefined(item.Name, $"{item.Type}'s {what}", [item.Place]));
+            names.Add(new GodotDefined(item.Name, GodotWording.ThemeItemOf(Words.Code(item.Type), what), [item.Place]));
         }
         foreach (string at in chain)
         {
-            names.AddRange(table.Items(at, items).Select(n => new GodotDefined(n, $"{at}'s {what} in Godot's default theme", [])));
+            names.AddRange(table.Items(at, items).Select(n => new GodotDefined(n, GodotWording.DefaultThemeItemOf(Words.Code(at), what), [])));
         }
         List<string> below = [.. types.SelectMany(t => table.Below(t.Type))];
         HashSet<string> others = [.. below.SelectMany(b => table.Items(b, items)), .. chain.Concat(below).SelectMany(t => table.Removed(t, items)),
@@ -975,7 +975,7 @@ internal static class GodotChecks
                 foreach (GodotScriptDeclared member in declared.Members.Where(m => kinds.Contains(m.Kind)))
                 {
                     int line = lines is null ? 1 : lines.GetLineFromOffset(member.Start) + 1;
-                    names.Add(new GodotDefined(member.Name, Keyword(member.Kind), [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, $"{shown}:{line}")]));
+                    names.Add(new GodotDefined(member.Name, Words.Code(Keyword(member.Kind)), [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, $"{shown}:{line}")]));
                 }
             }
         }

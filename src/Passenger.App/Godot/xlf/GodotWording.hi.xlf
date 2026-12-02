@@ -247,6 +247,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, ThemeColor {थीम रंग} ThemeConstant {थीम कॉन्स्टेंट} ThemeFont {थीम फ़ॉन्ट} ThemeFontSize {थीम फ़ॉन्ट आकार} ThemeIcon {थीम आइकन} other {थीम stylebox}}</target>
         <note>Theme items of a kind, many, inside where Godot looks (among Label's theme colors in Godot's default theme).</note>
       </trans-unit>
+      <trans-unit id="OwnInputAction">
+        <source>Godot's own input action</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot का अपना इनपुट एक्शन</target>
+        <note>What a name in a Godot string is, beside it in completion's list: one of the ui_ input actions every Godot project has (ui_accept).</note>
+      </trans-unit>
+      <trans-unit id="EditorHolds">
+        <source>{what} the open Godot editor holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">खुले Godot एडिटर का {what}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: one the person's open Godot editor answered that the project's files do not give; {what} what the string names (an input action, a shader parameter, a theme color).</note>
+      </trans-unit>
+      <trans-unit id="ThemeItemOf">
+        <source>{type}'s {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} का {what}</target>
+        <note>What a name in a Godot string is, beside it in completion's list (then · where it is): a theme item a project's theme gives a theme type; {type} the theme type, a Godot class (Label), {what} the item's kind (theme color, theme font size).</note>
+      </trans-unit>
+      <trans-unit id="DefaultThemeItemOf">
+        <source>{type}'s {what} in Godot's default theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot की डिफ़ॉल्ट थीम में {type} का {what}</target>
+        <note>What a name in a Godot string is, beside it in completion's list: a theme item Godot's default theme gives a theme type; {type} the theme type, a Godot class (Label), {what} the item's kind (theme color, theme font size).</note>
+      </trans-unit>
       <trans-unit id="AmongLayers">
         <source>among Godot's layers</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot की लेयर में</target>

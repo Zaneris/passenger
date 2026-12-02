@@ -208,6 +208,22 @@
     <value>{kind, select, ThemeColor {theme colors} ThemeConstant {theme constants} ThemeFont {theme fonts} ThemeFontSize {theme font sizes} ThemeIcon {theme icons} other {theme styleboxes}}</value>
     <comment>Theme items of a kind, many, inside where Godot looks (among Label's theme colors in Godot's default theme).</comment>
   </data>
+  <data name="OwnInputAction" xml:space="preserve">
+    <value>Godot's own input action</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: one of the ui_ input actions every Godot project has (ui_accept).</comment>
+  </data>
+  <data name="EditorHolds" xml:space="preserve">
+    <value>{what} the open Godot editor holds</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: one the person's open Godot editor answered that the project's files do not give; {what} what the string names (an input action, a shader parameter, a theme color).</comment>
+  </data>
+  <data name="ThemeItemOf" xml:space="preserve">
+    <value>{type}'s {what}</value>
+    <comment>What a name in a Godot string is, beside it in completion's list (then · where it is): a theme item a project's theme gives a theme type; {type} the theme type, a Godot class (Label), {what} the item's kind (theme color, theme font size).</comment>
+  </data>
+  <data name="DefaultThemeItemOf" xml:space="preserve">
+    <value>{type}'s {what} in Godot's default theme</value>
+    <comment>What a name in a Godot string is, beside it in completion's list: a theme item Godot's default theme gives a theme type; {type} the theme type, a Godot class (Label), {what} the item's kind (theme color, theme font size).</comment>
+  </data>
   <data name="AmongLayers" xml:space="preserve">
     <value>among Godot's layers</value>
     <comment>Where Godot looks for a layer's name, after No layer 'x' is.</comment>

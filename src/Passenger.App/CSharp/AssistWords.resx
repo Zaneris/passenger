@@ -1625,7 +1625,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="NameIs" xml:space="preserve">
     <value>{name}: {detail}</value>
-    <comment>A theme item's card: {name}, then what it is (its type).</comment>
+    <comment>A card of a name a Godot string gives (a theme item, an animation, an input action): {name}, then what it is (its type, or whose it is).</comment>
   </data>
   <data name="GodotsOwn" xml:space="preserve">
     <value>{name} is Godot''s own {kind}</value>

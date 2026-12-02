@@ -2027,7 +2027,7 @@ Rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto com’
       <trans-unit id="NameIs">
         <source>{name}: {detail}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: {detail}</target>
-        <note>A theme item's card: {name}, then what it is (its type).</note>
+        <note>A card of a name a Godot string gives (a theme item, an animation, an input action): {name}, then what it is (its type, or whose it is).</note>
       </trans-unit>
       <trans-unit id="GodotsOwn">
         <source>{name} is Godot''s own {kind}</source>
