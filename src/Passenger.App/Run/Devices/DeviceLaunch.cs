@@ -113,13 +113,15 @@ public sealed class InspectorUnreachedException(Words why) : IOException(why.Eng
 /// Nothing goes into the project or its build.</summary>
 public static class DeviceLaunches
 {
-    /// <summary>A launch's device among those its platform's tools list, said as it is looked for: the tools, and every
-    /// target listed; why not, where the tools list none or the device is not among them.</summary>
+    /// <summary>A launch's device among those its platform's tools list for its project (<paramref name="name"/>), said as it
+    /// is looked for: the tools, and every target listed; why not, where the tools list none or the device is not among them.</summary>
     private static async Task<(DeviceTarget? Target, TTools? Tools, IReadOnlyList<DeviceTarget> Targets, Words? Problem)> FoundAsync<TTools>(DeviceLaunch device,
-        string name, Action<Words> say, Func<Task<(IReadOnlyList<DeviceTarget> Targets, TTools? Tools, Words? Why)>> list) where TTools : class
+        string project, string name, IReadOnlyDictionary<string, string> globals, Action<Words> say,
+        Func<string, string, IReadOnlyDictionary<string, string>, CancellationToken, Task<(IReadOnlyList<DeviceTarget> Targets, TTools? Tools, Words? Why)>> list,
+        CancellationToken cancel) where TTools : class
     {
         say(DeviceWords.LookingFor(device.Target.Said));
-        (IReadOnlyList<DeviceTarget> targets, TTools? tools, Words? unlisted) = await list();
+        (IReadOnlyList<DeviceTarget> targets, TTools? tools, Words? unlisted) = await list(project, device.Framework, globals, cancel);
         return tools is null ? (null, null, targets, unlisted)
             : DeviceTargets.Find(device.Target, targets) is { } target ? (target, tools, targets, null)
             : (null, tools, targets, DeviceTargets.Gone(device.Target, targets, name));
@@ -137,17 +139,17 @@ public static class DeviceLaunches
         {
             return (plan, null);
         }
+        string name = Path.GetFileNameWithoutExtension(project);
         if (device.Target is { Platform: TargetPlatform.Ios, Kind: TargetKind.Simulator })
         {
-            return await SimulatorReadyAsync(plan, device, project, globals, unseen, say, listed, startedSimulator, cancel);
+            return await SimulatorReadyAsync(plan, device, project, name, globals, unseen, say, listed, startedSimulator, cancel);
         }
         if (device.Target.Platform != TargetPlatform.Android)
         {
             return (null, Refusals.NotYetOn(device.Target.Said));
         }
-        string name = Path.GetFileNameWithoutExtension(project);
         (DeviceTarget? target, AndroidTools? tools, IReadOnlyList<DeviceTarget> targets, Words? unfound) =
-            await FoundAsync(device, name, say, () => AndroidDevices.ListAsync(project, device.Framework, globals, cancel));
+            await FoundAsync(device, project, name, globals, say, AndroidDevices.ListAsync, cancel);
         if (target is null || tools is null)
         {
             return (null, unfound);
@@ -191,12 +193,11 @@ public static class DeviceLaunches
     /// in the background (<see cref="AppleSimulators.ShowAsync"/>), the Run window's notes saying why where it did not; the
     /// plan's program then simctl launching the app afresh with its output on simctl's own (<see cref="SimulatorApp.Launch"/>);
     /// why not, in words for the person. A simulator booted here is told to <paramref name="booted"/>, whose folder shuts it down.</summary>
-    private static async Task<(LaunchPlan? Plan, Words? Problem)> SimulatorReadyAsync(LaunchPlan plan, DeviceLaunch device, string project,
+    private static async Task<(LaunchPlan? Plan, Words? Problem)> SimulatorReadyAsync(LaunchPlan plan, DeviceLaunch device, string project, string name,
         IReadOnlyDictionary<string, string> globals, bool unseen, Action<Words> say, Action<IReadOnlyList<DeviceTarget>> listed, Action<string, string>? booted, CancellationToken cancel)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
         (DeviceTarget? target, AppleTools? tools, IReadOnlyList<DeviceTarget> targets, Words? unfound) =
-            await FoundAsync(device, name, say, () => AppleSimulators.ListAsync(project, device.Framework, globals, cancel));
+            await FoundAsync(device, project, name, globals, say, AppleSimulators.ListAsync, cancel);
         if (target is null || tools is null)
         {
             return (null, unfound);
