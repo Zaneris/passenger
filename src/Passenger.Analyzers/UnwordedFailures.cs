@@ -8,8 +8,8 @@ namespace Passenger.Analyzers;
 /// it), where what fails reaches a person through another's answer (the debugger's, whose failures its answer carries to
 /// the window): made from a message, it carries it in one language, a worded failure's (IWordedFailure) too, whose words
 /// constructor keeps words. A failure of a call made wrongly (an argument's exception) no person's action reaches, and
-/// passes, as does one only a bug reaches (UnreachableException), whose English a bug report reads. Off until a folder's
-/// .editorconfig turns it on, as its area's failures take words.</summary>
+/// passes, as does one only a bug reaches (UnreachableException), whose English a bug report reads, and one made in a place
+/// marked [VerbatimWords], which only an agent, a log or another program reads.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnwordedFailures() : HomeOnlyRule(Rules.UnwordedFailure, "Passenger.Core.IWordedFailure", OperationKind.ObjectCreation)
 {
@@ -28,6 +28,8 @@ public sealed class UnwordedFailures() : HomeOnlyRule(Rules.UnwordedFailure, "Pa
             ? [type.Name, text.Length > 60 ? text.Substring(0, 60) + "…" : text]
             : null;
     }
+
+    protected override bool Passes(ISymbol? containing) => WordsAttributes.InVerbatim(containing);
 
     /// <summary>The text of a literal or an interpolation, its holes as {}.</summary>
     private static string? Text(IOperation operation) => operation switch

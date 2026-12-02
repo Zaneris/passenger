@@ -37,13 +37,14 @@ generated_code = false
 [src/Passenger.Roslyn.Extension/Roslyn/CodeMetrics/**.cs]
 generated_code = true
 
-# Words a person reads come from resources everywhere: written in the code they are refused (PSG0012), and kept first
-# in a string they are followed to where they become words (PSG0017) (#2122, #2495). Code whose words are English by
-# design says so where it is: a place marked [VerbatimWords], or a folder's section below with its reason.
-# An exception's message made Words is said through SystemFailures.Of, or RefusedException.Of in the App, so
-# .NET's common failures read in the person's language (#2494).
+# Words a person reads come from resources everywhere: written in the code they are refused (PSG0012), kept first in a
+# string they are followed to where they become words (PSG0017), and a failure's message is words (PSG0016) (#2122,
+# #2495). Code whose words are English by design says so where it is: a place marked [VerbatimWords], or a folder's
+# section below with its reason. An exception's message made Words is said through SystemFailures.Of, or
+# RefusedException.Of in the App, so .NET's common failures read in the person's language (#2494).
 [src/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+dotnet_diagnostic.PSG0016.severity = warning
 dotnet_diagnostic.PSG0017.severity = warning
 passenger_words_sweep = messages
 
@@ -61,20 +62,16 @@ dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0014.severity = none
 dotnet_diagnostic.PSG0017.severity = warning
 
-# The debugger's own words a person reads cross its protocol as words (DapMessage), said in the person's language in the
-# window, and its failures keep theirs (PSG0016) (#2122).
-[src/{Passenger.Debugger,Passenger.DebugAdapter}/**.cs]
-dotnet_diagnostic.PSG0016.severity = warning
+# The inspectors run inside the person's app and answer Passenger over their wire (Protocol.cs) in English, whatever
+# language the window is in: another program's words, which the window says as written (#2495).
+[src/Passenger.Inspector*/**.cs]
+dotnet_diagnostic.PSG0016.severity = none
 
-[src/Passenger.App/{Debugging/**.cs,Godot/GodotScriptAdapter.cs}]
-dotnet_diagnostic.PSG0016.severity = warning
+# A message pattern's own refusals, of a .resx written wrongly, which the build reports before any reader meets them: the
+# file is the analyzers' too, which carry no [VerbatimWords] (#2495).
+[src/Passenger.Core/MessagePattern.cs]
+dotnet_diagnostic.PSG0016.severity = none
 
-[src/Passenger.App/Godot/{GodotGame,GodotVariant,GodotSceneValues,GodotEditorLink,GodotMessages,GodotEngineApis,GodotAgent.Script,GodotAddonFiles}.cs]
-dotnet_diagnostic.PSG0016.severity = warning
-
-[src/Passenger.App/{Database/**.cs,MainWindow.Database.cs}]
-dotnet_diagnostic.PSG0016.severity = warning
-
-# A theme file's readers refuse one with words (ThemeRefusedException), said where Settings or the status bar says why.
-[src/Passenger.App/Theme/{ThemeFiles,ThemeFiles.Beyond,ThemeFiles.Layout,ThemeJson,ThemeImages,ThemeSources,VsCodeThemes,VsCodeIconThemes}.cs]
-dotnet_diagnostic.PSG0016.severity = warning
+# Aspire's failures and the profiler's are still to be worded (#2495, #2494): PSG0016 holds them once they are.
+[src/{Passenger.Profiler/**.cs,Passenger.App/Aspire/**.cs,Passenger.App/MainWindow.Aspire*.cs,Passenger.App/Profiling/ProfilerCommands.cs}]
+dotnet_diagnostic.PSG0016.severity = none

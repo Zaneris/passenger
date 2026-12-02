@@ -194,17 +194,17 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor UnwordedFailure = new(
         "PSG0016",
-        "A failure another's answer carries is made with words in one language",
-        "This {0} is made with \"{1}\": throw a worded failure (DebuggerException) with a resource's words, which the answer carries to the window in the person's language",
+        "A failure is made with words in one language",
+        "This {0} is made with \"{1}\": throw a worded failure (IWordedFailure) with a resource's words, which the window says in the person's language, or mark the place [VerbatimWords] where only an agent, a log or another program reads it",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "Where what fails reaches a person through another's answer (the debugger's, whose failures its answer "
-            + "carries as words to the window), an exception made with a message written in the code keeps it in one "
-            + "language: a worded failure (IWordedFailure) keeps its words, which the window says in the person's language and "
-            + "an agent's answer and a log in English. A failure of a call made wrongly (an argument's exception) passes, as "
-            + "does one only a bug reaches (UnreachableException), whose English a bug report reads. Turned on folder by folder "
-            + "in .editorconfig as each area's failures take words.");
+        description: "What fails reaches a person (a status, a refusal, a dialog, the Problems window, another's answer the "
+            + "window says), and an exception made with a message written in the code keeps it in one language: a worded "
+            + "failure (IWordedFailure) keeps its words, which the window says in the person's language and an agent's answer "
+            + "and a log in English. A failure of a call made wrongly (an argument's exception) passes, as does one only a bug "
+            + "reaches (UnreachableException), whose English a bug report reads, and one made in a place marked [VerbatimWords] "
+            + "(an agent's answer, a log, another program's protocol). Turned on for src/ in .editorconfig, as PSG0012 is.");
 
     public static readonly DiagnosticDescriptor WordsThroughString = new(
         "PSG0017",

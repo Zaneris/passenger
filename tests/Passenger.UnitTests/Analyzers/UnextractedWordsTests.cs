@@ -15,8 +15,8 @@ namespace Passenger.UnitTests.Analyzers;
 /// Words given whole and code marked [VerbatimWords] pass, but where a sweep asks. PSG0014 (<see cref="AgentsWords"/>), where
 /// agents read: Words made a string, given as an object or read as Shown. PSG0013 (<see cref="WordsComparisons"/>): Words
 /// compared with a string. PSG0015 (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object. PSG0016
-/// (<see cref="UnwordedFailures"/>): a failure made from a message written in the code; an argument's exception and one only a
-/// bug reaches pass. PSG0017 (<see cref="WordsThroughStrings"/>): such words kept first in a string, a list or what a delegate
+/// (<see cref="UnwordedFailures"/>): a failure made from a message written in the code; an argument's exception, one only a
+/// bug reaches and one made where [VerbatimWords] marks an agent's words pass. PSG0017 (<see cref="WordsThroughStrings"/>): such words kept first in a string, a list or what a delegate
 /// or a type's ToString returns, made Words or a control's words further on, flagged where written; a name and words kept
 /// where [VerbatimWords] marks another program's own pass.</summary>
 public class UnextractedWordsTests
@@ -71,6 +71,7 @@ public class UnextractedWordsTests
         ("throw new System.Diagnostics.UnreachableException($\"The method {name} ended without ret\");", null, null),
         ("throw new Refused(Words.Verbatim(name));", null, null),
         ("throw new Told($\"{name} has ended\");", "This Told is made with \"{} has ended\"", null),
+        ("throw ForAgents.Refused();", null, null),
         ("string said = \"Saved every file\"; Words w = said;", "\"Saved every file\" reaches words a person reads by way of said", null),
         ("(int, string) Read() => (1, \"the file is gone\"); (int n, string why) = Read(); Words w = why;",
             "\"the file is gone\" reaches words a person reads by way of Shows.Read's element 2 → why", null),
@@ -148,7 +149,11 @@ public class UnextractedWordsTests
             public sealed record Row(string Name, string? Place);
             public sealed class Timed { public override string ToString() => "no time was measured"; }
             [Passenger.VerbatimWords("an agent's answer, English in every language")]
-            public static class ForAgents { public static Passenger.Core.Words Said() => "The file is gone"; }
+            public static class ForAgents
+            {
+                public static Passenger.Core.Words Said() => "The file is gone";
+                public static System.Exception Refused() => new System.InvalidOperationException("The file is gone");
+            }
             [Passenger.VerbatimWords("a parser's own words, said as written")]
             public sealed record Parsed(string Message, int Start);
         }
