@@ -478,6 +478,10 @@ public sealed class DebugSession
     /// <summary>The debugger attached to a program already running, rather than starting it: one Detach can let go of.</summary>
     public bool Attached { get; private init; }
 
+    /// <summary>The debugger reaches the program through Passenger's relay inside it: an app on a device, an emulator or a
+    /// simulator, or a Mac Catalyst app.</summary>
+    public bool Relayed { get; private init; }
+
     /// <summary>The program runs on another machine (a container's): its process id is that machine's, so the session never
     /// holds, signals or kills a process of this one by it, and its adapter says so of the processes it tells of.</summary>
     public bool Elsewhere { get; }
@@ -635,6 +639,7 @@ public sealed class DebugSession
         {
             ProgramNamed = program,
             Attached = request == DapCommands.Attach,
+            Relayed = arguments is AttachArguments { Relay: not null },
             HeldForDebugger = heldForDebugger,
             ProfilesItself = profilesItself,
             recorder = recorder,
@@ -1235,11 +1240,13 @@ public sealed class DebugSession
     /// records its calls.</summary>
     public bool RecordsFromStart { get; private set; }
 
-    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's,
-    /// one attached to as it ran (whose runtime started without the recorder), one on another machine, or one loading a
-    /// profiler of its own (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger,
-    /// or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
+    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
+    /// app reached through the relay (whose runtime loads the relay where the recorder would load), one attached to as it ran
+    /// (whose runtime started without the recorder), one on another machine, or one loading a profiler of its own
+    /// (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger, or starts held for
+    /// it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+        : Relayed ? Refusals.RecordsNoDeviceApp
         : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere
         : ProfilesItself ? Refusals.RecordsBesideProfiler : null;
 

@@ -1810,7 +1810,12 @@
       <trans-unit id="RecordsStartedHere">
         <source>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</source>
         <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden nur in einem Programm aufgezeichnet, das Passenger auf diesem Rechner für seinen Debugger startet, nicht in einem während der Ausführung angehängten, einem mit Hot Reload ausgeführten oder einem auf einem anderen Rechner</target>
-        <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
+        <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
+      </trans-unit>
+      <trans-unit id="RecordsNoDeviceApp">
+        <source>Calls are not recorded in an app debugged on a device, an emulator or a simulator, or as a Mac Catalyst app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden nicht in einer App aufgezeichnet, die auf einem Gerät, Emulator oder Simulator oder als Mac Catalyst-App debuggt wird</target>
+        <note>Restart to Record and the Timeline where the program debugged is an app Passenger's debugger reaches through a relay inside it: a .NET app on an Android device or emulator, on an iOS simulator, or a Mac Catalyst app on this Mac, whose runtime loads that relay where it would load Passenger's recorder.</note>
       </trans-unit>
       <trans-unit id="RecordsBesideProfiler">
         <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>

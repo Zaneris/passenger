@@ -27,6 +27,9 @@ internal enum ParamKind
     ArrayOut,
     /// <summary>A raw pointer whose extent only the method says.</summary>
     Pointer,
+    /// <summary>A struct by value wider than a register, which the calling conventions split across two registers or pass
+    /// by a hidden pointer, so no one argument carries it.</summary>
+    Wide,
 }
 
 internal sealed record ParamPlan(string Name, ParamKind Kind, Type ElementType, int ElementSize, int CountIndex);
@@ -142,7 +145,8 @@ internal static class RemoteInterfaces
             }
             return new ParamPlan(name, ParamKind.Pointer, type, IntPtr.Size, -1);
         }
-        return new ParamPlan(name, ParamKind.Value, type, SizeOf(type, parameter), -1);
+        int size = SizeOf(type, parameter);
+        return new ParamPlan(name, size > sizeof(ulong) ? ParamKind.Wide : ParamKind.Value, type, size, -1);
     }
 
     private static int CountIndex(ParameterInfo parameter, ParameterInfo[] all)

@@ -63,7 +63,7 @@ public class RelayPlansTests
                 && RelayAnswers.Changes(nameof(ICorDebugReferenceValue.TrySetValue)) && !RelayAnswers.Changes(nameof(ICorDebugReferenceValue.TryGetValue)),
                 "Running the program or writing to it must end what it said while stopped, and only that");
         }),
-        ("every raw pointer an ICorDebug method takes is answered on the host or refused", () =>
+        ("every raw pointer or value wider than a register an ICorDebug method takes is answered on the host or refused", () =>
         {
             string[] answered =
             [
@@ -75,13 +75,14 @@ public class RelayPlansTests
             [
                 "ICorDebug.TryCreateProcess", "ICorDebugEditAndContinueSnapshot.TryCopyMetaData", "ICorDebugEditAndContinueSnapshot.TrySetPEBytes",
                 "ICorDebugEditAndContinueSnapshot.TrySetPESymbolBytes", "ICorDebugObjectValue.TrySetFromManagedCopy", "ICorDebugContext.TrySetFromManagedCopy",
+                "ICorDebugProcess5.TryGetTypeForTypeID", "ICorDebugProcess5.TryGetArrayLayout", "ICorDebugProcess5.TryGetTypeLayout", "ICorDebugProcess5.TryGetTypeFields",
             ];
             string[] found = [.. DebuggerPlans()
                 .Where(plan => !plan.Type.Name.Contains("Callback", StringComparison.Ordinal))
-                .SelectMany(plan => plan.Methods.Where(method => method.Params.Any(p => p.Kind == ParamKind.Pointer)).Select(method => $"{plan.Type.Name}.{method.Name}"))
+                .SelectMany(plan => plan.Methods.Where(method => method.Params.Any(p => p.Kind is ParamKind.Pointer or ParamKind.Wide)).Select(method => $"{plan.Type.Name}.{method.Name}"))
                 .Distinct()];
             string[] unknown = [.. found.Except(answered).Except(refused)];
-            Assert.True(unknown.Length == 0, $"These take a raw pointer the relay neither answers on the host nor refuses: {string.Join(", ", unknown)}");
+            Assert.True(unknown.Length == 0, $"These take a raw pointer or a value wider than a register the relay neither answers on the host nor refuses: {string.Join(", ", unknown)}");
         }),
         ("a module's metadata is found in its image laid out as its file or mapped by section and read in pieces each no longer than what came before", () =>
         {

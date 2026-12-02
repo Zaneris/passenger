@@ -201,12 +201,15 @@ internal static class MauiApp
     }
 
     /// <summary>The program, going on, stops at the label's line of the page's XAML where the label is made, the label in its
-    /// locals; Step Over goes on to the next element the page makes; Continue stops at the button's Text attribute.</summary>
+    /// locals, the Timeline saying why the app records no calls though recording is on; Step Over goes on to the next
+    /// element the page makes; Continue stops at the button's Text attribute.</summary>
     public static void StopsInXaml(MainWindow window, string xaml, int hello, int clickMe, TimeSpan limit)
     {
         XamlStop(window, xaml, hello, "the Hello label's line, where the label is made", limit);
         Ui.WaitFor(() => Shown(window, "label") is { } made && made.Contains("Label", StringComparison.Ordinal),
             () => $"the stop's locals to show the label made; they show {Rows(window)}", limit);
+        Assert.True(window.Debugger.RecordsCalls && window.BottomPanel.Debug.TimelineEmpty().English == Refusals.RecordsNoDeviceApp.English,
+            $"With recording {(window.Debugger.RecordsCalls ? "on" : "off")}, the Timeline says \"{window.BottomPanel.Debug.TimelineEmpty().English}\" of an app the debugger reaches through the relay");
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames is [{ Source.Path: { } path, Line: int line }, ..]
                 && PathNames.Same(path, xaml) && line != hello + 1,

@@ -19,14 +19,28 @@ namespace Passenger.UnitTests.Debugger;
 /// <summary>The engine's hold on an app's objects through the relay: each object let go in the app once the engine holds
 /// none of it, the objects the app's debugger keeps anyway held for the session, what an object said asked of the app
 /// once, for as long as it holds (a method's function until an update makes its next version, a value's size for good, its
-/// bytes read and written at that size alone), the metadata an update takes to be there made in the app first, the update
-/// applied to the host's copy of the module's metadata once the app took it, a module's metadata read from the app's
-/// memory opened on the host only as a module's metadata is laid out, and a callback read as the relay sends one or not at
-/// all.</summary>
+/// bytes read and written at that size alone), a struct the app writes read back whole and a value wider than a register
+/// refused unsent, the metadata an update takes to be there made in the app first, the update applied to the host's copy
+/// of the module's metadata once the app took it, a module's metadata read from the app's memory opened on the host only as
+/// a module's metadata is laid out, and a callback read as the relay sends one or not at all.</summary>
 public class RelayReferencesTests
 {
     [Fact]
     public void The_engine_holds_an_apps_objects_as_long_as_it_holds_them_and_asks_what_they_said_once_for_as_long_as_it_holds() => Cases.All(
+        ("a struct the runtime writes comes back whole and a value wider than a register is refused, not sent", () =>
+        {
+            App app = new();
+            RelaySession session = new(app, new DeviceModules(null), null);
+            nint block = session.Take(new RemotePointer(0x5000, 0x5000), RemoteInterfaces.Of(typeof(ICorDebugProcess5)));
+            ICorDebugProcess5 heap = (ICorDebugProcess5)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance(block, CreateObjectFlags.UniqueInstance);
+            Assert.Equal(0, heap.TryGetGCHeapInformation(out COR_HEAPINFO info));
+            Assert.True(info.gcType == 0x07070707, $"The heap's information the app wrote came back short: its last field reads 0x{info.gcType:X8}");
+            int refused = heap.TryGetTypeForTypeID(new COR_TYPEID { token1 = 0x1234, token2 = 0x5678 }, out ICorDebugType? type);
+            Assert.True(refused == unchecked((int)0x80004001) && type is null && app.Asked(typeof(ICorDebugProcess5), nameof(ICorDebugProcess5.TryGetTypeForTypeID)) == 0,
+                $"A type id, wider than a register, was sent to the app ({app.Asked(typeof(ICorDebugProcess5), nameof(ICorDebugProcess5.TryGetTypeForTypeID))} times, "
+                + $"answered 0x{refused:X8}), where its halves would be read as two arguments");
+            Marshal.Release(block);
+        }),
         ("a stop's objects are let go in the app once the engine lets go of them", () =>
         {
             App app = new();

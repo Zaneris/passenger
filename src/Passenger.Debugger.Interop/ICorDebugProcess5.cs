@@ -17,7 +17,7 @@ public partial interface ICorDebugProcess5
 {
     /// <summary>GetGCHeapInformation, which Passenger does not call.</summary>
     [PreserveSig]
-    int TryGetGCHeapInformation(nint heapInfo);
+    int TryGetGCHeapInformation(out COR_HEAPINFO heapInfo);
 
     /// <summary>EnumerateHeap, which Passenger does not call.</summary>
     [PreserveSig]
@@ -49,7 +49,7 @@ public partial interface ICorDebugProcess5
 
     /// <summary>GetArrayLayout, which Passenger does not call.</summary>
     [PreserveSig]
-    int TryGetArrayLayout(COR_TYPEID id, nint layout);
+    int TryGetArrayLayout(COR_TYPEID id, out COR_ARRAY_LAYOUT layout);
 
     /// <summary>A type's size, its base type and its kind.</summary>
     [PreserveSig]
@@ -58,6 +58,31 @@ public partial interface ICorDebugProcess5
     /// <summary>A type's own instance fields, as many as <paramref name="count"/>, and how many it has with none given.</summary>
     [PreserveSig]
     int TryGetTypeFields(COR_TYPEID id, uint count, [MarshalUsing(CountElementName = nameof(count))] [Out] COR_FIELD[]? fields, out uint needed);
+}
+
+/// <summary>What the runtime says of its garbage collector's heaps, as it writes it: whether they can be walked now, a
+/// pointer's size, how many heaps there are, whether it collects concurrently, and its kind (CorDebugGCType).</summary>
+public struct COR_HEAPINFO
+{
+    public int areGCStructuresValid;
+    public uint pointerSize;
+    public uint numHeaps;
+    public int concurrent;
+    public int gcType;
+}
+
+/// <summary>An array type's layout as the runtime writes it: its elements' type and kind, where its first element, its
+/// count and its ranks lie in an array, and their sizes.</summary>
+public struct COR_ARRAY_LAYOUT
+{
+    public COR_TYPEID componentID;
+    public CorElementType componentType;
+    public uint firstElementOffset;
+    public uint elementSize;
+    public uint countOffset;
+    public uint rankSize;
+    public uint numRanks;
+    public uint rankOffset;
 }
 
 /// <summary>A type's layout as the runtime keeps it: its base type, its size, its own fields' count, where a boxed value

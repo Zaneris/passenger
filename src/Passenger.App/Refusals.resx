@@ -1457,7 +1457,11 @@
   </data>
   <data name="RecordsStartedHere" xml:space="preserve">
     <value>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</value>
-    <comment>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</comment>
+    <comment>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</comment>
+  </data>
+  <data name="RecordsNoDeviceApp" xml:space="preserve">
+    <value>Calls are not recorded in an app debugged on a device, an emulator or a simulator, or as a Mac Catalyst app</value>
+    <comment>Restart to Record and the Timeline where the program debugged is an app Passenger's debugger reaches through a relay inside it: a .NET app on an Android device or emulator, on an iOS simulator, or a Mac Catalyst app on this Mac, whose runtime loads that relay where it would load Passenger's recorder.</comment>
   </data>
   <data name="RecordsBesideProfiler" xml:space="preserve">
     <value>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</value>

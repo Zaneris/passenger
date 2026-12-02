@@ -33,6 +33,7 @@ internal sealed unsafe partial class RelaySession
     private readonly List<StandIn> _heldForTheStop = [];
     private readonly List<StandIn> _heldForTheCode = [];
     private readonly ConcurrentDictionary<string, int> _tally = new();
+    private readonly ConcurrentDictionary<string, bool> _unsent = new();
     private readonly nint[] _callbackInterfaces = new nint[4];
     private int _stop;
     private int _code;
@@ -253,10 +254,14 @@ internal sealed unsafe partial class RelaySession
             {
                 return recalled;
             }
-            if (standIn.Pointer == 0 || method.Params.Any(each => each.Kind == ParamKind.Pointer))
+            if (standIn.Pointer == 0)
             {
-                // A host address the plan cannot size means nothing in the app, nor does an IUnknown made here.
+                // An IUnknown made here is no object of the app's.
                 return E_NOTIMPL;
+            }
+            if (method.Params.FirstOrDefault(each => each.Kind is ParamKind.Pointer or ParamKind.Wide) is { } unplanned)
+            {
+                return Unsent(standIn.Plan, method, unplanned);
             }
             List<RelayArg> sent = [.. method.Params.Select((each, i) => Sent(each, args[i], args, method))];
             Tally(standIn.Plan, method);
@@ -284,6 +289,17 @@ internal sealed unsafe partial class RelaySession
             _log?.Invoke($"A call through the relay failed: {error.Message}");
             return E_FAIL;
         }
+    }
+
+    /// <summary>A call refused rather than sent, said once for each method: an argument no plan carries, a host address it
+    /// cannot size (which means nothing in the app) or a value wider than a register, would be misread there.</summary>
+    private int Unsent(InterfacePlan plan, MethodPlan method, ParamPlan unplanned)
+    {
+        if (_unsent.TryAdd($"{plan.Type.Name}.{method.Name}", true))
+        {
+            _log?.Invoke($"{plan.Type.Name}.{method.Name} is refused, not sent to the app: no plan carries its {unplanned.Name} there");
+        }
+        return E_NOTIMPL;
     }
 
     /// <summary>Whether a method's answer can be kept by its inputs: numbers in, values and objects out.</summary>
