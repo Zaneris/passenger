@@ -631,13 +631,14 @@ scene() {
             shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
                 --click-name DebugButton --wait 8000 --drag 700,444,700,560 --wait 1000 --hover 150,480 ;;
         step-back)
-            # Calls recorded, stopped in the sprinkler's second call, then two steps back to the first's return, the Timeline open.
-            shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
-                --key "meta+shift+A" --type "Record Calls" --wait 800 --key enter \
-                --click-name DebugButton --wait 8000 --key F5 --wait 2000 \
-                --key "meta+shift+A" --type "Step Back" --wait 800 --key enter --wait 2000 \
-                --key "meta+shift+A" --type "Step Back" --wait 800 --key enter --wait 2000 \
-                --key "meta+shift+A" --type "Timeline" --wait 800 --key enter --wait 2000 --hover 600,640 ;;
+            # Recording from the start, a check typed into the sprinkler throws for the third plant: the unhandled
+            # exception's card under its line, the frames, the values and the Timeline's calls of the method beside them.
+            shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 13:9 --key end --key enter \
+                --type "if (minutes > 20)" --key enter --type "{" --key enter \
+                --type "throw new InvalidOperationException(\$\"{plant.Name} needs {minutes} minutes, more than one run gives\");" \
+                --click 16,50 --click-name DebugButton --wait 10000 --hover 600,100
+            # The check was saved to build it: the next scene's sprinkler is the sample's again.
+            git -C "$folder" checkout -q -- src/Greenhouse.Core/Sprinkler.cs ;;
         db-deck)
             # DB Deck over the API's SQLite database, found in its appsettings.json: the Plants table's rows.
             services_ready
