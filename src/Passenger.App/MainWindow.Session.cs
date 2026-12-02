@@ -521,6 +521,13 @@ public partial class MainWindow
                 ApplySettings(settings with { JustMyCode = on });
             }
         };
+        debugger.RecordingAsked += (_, on) =>
+        {
+            if (session == next && next.Debug == debugger)
+            {
+                ApplySettings(settings with { RecordCalls = on });
+            }
+        };
         // The status bar's spinner says what the debugger is busy with to show a stop, while it lasts.
         Working? engineWork = null;
         debugger.EngineWorkChanged += (_, _) =>

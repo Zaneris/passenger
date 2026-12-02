@@ -202,7 +202,7 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         string source = Debuggees.Source(RuntimeAsync, "Program.cs");
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
         await host.InitializeAsync().LaunchAsync(Debuggees.Program(RuntimeAsync), stopAtEntry: false, justMyCode: true).WaitForInitializedEvent();
-        await host.RequestAsync(DapCommands.Record, new RecordArguments(true));
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host.BreakpointsAsync(TripledWritten, source).ConfigurationDoneAsync();
         StoppedEvent stop = await host.WaitForStoppedEvent();
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
@@ -215,7 +215,6 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         string? which = back?.Values[back.Frames[0].Locals].FirstOrDefault(v => v.Name == "which")?.Value;
         Assert.True(which == "2" && said.Contains("TwiceAsync() returned 10"),
             $"The stop's run held {string.Join(" · ", said)}, where TwiceAsync returned 10 and 20, the 20 called with 2 (it shows which = {which})");
-        testOutputHelper.WriteLine($"Recording held the program {timeline.HeldMilliseconds / timeline.Recorded:F3} ms a moment over {timeline.Recorded} moments");
     }
 
     private async Task<IReadOnlyList<int>> Stops(string debuggee, int breakpoint, IReadOnlyList<(Step Step, int Line)> steps)

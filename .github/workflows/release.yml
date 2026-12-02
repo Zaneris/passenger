@@ -223,6 +223,26 @@ jobs:
           key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('global.json', '**/Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj', '**/packages.lock.json') }}
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust), which the publish builds with cargo for the
+      # package's processor: the runner's rustup takes that target's standard library, and Linux on Arm a linker for it.
+      - name: Rust for the recorder
+        run: |
+          case "$RID" in
+            osx-arm64) target=aarch64-apple-darwin ;;
+            osx-x64) target=x86_64-apple-darwin ;;
+            win-x64) target=x86_64-pc-windows-msvc ;;
+            win-arm64) target=aarch64-pc-windows-msvc ;;
+            linux-x64) target=x86_64-unknown-linux-gnu ;;
+            linux-arm64)
+              target=aarch64-unknown-linux-gnu
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+              echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV" ;;
+            *) echo "No recorder target for $RID" >&2; exit 1 ;;
+          esac
+          rustup target add "$target"
+          cargo --version
+
       # The Developer ID (MACOS_DEVELOPER_ID_P12_BASE64, its certificate and private key as a .p12 in base64, and
       # MACOS_DEVELOPER_ID_PASSWORD) goes into a keychain of the job's own, made the default so codesign and notarytool
       # find it, and the App Store Connect API key (APPLE_API_KEY_P8_BASE64, the AuthKey_*.p8 in base64, with its ID and

@@ -747,6 +747,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Los pasos y las detenciones se limitan a su propio código, pasando por alto las bibliotecas y el propio .NET. Desactivado, Paso a paso por instrucciones entra en el código de una biblioteca y una detención allí lo muestra: su código fuente donde lo llevan sus símbolos o apunta su Source Link o, si no, descompilado, lo que para un ensamblado grande tarda un poco la primera vez. Solo mi código de la ventana Depuración lo activa y desactiva mientras se ejecuta un programa. Activado al principio.</target>
         <note>Settings row note: JustMyCode.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsLabel">
+        <source>Record calls</source>
+        <target state="translated">Grabar llamadas</target>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsNote">
+        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
+        <target state="translated">Cada programa que depuras graba desde su inicio las llamadas de su propio código, con sus argumentos, devoluciones y excepciones, para retroceder y para la Escala de tiempo de la ventana Depurar. Solo graba un programa que Passenger inicia aquí: no uno al que se adjuntó, que se ejecuta en un dispositivo o en un contenedor, ni uno que carga su propio generador de perfiles. «Grabar llamadas» en la ventana Depurar lo activa y desactiva; un programa iniciado sin ello no graba nada hasta que se reinicia. Desactivado al principio.</target>
+        <note>Settings row note: RecordCalls.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondLabel">
+        <source>Calls recorded per method</source>
+        <target state="translated">Llamadas grabadas por método</target>
+        <note>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondNote">
+        <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
+        <target state="translated">Pasadas estas llamadas en un segundo, un método no graba más hasta el siguiente, para que un bucle muy activo deje sitio al resto; la Escala de tiempo dice cuántas llamadas dejó fuera. 0 graba todas las llamadas. 10 000 al principio.</target>
+        <note>Settings row note: RecordedCallsASecond.</note>
+      </trans-unit>
       <trans-unit id="SymbolServersLabel">
         <source>Download symbols from symbol servers</source>
         <target state="translated" state-qualifier="leveraged-mt">Descargar símbolos de servidores de símbolos</target>
@@ -766,6 +786,11 @@
         <source>Downloading symbols is off</source>
         <target state="translated" state-qualifier="leveraged-mt">La descarga de símbolos está desactivada</target>
         <note>Why the Symbol servers row is greyed.</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsOff">
+        <source>Recording calls is off</source>
+        <target state="translated">La grabación de llamadas está desactivada</target>
+        <note>Why the Calls recorded per method row is greyed.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunLabel">
         <source>Ask before stopping a running configuration to start it again</source>
@@ -1642,6 +1667,16 @@
         <target state="translated" state-qualifier="leveraged-mt">solo mi código depurador paso a paso por instrucciones biblioteca bibliotecas marco código externo código de usuario descompilar símbolos</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsWords">
+        <source>debugger step back debugging timeline record recording calls moments history past</source>
+        <target state="translated">debugger step back debugging timeline record recording calls moments history past retroceder escala tiempo grabar grabación llamadas historial</target>
+        <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondWords">
+        <source>debugger step back recording limit calls per second busy loop left out method</source>
+        <target state="translated">debugger step back recording limit calls per second busy loop left out method límite llamadas por segundo bucle fuera método</target>
+        <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
         <source>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</source>
         <target state="translated" state-qualifier="leveraged-mt">ejecutar depurar generar perfiles de nuevo volver a ejecutar reiniciar en ejecución detener confirmar preguntar pregunta copia instancia</target>
@@ -2181,6 +2216,11 @@
         <source>KB</source>
         <target state="translated" state-qualifier="leveraged-mt">KB</target>
         <note>Settings: the unit after a number of kilobytes (Console buffer).</note>
+      </trans-unit>
+      <trans-unit id="UnitASecond">
+        <source>a second</source>
+        <target state="translated">por segundo</target>
+        <note>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</note>
       </trans-unit>
       <trans-unit id="SameAsEditor">
         <source>Same as the editor</source>

@@ -1797,6 +1797,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਸਿਰਫ਼ Passenger ਦਾ .NET ਡੀਬੱਗਰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ</target>
         <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
+      <trans-unit id="RecordsStartedHere">
+        <source>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</source>
+        <target state="translated">ਕਾਲਾਂ ਸਿਰਫ਼ ਉਸ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਰਿਕਾਰਡ ਹੁੰਦੀਆਂ ਹਨ ਜਿਸਨੂੰ Passenger ਇਸ ਮਸ਼ੀਨ ’ਤੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਨਾ ਕਿ ਜਿਸ ਨਾਲ ਉਹ ਜੁੜਿਆ ਹੋਵੇ ਜਾਂ ਜੋ ਕਿਸੇ ਹੋਰ ਮਸ਼ੀਨ ’ਤੇ ਚੱਲਦਾ ਹੋਵੇ</target>
+        <note>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecorded">
+        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated">ਇਹ ਰਨ ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰੋ ਚਾਲੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਸ਼ੁਰੂ ਹੋਇਆ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
+        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+      </trans-unit>
+      <trans-unit id="RecordsAlready">
+        <source>This run records its calls already</source>
+        <target state="translated">ਇਹ ਰਨ ਪਹਿਲਾਂ ਹੀ ਆਪਣੀਆਂ ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰ ਰਿਹਾ ਹੈ</target>
+        <note>Restart to Record where the program debugged records its calls already.</note>
+      </trans-unit>
       <trans-unit id="NoSnapshots">
         <source>No snapshot point has taken a snapshot yet</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ ਨੇ ਅਜੇ ਤੱਕ ਸਨੈਪਸ਼ਾਟ ਨਹੀਂ ਲਿਆ</target>

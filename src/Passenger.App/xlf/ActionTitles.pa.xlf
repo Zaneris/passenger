@@ -1692,6 +1692,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰੋ</target>
         <note>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RestartToRecord">
+        <source>Restart to Record</source>
+        <target state="translated">ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</note>
+      </trans-unit>
       <trans-unit id="StepBackOver">
         <source>Step Back Over</source>
         <target state="new">Step Back Over</target>

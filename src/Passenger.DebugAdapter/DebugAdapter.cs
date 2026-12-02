@@ -178,7 +178,7 @@ public sealed class DebugAdapter
         });
         connection.Handle<UnmarkObjectArguments>(DapCommands.UnmarkObject, arguments => Locked(() => debugger.UnmarkObject(arguments.Label)));
         // Step back debugging: the calls recorded from now on or no longer, the timeline kept, a moment as a past stop.
-        connection.Handle<RecordArguments>(DapCommands.Record, arguments => Locked(() => debugger.Record(arguments.On)));
+        connection.Handle<RecordArguments>(DapCommands.Record, arguments => Locked(() => debugger.Record(arguments.On, (uint)Math.Max(0, arguments.CallsASecond))));
         connection.Handle<TimelineArguments, TimelineResponse>(DapCommands.Timeline, async arguments =>
         {
             RecordedTimeline timeline = await Read(() => debugger.Timeline(arguments.ThreadId));
@@ -191,8 +191,17 @@ public sealed class DebugAdapter
                     MomentKind.Caught => DapMomentKinds.Caught,
                     _ => DapMomentKinds.Passed,
                 },
-                m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.Held.TotalMilliseconds, timeline.MostMoments, timeline.MostBytes,
-                timeline.StopDepth) { First = first, Total = timeline.Moments.Count, StoppedAt = stoppedAt };
+                m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.MostMoments, timeline.MostBytes, timeline.StopDepth)
+            {
+                First = first,
+                Total = timeline.Moments.Count,
+                StoppedAt = stoppedAt,
+                LeftOut = timeline.LeftOut.PastLimit,
+                CallsASecond = timeline.LeftOut.CallsASecond,
+                LeftOutMost = timeline.LeftOut.Most,
+                LeftOutDeep = timeline.LeftOut.Deeper,
+                DeepestFollowed = timeline.LeftOut.Depth,
+            };
         });
         connection.Handle<AheadArguments, AheadResponse>(DapCommands.Ahead, async arguments =>
             await Read(() => debugger.Ahead(arguments.FrameId)) is { } read
@@ -653,8 +662,9 @@ public sealed class DebugAdapter
     private async Task<int> RunInTerminal(LaunchInfo launch)
     {
         string programForTitle = launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program;
-        // The program waits at startup for the debugger to attach and let it go.
+        // The program waits at startup for the debugger to attach and let it go, its recorder loaded where it records.
         Dictionary<string, string> env = new(launch.Env);
+        debugger.RecordFromStart(env);
         foreach ((string name, string value) in HeldStart.Variables(changeable: false))
         {
             env[name] = value;

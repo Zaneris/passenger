@@ -263,6 +263,17 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// from its symbols or Source Link or decompiled. On at first; a program debugged takes a change as it runs.</summary>
     public bool JustMyCode { get; init; } = true;
 
+    /// <summary>Whether each program Passenger starts under its .NET debugger records its own code's calls from its start
+    /// (step back debugging), which the Debug window's Record Calls turns. Off at first; a program takes it as it starts.</summary>
+    public bool RecordCalls { get; init; }
+
+    /// <summary>The calls a second each method records at most while a program records, those past it left out and counted;
+    /// 0 for no limit. 10,000 at first; a program recording takes a change as it runs.</summary>
+    public int RecordedCallsASecond { get; init; } = DefaultRecordedCallsASecond;
+
+    /// <summary>The calls a second each method records at most, as Passenger starts.</summary>
+    public const int DefaultRecordedCallsASecond = 10_000;
+
     /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>,
     /// its Source Link then giving its own source: a debugged library's before it is decompiled, a theme's for its XAML. On
     /// at first; each debugging session starts with it.</summary>

@@ -546,23 +546,25 @@ public sealed class DebugModel
     internal void Want(TimelineArguments window) => TimelineWanted?.Invoke(this, window);
 
     /// <summary>Why the Timeline lists no moment, as every action of a stop says it, the debugger's kind known once it
-    /// has started; at a stop of Passenger's .NET debugger, that nothing is recorded before it.</summary>
+    /// has started: a program no run of which records, one started before Record Calls came on, else that nothing is
+    /// recorded before the stop.</summary>
     public Words TimelineEmpty() => NotLive()
-        ?? (Chosen!.Session is { State: not DebugState.Starting, Engine: not DebugEngine.Managed } ? Refusals.RecordsDotnet : null)
+        ?? (Chosen!.Session is { State: not DebugState.Starting, Recordable: { } unrecordable } ? unrecordable : null)
         ?? NotPaused()
+        ?? (ShowsRecording && Chosen.Session is { RecordsFromStart: false } ? Refusals.StartedUnrecorded : null)
         ?? Refusals.NothingRecorded;
 
     /// <summary>What a timeline keeps and let go, plainly: how many moments led to the stop of how many recorded.</summary>
     internal static Words Said(TimelineResponse read)
     {
         Words kept = ToolWindowWords.MomentsLed(read.Total, read.Recorded);
-        return ToolWindowWords.TimelineSaid(read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept);
+        Words said = ToolWindowWords.TimelineSaid(read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept);
+        if (read.LeftOut > 0)
+        {
+            said = ToolWindowWords.TimelineLeftOut(said, read.CallsASecond, read.LeftOut, Words.Verbatim(read.LeftOutMost ?? "?"));
+        }
+        return read.LeftOutDeep > 0 ? ToolWindowWords.TimelineLeftOutDeep(said, read.LeftOutDeep, read.DeepestFollowed) : said;
     }
-
-    /// <summary>What recording the moments cost the program, plainly; null where it recorded none.</summary>
-    internal static Words? Held(TimelineResponse read) => read.Recorded > 0
-        ? ToolWindowWords.TimelineCost(Core.Durations.Words(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded)))
-        : null;
 
     /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs.</summary>
     public void ShowHotReload(bool on, bool canApply)

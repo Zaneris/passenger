@@ -1797,6 +1797,21 @@
         <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 的 .NET 调试器才能记录调用</target>
         <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
+      <trans-unit id="RecordsStartedHere">
+        <source>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</source>
+        <target state="translated">只有 Passenger 在本机启动的程序才会记录调用，附加到的程序或在其他机器上运行的程序不会</target>
+        <note>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecorded">
+        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated">此次运行在“记录调用”开启之前就已启动，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
+        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+      </trans-unit>
+      <trans-unit id="RecordsAlready">
+        <source>This run records its calls already</source>
+        <target state="translated">此次运行已在记录其调用</target>
+        <note>Restart to Record where the program debugged records its calls already.</note>
+      </trans-unit>
       <trans-unit id="NoSnapshots">
         <source>No snapshot point has taken a snapshot yet</source>
         <target state="translated" state-qualifier="leveraged-mt">尚无快照点获取过快照</target>

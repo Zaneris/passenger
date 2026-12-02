@@ -253,6 +253,8 @@ public partial class MainWindow
         WatchUpdates(next.CheckForUpdates);
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
+        session.Debug.CallsASecond = next.RecordedCallsASecond;
+        session.Debug.SetRecording(next.RecordCalls);
     }
 
     /// <summary>Settings (Ctrl+Alt+S, Cmd+, on the Mac), over this window until OK or Cancel.</summary>

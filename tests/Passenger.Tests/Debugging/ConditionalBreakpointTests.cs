@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -99,16 +97,15 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     /// returns with their values: at a stop in Test's second call, the timeline holds MyMethod's call with 13 and 6 (Main's
     /// arguments below it), DoOperation's return with its Success, Selector's return to LINQ, the expression-bodied Named's
     /// and Half's returns to LINQ, CountAsync's yields at its yield's line, and the async MyMethodAsync's call with 4 and
-    /// return of 5, each read as a past stop (a moment's words in the pseudo-locale), and what recording held it.</summary>
+    /// return of 5, each read as a past stop (a moment's words in the pseudo-locale).</summary>
     private async Task A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()
     {
-        await using DebugSession host = DebugSession.ForAttach(testOutputHelper, startSuspended: true, out Process program);
-        await host.InitializeAsync().AttachAsync(program.Id).WaitForInitializedEvent();
-        await host.RequestAsync(DapCommands.Record, new RecordArguments(true));
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program("DebuggableConsoleApp"), stopAtEntry: false, justMyCode: true).WaitForInitializedEvent();
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host
             .BreakpointsAsync(Debuggees.Source("DebuggableConsoleApp", "HitConditionClass.cs"), [new DapSourceBreakpoint(AfterCount, HitCondition: "==2")])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(program.Id, startSuspended: true);
+            .ConfigurationDoneAsync();
         StoppedEvent stop = await host.WaitForStoppedEvent();
 
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
@@ -155,14 +152,6 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.True((completed.Frames[0].Frame.Line, Value(kept, "MyMethodAsync() returned"), Value(kept, "myParam")) == (MyMethodAsyncEnds, "5", "4"),
             $"MyMethodAsync's return shows line {completed.Frames[0].Frame.Line}, {Value(kept, "MyMethodAsync() returned")} returned and myParam {Value(kept, "myParam")}, "
             + $"where it completed at line {MyMethodAsyncEnds} with 5, called with 4");
-        Assert.True(timeline.HeldMilliseconds > 0, $"The timeline said recording held the program {timeline.HeldMilliseconds} ms");
-        testOutputHelper.WriteLine($"Recording held the program {timeline.HeldMilliseconds / timeline.Recorded:F3} ms a moment over {timeline.Recorded} moments");
-        // Each hit reads its thread's frames from the leaf as far as it needs: a walk of the whole stack held the program most of a call's time.
-        Match? walked = Regex.Matches(host.EngineLog(), @"Recording: (\d+) hits read (\d+) frames from their walks").LastOrDefault();
-        (int hits, int frames) = walked is null ? (0, 0) : (int.Parse(walked.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(walked.Groups[2].Value, CultureInfo.InvariantCulture));
-        Assert.True(hits > timeline.Recorded / 2 && frames <= 3 * hits,
-            $"The recording's {hits} hits read {frames} frames from their walks, where most of its {timeline.Recorded} moments read their frames from a walk, about two frames each: "
-            + "a hit reading the whole stack holds the program for most of each recorded call's time");
 
         static string? Value(IReadOnlyList<DapVariable> rows, string name) => rows.FirstOrDefault(v => v.Name == name)?.Value;
     }

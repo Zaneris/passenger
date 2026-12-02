@@ -1797,6 +1797,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Aufrufe zeichnet nur der .NET-Debugger von Passenger auf</target>
         <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
+      <trans-unit id="RecordsStartedHere">
+        <source>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</source>
+        <target state="translated">Aufrufe werden nur in einem Programm aufgezeichnet, das Passenger auf diesem Rechner startet, nicht in einem angehängten oder auf einem anderen Rechner</target>
+        <note>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecorded">
+        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated">Dieser Lauf startete, bevor „Aufrufe aufzeichnen“ an war, und zeichnet daher nichts auf: „Zum Aufzeichnen neu starten“ startet ihn aufzeichnend neu</target>
+        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+      </trans-unit>
+      <trans-unit id="RecordsAlready">
+        <source>This run records its calls already</source>
+        <target state="translated">Dieser Lauf zeichnet seine Aufrufe bereits auf</target>
+        <note>Restart to Record where the program debugged records its calls already.</note>
+      </trans-unit>
       <trans-unit id="NoSnapshots">
         <source>No snapshot point has taken a snapshot yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Noch kein Momentaufnahmepunkt hat eine Momentaufnahme erstellt</target>

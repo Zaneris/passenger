@@ -2726,7 +2726,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end, an Avalonia " +
         "or WPF app's UI, its host's start (where it listens) or its app's start on a device. Returns where it is. With " +
         "resource, that one alone, restarted. record true records the calls of the program's own code, their arguments and " +
-        "returns, as Record Calls does (debug_step back).")]
+        "returns, from its start, as Record Calls does (debug_step back): only a program started here, not one attached to, " +
+        "in a container or on a device.")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,
@@ -2735,7 +2736,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (record is bool recording && recording != Session.Debug.RecordsCalls)
         {
             // Record Calls as the person turns it, for this start and those after it.
-            Session.Debug.SetRecording(recording);
+            Session.Debug.AskRecording(recording);
         }
         if (resource is not null)
         {

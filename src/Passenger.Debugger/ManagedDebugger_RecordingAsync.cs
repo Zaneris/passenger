@@ -1,327 +1,243 @@
-using System.Diagnostics;
+using System.Buffers.Binary;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
+using Passenger.Debugger.Recorder;
 
 namespace Passenger.Debugger;
 
-/// <summary>A recording's async methods: the user's code of one runs in its state machine's MoveNext, called again after
-/// each await that waits, so a call is kept where that code begins (its opening brace, which only the first run passes), its
-/// parameters read from the state machine's fields, and where it completes (its closing brace), its value read from the
-/// local the builder is given it from. The state machine, held by a weak handle, says which call a later run is of, on
-/// whatever thread it goes on, and the run a call of it is part of goes on with it (<see cref="KeptMoment.Flow"/>).</summary>
+/// <summary>A recording's async methods: the call is the method the person wrote, its arguments as given; its code runs in its
+/// state machine's MoveNext, each run of which the recorder records as no call (<see cref="RecorderLayout.RecordKind.Resumed"/>
+/// and <see cref="RecorderLayout.RecordKind.Suspended"/>, with a copy of the state machine). A run is the call's where it
+/// is first run inside the call, and later where its state machine is the call's: by its address, or where a collection
+/// moved it, the one of the method's calls the collection left unplaced. What a run calls stands one deeper than the call,
+/// in the call's run; a run that completes keeps the call's return with the value its builder's task holds, an async
+/// iterator's run that yields keeps the item at the yield's line.</summary>
 public partial class ManagedDebugger
 {
-    /// <summary>How many async calls not yet completed a recording follows, the oldest let go past them.</summary>
-    internal const int MostOpenAsync = 1_000;
-
-    /// <summary>A breakpoint of an async method's MoveNext: where a call's code begins, where an async iterator's yield
-    /// passes, or where it completes.</summary>
-    private sealed record AsyncPoint(ModuleInfo Module, ModuleMetadataReader.AsyncMethod Method, AsyncPointKind Kind);
-
-    private enum AsyncPointKind
+    /// <summary>A call of an async method being followed: its moment, depth and run, its method, and where its state machine
+    /// lay as last heard, with the collections begun by then.</summary>
+    private sealed class AsyncRun(int? call, int callDepth, int flow, RecordedMethod kickoff, ModuleMetadataReader.AsyncMethod? method)
     {
-        Begins,
-        Yields,
-        Completes,
+        public int? Call { get; } = call;
+        public int CallDepth { get; } = callDepth;
+        public int Flow { get; } = flow;
+        public RecordedMethod Kickoff { get; } = kickoff;
+        /// <summary>Its state machine's method; null for a runtime-async method's, which has none.</summary>
+        public ModuleMetadataReader.AsyncMethod? Method { get; } = method;
+        public ulong Machine { get; set; }
+        public uint Collections { get; set; }
+
+        /// <summary>Whether its return has been kept: a run that completed it inside another of its runs (an async iterator's
+        /// consumer going on inside its yield) leaves the outer run done too.</summary>
+        public bool Completed { get; set; }
     }
 
-    private readonly Dictionary<ICorDebugFunctionBreakpoint, AsyncPoint> _asyncBreakpoints = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The async calls followed, by where their state machines lie.</summary>
+    private readonly Dictionary<ulong, AsyncRun> _asyncRuns = [];
 
-    /// <summary>The async methods recorded, by their module and their MoveNext.</summary>
-    private readonly Dictionary<(ModuleInfo Module, int MoveNext), ModuleMetadataReader.AsyncMethod> _asyncByMoveNext = [];
+    /// <summary>The runs going on on each OS thread, the newest last, each with the depth its records begin at.</summary>
+    private readonly Dictionary<uint, List<(AsyncRun Run, int Base)>> _runsOn = [];
 
-    /// <summary>An async call begun and not yet completed: its moment, its MoveNext, its state machine (none for one that is
-    /// a struct, which moves into a box at its first await), the frame it was called from and the recorded call that is,
-    /// its run, its label, and how many recorded calls it began in.</summary>
-    private sealed record PendingAsync(int Moment, ModuleInfo Module, int MoveNext, ICorDebugHandleValue? Machine, IReadOnlyList<StackFrameInfo> Callers, int? Parent, int Flow,
-        Core.Words Label, int Depth);
+    /// <summary>The async iterators called and not yet run, by the state machine their call returned: their call's moment,
+    /// depth and run.</summary>
+    private readonly Dictionary<ulong, (int Call, (int Depth, int Flow) At, RecordedMethod Kickoff)> _iterators = [];
 
-    private readonly List<PendingAsync> _openAsync = [];
+    /// <summary>Each module's async methods by their MoveNext, read once.</summary>
+    private readonly Dictionary<ModuleInfo, Dictionary<int, ModuleMetadataReader.AsyncMethod>> _asyncMethods = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>Breakpoints where each async method of a module begins and completes; how many methods took them.</summary>
-    private int BindAsyncRecording(ModuleInfo module)
+    /// <summary>The most async calls a recording follows, the oldest let go past them.</summary>
+    private const int MostAsyncRuns = 1_000;
+
+    /// <summary>Where a record stands: in the newest run going on on its thread, from its base depth, or in none.</summary>
+    private readonly record struct Context(AsyncRun? Run, int Base)
     {
-        int bound = 0;
-        foreach (ModuleMetadataReader.AsyncMethod method in module.MetadataReader.RecordedAsyncMethods())
-        {
-            try
-            {
-                ICorDebugCode code = module.Module.GetFunctionFromToken(method.MoveNext).ILCode;
-                foreach ((int offset, AsyncPointKind kind) in new[] { (method.Begins, AsyncPointKind.Begins), (method.Yields ?? -1, AsyncPointKind.Yields), (method.Ends, AsyncPointKind.Completes) })
-                {
-                    if (offset < 0)
-                    {
-                        continue;
-                    }
-                    ICorDebugFunctionBreakpoint breakpoint = code.CreateBreakpoint(offset);
-                    breakpoint.Activate(true);
-                    _asyncBreakpoints[breakpoint] = new AsyncPoint(module, method, kind);
-                }
-                _asyncByMoveNext[(module, method.MoveNext)] = method;
-                bound++;
-            }
-            catch (Exception error) when (Failures.OfRuntime(error))
-            {
-                _logger?.Invoke($"Not recorded: async method 0x{method.Kickoff:X} of {module.ModuleName}: {error.Message}");
-            }
-        }
-        return bound;
+        /// <summary>A record's depth in the recording: one deeper than the run's call for each level past its base.</summary>
+        public int DepthOf(int raw) => Run is { } run && raw >= Base ? run.CallDepth + 1 + raw - Base : raw;
+
+        /// <summary>The run a record is in: the run's, else its thread's own.</summary>
+        public int FlowOf(uint thread) => Run?.Flow ?? (int)thread;
+
+        /// <summary>Whether a call record is made straight from the run's own code.</summary>
+        public bool Inside(RingRecord record) => Run is not null && record.Depth == Base;
     }
 
-    /// <summary>The recorded call a frame runs in and its run: the first frame above it that is one of the thread's open calls,
-    /// runs an open async call's code or goes on a runtime-async call, whatever code lies between; none, the run the
-    /// thread's own, where there is none.</summary>
-    private (int? Parent, int Flow, ICorDebugILFrame? Frame) ParentOf(int threadId, List<OpenCall> open, ICorDebugILFrame frame)
-    {
-        ICorDebugFrame? up = frame;
-        for (int hop = 0; hop < 32 && up is not null; hop++)
-        {
-            up = CallerOf(up);
-            if (up is not ICorDebugILFrame code)
-            {
-                continue;
-            }
-            if (RangeOf(code) is { } range && open.FindLast(call => call.Frame == range) is { } inside)
-            {
-                return (inside.Moment, inside.Flow, code);
-            }
-            if (AsyncCallRunIn(code) is { } running)
-            {
-                return (running.Moment, running.Flow, code);
-            }
-            if (RangeOf(code) is { } at && Resumed(threadId, open, code, at) is { } resumed)
-            {
-                return (resumed.Moment, resumed.Flow, code);
-            }
-        }
-        return (null, threadId, null);
-    }
+    private Context ContextOf(RingRecord record) =>
+        _runsOn.TryGetValue(record.Thread, out List<(AsyncRun Run, int Base)>? runs) && runs.Count > 0 && record.Depth >= runs[^1].Base ? new(runs[^1].Run, runs[^1].Base) : default;
 
-    /// <summary>The open async call whose code a frame runs: one of its MoveNext, its state machine the call's; none where a
-    /// struct's state machine, which nothing that lasts tells apart, could be any of several open calls of the method.</summary>
-    private PendingAsync? AsyncCallRunIn(ICorDebugILFrame frame)
+    /// <summary>The async method whose MoveNext a hooked function is; null for another.</summary>
+    private (RecordedMethod Kickoff, ModuleMetadataReader.AsyncMethod Method)? AsyncOf(RecorderRegion region, uint index)
     {
-        if (FindModule(frame.Function.Module) is not { } module || !_asyncByMoveNext.ContainsKey((module, frame.Function.Token)))
+        long entry = (long)region.Read64(RecorderLayout.Header.FunctionsOffset) + index * (long)RecorderLayout.Function.Size;
+        ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
+        int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
+        if (_modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode) is not { } module)
         {
             return null;
         }
-        int token = frame.Function.Token;
-        ulong? machine = MachineAt(frame);
-        PendingAsync? unnamed = null;
-        int alike = 0;
-        for (int i = _openAsync.Count - 1; i >= 0; i--)
+        if (!_asyncMethods.TryGetValue(module, out Dictionary<int, ModuleMetadataReader.AsyncMethod>? methods))
         {
-            PendingAsync call = _openAsync[i];
-            if (call.Module != module || call.MoveNext != token)
-            {
-                continue;
-            }
-            if (call.Machine is not null && machine is not null)
-            {
-                if (call.Machine.TryGetValue(out CORDB_ADDRESS now) is Cor.S_OK && now.Value == machine)
-                {
-                    return call;
-                }
-                continue;
-            }
-            unnamed ??= call;
-            alike++;
+            _asyncMethods[module] = methods = module.MetadataReader.RecordedAsyncMethods().ToDictionary(method => method.MoveNext);
         }
-        return alike == 1 ? unnamed : null;
+        return methods.TryGetValue(token, out ModuleMetadataReader.AsyncMethod? method) ? (MethodRecorded(module, method.Kickoff), method) : null;
     }
 
-    /// <summary>Where the state machine a MoveNext frame runs lies now, for one that is an object; null for a struct's.</summary>
-    private static ulong? MachineAt(ICorDebugILFrame frame) =>
-        frame.Arguments is [ICorDebugReferenceValue machine, ..] && machine.Type == CorElementType.CLASS
-        && machine.TryGetValue(out CORDB_ADDRESS at) is Cor.S_OK && at.Value != 0
-            ? at.Value
+    /// <summary>A state machine's run begun: the call it is a run of found (the one it runs inside, as its first run does; the
+    /// one its state machine is; else the one of its method a collection left unplaced), and the run followed on its thread.</summary>
+    private void Resumed(RecorderRegion region, RingRecord record, List<(ulong Position, uint Function)> depths, Context context)
+    {
+        if (AsyncOf(region, record.Function) is not { } async)
+        {
+            return;
+        }
+        AsyncRun? run = _asyncRuns.GetValueOrDefault(record.Link);
+        if (run is null && record.Depth > 0 && record.Depth - 1 < depths.Count && depths[record.Depth - 1] is var called
+            && FunctionOf(region, called.Function) is { } kickoff && kickoff == async.Kickoff)
+        {
+            run = new AsyncRun(_callMoments.TryGetValue(called.Position, out int moment) ? moment : null, context.DepthOf(record.Depth - 1), context.FlowOf(record.Thread),
+                async.Kickoff, async.Method);
+        }
+        if (run is null && _iterators.Remove(record.Link, out (int Call, (int Depth, int Flow) At, RecordedMethod Kickoff) iterated) && iterated.Kickoff == async.Kickoff)
+        {
+            run = new AsyncRun(iterated.Call, iterated.At.Depth, iterated.At.Flow, async.Kickoff, async.Method);
+        }
+        if (run is null && _asyncRuns.Values.Where(open => open.Method == async.Method && open.Collections != record.Collections).ToList() is [var moved])
+        {
+            _asyncRuns.Remove(moved.Machine);
+            run = moved;
+        }
+        if (run is null)
+        {
+            return;
+        }
+        (run.Machine, run.Collections) = (record.Link, record.Collections);
+        _asyncRuns[record.Link] = run;
+        if (_asyncRuns.Count > MostAsyncRuns)
+        {
+            _asyncRuns.Remove(_asyncRuns.Keys.First());
+        }
+        if (_iterators.Count > MostAsyncRuns)
+        {
+            _iterators.Remove(_iterators.Keys.First());
+        }
+        if (!_runsOn.TryGetValue(record.Thread, out List<(AsyncRun Run, int Base)>? runs))
+        {
+            _runsOn[record.Thread] = runs = [];
+        }
+        // Begun inside another of its runs (a consumer going on inside the yield that gave its item): that yield, gone by its end.
+        if (runs.Any(each => each.Run == run) && record.Values(region) is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is ({ } layout, int now)
+            && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+        {
+            KeepYielded(run, record, machine.Bytes, current, offset, RecorderClock.Of(region), record.Collections == (uint)region.Read64(RecorderLayout.Header.Collections));
+        }
+        runs.Add((run, record.Depth));
+    }
+
+    /// <summary>A state machine's layout and state from a copy of it; null where its layout or state field is not read.</summary>
+    private (ObjectLayout Layout, int State)? StateOf(byte[] machine) =>
+        LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(machine)) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateField) is { Kind: CorElementType.I4 } state
+            && state.Offset + 4 <= machine.Length
+            ? (layout, BinaryPrimitives.ReadInt32LittleEndian(machine.AsSpan((int)state.Offset)))
             : null;
 
-    /// <summary>A weak handle to the state machine a MoveNext frame runs, where it is an object; none for a struct's.</summary>
-    private ICorDebugHandleValue? MachineHandle(ICorDebugILFrame frame)
+    /// <summary>A state machine's run ended: done, the call's return kept; at an async iterator's yield, its item; at an
+    /// await, nothing but where its state machine lies.</summary>
+    private void Suspended(RecorderRegion region, RingRecord record, bool kept, RecorderClock clock, uint collections)
     {
-        try
+        if (!_runsOn.TryGetValue(record.Thread, out List<(AsyncRun Run, int Base)>? runs) || runs.FindLastIndex(each => each.Run.Machine == record.Link) is not (>= 0 and int at))
         {
-            return MachineAt(frame) is not null && frame.Arguments[0] is ICorDebugReferenceValue machine && machine.Dereference() is ICorDebugHeapValue2 held
-                ? held.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION)
-                : null;
+            return;
         }
-        catch (Exception error) when (Failures.OfRuntime(error))
+        AsyncRun run = runs[at].Run;
+        runs.RemoveRange(at, runs.Count - at);
+        run.Collections = record.Collections;
+        IReadOnlyList<RingValue> values = record.Values(region);
+        if (run.Completed || values is not [{ Kind: RecorderLayout.ValueKind.Object, Bytes.Length: >= 8 } machine, ..] || StateOf(machine.Bytes) is not ({ } layout, int now))
         {
-            _logger?.Invoke($"No handle to a state machine: {error.Message}");
-            return null;
+            return;
         }
-    }
-
-    /// <summary>The frame of the user's code an async call was made from: the first above its MoveNext that is the user's,
-    /// passing over the builder's Start and the method the user wrote, which only starts its state machine.</summary>
-    private ICorDebugILFrame? UserCallerOf(ICorDebugILFrame frame, ModuleMetadataReader.AsyncMethod method)
-    {
-        ICorDebugFrame? up = frame;
-        for (int hop = 0; hop < 8 && up is not null; hop++)
+        bool fresh = record.Collections == collections;
+        if (now == -2)
         {
-            up = CallerOf(up);
-            // A method of no line of its own (a top-level program's entry stub) is the compiler's.
-            if (up is ICorDebugILFrame caller && FindModule(caller.Function.Module) is { IsUserCode: true } module && caller.Function.Token != method.Kickoff
-                && module.MetadataReader.VisibleSequencePoints(caller.Function.Token).Count > 0)
+            _asyncRuns.Remove(run.Machine);
+            run.Completed = true;
+            if (kept)
             {
-                return caller;
+                KeepCompleted(run, record, values.Count > 1 ? values[1] : null, clock, fresh);
             }
         }
-        return null;
+        else if (kept && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
+        {
+            KeepYielded(run, record, machine.Bytes, current, offset, clock, fresh);
+        }
     }
 
-    /// <summary>An async call begun: its parameters read from its state machine, which a weak handle keeps for its later
-    /// runs, and it kept as the thread's newest open call until its first await.</summary>
-    private async Task RecordAsyncCallAsync(ICorDebugThread thread, AsyncPoint point, long came)
+    /// <summary>An async call completed: its return kept with the value its task holds (none for a task of no value, nor
+    /// for one an exception ended), at its last line, beside its arguments as they were at its call.</summary>
+    private void KeepCompleted(AsyncRun run, RingRecord record, RingValue? task, RecorderClock clock, bool fresh)
     {
-        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        KeptMoment? called = run.Call is int call ? Find(call) : null;
+        Capture capture = NewRecordingCapture(called?.Values);
+        Core.Words name = DebuggerWords.ReturnedRow(run.Kickoff.Label);
+        List<VariableInfo> returned = [];
+        if (task is { Bytes.Length: >= 8 } held && LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(held.Bytes)) is { } taskLayout)
         {
-            return;
+            // A task an exception or a cancellation ended ran to no completion, and returned nothing.
+            if (FieldNamed(taskLayout, "m_stateFlags") is { } flags && flags.Offset + 4 <= held.Bytes.Length
+                && (BinaryPrimitives.ReadInt32LittleEndian(held.Bytes.AsSpan((int)flags.Offset)) & RanToCompletion) == 0)
+            {
+                return;
+            }
+            if (run.Method?.Result is not null && FieldNamed(taskLayout, "m_result") is { } result)
+            {
+                returned.Add(FieldRow(name.English, result, held.Bytes, fresh));
+                capture.Count++;
+            }
         }
-        List<OpenCall> open = OpenOn(thread.Id);
-        LetGoBelow(open, range);
-        ICorDebugILFrame? caller = UserCallerOf(frame, point.Method);
-        StackRange? callerRange = caller is null ? null : RangeOf(caller);
-        (int? parent, int flow, ICorDebugILFrame? parentFrame) = ParentOf(thread.Id, open, frame);
-        ModuleInfo module = point.Module;
-        StackFrameInfo place = DescribeFrame(0, frame);
-        IReadOnlyList<StackFrameInfo> callers = CallersTo(caller is null ? null : DescribeFrame(0, caller), callerRange, parentFrame);
-        Core.Words label = LabelOf(module.MetadataReader.DescribeCall(point.Method.Kickoff));
-
-        Capture capture = NewRecordingCapture(null);
-        List<VariableInfo> rows = [];
-        int topReference = await ReadRecordedAsync(capture, rows, async () =>
-        {
-            // The state machine's fields hold the parameters, beside the locals it hoists, which are not yet set.
-            List<VariableInfo> held = [];
-            ThreadId threadId = new(thread.Id);
-            await AddFrameVariables(module, frame.Function, held, threadId, new FrameStackDepth(0));
-            rows.AddRange(held.Where(row => row.Name == "this" || point.Method.Parameters.Contains(row.Name)));
-        });
-        IReadOnlyList<VariableInfo> top = capture.Values[topReference];
-        int index = _momentsRecorded + 1;
-        string args = string.Join(", ", point.Method.Parameters.Select(name => top.FirstOrDefault(row => row.Name == name)?.Value ?? "?").Select(Cut));
-        // The method's name and the program's values, as written.
-        Core.Words said = label.IsVerbatim && label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{label.Key[..^2]}({args})") : label;
-        int depth = DepthUnder(parent, open.Count);
-        Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, depth, said), ThreadNameOf(thread), callers, parent,
-            capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, 0), capture.Said, flow));
-        open.Add(new OpenCall(index, range, callerRange, null, place, module, frame.Function.Token, label, callers, parent, flow));
-        _openAsync.Add(new PendingAsync(index, module, point.Method.MoveNext, MachineHandle(frame), callers, parent, flow, label, depth));
-        if (_openAsync.Count > MostOpenAsync)
-        {
-            _openAsync[0].Machine?.TryDispose();
-            _openAsync.RemoveAt(0);
-        }
+        NameRows(returned, 0, name);
+        IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
+        int topReference = capture.Add(top);
+        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(run.Kickoff.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(run.Kickoff.Label);
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(run.Kickoff.End, 0), run.CallDepth, said),
+            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, run.Flow));
     }
 
-    /// <summary>An async call completing at its closing brace, on whatever thread it went on on: the call its state machine
-    /// began found, the value it completes with read from the local the builder is given it from, and the moment kept beside
-    /// its parameters as they were at its call, in the call's run.</summary>
-    private async Task RecordAsyncReturnAsync(ICorDebugThread thread, AsyncPoint point, long came)
+    /// <summary>Task's flag of a task run to its completion.</summary>
+    private const int RanToCompletion = 0x0100_0000;
+
+    /// <summary>An async iterator's yield: the item its state machine holds, at the yield's line, beside the call's arguments.</summary>
+    private void KeepYielded(AsyncRun run, RingRecord record, byte[] machine, RecordedField current, int offset, RecorderClock clock, bool fresh)
     {
-        if (HitTop(thread) is not ICorDebugILFrame frame)
+        KeptMoment? called = run.Call is int call ? Find(call) : null;
+        Capture capture = NewRecordingCapture(called?.Values);
+        Core.Words name = DebuggerWords.YieldedRow(run.Kickoff.Label);
+        List<VariableInfo> yielded = [FieldRow(name.English, current, machine, fresh)];
+        capture.Count++;
+        NameRows(yielded, 0, name);
+        IReadOnlyList<VariableInfo> top = [.. yielded, .. called?.TopRows ?? []];
+        int topReference = capture.Add(top);
+        StackFrameInfo place = Framed(run.Kickoff.End, 0);
+        if (run.Method is { } stateMachine && run.Kickoff.Module.MetadataReader.VisibleSequencePoints(stateMachine.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } at)
         {
-            return;
+            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
         }
-        PendingAsync? call = AsyncCallRunIn(frame);
-        if (call is not null)
-        {
-            _openAsync.Remove(call);
-            call.Machine?.TryDispose();
-        }
-        Core.Words label = call?.Label ?? LabelOf(point.Module.MetadataReader.DescribeCall(point.Method.Kickoff));
-        ICorDebugValue? value = point.Method.Result is int slot ? TryLocalOf(frame, slot) : null;
-        await KeepAsyncMomentAsync(thread, call, value, DebuggerWords.ReturnedRow(label), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), place, run.CallDepth,
+            DebuggerWords.MomentYieldedValue(run.Kickoff.Label, Cut(yielded[0].Value))), ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values,
+            topReference, top, capture.Said, run.Flow));
     }
 
-    /// <summary>An async iterator's yield, on whatever thread its run goes on: the item read from its state machine's current
-    /// field, kept as a moment of the call its state machine began, which goes on until it completes.</summary>
-    private async Task RecordAsyncYieldAsync(ICorDebugThread thread, AsyncPoint point, long came)
-    {
-        if (HitTop(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
-        {
-            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), DebuggerWords.YieldedRow(call.Label),
-                read => read is null ? DebuggerWords.MomentYielded(call.Label) : DebuggerWords.MomentYieldedValue(call.Label, read), YieldPlace(frame, point), came);
-        }
-    }
-
-    /// <summary>Where a yield stands, the statement whose state the state machine is left in; the frame's place where it is not told.</summary>
-    private StackFrameInfo YieldPlace(ICorDebugILFrame frame, AsyncPoint point)
-    {
-        StackFrameInfo place = DescribeFrame(0, frame);
-        if (MachineField(frame, ModuleMetadataReader.StateField) is ICorDebugGenericValue state && state.GetValueAsBytes() is { Length: 4 } bytes
-            && point.Method.YieldedAt?.GetValueOrDefault(BitConverter.ToInt32(bytes)) is int offset
-            && point.Module.MetadataReader.VisibleSequencePoints(point.Method.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } yielded)
-        {
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, yielded.StartLine, yielded.StartColumn, yielded.EndLine, yielded.EndColumn);
-        }
-        return place;
-    }
-
-    /// <summary>A field of the state machine a MoveNext frame runs, where it is an object; null otherwise.</summary>
-    private static ICorDebugValue? MachineField(ICorDebugILFrame frame, string name)
-    {
-        if (MachineAt(frame) is null || frame.Arguments[0] is not ICorDebugReferenceValue machine || machine.Dereference() is not ICorDebugObjectValue held)
-        {
-            return null;
-        }
-        return held.OwnField(name);
-    }
-
-    /// <summary>A moment of an async call kept at a frame of its MoveNext, at <paramref name="place"/>: <paramref name="value"/>
-    /// named <paramref name="name"/>, beside its parameters as they were at its call, in the call's run, said as
-    /// <paramref name="said"/> says it with the value read, or none.</summary>
-    private async Task KeepAsyncMomentAsync(ICorDebugThread thread, PendingAsync? call, ICorDebugValue? value, Core.Words name, Func<string?, Core.Words> said, StackFrameInfo place,
-        long came)
-    {
-        KeptMoment? called = call is null ? null : Find(call.Moment);
-        (Capture capture, IReadOnlyList<VariableInfo> returned, IReadOnlyList<VariableInfo> top, int topReference) =
-            await ReturnedRowsAsync(thread, called, value, name);
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, call?.Depth ?? 0,
-            said(returned.Count > 0 ? Cut(returned[0].Value) : null)),
-            ThreadNameOf(thread), call?.Callers ?? [], call?.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0),
-            capture.Said, call?.Flow ?? thread.Id));
-    }
-
-    /// <summary>The run a stopped thread is in and how many recorded calls it stands in: that of the newest recorded call its
-    /// frames are in (a call open on it, or an async call whose code it runs), one deeper than that call, as a moment kept
-    /// there would be; else its own run, in none.</summary>
+    /// <summary>The run a stopped thread is in and how many recorded calls it stands in: the async call whose run goes on on
+    /// it, one deeper than that call for each level past the run's base; else its own run, as its recorder's slot holds its
+    /// open calls; in none where nothing records.</summary>
     private (int Flow, int Depth) RunOf(int threadId)
     {
-        if (!_records && _openCalls.Count == 0 || _threads.GetValueOrDefault(threadId)?.Thread is not { } thread)
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
             return (threadId, 0);
         }
-        List<OpenCall> open = OpenOn(threadId);
-        try
-        {
-            foreach (ICorDebugFrame frame in EnumerateFramesForThread(thread).Take(256))
-            {
-                if (frame is not ICorDebugILFrame code)
-                {
-                    continue;
-                }
-                if (RangeOf(code) is { } range && open.FindLast(call => call.Frame == range) is { } inside)
-                {
-                    return (inside.Flow, DepthUnder(inside.Moment, open.IndexOf(inside) + 1));
-                }
-                if (AsyncCallRunIn(code) is { } running)
-                {
-                    return (running.Flow, DepthUnder(running.Moment, running.Depth + 1));
-                }
-                if (RangeOf(code) is { } at && Resumed(threadId, open, code, at) is { } resumed)
-                {
-                    return (resumed.Flow, DepthUnder(resumed.Moment, open.IndexOf(resumed) + 1));
-                }
-            }
-        }
-        catch (Exception error) when (Failures.OfRuntime(error))
-        {
-            _logger?.Invoke($"The run of thread {threadId} is not told: {error.Message}");
-        }
-        return (threadId, 0);
+        int depth = RecorderSlots.Open(region, (uint)threadId) is [.., var newest] ? newest.Depth + (newest.Recorded ? 1 : 0) : 0;
+        return _runsOn.TryGetValue((uint)threadId, out List<(AsyncRun Run, int Base)>? runs) && runs.Count > 0 && depth >= runs[^1].Base
+            ? (runs[^1].Run.Flow, runs[^1].Run.CallDepth + 1 + depth - runs[^1].Base)
+            : (threadId, depth);
     }
 }

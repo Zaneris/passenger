@@ -1,3 +1,4 @@
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
@@ -10,8 +11,61 @@ namespace Passenger.App.Debugging;
 /// as a snapshot is, the live stop one step past the newest; the program's own steps go forward through them meanwhile.</summary>
 public sealed partial class DebugController
 {
-    /// <summary>Whether the programs debugged record their calls: the window's choice, off as Passenger starts.</summary>
-    public bool RecordsCalls { get; private set; }
+    /// <summary>Whether the programs debugged record their calls: the setting's (<see cref="AppSettings.RecordCalls"/>), which
+    /// the window's Record Calls asks for (<see cref="RecordingAsked"/>).</summary>
+    public bool RecordsCalls
+    {
+        get => recordsCalls;
+        init
+        {
+            recordsCalls = value;
+            view.ShowRecording(value);
+        }
+    }
+
+    private bool recordsCalls;
+
+    /// <summary>The calls a second each method records at most, the setting's (0 for no limit): each program debugged is told
+    /// as it changes.</summary>
+    public int CallsASecond
+    {
+        get;
+        set
+        {
+            UiThread.Check();
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            foreach (DebugTab tab in view.Sessions)
+            {
+                if (tab.Session is { Engine: DebugEngine.Managed, State: not DebugState.Ended } session)
+                {
+                    Send(session.RecordAsync(session.Records, value));
+                }
+            }
+        }
+    } = AppSettings.DefaultRecordedCallsASecond;
+
+    /// <summary>Record Calls asked turned on or off from the window (its toggle, Find Action, Restart to Record, an agent's
+    /// start), for the window to put in the settings, which every window's debugger then follows.</summary>
+    public event EventHandler<bool>? RecordingAsked;
+
+    /// <summary>Asks for Record Calls on or off, saying so: through the settings where the window keeps them, else at once.</summary>
+    public void AskRecording(bool on)
+    {
+        UiThread.Check();
+        if (RecordingAsked is { } asked)
+        {
+            asked(this, on);
+        }
+        else
+        {
+            SetRecording(on);
+        }
+        Message?.Invoke(this, on ? DebuggingWords.RecordingOn : DebuggingWords.RecordingOff);
+    }
 
     /// <summary>The stopped thread's timeline as last read, for the session and stop it was read at.</summary>
     private (DebugSession Session, int Stop, TimelineResponse Timeline)? timeline;
@@ -22,27 +76,37 @@ public sealed partial class DebugController
     /// <summary>The past stop the frames and values show: a snapshot or a recorded moment; null for none.</summary>
     public TakenSnapshot? ShownPast => view.ShownSnapshot;
 
-    /// <summary>What a timeline keeps, let go and cost, as the Timeline pane says it and its tip, after whether the program
-    /// records now, for an agent.</summary>
-    public string TimelineWords(TimelineResponse read) =>
-        $"{(read.Recording ? "Recording" : "Not recording now")}: {DebugModel.Said(read).English}{(DebugModel.Held(read) is { } held ? " " + held.English : string.Empty)}";
+    /// <summary>What a timeline keeps, let go and left out, as the Timeline pane says it, after whether the program records now,
+    /// for an agent.</summary>
+    public string TimelineWords(TimelineResponse read) => $"{(read.Recording ? "Recording" : "Not recording now")}: {DebugModel.Said(read).English}";
 
-    /// <summary>Turns recording on or off for every program debugged now and those started after.</summary>
+    /// <summary>Turns recording on or off for every program debugged now and those started after, as the setting changes.</summary>
     public void SetRecording(bool on)
     {
         UiThread.Check();
-        RecordsCalls = on;
+        if (recordsCalls == on)
+        {
+            return;
+        }
+        recordsCalls = on;
         view.ShowRecording(on);
         foreach (DebugTab tab in view.Sessions)
         {
             if (tab.Session is { Engine: DebugEngine.Managed, State: not DebugState.Ended } session)
             {
-                Send(session.RecordAsync(on));
+                Send(session.RecordAsync(on, CallsASecond));
             }
         }
-        Message?.Invoke(this, on ? DebuggingWords.RecordingOn : DebuggingWords.RecordingOff);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Why Restart to Record goes nowhere: nothing debugged, a program that cannot record (another debugger's, one
+    /// attached to or elsewhere), or one recording already; null where restarting it records its calls.</summary>
+    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready : null);
+
+    /// <summary>Why Record Calls greys: the program chosen is one whose calls no run of it records (attached to, elsewhere, or
+    /// another debugger's); null with none chosen, the choice then the next run's.</summary>
+    public Words? WhyNotRecord() => Session is { State: not DebugState.Ended, Recordable: { } why } ? why : null;
 
     /// <summary>Says why a step back or forward went nowhere.</summary>
     private async Task SaidAsync(Task<Words?> stepping)
@@ -58,7 +122,7 @@ public sealed partial class DebugController
     {
         if (RecordsCalls && session.Engine == DebugEngine.Managed)
         {
-            Send(session.RecordAsync(true));
+            Send(session.RecordAsync(true, CallsASecond));
         }
     }
 
@@ -176,7 +240,8 @@ public sealed partial class DebugController
 
     /// <summary>Why a step back goes nowhere now (a program never told to record has recorded nothing; once the timeline is
     /// read, nothing it keeps is one the step goes to); null where it goes.</summary>
-    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Recordable is { } unrecordable ? unrecordable
+        : RecordsCalls && !Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
         : ReadAtStop is { } read ? NowhereBack(read, step)

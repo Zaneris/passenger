@@ -575,7 +575,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         moments.Retell();
         Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, read?.Total ?? 0) : model.TimelineSaid;
         ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
-        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said is not null && read is not null && DebugModel.Held(read) is { } held ? ToolWindowWords.TimelineTip(said, held) : said);
+        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said);
         timelineSaid.IsVisible = said is not null;
         momentsFitting = fitting;
         ShowWhyNoMoments();
@@ -588,8 +588,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ChooseShown();
     }
 
-    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Debug where
-    /// nothing is debugged.</summary>
+    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Restart to
+    /// Record where the run started before it, Debug where nothing is debugged.</summary>
     private void ShowWhyNoMoments()
     {
         noMoments.IsVisible = momentsFitting == 0;
@@ -597,8 +597,15 @@ public sealed class DebugView : DockPanel, IOwnKeys
         {
             Words why = model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
-            noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
-                why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
+            if (why == Refusals.StartedUnrecorded)
+            {
+                noMoments.Offer(AppActions.RestartToRecord, ActionTitles.RestartToRecord);
+            }
+            else
+            {
+                noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
+                    why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
+            }
         }
     }
 

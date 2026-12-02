@@ -216,6 +216,8 @@ public sealed class ProjectSession : IAsyncDisposable
             ShowsElapsed = setup.Settings().ShowElapsedAtStops,
             GreysAhead = setup.Settings().GreyCodeAhead,
             JustMyCode = setup.Settings().JustMyCode,
+            RecordsCalls = setup.Settings().RecordCalls,
+            CallsASecond = setup.Settings().RecordedCallsASecond,
             SymbolServers = () => setup.Settings().SymbolServersInForce(),
             // A game's own session, or the GDScript tab beside its C#'s.
             ReloadsScripts = scripts => games.Any(g => g.ReloadsScripts

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -198,6 +199,58 @@ public sealed class DebuggerRulesTests
         static bool OnceFailed(InvocationExpressionSyntax call, string[] describing) => call.Ancestors().Any(around => around is ThrowStatementSyntax or ThrowExpressionSyntax
             || around is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Assert" }, Name.Identifier.ValueText: "Fail" } }
             || around is MethodDeclarationSyntax method && describing.Contains(method.Identifier.ValueText));
+    }
+
+    [Fact]
+    public void The_recorders_layout_is_the_debuggers()
+    {
+        // Each of the recorder's numbers in its module (header::HEAD), beside the debugger's of the same name (Header.Head).
+        string rust = File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.Recorder", "src", "layout.rs"));
+        SyntaxTree source = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.Debugger", "Recorder", "RecorderLayout.cs")),
+            cancellationToken: TestContext.Current.CancellationToken);
+        CSharpCompilation compiled = CSharpCompilation.Create("Layout", [source], [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        SemanticModel model = compiled.GetSemanticModel(source);
+        Dictionary<string, ulong> theirs = [];
+        foreach (SyntaxNode node in source.GetRoot(TestContext.Current.CancellationToken).DescendantNodes())
+        {
+            if (node is VariableDeclaratorSyntax or EnumMemberDeclarationSyntax && model.GetDeclaredSymbol(node, TestContext.Current.CancellationToken) is IFieldSymbol { HasConstantValue: true } field)
+            {
+                string home = field.ContainingType.Name == "RecorderLayout" ? string.Empty : field.ContainingType.Name + ".";
+                theirs[home + field.Name] = Convert.ToUInt64(field.ConstantValue, CultureInfo.InvariantCulture);
+            }
+        }
+        List<string> unlike = [];
+        int compared = 0;
+        string? module = null;
+        foreach (string line in rust.Split('\n'))
+        {
+            if (System.Text.RegularExpressions.Regex.Match(line, @"^pub mod (\w+) \{") is { Success: true } opened)
+            {
+                module = opened.Groups[1].Value;
+            }
+            else if (line.StartsWith('}'))
+            {
+                module = null;
+            }
+            else if (System.Text.RegularExpressions.Regex.Match(line, @"pub const (\w+): \w+ = (0x[0-9A-Fa-f_]+|[0-9_]+|u64::MAX);") is { Success: true } declared)
+            {
+                string name = Pascal(declared.Groups[1].Value);
+                string text = declared.Groups[2].Value.Replace("_", string.Empty);
+                ulong value = text == "u64::MAX" ? ulong.MaxValue : text.StartsWith("0x", StringComparison.Ordinal) ? Convert.ToUInt64(text[2..], 16) : ulong.Parse(text, CultureInfo.InvariantCulture);
+                string home = module is null ? string.Empty : (module == "state" ? "States" : Pascal(module)) + ".";
+                ulong? read = theirs.TryGetValue(home + name, out ulong found) ? found : null;
+                compared++;
+                if (read != value)
+                {
+                    unlike.Add($"{module}::{declared.Groups[1].Value} is {value} in the recorder and {(read is { } got ? got.ToString(CultureInfo.InvariantCulture) : "missing")} in RecorderLayout");
+                }
+            }
+        }
+        Assert.True(compared > 60 && unlike.Count == 0, $"The recorder and the debugger read the region they share otherwise ({compared} numbers compared), so the debugger "
+            + $"would read the recorder's records wrong:\n{string.Join("\n", unlike)}");
+
+        static string Pascal(string snake) => string.Concat(snake.Split('_').Select(part => part.Length == 0 ? part : char.ToUpperInvariant(part[0]) + part[1..].ToLowerInvariant()));
     }
 
     /// <summary>Each C# node under the folder (from the repository's root) that <paramref name="written"/> names, by file

@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
@@ -513,6 +514,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
         Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
             () => $"the ended program's Timeline to list nothing and say nothing is debugged, where it lists {debug.Moments.Count} and says {noMoments.Text}");
+        // Record Calls is a setting: the next test starts without it.
+        window.ApplySettings(window.Settings with { RecordCalls = false });
         window.Close();
 
         void ShownAfter(string action, string said, string what)
@@ -526,15 +529,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
-    /// for the rest, which choosing reads and walks into; and a step back there allocates on the window's thread what one
-    /// after two calls does, the rows kept and the choice moved.</summary>
+    /// for the rest, which choosing reads and walks into, and says how many calls Tick left out past the 2,000 a second each
+    /// method records; and a step back there allocates on the window's thread what one after two calls does, the rows kept
+    /// and the choice moved.</summary>
     private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 0; i < 2; i++) { total += Tick(i); }\nConsole.WriteLine(total);\n"
-            + "for (int i = 0; i < 2500; i++) { total += Tick(i); }\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
+            + "for (int i = 0; i < 6000; i++) { total += Tick(i); }\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 2);
         window.Debugger.Breakpoints.Toggle(Program, 4);
+        window.ApplySettings(window.Settings with { RecordedCallsASecond = 2_000 });
         Assert.True(window.Perform(AppActions.RecordCalls) && window.Debugger.RecordsCalls, $"Record Calls did not turn on: {Ui.Said(window)}");
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
@@ -542,9 +547,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 3, "the stop after two calls");
         long few = StepBackCost();
         Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 5 && debug.TimelineRead is { Total: > 5000 },
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 5 && debug.TimelineRead is { Total: > 2000 },
             "the stop after thousands of calls, its timeline read");
         TimelineResponse read = debug.TimelineRead!;
+        // 6,000 calls in well under two seconds, so at least 2,000 left out.
+        Assert.True(read.LeftOut >= 2000 && view.TimelineWords?.Contains($"Past 2,000 calls a second a method records, {read.LeftOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} calls were left out, the most of Tick().", StringComparison.Ordinal) == true,
+            $"The Timeline says {view.TimelineWords} of {read.LeftOut} calls left out, where Tick, called 6,000 times at once, left out at least 2,000 past its limit of 2,000 a second");
         Assert.True(read.Moments.Count == DebugModel.MomentsRead && view.MomentsList.Items.OfType<TimelineRow>().First() is { Place: TimelinePlace.Earlier } earlier
             && earlier.Count == read.Total - DebugModel.MomentsRead,
             $"The Timeline read {read.Moments.Count} of {read.Total} moments and lists {view.MomentsList.ItemCount} rows, where it reads its newest {DebugModel.MomentsRead}, an earlier row for the rest");
@@ -558,6 +566,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the earlier row to read on and show moment {first - 1}, where the Timeline begins at {debug.TimelineRead?.First} showing {window.Debugger.MomentShown?.Index}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        window.ApplySettings(window.Settings with { RecordCalls = false, RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
         window.Close();
 
         long StepBackCost()

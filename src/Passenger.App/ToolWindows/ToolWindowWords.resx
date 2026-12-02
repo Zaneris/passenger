@@ -644,14 +644,13 @@
     <value>{what}.</value>
     <comment>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</comment>
   </data>
-  <data name="TimelineCost" xml:space="preserve">
-    <value>Each held the program {held} on average.</value>
-    <comment>What recording the Timeline's moments cost the program, {held} how long each held it (1.2 ms), in its tip.</comment>
+  <data name="TimelineLeftOut" xml:space="preserve">
+    <value>{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</value>
+    <comment>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</comment>
   </data>
-  <data name="TimelineTip" xml:space="preserve">
-    <value>{said}
-{cost}</value>
-    <comment>The tip of the words over the Debug window's Timeline: what they say ({said}), then what recording cost ({cost}, TimelineCost) on a line of its own.</comment>
+  <data name="TimelineLeftOutDeep" xml:space="preserve">
+    <value>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</value>
+    <comment>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</comment>
   </data>
   <data name="EarlierMoments" xml:space="preserve">
     <value>{count, plural, one {# earlier moment} other {# earlier moments}}</value>
@@ -674,7 +673,7 @@
     <comment>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</comment>
   </data>
   <data name="RecordCallsCost" xml:space="preserve">
-    <value>Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</value>
+    <value>Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</value>
     <comment>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</comment>
   </data>
   <data name="TimelineFiltered" xml:space="preserve">

@@ -182,6 +182,8 @@ rm -rf "$work" "$image" "$portable" "$duckdb"
 mkdir -p "$work"
 
 publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
+# The recorder a recorded program loads, which cargo builds for the package's processor (rustup target add first).
+[ -f "$publish/debugger/recorder/libpassenger_recorder.dylib" ] || fail "the publish has no debugger/recorder/libpassenger_recorder.dylib: cargo builds it for $rid"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$publish/." "$app/Contents/MacOS/"
 # DuckDB's engine is a release file of its own, downloaded the first time a DuckDB connection opens.
@@ -194,6 +196,12 @@ relays="$app/Contents/Resources/debugger/relay"
 if [ -d "$app/Contents/MacOS/debugger/relay" ]; then
     mkdir -p "$(dirname "$relays")"
     mv "$app/Contents/MacOS/debugger/relay" "$relays"
+fi
+# The recorder too, which another program loads: what the app carries for others to load lives in its Resources.
+recorder="$app/Contents/Resources/debugger/recorder"
+if [ -d "$app/Contents/MacOS/debugger/recorder" ]; then
+    mkdir -p "$(dirname "$recorder")"
+    mv "$app/Contents/MacOS/debugger/recorder" "$recorder"
 fi
 # The passenger-ide command's script too, which Passenger links in ~/.local/bin when the person asks (PassengerCommand.cs).
 mv "$app/Contents/MacOS/bin" "$app/Contents/Resources/bin"
@@ -305,14 +313,15 @@ find "$app/Contents/MacOS" -type f ! -path "$app/Contents/MacOS/Passenger" | whi
         *) sign "$file" ;;
     esac
 done
-# The notary takes a relay's Mach-O only as the Developer ID signed it, though the bundle seals it as a resource.
-if [ -d "$relays" ]; then
-    find "$relays" -type f | while IFS= read -r file; do
+# The notary takes a relay's or the recorder's Mach-O only as the Developer ID signed it, though the bundle seals it as a resource.
+for carried in "$relays" "$recorder"; do
+    [ -d "$carried" ] || continue
+    find "$carried" -type f | while IFS= read -r file; do
         case $(file -b "$file") in
             Mach-O*) sign "$file" ;;
         esac
     done
-fi
+done
 sign --entitlements "$entitlements" "$app"
 codesign --verify --deep --strict "$app"
 # DuckDB's engine for this processor alone (the driver's library holds both), signed as the app's code is.
@@ -420,10 +429,18 @@ if [ -d "$publish/debugger/relay" ]; then
         [ -f "$shipped/Contents/Resources/debugger/relay/$part" ] || fail "the app has no debug relay ${part#./} in its Resources"
     done
 fi
-find "$shipped/Contents/MacOS" -type f -exec file -F '|' {} + | grep '| *Mach-O' | cut -d'|' -f1 > "$work/mach-o"
-if [ -d "$shipped/Contents/Resources/debugger/relay" ]; then
-    find "$shipped/Contents/Resources/debugger/relay" -type f -exec file -F '|' {} + | grep '| *Mach-O' | cut -d'|' -f1 >> "$work/mach-o"
+# The recorder the build carried is a resource of the app too.
+[ ! -e "$shipped/Contents/MacOS/debugger/recorder" ] || fail "the app carries its recorder among its code"
+if [ -d "$publish/debugger/recorder" ]; then
+    for part in $(cd "$publish/debugger/recorder" && find . -type f); do
+        [ -f "$shipped/Contents/Resources/debugger/recorder/$part" ] || fail "the app has no recorder ${part#./} in its Resources"
+    done
 fi
+find "$shipped/Contents/MacOS" -type f -exec file -F '|' {} + | grep '| *Mach-O' | cut -d'|' -f1 > "$work/mach-o"
+for carried in relay recorder; do
+    [ -d "$shipped/Contents/Resources/debugger/$carried" ] || continue
+    find "$shipped/Contents/Resources/debugger/$carried" -type f -exec file -F '|' {} + | grep '| *Mach-O' | cut -d'|' -f1 >> "$work/mach-o"
+done
 [ -s "$work/mach-o" ] || fail "the app has no Mach-O file"
 while IFS= read -r file; do
     lipo "$file" -verify_arch "$machine" || fail "${file#"$shipped/"} is built for $(lipo -archs "$file"), not $machine"

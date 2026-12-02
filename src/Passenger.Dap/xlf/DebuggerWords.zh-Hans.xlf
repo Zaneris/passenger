@@ -1498,6 +1498,16 @@
         <target state="translated" state-qualifier="leveraged-mt">未读取：录制在每个时刻只读取 {values, number} 个值</target>
         <note>What a recorded moment's row says where values past those a recording reads at each moment were not read.</note>
       </trans-unit>
+      <trans-unit id="RecordedNotCopied">
+        <source>Not read: the recording kept no more of it</source>
+        <target state="translated">未读取：录制未保留更多内容</target>
+        <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
+      </trans-unit>
+      <trans-unit id="RecordedMovedSince">
+        <source>Not read: a garbage collection has run since it was recorded</source>
+        <target state="translated">未读取：录制后已运行过垃圾回收</target>
+        <note>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</note>
+      </trans-unit>
       <trans-unit id="SnapshotLevels">
         <source>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</source>
         <target state="translated" state-qualifier="leveraged-mt">未读取：快照只读取每个局部变量下的 {levels, plural, other {# 层成员}}</target>

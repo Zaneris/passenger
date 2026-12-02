@@ -1498,6 +1498,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Não lido: uma gravação lê {values, number} valores em cada momento</target>
         <note>What a recorded moment's row says where values past those a recording reads at each moment were not read.</note>
       </trans-unit>
+      <trans-unit id="RecordedNotCopied">
+        <source>Not read: the recording kept no more of it</source>
+        <target state="translated">Não lido: a gravação não guardou mais disto</target>
+        <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
+      </trans-unit>
+      <trans-unit id="RecordedMovedSince">
+        <source>Not read: a garbage collection has run since it was recorded</source>
+        <target state="translated">Não lido: uma coleta de lixo foi executada desde que foi gravado</target>
+        <note>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</note>
+      </trans-unit>
       <trans-unit id="SnapshotLevels">
         <source>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</source>
         <target state="translated" state-qualifier="leveraged-mt">Não lido: um instantâneo lê {levels, plural, one {# nível} many {# de níveis} other {# níveis}} de membros abaixo de cada variável local</target>
