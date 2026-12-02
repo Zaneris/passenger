@@ -109,6 +109,10 @@ public abstract class InProcessAdapter
     /// <summary>A line for the session's console.</summary>
     protected void Say(string line) => Tell(DapEvents.Output, new OutputEvent($"{line}\n", DapOutputCategories.Console));
 
+    /// <summary>A breakpoint's log message for the session's console, said as that breakpoint's.</summary>
+    protected void SayLogged(string line, IHitBreakpoint by) =>
+        Tell(DapEvents.Output, new OutputEvent($"{line}\n", DapOutputCategories.Console) { LoggedBy = by.Id });
+
     /// <summary>An event for the session, unless it has gone: the program's last output, or its end, may come as the adapter ends.</summary>
     protected void Tell(string eventName, object? body) => End.SendEvent(Connection, eventName, body);
 

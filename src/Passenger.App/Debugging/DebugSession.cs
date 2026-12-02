@@ -95,6 +95,10 @@ public sealed class DebugSession
     private readonly List<Task> breakpointsSending = [];
 
     private readonly Dictionary<int, LineBreakpoint> byId = [];
+
+    /// <summary>The breakpoints that may log, by the debugger's ids for them, with their places as the Breakpoints window
+    /// names them, as last answered: made again on the window's thread, read off it as a tracepoint's lines come.</summary>
+    private IReadOnlyDictionary<int, (Breakpoint Breakpoint, string Place)> loggers = new Dictionary<int, (Breakpoint, string)>();
     private readonly TaskCompletionSource initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Queue<string> errors = new();
 
@@ -1546,6 +1550,7 @@ public sealed class DebugSession
             }
         }
         runToward.Ids.UnionWith(runTo.Where(i => i < response.Breakpoints.Count).Select(i => response.Breakpoints[i].Id).OfType<int>());
+        KeepLoggers();
         if (breakpoints.Muted)
         {
             ReportUnknown(path);
@@ -1615,6 +1620,7 @@ public sealed class DebugSession
             }
         }
         generatedSent[path] = documents;
+        KeepLoggers();
         if (breakpoints.Muted)
         {
             ReportUnknown(path);
@@ -1825,6 +1831,7 @@ public sealed class DebugSession
                 dataById[id] = sending[i];
             }
         }
+        KeepLoggers();
         breakpoints.ReportData(this, [.. response.Breakpoints.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, Said(b)))], sending);
     }
 
@@ -1967,7 +1974,31 @@ public sealed class DebugSession
         {
             breakpoints.ReportBindingErrors(this, BreakpointStatus.Unknown, null);
         }
+        KeepLoggers();
     }
+
+    /// <summary>The breakpoints that may log kept for <see cref="LoggedBy"/>, as the debugger's ids for them now stand.</summary>
+    private void KeepLoggers()
+    {
+        Dictionary<int, (Breakpoint, string)> kept = [];
+        IEnumerable<(int, Breakpoint)> all = byId.Select(p => (p.Key, (Breakpoint)p.Value)).Concat(methodById.Select(p => (p.Key, (Breakpoint)p.Value)))
+            .Concat(dataById.Select(p => (p.Key, (Breakpoint)p.Value))).Concat(propertyById.Select(p => (p.Key, (Breakpoint)p.Value)));
+        foreach ((int id, Breakpoint breakpoint) in all)
+        {
+            kept[id] = (breakpoint, breakpoint.Location);
+        }
+        if (bindingErrorsId is int bindingErrors)
+        {
+            kept[bindingErrors] = (breakpoints.BindingErrors, breakpoints.BindingErrors.Location);
+        }
+        Volatile.Write(ref loggers, kept);
+    }
+
+    /// <summary>The breakpoint whose log message an output event is (<see cref="OutputEvent.LoggedBy"/>), with its place as
+    /// the Breakpoints window names it; null for any other output, or one the debugger names by an id it no longer has. From
+    /// any thread.</summary>
+    public (Breakpoint Breakpoint, string Place)? LoggedBy(OutputEvent output) =>
+        output.LoggedBy is int id && Volatile.Read(ref loggers).TryGetValue(id, out (Breakpoint, string) logging) ? logging : null;
 
     /// <summary>What a tracepoint of XAML Binding Errors with no message of its own logs: the failure.</summary>
     private const string BindingErrorLog = "Binding error: {bindingError.Description,nq}";

@@ -218,22 +218,32 @@ public sealed class ConsoleSink
     }
 
     /// <summary>Adds a breakpoint's logged line (a tracepoint's), the debugger's among the program's own, from any thread:
-    /// faint and in italics, so it is never read as the program's output.</summary>
-    public void Logged(string line)
+    /// faint and in italics, so it is never read as the program's output, the breakpoint's place after it where it is known
+    /// ("moved 30: true · Program.cs:21"). Its last line as the console shows it, which a link to the breakpoint is claimed on.</summary>
+    public string Logged(string text, string? place = null)
     {
+        string said = text.EndsWith('\n') ? text[..^1] : text;
+        if (place is not null)
+        {
+            said = $"{said}{PlaceApart}{place}";
+        }
         bool post;
         lock (gate)
         {
             int before = waiting.Length;
             LetOutUnended(TimeSpan.Zero);
-            Add(line, ConsoleStream.System, LoggedStyle);
+            Add($"{said}\n", ConsoleStream.System, LoggedStyle);
             post = Added(before);
         }
         if (post)
         {
             Post();
         }
+        return said[(said.LastIndexOfAny(['\r', '\n']) + 1)..];
     }
+
+    /// <summary>What stands between a logged line and its breakpoint's place.</summary>
+    public const string PlaceApart = " · ";
 
     /// <summary>How a breakpoint's logged line is drawn (<see cref="Logged"/>).</summary>
     private static readonly CellStyle LoggedStyle = new(CellStyle.Default, CellStyle.Default, CellFlags.Dim | CellFlags.Italic);

@@ -900,6 +900,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             Logged = message => BreakpointHits.LoggedAsync(message, ShownAsync),
             Reached = reached,
             Say = Say,
+            SayLogged = SayLogged,
             Told = told,
             Session = Hits,
             Removed = Removed,

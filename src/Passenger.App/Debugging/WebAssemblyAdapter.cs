@@ -614,6 +614,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             Logged = message => LoggedAsync(message, top),
             Reached = () => BreakpointHits.Reached(at.File, top.Line + 1),
             Say = Say,
+            SayLogged = SayLogged,
             Told = told => Told(told, at.File, at.Bound ?? at.Request.Line),
             Session = Hits,
             Removed = Removed,

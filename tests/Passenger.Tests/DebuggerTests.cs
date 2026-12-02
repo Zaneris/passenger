@@ -2731,7 +2731,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end without stopping");
         string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
-        Assert.Contains("i is 1, total 0\ni is 2, total 1\ni is 3, total 3\n", console, StringComparison.Ordinal);
+        // Each logged line says the tracepoint's place after it.
+        string place = $"{ConsoleSink.PlaceApart}Program.cs:4";
+        Assert.Contains($"i is 1, total 0{place}\ni is 2, total 1{place}\ni is 3, total 3{place}\n", console, StringComparison.Ordinal);
         Assert.Contains("total 6", console, StringComparison.Ordinal);
         // The tracepoint's lines are the debugger's, faint and in italics, never read as the program's own.
         window.ShowToolWindow(ToolWindowIds.Debug);
@@ -2743,6 +2745,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // Its Rerun and Stop are the Debug window's, never the console's beside them.
         Assert.DoesNotContain(debugConsole.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible
             && Avalonia.Automation.AutomationProperties.GetName(b) is "Rerun" or "Stop");
+        // Its place links to the tracepoint, which a click shows chosen in the Breakpoints window.
+        Breakpoint tracepoint = Assert.Single(window.Debugger.Breakpoints.In(Program));
+        FoundLink placeLink = Assert.Single(Ui.LinksIn(debugConsole.Links, $"i is 2, total 1{place}"));
+        Assert.True(placeLink.Target is BreakpointLink { Breakpoint: var linked } && linked == tracepoint && placeLink.Start == "i is 2, total 1".Length + ConsoleSink.PlaceApart.Length,
+            $"The tracepoint's line links {placeLink.Target} at {placeLink.Start}, where its place should lead to its breakpoint");
+        Ui.ClickLink(debugConsole, $"i is 2, total 1{place}", link => link.Target is BreakpointLink);
+        Assert.True(window.Popup is BreakpointsWindow { Chosen: var chosen } && chosen == tracepoint,
+            $"A click on the tracepoint's place showed {window.Popup}, where the Breakpoints window should show the tracepoint chosen");
         window.Close();
     }
 

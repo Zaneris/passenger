@@ -1552,8 +1552,13 @@ public sealed partial class DebugController : IDisposable
                 };
                 if (output.LoggedBy is not null)
                 {
-                    // A tracepoint's line, the debugger's, marked apart from the program's own.
-                    console.Logged(output.Output);
+                    // A tracepoint's line, the debugger's, marked apart from the program's own, its place a link to its breakpoint.
+                    (Breakpoint By, string Place)? logged = Volatile.Read(ref starting)?.LoggedBy(output);
+                    string line = console.Logged(output.Output, logged?.Place);
+                    if (logged is { } by && line.Length > by.Place.Length)
+                    {
+                        UiThread.Post(() => shown.Links.Claim(line, line.Length - by.Place.Length, by.Place.Length, new BreakpointLink(by.By)));
+                    }
                 }
                 else if (stream is { } into)
                 {

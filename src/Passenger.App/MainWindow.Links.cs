@@ -152,7 +152,7 @@ public partial class MainWindow
     }
 
     /// <summary>Opens what a link names: a file at its line and column in the editor, a folder in the person's file
-    /// manager, or an address in the browser.</summary>
+    /// manager, an address in the browser, or a breakpoint in the Breakpoints window.</summary>
     public void OpenLink(LinkTarget target)
     {
         UiThread.Check();
@@ -181,6 +181,9 @@ public partial class MainWindow
                 break;
             case ProgramFileLink named:
                 IdeErrors.Observe(OpenProgramFileAsync(named.Path));
+                break;
+            case BreakpointLink breakpoint:
+                ShowBreakpoints(breakpoint.Breakpoint);
                 break;
         }
     }

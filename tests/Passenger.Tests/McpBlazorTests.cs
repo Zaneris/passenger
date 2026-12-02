@@ -162,7 +162,8 @@ public sealed class McpBlazorTests : McpRig, IAsyncLifetime
         string said = string.Empty;
         await Until(async () => (said = Text(await Call(client, McpTools.Output, new() { ["of"] = "debug" }))).Contains("Breakpoint reached", StringComparison.Ordinal),
             "the breakpoint that neither stops nor logs to be reached");
-        Assert.True(said.Contains("second {14} \"Ada\" Ada 0x0000000e\n", StringComparison.Ordinal) && !said.Contains("first 1", StringComparison.Ordinal)
+        // The logged line is said with its tracepoint's place after it, as every debugger's is.
+        Assert.True(said.Contains("second {14} \"Ada\" Ada 0x0000000e" + Passenger.App.ToolWindows.ConsoleSink.PlaceApart + $"Counter.razor:{counted}\n", StringComparison.Ordinal) && !said.Contains("first 1", StringComparison.Ordinal)
             && said.Contains($"Breakpoint reached at Counter.razor:{done}", StringComparison.Ordinal),
             $"The page's console did not say the edited message at the stop, then where the breakpoint that neither stops nor logs was reached: {said}");
         await Call(client, McpTools.Stop);

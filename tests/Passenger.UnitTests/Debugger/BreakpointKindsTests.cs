@@ -207,6 +207,7 @@ public class BreakpointKindsTests
         Logged = message => BreakpointHits.LoggedAsync(message, _ => Task.FromResult(DisplayValue.OfWhole(i, sizeof(int)))),
         Reached = () => BreakpointHits.Reached("/src/Loop.cs", 5),
         Say = said.Add,
+        SayLogged = (line, _) => said.Add(line),
         Told = told.Add,
         Session = session ?? new SessionHits(),
         Removed = gone => removed?.Add(gone),

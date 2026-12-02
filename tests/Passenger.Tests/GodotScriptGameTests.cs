@@ -294,9 +294,15 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
                 () => $"the game to stop where i == 250 in ticker.gd's _ready ({Sessions(window)}, {Ui.Said(window)}; {Console(window)})", TimeSpan.FromMinutes(2));
             string said = Console(window);
             Assert.True(Row(window, "i")!.Value == "250", $"The game stopped with i {Row(window, "i")!.Value}, where its condition holds only at 250: {said}");
+            // Each logged line is the debugger's, its tracepoint's place after it linking to the tracepoint, as every debugger's is.
+            string place = $"{Passenger.App.ToolWindows.ConsoleSink.PlaceApart}ticker.gd:{counted + 1}";
             string[] logged = [.. said.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith("at ", StringComparison.Ordinal))];
-            Assert.True(logged.SequenceEqual(Enumerable.Range(0, 251).Select(i => $"at {i}")),
-                $"The tracepoint did not log each turn's i up to the stop: {string.Join(", ", logged.Where((l, i) => l != $"at {i}").Take(5))} ({logged.Length} logged): {said}");
+            Assert.True(logged.SequenceEqual(Enumerable.Range(0, 251).Select(i => $"at {i}{place}")),
+                $"The tracepoint did not log each turn's i up to the stop: {string.Join(", ", logged.Where((l, i) => l != $"at {i}{place}").Take(5))} ({logged.Length} logged): {said}");
+            Passenger.App.ToolWindows.OutputView console = window.BottomPanel.Debug.Console;
+            Assert.True(ConsoleColoursTests.LookAt(console, "at 3") is { Opacity: < 1, Style: Passenger.Editor.LookStyle.Italic }
+                && Ui.LinksIn(console.Links, $"at 3{place}").SingleOrDefault().Target is Passenger.App.ToolWindows.BreakpointLink { Breakpoint: LineBreakpoint { Line: var linked } } && linked == counted,
+                $"The tracepoint's line was drawn {ConsoleColoursTests.LookAt(console, "at 3")} with links {string.Join(", ", Ui.LinksIn(console.Links, $"at 3{place}"))}, where it is the debugger's, faint, its place a link to the tracepoint");
 
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => Console(window).Contains("ready 44850", StringComparison.Ordinal), () => $"the game to say its sum ({Sessions(window)}; {Console(window)})", TimeSpan.FromMinutes(1));

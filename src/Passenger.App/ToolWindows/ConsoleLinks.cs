@@ -24,6 +24,10 @@ public sealed record FolderLink(string Path) : LinkTarget;
 
 public sealed record WebLink(Uri Address) : LinkTarget;
 
+/// <summary>A breakpoint a line of the debugger's names (a tracepoint's logged line, by its place): a click shows it in the
+/// Breakpoints window.</summary>
+public sealed record BreakpointLink(Debugging.Breakpoint Breakpoint) : LinkTarget;
+
 /// <summary>A path on this machine a program linked in the terminal (OSC 8), as it named it: its file opens in the editor,
 /// or its folder in the file manager, whichever the disk has once it is clicked.</summary>
 public sealed record ProgramFileLink(string Path) : LinkTarget;
@@ -55,6 +59,13 @@ public sealed partial class ConsoleLinks : IHighlighter
     /// <summary>The links the IDE itself wrote, by the line's text, which no scan of the line's words would find again:
     /// kept until the console's text goes (<see cref="Forget"/>), where a line found by its own words is forgotten sooner.</summary>
     private readonly Dictionary<string, FoundLink[]> claimed = [];
+
+    /// <summary>The lines claimed, oldest first, so past <see cref="MostClaimed"/> the oldest claim goes.</summary>
+    private readonly Queue<string> claimOrder = new();
+
+    /// <summary>The most lines the IDE's own links are kept for: a tracepoint in a loop claims a line at each hit, and a
+    /// console keeps far fewer lines than this.</summary>
+    private const int MostClaimed = 4 * Kept;
 
     private readonly Dictionary<string, string?> files = new(PathNames.Comparer);
 
@@ -154,6 +165,7 @@ public sealed partial class ConsoleLinks : IHighlighter
     public void Forget(bool sameProgram = false)
     {
         claimed.Clear();
+        claimOrder.Clear();
         files.Clear();
         if (!sameProgram)
         {
@@ -178,9 +190,10 @@ public sealed partial class ConsoleLinks : IHighlighter
     }
 
     /// <summary>Makes a stretch of a line the IDE itself wrote a link, found with the line's others as it is drawn: the
-    /// folder a publish landed in, whose words no console's pattern would know. A line's text is its key, so the same line
-    /// said again is linked the same. The claim is kept until the console's text goes (<see cref="Forget"/>), where a line
-    /// found by its own words is forgotten sooner; a line longer than a console links is not linked.</summary>
+    /// folder a publish landed in, a tracepoint's breakpoint, whose words no console's pattern would know. A line's text is
+    /// its key, so the same line said again is linked the same. The claim is kept until the console's text goes
+    /// (<see cref="Forget"/>) or <see cref="MostClaimed"/> newer lines are claimed, where a line found by its own words is
+    /// forgotten sooner; a line longer than a console links is not linked.</summary>
     public void Claim(string line, int start, int length, LinkTarget target)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(start);
@@ -199,6 +212,16 @@ public sealed partial class ConsoleLinks : IHighlighter
         }
         FoundLink[] found = [.. before, link];
         Array.Sort(found, static (one, other) => one.Start.CompareTo(other.Start));
+        if (before.Length == 0)
+        {
+            claimOrder.Enqueue(line);
+            if (claimOrder.Count > MostClaimed)
+            {
+                string oldest = claimOrder.Dequeue();
+                claimed.Remove(oldest);
+                lines.Remove(oldest);
+            }
+        }
         claimed[line] = found;
         if (lines.TryGetValue(line, out FoundLink[]? cached))
         {
