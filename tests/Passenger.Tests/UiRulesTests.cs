@@ -1489,8 +1489,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Fits();
             Assert.NotEmpty(tools.Overflowing);
             Assert.True(Drawn(tools.More), "The Debug window's toolbar has buttons with no room and no More to reach them");
-            // Each by its name, the keys its tip names in the menu's column of keys.
-            (string Name, bool Keyed)[] cut = [.. tools.Overflowing.Select(b => (AutomationProperties.GetName(b)!, ToolTip.GetTip(b) is string tip && tip.EndsWith(')')))];
+            // Each by its name, the keys its action's tip names (a greyed one's says why after them) in the menu's column of keys.
+            (string Name, bool Keyed)[] cut = [.. tools.Overflowing.Select(b => (AutomationProperties.GetName(b)!, (ActionTips.Of(b) ?? ToolTip.GetTip(b) as string) is string tip && tip.EndsWith(')')))];
             Ui.Click(tools.More);
             ContextMenu menu = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen)
                 ?? throw new Xunit.Sdk.XunitException("More opened no menu of the buttons it holds");

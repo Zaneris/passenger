@@ -444,6 +444,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             Tool(AppActions.ViewBreakpoints, IconKeys.Breakpoints, ActionTitles.ViewBreakpoints.TrimmedEnd('…')),
             mute);
 
+        // Their tips say why they're greyed again once shown, as a tip naming keys is said again then.
+        foreach (string action in StopActions)
+        {
+            tools[action].AttachedToVisualTree += (_, _) => ShowStops();
+        }
+
         Children.Add(leftBar);
         Children.Add(topBar);
         Children.Add(new Panel { Children = { debugger, consolePane, Memory, telemetry, snapshotsPane } });
@@ -909,14 +915,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     {
         DebugState state = model.State;
         bool paused = state == DebugState.Paused;
-        foreach (string action in new[] { AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
-            AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume })
-        {
-            tools[action].IsEnabled = paused;
-        }
+        ShowStops();
         ShowStepsInTime();
-        tools[AppActions.Pause].IsEnabled = state == DebugState.Running;
-        tools[AppActions.Stop].IsEnabled = state is DebugState.Running or DebugState.Paused or DebugState.Starting;
         tools[AppActions.Detach].IsEnabled = model.Detachable;
         tools[AppActions.ApplyHotReloadChanges].IsVisible = model.HotReloadShown.On;
         tools[AppActions.ApplyHotReloadChanges].IsEnabled = model.HotReloadShown.CanApply;
@@ -926,7 +926,34 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
         LaysTimeline();
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
+        // With nothing to show, the offer to debug stands alone, without an empty thread list and a greyed field around it.
+        framesColumn.IsVisible = !placeholder.IsVisible || model.HasTimeline;
     }
+
+    /// <summary>The actions of a stop (the steps, Run to Cursor, Evaluate, Resume, Pause, Stop) greyed where they can't act
+    /// now, each tip saying why, as the steps through the recording beside them are.</summary>
+    private void ShowStops()
+    {
+        Words? notPaused = model.NotPaused();
+        foreach (string action in StopActions[..^2])
+        {
+            Grey(action, notPaused);
+        }
+        Grey(AppActions.Pause, model.NotLive() ?? model.State switch
+        {
+            DebugState.Paused => DebuggingWords.PausedAlready,
+            DebugState.Starting => DebuggingWords.StillTakingHold,
+            _ => null,
+        });
+        Grey(AppActions.Stop, model.NotLive());
+    }
+
+    /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, Pause and Stop last.</summary>
+    private static readonly string[] StopActions = [AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
+        AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.Stop];
+
+    /// <summary>Greys a toolbar button while its action can't act, its tip saying why after its own.</summary>
+    private void Grey(string action, Words? why) => ToolButtons.Grey(tools[action], why, ActionTips.Said(tools[action]));
 
     /// <summary>The steps through the recording greyed where they go nowhere (nothing recorded, the live stop shown), their
     /// tips saying why.</summary>

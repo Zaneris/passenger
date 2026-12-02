@@ -1361,10 +1361,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint), editor.LineMarks);
+        // Before a program is debugged the Debug window offers Debug alone, its steps greyed saying why once shown.
+        Ui.Run(window, AppActions.ShowDebug);
+        Passenger.App.ToolWindows.DebugView before = window.DebugWindow;
+        Button stepOver = before.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepOver);
+        bool Shown(Control control) => control.GetSelfAndVisualAncestors().TakeWhile(a => a != before).All(a => a.IsVisible);
+        Assert.True(!stepOver.IsEnabled && ToolTip.GetTip(stepOver) is string greyed && greyed.EndsWith(Refusals.NothingDebugged.Shown, StringComparison.Ordinal)
+            && !before.GetVisualDescendants().OfType<ComboBox>().Any(Shown) && !before.GetVisualDescendants().OfType<TextBox>().Any(Shown),
+            $"Before debugging, Step Over is {(stepOver.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(stepOver) ?? "nothing"}, and the window shows "
+            + $"{string.Join(", ", before.GetVisualDescendants().OfType<Control>().Where(c => c is ComboBox or TextBox && Shown(c)).Select(c => c.GetType().Name))} around its offer to debug");
 
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the program to stop at the breakpoint");
         Ui.WaitFor(() => Value(window, "i") == "1", "the locals at the first stop");
+        Assert.True(stepOver.IsEnabled && ToolTip.GetTip(stepOver) is string tip && !tip.Contains(Refusals.NothingDebugged.Shown, StringComparison.Ordinal),
+            $"At the stop, Step Over is {(stepOver.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(stepOver) ?? "nothing"}");
         Assert.Equal("0", Value(window, "total"));
         Assert.Contains(new LineMark(3, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Contains(new LineMark(3, LineMarkKind.BreakpointBound), editor.LineMarks);
