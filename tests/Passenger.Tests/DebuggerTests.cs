@@ -1521,7 +1521,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => Ui.Clipboard(window) == "2", "the value on the clipboard");
         Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Add to Watches");
         Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == "i" && r.Value == "2"), "the watch");
-        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.Frames));
+        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.FrameRows));
         Ui.ChooseFromMenu(frames, "Copy Stack");
         Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("<Main>$", StringComparison.Ordinal) == true, "the stack on the clipboard");
         Assert.Contains($"Program.cs:{view.Frames[0].Line}", Ui.Clipboard(window), StringComparison.Ordinal);
@@ -1897,7 +1897,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // The debugger names the compiler's line 9; the frame's row, and the stack copied from it, the editor's 5.
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
         Assert.Equal(9, view.Frames[0].Line);
-        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.Frames));
+        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.FrameRows));
         Ui.ChooseFromMenu(frames, "Copy Stack");
         Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("<Main>$", StringComparison.Ordinal) == true, "the stack on the clipboard");
         Assert.Contains("Program.cs:5", Ui.Clipboard(window), StringComparison.Ordinal);
@@ -2659,6 +2659,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(Thrown(editor) is (10, string left) && left.StartsWith("InvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
             && !left.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal) && window.Debugger.Stop?.Exception == "InvalidOperationException: left to List.Sort",
             $"The stop's line said {Thrown(editor)} of {window.Debugger.Stop?.Exception}, where List.Sort's own catch takes the comparer's exception at line 10");
+        FramesFolded(window);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end past the exceptions it handles");
 
@@ -2692,6 +2693,33 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();
+    }
+
+    /// <summary>At a stop in a comparer List.Sort calls, under an async Main: the frames between the comparer and Main, and
+    /// those below Main, each one muted row of .NET's, closed; a click opens a run in place, Show All Frames lists every
+    /// frame a row, and Copy Stack copies every frame whatever is folded.</summary>
+    private static void FramesFolded(MainWindow window)
+    {
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        DebugModel debug = window.BottomPanel.Debug;
+        string Rows() => string.Join(" | ", debug.FrameRows.Select(r => r.Frame?.Name ?? $"[{r.Said(debug.Frames)}]"));
+        Ui.WaitFor(() => debug.FrameRows.Count(r => r.Frame is null) == 2, () => $"the runs of .NET's frames folded, where the frames list shows {Rows()}");
+        FrameRow sorting = debug.FrameRows[1];
+        Assert.True(debug.FrameRows[0].Frame?.Name.Contains("lambda(", StringComparison.Ordinal) == true && sorting is { Frame: null, IsExpanded: false }
+            && sorting.Folded.Count >= 2 && sorting.Said(debug.Frames).English == $"{sorting.Folded.Count} frames of .NET"
+            && debug.FrameRows[2].Frame?.Source?.Name == "Program.cs" && debug.FrameRows[^1] is { Frame: null, IsExpanded: false },
+            $"The frames list shows {Rows()}, where it shows the comparer, List.Sort's frames as one closed row of .NET's, Main, and the frames below Main as one");
+        TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
+        Ui.Click(frames.ContainerFromItem(sorting)!);
+        Ui.WaitFor(() => sorting.IsExpanded && debug.FrameRows.Count == 4 + sorting.Folded.Count, () => $"the click to open List.Sort's frames in place, where the list shows {Rows()}");
+        Assert.True(debug.FrameRows.Skip(2).Take(sorting.Folded.Count).Select(r => r.Frame).SequenceEqual(sorting.Folded),
+            $"Opened, the run shows {Rows()}, where its frames stand under it in the stack's order");
+        Ui.ChooseFromMenu(frames, "Show All Frames");
+        Ui.WaitFor(() => debug.ShowsAllFrames && debug.FrameRows.Select(r => r.Frame).SequenceEqual(debug.Frames), () => $"Show All Frames to list every frame, where it lists {Rows()}");
+        Ui.ChooseFromMenu(frames, "Show All Frames");
+        Ui.WaitFor(() => !debug.ShowsAllFrames && debug.FrameRows.Count(r => r.Frame is null) == 2, () => $"the runs folded again, where the list shows {Rows()}");
+        Ui.ChooseFromMenu(frames, "Copy Stack");
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Split('\n').Length == debug.Frames.Count, () => $"every frame on the clipboard, where it holds {Ui.Clipboard(window)}");
     }
 
     private void Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again()

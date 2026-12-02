@@ -572,6 +572,10 @@
     <value>Threads</value>
     <comment>The name of the Debug window's list of the paused program's threads, for a screen reader.</comment>
   </data>
+  <data name="Frames" xml:space="preserve">
+    <value>Frames</value>
+    <comment>The name of the Debug window's list of the chosen thread's frames (its call stack), for a screen reader.</comment>
+  </data>
   <data name="EvaluateField" xml:space="preserve">
     <value>Evaluate expression</value>
     <comment>The name of the Debug window's field for an expression to evaluate, for a screen reader.</comment>
@@ -591,6 +595,14 @@
   <data name="CopyStack" xml:space="preserve">
     <value>Copy Stack</value>
     <comment>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</comment>
+  </data>
+  <data name="FramesOf" xml:space="preserve">
+    <value>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</value>
+    <comment>A row of the Debug window's frames standing for a run of frames outside the person's own code, which opening lists; {owners} whose code they are, listed: .NET, or a library's assembly name (Avalonia.Controls, .NET and Avalonia.Base).</comment>
+  </data>
+  <data name="ShowAllFrames" xml:space="preserve">
+    <value>Show All Frames</value>
+    <comment>A check item of the Debug window's frames menu: every frame a row of its own, the runs outside the person's code no longer folded into one row.</comment>
   </data>
   <data name="DebuggerTab" xml:space="preserve">
     <value>Debugger</value>

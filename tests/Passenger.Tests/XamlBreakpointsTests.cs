@@ -385,7 +385,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
     private static List<string?> FrameRows(MainWindow window)
     {
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
-        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.Frames));
+        ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.FrameRows));
         return [.. frames.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)];
     }
 

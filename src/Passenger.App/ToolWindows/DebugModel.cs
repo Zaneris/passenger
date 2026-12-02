@@ -412,6 +412,16 @@ public sealed class DebugModel
 
     public ObservableCollection<DapStackFrame> Frames { get; } = [];
 
+    /// <summary>The frames as the frames list shows them: a run outside the person's code one row, open where it holds the
+    /// frame chosen, while <see cref="ShowsAllFrames"/> is off.</summary>
+    public TreeRows<FrameRow> FrameRows { get; } = [];
+
+    /// <summary>The frames list's rows, those under each open run's.</summary>
+    private List<FrameRow> frameRowsTop = [];
+
+    /// <summary>Whether the frames list shows every frame a row of its own (Show All Frames, its menu's).</summary>
+    public bool ShowsAllFrames { get; private set; }
+
     /// <summary>The thread whose frames are shown.</summary>
     internal DapThread? SelectedThread { get; private set; }
 
@@ -513,7 +523,44 @@ public sealed class DebugModel
             Frames.Add(frame);
         }
         SelectedFrame = chosen;
+        ListFrameRows();
         FramesShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Show All Frames turned on or off: the frames listed again, every one a row or the runs outside the person's
+    /// code folded.</summary>
+    internal void ShowAllFrames(bool all)
+    {
+        ShowsAllFrames = all;
+        ListFrameRows();
+        FramesShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Opens a run folded, or closes it, as its chevron, a click on it and Right and Left do.</summary>
+    internal void ToggleFold(FrameRow run)
+    {
+        run.IsExpanded = !run.IsExpanded;
+        FrameRows.Follow(run, () => run.Below);
+    }
+
+    /// <summary>The row the frame chosen is shown in, its run opened first where one folds it.</summary>
+    internal FrameRow? RowOf(DapStackFrame? frame)
+    {
+        if (frame is null)
+        {
+            return null;
+        }
+        if (frameRowsTop.FirstOrDefault(row => !row.IsExpanded && row.Folded.Contains(frame)) is { } folded)
+        {
+            ToggleFold(folded);
+        }
+        return FrameRows.FirstOrDefault(row => row.Frame == frame);
+    }
+
+    private void ListFrameRows()
+    {
+        frameRowsTop = FrameRow.Of(Frames, SelectedFrame, ShowsAllFrames);
+        FrameRows.Show([.. TreeRows<FrameRow>.Shown(frameRowsTop, row => row.Below)]);
     }
 
     /// <summary>What can be pressed in each state. The panes show what the controller gives them: a stop's frames and

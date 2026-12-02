@@ -70,7 +70,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 {
     private readonly DebugModel model;
     private readonly ComboBox threads;
-    private readonly ListBox frames;
+    private readonly TreeList frames;
     private readonly VariablesList variables;
     private readonly TextBox evaluate;
     private readonly DockPanel debugger;
@@ -160,29 +160,38 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 model.ChooseThread(thread);
             }
         };
-        frames = new ListBox
+        frames = new TreeList
         {
             Classes = { StyleClasses.Tree },
-            ItemsSource = model.Frames,
+            ItemsSource = model.FrameRows,
         };
-        ReusedRows.Use(frames, FrameRow);
+        ShownWords.Set(frames, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.Frames);
+        ReusedRows.Use(frames, FrameRowView);
         frames.SelectionChanged += (_, _) =>
         {
-            if (!showingFrames && frames.SelectedItem is DapStackFrame frame)
+            if (!showingFrames && frames.SelectedItem is FrameRow { Frame: { } frame })
             {
                 model.ChooseFrame(frame);
             }
         };
-        // F4 goes to the chosen frame's line, as its menu's Go to Source does.
-        ListKeys.Act(frames, new ListActs
+        // A click anywhere on a run folded opens or closes it, as its chevron does, which takes its own.
+        frames.Tapped += (_, e) =>
         {
-            Source = () =>
+            if (e.Source is Visual hit && hit.FindAncestorOfType<RowExpander>(includeSelf: true) is null
+                && hit.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is FrameRow { Frame: null } run)
             {
-                if (frames.SelectedItem is DapStackFrame { Source: not null } frame)
-                {
-                    model.GoToFrame(frame);
-                }
-            },
+                ToggleFold(run);
+            }
+        };
+        // Right, Left, Enter and a click open or close a run folded; F4 goes to the chosen frame's line, as its menu's Go to Source does.
+        TreeKeys.Attach<FrameRow>(frames, ToggleFold, row =>
+        {
+            if (row.Frame is not { Source: not null } frame)
+            {
+                return false;
+            }
+            model.GoToFrame(frame);
+            return true;
         });
         DockPanel framesPane = new() { Children = { threads, frames } };
 
@@ -891,7 +900,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         try
         {
             threads.SelectedItem = model.SelectedThread;
-            frames.SelectedItem = model.SelectedFrame;
+            frames.SelectedItem = model.RowOf(model.SelectedFrame);
         }
         finally
         {
@@ -1029,18 +1038,20 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         e.Handled = true;
     }
 
-    /// <summary>The Frames menu: Copy Stack, every frame a line, and Go to Source for the one chosen.</summary>
+    /// <summary>The Frames menu: Copy Stack, every frame a line, folded or not, Go to Source for the one chosen, and Show
+    /// All Frames.</summary>
     private IReadOnlyList<Control> FramesMenu()
     {
         if (model.Frames.Count == 0)
         {
             return [];
         }
-        DapStackFrame? chosen = frames.SelectedItem as DapStackFrame;
+        DapStackFrame? chosen = (frames.SelectedItem as FrameRow)?.Frame;
         return
         [
             ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
             ListMenus.Source(() => model.GoToFrame(chosen!), chosen is null ? Refusals.NoFrameChosen : chosen.Source is null ? Refusals.FrameUnplaced : null),
+            ListMenus.Toggle(ToolWindowWords.ShowAllFrames, model.ShowsAllFrames, model.ShowAllFrames),
         ];
     }
 
@@ -1077,25 +1088,46 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>A frame's row: its method, then its place (its module where it has no source) muted, a frame the
-    /// adapter calls subtle faded.</summary>
-    private Control FrameRow()
+    /// <summary>Opens a run of frames folded, or closes it.</summary>
+    private void ToggleFold(FrameRow run)
     {
+        model.ToggleFold(run);
+        frames.Retell();
+    }
+
+    /// <summary>A frame's row: its method, then its place (its module where it has no source) muted, a frame the
+    /// adapter calls subtle faded; a run folded is its chevron and what it stands for, muted.</summary>
+    private Control FrameRowView()
+    {
+        RowExpander chevron = RowExpander.Of<FrameRow>(ToggleFold);
         TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock where = After();
         // Its place gives way first, then its name, each ending in an ellipsis.
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { method, where } };
-        return row.Showing<DapStackFrame>(frame =>
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
+        return row.Showing<FrameRow>(shown =>
         {
+            chevron.Expands = shown.Expands;
+            chevron.IsOpen = shown.IsExpanded;
+            row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
+            if (shown.Frame is not { } frame)
+            {
+                ShownWords.Set(method, TextBlock.TextProperty, shown.Said(model.Frames));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(f => f.Name))));
+                where.Tag = null;
+                where.Text = string.Empty;
+                ListRow.Dim(row, false);
+                return;
+            }
+            ShownWords.Set(row, ToolTip.TipProperty, null);
             // A frame shows as its method, its module after: the module tells user code from the framework's.
             string name = frame.Name;
-            string module = string.Empty;
-            if (name.IndexOf('!', StringComparison.Ordinal) is int bang and > 0)
+            string module = FrameRow.ModuleOf(frame) ?? string.Empty;
+            if (module.Length > 0)
             {
-                module = name[..bang];
-                name = name[(bang + 1)..];
+                name = name[(module.Length + 1)..];
             }
-            method.Text = name;
+            ShownWords.Set(method, TextBlock.TextProperty, Words.Verbatim(name));
             where.Tag = frame;
             where.Text = frame.Source?.Name is { } file ? $"{file}:{model.LineOf(frame)}" : module;
             ListRow.Dim(row, frame.PresentationHint == FrameHints.Subtle);

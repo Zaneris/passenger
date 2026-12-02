@@ -705,6 +705,11 @@
         <target state="translated" state-qualifier="leveraged-mt">थ्रेड</target>
         <note>The name of the Debug window's list of the paused program's threads, for a screen reader.</note>
       </trans-unit>
+      <trans-unit id="Frames">
+        <source>Frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉल स्टैक</target>
+        <note>The name of the Debug window's list of the chosen thread's frames (its call stack), for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="EvaluateField">
         <source>Evaluate expression</source>
         <target state="translated" state-qualifier="leveraged-mt">एक्सप्रेशन का मूल्यांकन करें</target>
@@ -729,6 +734,16 @@
         <source>Copy Stack</source>
         <target state="translated" state-qualifier="leveraged-mt">स्टैक कॉपी करें</target>
         <note>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</note>
+      </trans-unit>
+      <trans-unit id="FramesOf">
+        <source>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{owners} का # फ़्रेम} other {{owners} के # फ़्रेम}}</target>
+        <note>A row of the Debug window's frames standing for a run of frames outside the person's own code, which opening lists; {owners} whose code they are, listed: .NET, or a library's assembly name (Avalonia.Controls, .NET and Avalonia.Base).</note>
+      </trans-unit>
+      <trans-unit id="ShowAllFrames">
+        <source>Show All Frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">सभी फ़्रेम दिखाएँ</target>
+        <note>A check item of the Debug window's frames menu: every frame a row of its own, the runs outside the person's code no longer folded into one row.</note>
       </trans-unit>
       <trans-unit id="DebuggerTab">
         <source>Debugger</source>
