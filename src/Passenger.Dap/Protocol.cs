@@ -403,6 +403,11 @@ public sealed record DapStackFrame
 {
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
+
+    /// <summary>Passenger's own: its method in words the IDE says in the person's language, where they say more than its code
+    /// as written (a program's top-level statements), its module left out; <see cref="Name"/> holds their English.</summary>
+    public DapMessage? NameWords { get; init; }
+
     public DapSource? Source { get; init; }
     public int Line { get; init; }
     public int Column { get; init; }

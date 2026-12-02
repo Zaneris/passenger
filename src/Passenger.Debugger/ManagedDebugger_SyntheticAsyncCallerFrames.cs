@@ -9,7 +9,8 @@ internal sealed record SyntheticAsyncCallerFrame(
     int KickoffMethodToken,
     int MoveNextToken,
     ICorDebugValue StateMachine,
-    string Name);
+    string Name,
+    Core.Words? NameWords);
 
 public partial class ManagedDebugger
 {
@@ -156,8 +157,8 @@ public partial class ManagedDebugger
             return null;
         }
 
-        string name = GetMethodFormattedName(module, kickoffToken.Value, objectValue.ExactType.TypeParameters);
-        return new SyntheticAsyncCallerFrame(module, kickoffToken.Value, moveNextToken, stateMachine, name);
+        (string name, Core.Words? words) = GetMethodNamed(module, kickoffToken.Value, objectValue.ExactType.TypeParameters);
+        return new SyntheticAsyncCallerFrame(module, kickoffToken.Value, moveNextToken, stateMachine, name, words);
     }
 
     /// Source info for a synthetic frame is the location of the await the caller is currently suspended on. It is

@@ -1707,6 +1707,14 @@
     <value>The expression could not be evaluated</value>
     <comment>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</comment>
   </data>
+  <data name="TopLevelStatements" xml:space="preserve">
+    <value>{type} (top-level statements)</value>
+    <comment>A frame of a program's top-level statements, as the Debug window's frames and a stack copied from them name it; {type} the class the compiler puts them in, as written (Program).</comment>
+  </data>
+  <data name="InTopLevelStatements" xml:space="preserve">
+    <value>{method} in top-level statements</value>
+    <comment>A frame of a lambda or local function written in a program's top-level statements, as the Debug window's frames name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</comment>
+  </data>
   <data name="MainThread" xml:space="preserve">
     <value>Main Thread</value>
     <comment>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</comment>

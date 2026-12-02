@@ -2,20 +2,38 @@ using System.Collections.Immutable;
 using System.Reflection;
 using System.Reflection.Metadata;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Passenger.Core;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
 /// <summary>A frame's method as its code names it, with the type arguments it runs with: 'Namespace.Type.Method&lt;T&gt;(
 /// ParamType paramName, ...)'. A lambda the compiler made a method of is named by the method it is written in, then
 /// "lambda" (Type.Method.lambda(int a)), and a local function by that method, then its own name (Type.Method.Add(int a)),
-/// out of the types the compiler keeps their closures in.</summary>
+/// out of the types the compiler keeps their closures in. A program's top-level statements are named as such, by their
+/// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements).</summary>
 internal static class FrameNames
 {
     /// <summary>What a lambda's frame is called after the method it is written in.</summary>
     private const string Lambda = "lambda";
 
-    public static string Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments) =>
-        $"{Named(reader, handle, typeArguments, methodArguments)}({Parameters(reader, reader.GetMethodDefinition(handle), new FrameDisplayGenericContext(typeArguments, methodArguments))})";
+    /// <summary>The method the compiler makes of a program's top-level statements.</summary>
+    private const string TopLevel = "<Main>$";
+
+    /// <summary>A frame's method in words, as written but where it is a program's top-level statements or written in them.</summary>
+    public static Words Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    {
+        MethodDefinition method = reader.GetMethodDefinition(handle);
+        TypeDefinitionHandle declaring = method.GetDeclaringType();
+        string parameters = Parameters(reader, method, new FrameDisplayGenericContext(typeArguments, methodArguments));
+        string name = reader.GetString(method.Name);
+        if (Written(reader, declaring, name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
+        {
+            return DebuggerWords.InTopLevelStatements($"{written.Own}({parameters})");
+        }
+        return name == TopLevel ? DebuggerWords.TopLevelStatements(TypeName(reader, declaring, typeArguments))
+            : Words.Verbatim($"{Named(reader, handle, typeArguments, methodArguments)}({parameters})");
+    }
 
     /// <summary>A frame's method as a sentence names it: as <see cref="Of"/> names it, without its parameters or its type's
     /// namespace ("Bank.Close", "Program.Main.lambda").</summary>
@@ -37,7 +55,7 @@ internal static class FrameNames
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
         string name = reader.GetString(method.Name);
-        return Written(reader, declaring, name, [.. typeArguments], [.. methodArguments])
+        return Written(reader, declaring, name, [.. typeArguments], [.. methodArguments])?.Whole
             ?? $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}";
     }
 
@@ -46,9 +64,10 @@ internal static class FrameNames
     public static string WrittenName(string name) =>
         GeneratedNameParser.GetKind(name) is GeneratedNameKind.LocalFunction && GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null ? local : name;
 
-    /// <summary>A lambda's or a local function's name as its code writes it, by the type and method it is written in; null
-    /// for a method of any other name.</summary>
-    private static string? Written(MetadataReader reader, TypeDefinitionHandle declaring, string name, string[] typeArguments, string[] methodArguments)
+    /// <summary>A lambda's or a local function's name as its code writes it, whole by the type and method it is written in,
+    /// and its own alone ("lambda", "Add"), with whether it is written in top-level statements; null for a method of any
+    /// other name.</summary>
+    private static (string Whole, string Own, bool InTopLevel)? Written(MetadataReader reader, TypeDefinitionHandle declaring, string name, string[] typeArguments, string[] methodArguments)
     {
         GeneratedNameKind kind = GeneratedNameParser.GetKind(name);
         string? local = null;
@@ -77,7 +96,8 @@ internal static class FrameNames
         int? arity = Arity(reader, written, enclosing) is { } count && (local is null ? count == rest.Length : count <= rest.Length) ? count : null;
         string type = TypeName(reader, written, typeArguments[..own]);
         string method = arity is { } taken ? $"{enclosing}{Arguments(rest[..taken])}" : enclosing;
-        return local is null ? $"{type}.{method}.{Lambda}" : $"{type}.{method}.{local}{(arity is { } split ? Arguments(rest[split..]) : string.Empty)}";
+        string named = local is null ? Lambda : $"{local}{(arity is { } split ? Arguments(rest[split..]) : string.Empty)}";
+        return ($"{type}.{method}.{named}", named, enclosing == TopLevel);
     }
 
     /// <summary>How many type parameters a type's methods of a name declare, where they all declare as many; null where none

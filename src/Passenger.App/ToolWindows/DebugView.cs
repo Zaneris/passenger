@@ -1142,7 +1142,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 name = name[(module.Length + 1)..];
             }
-            ShownWords.Set(method, TextBlock.TextProperty, Words.Verbatim(name));
+            ShownWords.Set(method, TextBlock.TextProperty, frame.NameWords?.Said ?? Words.Verbatim(name));
             where.Tag = frame;
             where.Text = frame.Source?.Name is { } file ? $"{file}:{model.LineOf(frame)}" : module;
             ListRow.Dim(row, frame.PresentationHint == FrameHints.Subtle);

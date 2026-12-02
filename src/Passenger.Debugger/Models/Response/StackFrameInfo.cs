@@ -4,6 +4,10 @@ public class StackFrameInfo
 {
     public required int Id { get; set; }
     public required string Name { get; set; }
+
+    /// <summary>Its method's words where they say more than its code as written (a program's top-level statements), its
+    /// module left out; null where <see cref="Name"/> says it as written.</summary>
+    public Core.Words? NameWords { get; set; }
     public required int Line { get; set; }
     public required int? EndLine { get; set; }
     public required int Column { get; set; }

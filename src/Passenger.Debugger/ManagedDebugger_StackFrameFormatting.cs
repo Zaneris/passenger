@@ -1,6 +1,7 @@
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Debugger.Interop;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Models.Response;
 
@@ -10,7 +11,12 @@ public partial class ManagedDebugger
 {
     /// <summary>'Module.dll!Namespace.Type.Method&lt;T&gt;(ParamType paramName, ...)', named as <see cref="FrameNames"/> names it;
     /// <paramref name="inSentence"/>, as a sentence names it (<see cref="FrameNames.Short"/>).</summary>
-    private static string GetMethodFormattedName(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false)
+    private static string GetMethodFormattedName(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false) =>
+        GetMethodNamed(moduleInfo, methodToken, typeAndMethodTypeArguments, inSentence).Name;
+
+    /// <summary>A frame's name as <see cref="GetMethodFormattedName"/> gives it, in English, and its method's words where they
+    /// say more than its code as written (a program's top-level statements), its module left out; null words otherwise.</summary>
+    private static (string Name, Words? Words) GetMethodNamed(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false)
     {
         try
         {
@@ -33,12 +39,16 @@ public partial class ManagedDebugger
                 .Take(methodArgumentCount)
                 .Select(GetCorDebugTypeFriendlyName)
                 .ToList();
-            return inSentence ? FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames)
-                : $"{Path.GetFileName(module.Name)}!{FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames)}";
+            if (inSentence)
+            {
+                return (FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames), null);
+            }
+            Words method = FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames);
+            return ($"{Path.GetFileName(module.Name)}!{method.English}", method.IsVerbatim ? null : method);
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return "Unknown";
+            return ("Unknown", null);
         }
     }
 

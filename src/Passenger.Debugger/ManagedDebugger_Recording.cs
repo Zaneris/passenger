@@ -279,10 +279,12 @@ public partial class ManagedDebugger
         int named = module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token;
         int code = module.MetadataReader.GetStateMachineMoveNextToken(token) ?? token;
         IReadOnlyList<ModuleMetadataReader.Point> points = module.MetadataReader.VisibleSequencePoints(code);
+        (string placeName, Core.Words? placeWords) = GetMethodNamed(module, named, []);
         StackFrameInfo Placed(ModuleMetadataReader.Point? point) => new()
         {
             Id = 0,
-            Name = GetMethodFormattedName(module, named, []),
+            Name = placeName,
+            NameWords = placeWords,
             Line = point?.StartLine ?? 0,
             EndLine = point?.EndLine,
             Column = point?.StartColumn ?? 0,

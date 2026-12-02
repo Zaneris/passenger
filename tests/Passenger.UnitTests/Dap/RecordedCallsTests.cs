@@ -112,8 +112,8 @@ public class RecordedCallsTests
         ("a name of no type stays whole", () => Assert.Equal("Main", RecordedCalls.NameOf("Main"))),
         ("a local function by its own name, a top-level program's entry point as Main", () =>
         {
-            Assert.Equal("Price", RecordedCalls.NameOf("Program.<Main>$.Price(int quantity)"));
-            Assert.Equal("Main", RecordedCalls.NameOf("Program.<Main>$(string[] args)"));
+            Assert.Equal("Price", RecordedCalls.NameOf("Shop.dll!Price(int quantity) in top-level statements"));
+            Assert.Equal("Main", RecordedCalls.NameOf("Shop.dll!Program (top-level statements)"));
         }));
 
     private static DapMoment Moment(int index, string kind, int depth, string path, int line, string said) =>

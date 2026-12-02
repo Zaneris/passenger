@@ -126,7 +126,7 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
 
         List<string> all = [.. (await host.StackTraceAsync(thread, levels: null)).StackFrames.Select(frame => frame.Name)];
         List<string> zero = [.. (await host.StackTraceAsync(thread, levels: 0)).StackFrames.Select(frame => frame.Name)];
-        Assert.True(all.Count >= 3 && all[^1].Contains("<Main>$", StringComparison.Ordinal), $"The stack at Add was not down to Main: {string.Join(" < ", all)}");
+        Assert.True(all.Count >= 3 && all[^1].Contains("Program (top-level statements)", StringComparison.Ordinal), $"The stack at Add was not down to Main: {string.Join(" < ", all)}");
         Assert.True(zero.SequenceEqual(all), $"A stack asked for with levels 0 listed [{string.Join(" < ", zero)}], where every frame is [{string.Join(" < ", all)}]");
         Assert.Single((await host.StackTraceAsync(thread, levels: 1)).StackFrames);
     }
@@ -211,7 +211,7 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         int thread = stop.ThreadId!.Value;
         StackTraceResponse stack = await host.StackTraceAsync(thread, levels: null);
         List<string> names = [.. stack.StackFrames.Select(frame => frame.Name)];
-        Assert.True(names.Contains("PassengerCases.dll!Program.<Main>$(string[] args)"), $"The stack ended before Main: {string.Join(" < ", names)}");
+        Assert.True(names.Contains("PassengerCases.dll!Program (top-level statements)"), $"The stack ended before Main: {string.Join(" < ", names)}");
         Assert.Equal("PassengerCases.dll!Emitted.CalledBack(int value)", names[0]);
         Assert.EndsWith("!EmittedCaller.CallBack(int)", names[1], StringComparison.Ordinal);
         Assert.Equal("PassengerCases.dll!Emitted.Run()", names[2]);
@@ -241,7 +241,7 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
             StoppedEvent stop = await host.WaitForStoppedEvent();
             Assert.Equal(line, stop.ReadStopInfo().line);
             List<string> names = [.. (await host.StackTraceAsync(stop.ThreadId!.Value, levels: null)).StackFrames.Select(frame => frame.Name)];
-            Assert.True(names[0] == $"{MinimalApi}.dll!Program.<Main>$.{handler}",
+            Assert.True(names[0] == $"{MinimalApi}.dll!{handler} in top-level statements",
                 $"The handler at line {line} is shown as {names[0]}, not by the code it is written in: {string.Join(" < ", names)}");
             await host.ContinueAsync();
         }

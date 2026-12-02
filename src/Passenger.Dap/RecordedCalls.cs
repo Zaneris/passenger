@@ -298,11 +298,16 @@ public sealed class RecordedCalls
     /// <summary>The stretch a place among the run's moments falls in.</summary>
     private int BinOf(int at, int bins) => (int)((long)at * bins / Math.Max(1, moments.Count));
 
-    /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first).</summary>
+    /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first);
+    /// a program's top-level statements, named by their class and words after it, its Main.</summary>
     public static string NameOf(string frame)
     {
         string name = frame[(frame.IndexOf('!', StringComparison.Ordinal) + 1)..];
         int open = name.IndexOf('(', StringComparison.Ordinal);
+        if (open > 0 && name[open - 1] == ' ')
+        {
+            return "Main";
+        }
         name = open >= 0 ? name[..open] : name;
         // A generic type's or method's arguments hold dots of their own.
         (int dot, int nested) = (-1, 0);
@@ -316,8 +321,7 @@ public sealed class RecordedCalls
                 _ => (nested, dot),
             };
         }
-        // A top-level program's entry point is its Main.
-        return name[(dot + 1)..] is "<Main>$" ? "Main" : name[(dot + 1)..];
+        return name[(dot + 1)..];
     }
 
     /// <summary>Whether a value's type is one of .NET's numbers, as the debugger names it.</summary>

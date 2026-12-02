@@ -1452,8 +1452,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("0", Value(window, "total"));
         Assert.Contains(new LineMark(3, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Contains(new LineMark(3, LineMarkKind.BreakpointBound), editor.LineMarks);
+        // A program's top-level statements are named as such, in the person's language too, not by the compiler's <Main>$.
         DapStackFrame top = window.BottomPanel.Debug.Frames[0];
-        Assert.Contains("<Main>$", top.Name, StringComparison.Ordinal);
+        UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+        Assert.True(top.Name.EndsWith("!Program (top-level statements)", StringComparison.Ordinal) && top.NameWords?.Said.In(pseudo) is { } named
+            && named != "Program (top-level statements)" && named.Contains("Program", StringComparison.Ordinal),
+            $"The stop's frame is named {top.Name}, {top.NameWords?.Said.In(pseudo) ?? "no words"} in the pseudo-locale, where it names the top-level statements in each language");
         Assert.Equal(4, top.Line);
 
         Passenger.App.Docking.DockHost dock = window.DockHost;
@@ -1523,7 +1527,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == "i" && r.Value == "2"), "the watch");
         ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.FrameRows));
         Ui.ChooseFromMenu(frames, "Copy Stack");
-        Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("<Main>$", StringComparison.Ordinal) == true, "the stack on the clipboard");
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("Program (top-level statements)", StringComparison.Ordinal) == true, "the stack on the clipboard");
         Assert.Contains($"Program.cs:{view.Frames[0].Line}", Ui.Clipboard(window), StringComparison.Ordinal);
 
         Ui.Run(window, AppActions.Stop);
@@ -1899,7 +1903,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal(9, view.Frames[0].Line);
         ListBox frames = window.DebugWindow.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, view.FrameRows));
         Ui.ChooseFromMenu(frames, "Copy Stack");
-        Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("<Main>$", StringComparison.Ordinal) == true, "the stack on the clipboard");
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("Program (top-level statements)", StringComparison.Ordinal) == true, "the stack on the clipboard");
         Assert.Contains("Program.cs:5", Ui.Clipboard(window), StringComparison.Ordinal);
         Passenger.App.Mcp.DebugSnapshot told = (Passenger.App.Mcp.DebugSnapshot)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "the stop as an agent is told it");
         Assert.StartsWith("Program.cs:5:", told.Location, StringComparison.Ordinal);
@@ -1955,7 +1959,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 2 }, "Run to Cursor's stop at the second count");
         Assert.Contains(new LineMark(4, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Null(Value(window, "i"));
-        Assert.Contains("<Main>$", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
+        Assert.Contains("Program (top-level statements)", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
 
         editor.GoTo(new TextPosition(1, 0));
         Ui.Run(window, AppActions.SetNextStatement);
@@ -2011,7 +2015,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         DebugSession session = window.Debugger.Session!;
         WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 1 } && window.BottomPanel.Debug.Frames.Count > 0, "the gutter's stop at the count");
         Assert.Contains(new LineMark(2, LineMarkKind.ExecutionPoint), editor.LineMarks);
-        Assert.Contains("<Main>$", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
+        Assert.Contains("Program (top-level statements)", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
         Assert.Equal(1, window.BottomPanel.Debug.Frames[0].Column);
         foreach (string i in new[] { "1", "2", "3" })
         {
@@ -2019,7 +2023,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Run(window, AppActions.Resume);
             WaitDebugging(window, () => session.State == DebugState.Paused && session.Stops > stops && Value(window, "i") == i, $"the stop inside the lambda with i at {i}");
             DapStackFrame top = window.BottomPanel.Debug.Frames[0];
-            Assert.True(top.Name.EndsWith("!Program.<Main>$.lambda(int i)", StringComparison.Ordinal) && top.Column == body + 1,
+            Assert.True(top.Name.EndsWith("!lambda(int i) in top-level statements", StringComparison.Ordinal) && top.Column == body + 1,
                 $"The lambda's breakpoint stopped in {top.Name} at column {top.Column}, not inside the lambda at column {body + 1}");
         }
         Ui.Run(window, AppActions.Resume);
@@ -2074,7 +2078,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         DebugSession session = window.Debugger.Session!;
         WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 1 } && window.BottomPanel.Debug.Frames.Count > 0, "the stop at the statement");
         Assert.Contains(new LineMark(1, LineMarkKind.ExecutionPoint), editor.LineMarks);
-        Assert.Contains("<Main>$", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
+        Assert.Contains("Program (top-level statements)", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
         Assert.Equal(1, window.BottomPanel.Debug.Frames[0].Column);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end, stopping nowhere else");
