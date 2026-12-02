@@ -221,8 +221,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
     /// condition or a tracepoint, the Breakpoints window's exception breakpoints kept and stopping by type, condition and
     /// handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's captures opened as past
-    /// stops, a recording stepped back through, and a thread started where .NET's trace of its start reads before its entry
-    /// running, recorded or not.</summary>
+    /// stops, a recording stepped back through, an EF Core API recorded through thousands of requests, and a thread started
+    /// where .NET's trace of its start reads before its entry running, recorded or not.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -325,6 +325,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a query's lambdas run thousands of times past what a recording keeps leave the calls made before them within reach", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("an EF Core API recorded through thousands of requests answers each and keeps its calls", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -777,6 +783,150 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         code.GoTo(new TextPosition(4, 36));
         Ui.WaitFor(() => debug.CallsRead is { Total: > 1000 } && view.TimelineWords?.EndsWith(" calls of lambda in top-level statements", StringComparison.Ordinal) == true,
             () => $"This Method at the query's first lambda to list its newest thousands of calls, where it read {debug.CallsRead?.Total} under {view.TimelineWords}");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        window.Close();
+    }
+
+    /// <summary>A minimal API over EF Core and SQLite asking itself 2,000 times, recorded: a customer's orders through a public
+    /// async method awaiting a private one, and every 50th a report grouping every paid order loaded with Include, collections
+    /// moving its state machine during its run. Every request answers, and in a last asking both the program stops; This
+    /// Method there lists the report's calls, each returned with its regions.</summary>
+    private void An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("efshop-"));
+        ShopApp.Feed();
+        AvaloniaApp.UseFeed(folder);
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>")
+            .With($"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\" />\n  </ItemGroup>\n"));
+        string program = TestFolders.Write(folder, "Program.cs", """
+            using Microsoft.EntityFrameworkCore;
+
+            WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            builder.Logging.ClearProviders();
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            string database = Path.Combine(AppContext.BaseDirectory, "shop.db");
+            builder.Services.AddDbContext<ShopContext>(options => options.UseSqlite($"Data Source={database}"));
+            builder.Services.AddScoped<OrderService>();
+            WebApplication app = builder.Build();
+            using (IServiceScope scope = app.Services.CreateScope())
+            {
+                Seed.Fill(scope.ServiceProvider.GetRequiredService<ShopContext>());
+            }
+            app.MapGet("/customers/{id:int}/orders", async (int id, OrderService orders) => await orders.ForCustomerAsync(id));
+            app.MapGet("/reports/regions", async (OrderService orders) => await orders.RegionsAsync());
+            app.MapGet("/last", async (OrderService orders) =>
+            {
+                List<OrderDto> found = await orders.ForCustomerAsync(7);
+                List<RegionTotal> regions = await orders.RegionsAsync();
+                return $"{found.Count} orders and {regions.Count} regions";
+            });
+            await app.StartAsync();
+            using HttpClient client = new() { BaseAddress = new Uri(app.Urls.First()) };
+            int answered = 0;
+            for (int i = 0; i < 2000; i++)
+            {
+                using HttpResponseMessage response = await client.GetAsync(i % 50 == 49 ? "/reports/regions" : $"/customers/{i % 200 + 1}/orders");
+                answered += response.IsSuccessStatusCode ? 1 : 0;
+            }
+            Console.WriteLine($"{answered} of 2000 answered");
+            Console.WriteLine(await client.GetStringAsync("/last"));
+            await app.StopAsync();
+
+            sealed class Customer
+            {
+                public int Id { get; set; }
+                public string Name { get; set; } = "";
+                public string Region { get; set; } = "";
+            }
+
+            sealed class Order
+            {
+                public int Id { get; set; }
+                public int CustomerId { get; set; }
+                public Customer Customer { get; set; } = null!;
+                public bool Paid { get; set; }
+                public List<OrderLine> Lines { get; set; } = [];
+            }
+
+            sealed class OrderLine
+            {
+                public int Id { get; set; }
+                public int Quantity { get; set; }
+                public double Price { get; set; }
+            }
+
+            sealed record OrderDto(int Id, double Total);
+
+            sealed record RegionTotal(string Region, double Total, int Orders);
+
+            sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)
+            {
+                public DbSet<Customer> Customers => Set<Customer>();
+                public DbSet<Order> Orders => Set<Order>();
+            }
+
+            sealed class OrderService(ShopContext db)
+            {
+                public async Task<List<OrderDto>> ForCustomerAsync(int id)
+                {
+                    Customer customer = await FindCustomerAsync(id);
+                    return await db.Orders.Where(order => order.CustomerId == customer.Id).Select(order => new OrderDto(order.Id, order.Lines.Sum(line => line.Quantity * line.Price))).ToListAsync();
+                }
+
+                private async Task<Customer> FindCustomerAsync(int id) => await db.Customers.SingleAsync(customer => customer.Id == id);
+
+                public async Task<List<RegionTotal>> RegionsAsync()
+                {
+                    List<Order> paid = await db.Orders.AsNoTracking().Include(order => order.Customer).Include(order => order.Lines).Where(order => order.Paid).ToListAsync();
+                    return [.. paid.GroupBy(order => order.Customer.Region).Select(region => new RegionTotal(region.Key, region.Sum(order => order.Lines.Sum(line => line.Quantity * line.Price)), region.Count()))];
+                }
+            }
+
+            static class Seed
+            {
+                public static void Fill(ShopContext db)
+                {
+                    db.Database.EnsureDeleted();
+                    db.Database.EnsureCreated();
+                    string[] regions = ["North", "South", "East", "West", "Central"];
+                    List<Customer> customers = [.. Enumerable.Range(1, 200).Select(i => new Customer { Name = $"Customer {i}", Region = regions[i % regions.Length] })];
+                    db.Customers.AddRange(customers);
+                    for (int i = 0; i < 3000; i++)
+                    {
+                        Order order = new() { Customer = customers[i * 37 % customers.Count], Paid = i % 2 == 0 };
+                        for (int line = 0; line < 1 + i % 5; line++)
+                        {
+                            order.Lines.Add(new OrderLine { Quantity = 1 + (i + line) % 4, Price = 2.5 + (i * 7 + line) % 40 });
+                        }
+                        db.Orders.Add(order);
+                    }
+                    db.SaveChanges();
+                }
+            }
+
+            """);
+        Restore.Run(Path.Combine(folder, "Shop.csproj"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile(program);
+        Ui.Settle();
+        window.Debugger.Breakpoints.Toggle(program, 19);
+        StartDebugging(window);
+        DebugModel debug = window.BottomPanel.Debug;
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 20 || window.Debugger.Session?.State == DebugState.Ended,
+            "the stop in the request after the program's 2,000", TimeSpan.FromMinutes(4));
+        Assert.True(window.Debugger.Session?.State == DebugState.Paused && debug.Console.Document.Snapshot.ToString().Contains("2000 of 2000 answered", StringComparison.Ordinal),
+            $"The recorded API did not answer its 2,000 requests and stop in the one after them, so recording ended it or failed its requests. {Debugged(window)}");
+        DebugView view = window.DebugWindow;
+        CodeEditor code = window.EditorArea.CodeEditor;
+        List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
+        code.GoTo(new TextPosition(78, 30));
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => Calls().Count > 0 && view.TimelineWords?.EndsWith(" of RegionsAsync", StringComparison.Ordinal) == true,
+            () => $"This Method at RegionsAsync to list its calls, where it lists {Calls().Count} under {view.TimelineWords}");
+        Assert.True(Calls().All(c => c.Ended == DapCallEnds.Returned && !string.IsNullOrEmpty(c.Result)),
+            $"RegionsAsync's calls read {string.Join(", ", Calls().Take(5).Select(c => $"{c.Ended} {c.Result}"))}, where each returned its regions, its state machine read "
+            + "where the collections during its run moved it");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();
@@ -4886,11 +5036,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Waits as <see cref="Ui.WaitFor"/> does for what a program being debugged does; one that never comes says
     /// how the debugging stood.</summary>
-    private static void WaitDebugging(MainWindow window, Func<bool> condition, string what)
+    private static void WaitDebugging(MainWindow window, Func<bool> condition, string what, TimeSpan? limit = null)
     {
         try
         {
-            Ui.WaitFor(condition, what);
+            Ui.WaitFor(condition, what, limit);
         }
         catch (TimeoutException waited)
         {

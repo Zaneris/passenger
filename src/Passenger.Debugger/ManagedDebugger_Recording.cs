@@ -259,14 +259,24 @@ public partial class ManagedDebugger
         return depths;
     }
 
-    /// <summary>The method a hooked function is, from its entry; null for one of no module the debugger knows.</summary>
+    /// <summary>Where a hooked function's entry lies in the region; null for an index the recorder took for none (the depth
+    /// of a call whose own call record the ring let go before it was read).</summary>
+    private static long? FunctionEntry(RecorderRegion region, uint index) =>
+        index < Math.Min(region.Read32(RecorderLayout.Header.FunctionsUsed), region.Read32(RecorderLayout.Header.FunctionsCapacity))
+            ? (long)region.Read64(RecorderLayout.Header.FunctionsOffset) + index * (long)RecorderLayout.Function.Size
+            : null;
+
+    /// <summary>The method a hooked function is, from its entry; null for one of no module the debugger knows, or no function.</summary>
     private RecordedMethod? FunctionOf(RecorderRegion region, uint index)
     {
         if (_ringFunctions.TryGetValue(index, out RecordedMethod? known))
         {
             return known;
         }
-        long entry = (long)region.Read64(RecorderLayout.Header.FunctionsOffset) + index * (long)RecorderLayout.Function.Size;
+        if (FunctionEntry(region, index) is not long entry)
+        {
+            return null;
+        }
         ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
         int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
         ModuleInfo? module = _modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode);
@@ -526,13 +536,11 @@ public partial class ManagedDebugger
         {
             return new(0, (int)_callsASecond, null, 0, 0);
         }
-        long functions = (long)region.Read64(RecorderLayout.Header.FunctionsOffset);
-        uint used = Math.Min(region.Read32(RecorderLayout.Header.FunctionsUsed), region.Read32(RecorderLayout.Header.FunctionsCapacity));
         long pastLimit = 0;
         (ulong Count, uint Index) most = (0, 0);
-        for (uint index = 0; index < used; index++)
+        for (uint index = 0; FunctionEntry(region, index) is long entry; index++)
         {
-            ulong leftOut = region.Read64(functions + index * (long)RecorderLayout.Function.Size + RecorderLayout.Function.LeftOut);
+            ulong leftOut = region.Read64(entry + RecorderLayout.Function.LeftOut);
             pastLimit += (long)Math.Min(leftOut, long.MaxValue / 2);
             most = leftOut > most.Count ? (leftOut, index) : most;
         }

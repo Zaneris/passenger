@@ -12,7 +12,7 @@ mod region;
 mod ring;
 mod threads;
 
-use calls::{Calls, Moment, Range, Values};
+use calls::{Calls, Heap, Moment, Range, Values};
 use core::cell::Cell;
 use core::ffi::c_void;
 use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
@@ -41,6 +41,7 @@ const CALLBACKS: [Guid; 3] = [
     Guid(0x4FD2_ED52, 0x7731, 0x4B8D, [0x94, 0x69, 0x03, 0xD2, 0xCC, 0x30, 0x86, 0xC5]),
 ];
 const ICORPROFILERINFO5: Guid = Guid(0x0760_2928, 0xCE38, 0x4B83, [0x81, 0xE7, 0x74, 0xAD, 0xAF, 0x78, 0x12, 0x14]);
+const ICORPROFILERINFO13: Guid = Guid(0x6E6C_7EE2, 0x0701, 0x4EC2, [0x9D, 0x29, 0x2E, 0x87, 0x33, 0xB6, 0x69, 0x34]);
 
 /// The variables that load the recorder, which leave the program's environment as it loads.
 const VARIABLES: [&str; 7] = [
@@ -67,7 +68,13 @@ mod info {
     pub const GET_RUNTIME_INFORMATION: usize = 67;
     pub const GET_OBJECT_SIZE2: usize = 80;
     pub const SET_EVENT_MASK2: usize = 82;
+    pub const CREATE_HANDLE: usize = 108;
+    pub const DESTROY_HANDLE: usize = 109;
+    pub const GET_OBJECT_ID_FROM_HANDLE: usize = 110;
 }
+
+/// COR_PRF_HANDLE_TYPE_WEAK: a handle that follows its object wherever a collection moves it, keeping it alive no longer.
+const WEAK_HANDLE: u32 = 1;
 
 const MONITOR_EXCEPTIONS: u32 = 0x0000_0040;
 const MONITOR_THREADS: u32 = 0x0000_0200;
@@ -77,6 +84,8 @@ const ENABLE_FUNCTION_RETVAL: u32 = 0x0400_0000;
 const HIGH_BASIC_GC: u32 = 0x0000_0010;
 
 static INFO: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
+/// ICorProfilerInfo13, where the runtime gives it (.NET 7 and later): its handles.
+static INFO13: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
 static CALLS: OnceLock<Calls> = OnceLock::new();
 /// 1 where each call's frame (and on Arm its return address) is read from what the runtime hands its hooks.
 static FRAMES: AtomicU32 = AtomicU32::new(0);
@@ -157,16 +166,62 @@ fn frame_of(elt: usize) -> (u64, u64) {
     }
 }
 
-fn object_size(address: u64) -> u64 {
-    let info = info_object();
-    let mut size = 0usize;
-    unsafe {
-        let sized: unsafe extern "system" fn(*mut c_void, usize, *mut usize) -> Hresult = method(info, info::GET_OBJECT_SIZE2);
-        if sized(info, address as usize, &mut size) != S_OK {
+/// The program's objects as the runtime gives them to the hooks, which run where no collection begins.
+struct RuntimeHeap;
+
+impl Heap for RuntimeHeap {
+    fn size_of(&self, address: u64) -> u64 {
+        let info = info_object();
+        let mut size = 0usize;
+        unsafe {
+            let sized: unsafe extern "system" fn(*mut c_void, usize, *mut usize) -> Hresult = method(info, info::GET_OBJECT_SIZE2);
+            if sized(info, address as usize, &mut size) != S_OK {
+                return 0;
+            }
+        }
+        size as u64
+    }
+
+    fn hold(&self, address: u64) -> u64 {
+        let info = INFO13.load(Ordering::Relaxed);
+        let mut handle = 0usize;
+        if info.is_null() {
             return 0;
         }
+        unsafe {
+            let create: unsafe extern "system" fn(*mut c_void, usize, u32, *mut usize) -> Hresult = method(info, info::CREATE_HANDLE);
+            if create(info, address as usize, WEAK_HANDLE, &mut handle) != S_OK {
+                return 0;
+            }
+        }
+        handle as u64
     }
-    size as u64
+
+    fn held(&self, handle: u64) -> u64 {
+        let info = INFO13.load(Ordering::Relaxed);
+        let mut object = 0usize;
+        if info.is_null() || handle == 0 {
+            return 0;
+        }
+        unsafe {
+            let read: unsafe extern "system" fn(*mut c_void, usize, *mut usize) -> Hresult = method(info, info::GET_OBJECT_ID_FROM_HANDLE);
+            if read(info, handle as usize, &mut object) != S_OK {
+                return 0;
+            }
+        }
+        object as u64
+    }
+
+    fn let_go(&self, handle: u64) {
+        let info = INFO13.load(Ordering::Relaxed);
+        if info.is_null() || handle == 0 {
+            return;
+        }
+        unsafe {
+            let destroy: unsafe extern "system" fn(*mut c_void, usize) -> Hresult = method(info, info::DESTROY_HANDLE);
+            destroy(info, handle as usize);
+        }
+    }
 }
 
 /// A field's place in an object as the runtime lays it, from the object's start.
@@ -196,7 +251,7 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
     let moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
-    calls.enter(slot, index, moment, |ranges| values_of(calls, index, elt, ranges), &object_size);
+    calls.enter(slot, index, moment, |ranges| values_of(calls, index, elt, ranges), &RuntimeHeap);
 }
 
 /// A recorded call's values as the runtime hands them, their ranges put into `ranges`.
@@ -254,7 +309,7 @@ unsafe extern "system" fn leave(client: usize, elt: usize) {
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
     let moment = || Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
-    calls.leave(slot, index, moment, || returned_of(calls, index, elt), &object_size);
+    calls.leave(slot, index, moment, || returned_of(calls, index, elt), &RuntimeHeap);
 }
 
 /// Where a recorded call's returned value lies, as the runtime hands it; None where it gives none.
@@ -276,7 +331,7 @@ unsafe extern "system" fn tailcall(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
     let Some(slot) = slot_of(calls) else { return };
     let moment = || Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
-    calls.leave(slot, client.wrapping_sub(1) as u32, moment, || None, &object_size);
+    calls.leave(slot, client.wrapping_sub(1) as u32, moment, || None, &RuntimeHeap);
 }
 
 fn os_thread_of(calls: &Calls, slot: Slot) -> u32 {
@@ -363,6 +418,13 @@ fn start(unknown: *mut c_void) -> Option<()> {
         }
     }
     INFO.store(info, Ordering::Relaxed);
+    let mut info13: *mut c_void = core::ptr::null_mut();
+    unsafe {
+        let query: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> Hresult = method(unknown, 0);
+        if query(unknown, &ICORPROFILERINFO13, &mut info13) == S_OK && !info13.is_null() {
+            INFO13.store(info13, Ordering::Relaxed);
+        }
+    }
     let mut major = 0u16;
     unsafe {
         let runtime: unsafe extern "system" fn(*mut c_void, *mut u16, *mut u32, *mut u16, *mut u16, *mut u16, *mut u16, u32, *mut u32, *mut u16) -> Hresult =
@@ -446,7 +508,7 @@ unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -
     let Some(slot) = slot_of(calls) else { return S_OK };
     let region = calls.region;
     let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot) };
-    calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64);
+    calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64, &RuntimeHeap);
     S_OK
 }
 

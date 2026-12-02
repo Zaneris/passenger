@@ -1,7 +1,7 @@
 //! A call's record and its return's, as the hooks take them: what the plan says to copy of each value, the method's limit
 //! of calls a second, and the thread's open calls kept whether or not it records.
 
-use crate::layout::{NO_POSITION, function, header, plan, plan_flags, record_flags, record_kind, state, value_kind};
+use crate::layout::{NO_POSITION, function, header, holding, plan, plan_flags, record_flags, record_kind, state, value_kind};
 use crate::plans;
 use crate::region::Region;
 use crate::ring::{Copied, Head, Ring};
@@ -38,6 +38,19 @@ pub struct Moment {
 pub struct Values {
     pub count: usize,
     pub hidden: Option<(u64, bool)>,
+}
+
+/// What the hooks ask of the runtime of the program's objects: an object's size, and a weak handle that follows one
+/// wherever a collection moves it.
+pub trait Heap {
+    /// The size of the object at `address`.
+    fn size_of(&self, address: u64) -> u64;
+    /// A weak handle following the object at `address`; 0 where the runtime gives none.
+    fn hold(&self, address: u64) -> u64;
+    /// Where the object `handle` follows lies now; 0 once it is collected.
+    fn held(&self, handle: u64) -> u64;
+    /// Lets go of a handle `hold` gave.
+    fn let_go(&self, handle: u64);
 }
 
 /// The recorder over its region.
@@ -125,15 +138,15 @@ impl Calls {
 
     /// A call of function `index` entered on `slot`; `read` puts its values' ranges into those it is given, asked only for
     /// a call recorded (or a state machine's run begun while recording), as the runtime's reading them is most of a
-    /// recorded call's cost. `size_of` gives an object's size.
-    pub fn enter(&self, slot: Slot, index: u32, moment: Moment, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, size_of: &dyn Fn(u64) -> u64) {
+    /// recorded call's cost.
+    pub fn enter(&self, slot: Slot, index: u32, moment: Moment, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, heap: &dyn Heap) {
         let r = self.region;
         let entry = plans::entry(r, index);
         let depth = self.threads.depth_now(slot);
         if self.is_state_machine(entry) {
             let mut ranges = [Range::NONE; MOST_VALUES];
             let count = if r.state() & state::RECORDING != 0 { read(&mut ranges).count.min(MOST_VALUES) } else { 0 };
-            self.resumed(slot, index, moment, depth, &ranges[..count], size_of);
+            self.resumed(slot, index, moment, depth, &ranges[..count], heap);
             return;
         }
         let mut position = NO_POSITION;
@@ -155,7 +168,7 @@ impl Calls {
                 } else {
                     (value_kind::BYTES, 0)
                 };
-                copied[i] = copy(kind, size, value_size, *range, object_bytes, size_of);
+                copied[i] = copy(kind, size, value_size, *range, object_bytes, heap);
             }
             let mut flags = 0;
             let mut taken = taken;
@@ -164,10 +177,10 @@ impl Calls {
             let hidden = values.hidden.unwrap_or((0, false)).0.to_le_bytes();
             if let Some((value, variant)) = values.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
                 flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };
-                copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, size_of);
+                copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
                 taken += 1;
                 if variant && value != 0 {
-                    copied[taken] = copy(value_kind::OBJECT, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, size_of);
+                    copied[taken] = copy(value_kind::OBJECT, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
                     taken += 1;
                 }
             }
@@ -184,8 +197,8 @@ impl Calls {
             };
             position = self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION);
         }
-        let open = Open { position, address: moment.frame, function: index, depth, recorded: position != NO_POSITION, this: 0 };
-        if !self.threads.push(slot, open) {
+        let open = Open { position, address: moment.frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
+        if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
                 deep.fetch_add(1, Ordering::Relaxed);
             }
@@ -193,16 +206,17 @@ impl Calls {
     }
 
     /// A state machine's run begun: its object, copied whole as far as twice an object's bytes, and the run opened as no
-    /// call, so what it calls stands as deep as the call that started it.
-    fn resumed(&self, slot: Slot, index: u32, moment: Moment, depth: u16, ranges: &[Range], size_of: &dyn Fn(u64) -> u64) {
+    /// call, so what it calls stands as deep as the call that started it, holding what finds the object again at its end.
+    fn resumed(&self, slot: Slot, index: u32, moment: Moment, depth: u16, ranges: &[Range], heap: &dyn Heap) {
         let r = self.region;
         let machine = match ranges.first() {
             Some(range) if range.length >= 8 && !range.start.is_null() => unsafe { (range.start as *const u64).read_unaligned() },
             _ => 0,
         };
         let mut position = NO_POSITION;
+        let (mut holds, mut held) = (holding::NOTHING, 0);
         if r.state() & state::RECORDING != 0 && machine != 0 {
-            let copied = [copy(value_kind::OBJECT, 0, 0, ranges[0], 2 * r.u32(header::OBJECT_BYTES), size_of)];
+            let copied = [copy(value_kind::OBJECT, 0, 0, ranges[0], 2 * r.u32(header::OBJECT_BYTES), heap)];
             let head = Head {
                 kind: record_kind::RESUMED,
                 depth,
@@ -215,33 +229,60 @@ impl Calls {
                 flags: 0,
             };
             position = self.ring.write(&head, &copied).unwrap_or(NO_POSITION);
+            if position != NO_POSITION {
+                // A collection during the run moves the object: its address as the run began then holds another's bytes.
+                let handle = heap.hold(machine);
+                (holds, held) = if handle != 0 { (holding::HANDLE, handle) } else { (holding::COLLECTIONS, r.u64(header::COLLECTIONS)) };
+            }
         }
-        let open = Open { position, address: moment.frame, function: index, depth, recorded: false, this: machine };
-        if !self.threads.push(slot, open) {
+        let open = Open { position, address: moment.frame, function: index, depth, recorded: false, this: machine, holds, held };
+        if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
+            if holds == holding::HANDLE {
+                heap.let_go(held);
+            }
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
                 deep.fetch_add(1, Ordering::Relaxed);
             }
         }
     }
 
-    /// A state machine's run ended, at an await or done: its object copied again, and its builder's task where its plan
-    /// names the builder, whose value a completed run's task holds.
-    fn suspended(&self, call: Open, moment: impl FnOnce() -> Moment, size_of: &dyn Fn(u64) -> u64) {
+    /// Where the object of a state machine's run lies as the run ends, by what its open call holds: 0 where that is not
+    /// known (a collection began during the run and no handle followed the object) or the object was collected.
+    fn machine_now(&self, call: &Open, heap: &dyn Heap) -> u64 {
+        match call.holds {
+            holding::HANDLE => {
+                let now = heap.held(call.held);
+                heap.let_go(call.held);
+                now
+            }
+            holding::COLLECTIONS if call.held == self.region.u64(header::COLLECTIONS) => call.this,
+            _ => 0,
+        }
+    }
+
+    /// A state machine's run ended, at an await or done: its object copied again where it lies now (none where that is not
+    /// known), and its builder's task where its plan names the builder, whose value a completed run's task holds; the
+    /// record names the object where the run began.
+    fn suspended(&self, call: Open, moment: impl FnOnce() -> Moment, heap: &dyn Heap) {
         let r = self.region;
+        let now = self.machine_now(&call, heap);
         if call.position == NO_POSITION || call.this == 0 {
             return;
         }
         let moment = moment();
         let entry = plans::entry(r, call.function);
         let object_bytes = r.u32(header::OBJECT_BYTES);
-        let machine = call.this.to_le_bytes();
+        let machine = now.to_le_bytes();
         let mut copied = [Copied::NONE; 2];
-        copied[0] = copy(value_kind::OBJECT, 0, 0, Range { start: machine.as_ptr(), length: 8 }, 2 * object_bytes, size_of);
+        let mut count = 0;
+        if now != 0 {
+            copied[0] = copy(value_kind::OBJECT, 0, 0, Range { start: machine.as_ptr(), length: 8 }, 2 * object_bytes, heap);
+            count = 1;
+        }
         let builder = r.u32(entry + function::VALUE_SIZE) as u64;
-        let mut count = 1;
-        if builder != 0 && builder + 8 <= size_of(call.this) {
-            let task = unsafe { ((call.this + builder) as *const u64).read_unaligned() }.to_le_bytes();
-            copied[1] = copy(value_kind::OBJECT, 0, 0, Range { start: task.as_ptr(), length: 8 }, object_bytes, size_of);
+        if now != 0 && builder != 0 && builder + 8 <= heap.size_of(now) {
+            let task = unsafe { ((now + builder) as *const u64).read_unaligned() }.to_le_bytes();
+            copied[1] = copy(value_kind::OBJECT, 0, 0, Range { start: task.as_ptr(), length: 8 }, object_bytes, heap);
             count = 2;
         }
         let head = Head {
@@ -260,14 +301,14 @@ impl Calls {
 
     /// A call of function `index` returning on `slot`, recorded where its call was: `moment` and `value`, where its value
     /// lies, asked only then.
-    pub fn leave(&self, slot: Slot, index: u32, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, size_of: &dyn Fn(u64) -> u64) {
+    pub fn leave(&self, slot: Slot, index: u32, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, heap: &dyn Heap) {
         let Closed::Call(call) = self.threads.pop(slot, index) else {
             return;
         };
         let r = self.region;
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
-            self.suspended(call, moment, size_of);
+            self.suspended(call, moment, heap);
             return;
         }
         if !call.recorded {
@@ -284,7 +325,7 @@ impl Calls {
         let mut copied = [Copied::NONE; 1];
         let values = match if kind == value_kind::SKIP { None } else { value() } {
             Some(range) => {
-                copied[0] = copy(kind, r.u8(planned + plan::RETURN_SIZE) as u32, 0, range, r.u32(header::OBJECT_BYTES), size_of);
+                copied[0] = copy(kind, r.u8(planned + plan::RETURN_SIZE) as u32, 0, range, r.u32(header::OBJECT_BYTES), heap);
                 &copied[..]
             }
             None => &copied[..0],
@@ -293,8 +334,11 @@ impl Calls {
     }
 
     /// The newest open call on `slot` left by an exception unwinding its frame, where `matches` says the frame is its.
-    pub fn unwound(&self, slot: Slot, moment: Moment, matches: impl Fn(u32) -> bool) {
+    pub fn unwound(&self, slot: Slot, moment: Moment, matches: impl Fn(u32) -> bool, heap: &dyn Heap) {
         if let Closed::Call(call) = self.threads.unwind(slot, matches) {
+            if call.holds == holding::HANDLE {
+                heap.let_go(call.held);
+            }
             if call.recorded {
                 self.closed(record_kind::UNWOUND, call, moment, &[]);
             }
@@ -318,7 +362,7 @@ impl Calls {
 }
 
 /// One value copied as its plan's `kind` says: `size` a pointee's bytes, `value_size` a struct's this.
-pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u32, size_of: &dyn Fn(u64) -> u64) -> Copied {
+pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u32, heap: &dyn Heap) -> Copied {
     let pointer = || if range.length >= 8 && !range.start.is_null() { unsafe { (range.start as *const u64).read_unaligned() } } else { 0 };
     match kind {
         value_kind::BYTES => {
@@ -330,7 +374,7 @@ pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u3
             if address == 0 {
                 return Copied { kind, cut: false, address: Some(0), source: core::ptr::null(), length: 0 };
             }
-            let whole = size_of(address);
+            let whole = heap.size_of(address);
             let length = whole.min(object_bytes as u64) as u32;
             Copied { kind, cut: whole > length as u64, address: Some(address), source: address as *const u8, length: length as u16 }
         }
@@ -394,6 +438,56 @@ mod tests {
         }
     }
 
+    /// The program's heap as a test lays it out: each object's size, and the weak handles taken, each following its object
+    /// where the test moves it, None once let go.
+    struct TestHeap<'a> {
+        sizes: &'a dyn Fn(u64) -> u64,
+        gives_handles: bool,
+        handles: core::cell::RefCell<Vec<Option<u64>>>,
+    }
+
+    impl<'a> TestHeap<'a> {
+        fn of(sizes: &'a dyn Fn(u64) -> u64) -> TestHeap<'a> {
+            TestHeap { sizes, gives_handles: true, handles: core::cell::RefCell::new(Vec::new()) }
+        }
+
+        /// A collection moving the object at `from` to `to`.
+        fn moved(&self, from: u64, to: u64) {
+            for held in self.handles.borrow_mut().iter_mut().flatten() {
+                if *held == from {
+                    *held = to;
+                }
+            }
+        }
+
+        fn held_still(&self) -> usize {
+            self.handles.borrow().iter().flatten().count()
+        }
+    }
+
+    impl Heap for TestHeap<'_> {
+        fn size_of(&self, address: u64) -> u64 {
+            (self.sizes)(address)
+        }
+
+        fn hold(&self, address: u64) -> u64 {
+            if !self.gives_handles {
+                return 0;
+            }
+            let mut handles = self.handles.borrow_mut();
+            handles.push(Some(address));
+            handles.len() as u64
+        }
+
+        fn held(&self, handle: u64) -> u64 {
+            self.handles.borrow()[handle as usize - 1].expect("a handle read after it was let go")
+        }
+
+        fn let_go(&self, handle: u64) {
+            assert!(self.handles.borrow_mut()[handle as usize - 1].take().is_some(), "a handle let go of twice");
+        }
+    }
+
     fn nothing(_: u64) -> u64 {
         0
     }
@@ -408,9 +502,9 @@ mod tests {
         let object: [u64; 3] = [0xC1A55, 5, 6];
         let reference = (object.as_ptr() as u64).to_le_bytes();
         let ranges = [Range { start: number.as_ptr(), length: 4 }, Range { start: reference.as_ptr(), length: 8 }];
-        calls.enter(slot, 0, at(1), given(&ranges), &|_| 24);
+        calls.enter(slot, 0, at(1), given(&ranges), &TestHeap::of(&|_| 24));
         let result = 12i32.to_le_bytes();
-        calls.leave(slot, 0, || at(2), || Some(Range { start: result.as_ptr(), length: 4 }), &nothing);
+        calls.leave(slot, 0, || at(2), || Some(Range { start: result.as_ptr(), length: 4 }), &TestHeap::of(&nothing));
         let read = records(test.region, 0);
         assert_eq!(read.iter().map(|r| r.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RETURN]);
         let ring_at = test.region.u64(header::RING_OFFSET) as usize;
@@ -427,8 +521,9 @@ mod tests {
         assert_eq!(test.region.u32(back + record::HEADER_SIZE + value::HEADER_SIZE), 12);
     }
 
-    #[test]
-    fn a_state_machines_run_is_no_call_and_leaves_with_its_object_and_its_task() {
+    /// A region planned as `planned` does, with a third method, MoveNext, planned as a state machine whose builder is field
+    /// 0x04000002, at offset 16 of its object, hooked as function 2.
+    fn planned_machine() -> (TestRegion, u32) {
         let test = planned();
         let r = test.region;
         // A third method, MoveNext, planned as a state machine whose builder is field 0x04000002, at offset 16 of its object.
@@ -444,16 +539,25 @@ mod tests {
         let planned = plans::plan_of(r, 0x7000, 0x0600_0003).expect("planned");
         assert_eq!(plans::builder_token(r, planned), 0x0400_0002);
         let index = plans::take_function(r, 3, 0x7000, 0x0600_0003, planned, 0, 16).expect("hooked");
+        (test, index)
+    }
+
+    #[test]
+    fn a_state_machines_run_is_no_call_and_leaves_with_its_object_and_its_task() {
+        let (test, index) = planned_machine();
+        let r = test.region;
         let calls = Calls::new(r, 1_000_000_000);
         let slot = calls.threads.take(42, 1).expect("a slot");
         let task: [u64; 3] = [0x7A5C, 1, 5];
         let machine: [u64; 4] = [0x5EA7, 0xFFFF_FFFE, task.as_ptr() as u64, 4];
         let this = (machine.as_ptr() as u64).to_le_bytes();
         let sizes = |address: u64| if address == machine.as_ptr() as u64 { 32 } else { 24 };
-        calls.enter(slot, 0, at(1), given(&[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }]), &sizes);
-        calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &sizes);
+        let heap = TestHeap::of(&sizes);
+        calls.enter(slot, 0, at(1), given(&[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }]), &heap);
+        calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
         assert_eq!(calls.threads.depth_now(slot), 1, "a run adds no depth");
-        calls.leave(slot, index, || at(3), || None, &sizes);
+        calls.leave(slot, index, || at(3), || None, &heap);
+        assert_eq!(heap.held_still(), 0, "the run's handle was held on past its end");
         let read = records(r, 0);
         assert_eq!(read.iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RESUMED, record_kind::SUSPENDED]);
         let ring_at = r.u64(header::RING_OFFSET) as usize;
@@ -476,8 +580,8 @@ mod tests {
         let (read, returned) = (core::cell::Cell::new(0), core::cell::Cell::new(0));
         for i in 0..10 {
             let reading = given(&ranges);
-            calls.enter(slot, 1, at(10 + i), |ranges| { read.set(read.get() + 1); reading(ranges) }, &nothing);
-            calls.leave(slot, 1, || { returned.set(returned.get() + 1); at(11 + i) }, || None, &nothing);
+            calls.enter(slot, 1, at(10 + i), |ranges| { read.set(read.get() + 1); reading(ranges) }, &TestHeap::of(&nothing));
+            calls.leave(slot, 1, || { returned.set(returned.get() + 1); at(11 + i) }, || None, &TestHeap::of(&nothing));
         }
         let entry = plans::entry(test.region, 1);
         assert_eq!(test.region.u64(entry + function::LEFT_OUT), 7);
@@ -493,14 +597,60 @@ mod tests {
         let slot = calls.threads.take(42, 1).expect("a slot");
         let this = [0u8; 8];
         let ranges = [Range { start: this.as_ptr(), length: 8 }];
-        calls.enter(slot, 1, at(1), given(&ranges), &nothing);
-        calls.enter(slot, 1, at(2), given(&ranges), &nothing);
-        calls.unwound(slot, at(3), |function| function == 1);
-        calls.unwound(slot, at(4), |function| function == 1);
+        let heap = TestHeap::of(&nothing);
+        calls.enter(slot, 1, at(1), given(&ranges), &heap);
+        calls.enter(slot, 1, at(2), given(&ranges), &heap);
+        calls.unwound(slot, at(3), |function| function == 1, &heap);
+        calls.unwound(slot, at(4), |function| function == 1, &heap);
         let read = records(test.region, 0);
         let ring_at = test.region.u64(header::RING_OFFSET) as usize;
         let depths: Vec<u16> = read.iter().map(|r| test.region.u16(ring_at + r.0 as usize + record::DEPTH)).collect();
         assert_eq!(read.iter().map(|r| r.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::CALL, record_kind::UNWOUND, record_kind::UNWOUND]);
         assert_eq!(depths, [0, 1, 1, 0]);
+    }
+
+    #[test]
+    fn a_state_machine_a_collection_moves_during_its_run_is_read_where_it_lies_at_the_runs_end() {
+        let (test, index) = planned_machine();
+        let r = test.region;
+        let task: [u64; 3] = [0x7A5C, 1, 9];
+        let began: [u64; 4] = [0x5EA7, 0, 0, 4];
+        // Where the collection put it, run to completion: its state -2, its builder's task set.
+        let moved: [u64; 4] = [0x5EA7, 0xFFFF_FFFE, task.as_ptr() as u64, 4];
+        let (from, to) = (began.as_ptr() as u64, moved.as_ptr() as u64);
+        let collected = core::cell::Cell::new(false);
+        let sizes = |address: u64| {
+            assert!(!(collected.get() && address == from), "the object was read where the run began, after a collection moved it");
+            if address == from || address == to { 32 } else { 24 }
+        };
+        for gives_handles in [true, false] {
+            collected.set(false);
+            let heap = TestHeap { gives_handles, ..TestHeap::of(&sizes) };
+            let calls = Calls::new(r, 1_000_000_000);
+            let slot = calls.threads.take(42, 1).expect("a slot");
+            let start = r.u64(header::HEAD);
+            let this = from.to_le_bytes();
+            calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
+            collected.set(true);
+            heap.moved(from, to);
+            if let Some(collections) = r.atomic64(header::COLLECTIONS) {
+                collections.fetch_add(1, Ordering::Relaxed);
+            }
+            calls.leave(slot, index, || at(3), || None, &heap);
+            let read = records(r, start);
+            assert_eq!(read.iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::RESUMED, record_kind::SUSPENDED]);
+            let left = r.u64(header::RING_OFFSET) as usize + read[1].0 as usize;
+            assert_eq!(r.u64(left + record::LINK), from, "the run's end names its object where the run began");
+            if gives_handles {
+                assert_eq!(r.u8(left + record::VALUES), 2);
+                assert_eq!(r.u64(left + record::HEADER_SIZE + value::HEADER_SIZE), to, "the object's copy says where it lies now");
+                let second = left + record::HEADER_SIZE + aligned(value::HEADER_SIZE + 8 + 32);
+                assert_eq!(r.u64(second + value::HEADER_SIZE + 8 + 16), 9, "the completed run's task's value");
+                assert_eq!(heap.held_still(), 0, "the run's handle was held on past its end");
+            } else {
+                assert_eq!(r.u8(left + record::VALUES), 0, "without a handle, a run a collection began during keeps no copy");
+            }
+            calls.threads.let_go(1);
+        }
     }
 }

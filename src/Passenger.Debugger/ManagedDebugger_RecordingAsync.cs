@@ -72,7 +72,10 @@ public partial class ManagedDebugger
     /// <summary>The async method whose MoveNext a hooked function is; null for another.</summary>
     private (RecordedMethod Kickoff, ModuleMetadataReader.AsyncMethod Method)? AsyncOf(RecorderRegion region, uint index)
     {
-        long entry = (long)region.Read64(RecorderLayout.Header.FunctionsOffset) + index * (long)RecorderLayout.Function.Size;
+        if (FunctionEntry(region, index) is not long entry)
+        {
+            return null;
+        }
         ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
         int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
         if (_modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode) is not { } module)
@@ -244,8 +247,17 @@ public partial class ManagedDebugger
         }
         AsyncRun run = runs[at].Run;
         runs.RemoveRange(at, runs.Count - at);
-        run.Collections = record.Collections;
         IReadOnlyList<RingValue> values = record.Values(region);
+        // Copied where a collection during the run moved it; uncopied, it stands as it was, which a later collection moves.
+        if (values is [{ Kind: RecorderLayout.ValueKind.Object, Address: ulong lies and not 0 }, ..])
+        {
+            run.Collections = record.Collections;
+            if (lies != run.Machine && _asyncRuns.Remove(run.Machine))
+            {
+                _asyncRuns[lies] = run;
+            }
+            run.Machine = lies;
+        }
         if (run.Completed || values is not [{ Kind: RecorderLayout.ValueKind.Object, Bytes.Length: >= 8 } machine, ..] || StateOf(machine.Bytes) is not ({ } layout, int now))
         {
             return;

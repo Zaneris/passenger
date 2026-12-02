@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 3;
+    public const uint Version = 4;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -176,16 +176,28 @@ public static class RecorderLayout
 
     /// <summary>An open call in a thread's slot: its call record's position (u64; <see cref="NoPosition"/> for one not
     /// recorded), its frame's address (u64), its function (u32), the recorded calls it runs inside (u16), whether it was
-    /// recorded (u8), and for a state machine's MoveNext its object (u64).</summary>
+    /// recorded (u8), and for a state machine's MoveNext what it holds to find its object again as the run ends (u8, a
+    /// <see cref="Holding"/>), its object as the run began (u64) and what it holds (u64).</summary>
     public static class Frame
     {
-        public const int Size = 32;
+        public const int Size = 40;
         public const int Position = 0;
         public const int Address = 8;
         public const int Function = 16;
         public const int Depth = 20;
         public const int Recorded = 22;
+        public const int Holds = 23;
         public const int This = 24;
+        public const int Held = 32;
+    }
+
+    /// <summary>What a state machine's open run holds to find its object as the run ends, a collection meanwhile having
+    /// moved it: a weak handle the runtime gave, else the collections begun as the run began, read again to know none began.</summary>
+    public enum Holding : byte
+    {
+        Nothing = 0,
+        Handle = 1,
+        Collections = 2,
     }
 
     /// <summary>A position no record has.</summary>
@@ -234,7 +246,8 @@ public static class RecorderLayout
         Unwound = 3,
         /// <summary>A state machine's run begun: its object (the link) and a copy of it.</summary>
         Resumed = 4,
-        /// <summary>A state machine's run ended, at an await or done: its object, a copy of it, and of its builder's task.</summary>
+        /// <summary>A state machine's run ended, at an await or done: its object as the run began, a copy of it where it lies
+        /// now (its address that copy's) and of its builder's task; no copy where that is not known.</summary>
         Suspended = 5,
     }
 
