@@ -57,7 +57,7 @@ public enum ProjectSetup
 }
 
 /// <summary>The window's one install of .NET workloads (<see cref="MainWindow.InstallWorkloadsAsync(IReadOnlyList{string}, bool,
-/// Action{string}, Action{string}, CancellationToken)"/>): given their ids, what takes its stages and the lines dotnet
+/// Action{Words}, Action{string}, CancellationToken, Working)"/>): given their ids, what takes its stages and the lines dotnet
 /// writes, and what stops it; whether they were installed, what it came to, and any command left the person to run.</summary>
 public delegate Task<(bool Installed, Words Said, string? ToRun)> WorkloadInstall(IReadOnlyList<string> ids, Action<Words> stages, Action<string> lines, CancellationToken stop);
 

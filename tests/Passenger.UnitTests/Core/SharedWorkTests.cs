@@ -3,8 +3,8 @@ using Passenger.Core;
 namespace Passenger.UnitTests.Core;
 
 /// <summary>Work shared by key (<see cref="SharedWork{TKey, T}"/>): asks at once take one task, an ask that stops waiting
-/// leaves it to the rest, an ended task is taken again only where it stands and until forgotten, and unheld work ends
-/// whatever becomes of its first asker's thread. Each task ends when the test says.</summary>
+/// leaves it to the rest, an ended task is taken again only where it stands, until forgotten or an ask anew, and unheld
+/// work ends whatever becomes of its first asker's thread. Each task ends when the test says.</summary>
 public class SharedWorkTests
 {
     [Fact]
@@ -13,6 +13,7 @@ public class SharedWorkTests
         ("An ended task is taken again only where it stands and one that does not is begun anew", An_ended_task_is_taken_again_only_where_it_stands_and_one_that_does_not_is_begun_anew),
         ("Without stands a task that ended is never taken again", Without_stands_a_task_that_ended_is_never_taken_again),
         ("A task that stands is begun anew once forgotten", A_task_that_stands_is_begun_anew_once_forgotten),
+        ("An ask anew begins the work again though a task stands, and the asks after take that one", An_ask_anew_begins_the_work_again_though_a_task_stands_and_the_asks_after_take_that_one),
         ("Unheld work ends for every asker though the first ones thread never runs again", Unheld_work_ends_for_every_asker_though_the_first_ones_thread_never_runs_again));
 
     private async Task Asks_at_once_take_one_task_and_one_that_stops_waiting_leaves_it_to_the_rest()
@@ -73,6 +74,20 @@ public class SharedWorkTests
         shared.Forget();
 
         Assert.True(await shared.Take("/src/app", Work) == "10.0.2", "An SDK named before one was installed is still the folder's once told to forget it");
+    }
+
+    private async Task An_ask_anew_begins_the_work_again_though_a_task_stands_and_the_asks_after_take_that_one()
+    {
+        SharedWork<string, string> shared = new(task => task.IsCompletedSuccessfully, StringComparer.Ordinal);
+        int begun = 0;
+        Task<string> Work() => Task.FromResult($"Xcode 27.{Interlocked.Increment(ref begun)}");
+
+        Assert.Equal("Xcode 27.1", await shared.Take("net11.0-ios", Work));
+        Task<string> anew = shared.Take("net11.0-ios", Work, anew: true);
+        Assert.Equal("Xcode 27.2", await anew);
+
+        Assert.True(ReferenceEquals(anew, shared.Take("net11.0-ios", Work)) && begun == 2,
+            $"An ask anew and one after it began the work {begun} times in all, so what was asked again is not what the next asker gets");
     }
 
     /// <summary>The first asker's thread runs nothing posted to it, as a headless test's thread once its test is over.</summary>

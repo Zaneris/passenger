@@ -6,18 +6,20 @@ namespace Passenger.Core;
 /// task under way, or one that ended and still stands, and only where there is neither is the work begun anew, on the
 /// thread pool through <see cref="BackgroundWork"/>: held, its end landing on its first asker's thread, or <c>unheld</c>
 /// where that thread may never run again (asks from any window's), the caller saying why. An ask that stops waiting (its
-/// own <c>WaitAsync</c>) never ends the task or lets go of it. Without <c>stands</c> a task is let go once it ended.</summary>
+/// own <c>WaitAsync</c>) never ends the task or lets go of it. Without <c>stands</c> a task is let go once it ended; an ask
+/// <c>anew</c> begins the work again whatever the key holds, the asks after it taking that one.</summary>
 public sealed class SharedWork<TKey, T>(Func<Task<T>, bool>? stands = null, IEqualityComparer<TKey>? comparer = null, bool unheld = false)
     where TKey : notnull
 {
     private readonly Dictionary<TKey, Task<T>> tasks = new(comparer);
 
-    /// <summary>The key's task under way, else the one that ended and stands, else <paramref name="work"/> begun now.</summary>
-    public Task<T> Take(TKey key, Func<Task<T>> work, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    /// <summary>The key's task under way, else the one that ended and stands, else <paramref name="work"/> begun now; begun
+    /// now whatever the key holds where <paramref name="anew"/>, as what the work reads has changed since the one held began.</summary>
+    public Task<T> Take(TKey key, Func<Task<T>> work, bool anew = false, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         lock (tasks)
         {
-            if (tasks.TryGetValue(key, out Task<T>? held) && (!held.IsCompleted || stands?.Invoke(held) == true))
+            if (!anew && tasks.TryGetValue(key, out Task<T>? held) && (!held.IsCompleted || stands?.Invoke(held) == true))
             {
                 return held;
             }

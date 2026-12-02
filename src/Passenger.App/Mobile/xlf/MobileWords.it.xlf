@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Lettura delle licenze dell’SDK Android</target>
         <note>What Install Android SDK and Java is doing first.</note>
       </trans-unit>
+      <trans-unit id="AskingNeeds">
+        <source>Asking what the mobile projects need</source>
+        <target state="translated" state-qualifier="leveraged-mt">Richiesta di cosa serve ai progetti per dispositivi mobili</target>
+        <note>What a mobile action says while it waits for what the folder's mobile projects need to be asked.</note>
+      </trans-unit>
       <trans-unit id="LicencesUnread">
         <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
         <target state="translated" state-qualifier="leveraged-mt">Nulla è stato installato: impossibile leggere le licenze di Google dell’SDK Android ({why})</target>

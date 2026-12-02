@@ -193,17 +193,21 @@ public static class AndroidFolders
     public static string? Jdk(string home, string localData, string version)
     {
         string major = new([.. version.TakeWhile(char.IsAsciiDigit)]);
-        return major.Length == 0 ? null
-            : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Android", $"microsoft-{major}.jdk")
-            : OperatingSystem.IsWindows() ? Path.Combine(localData, "Android", $"jdk-{major}")
-            : Path.Combine(home, "android-toolchain", $"jdk-{major}");
+        return major.Length == 0 ? null : Path.Combine(Jdks(home, localData), OperatingSystem.IsMacOS() ? $"microsoft-{major}.jdk" : $"jdk-{major}");
     }
 
-    /// <summary>The SDK folder to look in and install into: the one the workload found, else the environment's, else the
-    /// usual one.</summary>
-    public static string Of(AndroidAnswer answer, Func<string, string?> environment, string usual) =>
-        answer.Sdk is { } found ? found
-        : environment("ANDROID_HOME") is { Length: > 0 } home ? home
+    /// <summary>The folder <see cref="Jdk"/> gives the installer each JDK in.</summary>
+    public static string Jdks(string home, string localData) =>
+        OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Android")
+        : OperatingSystem.IsWindows() ? Path.Combine(localData, "Android")
+        : Path.Combine(home, "android-toolchain");
+
+    /// <summary>The SDK folder to look in and install into: the one the workload found, else <see cref="Pointed"/>'s.</summary>
+    public static string Of(AndroidAnswer answer, Func<string, string?> environment, string usual) => answer.Sdk ?? Pointed(environment, usual);
+
+    /// <summary>The SDK folder the environment points the workload at, else the usual one.</summary>
+    public static string Pointed(Func<string, string?> environment, string usual) =>
+        environment("ANDROID_HOME") is { Length: > 0 } home ? home
         : environment("ANDROID_SDK_ROOT") is { Length: > 0 } root ? root
         : usual;
 

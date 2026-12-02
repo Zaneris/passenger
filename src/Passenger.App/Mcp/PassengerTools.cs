@@ -4770,7 +4770,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             SdkMissing = SdkMissingSaid(session),
             Trust = (session.Folder is null ? null : session.Trusted ? "trusted" : Refusals.Untrusted)?.English,
-            MobileNeeds = window.MobileWant.Said?.English,
+            MobileNeeds = window.MobileAsking ? Mobile.MobileWords.AskingNeeds.English : window.MobileWant.Said?.English,
             UnreadSolution = session.Workspace?.Unread is { } unread ? UnreadSolutionSaid(unread) : null,
             BuildConfiguration = session.BuildChoices.Chosen is not { } built ? null
                 : session.BuildChoices.Offered.Where(o => !o.Is(built)).Select(o => o.Key).ToList() is { Count: > 0 } others
@@ -4991,7 +4991,7 @@ public sealed record Workspace(
     public string? Trust { get; init; }
 
     /// <summary>What the folder's mobile projects need that the machine lacks, and where they build if not on it, as the
-    /// banner over Passenger's window says it; null with nothing to say.</summary>
+    /// banner over Passenger's window says it, or that it is still being asked; null with nothing to say.</summary>
     public string? MobileNeeds { get; init; }
 
     /// <summary>The container run under way, beside the AppHosts, its services as their resources are; null with none.</summary>

@@ -284,6 +284,10 @@
     <value>Reading the Android SDK's licenses</value>
     <comment>What Install Android SDK and Java is doing first.</comment>
   </data>
+  <data name="AskingNeeds" xml:space="preserve">
+    <value>Asking what the mobile projects need</value>
+    <comment>What a mobile action says while it waits for what the folder's mobile projects need to be asked.</comment>
+  </data>
   <data name="LicencesUnread" xml:space="preserve">
     <value>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</value>
     <comment>What Install Android SDK and Java came to when the licences could not be fetched.</comment>

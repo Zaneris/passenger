@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">正在读取 Android SDK 的许可证</target>
         <note>What Install Android SDK and Java is doing first.</note>
       </trans-unit>
+      <trans-unit id="AskingNeeds">
+        <source>Asking what the mobile projects need</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在询问移动项目的需求</target>
+        <note>What a mobile action says while it waits for what the folder's mobile projects need to be asked.</note>
+      </trans-unit>
       <trans-unit id="LicencesUnread">
         <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
         <target state="translated" state-qualifier="leveraged-mt">未安装任何内容：无法读取 Google 的 Android SDK 许可证（{why}）</target>

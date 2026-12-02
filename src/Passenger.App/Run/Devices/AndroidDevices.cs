@@ -37,7 +37,7 @@ public static class AndroidDevices
         MSBuildAnswer listed = await MSBuildQuestions.AskAsync(project, null, globals, new MSBuildQuestion([MSBuildNames.Restore]), cancel);
         if (listed.Succeeded)
         {
-            if ((Adbs.TryGetValue(project, out string? known) && File.Exists(known) ? known : await AdbOfAsync(project, framework, globals, cancel)) is { } adb)
+            if (await AdbOfAsync(project, framework, globals, cancel) is { } adb)
             {
                 await ServeAsync(adb, cancel);
             }
@@ -46,31 +46,29 @@ public static class AndroidDevices
                 Items = [MSBuildNames.Devices],
                 Properties = [MSBuildNames.AdbToolPath, MSBuildNames.EmulatorToolPath, MSBuildNames.AndroidSdkDirectory, MSBuildNames.TargetPlatformVersion],
             }, cancel);
-            if (listed.Succeeded && listed.Property(MSBuildNames.AdbToolPath) is { Length: > 0 } tools)
-            {
-                Adbs[project] = Tool(tools, "adb");
-            }
         }
         return Listed(listed);
     }
 
-    /// <summary>Each project's adb as its workload last named it, so a listing starts adb's server before the workload's
-    /// adb would (<see cref="ServeAsync"/>) without asking where it is again.</summary>
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Adbs = new(PathNames.Comparer);
-
     /// <summary>The project's adb as its workload resolves it (its AdbToolPath, else its Android SDK's platform-tools),
-    /// asked of a target that runs no adb; null where the workload names no Android SDK or no adb is there.</summary>
+    /// asked of a target that runs no adb and kept for the project by the machine's tools (<see cref="WorkloadAnswers"/>),
+    /// so a listing starts adb's server before the workload's adb would (<see cref="ServeAsync"/>) without asking where it
+    /// is again; asked anew where the adb kept is gone. Null where the workload names no Android SDK or no adb is there.</summary>
     private static async Task<string?> AdbOfAsync(string project, string framework, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
-        MSBuildAnswer resolved = await MSBuildQuestions.AskAsync(project, framework, globals, new MSBuildQuestion([MSBuildNames.GetAndroidDependencies])
+        MSBuildQuestion question = new([MSBuildNames.GetAndroidDependencies]) { Properties = [MSBuildNames.AdbToolPath, MSBuildNames.AndroidSdkDirectory] };
+        WorkloadAsking asking = new(await WorkloadAnswers.ToolsAsync(Path.GetDirectoryName(project)!), project, Anew: false);
+        string? adb = AdbIn(await WorkloadAnswers.AskAsync(asking, project, framework, globals, question, cancel));
+        if (adb is not null && !File.Exists(adb))
         {
-            Properties = [MSBuildNames.AdbToolPath, MSBuildNames.AndroidSdkDirectory],
-        }, cancel);
-        string? folder = resolved.Property(MSBuildNames.AdbToolPath) is { Length: > 0 } named ? named
-            : resolved.Property(MSBuildNames.AndroidSdkDirectory) is { Length: > 0 } sdk ? Path.Combine(sdk, "platform-tools")
-            : null;
-        string? adb = folder is null ? null : Tool(folder, "adb");
+            adb = AdbIn(await WorkloadAnswers.AskAsync(asking with { Anew = true }, project, framework, globals, question, cancel));
+        }
         return File.Exists(adb) ? adb : null;
+
+        static string? AdbIn(MSBuildAnswer resolved) =>
+            (resolved.Property(MSBuildNames.AdbToolPath) is { Length: > 0 } named ? named
+                : resolved.Property(MSBuildNames.AndroidSdkDirectory) is { Length: > 0 } sdk ? Path.Combine(sdk, "platform-tools")
+                : null) is { } folder ? Tool(folder, "adb") : null;
     }
 
     /// <summary>adb's server started in Passenger's own folder where none runs, before a target of the workload runs adb:

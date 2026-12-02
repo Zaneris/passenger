@@ -31,12 +31,18 @@ public sealed record MSBuildQuestion(IReadOnlyList<string> Targets)
 /// is asked nothing (<see cref="WorkspaceTrust.Check"/>), whatever the window kept of its evaluation.</summary>
 public static class MSBuildQuestions
 {
+    private static int asked;
+
+    /// <summary>How many questions the process has asked MSBuild: a test's count of those a window asks.</summary>
+    public static int Asked => Volatile.Read(ref asked);
+
     /// <summary>What MSBuild answers the question of the project, for <paramref name="framework"/> or the project as a
     /// whole.</summary>
     public static async Task<MSBuildAnswer> AskAsync(string project, string? framework, IReadOnlyDictionary<string, string> globals, MSBuildQuestion question,
         CancellationToken cancel)
     {
         WorkspaceTrust.Check(project);
+        Interlocked.Increment(ref asked);
         ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetQuestion(Arguments(project, framework, globals, question), Path.GetDirectoryName(project)!),
             cancel: cancel);
         return new MSBuildAnswer(said, question.Alone);
