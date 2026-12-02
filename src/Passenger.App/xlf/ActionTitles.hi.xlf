@@ -1749,7 +1749,7 @@
       </trans-unit>
       <trans-unit id="ResumeFromLiveStop">
         <source>Resume Program from the Live Stop</source>
-        <target state="new">Resume Program from the Live Stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव स्टॉप से प्रोग्राम जारी रखें</target>
         <note>Resume Program's title while a recorded moment is shown as a past stop: the program goes on from where it stopped.</note>
       </trans-unit>
       <trans-unit id="ResumeGameLoop">

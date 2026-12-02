@@ -588,3 +588,6 @@ takes it off by that character); never …… or ...
 | design-time factory (EF Core) | 设计时工厂 |  | Refusals NoEfFactoryConnection |
 | Applications (macOS's folder) | “应用程序”文件夹 |  | Refusals CommandOfTranslocatedCopy |
 | another program's own screens and settings (Android Studio's Device Manager and SDK Manager, Xcode's Settings, Docker Desktop's settings) | kept as that program writes them | keep | Refusals NoTargets |
+| moment (step back debugging) | 时刻 |  | DebuggingWords MomentOf |
+| past stop | 过去的停止点 |  | DebuggingWords GoingOnFromLiveStop |
+| plot (a column across calls) | 绘制 |  | ToolWindowWords PlotColumn |

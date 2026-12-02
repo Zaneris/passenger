@@ -601,3 +601,6 @@ glossary; *commit*, *cherry-pick*, *rebase*, *diff* and *thread* stay as French 
 | the Game window | fenêtre Jeu |  | GodotWording, ShowsAsDrawn |
 | Godot's own menus and dialogs (Project \| Export, Editor Settings, Attach Script, Run Project) | kept in English |  | GodotWording, NoExportPresets |
 | seam (a fake fills) | point d'injection |  | Refusals, FakeNeedsSeam |
+| moment (step back debugging) | moment |  | DebuggingWords, MomentOf |
+| past stop | arrêt passé |  | DebuggingWords, GoingOnFromLiveStop |
+| plot (a column across calls) | tracer; tracé |  | ToolWindowWords, PlotColumn |

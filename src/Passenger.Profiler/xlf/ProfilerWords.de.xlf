@@ -139,32 +139,32 @@
       </trans-unit>
       <trans-unit id="StageFollowing">
         <source>starting to follow the program's collections</source>
-        <target state="translated" state-qualifier="leveraged-mt">dem Beginn, die Garbage Collections des Programms zu verfolgen</target>
+        <target state="translated" state-qualifier="leveraged-mt">beim Starten der Verfolgung der Garbage Collections des Programms</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageSampling">
         <source>starting to sample the program as its heap is dumped</source>
-        <target state="translated" state-qualifier="leveraged-mt">dem Beginn, das Programm während des Heap-Dumps zu sampeln</target>
+        <target state="translated" state-qualifier="leveraged-mt">beim Starten des Samplings, während der Heap des Programms gedumpt wird</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageDumping">
         <source>dumping the program's heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">dem Dump des Heaps des Programms</target>
+        <target state="translated" state-qualifier="leveraged-mt">beim Schreiben des Heap-Dumps des Programms</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageCollecting">
         <source>having the program's runtime collect in full</source>
-        <target state="translated" state-qualifier="leveraged-mt">einer vollständigen Garbage Collection durch die Runtime des Programms</target>
+        <target state="translated" state-qualifier="leveraged-mt">bei einer vollständigen Garbage Collection durch die Runtime des Programms</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageReading">
         <source>reading the dump of the program's heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">dem Lesen des Heap-Dumps des Programms</target>
+        <target state="translated" state-qualifier="leveraged-mt">beim Lesen des Heap-Dumps des Programms</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageWalking">
         <source>having the program's runtime walk its heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">dem Durchlaufen des Heaps durch die Runtime des Programms</target>
+        <target state="translated" state-qualifier="leveraged-mt">beim Durchlaufen des Heaps durch die Runtime des Programms</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="NoDumpWritten">
@@ -174,7 +174,7 @@
       </trans-unit>
       <trans-unit id="TimedOutWhile">
         <source>{failure} while {stage} ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{failure} bei {stage} ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{failure}, {stage} ({why})</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: what ran out of time, the stage it was in, and in brackets what the program's diagnostic port shows.</note>
       </trans-unit>
       <trans-unit id="LostEvents">
@@ -289,7 +289,7 @@
       </trans-unit>
       <trans-unit id="ToolsTookNoSnapshotWhile">
         <source>Passenger's tools in {where} took no memory snapshot in {limit}, and were ended while {stage}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Tools von Passenger in {where} haben in {limit} keine Speichermomentaufnahme erstellt und wurden bei {stage} beendet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Tools von Passenger in {where} haben in {limit} keine Speichermomentaufnahme erstellt und wurden {stage} beendet</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name, a while, and the stage it was in (dumping the program's heap).</note>
       </trans-unit>
       <trans-unit id="SnapshotStoppedInContainer">
@@ -299,7 +299,7 @@
       </trans-unit>
       <trans-unit id="SnapshotStoppedInContainerWhile">
         <source>The memory snapshot of the program in {where} was stopped while {stage}, and Passenger's tools there ended</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Speichermomentaufnahme des Programms in {where} wurde bei {stage} angehalten, und die Tools von Passenger dort wurden beendet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Speichermomentaufnahme des Programms in {where} wurde {stage} angehalten, und die Tools von Passenger dort wurden beendet</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name and the stage it was in (dumping the program's heap).</note>
       </trans-unit>
       <trans-unit id="ToolsTookNone">

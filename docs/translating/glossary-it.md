@@ -517,3 +517,6 @@ uses for branch.
 | Install .NET SDK… (title, in prose too) | Installa .NET SDK… | | Refusals AgentInstalls |
 | Replace Them (the container replace question's button) | Sostituiscili | | ContainerWords, ReplaceThem |
 | a menu path in a sentence | each step's title, " \| " between (Esegui \| Modifica configurazioni; a title's … kept or left as the English writes it) | | LaunchWords, ConfigurationPlace |
+| moment (step back debugging) | momento |  | DebuggingWords, MomentOf |
+| past stop | arresto passato |  | DebuggingWords, GoingOnFromLiveStop |
+| plot (a column across calls) | tracciare; tracciato |  | ToolWindowWords, PlotColumn |

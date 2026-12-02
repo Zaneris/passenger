@@ -40,7 +40,7 @@
       <trans-unit id="Explained">
         <source>{name}
 {about}</source>
-        <target state="new">{name}
+        <target state="translated" state-qualifier="leveraged-mt">{name}
 {about}</target>
         <note>A button's tip: what it does with its keys ({name}: Record Calls (⌃⇧⌘R)), then on a line of its own what to know of it before it is pressed (what it costs).</note>
       </trans-unit>

@@ -467,3 +467,7 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | Godot's own UI names (Play, Project, Export, Editor Settings, Attach Script, Game view, Output) | as written | keep | GodotWording: Godot is not translated into Hindi by Passenger, so its menus are named as the person sees them |
 | Tools (menu) | टूल | | Refusals AgentInstalls: the menu's title as MenuTitles writes it, in a menu path "टूल \| …" |
 | DB Deck | DB डेक | | Refusals NoDatabaseOf: the tool window's title, as xlf.py checks |
+| moment (step back debugging) | पल |  | DebuggingWords MomentOf: never क्षण, so one word counts them |
+| past stop | पिछला ठहराव |  | DebuggingWords GoingOnFromLiveStop |
+| plot (a column across calls) | प्लॉट करना | translit | ToolWindowWords PlotColumn |
+| {stage} before के दौरान | the stage in the oblique (पढ़ने, करवाने, के डंप) |  | ProfilerWords TimedOutWhile |

@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="CallsOf">
         <source>Calls of {symbol}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Chamadas de {symbol}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Chamadas de {symbol}</target>
         <note>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</note>
       </trans-unit>
       <trans-unit id="HierarchyOf">
@@ -802,7 +802,7 @@
       </trans-unit>
       <trans-unit id="MomentsLed">
         <source>{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</source>
-        <target state="new">{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{moments, plural, one {# momento levou} many {# de momentos levaram} other {# momentos levaram}} a esta parada ({recorded, number} gravados no total)</target>
         <note>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</note>
       </trans-unit>
       <trans-unit id="MomentsLetGo">
@@ -812,187 +812,187 @@
       </trans-unit>
       <trans-unit id="TimelineSaid">
         <source>{what}.</source>
-        <target state="new">{what}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}.</target>
         <note>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</note>
       </trans-unit>
       <trans-unit id="TimelineLeftOut">
         <source>{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</source>
-        <target state="new">{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Acima das {limit, number} chamadas por segundo que um método grava, {count, plural, one {# chamada ficou de fora} many {# de chamadas ficaram de fora} other {# chamadas ficaram de fora}}, a maioria de {method}.</target>
         <note>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</note>
       </trans-unit>
       <trans-unit id="TimelineLeftOutDeep">
         <source>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</source>
-        <target state="new">{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# chamada ficou de fora} many {# de chamadas ficaram de fora} other {# chamadas ficaram de fora}}, além de {depth, number} chamadas gravadas em profundidade em um thread.</target>
         <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</note>
       </trans-unit>
       <trans-unit id="EarlierMoments">
         <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
-        <target state="new">{count, plural, one {# earlier moment} other {# earlier moments}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# momento anterior} many {# de momentos anteriores} other {# momentos anteriores}}</target>
         <note>A row at the top of the Debug window's Timeline standing for the moments recorded before those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LaterMoments">
         <source>{count, plural, one {# later moment} other {# later moments}}</source>
-        <target state="new">{count, plural, one {# later moment} other {# later moments}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# momento posterior} many {# de momentos posteriores} other {# momentos posteriores}}</target>
         <note>A row of the Debug window's Timeline standing for the moments recorded after those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LiveStopRow">
         <source>Live stop</source>
-        <target state="new">Live stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">Parada atual</target>
         <note>The last row of the Debug window's Timeline: where the program is stopped now, after every moment recorded; choosing it shows its values again.</note>
       </trans-unit>
       <trans-unit id="MomentWhere">
         <source>{place} · {before}</source>
-        <target state="new">{place} · {before}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} · {before}</target>
         <note>A recorded moment's row in the Debug window's Timeline, after what happened: where ({place}: Shop.cs:53) and how long before the stop ({before}: BeforeTheStop).</note>
       </trans-unit>
       <trans-unit id="BeforeTheStop">
         <source>−{time}</source>
-        <target state="new">−{time}</target>
+        <target state="translated" state-qualifier="leveraged-mt">−{time}</target>
         <note>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</note>
       </trans-unit>
       <trans-unit id="ThisMethod">
         <source>This Method</source>
-        <target state="new">This Method</target>
+        <target state="translated" state-qualifier="leveraged-mt">Este Método</target>
         <note>The Debug window's Timeline's segment listing the recorded calls of one method, the one the caret is in.</note>
       </trans-unit>
       <trans-unit id="AllMoments">
         <source>All Moments</source>
-        <target state="new">All Moments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Todos os Momentos</target>
         <note>The Debug window's Timeline's segment listing every moment recorded before the stop.</note>
       </trans-unit>
       <trans-unit id="FilterCalls">
         <source>Filter calls</source>
-        <target state="new">Filter calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar chamadas</target>
         <note>The name of the Debug window's Timeline's search field while it lists one method's calls.</note>
       </trans-unit>
       <trans-unit id="CallsSaid">
         <source>{calls, plural, one {# call} other {# calls}} of {method}</source>
-        <target state="new">{calls, plural, one {# call} other {# calls}} of {method}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{calls, plural, one {# chamada} many {# de chamadas} other {# chamadas}} de {method}</target>
         <note>What the Debug window's Timeline says beside its filter of one method's calls recorded in the run, {method} its name (PriceAsync), a clause.</note>
       </trans-unit>
       <trans-unit id="CallsFiltered">
         <source>{said}. The filter shows {shown, number, integer} of {all, number, integer}.</source>
-        <target state="new">{said}. The filter shows {shown, number, integer} of {all, number, integer}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. O filtro mostra {shown, number, integer} de {all, number, integer}.</target>
         <note>What the Timeline says over a method's calls while its filter has words: what it says of them all ({said}, CallsSaid), then how many of them the filter shows.</note>
       </trans-unit>
       <trans-unit id="Plotting">
         <source>{said} · plotting {column}</source>
-        <target state="new">{said} · plotting {column}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · plotando {column}</target>
         <note>What the Timeline says over a method's calls while one of their columns is plotted: {said} (CallsSaid), then the column's name ({column}: an argument's, or Result).</note>
       </trans-unit>
       <trans-unit id="NoMethodChosen">
         <source>Put the caret in a method to list its recorded calls</source>
-        <target state="new">Put the caret in a method to list its recorded calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">Coloque o cursor em um método para listar as chamadas gravadas dele</target>
         <note>The Debug window's Timeline's words where it lists one method's calls and the caret is in no method.</note>
       </trans-unit>
       <trans-unit id="ReadingCalls">
         <source>Reading the recorded calls…</source>
-        <target state="new">Reading the recorded calls…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lendo as chamadas gravadas…</target>
         <note>The Debug window's Timeline's words while it reads one method's recorded calls.</note>
       </trans-unit>
       <trans-unit id="NoCallFits">
         <source>No recorded call fits the filter</source>
-        <target state="new">No recorded call fits the filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma chamada gravada corresponde ao filtro</target>
         <note>The Debug window's Timeline's words when its filter hides every call of its method.</note>
       </trans-unit>
       <trans-unit id="NoCallsOf">
         <source>No call of {method} was recorded in this run</source>
-        <target state="new">No call of {method} was recorded in this run</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma chamada de {method} foi gravada nesta execução</target>
         <note>The Debug window's Timeline's words where it lists one method's calls and none was recorded, {method} its name (PriceAsync).</note>
       </trans-unit>
       <trans-unit id="MomentColumn">
         <source>Moment</source>
-        <target state="new">Moment</target>
+        <target state="translated" state-qualifier="leveraged-mt">Momento</target>
         <note>The title of the Debug window's Timeline's column of each call's moment number (#37).</note>
       </trans-unit>
       <trans-unit id="CalledFromColumn">
         <source>Called from</source>
-        <target state="new">Called from</target>
+        <target state="translated" state-qualifier="leveraged-mt">Chamado de</target>
         <note>The title of the Debug window's Timeline's column of where each call was made (Program.cs:13).</note>
       </trans-unit>
       <trans-unit id="ResultColumn">
         <source>Result</source>
-        <target state="new">Result</target>
+        <target state="translated" state-qualifier="leveraged-mt">Resultado</target>
         <note>The title of the Debug window's Timeline's column of what each call returned or threw, or that it runs still.</note>
       </trans-unit>
       <trans-unit id="TookColumn">
         <source>Took</source>
-        <target state="new">Took</target>
+        <target state="translated" state-qualifier="leveraged-mt">Duração</target>
         <note>The title of the Debug window's Timeline's column of how long each call ran (6.1 ms).</note>
       </trans-unit>
       <trans-unit id="CallThrew">
         <source>threw</source>
-        <target state="new">threw</target>
+        <target state="translated" state-qualifier="leveraged-mt">gerou exceção</target>
         <note>In the Debug window's Timeline's Result column: the call ended by an exception that went out of it, its words not read.</note>
       </trans-unit>
       <trans-unit id="CallRunning">
         <source>running at the stop</source>
-        <target state="new">running at the stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">em execução na parada</target>
         <note>In the Debug window's Timeline's Result column: the call has not ended, the stopped thread is inside it.</note>
       </trans-unit>
       <trans-unit id="EarlierCalls">
         <source>{count, plural, one {# earlier call} other {# earlier calls}}</source>
-        <target state="new">{count, plural, one {# earlier call} other {# earlier calls}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# chamada anterior} many {# de chamadas anteriores} other {# chamadas anteriores}}</target>
         <note>A row at the top of the Debug window's Timeline's calls standing for the calls recorded before those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LaterCalls">
         <source>{count, plural, one {# later call} other {# later calls}}</source>
-        <target state="new">{count, plural, one {# later call} other {# later calls}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# chamada posterior} many {# de chamadas posteriores} other {# chamadas posteriores}}</target>
         <note>A row at the bottom of the Debug window's Timeline's calls standing for the calls recorded after those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="CallSaid">
         <source>Moment {number, number, integer}, called from {caller}: {values}; {result}; took {took}</source>
-        <target state="new">Moment {number, number, integer}, called from {caller}: {values}; {result}; took {took}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Momento {number, number, integer}, chamado de {caller}: {values}; {result}; levou {took}</target>
         <note>As a screen reader names a row of the Debug window's Timeline's calls: its moment number, where it was called from (Program.cs:13), its arguments (order = O-3), what it returned or threw, how long it ran.</note>
       </trans-unit>
       <trans-unit id="PlotColumn">
         <source>Plot {column}</source>
-        <target state="new">Plot {column}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Plotar {column}</target>
         <note>The tip of a numeric column's title in the Debug window's Timeline's calls, and its menu item: draws the column ({column}, an argument's name or Result) across the calls under the overview.</note>
       </trans-unit>
       <trans-unit id="PlottedTitle">
         <source>{title} · plotted</source>
-        <target state="new">{title} · plotted</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · plotado</target>
         <note>The title of the column the Debug window's Timeline plots, {title} its own (quantity).</note>
       </trans-unit>
       <trans-unit id="StopPlotting">
         <source>Stop Plotting</source>
-        <target state="new">Stop Plotting</target>
+        <target state="translated" state-qualifier="leveraged-mt">Parar de Plotar</target>
         <note>The tip of the plotted column's title in the Debug window's Timeline, and its menu item: the plot goes.</note>
       </trans-unit>
       <trans-unit id="ShowCallsOfMethod">
         <source>Show Calls of This Method</source>
-        <target state="new">Show Calls of This Method</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar Chamadas Deste Método</target>
         <note>A menu item on a moment of the Debug window's Timeline: lists every recorded call of the method it ran in.</note>
       </trans-unit>
       <trans-unit id="OverviewSaid">
         <source>Overview of the run: {calls, plural, one {# call} other {# calls}}, {passed, plural, one {# breakpoint passed} other {# breakpoints passed}}, {errors, plural, one {# exception} other {# exceptions}}</source>
-        <target state="new">Overview of the run: {calls, plural, one {# call} other {# calls}}, {passed, plural, one {# breakpoint passed} other {# breakpoints passed}}, {errors, plural, one {# exception} other {# exceptions}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Visão geral da execução: {calls, plural, one {# chamada} many {# de chamadas} other {# chamadas}}, {passed, plural, one {# ponto de interrupção passado} many {# de pontos de interrupção passados} other {# pontos de interrupção passados}}, {errors, plural, one {# exceção} many {# de exceções} other {# exceções}}</target>
         <note>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</note>
       </trans-unit>
       <trans-unit id="TrendSaid">
         <source>{column} across the calls, from {least} to {greatest}</source>
-        <target state="new">{column} across the calls, from {least} to {greatest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{column} ao longo das chamadas, de {least} a {greatest}</target>
         <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}) across a method's calls, with its least and greatest values.</note>
       </trans-unit>
       <trans-unit id="NothingPlotted">
         <source>{column} across the calls: no value of it reads as a number</source>
-        <target state="new">{column} across the calls: no value of it reads as a number</target>
+        <target state="translated" state-qualifier="leveraged-mt">{column} ao longo das chamadas: nenhum valor dela pode ser lido como número</target>
         <note>As a screen reader names the Debug window's Timeline's plot when the column it plots holds no number.</note>
       </trans-unit>
       <trans-unit id="LaneCalls">
         <source>{calls, plural, one {# call} other {# calls}} in the run</source>
-        <target state="new">{calls, plural, one {# call} other {# calls}} in the run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{calls, plural, one {# chamada} many {# de chamadas} other {# chamadas}} na execução</target>
         <note>The tip of the top lane's swatch in the Debug window's Timeline's overview while it lists every moment: every recorded call of the run.</note>
       </trans-unit>
       <trans-unit id="LanePassed">
         <source>{passed, plural, one {# breakpoint passed} other {# breakpoints passed}}</source>
-        <target state="new">{passed, plural, one {# breakpoint passed} other {# breakpoints passed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{passed, plural, one {# ponto de interrupção passado} many {# de pontos de interrupção passados} other {# pontos de interrupção passados}}</target>
         <note>The tip of the middle lane's swatch in the Debug window's Timeline's overview: the breakpoints the run went past without stopping.</note>
       </trans-unit>
       <trans-unit id="LaneErrors">
         <source>{errors, plural, one {# exception thrown or caught} other {# exceptions thrown or caught}}</source>
-        <target state="new">{errors, plural, one {# exception thrown or caught} other {# exceptions thrown or caught}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{errors, plural, one {# exceção gerada ou capturada} many {# de exceções geradas ou capturadas} other {# exceções geradas ou capturadas}}</target>
         <note>The tip of the bottom lane's swatch in the Debug window's Timeline's overview: the exceptions thrown or caught in the run.</note>
       </trans-unit>
       <trans-unit id="TimelineFiltered">

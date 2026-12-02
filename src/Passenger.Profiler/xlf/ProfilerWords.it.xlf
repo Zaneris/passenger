@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="StageSampling">
         <source>starting to sample the program as its heap is dumped</source>
-        <target state="translated" state-qualifier="leveraged-mt">l’avvio del campionamento del programma durante il dump dell’heap</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’avvio del campionamento del programma mentre viene eseguito il dump dell’heap</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageDumping">

@@ -1269,12 +1269,12 @@
       </trans-unit>
       <trans-unit id="NotAnAssembly">
         <source>{file} is not a .NET assembly</source>
-        <target state="new">{file} is not a .NET assembly</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} n’est pas un assembly .NET</target>
         <note>Why Add Reference did not take a file picked as an assembly: it holds no .NET assembly (a native library, a file of another kind); {file} is its name.</note>
       </trans-unit>
       <trans-unit id="ReferencedThroughPackage">
         <source>{project} references {assembly} through the package {package} already</source>
-        <target state="new">{project} references {assembly} through the package {package} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} référence déjà {assembly} via le package {package}</target>
         <note>Why Add Reference did not take an assembly picked: a package the project's restore resolved gives it an assembly of that name to compile against.</note>
       </trans-unit>
       <trans-unit id="NeverAsked">
@@ -1779,17 +1779,17 @@
       </trans-unit>
       <trans-unit id="EarliestAtDepth">
         <source>The recording keeps no earlier moment at this depth or above</source>
-        <target state="new">The recording keeps no earlier moment at this depth or above</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement ne garde aucun moment antérieur à cette profondeur ou au-dessus</target>
         <note>Step Back Over where every moment kept before the one shown ran deeper, inside calls whose own moments were let go.</note>
       </trans-unit>
       <trans-unit id="NoCallHolding">
         <source>The recording keeps no call holding this: it began before the recording, or was let go</source>
-        <target state="new">The recording keeps no call holding this: it began before the recording, or was let go</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement ne garde aucun appel contenant ceci : il a commencé avant l’enregistrement, ou a été abandonné</target>
         <note>Step Back Out where the call the moment shown (or the live stop) ran in was not recorded or is no longer kept.</note>
       </trans-unit>
       <trans-unit id="LiveStop">
         <source>This is the live stop: the steps back go to the moments recorded before it</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : Pas en arrière va aux moments enregistrés avant lui</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : les pas en arrière vont aux moments enregistrés avant lui</target>
         <note>Step Forward Over, Into or Out at the live stop.</note>
       </trans-unit>
       <trans-unit id="NotOnException">

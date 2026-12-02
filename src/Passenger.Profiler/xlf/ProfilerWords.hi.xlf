@@ -139,32 +139,32 @@
       </trans-unit>
       <trans-unit id="StageFollowing">
         <source>starting to follow the program's collections</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के कलेक्शन पर नज़र रखना शुरू करना</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के कलेक्शन पर नज़र रखना शुरू करने</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageSampling">
         <source>starting to sample the program as its heap is dumped</source>
-        <target state="translated" state-qualifier="leveraged-mt">हीप डंप के दौरान प्रोग्राम का सैंपल लेना शुरू करना</target>
+        <target state="translated" state-qualifier="leveraged-mt">हीप डंप होते समय प्रोग्राम का सैंपल लेना शुरू करने</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageDumping">
         <source>dumping the program's heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के हीप का डंप</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के हीप के डंप</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageCollecting">
         <source>having the program's runtime collect in full</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के रनटाइम से पूरा कलेक्शन करवाना</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के रनटाइम से पूरा कलेक्शन करवाने</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageReading">
         <source>reading the dump of the program's heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के हीप डंप को पढ़ना</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के हीप डंप को पढ़ने</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageWalking">
         <source>having the program's runtime walk its heap</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के रनटाइम से उसका हीप पढ़वाना</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के रनटाइम से उसका हीप वॉक करवाने</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="NoDumpWritten">

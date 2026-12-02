@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="ReferencedBy">
         <source>What {project} references</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Projetos que {project} referencia</target>
+        <target state="translated" state-qualifier="leveraged-mt">O que {project} referencia</target>
         <note>Add Reference's heading, over the projects and assemblies it lists; {project} is the project's name.</note>
       </trans-unit>
       <trans-unit id="NestSameNames">

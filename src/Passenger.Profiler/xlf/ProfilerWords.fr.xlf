@@ -139,12 +139,12 @@
       </trans-unit>
       <trans-unit id="StageFollowing">
         <source>starting to follow the program's collections</source>
-        <target state="translated" state-qualifier="leveraged-mt">le début du suivi des nettoyages de la mémoire du programme</target>
+        <target state="translated" state-qualifier="leveraged-mt">la mise en place du suivi des nettoyages de la mémoire du programme</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageSampling">
         <source>starting to sample the program as its heap is dumped</source>
-        <target state="translated" state-qualifier="leveraged-mt">le début de l’échantillonnage du programme pendant le vidage de son tas</target>
+        <target state="translated" state-qualifier="leveraged-mt">le lancement de l’échantillonnage du programme durant le vidage de son tas</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageDumping">

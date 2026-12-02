@@ -1139,7 +1139,7 @@
       </trans-unit>
       <trans-unit id="ScheduledJobsLeftOut">
         <source>{name} runs without its scheduled jobs ({jobs}): Compose would register them with the engine, which would go on running them after the run ends</source>
-        <target state="new">{name} runs without its scheduled jobs ({jobs}): Compose would register them with the engine, which would go on running them after the run ends</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਆਪਣੇ ਸ਼ਡਿਊਲ ਕੀਤੇ ਜੌਬਾਂ ({jobs}) ਤੋਂ ਬਿਨਾਂ ਚੱਲਦਾ ਹੈ: Compose ਉਨ੍ਹਾਂ ਨੂੰ ਇੰਜਣ ਨਾਲ ਰਜਿਸਟਰ ਕਰਦਾ, ਜੋ ਰਨ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਵੀ ਉਨ੍ਹਾਂ ਨੂੰ ਚਲਾਉਂਦਾ ਰਹਿੰਦਾ</target>
         <note>A container run's note: the compose files' jobs that run on a schedule ({jobs}, their names), which a run leaves out.</note>
       </trans-unit>
       <trans-unit id="DevelopmentCertificate">

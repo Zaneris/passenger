@@ -471,3 +471,7 @@ postposition after it. Where an argument's gender would change a verb, prefer a 
 | Godot's own UI names (Play, Project, Export, Editor Settings, Attach Script, Game view, Output) | as written | keep | GodotWording: named as the person sees them in Godot |
 | Tools (menu) | ਟੂਲ | | Refusals AgentInstalls: the menu's title as MenuTitles writes it, in a menu path "ਟੂਲ \| …" |
 | DB Deck | DB ਡੈੱਕ | | Refusals NoDatabaseOf: the tool window's title, as xlf.py checks |
+| moment (step back debugging) | ਪਲ |  | DebuggingWords MomentOf |
+| past stop | ਪਿਛਲਾ ਠਹਿਰਾਅ |  | DebuggingWords GoingOnFromLiveStop |
+| plot (a column across calls) | ਪਲੌਟ ਕਰਨਾ | translit | ToolWindowWords PlotColumn |
+| {stage} before ਦੌਰਾਨ | the stage in the oblique (ਪੜ੍ਹਨ, ਕਰਵਾਉਣ, ਦੇ ਡੰਪ) |  | ProfilerWords TimedOutWhile |

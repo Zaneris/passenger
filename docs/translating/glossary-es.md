@@ -516,3 +516,6 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | SSH host key / bastion | clave de host SSH | | Refusals SshHostKeyUnknown |
 | Replace Them (the container replace question's button) | Reemplazarlos | | ContainerWords, ReplaceThem |
 | a menu path in a sentence | each step's title, " \| " between (Ejecutar \| Editar configuraciones; a title's … kept or left as the English writes it) | | LaunchWords, ConfigurationPlace |
+| moment (step back debugging) | momento |  | DebuggingWords, MomentOf |
+| past stop | detención pasada |  | DebuggingWords, GoingOnFromLiveStop |
+| plot (a column across calls) | trazar; trazado |  | ToolWindowWords, PlotColumn |

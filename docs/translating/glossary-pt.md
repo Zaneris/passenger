@@ -591,3 +591,6 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | design-time factory (EF Core) | fábrica em tempo de design |  | Refusals NoEfFactoryConnection |
 | Applications (macOS's folder) | Aplicativos |  | Refusals CommandOfTranslocatedCopy |
 | another program's own screens and settings (Android Studio's Device Manager and SDK Manager, Xcode's Settings, Docker Desktop's settings) | kept as that program writes them | keep | Refusals NoTargets |
+| moment (step back debugging) | momento |  | DebuggingWords MomentOf |
+| past stop | parada passada |  | DebuggingWords GoingOnFromLiveStop |
+| plot (a column across calls) | Plotar; plotado |  | ToolWindowWords PlotColumn |

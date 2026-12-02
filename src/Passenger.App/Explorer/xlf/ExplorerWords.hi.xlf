@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="ReferencedBy">
         <source>What {project} references</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{project} जिन प्रोजेक्ट का संदर्भ देता है</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के संदर्भ</target>
         <note>Add Reference's heading, over the projects and assemblies it lists; {project} is the project's name.</note>
       </trans-unit>
       <trans-unit id="NestSameNames">

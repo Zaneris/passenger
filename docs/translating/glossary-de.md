@@ -601,3 +601,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | the Game window | Fenster „Spiel“ |  | GodotWording, ShowsAsDrawn |
 | Godot's own menus and dialogs (Project \| Export, Editor Settings, Attach Script, Run Project) | kept in English |  | GodotWording, NoExportPresets |
 | seam (a fake fills) | Nahtstelle |  | Refusals, FakeNeedsSeam |
+| moment (step back debugging) | Moment |  | DebuggingWords, MomentOf |
+| past stop | vergangener Halt |  | DebuggingWords, GoingOnFromLiveStop |
+| plot (a column across calls) | als Diagramm darstellen; im Diagramm |  | ToolWindowWords, PlotColumn |
+| while {stage} (a memory snapshot's stage) | the stage carries its own preposition (beim Lesen des Heap-Dumps …), the sentence none |  | ProfilerWords, TimedOutWhile |

@@ -649,7 +649,7 @@
       </trans-unit>
       <trans-unit id="GoingOnFromLiveStop">
         <source>Going on from the live stop at {place}, not from the past stop shown</source>
-        <target state="new">Going on from the live stop at {place}, not from the past stop shown</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reprise depuis l’arrêt actuel à {place}, et non depuis l’arrêt passé affiché</target>
         <note>The status bar: Resume Program, Run to Cursor or the like pressed while a recorded moment or a snapshot is shown as a past stop, {place} the live stop's file and line (Program.cs:13).</note>
       </trans-unit>
       <trans-unit id="CouldNotGoOn">
@@ -704,7 +704,7 @@
       </trans-unit>
       <trans-unit id="PausedRecorded">
         <source>{said} · {moments, plural, one {# moment recorded} other {# moments recorded}}</source>
-        <target state="new">{said} · {moments, plural, one {# moment recorded} other {# moments recorded}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · {moments, plural, one {# moment enregistré} many {# de moments enregistrés} other {# moments enregistrés}}</target>
         <note>The status bar: a debugged program paused ({said}, PausedFor or the like) while it records its calls, and how many moments it recorded (step back debugging).</note>
       </trans-unit>
       <trans-unit id="PausedOn">
@@ -1341,27 +1341,27 @@
       </trans-unit>
       <trans-unit id="MomentOf">
         <source>{kind, select, call {Moment {index} of {recorded} · {what} called} other {Moment {index} of {recorded} · {what}}}</source>
-        <target state="new">{kind, select, call {Moment {index} of {recorded} · {what} called} other {Moment {index} of {recorded} · {what}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, call {Moment {index} sur {recorded} · appel de {what}} other {Moment {index} sur {recorded} · {what}}}</target>
         <note>What a recorded moment of step back debugging is, over its values: {index} its number, {recorded} how many the program recorded in all, {what} the debugger's words for it (Add() returned 5), {kind} call or other.</note>
       </trans-unit>
       <trans-unit id="MomentNumbered">
         <source>{kind, select, call {Moment {index} · {what} called} other {Moment {index} · {what}}}</source>
-        <target state="new">{kind, select, call {Moment {index} · {what} called} other {Moment {index} · {what}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, call {Moment {index} · appel de {what}} other {Moment {index} · {what}}}</target>
         <note>What a recorded moment of step back debugging is, over its values, where how many were recorded is not read: {index} its number, {what} the debugger's words for it, {kind} call or other.</note>
       </trans-unit>
       <trans-unit id="MomentBeforeStop">
         <source>{moment} · {before} before the stop</source>
-        <target state="new">{moment} · {before} before the stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">{moment} · {before} avant l’arrêt</target>
         <note>A recorded moment over its values ({moment}, MomentOf) and how long before the program's stop it was recorded ({before}: 600 ms).</note>
       </trans-unit>
       <trans-unit id="MomentOnThread">
         <source>{moment} · on {thread}</source>
-        <target state="new">{moment} · on {thread}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{moment} · sur le thread {thread}</target>
         <note>A recorded moment over its values ({moment}) recorded on another thread than the one the program stopped on, {thread} its name (Worker (12)).</note>
       </trans-unit>
       <trans-unit id="ReturnedChip">
         <source>returned {value}</source>
-        <target state="new">returned {value}</target>
+        <target state="translated" state-qualifier="leveraged-mt">a renvoyé {value}</target>
         <note>A chip after the line a recorded call returned at, while step back debugging shows that moment: {value} the value it returned (24.50).</note>
       </trans-unit>
       <trans-unit id="SnapshotSaid">
