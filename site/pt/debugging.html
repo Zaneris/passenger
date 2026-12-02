@@ -114,6 +114,8 @@
                     <p>Em uma parada, Passo Atrás e Passo à Frente percorrem os momentos gravados como paradas anteriores: cada chamada que seu código fez com seus argumentos e o valor retornado, com os quadros abaixo e os valores ao lado do código como eram. A Linha do Tempo lista cada chamada do método em que você está, cada argumento em uma coluna própria, sobre uma visão geral de toda a execução, e traça qualquer número ao longo das chamadas.</p>
                     <h3>Os momentos que importam</h3>
                     <p>Métodos async são acompanhados pelas threads em que rodam, então voltar de uma parada depois de um <code>await</code> passa por tudo que levou até ela. Exceções lançadas e capturadas, e pontos de interrupção pelos quais o programa passou sem parar, também são momentos, assim como os itens de um iterador async e o que uma lambda retornou ao LINQ.</p>
+                    <h3>De uma exceção à sua causa</h3>
+                    <p>Parado em uma exceção, um cartão sob a linha que a lançou mostra a mensagem inteira, diz se ela não foi tratada ou qual catch a captura, liga cada quadro da pilha à sua linha e volta com um clique ao lançamento, ou à chamada que a lançou.</p>
                 </div>
             </div>
             <div class="grid">
@@ -192,10 +194,14 @@
 
         <section id="values">
             <h2>Valores que dá para acompanhar</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Onde você lê</h3>
-                    <p>Os valores que cada linha usou, desenhados logo depois dela, os valores que os métodos retornaram e o tempo de cada parada desde a anterior, sem precisar configurar inspeção.</p>
+                    <p>Os valores que cada linha usou, desenhados logo depois dela, os que um passo mudou em uma cor própria, os valores que os métodos retornaram e o tempo de cada parada desde a anterior, sem precisar configurar inspeção.</p>
+                </div>
+                <div class="card">
+                    <h3>Onde você está</h3>
+                    <p>Os quadros fora do seu código se dobram em uma única linha, a thread em que a parada chegou fica marcada e a guia de cada programa diz se ele está em execução ou pausado.</p>
                 </div>
                 <div class="card">
                     <h3>Marcados e fixados</h3>
@@ -243,7 +249,7 @@
             <h2>Bom saber</h2>
             <ul class="limits">
                 <li><strong>.NET moderno.</strong> O Passenger depura programas no runtime CoreCLR do .NET, .NET 8 ou posterior, e o Blazor WebAssembly. .NET Framework e Mono não são com o Passenger.</li>
-                <li><strong>A gravação</strong> guarda as chamadas do seu próprio código, como o Apenas Meu Código o conta, não cada chamada que o framework faz internamente.</li>
+                <li><strong>A gravação</strong> guarda as chamadas do seu próprio código, como o Apenas Meu Código o conta, não cada chamada que o framework faz internamente, em um programa que o Passenger inicia nesta máquina. Um programa ao qual você se anexou enquanto rodava, executado em um contêiner, em um dispositivo, em um simulador ou como app Mac Catalyst, ou que carrega um profiler .NET próprio não grava nada, e a Linha do Tempo diz por quê.</li>
                 <li><strong>O código que vem</strong> é lido a partir do início de uma instrução no método parado, e não vai além da primeira chamada cujo resultado ele não consegue ler.</li>
                 <li><strong>O depurador de 32 bits</strong> é baixado uma vez, cerca de 33&nbsp;MB, na primeira vez que você depura um programa de 32 bits, verificado em relação às somas de verificação da versão.</li>
             </ul>

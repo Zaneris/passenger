@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="14c5d1edfe65">
-        <source>Every program you debug records as it runs, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, exceptions thrown and caught, the values beside the code as they were.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਜਿਸ ਵੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗ ਕਰਦੇ ਹੋ, ਉਹ ਚੱਲਦੇ ਹੋਏ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਕਿਸੇ ਸਟਾਪ 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਉਹਨਾਂ ਪਲਾਂ ਵਿੱਚੋਂ ਲੰਘਦੇ ਹਨ ਜੋ ਉੱਥੇ ਤੱਕ ਲੈ ਗਏ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਰਿਟਰਨ ਵੈਲਿਊ ਨਾਲ, ਇੱਕ ਥ੍ਰੈੱਡ ਤੋਂ ਦੂਜੇ ਤੱਕ ਫੋਲੋ ਕੀਤੇ async ਮੈਥਡ, ਥ੍ਰੋ ਅਤੇ ਕੈਚ ਕੀਤੇ ਐਕਸੈਪਸ਼ਨ, ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਉਦੋਂ ਸਨ।</target>
+      <trans-unit id="d2dcc1217ab1">
+        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਜਿਸ ਵੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗ ਕਰਦੇ ਹੋ, ਉਹ ਚੱਲਦੇ ਹੋਏ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਕੁਝ ਵੀ ਚਾਲੂ ਕੀਤੇ ਬਿਨਾਂ, ਇਸ ਲਈ ਕਿਸੇ ਸਟਾਪ 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਉਹਨਾਂ ਪਲਾਂ ਵਿੱਚੋਂ ਲੰਘਦੇ ਹਨ ਜੋ ਉੱਥੇ ਤੱਕ ਲੈ ਗਏ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਰਿਟਰਨ ਵੈਲਿਊ ਨਾਲ, ਇੱਕ ਥ੍ਰੈੱਡ ਤੋਂ ਦੂਜੇ ਤੱਕ ਫੋਲੋ ਕੀਤੇ async ਮੈਥਡ, ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਉਦੋਂ ਸਨ। ਕਿਸੇ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਣ 'ਤੇ ਉਸਦਾ ਕਾਰਡ ਇੱਕ ਕਲਿੱਕ ਵਿੱਚ ਥ੍ਰੋ ਤੱਕ ਵਾਪਸ ਲੈ ਜਾਂਦਾ ਹੈ।</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -2922,45 +2922,55 @@
         <target state="translated" state-qualifier="leveraged-mt">async ਮੈਥਡਾਂ ਨੂੰ ਉਹਨਾਂ ਥ੍ਰੈੱਡਾਂ ਦੇ ਪਾਰ ਫੋਲੋ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਿਨ੍ਹਾਂ 'ਤੇ ਉਹ ਚੱਲਦੇ ਹਨ, ਇਸ ਲਈ &lt;code&gt;await&lt;/code&gt; ਤੋਂ ਬਾਅਦ ਦੇ ਸਟਾਪ ਤੋਂ ਪਿੱਛੇ ਜਾਣਾ ਉਸ ਤੱਕ ਲੈ ਜਾਣ ਵਾਲੀ ਹਰ ਚੀਜ਼ ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ। ਥ੍ਰੋ ਅਤੇ ਕੈਚ ਕੀਤੇ ਐਕਸੈਪਸ਼ਨ, ਅਤੇ ਉਹ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜਿਨ੍ਹਾਂ ਤੋਂ ਪ੍ਰੋਗਰਾਮ ਬਿਨਾਂ ਰੁਕੇ ਲੰਘ ਗਿਆ, ਵੀ ਪਲ ਹਨ, ਜਿਵੇਂ async ਇਟਰੇਟਰ ਦੀਆਂ ਆਈਟਮਾਂ ਅਤੇ lambda ਨੇ LINQ ਨੂੰ ਜੋ ਵਾਪਸ ਕੀਤਾ।</target>
         <note>debugging: p 5</note>
       </trans-unit>
+      <trans-unit id="4f24e7f9ae7e">
+        <source>From an exception to its cause</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸੈਪਸ਼ਨ ਤੋਂ ਉਸਦੇ ਕਾਰਨ ਤੱਕ</target>
+        <note>debugging: h3 3</note>
+      </trans-unit>
+      <trans-unit id="0c2624c67beb">
+        <source>Stopped on an exception, a card under the line that threw it gives its message whole, says whether it is unhandled or which catch takes it, links each frame of its stack, and steps back to the throw, or to the call that threw it, in one click.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਣ 'ਤੇ, ਉਸਨੂੰ ਥ੍ਰੋ ਕਰਨ ਵਾਲੀ ਲਾਈਨ ਦੇ ਹੇਠਾਂ ਇੱਕ ਕਾਰਡ ਉਸਦਾ ਪੂਰਾ ਮੈਸੇਜ ਦਿਖਾਉਂਦਾ ਹੈ, ਦੱਸਦਾ ਹੈ ਕਿ ਉਹ ਅਨਹੈਂਡਲਡ ਹੈ ਜਾਂ ਕਿਹੜਾ catch ਉਸਨੂੰ ਫੜਦਾ ਹੈ, ਉਸਦੇ ਸਟੈਕ ਦੇ ਹਰ ਫਰੇਮ ਨੂੰ ਉਸਦੀ ਲਾਈਨ ਨਾਲ ਲਿੰਕ ਕਰਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਕਲਿੱਕ ਵਿੱਚ ਥ੍ਰੋ ਤੱਕ, ਜਾਂ ਥ੍ਰੋ ਕਰਨ ਵਾਲੀ ਕਾਲ ਤੱਕ, ਵਾਪਸ ਲੈ ਜਾਂਦਾ ਹੈ।</target>
+        <note>debugging: p 6</note>
+      </trans-unit>
       <trans-unit id="32c5bfb2489d">
         <source>Nothing of yours runs to record it</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਤੁਹਾਡਾ ਕੁਝ ਨਹੀਂ ਚੱਲਦਾ</target>
-        <note>debugging: h3 3</note>
+        <note>debugging: h3 4</note>
       </trans-unit>
       <trans-unit id="adb6f90a7c8b">
         <source>Values are read as the debugger reads a stop's, running none of your program's code, so recording never changes what the program does.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵੈਲਿਊ ਉਵੇਂ ਹੀ ਪੜ੍ਹੀਆਂ ਜਾਂਦੀਆਂ ਹਨ ਜਿਵੇਂ ਡੀਬੱਗਰ ਕਿਸੇ ਸਟਾਪ ਦੀਆਂ ਵੈਲਿਊ ਪੜ੍ਹਦਾ ਹੈ, ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਕੋਈ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ, ਇਸ ਲਈ ਰਿਕਾਰਡਿੰਗ ਕਦੇ ਨਹੀਂ ਬਦਲਦੀ ਕਿ ਪ੍ਰੋਗਰਾਮ ਕੀ ਕਰਦਾ ਹੈ।</target>
-        <note>debugging: p 6</note>
+        <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="2371199cb48b">
         <source>Fast enough for a game</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗੇਮ ਲਈ ਵੀ ਕਾਫ਼ੀ ਤੇਜ਼</target>
-        <note>debugging: h3 4</note>
+        <note>debugging: h3 5</note>
       </trans-unit>
       <trans-unit id="1d14d4baf065">
         <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. It is on from your first debug session; Settings turns it off for work where even that counts.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ ਦੇ ਅੰਦਰ ਚੱਲਦੀ ਹੈ ਅਤੇ ਉਸਨੂੰ ਕਦੇ ਨਹੀਂ ਰੋਕਦੀ: ਇਹ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਰੱਖੀ ਕਾਲ ਵਿੱਚ ਲਗਭਗ ਇੱਕ ਚੌਥਾਈ ਮਾਈਕ੍ਰੋਸਕਿੰਟ ਜੋੜਦੀ ਹੈ, ਇਸ ਲਈ 100 ਚੱਲਦੀਆਂ ਚੀਜ਼ਾਂ ਵਾਲੀ Godot ਗੇਮ ਆਪਣਾ ਫਰੇਮ ਰੇਟ ਬਣਾਈ ਰੱਖਦੀ ਹੈ ਅਤੇ ਪੰਜ ਰਿਕਾਰਡ ਕੀਤੇ ਮੈਥਡਾਂ ਵਿੱਚੋਂ ਲੰਘਦੀ ਵੈੱਬ ਰਿਕਵੈਸਟ 0.07&amp;nbsp;ms ਲੈਂਦੀ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਪਹਿਲੇ ਡੀਬੱਗ ਸੈਸ਼ਨ ਤੋਂ ਚਾਲੂ ਰਹਿੰਦੀ ਹੈ; ਜਿੱਥੇ ਇੰਨਾ ਵੀ ਮਾਇਨੇ ਰੱਖੇ ਉੱਥੇ ਸੈਟਿੰਗਾਂ ਇਸਨੂੰ ਬੰਦ ਕਰਦੀਆਂ ਹਨ।</target>
-        <note>debugging: p 7</note>
+        <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
         <source>Within bounds</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੱਦ ਦੇ ਅੰਦਰ</target>
-        <note>debugging: h3 5</note>
+        <note>debugging: h3 6</note>
       </trans-unit>
       <trans-unit id="291409a6cffd">
         <source>A recording keeps the newest 10,000 moments and 64&amp;nbsp;MB of calls, and a method called more than 10,000 times a second records no more until the next, so a long session never fills the machine.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਰਿਕਾਰਡਿੰਗ ਸਭ ਤੋਂ ਨਵੇਂ 10,000 ਪਲ ਅਤੇ 64&amp;nbsp;MB ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਅਤੇ ਸਕਿੰਟ ਵਿੱਚ 10,000 ਤੋਂ ਵੱਧ ਵਾਰ ਕਾਲ ਹੋਣ ਵਾਲਾ ਮੈਥਡ ਅਗਲੇ ਸਕਿੰਟ ਤੱਕ ਹੋਰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ, ਤਾਂ ਜੋ ਲੰਮਾ ਸੈਸ਼ਨ ਵੀ ਮਸ਼ੀਨ ਨੂੰ ਕਦੇ ਨਾ ਭਰੇ।</target>
-        <note>debugging: p 8</note>
+        <note>debugging: p 9</note>
       </trans-unit>
       <trans-unit id="ebbc2d60296c">
         <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਰੁਕੇ ਮੈਥਡ ਦੇ ਅੱਗੇ ਦੇ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ: &lt;code&gt;if&lt;/code&gt; ਦੀ ਦੂਜੀ ਬ੍ਰਾਂਚ, &lt;code&gt;switch&lt;/code&gt; ਦੇ ਦੂਜੇ ਕੇਸ, ਉਹ ਲੂਪ ਜੋ ਨਹੀਂ ਘੁੰਮੇਗਾ, ਅਤੇ ਜਲਦੀ &lt;code&gt;return&lt;/code&gt; ਜੋ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਅੱਗੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਵੈਲਿਊ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਦੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਲੈਣਗੇ, ਜਿਵੇਂ ਪਿੱਛੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਨੇ ਲਈਆਂ।</target>
-        <note>debugging: p 9</note>
+        <note>debugging: p 10</note>
       </trans-unit>
       <trans-unit id="957839c31aa3">
         <source>The debugger works this out from the method's compiled code and the frame's values, running none of yours. Where a condition calls a method it can't read, it stops there and leaves the rest as it is, rather than guess. It's on by default, and Settings turns it off.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗਰ ਇਹ ਮੈਥਡ ਦੇ ਕੰਪਾਈਲ ਕੀਤੇ ਕੋਡ ਅਤੇ ਫਰੇਮ ਦੀਆਂ ਵੈਲਿਊ ਤੋਂ ਕੱਢਦਾ ਹੈ, ਤੁਹਾਡਾ ਕੋਈ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ। ਜਿੱਥੇ ਕੋਈ ਸ਼ਰਤ ਅਜਿਹਾ ਮੈਥਡ ਕਾਲ ਕਰਦੀ ਹੈ ਜਿਸਨੂੰ ਉਹ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ, ਉਹ ਉੱਥੇ ਹੀ ਰੁਕ ਜਾਂਦਾ ਹੈ ਅਤੇ ਅੰਦਾਜ਼ਾ ਲਾਉਣ ਦੀ ਥਾਂ ਬਾਕੀ ਨੂੰ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਇਹ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਚਾਲੂ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ ਇਸਨੂੰ ਬੰਦ ਕਰਦੀਆਂ ਹਨ।</target>
-        <note>debugging: p 10</note>
+        <note>debugging: p 11</note>
       </trans-unit>
       <trans-unit id="7148b5fae756">
         <source>Snapshot points: a stop that doesn't stop</source>
@@ -2970,37 +2980,37 @@
       <trans-unit id="2850b46b70c3">
         <source>For a program that mustn't pause, such as a web app answering requests: at a snapshot point the debugger captures the stack and the values of your code's top frames, then lets the program go on.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹੇ ਪ੍ਰੋਗਰਾਮ ਲਈ ਜਿਸਨੂੰ ਰੁਕਣਾ ਨਹੀਂ ਚਾਹੀਦਾ, ਜਿਵੇਂ ਬੇਨਤੀਆਂ ਦੇ ਜਵਾਬ ਦਿੰਦੀ ਵੈੱਬ ਐਪ: ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ 'ਤੇ ਡੀਬੱਗਰ ਸਟੈਕ ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਉੱਪਰਲੇ ਫਰੇਮਾਂ ਦੀਆਂ ਵੈਲਿਊ ਕੈਪਚਰ ਕਰਦਾ ਹੈ, ਫਿਰ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਅੱਗੇ ਵਧਣ ਦਿੰਦਾ ਹੈ।</target>
-        <note>debugging: p 11</note>
+        <note>debugging: p 12</note>
       </trans-unit>
       <trans-unit id="d0bcd232f213">
         <source>Read later, as a stop</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਾਅਦ ਵਿੱਚ ਪੜ੍ਹੋ, ਸਟਾਪ ਵਾਂਗ</target>
-        <note>debugging: h3 6</note>
+        <note>debugging: h3 7</note>
       </trans-unit>
       <trans-unit id="f41476bc1e26">
         <source>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਨੈਪਸ਼ਾਟ ਟੈਬ ਹਰ ਕੈਪਚਰ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ, ਸਭ ਤੋਂ ਨਵਾਂ ਪਹਿਲਾਂ, ਸੈਸ਼ਨ ਦੌਰਾਨ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਵੀ ਰੱਖਿਆ। ਇੱਕ ਖੋਲ੍ਹੋ ਅਤੇ ਉਹ ਫਰੇਮ ਅਤੇ ਵੇਰੀਏਬਲ ਵਿੱਚ ਪਿਛਲੇ ਸਟਾਪ ਵਾਂਗ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਸੂਚੀਆਂ, ਡਿਕਸ਼ਨਰੀਆਂ ਅਤੇ ਰਿਕਾਰਡਾਂ ਸਮੇਤ।</target>
-        <note>debugging: p 12</note>
+        <note>debugging: p 13</note>
       </trans-unit>
       <trans-unit id="8c4e17483d1c">
         <source>Held only while copied</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕਾਪੀ ਹੁੰਦੇ ਸਮੇਂ ਰੁਕਿਆ</target>
-        <note>debugging: h3 7</note>
+        <note>debugging: h3 8</note>
       </trans-unit>
       <trans-unit id="bd68716fab2e">
         <source>The program is held only while the values are copied, and each capture says for how long: a web app's first capture held it 168&amp;nbsp;ms.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਸਿਰਫ਼ ਤਦ ਤੱਕ ਰੁਕਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਵੈਲਿਊ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਤੇ ਹਰ ਕੈਪਚਰ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿੰਨੀ ਦੇਰ: ਇੱਕ ਵੈੱਬ ਐਪ ਦੇ ਪਹਿਲੇ ਕੈਪਚਰ ਨੇ ਉਸਨੂੰ 168&amp;nbsp;ms ਰੋਕਿਆ।</target>
-        <note>debugging: p 13</note>
+        <note>debugging: p 14</note>
       </trans-unit>
       <trans-unit id="a761f5719343">
         <source>Kept from flooding</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੜ੍ਹ ਤੋਂ ਬਚਾਅ</target>
-        <note>debugging: h3 8</note>
+        <note>debugging: h3 9</note>
       </trans-unit>
       <trans-unit id="735cbdf0979f">
         <source>A condition and a hit count work as on a breakpoint, and a limit, 100 a session by default, keeps a busy line in check. It works in a local program, a container or one you attached to.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਰਤ ਅਤੇ ਹਿੱਟ ਗਿਣਤੀ ਬ੍ਰੇਕਪੁਆਇੰਟ ਵਾਂਗ ਕੰਮ ਕਰਦੇ ਹਨ, ਅਤੇ ਇੱਕ ਹੱਦ, ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਹਰ ਸੈਸ਼ਨ ਵਿੱਚ 100, ਰੁੱਝੀ ਲਾਈਨ ਨੂੰ ਕਾਬੂ ਵਿੱਚ ਰੱਖਦੀ ਹੈ। ਇਹ ਲੋਕਲ ਪ੍ਰੋਗਰਾਮ, ਕੰਟੇਨਰ ਜਾਂ ਉਸ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਅਟੈਚ ਹੋਏ।</target>
-        <note>debugging: p 14</note>
+        <note>debugging: p 15</note>
       </trans-unit>
       <trans-unit id="23d2e4cc996e">
         <source>Breakpoints for the bug in front of you</source>
@@ -3010,42 +3020,42 @@
       <trans-unit id="ab6715426aeb">
         <source>Every kind, in every debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਕਿਸਮ ਦੇ, ਹਰ ਡੀਬੱਗਰ ਵਿੱਚ</target>
-        <note>debugging: h3 9</note>
+        <note>debugging: h3 10</note>
       </trans-unit>
       <trans-unit id="8bb97ac52c4f">
         <source>Conditions, hit counts and log messages, breakpoints that wait for another to be hit first, temporary ones that go once hit, and method breakpoints on any overload or constructor, set at its declaration or by name. Export them to a file and import them on another machine.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਰਤਾਂ, ਹਿੱਟ ਗਿਣਤੀ ਅਤੇ ਲੌਗ ਸੁਨੇਹੇ, ਅਜਿਹੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜੋ ਪਹਿਲਾਂ ਕਿਸੇ ਹੋਰ ਦੇ ਹਿੱਟ ਹੋਣ ਦੀ ਉਡੀਕ ਕਰਦੇ ਹਨ, ਹਿੱਟ ਹੁੰਦੇ ਹੀ ਚਲੇ ਜਾਣ ਵਾਲੇ ਆਰਜ਼ੀ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਅਤੇ ਕਿਸੇ ਵੀ ਓਵਰਲੋਡ ਜਾਂ ਕੰਸਟ੍ਰਕਟਰ 'ਤੇ ਮੈਥਡ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਉਸਦੇ ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਂ ਨਾਮ ਨਾਲ ਲਗਾਏ। ਉਹਨਾਂ ਨੂੰ ਫ਼ਾਈਲ ਵਿੱਚ ਐਕਸਪੋਰਟ ਕਰੋ ਅਤੇ ਦੂਜੀ ਮਸ਼ੀਨ 'ਤੇ ਇੰਪੋਰਟ ਕਰੋ।</target>
-        <note>debugging: p 15</note>
+        <note>debugging: p 16</note>
       </trans-unit>
       <trans-unit id="6ab1e8bb84f5">
         <source>In your XAML</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ XAML ਵਿੱਚ</target>
-        <note>debugging: h3 10</note>
+        <note>debugging: h3 11</note>
       </trans-unit>
       <trans-unit id="c1ff11c65684">
         <source>A breakpoint on a line or an attribute of a .NET MAUI or WPF page's XAML stops where that element is made or that property set, the new element in Variables. In Avalonia, a breakpoint goes on an element too.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET MAUI ਜਾਂ WPF ਪੇਜ ਦੇ XAML ਦੀ ਕਿਸੇ ਲਾਈਨ ਜਾਂ ਐਟਰੀਬਿਊਟ 'ਤੇ ਲੱਗਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਰੁਕਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਐਲੀਮੈਂਟ ਬਣਦਾ ਹੈ ਜਾਂ ਉਹ ਪ੍ਰਾਪਰਟੀ ਸੈੱਟ ਹੁੰਦੀ ਹੈ, ਨਵਾਂ ਐਲੀਮੈਂਟ ਵੇਰੀਏਬਲ ਵਿੱਚ। Avalonia ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਐਲੀਮੈਂਟ 'ਤੇ ਵੀ ਲੱਗਦਾ ਹੈ।</target>
-        <note>debugging: p 16</note>
+        <note>debugging: p 17</note>
       </trans-unit>
       <trans-unit id="0e215b7a73d9">
         <source>Steps that do what you mean</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹੇ ਸਟੈੱਪ ਜੋ ਉਹੀ ਕਰਨ ਜੋ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ</target>
-        <note>debugging: h3 11</note>
+        <note>debugging: h3 12</note>
       </trans-unit>
       <trans-unit id="78bddce85a43">
         <source>Smart Step Into, Run to Cursor and Set Next Statement, and Force Step Into, Force Step Over and Force Run to Cursor to pass breakpoints and Just My Code by. A step leaves the view still while its line is on screen.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਮਾਰਟ ਸਟੈੱਪ ਇਨਟੂ, ਕਰਸਰ ਤੱਕ ਚਲਾਓ ਅਤੇ ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ, ਅਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟਾਂ ਅਤੇ Just My Code ਨੂੰ ਪਾਰ ਕਰਨ ਲਈ ਫੋਰਸ ਸਟੈੱਪ ਇਨਟੂ, ਫੋਰਸ ਸਟੈੱਪ ਓਵਰ ਅਤੇ ਫੋਰਸ ਰਨ ਟੂ ਕਰਸਰ। ਜਦੋਂ ਤੱਕ ਸਟੈੱਪ ਦੀ ਲਾਈਨ ਸਕ੍ਰੀਨ 'ਤੇ ਹੈ, ਵਿਊ ਸਥਿਰ ਰਹਿੰਦਾ ਹੈ।</target>
-        <note>debugging: p 17</note>
+        <note>debugging: p 18</note>
       </trans-unit>
       <trans-unit id="05ea6277bafc">
         <source>Into library code</source>
         <target state="translated" state-qualifier="leveraged-mt">ਲਾਇਬ੍ਰੇਰੀ ਕੋਡ ਦੇ ਅੰਦਰ</target>
-        <note>debugging: h3 12</note>
+        <note>debugging: h3 13</note>
       </trans-unit>
       <trans-unit id="f2514a957b54">
         <source>Turn Just My Code off and steps go into libraries, shown from their embedded source, Source Link or decompiled, and breakpoints bind there. Symbols download from the symbol servers you allow, off by default.</source>
         <target state="translated" state-qualifier="leveraged-mt">Just My Code ਬੰਦ ਕਰੋ ਅਤੇ ਸਟੈੱਪ ਲਾਇਬ੍ਰੇਰੀਆਂ ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਜੋ ਉਹਨਾਂ ਦੇ ਐਂਬੈੱਡ ਕੀਤੇ ਸੋਰਸ, Source Link ਜਾਂ ਡੀਕੰਪਾਈਲ ਤੋਂ ਦਿਸਦੀਆਂ ਹਨ, ਅਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਬੰਨ੍ਹੇ ਜਾਂਦੇ ਹਨ। ਸਿੰਬਲ ਉਹਨਾਂ ਸਿੰਬਲ ਸਰਵਰਾਂ ਤੋਂ ਡਾਊਨਲੋਡ ਹੁੰਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਦੀ ਤੁਸੀਂ ਇਜਾਜ਼ਤ ਦਿਓ, ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਬੰਦ।</target>
-        <note>debugging: p 18</note>
+        <note>debugging: p 19</note>
       </trans-unit>
       <trans-unit id="a1ac5f4f1ea2">
         <source>Values you can follow</source>
@@ -3055,27 +3065,37 @@
       <trans-unit id="deedfb81a1ea">
         <source>Where you read them</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਿੱਥੇ ਤੁਸੀਂ ਪੜ੍ਹਦੇ ਹੋ</target>
-        <note>debugging: h3 13</note>
+        <note>debugging: h3 14</note>
       </trans-unit>
-      <trans-unit id="cbfb56743cb4">
-        <source>The values each line used, drawn after it, the values methods returned, and each stop's time since the last, without a watch to set up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਲਾਈਨ ਨੇ ਜੋ ਵੈਲਿਊ ਵਰਤੀਆਂ ਉਹ ਉਸਦੇ ਬਾਅਦ, ਮੈਥਡਾਂ ਦੀਆਂ ਵਾਪਸ ਕੀਤੀਆਂ ਵੈਲਿਊ, ਅਤੇ ਹਰ ਸਟਾਪ 'ਤੇ ਪਿਛਲੇ ਸਟਾਪ ਤੋਂ ਲੰਘਿਆ ਸਮਾਂ, ਬਿਨਾਂ ਕੋਈ ਵਾਚ ਸੈੱਟ ਕੀਤੇ।</target>
-        <note>debugging: p 19</note>
+      <trans-unit id="87ec4e8db7bd">
+        <source>The values each line used, drawn after it, those a step changed in a color of their own, the values methods returned, and each stop's time since the last, without a watch to set up.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਲਾਈਨ ਨੇ ਜੋ ਵੈਲਿਊ ਵਰਤੀਆਂ ਉਹ ਉਸਦੇ ਬਾਅਦ, ਕਿਸੇ ਸਟੈੱਪ ਨੇ ਬਦਲੀਆਂ ਵੈਲਿਊ ਆਪਣੇ ਵੱਖਰੇ ਰੰਗ ਵਿੱਚ, ਮੈਥਡਾਂ ਦੀਆਂ ਵਾਪਸ ਕੀਤੀਆਂ ਵੈਲਿਊ, ਅਤੇ ਹਰ ਸਟਾਪ 'ਤੇ ਪਿਛਲੇ ਸਟਾਪ ਤੋਂ ਲੰਘਿਆ ਸਮਾਂ, ਬਿਨਾਂ ਕੋਈ ਵਾਚ ਸੈੱਟ ਕੀਤੇ।</target>
+        <note>debugging: p 20</note>
+      </trans-unit>
+      <trans-unit id="1d7d7f2d3fd7">
+        <source>Where you stand</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਕਿੱਥੇ ਹੋ</target>
+        <note>debugging: h3 15</note>
+      </trans-unit>
+      <trans-unit id="dc21fe7938a3">
+        <source>Frames outside your code fold into one row, the thread a stop came on is marked, and each program's tab says whether it is running or paused.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਕੋਡ ਤੋਂ ਬਾਹਰ ਦੇ ਫਰੇਮ ਇੱਕ ਕਤਾਰ ਵਿੱਚ ਸਿਮਟ ਜਾਂਦੇ ਹਨ, ਜਿਸ ਥ੍ਰੈੱਡ 'ਤੇ ਸਟਾਪ ਆਇਆ ਉਹ ਚਿੰਨ੍ਹਿਤ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਹਰ ਪ੍ਰੋਗਰਾਮ ਦੀ ਟੈਬ ਦੱਸਦੀ ਹੈ ਕਿ ਉਹ ਚੱਲ ਰਿਹਾ ਹੈ ਜਾਂ ਰੁਕਿਆ ਹੈ।</target>
+        <note>debugging: p 21</note>
       </trans-unit>
       <trans-unit id="61a32285863d">
         <source>Marked and pinned</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚਿੰਨ੍ਹਿਤ ਅਤੇ ਪਿੰਨ ਕੀਤੀਆਂ</target>
-        <note>debugging: h3 14</note>
+        <note>debugging: h3 16</note>
       </trans-unit>
       <trans-unit id="1f419eb6445a">
         <source>Mark Object gives a value an id that follows it across stops and frames, and a value pinned in the editor updates at each stop.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਆਬਜੈਕਟ ਮਾਰਕ ਕਰੋ ਕਿਸੇ ਵੈਲਿਊ ਨੂੰ ਇੱਕ ID ਦਿੰਦਾ ਹੈ ਜੋ ਸਟਾਪਾਂ ਅਤੇ ਫਰੇਮਾਂ ਦੇ ਪਾਰ ਉਸਦੇ ਨਾਲ ਚੱਲਦੀ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਵਿੱਚ ਪਿੰਨ ਕੀਤੀ ਵੈਲਿਊ ਹਰ ਸਟਾਪ 'ਤੇ ਅੱਪਡੇਟ ਹੁੰਦੀ ਹੈ।</target>
-        <note>debugging: p 20</note>
+        <note>debugging: p 22</note>
       </trans-unit>
       <trans-unit id="045d41c8c11b">
         <source>The Memory tab shows the bytes at an address or where a variable points, changes marked, beside a data inspector. The Modules window lists what's loaded, with its symbols and version.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮੈਮਰੀ ਟੈਬ ਕਿਸੇ ਪਤੇ 'ਤੇ ਜਾਂ ਜਿੱਥੇ ਵੇਰੀਏਬਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ ਉੱਥੇ ਦੀਆਂ ਬਾਈਟਾਂ ਦਿਖਾਉਂਦੀ ਹੈ, ਬਦਲਾਅ ਚਿੰਨ੍ਹਿਤ, ਡਾਟਾ ਇੰਸਪੈਕਟਰ ਦੇ ਨਾਲ। ਮੋਡੀਊਲ ਵਿੰਡੋ ਦੱਸਦੀ ਹੈ ਕਿ ਕੀ ਲੋਡ ਹੈ, ਉਸਦੇ ਸਿੰਬਲਾਂ ਅਤੇ ਵਰਜ਼ਨ ਨਾਲ।</target>
-        <note>debugging: p 21</note>
+        <note>debugging: p 23</note>
       </trans-unit>
       <trans-unit id="80a9a066edaf">
         <source>One debugger, wherever .NET runs</source>
@@ -3085,66 +3105,66 @@
       <trans-unit id="56bed523885b">
         <source>Passenger's debugger is its own, over the runtime's ICorDebug and .NET's browser debug proxy, and works the same in each of these.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ ਡੀਬੱਗਰ ਉਸਦਾ ਆਪਣਾ ਹੈ, ਰਨਟਾਈਮ ਦੇ ICorDebug ਅਤੇ .NET ਦੇ ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗ ਪ੍ਰੌਕਸੀ 'ਤੇ ਬਣਿਆ, ਅਤੇ ਇਹਨਾਂ ਵਿੱਚੋਂ ਹਰ ਥਾਂ ਇੱਕੋ ਜਿਹਾ ਕੰਮ ਕਰਦਾ ਹੈ।</target>
-        <note>debugging: p 22</note>
+        <note>debugging: p 24</note>
       </trans-unit>
       <trans-unit id="104666852e57">
         <source>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in the changed code. An edit it can't apply is listed with why.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੁਕਿਆ ਹੋਵੇ ਜਾਂ ਚੱਲ ਰਿਹਾ ਹੋਵੇ, ਕੋਡ ਸੋਧੋ ਅਤੇ Hot Reload ਉਸਨੂੰ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ, ਬਦਲੇ ਕੋਡ ਵਿੱਚ ਸਟਾਪ ਅਤੇ ਲੋਕਲ ਸਹੀ ਰਹਿੰਦੇ ਹਨ। ਜੋ ਸੋਧ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕਦੀ, ਉਹ ਕਾਰਨ ਸਮੇਤ ਸੂਚੀ ਵਿੱਚ ਆਉਂਦੀ ਹੈ।</target>
-        <note>debugging: p 23</note>
+        <note>debugging: p 25</note>
       </trans-unit>
       <trans-unit id="72b17600c90d">
         <source>Every .NET service of a compose file, a Dockerfile or an Aspire AppHost, debugged inside its container, a tab each. &lt;a href="/containers"&gt;Containers and Aspire&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ, ਉਸਦੇ ਕੰਟੇਨਰ ਦੇ ਅੰਦਰ ਡੀਬੱਗ, ਹਰ ਇੱਕ ਦੀ ਆਪਣੀ ਟੈਬ। &lt;a href="/containers"&gt;ਕੰਟੇਨਰ ਅਤੇ Aspire&lt;/a&gt;।</target>
-        <note>debugging: p 24</note>
+        <note>debugging: p 26</note>
       </trans-unit>
       <trans-unit id="384bf3417921">
         <source>Phones and the Mac</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ੋਨ ਅਤੇ Mac</target>
-        <note>debugging: h3 18</note>
+        <note>debugging: h3 20</note>
       </trans-unit>
       <trans-unit id="d5bdf95a955c">
         <source>.NET MAUI, Android and iOS apps from .NET 11 on a device, an emulator, an iOS simulator or the Mac itself, with Hot Reload there too.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET 11 ਤੋਂ .NET MAUI, Android ਅਤੇ iOS ਐਪਾਂ ਡਿਵਾਈਸ, ਇਮੂਲੇਟਰ, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ ਖ਼ੁਦ Mac 'ਤੇ, ਉੱਥੇ ਵੀ Hot Reload ਨਾਲ।</target>
-        <note>debugging: p 25</note>
+        <note>debugging: p 27</note>
       </trans-unit>
       <trans-unit id="69a2d7451866">
         <source>The browser</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ</target>
-        <note>debugging: h3 19</note>
+        <note>debugging: h3 21</note>
       </trans-unit>
       <trans-unit id="82a2c5113059">
         <source>Blazor WebAssembly components stop in the browser, in a tab beside the server's code.</source>
         <target state="translated" state-qualifier="leveraged-mt">Blazor WebAssembly ਕੰਪੋਨੈਂਟ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰੁਕਦੇ ਹਨ, ਸਰਵਰ ਦੇ ਕੋਡ ਦੇ ਨਾਲ ਵਾਲੀ ਟੈਬ ਵਿੱਚ।</target>
-        <note>debugging: p 26</note>
+        <note>debugging: p 28</note>
       </trans-unit>
       <trans-unit id="2ac933d2a225">
         <source>32-bit programs</source>
         <target state="translated" state-qualifier="leveraged-mt">32-ਬਿੱਟ ਪ੍ਰੋਗਰਾਮ</target>
-        <note>debugging: h3 20</note>
+        <note>debugging: h3 22</note>
       </trans-unit>
       <trans-unit id="fec105fe5078">
         <source>On Windows x64 and Arm64, x86 programs debug as any other, breakpoints, steps, locals and Hot Reload included.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows x64 ਅਤੇ Arm64 'ਤੇ x86 ਪ੍ਰੋਗਰਾਮ ਕਿਸੇ ਵੀ ਹੋਰ ਵਾਂਗ ਡੀਬੱਗ ਹੁੰਦੇ ਹਨ, ਬ੍ਰੇਕਪੁਆਇੰਟ, ਸਟੈੱਪ, ਲੋਕਲ ਅਤੇ Hot Reload ਸਮੇਤ।</target>
-        <note>debugging: p 27</note>
+        <note>debugging: p 29</note>
       </trans-unit>
       <trans-unit id="904608059bc8">
         <source>Your coding agent</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ</target>
-        <note>debugging: h3 21</note>
+        <note>debugging: h3 23</note>
       </trans-unit>
       <trans-unit id="c181f030919e">
         <source>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the snapshots taken, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਉਂਦਾ ਹੈ, ਅੱਗੇ-ਪਿੱਛੇ ਸਟੈੱਪ ਕਰਦਾ ਹੈ, ਉਹ ਕੋਡ ਪੜ੍ਹਦਾ ਹੈ ਜੋ ਸਟਾਪ 'ਤੇ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਲਏ ਗਏ ਸਨੈਪਸ਼ਾਟ ਪੜ੍ਹਦਾ ਹੈ।</target>
-        <note>debugging: p 28</note>
+        <note>debugging: p 30</note>
       </trans-unit>
       <trans-unit id="2a88bd2d2bab">
         <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਮਾਡਰਨ .NET।&lt;/strong&gt; Passenger .NET ਦੇ CoreCLR ਰਨਟਾਈਮ, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲੇ, 'ਤੇ ਚੱਲਣ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਅਤੇ Blazor ਦਾ WebAssembly ਡੀਬੱਗ ਕਰਦਾ ਹੈ। .NET Framework ਅਤੇ Mono, Passenger ਦੇ ਦਾਇਰੇ ਵਿੱਚ ਨਹੀਂ ਹਨ।</target>
         <note>debugging: li 1</note>
       </trans-unit>
-      <trans-unit id="8042729ea30f">
-        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਰਿਕਾਰਡਿੰਗ&lt;/strong&gt; ਤੁਹਾਡੇ ਆਪਣੇ ਕੋਡ ਦੀਆਂ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਜਿਵੇਂ Just My Code ਉਸਨੂੰ ਗਿਣਦਾ ਹੈ, ਫ੍ਰੇਮਵਰਕ ਦੇ ਅੰਦਰ ਦੀ ਹਰ ਕਾਲ ਨਹੀਂ।</target>
+      <trans-unit id="1b8db01e500e">
+        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, or loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਰਿਕਾਰਡਿੰਗ&lt;/strong&gt; ਤੁਹਾਡੇ ਆਪਣੇ ਕੋਡ ਦੀਆਂ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਜਿਵੇਂ Just My Code ਉਸਨੂੰ ਗਿਣਦਾ ਹੈ, ਫ੍ਰੇਮਵਰਕ ਦੇ ਅੰਦਰ ਦੀ ਹਰ ਕਾਲ ਨਹੀਂ, ਅਤੇ ਉਸ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਜਿਸਨੂੰ Passenger ਇਸੇ ਮਸ਼ੀਨ 'ਤੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। ਚੱਲਦੇ ਹੋਏ ਜਿਸ ਨਾਲ ਅਟੈਚ ਕੀਤਾ ਗਿਆ ਹੋਵੇ, ਜੋ ਕੰਟੇਨਰ ਵਿੱਚ, ਕਿਸੇ ਡਿਵਾਈਸ 'ਤੇ, ਸਿਮੂਲੇਟਰ ਵਿੱਚ ਜਾਂ Mac Catalyst ਐਪ ਵਜੋਂ ਚੱਲੇ, ਜਾਂ ਜੋ ਆਪਣਾ .NET ਪ੍ਰੋਫਾਈਲਰ ਲੋਡ ਕਰੇ, ਉਹ ਪ੍ਰੋਗਰਾਮ ਕੁਝ ਵੀ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਟਾਈਮਲਾਈਨ ਦੱਸਦੀ ਹੈ ਕਿਉਂ।</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">
@@ -3737,9 +3757,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨੌਂ ਭਾਸ਼ਾਵਾਂ, ਪੂਰੀਆਂ</target>
         <note>languages: h2 1</note>
       </trans-unit>
-      <trans-unit id="43307534d23a">
-        <source>Each carries all of Passenger's words, about 11,000 of them, and a release never ships with one left untranslated.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਇੱਕ ਵਿੱਚ Passenger ਦੇ ਸਾਰੇ ਸ਼ਬਦ ਹਨ, ਲਗਭਗ 11,000, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਕਦੇ ਕਿਸੇ ਬਿਨਾਂ ਅਨੁਵਾਦ ਵਾਲੇ ਸ਼ਬਦ ਨਾਲ ਨਹੀਂ ਆਉਂਦੀ।</target>
+      <trans-unit id="41561d67d345">
+        <source>Each carries all of Passenger's words, nearly 12,000 of them, and a release never ships with one left untranslated.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਇੱਕ ਵਿੱਚ Passenger ਦੇ ਸਾਰੇ ਸ਼ਬਦ ਹਨ, ਲਗਭਗ 12,000, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਕਦੇ ਕਿਸੇ ਬਿਨਾਂ ਅਨੁਵਾਦ ਵਾਲੇ ਸ਼ਬਦ ਨਾਲ ਨਹੀਂ ਆਉਂਦੀ।</target>
         <note>languages: p 3</note>
       </trans-unit>
       <trans-unit id="42390944702a">
@@ -3807,9 +3827,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਜਾਂ ਜੋ ਤੁਸੀਂ ਚੁਣੋ</target>
         <note>languages: h3 2</note>
       </trans-unit>
-      <trans-unit id="bd6f9839bf3f">
-        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself, and a change shows at once in every window, with no restart.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ &amp;rsaquo; ਆਮ &amp;rsaquo; ਭਾਸ਼ਾ ਹਰ ਭਾਸ਼ਾ ਨੂੰ ਉਸਦੇ ਆਪਣੇ ਨਾਮ ਨਾਲ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ ਬਦਲਾਅ ਹਰ ਵਿੰਡੋ ਵਿੱਚ ਤੁਰੰਤ ਦਿਸਦਾ ਹੈ, ਬਿਨਾਂ ਮੁੜ-ਚਾਲੂ ਕੀਤੇ।</target>
+      <trans-unit id="29624cae1942">
+        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ &amp;rsaquo; ਆਮ &amp;rsaquo; ਭਾਸ਼ਾ ਹਰ ਭਾਸ਼ਾ ਨੂੰ ਉਸਦੇ ਆਪਣੇ ਨਾਮ ਨਾਲ ਅਤੇ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ ਬਦਲਾਅ ਹਰ ਵਿੰਡੋ ਵਿੱਚ ਤੁਰੰਤ ਦਿਸਦਾ ਹੈ, ਬਿਨਾਂ ਮੁੜ-ਚਾਲੂ ਕੀਤੇ।</target>
         <note>languages: p 5</note>
       </trans-unit>
       <trans-unit id="d955e95fde6c">
@@ -3827,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਲਿਪੀਆਂ ਜੋ ਸਹੀ ਦਿਸਦੀਆਂ ਹਨ</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="c1ca5bb37975">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਹਿੰਦੀ ਦੀ ਦੇਵਨਾਗਰੀ ਅਤੇ ਪੰਜਾਬੀ ਦੀ ਗੁਰਮੁਖੀ ਲਈ ਫੌਂਟ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜੋ ਉੱਥੇ ਵਰਤੇ ਜਾਂਦੇ ਹਨ ਜਿੱਥੇ ਤੁਹਾਡੇ ਸਿਸਟਮ ਕੋਲ ਆਪਣਾ ਕੋਈ ਨਹੀਂ।</target>
+      <trans-unit id="a6532d458ea1">
+        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਹਿੰਦੀ ਦੀ ਦੇਵਨਾਗਰੀ ਅਤੇ ਪੰਜਾਬੀ ਦੀ ਗੁਰਮੁਖੀ ਲਈ ਫੌਂਟ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜੋ ਉੱਥੇ ਵਰਤੇ ਜਾਂਦੇ ਹਨ ਜਿੱਥੇ ਤੁਹਾਡੇ ਸਿਸਟਮ ਕੋਲ ਆਪਣਾ ਕੋਈ ਨਹੀਂ, ਅਤੇ ਚੀਨੀ ਫੌਂਟ ਤੋਂ ਬਿਨਾਂ Linux 'ਤੇ ਉਹ ਦੱਸਦਾ ਹੈ ਕਿ ਇੱਕ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ।</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">
@@ -3852,15 +3872,65 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ Passenger ਦੇ ਆਪਣੇ ਸ਼ਬਦ ਬਦਲਦੇ ਹਨ: ਤੁਹਾਡਾ ਕੋਡ ਅਤੇ ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮਾਂ ਦਾ ਆਉਟਪੁੱਟ ਉਵੇਂ ਹੀ ਰਹਿੰਦੇ ਹਨ ਜਿਵੇਂ ਲਿਖੇ ਗਏ ਹਨ।</target>
         <note>languages: p 9</note>
       </trans-unit>
+      <trans-unit id="db67241e8894">
+        <source>More than the words</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਬਦਾਂ ਤੋਂ ਅੱਗੇ</target>
+        <note>languages: h2 3</note>
+      </trans-unit>
+      <trans-unit id="da2e3e1c0881">
+        <source>A language reaches all Passenger shows you, not only its sentences.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਾਸ਼ਾ ਉਸ ਸਭ ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ ਜੋ Passenger ਤੁਹਾਨੂੰ ਦਿਖਾਉਂਦਾ ਹੈ, ਸਿਰਫ਼ ਉਸਦੇ ਵਾਕਾਂ ਤੱਕ ਨਹੀਂ।</target>
+        <note>languages: p 10</note>
+      </trans-unit>
+      <trans-unit id="e52d49226cc6">
+        <source>Numbers and dates, its way</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੰਖਿਆਵਾਂ ਅਤੇ ਤਾਰੀਖਾਂ, ਉਸਦੇ ਆਪਣੇ ਢੰਗ ਨਾਲ</target>
+        <note>languages: h3 7</note>
+      </trans-unit>
+      <trans-unit id="36e6e18c8ca9">
+        <source>Counts, sizes, times and percentages are written as your language writes them, and dates and times by its own patterns, today's and yesterday's by name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਗਿਣਤੀਆਂ, ਸਾਈਜ਼, ਸਮੇਂ ਅਤੇ ਪ੍ਰਤੀਸ਼ਤ ਉਵੇਂ ਲਿਖੇ ਜਾਂਦੇ ਹਨ ਜਿਵੇਂ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਉਹਨਾਂ ਨੂੰ ਲਿਖਦੀ ਹੈ, ਅਤੇ ਤਾਰੀਖ ਅਤੇ ਸਮਾਂ ਉਸਦੇ ਆਪਣੇ ਪੈਟਰਨਾਂ ਵਿੱਚ, ਅੱਜ ਅਤੇ ਕੱਲ੍ਹ ਦੇ ਨਾਮ ਨਾਲ।</target>
+        <note>languages: p 11</note>
+      </trans-unit>
+      <trans-unit id="59c2fdb3f81b">
+        <source>Sorted and found its way</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਸਦੇ ਕ੍ਰਮ ਵਿੱਚ, ਉਸਦੇ ਢੰਗ ਨਾਲ ਖੋਜ</target>
+        <note>languages: h3 8</note>
+      </trans-unit>
+      <trans-unit id="628902bf3bcd">
+        <source>Lists such as Find Action's and the keymap's sort in your language's order, Chinese by pinyin, and searches match without accents or case, so a word typed without its accents still finds it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸ਼ਨ ਲੱਭੋ ਅਤੇ ਕੀਮੈਪ ਵਰਗੀਆਂ ਸੂਚੀਆਂ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਦੇ ਕ੍ਰਮ ਵਿੱਚ ਲੱਗਦੀਆਂ ਹਨ, ਚੀਨੀ ਪਿਨਯਿਨ ਨਾਲ, ਅਤੇ ਖੋਜ ਐਕਸੈਂਟਾਂ ਅਤੇ ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰਾਂ ਵੱਲ ਧਿਆਨ ਨਹੀਂ ਦਿੰਦੀ, ਇਸ ਲਈ ਬਿਨਾਂ ਐਕਸੈਂਟਾਂ ਦੇ ਟਾਈਪ ਕੀਤਾ ਸ਼ਬਦ ਵੀ ਮਿਲ ਜਾਂਦਾ ਹੈ।</target>
+        <note>languages: p 12</note>
+      </trans-unit>
+      <trans-unit id="b0642175e9c0">
+        <source>Failures in your language</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਗੜਬੜੀਆਂ</target>
+        <note>languages: h3 9</note>
+      </trans-unit>
+      <trans-unit id="920e0cd00fab">
+        <source>.NET's common failures, a file not found, access denied, a file in use or a full disk, read in your language with the path they name, as do the profiler's, Aspire's and Vim mode's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET ਦੀਆਂ ਆਮ ਗੜਬੜੀਆਂ, ਜਿਵੇਂ ਫ਼ਾਈਲ ਨਾ ਮਿਲਣਾ, ਐਕਸੈੱਸ ਨਾ ਮਿਲਣਾ, ਫ਼ਾਈਲ ਦਾ ਵਰਤੋਂ ਵਿੱਚ ਹੋਣਾ ਜਾਂ ਡਿਸਕ ਭਰ ਜਾਣਾ, ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਉਸ ਪਾਥ ਨਾਲ ਜਿਸਦਾ ਉਹ ਨਾਮ ਲੈਂਦੀਆਂ ਹਨ, ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ, Aspire ਅਤੇ Vim ਮੋਡ ਦੀਆਂ ਗੜਬੜੀਆਂ ਵੀ।</target>
+        <note>languages: p 13</note>
+      </trans-unit>
+      <trans-unit id="3eba8869a708">
+        <source>The system's own words</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਸ਼ਬਦ</target>
+        <note>languages: h3 10</note>
+      </trans-unit>
+      <trans-unit id="229fd0338c5f">
+        <source>On macOS the Open and Save panels and the items macOS adds to menus take your language, Finder and Windows name Passenger's files in it, and Linux's desktop entry describes Passenger in it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS 'ਤੇ ਖੋਲ੍ਹੋ ਅਤੇ ਸੰਭਾਲੋ ਪੈਨਲ ਅਤੇ macOS ਵੱਲੋਂ ਮੀਨੂ ਵਿੱਚ ਜੋੜੀਆਂ ਆਈਟਮਾਂ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਅਪਣਾਉਂਦੀਆਂ ਹਨ, Finder ਅਤੇ Windows ਉਸੇ ਵਿੱਚ Passenger ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦੇ ਨਾਮ ਦੱਸਦੇ ਹਨ, ਅਤੇ Linux ਦੀ ਡੈਸਕਟਾਪ ਐਂਟਰੀ ਉਸੇ ਵਿੱਚ Passenger ਦੀ ਜਾਣ-ਪਛਾਣ ਦਿੰਦੀ ਹੈ।</target>
+        <note>languages: p 14</note>
+      </trans-unit>
       <trans-unit id="f181ec9fd55e">
         <source>Better with your help</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਮਦਦ ਨਾਲ ਹੋਰ ਬਿਹਤਰ</target>
-        <note>languages: h2 3</note>
+        <note>languages: h2 4</note>
       </trans-unit>
-      <trans-unit id="f19c27120683">
-        <source>The first translations were made by machine and are marked for review, so people who speak each language can make them read as they should. Each is an XLIFF file beside its English, which any translation tool opens, and a pull request that improves one is welcome.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੇ ਅਨੁਵਾਦ ਮਸ਼ੀਨ ਨੇ ਕੀਤੇ ਸਨ ਅਤੇ ਸਮੀਖਿਆ ਲਈ ਚਿੰਨ੍ਹਿਤ ਹਨ, ਤਾਂ ਜੋ ਹਰ ਭਾਸ਼ਾ ਬੋਲਣ ਵਾਲੇ ਲੋਕ ਉਹਨਾਂ ਨੂੰ ਉਵੇਂ ਪੜ੍ਹਨਯੋਗ ਬਣਾ ਸਕਣ ਜਿਵੇਂ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਹਰ ਇੱਕ ਆਪਣੀ ਅੰਗਰੇਜ਼ੀ ਦੇ ਨਾਲ ਇੱਕ XLIFF ਫ਼ਾਈਲ ਹੈ, ਜਿਸਨੂੰ ਕੋਈ ਵੀ ਅਨੁਵਾਦ ਟੂਲ ਖੋਲ੍ਹਦਾ ਹੈ, ਅਤੇ ਕਿਸੇ ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਾਲੀ ਪੁੱਲ ਰਿਕਵੈਸਟ ਦਾ ਸਵਾਗਤ ਹੈ।</target>
-        <note>languages: p 10</note>
+      <trans-unit id="5c23b3f8586a">
+        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਨੁਵਾਦ ਮਸ਼ੀਨ ਨੇ ਕੀਤੇ ਹਨ, ਅਤੇ ਹਰ ਇੱਕ ਉਦੋਂ ਤੱਕ ਇਸੇ ਤਰ੍ਹਾਂ ਚਿੰਨ੍ਹਿਤ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਉਸਦੀ ਭਾਸ਼ਾ ਬੋਲਣ ਵਾਲਾ ਕੋਈ ਉਸਨੂੰ ਪੜ੍ਹ ਨਾ ਲਵੇ। ਹਰ ਇੱਕ ਆਪਣੀ ਅੰਗਰੇਜ਼ੀ ਦੇ ਨਾਲ ਇੱਕ XLIFF ਫ਼ਾਈਲ ਹੈ, ਜਿਸਨੂੰ ਕੋਈ ਵੀ ਅਨੁਵਾਦ ਟੂਲ ਖੋਲ੍ਹਦਾ ਹੈ, ਅਤੇ ਅਨੁਵਾਦਕਾਂ ਦੀ ਗਾਈਡ ਉਹ ਫ਼ੈਸਲੇ ਦੱਸਦੀ ਹੈ ਜੋ ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਸਾਂਝੇ ਕਰਦੀਆਂ ਹਨ ਅਤੇ ਹਰ ਭਾਸ਼ਾ ਲਈ ਇੱਕ ਸ਼ਬਦਾਵਲੀ ਦਿੰਦੀ ਹੈ। ਕਿਸੇ ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਾਲੀ ਪੁੱਲ ਰਿਕਵੈਸਟ ਦਾ ਸਵਾਗਤ ਹੈ।</target>
+        <note>languages: p 15</note>
       </trans-unit>
       <trans-unit id="b481daf00dee">
         <source>How to translate Passenger</source>

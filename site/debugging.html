@@ -126,6 +126,10 @@
                         <code>await</code> goes through everything that led to it. Exceptions thrown and caught, and the
                         breakpoints passed by without stopping, are moments too, as are an async iterator's items and
                         what a lambda returned to LINQ.</p>
+                    <h3>From an exception to its cause</h3>
+                    <p>Stopped on an exception, a card under the line that threw it gives its message whole, says whether
+                        it is unhandled or which catch takes it, links each frame of its stack, and steps back to the throw,
+                        or to the call that threw it, in one click.</p>
                 </div>
             </div>
             <div class="grid">
@@ -226,11 +230,16 @@
 
         <section id="values">
             <h2>Values you can follow</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Where you read them</h3>
-                    <p>The values each line used, drawn after it, the values methods returned, and each stop's time since
-                        the last, without a watch to set up.</p>
+                    <p>The values each line used, drawn after it, those a step changed in a color of their own, the values
+                        methods returned, and each stop's time since the last, without a watch to set up.</p>
+                </div>
+                <div class="card">
+                    <h3>Where you stand</h3>
+                    <p>Frames outside your code fold into one row, the thread a stop came on is marked, and each program's
+                        tab says whether it is running or paused.</p>
                 </div>
                 <div class="card">
                     <h3>Marked and pinned</h3>
@@ -288,7 +297,9 @@
                 <li><strong>Modern .NET.</strong> Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and
                     Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</li>
                 <li><strong>Recording</strong> keeps the calls of your own code, as Just My Code counts it, not every call
-                    the framework makes inside itself.</li>
+                    the framework makes inside itself, in a program Passenger starts on this machine. One attached to as
+                    it ran, run in a container, on a device, a simulator or as Mac Catalyst, or loading a .NET profiler of
+                    its own records nothing, and the Timeline says why.</li>
                 <li><strong>The code ahead</strong> is read from a statement's start in the stopped method, and goes no
                     further than the first call whose result it can't read.</li>
                 <li><strong>The 32-bit debugger</strong> downloads once, about 33&nbsp;MB, the first time you debug a 32-bit

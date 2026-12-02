@@ -114,6 +114,8 @@
                     <p>En una detención, Paso atrás y Paso adelante recorren los momentos grabados como detenciones pasadas: cada llamada que hizo su código con sus argumentos y el valor que devolvió, con los marcos de debajo y los valores junto al código tal como eran. La Escala de tiempo enumera cada llamada del método en el que está, cada argumento en su propia columna, sobre una vista general de toda la ejecución, y traza cualquier número a lo largo de las llamadas.</p>
                     <h3>Los momentos que importan</h3>
                     <p>Los métodos async se siguen por los subprocesos en los que se ejecutan, así que retroceder desde una detención tras un <code>await</code> pasa por todo lo que llevó hasta ella. Las excepciones lanzadas y capturadas, y los puntos de interrupción que se pasaron sin detenerse, también son momentos, igual que los elementos de un iterador async y lo que una lambda devolvió a LINQ.</p>
+                    <h3>De una excepción a su causa</h3>
+                    <p>Detenido en una excepción, una tarjeta bajo la línea que la lanzó muestra su mensaje entero, dice si no está controlada o qué catch la captura, enlaza cada marco de su pila con su línea y vuelve con un clic al lanzamiento, o a la llamada que la produjo.</p>
                 </div>
             </div>
             <div class="grid">
@@ -192,10 +194,14 @@
 
         <section id="values">
             <h2>Valores que puede seguir</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Donde los lee</h3>
-                    <p>Los valores que usó cada línea, dibujados tras ella, los valores que devolvieron los métodos y el tiempo de cada detención desde la anterior, sin configurar ninguna inspección.</p>
+                    <p>Los valores que usó cada línea, dibujados tras ella, los que un paso cambió en un color propio, los valores que devolvieron los métodos y el tiempo de cada detención desde la anterior, sin configurar ninguna inspección.</p>
+                </div>
+                <div class="card">
+                    <h3>Dónde está</h3>
+                    <p>Los marcos fuera de su código se pliegan en una sola fila, el subproceso en que llegó la detención queda marcado y la pestaña de cada programa dice si está en ejecución o en pausa.</p>
                 </div>
                 <div class="card">
                     <h3>Marcados y anclados</h3>
@@ -243,7 +249,7 @@
             <h2>Conviene saber</h2>
             <ul class="limits">
                 <li><strong>.NET moderno.</strong> Passenger depura programas sobre el runtime CoreCLR de .NET, .NET 8 o posterior, y Blazor WebAssembly. .NET Framework y Mono no son cosa de Passenger.</li>
-                <li><strong>La grabación</strong> conserva las llamadas de su propio código, tal como lo cuenta Solo mi código, no cada llamada que el framework hace internamente.</li>
+                <li><strong>La grabación</strong> conserva las llamadas de su propio código, tal como lo cuenta Solo mi código, no cada llamada que el framework hace internamente, en un programa que Passenger inicia en esta máquina. Uno al que se asoció mientras se ejecutaba, ejecutado en un contenedor, en un dispositivo, en un simulador o como aplicación Mac Catalyst, o que carga su propio generador de perfiles de .NET no graba nada, y la Escala de tiempo dice por qué.</li>
                 <li><strong>El código que viene</strong> se lee desde el inicio de una instrucción en el método detenido, y no va más allá de la primera llamada cuyo resultado no puede leer.</li>
                 <li><strong>El depurador de 32 bits</strong> se descarga una vez, unos 33&nbsp;MB, la primera vez que depura un programa de 32 bits, comprobado frente a las sumas de comprobación de la versión.</li>
             </ul>

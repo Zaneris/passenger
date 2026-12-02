@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Debug a passi indietro</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="14c5d1edfe65">
-        <source>Every program you debug records as it runs, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, exceptions thrown and caught, the values beside the code as they were.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ogni programma di cui si esegue il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, le eccezioni generate e intercettate, i valori accanto al codice com’erano allora.</target>
+      <trans-unit id="d2dcc1217ab1">
+        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni programma di cui si esegue il debug registra mentre è in esecuzione, senza nulla da attivare, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Fermi su un’eccezione, la sua scheda torna alla generazione con un clic.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -2922,45 +2922,55 @@
         <target state="translated" state-qualifier="leveraged-mt">I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un &lt;code&gt;await&lt;/code&gt; ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</target>
         <note>debugging: p 5</note>
       </trans-unit>
+      <trans-unit id="4f24e7f9ae7e">
+        <source>From an exception to its cause</source>
+        <target state="translated" state-qualifier="leveraged-mt">Da un’eccezione alla sua causa</target>
+        <note>debugging: h3 3</note>
+      </trans-unit>
+      <trans-unit id="0c2624c67beb">
+        <source>Stopped on an exception, a card under the line that threw it gives its message whole, says whether it is unhandled or which catch takes it, links each frame of its stack, and steps back to the throw, or to the call that threw it, in one click.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quando il programma si ferma su un’eccezione, una scheda sotto la riga che l’ha generata ne mostra il messaggio intero, dice se non è gestita o quale catch la intercetta, collega ogni frame del suo stack alla sua riga e con un clic torna alla generazione, o alla chiamata che l’ha generata.</target>
+        <note>debugging: p 6</note>
+      </trans-unit>
       <trans-unit id="32c5bfb2489d">
         <source>Nothing of yours runs to record it</source>
         <target state="translated" state-qualifier="leveraged-mt">Niente del tuo codice gira per registrare</target>
-        <note>debugging: h3 3</note>
+        <note>debugging: h3 4</note>
       </trans-unit>
       <trans-unit id="adb6f90a7c8b">
         <source>Values are read as the debugger reads a stop's, running none of your program's code, so recording never changes what the program does.</source>
         <target state="translated" state-qualifier="leveraged-mt">I valori vengono letti come il debugger legge quelli di una sosta, senza eseguire codice del programma, quindi la registrazione non cambia mai ciò che il programma fa.</target>
-        <note>debugging: p 6</note>
+        <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="2371199cb48b">
         <source>Fast enough for a game</source>
         <target state="translated" state-qualifier="leveraged-mt">Abbastanza veloce per un gioco</target>
-        <note>debugging: h3 4</note>
+        <note>debugging: h3 5</note>
       </trans-unit>
       <trans-unit id="1d14d4baf065">
         <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. It is on from your first debug session; Settings turns it off for work where even that counts.</source>
         <target state="translated" state-qualifier="leveraged-mt">La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&amp;nbsp;ms. È attiva dalla prima sessione di debug; le Impostazioni la disattivano dove anche questo conta.</target>
-        <note>debugging: p 7</note>
+        <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
         <source>Within bounds</source>
         <target state="translated" state-qualifier="leveraged-mt">Entro i limiti</target>
-        <note>debugging: h3 5</note>
+        <note>debugging: h3 6</note>
       </trans-unit>
       <trans-unit id="291409a6cffd">
         <source>A recording keeps the newest 10,000 moments and 64&amp;nbsp;MB of calls, and a method called more than 10,000 times a second records no more until the next, so a long session never fills the machine.</source>
         <target state="translated" state-qualifier="leveraged-mt">Una registrazione conserva i 10.000 momenti più recenti e 64&amp;nbsp;MB di chiamate, e un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, così una sessione lunga non riempie mai il computer.</target>
-        <note>debugging: p 8</note>
+        <note>debugging: p 9</note>
       </trans-unit>
       <trans-unit id="ebbc2d60296c">
         <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took.</source>
         <target state="translated" state-qualifier="leveraged-mt">A ogni sosta l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un &lt;code&gt;if&lt;/code&gt;, gli altri casi di uno &lt;code&gt;switch&lt;/code&gt;, un ciclo che non girerà e ciò che un &lt;code&gt;return&lt;/code&gt; anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti.</target>
-        <note>debugging: p 9</note>
+        <note>debugging: p 10</note>
       </trans-unit>
       <trans-unit id="957839c31aa3">
         <source>The debugger works this out from the method's compiled code and the frame's values, running none of yours. Where a condition calls a method it can't read, it stops there and leaves the rest as it is, rather than guess. It's on by default, and Settings turns it off.</source>
         <target state="translated" state-qualifier="leveraged-mt">Il debugger lo ricava dal codice compilato del metodo e dai valori del frame, senza eseguire nulla del tuo. Dove una condizione chiama un metodo che non può leggere, si ferma lì e lascia il resto com’è, invece di tirare a indovinare. È attivo per impostazione predefinita, e le Impostazioni lo disattivano.</target>
-        <note>debugging: p 10</note>
+        <note>debugging: p 11</note>
       </trans-unit>
       <trans-unit id="7148b5fae756">
         <source>Snapshot points: a stop that doesn't stop</source>
@@ -2970,37 +2980,37 @@
       <trans-unit id="2850b46b70c3">
         <source>For a program that mustn't pause, such as a web app answering requests: at a snapshot point the debugger captures the stack and the values of your code's top frames, then lets the program go on.</source>
         <target state="translated" state-qualifier="leveraged-mt">Per un programma che non deve andare in pausa, come un’app web che risponde alle richieste: a un punto di snapshot il debugger cattura lo stack e i valori dei frame più alti del codice, poi lascia proseguire il programma.</target>
-        <note>debugging: p 11</note>
+        <note>debugging: p 12</note>
       </trans-unit>
       <trans-unit id="d0bcd232f213">
         <source>Read later, as a stop</source>
         <target state="translated" state-qualifier="leveraged-mt">Da leggere dopo, come una sosta</target>
-        <note>debugging: h3 6</note>
+        <note>debugging: h3 7</note>
       </trans-unit>
       <trans-unit id="f41476bc1e26">
         <source>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</source>
         <target state="translated" state-qualifier="leveraged-mt">La scheda Snapshot elenca ogni cattura, la più recente per prima, conservata durante e dopo la sessione. Aprendone una, si legge come una sosta passata in Frame e Variabili, elenchi, dizionari e record compresi.</target>
-        <note>debugging: p 12</note>
+        <note>debugging: p 13</note>
       </trans-unit>
       <trans-unit id="8c4e17483d1c">
         <source>Held only while copied</source>
         <target state="translated" state-qualifier="leveraged-mt">Trattenuto solo durante la copia</target>
-        <note>debugging: h3 7</note>
+        <note>debugging: h3 8</note>
       </trans-unit>
       <trans-unit id="bd68716fab2e">
         <source>The program is held only while the values are copied, and each capture says for how long: a web app's first capture held it 168&amp;nbsp;ms.</source>
         <target state="translated" state-qualifier="leveraged-mt">Il programma viene trattenuto solo mentre i valori vengono copiati, e ogni cattura dice per quanto: la prima cattura di un’app web lo ha trattenuto 168&amp;nbsp;ms.</target>
-        <note>debugging: p 13</note>
+        <note>debugging: p 14</note>
       </trans-unit>
       <trans-unit id="a761f5719343">
         <source>Kept from flooding</source>
         <target state="translated" state-qualifier="leveraged-mt">Al riparo dagli eccessi</target>
-        <note>debugging: h3 8</note>
+        <note>debugging: h3 9</note>
       </trans-unit>
       <trans-unit id="735cbdf0979f">
         <source>A condition and a hit count work as on a breakpoint, and a limit, 100 a session by default, keeps a busy line in check. It works in a local program, a container or one you attached to.</source>
         <target state="translated" state-qualifier="leveraged-mt">Una condizione e un numero di passaggi funzionano come su un punto di interruzione, e un limite, 100 per sessione per impostazione predefinita, tiene a bada una riga molto battuta. Funziona in un programma locale, in un contenitore o in uno a cui ci si è connessi.</target>
-        <note>debugging: p 14</note>
+        <note>debugging: p 15</note>
       </trans-unit>
       <trans-unit id="23d2e4cc996e">
         <source>Breakpoints for the bug in front of you</source>
@@ -3010,42 +3020,42 @@
       <trans-unit id="ab6715426aeb">
         <source>Every kind, in every debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">Ogni tipo, in ogni debugger</target>
-        <note>debugging: h3 9</note>
+        <note>debugging: h3 10</note>
       </trans-unit>
       <trans-unit id="8bb97ac52c4f">
         <source>Conditions, hit counts and log messages, breakpoints that wait for another to be hit first, temporary ones that go once hit, and method breakpoints on any overload or constructor, set at its declaration or by name. Export them to a file and import them on another machine.</source>
         <target state="translated" state-qualifier="leveraged-mt">Condizioni, numero di passaggi e messaggi di log, punti di interruzione che attendono che prima ne venga raggiunto un altro, temporanei che spariscono una volta raggiunti, e punti di interruzione di metodo su qualsiasi overload o costruttore, impostati sulla dichiarazione o per nome. Si esportano in un file e si importano su un altro computer.</target>
-        <note>debugging: p 15</note>
+        <note>debugging: p 16</note>
       </trans-unit>
       <trans-unit id="6ab1e8bb84f5">
         <source>In your XAML</source>
         <target state="translated" state-qualifier="leveraged-mt">Nel tuo XAML</target>
-        <note>debugging: h3 10</note>
+        <note>debugging: h3 11</note>
       </trans-unit>
       <trans-unit id="c1ff11c65684">
         <source>A breakpoint on a line or an attribute of a .NET MAUI or WPF page's XAML stops where that element is made or that property set, the new element in Variables. In Avalonia, a breakpoint goes on an element too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un punto di interruzione su una riga o un attributo dello XAML di una pagina .NET MAUI o WPF si ferma dove quell’elemento viene creato o quella proprietà impostata, con il nuovo elemento in Variabili. In Avalonia, un punto di interruzione si mette anche su un elemento.</target>
-        <note>debugging: p 16</note>
+        <note>debugging: p 17</note>
       </trans-unit>
       <trans-unit id="0e215b7a73d9">
         <source>Steps that do what you mean</source>
         <target state="translated" state-qualifier="leveraged-mt">Passi che fanno ciò che intendi</target>
-        <note>debugging: h3 11</note>
+        <note>debugging: h3 12</note>
       </trans-unit>
       <trans-unit id="78bddce85a43">
         <source>Smart Step Into, Run to Cursor and Set Next Statement, and Force Step Into, Force Step Over and Force Run to Cursor to pass breakpoints and Just My Code by. A step leaves the view still while its line is on screen.</source>
         <target state="translated" state-qualifier="leveraged-mt">Esegui istruzione intelligente, Esegui fino al cursore e Imposta istruzione successiva, e Forza esecuzione istruzione, Forza esecuzione istruzione/routine e Forza esecuzione fino al cursore per scavalcare punti di interruzione e Just My Code. Un passo lascia ferma la vista finché la sua riga è sullo schermo.</target>
-        <note>debugging: p 17</note>
+        <note>debugging: p 18</note>
       </trans-unit>
       <trans-unit id="05ea6277bafc">
         <source>Into library code</source>
         <target state="translated" state-qualifier="leveraged-mt">Dentro il codice delle librerie</target>
-        <note>debugging: h3 12</note>
+        <note>debugging: h3 13</note>
       </trans-unit>
       <trans-unit id="f2514a957b54">
         <source>Turn Just My Code off and steps go into libraries, shown from their embedded source, Source Link or decompiled, and breakpoints bind there. Symbols download from the symbol servers you allow, off by default.</source>
         <target state="translated" state-qualifier="leveraged-mt">Disattivando Just My Code, i passi entrano nelle librerie, mostrate dal loro sorgente incorporato, da Source Link o decompilate, e i punti di interruzione si associano lì. I simboli si scaricano dai server di simboli consentiti, disattivati per impostazione predefinita.</target>
-        <note>debugging: p 18</note>
+        <note>debugging: p 19</note>
       </trans-unit>
       <trans-unit id="a1ac5f4f1ea2">
         <source>Values you can follow</source>
@@ -3055,27 +3065,37 @@
       <trans-unit id="deedfb81a1ea">
         <source>Where you read them</source>
         <target state="translated" state-qualifier="leveraged-mt">Dove si legge</target>
-        <note>debugging: h3 13</note>
+        <note>debugging: h3 14</note>
       </trans-unit>
-      <trans-unit id="cbfb56743cb4">
-        <source>The values each line used, drawn after it, the values methods returned, and each stop's time since the last, without a watch to set up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I valori usati da ogni riga, disegnati subito dopo, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</target>
-        <note>debugging: p 19</note>
+      <trans-unit id="87ec4e8db7bd">
+        <source>The values each line used, drawn after it, those a step changed in a color of their own, the values methods returned, and each stop's time since the last, without a watch to set up.</source>
+        <target state="translated" state-qualifier="leveraged-mt">I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</target>
+        <note>debugging: p 20</note>
+      </trans-unit>
+      <trans-unit id="1d7d7f2d3fd7">
+        <source>Where you stand</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dove ci si trova</target>
+        <note>debugging: h3 15</note>
+      </trans-unit>
+      <trans-unit id="dc21fe7938a3">
+        <source>Frames outside your code fold into one row, the thread a stop came on is marked, and each program's tab says whether it is running or paused.</source>
+        <target state="translated" state-qualifier="leveraged-mt">I frame fuori dal codice proprio si raccolgono in una sola riga, il thread su cui è arrivata la sosta è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</target>
+        <note>debugging: p 21</note>
       </trans-unit>
       <trans-unit id="61a32285863d">
         <source>Marked and pinned</source>
         <target state="translated" state-qualifier="leveraged-mt">Contrassegnati e fissati</target>
-        <note>debugging: h3 14</note>
+        <note>debugging: h3 16</note>
       </trans-unit>
       <trans-unit id="1f419eb6445a">
         <source>Mark Object gives a value an id that follows it across stops and frames, and a value pinned in the editor updates at each stop.</source>
         <target state="translated" state-qualifier="leveraged-mt">Contrassegna oggetto dà a un valore un ID che lo segue tra soste e frame, e un valore fissato nell’editor si aggiorna a ogni sosta.</target>
-        <note>debugging: p 20</note>
+        <note>debugging: p 22</note>
       </trans-unit>
       <trans-unit id="045d41c8c11b">
         <source>The Memory tab shows the bytes at an address or where a variable points, changes marked, beside a data inspector. The Modules window lists what's loaded, with its symbols and version.</source>
         <target state="translated" state-qualifier="leveraged-mt">La scheda Memoria mostra i byte a un indirizzo o dove punta una variabile, con le modifiche evidenziate, accanto a un ispettore dei dati. La finestra Moduli elenca ciò che è caricato, con simboli e versione.</target>
-        <note>debugging: p 21</note>
+        <note>debugging: p 23</note>
       </trans-unit>
       <trans-unit id="80a9a066edaf">
         <source>One debugger, wherever .NET runs</source>
@@ -3085,66 +3105,66 @@
       <trans-unit id="56bed523885b">
         <source>Passenger's debugger is its own, over the runtime's ICorDebug and .NET's browser debug proxy, and works the same in each of these.</source>
         <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger è tutto suo, basato sull’ICorDebug del runtime e sul proxy di debug per browser di .NET, e funziona allo stesso modo in ognuno di questi casi.</target>
-        <note>debugging: p 22</note>
+        <note>debugging: p 24</note>
       </trans-unit>
       <trans-unit id="104666852e57">
         <source>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in the changed code. An edit it can't apply is listed with why.</source>
         <target state="translated" state-qualifier="leveraged-mt">Si modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma, con soste e variabili locali corrette nel codice modificato. Una modifica che non può applicare viene elencata con il motivo.</target>
-        <note>debugging: p 23</note>
+        <note>debugging: p 25</note>
       </trans-unit>
       <trans-unit id="72b17600c90d">
         <source>Every .NET service of a compose file, a Dockerfile or an Aspire AppHost, debugged inside its container, a tab each. &lt;a href="/containers"&gt;Containers and Aspire&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ogni servizio .NET di un file Compose, di un Dockerfile o di un AppHost Aspire, in debug dentro il suo contenitore, ciascuno nella sua scheda. &lt;a href="/containers"&gt;Contenitori e Aspire&lt;/a&gt;.</target>
-        <note>debugging: p 24</note>
+        <note>debugging: p 26</note>
       </trans-unit>
       <trans-unit id="384bf3417921">
         <source>Phones and the Mac</source>
         <target state="translated" state-qualifier="leveraged-mt">Telefoni e il Mac</target>
-        <note>debugging: h3 18</note>
+        <note>debugging: h3 20</note>
       </trans-unit>
       <trans-unit id="d5bdf95a955c">
         <source>.NET MAUI, Android and iOS apps from .NET 11 on a device, an emulator, an iOS simulator or the Mac itself, with Hot Reload there too.</source>
         <target state="translated" state-qualifier="leveraged-mt">App .NET MAUI, Android e iOS da .NET 11 su un dispositivo, un emulatore, un simulatore iOS o il Mac stesso, con il Ricaricamento rapido anche lì.</target>
-        <note>debugging: p 25</note>
+        <note>debugging: p 27</note>
       </trans-unit>
       <trans-unit id="69a2d7451866">
         <source>The browser</source>
         <target state="translated" state-qualifier="leveraged-mt">Il browser</target>
-        <note>debugging: h3 19</note>
+        <note>debugging: h3 21</note>
       </trans-unit>
       <trans-unit id="82a2c5113059">
         <source>Blazor WebAssembly components stop in the browser, in a tab beside the server's code.</source>
         <target state="translated" state-qualifier="leveraged-mt">I componenti Blazor WebAssembly si fermano nel browser, in una scheda accanto al codice del server.</target>
-        <note>debugging: p 26</note>
+        <note>debugging: p 28</note>
       </trans-unit>
       <trans-unit id="2ac933d2a225">
         <source>32-bit programs</source>
         <target state="translated" state-qualifier="leveraged-mt">Programmi a 32 bit</target>
-        <note>debugging: h3 20</note>
+        <note>debugging: h3 22</note>
       </trans-unit>
       <trans-unit id="fec105fe5078">
         <source>On Windows x64 and Arm64, x86 programs debug as any other, breakpoints, steps, locals and Hot Reload included.</source>
         <target state="translated" state-qualifier="leveraged-mt">Su Windows x64 e Arm64, i programmi x86 si eseguono in debug come gli altri, punti di interruzione, passi, variabili locali e Ricaricamento rapido compresi.</target>
-        <note>debugging: p 27</note>
+        <note>debugging: p 29</note>
       </trans-unit>
       <trans-unit id="904608059bc8">
         <source>Your coding agent</source>
         <target state="translated" state-qualifier="leveraged-mt">Il tuo agente di programmazione</target>
-        <note>debugging: h3 21</note>
+        <note>debugging: h3 23</note>
       </trans-unit>
       <trans-unit id="c181f030919e">
         <source>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the snapshots taken, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un agente imposta punti di interruzione, fa passi avanti e indietro, legge il codice che una sosta non eseguirà e gli snapshot presi, tramite il &lt;a href="/agents"&gt;server MCP&lt;/a&gt; di Passenger.</target>
-        <note>debugging: p 28</note>
+        <note>debugging: p 30</note>
       </trans-unit>
       <trans-unit id="2a88bd2d2bab">
         <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET moderno.&lt;/strong&gt; Passenger esegue il debug di programmi sul runtime CoreCLR di .NET, .NET 8 o successivo, e di Blazor WebAssembly. .NET Framework e Mono non sono di competenza di Passenger.</target>
         <note>debugging: li 1</note>
       </trans-unit>
-      <trans-unit id="8042729ea30f">
-        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno.</target>
+      <trans-unit id="1b8db01e500e">
+        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, or loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, o che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché.</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">
@@ -3737,9 +3757,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Nove lingue, complete</target>
         <note>languages: h2 1</note>
       </trans-unit>
-      <trans-unit id="43307534d23a">
-        <source>Each carries all of Passenger's words, about 11,000 of them, and a release never ships with one left untranslated.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ognuna contiene tutte le parole di Passenger, circa 11.000, e nessuna versione esce con anche una sola parola non tradotta.</target>
+      <trans-unit id="41561d67d345">
+        <source>Each carries all of Passenger's words, nearly 12,000 of them, and a release never ships with one left untranslated.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ognuna contiene tutte le parole di Passenger, quasi 12.000, e nessuna versione esce con anche una sola parola non tradotta.</target>
         <note>languages: p 3</note>
       </trans-unit>
       <trans-unit id="42390944702a">
@@ -3807,9 +3827,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Oppure quella che scegli</target>
         <note>languages: h3 2</note>
       </trans-unit>
-      <trans-unit id="bd6f9839bf3f">
-        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself, and a change shows at once in every window, with no restart.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impostazioni &amp;rsaquo; Generale &amp;rsaquo; Lingua elenca ogni lingua con il suo nome, e un cambio si vede subito in ogni finestra, senza riavvio.</target>
+      <trans-unit id="29624cae1942">
+        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impostazioni &amp;rsaquo; Generale &amp;rsaquo; Lingua elenca ogni lingua con il suo nome e nella propria, e un cambio si vede subito in ogni finestra, senza riavvio.</target>
         <note>languages: p 5</note>
       </trans-unit>
       <trans-unit id="d955e95fde6c">
@@ -3827,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Scritture che si vedono</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="c1ca5bb37975">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger include font per il devanagari dell’hindi e il gurmukhi del punjabi, usati ovunque il sistema non ne abbia di propri.</target>
+      <trans-unit id="a6532d458ea1">
+        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger include font per il devanagari dell’hindi e il gurmukhi del punjabi, usati ovunque il sistema non ne abbia di propri, e su un Linux senza font per il cinese spiega come installarne uno.</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">
@@ -3852,15 +3872,65 @@
         <target state="translated" state-qualifier="leveraged-mt">Cambiano solo le parole di Passenger: il codice e l’output dei programmi restano come sono scritti.</target>
         <note>languages: p 9</note>
       </trans-unit>
+      <trans-unit id="db67241e8894">
+        <source>More than the words</source>
+        <target state="translated" state-qualifier="leveraged-mt">Più delle parole</target>
+        <note>languages: h2 3</note>
+      </trans-unit>
+      <trans-unit id="da2e3e1c0881">
+        <source>A language reaches all Passenger shows you, not only its sentences.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una lingua arriva a tutto ciò che Passenger mostra, non solo alle sue frasi.</target>
+        <note>languages: p 10</note>
+      </trans-unit>
+      <trans-unit id="e52d49226cc6">
+        <source>Numbers and dates, its way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Numeri e date, a modo suo</target>
+        <note>languages: h3 7</note>
+      </trans-unit>
+      <trans-unit id="36e6e18c8ca9">
+        <source>Counts, sizes, times and percentages are written as your language writes them, and dates and times by its own patterns, today's and yesterday's by name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conteggi, dimensioni, tempi e percentuali si scrivono come li scrive la propria lingua, e date e ore secondo i suoi formati, quelle di oggi e di ieri per nome.</target>
+        <note>languages: p 11</note>
+      </trans-unit>
+      <trans-unit id="59c2fdb3f81b">
+        <source>Sorted and found its way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ordinati e trovati a modo suo</target>
+        <note>languages: h3 8</note>
+      </trans-unit>
+      <trans-unit id="628902bf3bcd">
+        <source>Lists such as Find Action's and the keymap's sort in your language's order, Chinese by pinyin, and searches match without accents or case, so a word typed without its accents still finds it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elenchi come quelli di Trova azione e della mappatura della tastiera seguono l’ordine della propria lingua, il cinese per pinyin, e le ricerche ignorano accenti e maiuscole, così una parola digitata senza accenti viene trovata comunque.</target>
+        <note>languages: p 12</note>
+      </trans-unit>
+      <trans-unit id="b0642175e9c0">
+        <source>Failures in your language</source>
+        <target state="translated" state-qualifier="leveraged-mt">Errori nella propria lingua</target>
+        <note>languages: h3 9</note>
+      </trans-unit>
+      <trans-unit id="920e0cd00fab">
+        <source>.NET's common failures, a file not found, access denied, a file in use or a full disk, read in your language with the path they name, as do the profiler's, Aspire's and Vim mode's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gli errori comuni di .NET, un file non trovato, un accesso negato, un file in uso o un disco pieno, si leggono nella propria lingua con il percorso che nominano, come quelli del profiler, di Aspire e della modalità Vim.</target>
+        <note>languages: p 13</note>
+      </trans-unit>
+      <trans-unit id="3eba8869a708">
+        <source>The system's own words</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le parole del sistema stesso</target>
+        <note>languages: h3 10</note>
+      </trans-unit>
+      <trans-unit id="229fd0338c5f">
+        <source>On macOS the Open and Save panels and the items macOS adds to menus take your language, Finder and Windows name Passenger's files in it, and Linux's desktop entry describes Passenger in it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su macOS i pannelli Apri e Salva e le voci che macOS aggiunge ai menu prendono la propria lingua, il Finder e Windows vi nominano i file di Passenger, e la voce desktop di Linux vi descrive Passenger.</target>
+        <note>languages: p 14</note>
+      </trans-unit>
       <trans-unit id="f181ec9fd55e">
         <source>Better with your help</source>
         <target state="translated" state-qualifier="leveraged-mt">Meglio con il tuo aiuto</target>
-        <note>languages: h2 3</note>
+        <note>languages: h2 4</note>
       </trans-unit>
-      <trans-unit id="f19c27120683">
-        <source>The first translations were made by machine and are marked for review, so people who speak each language can make them read as they should. Each is an XLIFF file beside its English, which any translation tool opens, and a pull request that improves one is welcome.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le prime traduzioni sono state fatte a macchina e sono contrassegnate per la revisione, così chi parla ciascuna lingua può renderle naturali. Ognuna è un file XLIFF accanto al suo inglese, che qualsiasi strumento di traduzione apre, e una pull request che ne migliori una è benvenuta.</target>
-        <note>languages: p 10</note>
+      <trans-unit id="5c23b3f8586a">
+        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le traduzioni sono state fatte a macchina, e ognuna resta contrassegnata così finché qualcuno che ne parla la lingua non la legge. Ognuna è un file XLIFF accanto al suo inglese, che qualsiasi strumento di traduzione apre, e la guida per i traduttori dà le scelte comuni a tutte le lingue e un glossario per ciascuna. Una pull request che ne migliori una è benvenuta.</target>
+        <note>languages: p 15</note>
       </trans-unit>
       <trans-unit id="b481daf00dee">
         <source>How to translate Passenger</source>

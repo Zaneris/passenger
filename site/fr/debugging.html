@@ -114,6 +114,8 @@
                     <p>À un arrêt, Pas en arrière et Pas en avant parcourent les moments enregistrés comme des arrêts passés : chaque appel de votre code avec ses arguments et la valeur qu’il a renvoyée, avec les frames en dessous et les valeurs à côté du code telles qu’elles étaient. La Chronologie liste chaque appel de la méthode où vous êtes, chaque argument dans sa propre colonne, au-dessus d’une vue d’ensemble de toute l’exécution, et trace n’importe quel nombre d’un appel à l’autre.</p>
                     <h3>Les moments qui comptent</h3>
                     <p>Les méthodes async sont suivies d’un thread à l’autre, si bien que revenir en arrière depuis un arrêt après un <code>await</code> repasse par tout ce qui y a mené. Les exceptions levées et interceptées, et les points d’arrêt franchis sans s’arrêter, sont aussi des moments, tout comme les éléments d’un itérateur async et ce qu’une lambda a renvoyé à LINQ.</p>
+                    <h3>D’une exception à sa cause</h3>
+                    <p>Arrêté sur une exception, une carte sous la ligne qui l’a levée donne son message en entier, dit si elle n’est pas gérée ou quel catch l’intercepte, relie chaque frame de sa pile à sa ligne, et revient en un clic à la levée, ou à l’appel qui l’a levée.</p>
                 </div>
             </div>
             <div class="grid">
@@ -192,10 +194,14 @@
 
         <section id="values">
             <h2>Des valeurs que vous pouvez suivre</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Là où vous lisez</h3>
-                    <p>Les valeurs utilisées par chaque ligne, affichées juste après, les valeurs renvoyées par les méthodes, et le temps écoulé depuis l’arrêt précédent, sans espion à configurer.</p>
+                    <p>Les valeurs utilisées par chaque ligne, affichées juste après, celles qu’un pas a changées dans une couleur à part, les valeurs renvoyées par les méthodes, et le temps écoulé depuis l’arrêt précédent, sans espion à configurer.</p>
+                </div>
+                <div class="card">
+                    <h3>Là où vous en êtes</h3>
+                    <p>Les frames hors de votre code se replient en une seule ligne, le thread sur lequel l’arrêt est survenu est marqué, et l’onglet de chaque programme dit s’il s’exécute ou s’il est suspendu.</p>
                 </div>
                 <div class="card">
                     <h3>Marquées et épinglées</h3>
@@ -243,7 +249,7 @@
             <h2>Bon à savoir</h2>
             <ul class="limits">
                 <li><strong>Le .NET moderne.</strong> Passenger débogue les programmes sur le runtime CoreCLR de .NET, .NET 8 ou ultérieur, et Blazor WebAssembly. .NET Framework et Mono ne relèvent pas de Passenger.</li>
-                <li><strong>L’enregistrement</strong> garde les appels de votre propre code, tel qu’Uniquement mon code le compte, pas chaque appel que le framework fait en interne.</li>
+                <li><strong>L’enregistrement</strong> garde les appels de votre propre code, tel qu’Uniquement mon code le compte, pas chaque appel que le framework fait en interne, dans un programme que Passenger démarre sur cette machine. Un programme auquel on s’est attaché en cours d’exécution, exécuté dans un conteneur, sur un appareil, dans un simulateur ou comme app Mac Catalyst, ou qui charge son propre profileur .NET n’enregistre rien, et la Chronologie dit pourquoi.</li>
                 <li><strong>Le code à venir</strong> se lit à partir du début d’une instruction dans la méthode arrêtée, et ne va pas plus loin que le premier appel dont il ne peut pas lire le résultat.</li>
                 <li><strong>Le débogueur 32 bits</strong> se télécharge une fois, environ 33&nbsp;Mo, la première fois que vous déboguez un programme 32 bits, vérifié par rapport aux sommes de contrôle de la version.</li>
             </ul>

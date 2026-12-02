@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
         <loc>https://passenger-ide.net/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -72,7 +72,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -114,7 +114,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -142,7 +142,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -212,7 +212,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -254,7 +254,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -282,7 +282,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -352,7 +352,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -394,7 +394,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -422,7 +422,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -492,7 +492,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -534,7 +534,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -562,7 +562,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -632,7 +632,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -674,7 +674,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -702,7 +702,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -772,7 +772,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -814,7 +814,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -842,7 +842,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -912,7 +912,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -954,7 +954,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -982,7 +982,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -1052,7 +1052,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -1094,7 +1094,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
@@ -1122,7 +1122,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -1192,7 +1192,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/debugging</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -1234,7 +1234,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/languages</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-02</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>

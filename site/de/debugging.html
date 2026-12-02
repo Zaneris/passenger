@@ -114,6 +114,8 @@
                     <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Zeitachse listet jeden Aufruf der Methode, in der Sie sich befinden, jedes Argument in einer eigenen Spalte, über einer Übersicht des ganzen Laufs, und zeichnet jede Zahl über die Aufrufe hinweg.</p>
                     <h3>Die Momente, die zählen</h3>
                     <p>Async-Methoden werden über die Threads hinweg verfolgt, auf denen sie laufen, sodass ein Schritt zurück von einem Halt nach einem <code>await</code> durch alles führt, was dorthin geführt hat. Ausgelöste und abgefangene Ausnahmen und Haltepunkte, an denen das Programm ohne Halt vorbeigekommen ist, sind ebenfalls Momente, genau wie die Elemente eines async-Iterators und das, was ein Lambda an LINQ zurückgegeben hat.</p>
+                    <h3>Von der Ausnahme zu ihrer Ursache</h3>
+                    <p>Hält das Programm bei einer Ausnahme, zeigt eine Karte unter der auslösenden Zeile ihre Meldung vollständig, sagt, ob sie unbehandelt ist oder welcher catch-Block sie abfängt, verlinkt jeden Frame ihres Stacks und führt mit einem Klick zurück zum Auslösen oder zum auslösenden Aufruf.</p>
                 </div>
             </div>
             <div class="grid">
@@ -192,10 +194,14 @@
 
         <section id="values">
             <h2>Werte, denen Sie folgen können</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Dort, wo Sie lesen</h3>
-                    <p>Die Werte, die jede Zeile verwendet hat, direkt dahinter, die Rückgabewerte von Methoden und bei jedem Halt die Zeit seit dem letzten – ganz ohne eingerichtete Überwachung.</p>
+                    <p>Die Werte, die jede Zeile verwendet hat, direkt dahinter, die von einem Schritt geänderten in einer eigenen Farbe, die Rückgabewerte von Methoden und bei jedem Halt die Zeit seit dem letzten – ganz ohne eingerichtete Überwachung.</p>
+                </div>
+                <div class="card">
+                    <h3>Wo Sie stehen</h3>
+                    <p>Frames außerhalb Ihres Codes werden zu einer Zeile zusammengefaltet, der Thread, auf dem ein Halt kam, ist markiert, und die Registerkarte jedes Programms sagt, ob es läuft oder angehalten ist.</p>
                 </div>
                 <div class="card">
                     <h3>Markiert und angeheftet</h3>
@@ -243,7 +249,7 @@
             <h2>Gut zu wissen</h2>
             <ul class="limits">
                 <li><strong>Modernes .NET.</strong> Passenger debuggt Programme auf der CoreCLR-Runtime von .NET, ab .NET 8, und Blazor WebAssembly. .NET Framework und Mono sind nicht Sache von Passenger.</li>
-                <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe Ihres eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht.</li>
+                <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe Ihres eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht, und zwar in einem Programm, das Passenger auf diesem Rechner startet. Ein Programm, an das Sie sich im laufenden Betrieb angehängt haben, eines in einem Container, auf einem Gerät, in einem Simulator oder als Mac Catalyst-App, oder eines, das einen eigenen .NET-Profiler lädt, zeichnet nichts auf, und die Zeitachse sagt, warum.</li>
                 <li><strong>Der kommende Code</strong> wird ab dem Beginn einer Anweisung in der angehaltenen Methode gelesen und geht nicht weiter als bis zum ersten Aufruf, dessen Ergebnis sich nicht lesen lässt.</li>
                 <li><strong>Der 32-Bit-Debugger</strong> wird einmalig heruntergeladen, etwa 33&nbsp;MB, wenn Sie zum ersten Mal ein 32-Bit-Programm debuggen, und gegen die Prüfsummen des Releases geprüft.</li>
             </ul>

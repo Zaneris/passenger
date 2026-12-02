@@ -114,6 +114,8 @@
                     <p>A una sosta, Passo indietro e Passo avanti percorrono i momenti registrati come soste passate: ogni chiamata del codice con i suoi argomenti e il valore restituito, con i frame sottostanti e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ci si trova, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate.</p>
                     <h3>I momenti che contano</h3>
                     <p>I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un <code>await</code> ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</p>
+                    <h3>Da un’eccezione alla sua causa</h3>
+                    <p>Quando il programma si ferma su un’eccezione, una scheda sotto la riga che l’ha generata ne mostra il messaggio intero, dice se non è gestita o quale catch la intercetta, collega ogni frame del suo stack alla sua riga e con un clic torna alla generazione, o alla chiamata che l’ha generata.</p>
                 </div>
             </div>
             <div class="grid">
@@ -192,10 +194,14 @@
 
         <section id="values">
             <h2>Valori da seguire</h2>
-            <div class="grid">
+            <div class="grid two">
                 <div class="card">
                     <h3>Dove si legge</h3>
-                    <p>I valori usati da ogni riga, disegnati subito dopo, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</p>
+                    <p>I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</p>
+                </div>
+                <div class="card">
+                    <h3>Dove ci si trova</h3>
+                    <p>I frame fuori dal codice proprio si raccolgono in una sola riga, il thread su cui è arrivata la sosta è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</p>
                 </div>
                 <div class="card">
                     <h3>Contrassegnati e fissati</h3>
@@ -243,7 +249,7 @@
             <h2>Buono a sapersi</h2>
             <ul class="limits">
                 <li><strong>.NET moderno.</strong> Passenger esegue il debug di programmi sul runtime CoreCLR di .NET, .NET 8 o successivo, e di Blazor WebAssembly. .NET Framework e Mono non sono di competenza di Passenger.</li>
-                <li><strong>La registrazione</strong> conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno.</li>
+                <li><strong>La registrazione</strong> conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, o che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché.</li>
                 <li><strong>Il codice successivo</strong> si legge dall’inizio di un’istruzione nel metodo fermo, e non va oltre la prima chiamata di cui non può leggere il risultato.</li>
                 <li><strong>Il debugger a 32 bit</strong> si scarica una volta, circa 33&nbsp;MB, la prima volta che si esegue il debug di un programma a 32 bit, verificato rispetto ai checksum della versione.</li>
             </ul>
