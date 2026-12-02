@@ -275,6 +275,9 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             // Recorded from its start with nothing turned on, as Windows started the package: the stop's Timeline holds its window's making.
             Ui.WaitFor(() => window.BottomPanel.Debug.TimelineRead?.Moments.Any(m => m.Kind == Passenger.Dap.DapMomentKinds.Call && m.Said.Format.Contains("MainWindow", StringComparison.Ordinal)) == true,
                 () => $"the package's recording to hold its window's constructor, where it holds {string.Join(", ", window.BottomPanel.Debug.TimelineRead?.Moments.Select(m => m.Said.Format) ?? [])}: {Ui.Said(window)}");
+            // Recorded, it took Passenger's startup hook as a recorded launch does, which places the entry its threads start through.
+            Assert.True(window.Debugger.Session?.Modules.Any(m => m.Name == "Passenger.UpdateHandlers.dll") == true,
+                $"The recorded package loaded no Passenger.UpdateHandlers.dll among [{string.Join(", ", window.Debugger.Session?.Modules.Select(m => m.Name) ?? [])}]");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "        InitializeComponent(");
             Ui.Run(window, AppActions.ToggleBreakpoint);
             Ui.Run(window, AppActions.Resume);

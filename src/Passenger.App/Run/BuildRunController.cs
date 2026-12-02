@@ -3092,13 +3092,15 @@ public sealed partial class BuildRunController
         {
             variables[name] = value;
         }
+        // Recorded, it takes the hook that places the entry each thread starts through, which recording moves, as a launch does.
+        IReadOnlyDictionary<string, string> given = recording is null ? variables : UpdateHandlerHook.Placing(launched.RunsOn, variables);
         string started = WindowsPackages.StartedFile();
         LaunchPlan starter = launched with
         {
             Program = Product.Program,
             Arguments = [],
             Leading = 0,
-            Environment = WindowsPackages.StarterVariables(package, plan.Arguments, variables, started),
+            Environment = WindowsPackages.StarterVariables(package, plan.Arguments, given, started),
         };
         Task<Words?> starting = session.Debug.StartThroughAsync(starter, (by, stop) => WindowsPackages.StartedAsync(started, () => stop.IsCancellationRequested || !DotnetProcesses.Runs(by)),
             LaunchWords.NoPackageAppStarted(package.FamilyName), edits, work, hotReload: true, app: inspected, by: "Windows", recorder: recording?.Region);
