@@ -142,6 +142,19 @@ public static class VimMotions
         return to == caret ? null : new VimTarget(to, VimMotionKind.Exclusive);
     }
 
+    /// <summary>Where a step of a word or paragraph motion begins from a place: in a closed fold (the lines <paramref
+    /// name="folded"/> hides), the end of the last line it hides going forward and its first line's start going back, the
+    /// fold taken as one line; any other place itself.</summary>
+    internal static int OutOfFold(TextSnapshot text, int at, bool forward, IReadOnlyList<(int First, int Last)>? folded)
+    {
+        if (folded is not { Count: > 0 })
+        {
+            return at;
+        }
+        (int first, int last) = TextEditing.ShownLine(text.GetLineFromOffset(Math.Min(at, text.Length)), folded);
+        return last == first ? at : forward ? Math.Max(at, text.GetLine(last).End) : Math.Min(at, text.GetLineStart(first));
+    }
+
     /// <summary>j and k, + and -, Enter, _: <paramref name="lines"/> lines down (up when negative), failing on the line
     /// it cannot leave; a closed fold (the lines <paramref name="folded"/> hides) is one line, gone to at its first. The
     /// column is the caller's.</summary>
@@ -181,16 +194,19 @@ public static class VimMotions
         return new VimTarget(SettledOn(text, line, line.End), VimMotionKind.Inclusive);
     }
 
-    /// <summary>w and W: the start of the next word, an empty line counting as one. Under an operator its last step stops
-    /// at the line's end rather than go on to the next line's first word, and a count reaching past the last line stops
-    /// at that line's end (its start where it is empty).</summary>
-    public static VimTarget? WordStart(TextSnapshot text, int caret, int n, bool bigWord, bool operating, bool breakEnds = true)
+    /// <summary>w and W: the start of the next word, an empty line counting as one, a step from a closed fold (the lines
+    /// <paramref name="folded"/> hides) going on from its end. Under an operator its last step stops at the line's end
+    /// rather than go on to the next line's first word (from a closed fold, at the end of the last line it hides), and a
+    /// count reaching past the last line stops at that line's end (its start where it is empty).</summary>
+    public static VimTarget? WordStart(TextSnapshot text, int caret, int n, bool bigWord, bool operating, bool breakEnds = true,
+        IReadOnlyList<(int First, int Last)>? folded = null)
     {
         int at = caret;
         for (int i = 0; i < n; i++)
         {
             bool last = i == n - 1;
-            int next = NextWordStart(text, at, bigWord, operating && last);
+            int from = OutOfFold(text, at, forward: true, folded);
+            int next = operating && last && from != at ? from : NextWordStart(text, from, bigWord, operating && last);
             if (next == at)
             {
                 break;
@@ -239,11 +255,13 @@ public static class VimMotions
         return p;
     }
 
-    /// <summary>e and E: the last character of this word if the caret is before it, else of the next; inclusive. On the
-    /// text's last character an operator's takes that character.</summary>
-    public static VimTarget? WordEnd(TextSnapshot text, int caret, int n, bool bigWord, bool breakEnds, bool operating = false)
+    /// <summary>e and E: the last character of this word if the caret is before it, else of the next, a step from a closed
+    /// fold (the lines <paramref name="folded"/> hides) going on from its end; inclusive. On the text's last character an
+    /// operator's takes that character.</summary>
+    public static VimTarget? WordEnd(TextSnapshot text, int caret, int n, bool bigWord, bool breakEnds, bool operating = false,
+        IReadOnlyList<(int First, int Last)>? folded = null)
     {
-        int to = Repeated(n, caret, p => NextWordEnd(text, p, bigWord, breakEnds));
+        int to = Repeated(n, caret, p => NextWordEnd(text, OutOfFold(text, p, forward: true, folded), bigWord, breakEnds));
         return to != caret || (operating && caret == Settled(text, text.Length, breakEnds)) ? new VimTarget(to, VimMotionKind.Inclusive) : null;
     }
 
@@ -268,15 +286,16 @@ public static class VimMotions
         return LastOfRun(text, p);
     }
 
-    /// <summary>b and B: the start of this word if the caret is past it, else of the one before; an empty line stops it.
-    /// <paramref name="ranOut"/> says a step was left to take from the empty line that begins the text.</summary>
-    public static VimTarget? WordBack(TextSnapshot text, int caret, int n, bool bigWord, out bool ranOut)
+    /// <summary>b and B: the start of this word if the caret is past it, else of the one before; an empty line stops it,
+    /// and a step from a closed fold (the lines <paramref name="folded"/> hides) goes on from its start. <paramref
+    /// name="ranOut"/> says a step was left to take from the empty line that begins the text.</summary>
+    public static VimTarget? WordBack(TextSnapshot text, int caret, int n, bool bigWord, out bool ranOut, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         int to = caret;
         int steps = 0;
         for (; steps < n && to > 0; steps++)
         {
-            to = PreviousWordStart(text, to, bigWord);
+            to = PreviousWordStart(text, OutOfFold(text, to, forward: false, folded), bigWord);
         }
         ranOut = steps < n && EmptyLineAt(text, 0);
         return to == caret ? null : new VimTarget(to, VimMotionKind.Exclusive);
@@ -558,18 +577,21 @@ public static class VimMotions
 
     /// <summary>} and {: past the next (or last) run of lines with text to the empty line or macro line (<see cref="MacroLine"/>)
     /// after (before) it, or the text's end (start), where a } stands on the last character, which an operator takes too; a
-    /// count with paragraphs left over at the text's edge fails.</summary>
-    public static VimTarget? Paragraph(TextSnapshot text, int caret, int n, bool forward, bool breakEnds)
+    /// count with paragraphs left over at the text's edge fails. A step from a closed fold (the lines <paramref
+    /// name="folded"/> hides) goes on from its last (first) line, the line it began on alone saying whether text was passed.</summary>
+    public static VimTarget? Paragraph(TextSnapshot text, int caret, int n, bool forward, bool breakEnds, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         int line = text.GetLineFromOffset(caret);
         int last = LastLine(text, breakEnds);
         int step = forward ? 1 : -1;
         for (int i = 0; i < n; i++)
         {
-            bool passedText = false;
+            bool passedText = !Blank(text, line);
+            (int foldFirst, int foldLast) = TextEditing.ShownLine(line, folded);
+            line = forward ? foldLast : foldFirst;
             for (bool first = true; ; first = false)
             {
-                passedText |= !Blank(text, line);
+                passedText |= !first && !Blank(text, line);
                 if (!first && passedText && Bound(text, line))
                 {
                     break;

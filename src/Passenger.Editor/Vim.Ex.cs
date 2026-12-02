@@ -91,6 +91,8 @@ public sealed partial class Vim
         }
         (int first, int end) = range ?? (caretLine, caretLine);
         (first, end) = (Math.Clamp(Math.Min(first, end), 0, last), Math.Clamp(Math.Max(first, end), 0, last));
+        // A closed fold at either end of the lines named is taken whole.
+        (first, end) = (Shown(first).First, Shown(end).Last);
         string trimmed = args.Trim();
         switch (name)
         {
@@ -142,7 +144,7 @@ public sealed partial class Vim
                         ? new VimResult(true) : new VimResult(true, SelectionSet.Single(stays));
             case ">" or ">>" or ">>>" or "<" or "<<" or "<<<":
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
-                VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], name[0] == '>', view, name.Length);
+                VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], name[0] == '>', view, name.Length, caretAtLast: true);
                 if (moved.Edit is { } shift)
                 {
                     return new VimResult(true, Edits: [OnFirstNonBlank(text, shift, end)]);
@@ -323,7 +325,7 @@ public sealed partial class Vim
                 current = here;
             }
             i++;
-            if (!Address(line, ref i, text, current, view, out int? second, out problem))
+            if (!Address(line, ref i, text, current, view, out int? second, out problem, afterComma: true))
             {
                 return false;
             }
@@ -336,8 +338,9 @@ public sealed partial class Vim
     }
 
     /// <summary>One address, with its + and - after it: . $ a number, a mark ('x) or a pattern's next (/x/) or last
-    /// (?x?) line; null where none stands.</summary>
-    private bool Address(string line, ref int i, TextSnapshot text, int current, IVimView view, out int? address, out Words? problem)
+    /// (?x?) line; null where none stands. After a range's comma, the + and - count from the last line of a closed fold
+    /// the line before them stands in.</summary>
+    private bool Address(string line, ref int i, TextSnapshot text, int current, IVimView view, out int? address, out Words? problem, bool afterComma = false)
     {
         address = null;
         problem = null;
@@ -401,6 +404,10 @@ public sealed partial class Vim
                 return false;
             }
             address = text.GetLineFromOffset(matches[index].Start);
+        }
+        if (afterComma && i < line.Length && line[i] is '+' or '-')
+        {
+            address = Shown(address ?? current).Last;
         }
         while (i < line.Length && line[i] is '+' or '-')
         {
@@ -489,7 +496,8 @@ public sealed partial class Vim
             {
                 return Said(VimWords.TrailingCharacters(countText));
             }
-            first = noRange ? first : end;
+            // A count goes on from the range's last line, a closed fold's last for one it ends in.
+            first = end;
             end = Math.Min(first + count - 1, VimMotions.LastLine(text, breakEnds));
         }
         if (flags.Contains('c', StringComparison.Ordinal))

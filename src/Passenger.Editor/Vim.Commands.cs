@@ -373,7 +373,9 @@ public sealed partial class Vim
                 return s;
             }
             any = true;
-            return Selection.At(Settled(text, target.Offset, breakEnds));
+            int landed = Settled(text, target.Offset, breakEnds);
+            OpenLanded(command.Name, text, s.Caret, landed, view);
+            return Selection.At(landed);
         });
         if (!any)
         {
@@ -394,6 +396,29 @@ public sealed partial class Vim
             result = result with { JumpedFrom = from };
         }
         return result;
+    }
+
+    /// <summary>The motions that open a closed fold they leave a cursor in, as Vim's 'foldopen' does by default (horizontal
+    /// moves, sentences, paragraphs and sections, marks and searches); not j, k, G and the other moves across lines, nor
+    /// |, g_, ge and gE.</summary>
+    private static readonly HashSet<string> Opening = ["h", "l", " ", VimKeys.Backspace, "0", "^", "$", "f", "t", "F", "T", ";", ",", "(", ")", "{", "}",
+        "[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "'", "`", "n", "N", "*", "#", "g*", "g#"];
+
+    /// <summary>The motions that open a closed fold they leave a cursor in only where they began outside it.</summary>
+    private static readonly HashSet<string> OpeningFromOutside = ["w", "W", "e", "E", "b", "B", "%"];
+
+    /// <summary>Opens the closed fold a motion took a cursor to from <paramref name="from"/>, where the motion opens one.</summary>
+    private void OpenLanded(string motion, TextSnapshot text, int from, int to, IVimView view)
+    {
+        if (folded.Count == 0)
+        {
+            return;
+        }
+        (int first, int last) = Shown(text.GetLineFromOffset(Math.Min(to, text.Length)));
+        if (last > first && (Opening.Contains(motion) || (OpeningFromOutside.Contains(motion) && Shown(text.GetLineFromOffset(Math.Min(from, text.Length))).First != first)))
+        {
+            view.OpenFold(text, first);
+        }
     }
 
     /// <summary>Where a motion takes a caret, and how an operator takes the text to there; null where it cannot move.</summary>
@@ -423,11 +448,11 @@ public sealed partial class Vim
                 return new VimTarget(VimMotions.OffsetAtColumn(text, text.GetLineFromOffset(caret), n - 1, view.Indent.TabWidth), VimMotionKind.Exclusive);
             case "w" or "W":
                 // Under an operator, w from an empty last line takes nothing rather than fail.
-                return VimMotions.WordStart(text, caret, n, command.Name == "W", operating, breakEnds)
+                return VimMotions.WordStart(text, caret, n, command.Name == "W", operating, breakEnds, folded)
                     ?? (operating && VimMotions.LineOf(text, caret) is { Length: 0 } empty && empty.Line == VimMotions.LastLine(text, breakEnds)
                         ? new VimTarget(caret, VimMotionKind.Exclusive) : null);
             case "b" or "B":
-                VimTarget? before = VimMotions.WordBack(text, caret, n, command.Name == "B", out bool startedOut);
+                VimTarget? before = VimMotions.WordBack(text, caret, n, command.Name == "B", out bool startedOut, folded);
                 if (operating && startedOut)
                 {
                     // A count the text's empty first line cuts short fails the operator, the caret left where it ran out.
@@ -436,7 +461,7 @@ public sealed partial class Vim
                 }
                 return before;
             case "e" or "E":
-                return VimMotions.WordEnd(text, caret, n, command.Name == "E", breakEnds, operating);
+                return VimMotions.WordEnd(text, caret, n, command.Name == "E", breakEnds, operating, folded);
             case "ge" or "gE":
                 VimTarget? back = VimMotions.WordEndBack(text, caret, n, command.Name == "gE", out bool ranOut);
                 if (operating && ranOut)
@@ -485,7 +510,7 @@ public sealed partial class Vim
             case "%":
                 return VimMotions.MatchPair(text, caret, count, breakEnds);
             case "{" or "}":
-                return VimMotions.Paragraph(text, caret, n, command.Name == "}", breakEnds);
+                return VimMotions.Paragraph(text, caret, n, command.Name == "}", breakEnds, folded);
             case "[[" or "]]" or "[]" or "][":
                 return VimMotions.Section(text, caret, n, forward: command.Name[0] == ']', closing: command.Name is "[]" or "][", operating,
                     casing: command.Operator is "g~" or "gu" or "gU", breakEnds);
@@ -505,6 +530,9 @@ public sealed partial class Vim
         }
         return null;
     }
+
+    /// <summary>A line's last character, its start where it is empty.</summary>
+    private static int LastCharacter(TextSnapshot text, int line) => text.GetLine(line) is var span && span.Length > 0 ? VimMotions.StepBack(text, span.End) : span.Start;
 
     /// <summary>A line's first non-blank, a closed fold's first line's for any line of it.</summary>
     private VimTarget Line(TextSnapshot text, int line) => new(VimMotions.FirstNonBlank(text, Shown(line).First, breakEnds), VimMotionKind.Linewise);
@@ -590,21 +618,24 @@ public sealed partial class Vim
             // Words that end before their last place take an empty line's place no more than any other exclusive end.
             return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds));
         }
-        if (op == "c" && command.Name is "w" or "W" && caret < text.Length && VimMotions.KindAt(text, caret, bigWord: true) != 0)
+        (int caretFirst, int caretLast) = Shown(text.GetLineFromOffset(caret));
+        if (op == "c" && command.Name is "w" or "W" && (caretLast > caretFirst || (caret < text.Length && VimMotions.KindAt(text, caret, bigWord: true) != 0)))
         {
-            // cw on a word changes to its end, not the white after it.
+            // cw on a word changes to its end, not the white after it; a closed fold is a word, and one it ends in is taken whole.
             bool big = command.Name == "W";
-            int end = caret;
+            int begin = caretLast > caretFirst ? text.GetLineStart(caretFirst) : caret;
+            int end = caretLast > caretFirst ? LastCharacter(text, caretLast) : caret;
             for (int i = 0; i < n; i++)
             {
                 bool atEnd = VimMotions.EndsRun(text, end, big);
-                if (i > 0 || !atEnd)
+                if (i > 0 || (!atEnd && caretLast == caretFirst))
                 {
-                    end = VimMotions.WordEnd(text, end, 1, big, breakEnds)?.Offset ?? end;
+                    end = VimMotions.WordEnd(text, end, 1, big, breakEnds, folded: folded)?.Offset ?? end;
                 }
             }
+            end = Shown(text.GetLineFromOffset(end)) is var (endFirst, endLast) && endLast > endFirst ? LastCharacter(text, endLast) : end;
             // An end on an empty line takes nothing of it.
-            return (new VimSpan(caret, end < VimMotions.LineOf(text, end).End ? TextNavigation.NextGrapheme(text, end) : end, false), caret, false);
+            return (new VimSpan(begin, end < VimMotions.LineOf(text, end).End ? TextNavigation.NextGrapheme(text, end) : end, false), begin, false);
         }
         if (Target(command, text, caret, operating: true, view) is not { } target)
         {
@@ -621,7 +652,17 @@ public sealed partial class Vim
         }
         int start = Math.Min(caret, target.Offset);
         int stop = Math.Max(caret, target.Offset);
-        if (target.Kind == VimMotionKind.Inclusive && stop < VimMotions.LineOf(text, stop).End)
+        (int stopFirst, int stopLast) = Shown(text.GetLineFromOffset(stop));
+        // An exclusive end at a later line's start ends at the line before, whatever folds that line.
+        bool foldEnds = target.Offset > caret && stopLast > stopFirst
+            && !(target.Kind == VimMotionKind.Exclusive && stop == VimMotions.LineOf(text, stop).Start && text.GetLineFromOffset(stop) > text.GetLineFromOffset(caret));
+        if (target.Offset > caret)
+        {
+            // Forward, a closed fold the caret stands in, or the motion ends in, is taken whole to its last line's end.
+            start = caretLast > caretFirst ? text.GetLineStart(caretFirst) : start;
+            stop = foldEnds ? text.GetLine(stopLast).End : stop;
+        }
+        if (!foldEnds && target.Kind == VimMotionKind.Inclusive && stop < VimMotions.LineOf(text, stop).End)
         {
             stop = TextNavigation.NextGrapheme(text, stop);
         }

@@ -284,7 +284,9 @@ public sealed partial class Vim
         return new VimResult(true, carets);
     }
 
-    private VimResult Shift(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, bool right, IVimView view, int times = 1)
+    /// <summary>The lines each stretch spans shifted, the caret on the first non-blank of its first line, or of its last
+    /// (<paramref name="caretAtLast"/>), where a closed fold it goes back to opens.</summary>
+    private VimResult Shift(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, bool right, IVimView view, int times = 1, bool caretAtLast = false)
     {
         IndentOptions indent = view.Indent;
         SortedSet<int> lines = [];
@@ -294,9 +296,8 @@ public sealed partial class Vim
             {
                 lines.Add(line);
             }
-            if (Shown(s.First) is var (first, last) && last > first)
+            if (Shown(caretAtLast ? s.Last : s.First) is var (first, last) && last > first)
             {
-                // A shift leaves the closed fold its caret goes back to open.
                 view.OpenFold(text, first);
             }
         }
@@ -322,7 +323,8 @@ public sealed partial class Vim
         SelectionSet carets = selections.With(c =>
         {
             Stretch? mine = Mine(stretches, c.Caret);
-            return mine is { } s ? Selection.At(VimMotions.FirstNonBlank(after, s.First, breakEnds)) : Selection.At(Settled(after, TextEditing.MapOffset(c.Caret, edits, false), breakEnds));
+            return mine is { } s ? Selection.At(VimMotions.FirstNonBlank(after, caretAtLast ? s.Last : s.First, breakEnds))
+                : Selection.At(Settled(after, TextEditing.MapOffset(c.Caret, edits, false), breakEnds));
         });
         return edits.Count == 0 ? new VimResult(true, carets) : new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);
     }

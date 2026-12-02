@@ -178,7 +178,7 @@ public sealed partial class Vim
             int column = TextNavigation.VisualColumn(text, regions[0].Cursor, tab);
             blockColumns = (column, column, visualAims[0] == int.MaxValue);
             // j and k aim for the column normal mode's cursor stood in, a tab's last, until the block's cursor moves along its line.
-            visualAims[0] = visualAims[0] >= 0 ? visualAims[0] : CaretColumn(text, regions[0].Cursor, tab);
+            visualAims[0] = visualAims[0] >= 0 ? visualAims[0] : AimFrom(text, regions[0].Cursor, tab);
         }
         if (count > 1)
         {
@@ -205,7 +205,7 @@ public sealed partial class Vim
     /// block's part of each line it crosses; a closed fold either end of a stretch stands in taken whole.</summary>
     private VimResult ShowVisual(TextSnapshot text, IVimView view)
     {
-        TakeFoldsWhole(text);
+        TakeFoldsWhole(text, view.Indent.TabWidth);
         List<Selection> shown = [];
         int primary = visualPrimary;
         if (Mode == VimMode.VisualBlock)
@@ -254,12 +254,12 @@ public sealed partial class Vim
         return new VimResult(true, shownVisual);
     }
 
-    /// <summary>Each stretch by characters or lines widened to the closed folds its ends stand in, as Vim's visual mode takes
-    /// a fold whole: the end nearer the text's start to the fold's first line's start, the other past the end of the last
-    /// line it hides; a cursor moved so aims j and k at the first column.</summary>
-    private void TakeFoldsWhole(TextSnapshot text)
+    /// <summary>Each stretch widened to the closed folds its ends stand in, as Vim's visual mode takes a fold whole: the
+    /// end nearer the text's start to the fold's first line's start, the other past the end of the last line it hides, a
+    /// block's columns then those of its corners moved so; the column j and k aim for stays.</summary>
+    private void TakeFoldsWhole(TextSnapshot text, int tab)
     {
-        if (folded.Count == 0 || Mode == VimMode.VisualBlock)
+        if (folded.Count == 0)
         {
             return;
         }
@@ -268,9 +268,13 @@ public sealed partial class Vim
             Region r = regions[i];
             bool forward = r.Cursor >= r.Anchor;
             Region whole = new(FoldEdge(text, r.Anchor, atStart: forward), FoldEdge(text, r.Cursor, atStart: !forward));
-            if (whole.Cursor != r.Cursor && i < visualAims.Length)
+            if (Mode == VimMode.VisualBlock && whole != r)
             {
-                visualAims[i] = 0;
+                blockColumns = blockColumns with
+                {
+                    Anchor = whole.Anchor != r.Anchor ? TextNavigation.VisualColumn(text, whole.Anchor, tab) : blockColumns.Anchor,
+                    Cursor = whole.Cursor != r.Cursor ? TextNavigation.VisualColumn(text, whole.Cursor, tab) : blockColumns.Cursor,
+                };
             }
             regions[i] = whole;
         }
@@ -652,6 +656,7 @@ public sealed partial class Vim
             // Past the last line a visual cursor stands at its end, after its last character.
             int to = Math.Min(reached, LineEndOf(text, VimMotions.LastLine(text, breakEnds)));
             regions[i] = r with { Cursor = to };
+            OpenLanded(command.Name, text, cursor, to, view);
             visualAims[i] = aim;
             if (block)
             {
@@ -667,6 +672,7 @@ public sealed partial class Vim
                     : blockColumns with { Cursor = TextNavigation.VisualColumn(text, to, tab), ToEnd = command.Name == "$" };
             }
         }
+        folded = view.Folded(text);
         return ShowVisual(text, view);
     }
 
@@ -678,7 +684,7 @@ public sealed partial class Vim
         int at = cursor;
         for (int i = 0; i < n && at < end; i++)
         {
-            int p = TextNavigation.NextGrapheme(text, at);
+            int p = TextNavigation.NextGrapheme(text, VimMotions.OutOfFold(text, at, forward: true, folded));
             while (p < end && VimMotions.KindAt(text, p, bigWord) == 0)
             {
                 p++;

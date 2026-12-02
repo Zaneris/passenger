@@ -87,11 +87,11 @@ public sealed partial class VimTests
             + $"person whose fingers know Vim finds it otherwise. The smallest case of the first {shrunk.Count}:\n" + string.Join("\n", shrunk));
     }
 
-    /// <summary>A closed fold is one line to Vim mode as to Vim: j and k with their counts go over it to the line it shows
-    /// on, o, O, p and P open and put below the last line it hides or above its first, dd, yy, cc, &gt;&gt; and the other
-    /// operators over lines take it whole (a shift leaving its cursor's fold open), J joins the lines it hides, and visual
-    /// mode takes it whole at either end of a stretch. Each case runs through Vim's own loop, as typed keys do, since a
-    /// stretch takes its folds whole only there.</summary>
+    /// <summary>A closed fold is one line to Vim mode as to Vim: j and k, w, b, e, { and } go over it, o, O, p and P open
+    /// and put below the last line it hides or above its first, every operator over lines and every one forward over
+    /// characters takes it whole, as an ex command's lines do, J joins the lines it hides, each visual mode takes it whole
+    /// at either end of a stretch, and a horizontal move, a paragraph's and a search open it. Each case runs through Vim's
+    /// own loop, as typed keys do, since a stretch takes its folds whole and a move opens one only there.</summary>
     [Fact]
     public async Task Vim_mode_takes_a_closed_fold_as_one_line_as_vim_does()
     {
@@ -117,6 +117,9 @@ public sealed partial class VimTests
 
     /// <summary>A C# class's two methods, as the editor folds them: lines 3 to 6 and 7 to 10.</summary>
     private static readonly string[] Methods = ["class A", "{", "    void F()", "    {", "        x();", "    }", "    void G()", "    {", "        y();", "    }", "}"];
+
+    /// <summary>Two paragraphs and the empty line between, folded as lines 2 to 5 in <see cref="FoldCases"/>.</summary>
+    private static readonly string[] Paragraphs = ["a b", "c", "", "d", "e", "", "f g", "h"];
 
     /// <summary>The fold cases: keys in Vim's notation from a line and column (from 1), F folded but where named.</summary>
     private static readonly VimCase[] FoldCases =
@@ -145,6 +148,33 @@ public sealed partial class VimTests
         Folding(Methods, [(7, 11)], 1, 1, "G"),
         Folding(Methods, [(7, 11)], 1, 1, "jdG"),
         Folding(Methods, [(1, 4)], 6, 1, "gg"),
+        .. new (int Line, int Column, string Keys)[]
+        {
+            // Ex lines take a fold whole at each end (a comma's + from its last line, :m's and :t's place as it is, :g none).
+            (2, 1, ":5d<CR>"), (2, 1, ":2,3d<CR>"), (2, 1, ":4,7d<CR>"), (3, 5, ":.,+1d<CR>"), (3, 5, ":.+1d<CR>"), (2, 1, ":3,4+2d<CR>"),
+            (3, 5, ":y<CR>"), (3, 5, ":t.<CR>"), (2, 1, ":7m4<CR>"), (3, 5, ":m0<CR>"), (2, 1, ":2,3><CR>"), (3, 5, ":j<CR>"), (2, 1, ":3j<CR>"),
+            (3, 5, ":s/x/z/<CR>"), (2, 1, ":g/x/d<CR>"), (2, 1, ":5<CR>"),
+            // Block mode takes a fold whole as the other visual modes do, j and k keeping the column they aim for.
+            (3, 5, "<C-v>d"), (3, 5, "<C-v>k"), (3, 5, "<C-v>j"), (2, 1, "<C-v>jd"), (7, 5, "<C-v>kd"), (7, 5, "<C-v>kk"), (7, 5, "<C-v>kj"),
+            (2, 1, "<C-v>jIz<Esc>"), (3, 5, "<C-v>Az<Esc>"), (2, 1, "<C-v>j$d"), (7, 5, "<C-v>kl"), (7, 5, "vkk"), (1, 4, "vjjk"),
+            // w, e, b and a search step over a fold as one line; l, $, w and b landing in it open it, ge and j don't.
+            (3, 5, "w"), (3, 5, "e"), (3, 5, "b"), (3, 5, "ge"), (2, 1, "ww"), (2, 1, "2w"), (7, 5, "bb"), (7, 5, "2b"), (3, 5, "lw"), (3, 5, "$b"),
+            (3, 5, "/{<CR>"), (3, 5, "?{<CR>"),
+            (2, 1, "vw"), (2, 1, "v2w"), (2, 1, "v2e"), (3, 5, "vb"), (7, 5, "vge"), (3, 5, "vh"), (3, 5, "<C-v>w"),
+            // An operator forward from a fold or into one takes it whole; backward it takes what it reaches.
+            (3, 5, "x"), (3, 5, "yw"), (3, 5, "dw"), (3, 5, "cwz<Esc>"), (2, 1, "c2wz<Esc>"), (2, 1, "de"), (3, 5, "y$"), (2, 1, "d2w"), (2, 1, "y/x<CR>"),
+            (3, 5, "d{"), (3, 5, "X"), (7, 5, "d2b"),
+        }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
+        // Both methods folded, :> opens only the fold its caret goes to; one folded at either end of the text.
+        Folding(Methods, [(3, 6), (7, 10)], 1, 1, ":3,7><CR>4k"),
+        Folding(Methods, [(7, 11)], 2, 1, ":$d<CR>"),
+        Folding(Methods, [(7, 11)], 7, 5, "w"),
+        Folding(Methods, [(1, 4)], 2, 1, "b"),
+        // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
+        .. new (int Line, int Column, string Keys)[]
+        {
+            (1, 1, "}"), (1, 1, "2}"), (1, 1, "}}"), (2, 1, "}"), (8, 1, "2{"), (1, 3, "2w"), (1, 3, "2e"), (7, 1, "3b"), (2, 1, "dw"), (1, 1, "y}"), (1, 3, "d2w"),
+        }.Select(c => Folding(Paragraphs, [(2, 5)], c.Line, c.Column, c.Keys)),
     ];
 
     private static VimCase Folding(string[] lines, (int First, int Last)[] folds, int line, int column, string keys) =>

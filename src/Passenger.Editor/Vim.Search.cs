@@ -248,7 +248,8 @@ public sealed partial class Vim
     }
 
     /// <summary>n and N (and / and ? through them): the <paramref name="n"/>th match from the caret in the last search's
-    /// direction (the other for N), wrapping past the text's end where wrapscan allows, its offset applied.</summary>
+    /// direction (the other for N), wrapping past the text's end where wrapscan allows, its offset applied; from a closed
+    /// fold, from its end going forward and its start going back, so no match in it is found first.</summary>
     private VimTarget? SearchTarget(TextSnapshot text, int caret, int n, bool reverse)
     {
         searchSaid = null;
@@ -269,6 +270,7 @@ public sealed partial class Vim
         }
         bool back = last.Back != reverse;
         (char kind, int by) = OffsetOf(last.Offset);
+        caret = VimMotions.OutOfFold(text, caret, forward: !back, folded);
         int at = kind == 'e' ? caret - by : caret;
         int index = -1;
         // Past the first match the steps go round the matches, so a count of millions takes no more than one round.
