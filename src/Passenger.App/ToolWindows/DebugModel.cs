@@ -461,8 +461,8 @@ public sealed class DebugModel
     /// <summary>Whether Detach can be pressed: the debugger has hold of a program it attached to.</summary>
     internal bool Detachable => detachable;
 
-    /// <summary>Whether Apply Hot Reload Changes shows, and whether it can be pressed.</summary>
-    internal (bool On, bool CanApply) HotReloadShown { get; private set; }
+    /// <summary>Whether Apply Hot Reload Changes shows, whether it can be pressed, and what waits for it.</summary>
+    internal (bool On, bool CanApply, Words? Waiting) HotReloadShown { get; private set; }
 
     /// <summary>Whether Mute Breakpoints shows pressed.</summary>
     public bool ShowsMuted { get; private set; }
@@ -778,10 +778,11 @@ public sealed class DebugModel
         return read.LeftOutDeep > 0 ? ToolWindowWords.TimelineLeftOutDeep(said, read.LeftOutDeep, read.DeepestFollowed) : said;
     }
 
-    /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs.</summary>
-    public void ShowHotReload(bool on, bool canApply)
+    /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs, with what
+    /// waits for it (<see cref="ToolButtons.Waiting"/>).</summary>
+    public void ShowHotReload(bool on, bool canApply, Words? waiting)
     {
-        HotReloadShown = (on, canApply);
+        HotReloadShown = (on, canApply, waiting);
         ToolsChanged?.Invoke(this, EventArgs.Empty);
     }
 

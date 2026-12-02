@@ -949,6 +949,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         tools[AppActions.Detach].IsEnabled = model.Detachable;
         tools[AppActions.ApplyHotReloadChanges].IsVisible = model.HotReloadShown.On;
         tools[AppActions.ApplyHotReloadChanges].IsEnabled = model.HotReloadShown.CanApply;
+        ToolButtons.Waiting(tools[AppActions.ApplyHotReloadChanges], model.HotReloadShown.Waiting);
         mute.IsChecked = model.ShowsMuted;
         justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
@@ -1080,11 +1081,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private IReadOnlyList<Control> ThreadsMenu() =>
         threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
 
-    /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload.</summary>
+    /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload, its dot while edits wait.</summary>
     private Button HotReloadTool()
     {
-        Button button = tools[AppActions.ApplyHotReloadChanges] = ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload,
-            TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, model.Request);
+        Button button = tools[AppActions.ApplyHotReloadChanges] = ToolButtons.Waits(ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload,
+            TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, model.Request));
         button.IsVisible = false;
         return button;
     }

@@ -31,6 +31,17 @@ public static class ActionTips
         Show(control);
     }
 
+    /// <summary>Says <paramref name="about"/> under a control's action tip, on a line of its own after the action's name and
+    /// keys (what waits for it), or takes those words away with null; a control with no action tip is left as it is.</summary>
+    public static void About(Control control, Words? about)
+    {
+        if (control.GetValue(TipProperty) is { Text: null } tip)
+        {
+            control.SetValue(TipProperty, tip with { About = about });
+            Show(control);
+        }
+    }
+
     /// <summary>Gives a block, a box's placeholder or a link's words naming an action's keys, made from the keys' display,
     /// null while nothing runs it.</summary>
     public static void SetWords(Control control, string action, Func<string?, Words> words) => Say(control, action, keys => words(keys(action)));

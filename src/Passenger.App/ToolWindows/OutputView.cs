@@ -75,7 +75,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         colours.Links = Links;
         rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
         stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
-        hotReload = ToolButtons.Coloured(IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty));
+        hotReload = ToolButtons.Waits(ToolButtons.Coloured(IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty)));
         hotReload.IsVisible = false;
         Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
@@ -185,8 +185,13 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     private void ShowEmpty() => empty.IsVisible = saysEmpty && !running && Document.Snapshot.Length == 0;
 
-    /// <summary>Shows Apply Hot Reload Changes while the program runs with Hot Reload.</summary>
-    public void ShowHotReload(bool on) => hotReload.IsVisible = on;
+    /// <summary>Shows Apply Hot Reload Changes while the program runs with Hot Reload, with what waits for it
+    /// (<see cref="ToolButtons.Waiting"/>).</summary>
+    public void ShowHotReload(bool on, Words? waiting)
+    {
+        hotReload.IsVisible = on;
+        ToolButtons.Waiting(hotReload, waiting);
+    }
 
     /// <summary>Whether Apply Hot Reload Changes shows.</summary>
     public bool ShowsHotReload => hotReload.IsVisible;

@@ -423,15 +423,17 @@ public partial class MainWindow
     }
 
     /// <summary>Apply Hot Reload Changes on the toolbar, and in the Debug and Run windows, while a program runs with Hot
-    /// Reload: debugged with it, or run under dotnet watch.</summary>
+    /// Reload: debugged with it, or run under dotnet watch; each with its dot while edits wait for it, saying how many files.</summary>
     private void ShowHotReloadButtons()
     {
         bool debugged = session.Debug.HotReload is not null;
         bool watched = buildRun.WatchesHotReload || session.Debug.Running.Count > 0;
+        Words? waiting = session.Debug.FilesWaiting is int files and > 0 ? DebuggingWords.FilesWaitForHotReload(files) : null;
         HotReloadButton.IsVisible = debugged || watched;
         HotReloadButton.IsEnabled = !debugged || session.Debug.Running.Count > 0 || session.Debug.WhyNotApply() is null;
-        Bottom.Debug.ShowHotReload(debugged, debugged && session.Debug.WhyNotApply() is null);
-        Bottom.Run.ShowHotReload(watched);
+        ToolButtons.Waiting(HotReloadButton, waiting);
+        Bottom.Debug.ShowHotReload(debugged, debugged && session.Debug.WhyNotApply() is null, waiting);
+        Bottom.Run.ShowHotReload(watched, waiting);
     }
 
     /// <summary>What an update came to shown in Problems and the Live Visual Tree, Problems opened where it could not apply.</summary>
@@ -449,6 +451,7 @@ public partial class MainWindow
     {
         UnfollowWatch();
         DebugController debugger = next.Debug;
+        debugger.WaitingChanged += (_, _) => WhileBound(next, ShowHotReloadButtons);
         debugger.Applied += (_, outcome) =>
         {
             if (session == next && next.Debug == debugger)
