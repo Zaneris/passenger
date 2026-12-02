@@ -260,7 +260,7 @@ public sealed partial class Vim
             case "R":
                 return EnterReplace(command, selections);
             case "@" when command.Argument == ":":
-                return Registers.LastCommand is { } again ? Ex(again, text, selections, view) : Said(Words.Verbatim("E30: No previous command line"));
+                return Registers.LastCommand is { } again ? Ex(again, text, selections, view) : Said(VimWords.NoPreviousCommandLine);
             case "q" or "@":
                 return Macro(command);
             case "m":

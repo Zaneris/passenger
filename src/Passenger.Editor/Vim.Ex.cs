@@ -87,7 +87,7 @@ public sealed partial class Vim
         if (name.Length > 0 && range is { } named && Math.Max(named.First, named.Last) > last)
         {
             // A line past the last is a jump's to the last, but no command's to act on.
-            return Said(Words.Verbatim("E16: Invalid range"));
+            return Said(VimWords.InvalidRange);
         }
         (int first, int end) = range ?? (caretLine, caretLine);
         (first, end) = (Math.Clamp(Math.Min(first, end), 0, last), Math.Clamp(Math.Max(first, end), 0, last));
@@ -113,7 +113,7 @@ public sealed partial class Vim
                     "cdo" => VimRequestKind.EachPlace,
                     _ => VimRequestKind.EachPlaceFile,
                 };
-                return trimmed.Length > 0 ? Asked(each, trimmed) : Said(Words.Verbatim("E471: Argument required"));
+                return trimmed.Length > 0 ? Asked(each, trimmed) : Said(VimWords.ArgumentRequired);
             case "wa" or "wall":
                 return Asked(VimRequestKind.SaveAll);
             case "q" or "quit" or "clo" or "close":
@@ -371,7 +371,7 @@ public sealed partial class Vim
             i += 2;
             if (view.Mark(mark == '`' ? '\'' : mark, text) is not { } at)
             {
-                problem = Words.Verbatim("E20: Mark not set");
+                problem = VimWords.MarkNotSet;
                 return false;
             }
             address = text.GetLineFromOffset(at);
@@ -397,7 +397,7 @@ public sealed partial class Vim
             }
             if (index < 0)
             {
-                problem = Words.Verbatim($"E486: Pattern not found: {pattern}");
+                problem = VimWords.PatternNotFound(pattern);
                 return false;
             }
             address = text.GetLineFromOffset(matches[index].Start);
@@ -417,7 +417,7 @@ public sealed partial class Vim
         // Line 0 stands for the first, as Vim takes it; one before it is no line.
         if (address is < -1)
         {
-            problem = Words.Verbatim("E16: Invalid range");
+            problem = VimWords.InvalidRange;
             return false;
         }
         return true;
@@ -437,7 +437,7 @@ public sealed partial class Vim
         {
             if (Registers.LastSubstitute is not { } last)
             {
-                return Said(Words.Verbatim("E35: No previous regular expression"));
+                return Said(VimWords.NoPreviousPattern);
             }
             pattern = name == "~" && Registers.LastSearch is { } search ? search.Pattern : last.Pattern;
             replacement = last.Replacement;
@@ -467,7 +467,7 @@ public sealed partial class Vim
             {
                 if (Registers.LastSearch is not { } search)
                 {
-                    return Said(Words.Verbatim("E35: No previous regular expression"));
+                    return Said(VimWords.NoPreviousPattern);
                 }
                 pattern = search.Pattern;
             }
@@ -487,7 +487,7 @@ public sealed partial class Vim
         {
             if (!int.TryParse(countText, NumberStyles.None, CultureInfo.InvariantCulture, out int count) || count < 1)
             {
-                return Said(Words.Verbatim($"E488: Trailing characters: {countText}"));
+                return Said(VimWords.TrailingCharacters(countText));
             }
             first = noRange ? first : end;
             end = Math.Min(first + count - 1, VimMotions.LastLine(text, breakEnds));
@@ -553,11 +553,11 @@ public sealed partial class Vim
         int caretLine = text.GetLineFromOffset(selections.Primary.Caret);
         if (matched == 0)
         {
-            return flags.Contains('e', StringComparison.Ordinal) || only is not null ? new VimResult(true) : Said(Words.Verbatim($"E486: Pattern not found: {pattern}"));
+            return flags.Contains('e', StringComparison.Ordinal) || only is not null ? new VimResult(true) : Said(VimWords.PatternNotFound(pattern));
         }
         if (flags.Contains('n', StringComparison.Ordinal))
         {
-            return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, caretLine, breakEnds))) { Message = Words.Verbatim($"{Plural.Of(matched, "match", "matches")} on {Plural.Of(changedLines.Count, "line")}"), Highlight = SearchShown() };
+            return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, caretLine, breakEnds))) { Message = VimWords.MatchesOnLines(matched, changedLines.Count), Highlight = SearchShown() };
         }
         TextSnapshot after = text.Apply(edits);
         int landing = TextEditing.MapOffset(text.GetLineStart(lastLine), edits, false);
@@ -565,7 +565,7 @@ public sealed partial class Vim
         // Lines a replacement split put the caret on the last of them, as Vim's does.
         landedLine = Math.Min(landedLine + edits.Where(e => text.GetLineFromOffset(e.Start) == lastLine).Sum(e => e.Text.Count(c => c == '\n')), VimMotions.LastLine(after, breakEnds));
         EditPlan plan = new(edits, SelectionSet.Single(VimMotions.FirstNonBlank(after, landedLine, breakEnds)), EditKind.Other);
-        Words? said = changedLines.Count > 2 ? Words.Verbatim($"{Plural.Of(matched, "substitution")} on {Plural.Of(changedLines.Count, "line")}") : null;
+        Words? said = changedLines.Count > 2 ? VimWords.SubstitutionsOnLines(matched, changedLines.Count) : null;
         return new VimResult(true, Edits: [plan]) { Message = said, Highlight = SearchShown() };
     }
 
@@ -603,7 +603,7 @@ public sealed partial class Vim
     {
         if (args.Length == 0)
         {
-            return Said(Words.Verbatim("E35: No previous regular expression"));
+            return Said(VimWords.NoPreviousPattern);
         }
         char delimiter = args[0];
         int split = Delimiter(args, 1, delimiter);
@@ -622,7 +622,7 @@ public sealed partial class Vim
         List<int> lines = [.. Enumerable.Range(range.First, range.Last - range.First + 1).Where(l => hit.Contains(l) != not)];
         if (lines.Count == 0)
         {
-            return Said(Words.Verbatim(not ? "E538: Pattern found in every line" : $"E486: Pattern not found: {pattern}"));
+            return Said(not ? VimWords.PatternInEveryLine : VimWords.PatternNotFound(pattern));
         }
         int nameEnd = 0;
         while (nameEnd < command.Length && char.IsAsciiLetter(command[nameEnd]))
@@ -695,15 +695,15 @@ public sealed partial class Vim
         }
         if (named is not { } below || args[at..].Trim().Length > 0)
         {
-            return Said(Words.Verbatim("E14: Invalid address"));
+            return Said(VimWords.InvalidAddress);
         }
         if (below > VimMotions.LastLine(text, breakEnds))
         {
-            return Said(Words.Verbatim("E16: Invalid range"));
+            return Said(VimWords.InvalidRange);
         }
         if (move && below >= first && below < end)
         {
-            return Said(Words.Verbatim("E134: Cannot move a range of lines into itself"));
+            return Said(VimWords.MoveIntoItself);
         }
         int count = end - first + 1;
         int landed = move && below >= end ? below : below + count;
@@ -812,11 +812,11 @@ public sealed partial class Vim
                 }
                 if (!int.TryParse(item.AsSpan(equals + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int given))
                 {
-                    return Said(Words.Verbatim($"E521: Number required after =: {item}"));
+                    return Said(VimWords.NumberRequired(item));
                 }
                 if (given < number.Least)
                 {
-                    return Said(Words.Verbatim($"E487: Argument must be positive: {item}"));
+                    return Said(VimWords.ArgumentPositive(item));
                 }
                 number.Set(Options, given);
                 continue;
@@ -827,7 +827,7 @@ public sealed partial class Vim
                     ? VimWords.OptionIsIndent(name)
                     : SettingOf(name) is { } setting
                         ? VimWords.OptionIsSetting(name, setting)
-                        : Words.Verbatim($"E518: Unknown option: {name}"));
+                        : VimWords.UnknownOption(name));
             }
             bool now = option.Get(Options);
             if (ask)

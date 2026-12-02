@@ -180,7 +180,7 @@ public sealed partial class Vim
         {
             if (Registers.LastSearch is not { } last)
             {
-                return Said(Words.Verbatim("E35: No previous regular expression"));
+                return Said(VimWords.NoPreviousPattern);
             }
             pattern = last.Pattern;
         }
@@ -254,7 +254,7 @@ public sealed partial class Vim
         searchSaid = null;
         if (Registers.LastSearch is not { } last)
         {
-            searchSaid = (Words.Verbatim("E35: No previous regular expression"), true);
+            searchSaid = (VimWords.NoPreviousPattern, true);
             return null;
         }
         if (QueryOf(last.Pattern, out Words? problem) is not { } query || Matches(text, query, out problem) is not { } matches)
@@ -264,7 +264,7 @@ public sealed partial class Vim
         }
         if (matches.Count == 0)
         {
-            searchSaid = (Words.Verbatim($"E486: Pattern not found: {last.Pattern}"), true);
+            searchSaid = (VimWords.PatternNotFound(last.Pattern), true);
             return null;
         }
         bool back = last.Back != reverse;
@@ -281,11 +281,11 @@ public sealed partial class Vim
             {
                 if (!Options.WrapScan)
                 {
-                    searchSaid = (Words.Verbatim($"E{(back ? "384" : "385")}: Search hit {(back ? "TOP" : "BOTTOM")} without match for: {last.Pattern}"), true);
+                    searchSaid = (back ? VimWords.SearchHitTopUnmatched(last.Pattern) : VimWords.SearchHitBottomUnmatched(last.Pattern), true);
                     return null;
                 }
                 next = back ? matches.Count - 1 : 0;
-                searchSaid = (Words.Verbatim(back ? "search hit TOP, continuing at BOTTOM" : "search hit BOTTOM, continuing at TOP"), false);
+                searchSaid = (back ? VimWords.SearchWrappedToBottom : VimWords.SearchWrappedToTop, false);
             }
             index = next;
         }
@@ -351,7 +351,7 @@ public sealed partial class Vim
             }
             if (start >= line.End)
             {
-                searchSaid = (Words.Verbatim("E348: No string under cursor"), true);
+                searchSaid = (VimWords.NoStringUnderCursor, true);
                 return null;
             }
         }
@@ -394,7 +394,7 @@ public sealed partial class Vim
         char mark = name is "'" or "`" ? '\'' : name[0];
         if (view.Mark(mark, text) is not { } at)
         {
-            searchSaid = (Words.Verbatim("E20: Mark not set"), true);
+            searchSaid = (VimWords.MarkNotSet, true);
             return mark == '\'' ? new VimTarget(0, exact ? VimMotionKind.Exclusive : VimMotionKind.Linewise) : null;
         }
         return exact ? new VimTarget(Settled(text, at, breakEnds), VimMotionKind.Exclusive) : new VimTarget(VimMotions.FirstNonBlank(text, text.GetLineFromOffset(at), breakEnds), VimMotionKind.Linewise);

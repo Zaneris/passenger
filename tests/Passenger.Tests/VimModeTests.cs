@@ -16,7 +16,8 @@ namespace Passenger.Tests;
 /// character as text unless the key was taken): what only the window can show, as what each key does is held to Vim
 /// itself by VimTests. The setting turns it on and off live and the status bar says the mode, an insert session is one step
 /// of the window's undo, + is the system clipboard, a read-only file refuses every change, ex commands save and run in
-/// every file as one command of undo, the mappings file maps keys, and the command line takes an input method's text.</summary>
+/// every file as one command of undo, the mappings file maps keys, the command line takes an input method's text, and
+/// Vim's errors read in the person's language.</summary>
 public sealed class VimModeTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("vim-");
@@ -74,7 +75,7 @@ public sealed class VimModeTests : IDisposable
     /// in the status bar, its window opening there, never in the text, and a key it takes runs nothing; what it commits,
     /// a dead key's character that comes with no key of its own, and press and hold's accent over the letter held are
     /// typed on the line, the text left as it was until the command runs; closed, the line leaves the keys to Vim's
-    /// commands again.</summary>
+    /// commands again, a search's error said in the person's language.</summary>
     [AvaloniaFact]
     public void The_command_line_takes_what_an_input_method_composes_and_commits_and_leaves_the_text_alone()
     {
@@ -129,10 +130,18 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("alpha 日本 cafè\nsecond line\n", Text(editor));
             Keys(window, "x");
             Assert.Equal("lpha 日本 cafè\nsecond line\n", Text(editor));
+
+            // Vim's errors read in the person's language, their numbers kept for a search of Vim's help.
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+            Keys(window, "/zzz<CR>");
+            Assert.True(StatusWords(window) is { } said && said.StartsWith('[') && said.Contains("486", StringComparison.Ordinal)
+                && said.Contains("zzz", StringComparison.Ordinal) && !said.Contains("Pattern not found", StringComparison.Ordinal),
+                $"A search Vim mode found nothing for said \"{StatusWords(window)}\" under the pseudo-locale, English in every language");
         }
         finally
         {
             window.Close();
+            UiLanguage.Put(LanguageSetting.InForce(null));
         }
     }
 

@@ -167,6 +167,106 @@
         <target state="translated" state-qualifier="leveraged-mt">前进到之后的位置</target>
         <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
       </trans-unit>
+      <trans-unit id="NoPreviousCommandLine">
+        <source>E30: No previous command line</source>
+        <target state="translated" state-qualifier="leveraged-mt">E30: 没有上一条命令行</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): @: or : repeated with no command line run before.</note>
+      </trans-unit>
+      <trans-unit id="InvalidRange">
+        <source>E16: Invalid range</source>
+        <target state="translated" state-qualifier="leveraged-mt">E16: 无效的范围</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command line's range of lines that runs past the file or backward.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentRequired">
+        <source>E471: Argument required</source>
+        <target state="translated" state-qualifier="leveraged-mt">E471: 需要实参</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command given nothing after it where it needs something (:bufdo alone).</note>
+      </trans-unit>
+      <trans-unit id="MarkNotSet">
+        <source>E20: Mark not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">E20: 标记未设置</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion that was never set.</note>
+      </trans-unit>
+      <trans-unit id="PatternNotFound">
+        <source>E486: Pattern not found: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E486: 未找到模式：{pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a search or :s that found nothing; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoPreviousPattern">
+        <source>E35: No previous regular expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">E35: 没有上一个正则表达式</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): n, N, // or :s// with no search made before.</note>
+      </trans-unit>
+      <trans-unit id="TrailingCharacters">
+        <source>E488: Trailing characters: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E488: 多余的字符：{text}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command followed by what it does not take; {text} what followed, as typed.</note>
+      </trans-unit>
+      <trans-unit id="PatternInEveryLine">
+        <source>E538: Pattern found in every line</source>
+        <target state="translated" state-qualifier="leveraged-mt">E538: 每一行都找到了模式</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :v (:g!) whose pattern matches every line, so it runs on none.</note>
+      </trans-unit>
+      <trans-unit id="InvalidAddress">
+        <source>E14: Invalid address</source>
+        <target state="translated" state-qualifier="leveraged-mt">E14: 无效的地址</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m or :t given a line to move or copy to that is no line of the file.</note>
+      </trans-unit>
+      <trans-unit id="MoveIntoItself">
+        <source>E134: Cannot move a range of lines into itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">E134: 无法将行范围移动到其自身之中</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m asked to move lines to a place among them.</note>
+      </trans-unit>
+      <trans-unit id="NumberRequired">
+        <source>E521: Number required after =: {item}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E521: = 后需要数字：{item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given no number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentPositive">
+        <source>E487: Argument must be positive: {item}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E487: 实参必须为正数：{item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given a negative number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="UnknownOption">
+        <source>E518: Unknown option: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E518: 未知选项：{name}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of an option Vim mode does not know; {name} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoStringUnderCursor">
+        <source>E348: No string under cursor</source>
+        <target state="translated" state-qualifier="leveraged-mt">E348: 光标下没有字符串</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): * or # with no word under the caret.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitTopUnmatched">
+        <source>E384: Search hit TOP without match for: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E384: 搜索已到达顶部，未找到匹配项：{pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a backward search that reached the file's first line, wrapping off, without a match; TOP the file's start, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitBottomUnmatched">
+        <source>E385: Search hit BOTTOM without match for: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E385: 搜索已到达底部，未找到匹配项：{pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a forward search that reached the file's last line, wrapping off, without a match; BOTTOM the file's end, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToBottom">
+        <source>search hit TOP, continuing at BOTTOM</source>
+        <target state="translated" state-qualifier="leveraged-mt">搜索已到达顶部，从底部继续</target>
+        <note>What Vim mode says, as Vim does, where a backward search passed the file's first line and goes on from its last; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToTop">
+        <source>search hit BOTTOM, continuing at TOP</source>
+        <target state="translated" state-qualifier="leveraged-mt">搜索已到达底部，从顶部继续</target>
+        <note>What Vim mode says, as Vim does, where a forward search passed the file's last line and goes on from its first; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="MatchesOnLines">
+        <source>{matches, plural, one {# match} other {# matches}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lines, plural, other {# 行}}中有 {matches, plural, other {# 个匹配项}}</target>
+        <note>What Vim mode says, as Vim does, after :s with the n flag, which counts matches and changes nothing: {matches} how many, {lines} on how many lines.</note>
+      </trans-unit>
+      <trans-unit id="SubstitutionsOnLines">
+        <source>{substitutions, plural, one {# substitution} other {# substitutions}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lines, plural, other {# 行}}中有 {substitutions, plural, other {# 处替换}}</target>
+        <note>What Vim mode says, as Vim does, after :s changed more than two lines: {substitutions} how many replacements, {lines} on how many lines.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
