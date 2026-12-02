@@ -272,6 +272,9 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
                 () => $"the stop at the breakpoint in MainWindow's constructor; the debugger is {window.Debugger.Session?.State.ToString() ?? "not debugging"}, stopped at "
                     + $"{window.Debugger.Stop?.Top?.Name}, the breakpoint {string.Join("; ", window.Debugger.Breakpoints.In(PathNames.Canonical(Path.Combine(projectFolder, "MainWindow.xaml.cs"))).Select(b => $"{b.Status} {b.Message}"))}: "
                     + $"{Ui.Said(window)}", Slow);
+            // Recorded from its start with nothing turned on, as Windows started the package: the stop's Timeline holds its window's making.
+            Ui.WaitFor(() => window.BottomPanel.Debug.TimelineRead?.Moments.Any(m => m.Kind == Passenger.Dap.DapMomentKinds.Call && m.Said.Format.Contains("MainWindow", StringComparison.Ordinal)) == true,
+                () => $"the package's recording to hold its window's constructor, where it holds {string.Join(", ", window.BottomPanel.Debug.TimelineRead?.Moments.Select(m => m.Said.Format) ?? [])}: {Ui.Said(window)}");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "        InitializeComponent(");
             Ui.Run(window, AppActions.ToggleBreakpoint);
             Ui.Run(window, AppActions.Resume);

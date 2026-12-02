@@ -342,6 +342,9 @@ public sealed class GodotAddonTests : IDisposable
                 TimeSpan.FromMinutes(3));
             Assert.Equal("Spinner in Godot", window.Debugger.Tabs.Single(t => t.IsLive).Name);
             Assert.False(File.Exists(Ready), "The game went past its breakpoint before the debugger let it go on");
+            // Recorded from its start with nothing turned on, as Godot's editor played it: its stop's Timeline holds _Ready's call.
+            Ui.WaitFor(() => window.BottomPanel.Debug.TimelineRead?.Moments.Any(m => m.Kind == Passenger.Dap.DapMomentKinds.Call && m.Said.Format.StartsWith("_Ready(", StringComparison.Ordinal)) == true,
+                () => $"the played game's recording to hold _Ready's call, where it holds {string.Join(", ", window.BottomPanel.Debug.TimelineRead?.Moments.Select(m => m.Said.Format) ?? [])}: {Ui.Said(window)}");
             // Stop lets the game go, Godot's to end: it goes on from the breakpoint and writes its answer.
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging && File.Exists(Ready),

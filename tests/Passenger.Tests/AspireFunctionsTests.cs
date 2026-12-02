@@ -216,6 +216,9 @@ public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, ID
         Assert.Equal(line + 1, top.Line);
         Assert.True(PathNames.Same(project.Function, top.Source!.Path!), $"The worker stopped in {top.Source.Path}, not the function's file");
         Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(row => row.Name == "answer" && row.Value == "42"), "the function's local in the Variables");
+        // Its worker recorded from its start with nothing turned on, func's own host none: the stop's Timeline holds the function's call.
+        Ui.WaitFor(() => window.BottomPanel.Debug.TimelineRead?.Moments.Any(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Run(", StringComparison.Ordinal)) == true,
+            () => $"the worker's recording to hold the function's call, where it holds {string.Join(", ", window.BottomPanel.Debug.TimelineRead?.Moments.Select(m => m.Said.Format) ?? [])}");
         window.Perform(AppActions.Resume);
         Assert.Equal(AspireFunctionsApp.Answer, Ui.AwaitPumped(request, "the function's answer once let go"));
     }
