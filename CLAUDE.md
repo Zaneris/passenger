@@ -35,7 +35,7 @@ just package-mac [RID]     # the .dmg (osx-arm64, or osx-x64 checked under Roset
 just package-win [RID]     # Velopack's per-user installer; just package-linux [RID]: the .tar.gz with install.sh
 just first-start-shots     # the first start's pictures of each carried theme, retaken in a version bump's commit
                            # (FirstStartPicturesTests fails until then)
-just debug-relay [android] [apple]  # the debugger's relay into artifacts/debug-relay/<rid>/ (macOS: clang, the Android
+just debug-relay [android] [apple]  # the debugger's relay into artifacts/debug-relay/<rid>/ (macOS: cargo and rustup's device targets, the Android
                            # workload's linker, Xcode's SDKs); the app carries Android's under debugger/relay/<rid>/
 just container-tools [RID] [--archive]  # the in-container tools (linux[-musl]-x64/arm64) into artifacts/container-tools
 just notices               # fail naming any carried package the notices miss
@@ -80,7 +80,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
 
 ## Rules
 
-- **Native code is Rust** (the owner's rule): a cdylib or program per target, panic=abort, no third-party crate without saying why, built by cargo from its project's MSBuild target; C only where it absolutely has to be (relay.c until #2491).
+- **Native code is Rust** (the owner's rule): a cdylib or program per target, panic=abort, no third-party crate without saying why, built by cargo from its project's MSBuild target; C only where it absolutely has to be (one build for every crate: `src/Cargo.targets`).
 - **Never Microsoft's debugger (vsdbg) or anything of C# Dev Kit**, including its pieces inside VS Code's C# extension
   (`.debugger`, `.roslynDevKit`, `.testDiscovery`), nor `VSCodeDebugProtocol`; nothing is copied out of an installed
   extension. Roslyn's server comes from NuGet; `Passenger.Dap` is the protocol.
@@ -279,7 +279,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   (`GitQuestions`); the status bar's Git reads `VcsController.Upstream` and `Divergence`, counted only when the branch, upstream or refs move; an agent's `vcs_commit` lines go through `PartialCommit.Touched`, a file committed in part keeping what the index staged with the commit taken in (`PartialCommit.Restaged`), never reset to the commit, and a failed whole-file commit putting the index back (`Git.PutBackAsync`); moves reach the index only through `VcsController.Moved`, batched (`Git.MoveInIndexAsync`, `IndexMoves`), never one git per file; a commit's own index is `Git.PrivateIndexAsync`, which starts from `read-tree -m -i --index-output` (without `-i` a staged file changed since is refused) (the real index's stats), never
   a plain `read-tree`, which reads every file again.
 - `Passenger.Dap`, `Passenger.Debugger`, `Passenger.DebugAdapter`: Passenger's own debugger behind its own DAP. On a
-  device it runs through `Passenger.DebugRelay` (relay.c), loaded by the Debug app as its profiler, which knows only the
+  device it runs through `Passenger.DebugRelay` (Rust, core and alloc over the C library), loaded by the Debug app as its profiler, which knows only the
   callbacks' argument kinds: `Passenger.Debugger/Relay` plans each interface from the interop declarations, keeps answers
   in `RelayAnswers` keyed by the interface declaring the method (ICorDebug's interfaces reuse slot numbers), those naming a method's version only until an update (`RelayAnswers.ForTheCode`, `RelaySession.NewCode`), and answers
   or refuses a raw pointer no plan can size on the host; the relay's answers held to what was asked (`RelayConnection.Call`, `RelaySession.Misread`), anything else ending the session (`IRelayLink.Broken`), a value's size kept per object (`RemoteObject.Size`), an in-memory module's image read only through `ModuleImages.Read`, never at the size the module claims, a generic value written only through `CorDebugValueExtensions.SetValue(ReadOnlySpan<byte>)`, refused shorter than its size, metadata from an app's memory opened only past `DeviceMetadata.Refused` (the runtime's reader widens every column under `#JTD` after checking the tables' sizes); a Hot Reload update through it first has the app's debugger make its own copy of the module's metadata (`RelaySession.AppMetadataMade`), which its ApplyChanges assumes, and an update the app took is applied to the host's copy of the module's metadata too (`DeviceModules.Updated`), one scope per module.
