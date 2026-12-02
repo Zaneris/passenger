@@ -107,11 +107,11 @@
 
         <section id="step-back">
             <h2>Debug a passi indietro</h2>
-            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ci si è fermati. Con Esecuzione &rsaquo; Registra chiamate attivo, il debugger conserva i momenti che hanno portato a ogni sosta, così ci si torna invece di riavviare il programma.</p>
+            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ci si è fermati. Ogni programma di cui si esegue il debug registra i momenti che hanno portato a ogni sosta, senza nulla da attivare, così ci si torna invece di riavviare il programma, da un’eccezione non gestita direttamente al punto in cui è stata generata.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Indietro e avanti in ciò che è stato eseguito</h3>
-                    <p>A una sosta, Passo indietro e Passo avanti percorrono i momenti registrati come soste passate: ogni chiamata del codice con i suoi argomenti e il valore restituito, con i frame sottostanti e i valori accanto al codice com’erano. La scheda Sequenza temporale elenca ogni momento.</p>
+                    <p>A una sosta, Passo indietro e Passo avanti percorrono i momenti registrati come soste passate: ogni chiamata del codice con i suoi argomenti e il valore restituito, con i frame sottostanti e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ci si trova, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate.</p>
                     <h3>I momenti che contano</h3>
                     <p>I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un <code>await</code> ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</p>
                 </div>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="card">
                     <h3>Abbastanza veloce per un gioco</h3>
-                    <p>La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&nbsp;ms. Si attiva dal menu Esecuzione o dalla barra degli strumenti della finestra Debug, e il programma registra dal suo avvio successivo.</p>
+                    <p>La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&nbsp;ms. È attiva dalla prima sessione di debug; le Impostazioni la disattivano dove anche questo conta.</p>
                 </div>
                 <div class="card">
                     <h3>Entro i limiti</h3>

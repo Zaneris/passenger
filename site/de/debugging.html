@@ -107,11 +107,11 @@
 
         <section id="step-back">
             <h2>Schritt-zurück-Debugging</h2>
-            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Schalten Sie Ausführen &rsaquo; Aufrufe aufzeichnen ein, und der Debugger bewahrt die Momente auf, die zu jedem Halt geführt haben – so gehen Sie zu ihnen zurück, statt das Programm neu zu starten.</p>
+            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Jedes Programm, das Sie debuggen, zeichnet die Momente auf, die zu jedem Halt geführt haben, ohne dass Sie etwas einschalten müssen – so gehen Sie zu ihnen zurück, statt das Programm neu zu starten, von einer nicht behandelten Ausnahme direkt zu ihrem Auslösen.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Vor und zurück durch das, was lief</h3>
-                    <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Registerkarte „Zeitachse“ listet jeden Moment.</p>
+                    <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Zeitachse listet jeden Aufruf der Methode, in der Sie sich befinden, jedes Argument in einer eigenen Spalte, über einer Übersicht des ganzen Laufs, und zeichnet jede Zahl über die Aufrufe hinweg.</p>
                     <h3>Die Momente, die zählen</h3>
                     <p>Async-Methoden werden über die Threads hinweg verfolgt, auf denen sie laufen, sodass ein Schritt zurück von einem Halt nach einem <code>await</code> durch alles führt, was dorthin geführt hat. Ausgelöste und abgefangene Ausnahmen und Haltepunkte, an denen das Programm ohne Halt vorbeigekommen ist, sind ebenfalls Momente, genau wie die Elemente eines async-Iterators und das, was ein Lambda an LINQ zurückgegeben hat.</p>
                 </div>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="card">
                     <h3>Schnell genug für ein Spiel</h3>
-                    <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Schalten Sie sie über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“ ein, und das Programm zeichnet ab seinem nächsten Start auf.</p>
+                    <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Sie ist ab Ihrer ersten Debugsitzung eingeschaltet; die Einstellungen schalten sie ab, wo selbst das zählt.</p>
                 </div>
                 <div class="card">
                     <h3>In Grenzen</h3>

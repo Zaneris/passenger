@@ -107,11 +107,11 @@
 
         <section id="step-back">
             <h2>Depuración con paso atrás</h2>
-            <p class="intro">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. Active Ejecución &rsaquo; Grabar llamadas y el depurador conserva los momentos que llevaron a cada detención, para que pueda volver a ellos en lugar de iniciar de nuevo el programa.</p>
+            <p class="intro">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. Cada programa que depura graba los momentos que llevaron a cada detención, sin nada que activar, para que pueda volver a ellos en lugar de iniciar de nuevo el programa, desde una excepción no controlada directamente hasta donde se lanzó.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Atrás y adelante por lo que se ejecutó</h3>
-                    <p>En una detención, Paso atrás y Paso adelante recorren los momentos grabados como detenciones pasadas: cada llamada que hizo su código con sus argumentos y el valor que devolvió, con los marcos de debajo y los valores junto al código tal como eran. La pestaña Escala de tiempo enumera cada momento.</p>
+                    <p>En una detención, Paso atrás y Paso adelante recorren los momentos grabados como detenciones pasadas: cada llamada que hizo su código con sus argumentos y el valor que devolvió, con los marcos de debajo y los valores junto al código tal como eran. La Escala de tiempo enumera cada llamada del método en el que está, cada argumento en su propia columna, sobre una vista general de toda la ejecución, y traza cualquier número a lo largo de las llamadas.</p>
                     <h3>Los momentos que importan</h3>
                     <p>Los métodos async se siguen por los subprocesos en los que se ejecutan, así que retroceder desde una detención tras un <code>await</code> pasa por todo lo que llevó hasta ella. Las excepciones lanzadas y capturadas, y los puntos de interrupción que se pasaron sin detenerse, también son momentos, igual que los elementos de un iterador async y lo que una lambda devolvió a LINQ.</p>
                 </div>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="card">
                     <h3>Lo bastante rápido para un juego</h3>
-                    <p>Grabar se ejecuta dentro de su programa y nunca lo detiene: añade alrededor de un cuarto de microsegundo a cada llamada de su código que guarda, así que un juego de Godot con 100 objetos en movimiento mantiene su velocidad de fotogramas y una solicitud web que pasa por cinco métodos grabados tarda 0,07&nbsp;ms. Actívelo desde el menú Ejecución o la barra de herramientas de la ventana Depuración, y el programa graba desde su próximo inicio.</p>
+                    <p>Grabar se ejecuta dentro de su programa y nunca lo detiene: añade alrededor de un cuarto de microsegundo a cada llamada de su código que guarda, así que un juego de Godot con 100 objetos en movimiento mantiene su velocidad de fotogramas y una solicitud web que pasa por cinco métodos grabados tarda 0,07&nbsp;ms. Está activado desde su primera sesión de depuración; Configuración lo desactiva donde incluso eso importa.</p>
                 </div>
                 <div class="card">
                     <h3>Dentro de unos límites</h3>

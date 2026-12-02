@@ -111,9 +111,9 @@
 
         <section id="step-back">
             <h2>Step back debugging</h2>
-            <p class="intro">A bug's cause is often a few calls before the line where you stopped. Turn on Run &rsaquo; Record
-                Calls, and the debugger keeps the moments that led to each stop, so you can walk back to them instead of
-                starting the program again.</p>
+            <p class="intro">A bug's cause is often a few calls before the line where you stopped. Every program you debug
+                records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of
+                starting the program again, from an unhandled exception straight to its throw.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Back and forward through what ran</h3>
@@ -138,8 +138,8 @@
                     <h3>Fast enough for a game</h3>
                     <p>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to
                         each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request
-                        through five recorded methods takes 0.07 ms. Turn it on from the Run menu or the Debug window's
-                        toolbar, and the program records from its next start.</p>
+                        through five recorded methods takes 0.07 ms. It is on from your first debug session; Settings turns
+                        it off for work where even that counts.</p>
                 </div>
                 <div class="card">
                     <h3>Within bounds</h3>

@@ -107,11 +107,11 @@
 
         <section id="step-back">
             <h2>Depuração com passo atrás</h2>
-            <p class="intro">A causa de um bug costuma estar algumas chamadas antes da linha onde você parou. Ative Execução &rsaquo; Gravar Chamadas e o depurador guarda os momentos que levaram a cada parada, para você voltar até eles em vez de iniciar o programa de novo.</p>
+            <p class="intro">A causa de um bug costuma estar algumas chamadas antes da linha onde você parou. Cada programa que você depura grava os momentos que levaram a cada parada, sem nada para ativar, para você voltar até eles em vez de iniciar o programa de novo, de uma exceção não tratada direto até onde ela foi lançada.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Para trás e para a frente no que rodou</h3>
-                    <p>Em uma parada, Passo Atrás e Passo à Frente percorrem os momentos gravados como paradas anteriores: cada chamada que seu código fez com seus argumentos e o valor retornado, com os quadros abaixo e os valores ao lado do código como eram. A guia Linha do Tempo lista cada momento.</p>
+                    <p>Em uma parada, Passo Atrás e Passo à Frente percorrem os momentos gravados como paradas anteriores: cada chamada que seu código fez com seus argumentos e o valor retornado, com os quadros abaixo e os valores ao lado do código como eram. A Linha do Tempo lista cada chamada do método em que você está, cada argumento em uma coluna própria, sobre uma visão geral de toda a execução, e traça qualquer número ao longo das chamadas.</p>
                     <h3>Os momentos que importam</h3>
                     <p>Métodos async são acompanhados pelas threads em que rodam, então voltar de uma parada depois de um <code>await</code> passa por tudo que levou até ela. Exceções lançadas e capturadas, e pontos de interrupção pelos quais o programa passou sem parar, também são momentos, assim como os itens de um iterador async e o que uma lambda retornou ao LINQ.</p>
                 </div>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="card">
                     <h3>Rápido o bastante para um jogo</h3>
-                    <p>Gravar roda dentro do seu programa e nunca o para: acrescenta cerca de um quarto de microssegundo a cada chamada do seu código que guarda, então um jogo Godot com 100 objetos em movimento mantém sua taxa de quadros e uma requisição web que passa por cinco métodos gravados leva 0,07&nbsp;ms. Ative pelo menu Execução ou pela barra de ferramentas da janela Depuração, e o programa grava a partir do próximo início.</p>
+                    <p>Gravar roda dentro do seu programa e nunca o para: acrescenta cerca de um quarto de microssegundo a cada chamada do seu código que guarda, então um jogo Godot com 100 objetos em movimento mantém sua taxa de quadros e uma requisição web que passa por cinco métodos gravados leva 0,07&nbsp;ms. Fica ativado desde a sua primeira sessão de depuração; as Configurações o desativam onde até isso importa.</p>
                 </div>
                 <div class="card">
                     <h3>Dentro dos limites</h3>
