@@ -1026,8 +1026,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload.</summary>
     private Button HotReloadTool()
     {
-        Button button = Tool(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges);
-        ((PathIcon)button.Content!).Bind(PathIcon.ForegroundProperty, button.GetResourceObservable(TokenKeys.HotReload));
+        Button button = tools[AppActions.ApplyHotReloadChanges] = ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload,
+            TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, model.Request);
         button.IsVisible = false;
         return button;
     }

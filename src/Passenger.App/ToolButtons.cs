@@ -68,9 +68,16 @@ public static class ToolButtons
     /// <summary>A button that asks for one of the window's actions its view's way (<paramref name="request"/>, given the
     /// action): named by the action, its tip naming the action's keys as the keymap in force has them
     /// (<see cref="ActionTips"/>), and marked so the window shows the action's work on it (<see cref="ActionButtons.ShowMarked"/>).</summary>
-    public static Button Of(string action, string icon, Words tip, Action<string> request)
+    public static Button Of(string action, string icon, Words tip, Action<string> request) => Asking(Of(icon, tip, () => request(action)), action, tip);
+
+    /// <summary>A button that asks for one of the window's actions as <see cref="Of(string, string, Words, Action{string})"/>
+    /// makes one, its icon drawn in a colour of its own (<paramref name="colour"/>, a token's key): Apply Hot Reload Changes'.</summary>
+    public static Button Coloured(string action, string icon, string colour, Words tip, Action<string> request) =>
+        Asking(Coloured(icon, colour, tip, () => request(action)), action, tip);
+
+    /// <summary>Names a button by the action it asks for, its tip naming the action's keys, marked for the action's work.</summary>
+    private static Button Asking(Button button, string action, Words tip)
     {
-        Button button = Of(icon, tip, () => request(action));
         button.Name = action;
         ActionTips.Set(button, action, tip);
         ActionButtons.Mark(button, action);

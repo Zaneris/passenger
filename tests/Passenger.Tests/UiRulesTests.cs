@@ -5489,10 +5489,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every icon button is made by ToolButtons (the title bar's and the find bar's declared in XAML and given their
-    /// look there, a glyph's small one inside a chip, a field or a tab), so each is one size, one radius and named and greyed
-    /// one way: the tool button's, a counted filter's, the small button's and the in-field button's classes named elsewhere
-    /// (a tab's × its tabs' own), and a control of the App greyed by hand with its tip set beside it, fail here, naming the
-    /// line.</summary>
+    /// look there, a glyph's small one inside a chip, a field or a tab), so each is one size, one radius and named, coloured
+    /// and greyed one way: the tool button's, a counted filter's, the small button's and the in-field button's classes named
+    /// elsewhere (a tab's × its tabs' own), a button's icon coloured by hand rather than by ToolButtons.Coloured, and a
+    /// control of the App greyed by hand with its tip set beside it, fail here, naming the line.</summary>
     [Fact]
     public void Every_icon_button_is_made_and_greyed_with_why_by_ToolButtons()
     {
@@ -5502,6 +5502,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             (new(@"\bnew\s+Button\b[^;]*\bStyleClasses\.Small\b|\bButton\s+\w+\s*=\s*new\(\)\s*\{[^;]*\bStyleClasses\.Small\b|<Button\b[^>]*\bClasses=""[^""]*\bsmall\b"), ["/ToolButtons.cs"]),
             (new(@"\bStyleClasses\.TabClose\b|Classes=""[^""]*\btabClose\b"), ["/ToolWindows/ToolTabs.cs", "/Editors/EditorGroup.cs"]),
             (new(@"\bStyleClasses\.InField\b|Classes=""[^""]*\binField\b"), ["/ToolWindows/FilterMenu.cs"]),
+            (new(@"\(PathIcon\)\s*[\w.\[\]]+\.Content\b[^;]*\bForeground|\.Content\s+as\s+PathIcon\b[^;]*\bForeground"), ["/ToolButtons.cs"]),
         ];
         // A menu's item is greyed by its own piece, ListMenus.Grey.
         string[] greyers = ["/ToolButtons.cs", "/ToolWindows/ListMenus.cs"];
@@ -5529,7 +5530,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
         }
         Assert.True(found.Count == 0, $"{found.Count} icon buttons are made or greyed by hand, so their size, radius, keys and tips drift from every other's: "
-            + $"make each with ToolButtons (Of, Glyph, Small, Toggle, Counted, or Give for one declared elsewhere) and grey it with ToolButtons.Grey:\n{string.Join("\n", found)}");
+            + $"make each with ToolButtons (Of, Glyph, Small, Toggle, Counted, Coloured for an icon in a colour of its own, or Give for one declared elsewhere) "
+            + $"and grey it with ToolButtons.Grey:\n{string.Join("\n", found)}");
         Assert.Matches(greyed, "        updateAll.IsEnabled = CanUpdateAll;");
         Assert.Matches(greyed, "            WriteButton.IsEnabled = writable is null;");
         Assert.DoesNotMatch(greyed, "        targetBox.IsEnabled &= idle;");
@@ -5539,6 +5541,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(owned[0].Named, "                    <Border Classes=\"toolbarRule\" />");
         Assert.Matches(owned[1].Named, "        Button set = new() { Classes = { StyleClasses.Small }, Content = plus };");
         Assert.DoesNotMatch(owned[1].Named, "        PathIcon glyph = new() { Classes = { StyleClasses.Small } };");
+        Assert.Matches(owned[4].Named, "        ((PathIcon)button.Content!).Bind(PathIcon.ForegroundProperty, button.GetResourceObservable(TokenKeys.HotReload));");
+        Assert.Matches(owned[4].Named, "        (run.Content as PathIcon)!.Foreground = Brushes.Green;");
+        Assert.DoesNotMatch(owned[4].Named, "        UpdateIcon.Bind(PathIcon.ForegroundProperty, UpdateIcon.GetResourceObservable(shown.Brush));");
         Assert.Matches(greyed, "        SaveAsProfileButton.IsEnabled = why is null;");
     }
 
