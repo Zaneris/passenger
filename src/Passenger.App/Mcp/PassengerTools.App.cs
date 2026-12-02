@@ -61,13 +61,10 @@ public sealed partial class PassengerTools
         int? x = null, int? y = null, int? width = null, int? height = null,
         CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
-        if (await GameAsync(app, cancel) is { } game)
+        bool part = x is not null || y is not null || width is not null || height is not null;
+        if (await GameAnswerAsync(app, game => GamePictureAsync(game, control, part), play => ScenePictureAsync(play, control, part), cancel) is { } played)
         {
-            return await GamePictureAsync(game, control, x is not null || y is not null || width is not null || height is not null);
-        }
-        if (UnityPlayOf(app) is { } play)
-        {
-            return await ScenePictureAsync(play, control, x is not null || y is not null || width is not null || height is not null);
+            return played;
         }
         LiveApp live = await InspectedAsync(app, cancel);
         (List<AppNode> nodes, AppNode chosenWindow) = await TreeOf(live, window, cancel);
@@ -235,27 +232,19 @@ public sealed partial class PassengerTools
         IReadOnlyList<string>? modifiers = null,
         CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
-        if (await GameAsync(app, cancel) is { } game)
-        {
-            return await GameClickAsync(game, control, x, y, window, button, count, modifiers);
-        }
-        if (UnityPlayOf(app) is { } play)
-        {
-            return await SceneClickAsync(play, control, x, y, window, button, count, modifiers, cancel);
-        }
-        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Click) { Button = button, Count = count }, cancel, (x, y), modifiers);
-        string clicked = count switch
-        {
-            2 => "Double-clicked",
-            >= 3 => "Triple-clicked",
-            _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
-        };
-        if (sent is not { } done)
-        {
-            return $"{clicked} {Named(element)}, and {paused}";
-        }
-        return $"{clicked} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}";
+        return await GameAnswerAsync(app, game => GameClickAsync(game, control, x, y, window, button, count, modifiers),
+                play => SceneClickAsync(play, control, x, y, window, button, count, modifiers, cancel), cancel)
+            ?? await SentAsync(app, control, window, new InputAction(InputKinds.Click) { Button = button, Count = count }, Clicked(button, count),
+                (element, done) => $"{Clicked(button, count)} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}", cancel, (x, y), modifiers);
     });
+
+    /// <summary>What a click of an app's control did, in words: "Clicked", "Double-clicked", "Right-clicked".</summary>
+    private static string Clicked(string button, int count) => count switch
+    {
+        2 => "Double-clicked",
+        >= 3 => "Triple-clicked",
+        _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
+    };
 
     [McpServerTool(Name = McpTools.AppType, Title = "Type into the app", Destructive = true), Description(
         "Types text as a keyboard would, a key at a time (a newline Enter, a tab Tab): into control, given the focus first (a " +
@@ -286,16 +275,8 @@ public sealed partial class PassengerTools
         {
             return await SceneTypeAsync(playing, text, control, replace, cancel);
         }
-        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Type)
-        {
-            Text = text,
-            Replace = replace,
-        }, cancel);
-        if (sent is not { } done)
-        {
-            return $"Typed into {Named(element)}, and {paused}";
-        }
-        return $"Typed {Plural.Of(text.Length, "character")} into {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}";
+        return await SentAsync(app, control, window, new InputAction(InputKinds.Type) { Text = text, Replace = replace }, "Typed into",
+            (_, done) => $"Typed {Plural.Of(text.Length, "character")} into {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}", cancel);
     });
 
     [McpServerTool(Name = McpTools.AppKey, Title = "Press keys in the app", Destructive = true), Description(
@@ -311,28 +292,11 @@ public sealed partial class PassengerTools
         string? window = null,
         CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
-        if (await GameAsync(app, cancel) is { } game)
-        {
-            return await GameKeyAsync(game, keys, control, window);
-        }
-        if (UnityPlayOf(app) is { } play)
-        {
-            return await SceneKeyAsync(play, keys, control, cancel);
-        }
-        List<Pressed> chords = Chords(keys);
-        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Key)
-        {
-            Keys = [.. chords.Select(c => c.Chord)],
-        }, cancel);
-        if (sent is not { } done)
-        {
-            return $"Pressed {keys.Trim()} in {Named(element)}, and {paused}";
-        }
-        return $"Pressed {keys.Trim()} in {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}";
+        return await GameAnswerAsync(app, game => GameKeyAsync(game, keys, control, window), play => SceneKeyAsync(play, keys, control, cancel), cancel)
+            ?? await SentAsync(app, control, window, new InputAction(InputKinds.Key) { Keys = [.. Chords(keys).Select(c => c.Chord)] }, $"Pressed {keys.Trim()} in",
+                (_, done) => $"Pressed {keys.Trim()} in {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}", cancel);
     });
 
-    /// <summary>A game's scroll goes through its helper, an app's through <see cref="SendToAsync"/>, as a click does: the
-    /// two tools' inputs are alike only in shape, so kept apart.</summary>
     [McpServerTool(Name = McpTools.AppScroll, Title = "Scroll in the app", Destructive = true), Description(
         "Turns the mouse wheel over control's centre or at x,y in the window, as a person scrolls: dy notches down, dx right, " +
         "negative up or left (3 down by default), modifiers held as app_key names them. Says where the scroll viewer under it " +
@@ -350,21 +314,33 @@ public sealed partial class PassengerTools
     {
         double down = dy ?? (dx is null ? 3 : 0);
         double across = dx ?? 0;
+        return await GameAnswerAsync(app, game => GameScrollAsync(game, control, down, across, x, y, window, modifiers),
+                play => SceneScrollAsync(play, control, down, across, x, y, window, modifiers, cancel), cancel)
+            ?? await SentAsync(app, control, window, new InputAction(InputKinds.Scroll) { DeltaX = across, DeltaY = down }, "Scrolled over",
+                (element, done) => Scrolled(element, done, down, across, "scroll viewer"), cancel, (x, y), modifiers);
+    });
+
+    /// <summary>A tool's answer where the app is a game as it runs: a Godot game's through Passenger's helper in it
+    /// (<paramref name="godot"/>), a Unity Editor's Play mode's through its scene (<paramref name="unity"/>); null for any
+    /// other app, which its inspector answers.</summary>
+    private async Task<T?> GameAnswerAsync<T>(string? app, Func<GodotGame, Task<T>> godot, Func<Unity.UnityPlayMode, Task<T>> unity, CancellationToken cancel)
+        where T : class
+    {
         if (await GameAsync(app, cancel) is { } game)
         {
-            return await GameScrollAsync(game, control, down, across, x, y, window, modifiers);
+            return await godot(game);
         }
-        if (UnityPlayOf(app) is { } play)
-        {
-            return await SceneScrollAsync(play, control, down, across, x, y, window, modifiers, cancel);
-        }
-        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Scroll) { DeltaX = across, DeltaY = down }, cancel, (x, y), modifiers);
-        if (sent is not { } done)
-        {
-            return $"Scrolled over {Named(element)}, and {paused}";
-        }
-        return Scrolled(element, done, down, across, "scroll viewer");
-    });
+        return UnityPlayOf(app) is { } play ? await unity(play) : null;
+    }
+
+    /// <summary>An input sent to an app's control, or its window (<see cref="SendToAsync"/>): what it did, as
+    /// <paramref name="said"/> says it, else what <paramref name="did"/> to the element before the app paused, and why.</summary>
+    private async Task<string> SentAsync(string? app, string? control, string? window, InputAction action, string did, Func<AppNode?, InputDone, string> said,
+        CancellationToken cancel, (double? X, double? Y)? at = null, IReadOnlyList<string>? modifiers = null)
+    {
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, action, cancel, at, modifiers);
+        return sent is { } done ? said(element, done) : $"{did} {Named(element)}, and {paused}";
+    }
 
     /// <summary>An input sent to an app's control, or its window, as <see cref="Target"/> finds it (at a point of it where
     /// one is given, <paramref name="at"/>), <paramref name="action"/> given that window and element, the point and the
