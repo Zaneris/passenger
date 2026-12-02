@@ -2464,6 +2464,11 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// for any other file, and without a session.</summary>
     public Func<string, Aspire.AspireAppHostSettings?>? AspireAppHostOf { get; init; }
 
+    /// <summary>The graph a service's C# file is given by its AppHost of another language (the session's
+    /// <see cref="Aspire.AspireFiles.GraphOfAsync"/>), for the extension's help in place of a C# AppHost's; null for a file a C#
+    /// AppHost runs, or none, and without a session.</summary>
+    public Func<string, Task<Passenger.Roslyn.Extension.AspireGivenGraph?>>? AspireGraphOf { get; init; }
+
     /// <summary>An AppHost's text changed, so its graph may have: each open service file's Aspire warnings go and are pulled
     /// again, no other file's.</summary>
     internal void AspireGraphChanged() => Each(document =>

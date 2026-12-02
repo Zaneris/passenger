@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.Core;
+using Passenger.Languages.Aspire;
 using Passenger.Workspace;
 
 namespace Passenger.App.Workspace;
@@ -128,7 +129,8 @@ public static partial class ConfigurationFiles
         {
             given.AddRange(Variables(text(compose), compose, GivenBy.Compose));
         }
-        foreach (string host in project.AppHostFolders.SelectMany(f => FilesIn(f, "*.cs")))
+        // An AppHost's code: C#, or an AppHost of another language's (TypeScript, Python, Go).
+        foreach (string host in project.AppHostFolders.SelectMany(f => FilesIn(f, "*")).Where(f => PathNames.HasExtension(f, [".cs"]) || AppHostScripts.LanguageOf(f) is not null))
         {
             given.AddRange(Variables(text(host), host, GivenBy.AppHost));
         }
@@ -239,8 +241,8 @@ public static partial class ConfigurationFiles
         }
     }
 
-    /// <summary>The variables a compose file or an AppHost's code names as configuration keys (<c>Payments__ApiKey</c>), each a
-    /// key with <c>__</c> read as ':'; their values are the run's, not read here.</summary>
+    /// <summary>The variables a compose file or an AppHost's code names as configuration keys (<c>Payments__ApiKey</c>, in any
+    /// language's quotes), each a key with <c>__</c> read as ':'; their values are the run's, not read here.</summary>
     private static IEnumerable<GivenKey> Variables(string? text, string file, GivenBy by)
     {
         if (string.IsNullOrEmpty(text))
@@ -254,7 +256,7 @@ public static partial class ConfigurationFiles
         }
     }
 
-    [GeneratedRegex(@"(?<![\w.:-])(?<name>[A-Za-z_][\w.-]*__[\w.:-]+?)(?=\s*[:=""])")]
+    [GeneratedRegex(@"(?<![\w.:-])(?<name>[A-Za-z_][\w.-]*__[\w.:-]+?)(?=\s*[:=""'`])")]
     private static partial Regex Variable();
 
     /// <summary>How long a quoted name is from its opening quote, both quotes in.</summary>

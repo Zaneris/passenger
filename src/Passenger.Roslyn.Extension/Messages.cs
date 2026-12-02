@@ -708,14 +708,29 @@ public sealed record FittingNames(
 /// place (<paramref name="At"/>) its Add call names a resource a service reads; a null path when neither can be proven.</summary>
 public sealed record AspireProjectTarget([property: JsonPropertyName("path")] string? Path, [property: JsonPropertyName("at")] Place? At = null);
 
-/// <summary>Semantic Aspire help; a caret requests resource-name completion as well as diagnostics.</summary>
-public sealed record AspireHelpRequest([property: JsonPropertyName("at")] Place? At, bool Explain = false);
+/// <summary>Semantic Aspire help; a caret requests resource-name completion as well as diagnostics. A service of an AppHost
+/// of another language than C# is given that AppHost's graph as Passenger read it (<paramref name="Given"/>), in place of one
+/// the solution's C# AppHosts prove.</summary>
+public sealed record AspireHelpRequest([property: JsonPropertyName("at")] Place? At, bool Explain = false, AspireGivenGraph? Given = null);
+
+/// <summary>An AppHost of another language than C# as Passenger read it, given a service's help: its file, its resources,
+/// the references it gives and the resources whose environment it sets by hand.</summary>
+public sealed record AspireGivenGraph(string AppHost, IReadOnlyList<AspireGivenResource> Resources, IReadOnlyList<AspireGivenEdge> Edges, IReadOnlyList<string> Environed);
+
+/// <summary>A resource of a given graph: its name, the project it runs (a .NET service's, by its full path), whether it
+/// gives a connection string or is found by service discovery, and whether its AppHost keeps it in a name, by which a
+/// reference to it or from it can be written.</summary>
+public sealed record AspireGivenResource(string Name, string? Project, bool Connection, bool Discovery, bool Kept);
+
+/// <summary>A reference a given graph's AppHost gives: <paramref name="Service"/> is given <paramref name="Target"/>.</summary>
+public sealed record AspireGivenEdge(string Service, string Target);
 
 /// <summary>The selected missing edge; its identity is checked again against the current semantic graph.</summary>
 public sealed record AspireFixRequest(Place At, string Service, string Resource);
 
-/// <summary>A proven absent AppHost reference, with its source range and proposed workspace change.</summary>
-public sealed record AspireMissingReference(Place Start, Place End, string Service, string Resource, Refactored Fix);
+/// <summary>A proven absent AppHost reference, with its source range and proposed workspace change; none for a given graph's,
+/// whose AppHost Passenger writes in its own language.</summary>
+public sealed record AspireMissingReference(Place Start, Place End, string Service, string Resource, Refactored? Fix);
 
 /// <summary>A connection string a service reads by a name no resource of its AppHost has: where the name is (its characters
 /// within the string when it is written plainly, <paramref name="Exact"/>, else the whole expression), the name, the
@@ -727,8 +742,11 @@ public sealed record AspireUnknownConnection(Place Start, Place End, string Name
 public sealed record AspireHelp(Place? Start, Place? End, IReadOnlyList<string> Names, IReadOnlyList<AspireMissingReference> Missing, string? Evidence = null,
     IReadOnlyList<AspireUnknownConnection>? Unknown = null);
 
-/// <summary>Rename of the resource whose name is at a place: described (no new name), or made with the new name.</summary>
-public sealed record AspireRenameRequest([property: JsonPropertyName("at")] Place At, [property: JsonPropertyName("newName")] string? NewName = null);
+/// <summary>Rename of the resource whose name is at a place: described (no new name), or made with the new name; in a
+/// service of an AppHost of another language, by that AppHost's graph (<paramref name="Given"/>), the AppHost's own names
+/// left to Passenger.</summary>
+public sealed record AspireRenameRequest([property: JsonPropertyName("at")] Place At, [property: JsonPropertyName("newName")] string? NewName = null,
+    AspireGivenGraph? Given = null);
 
 /// <summary>The resource a rename would rename, by its name and the stretch of it at the place asked (none where no resource's
 /// name is), and once a new name is given, what renaming it changes or why it does not.</summary>

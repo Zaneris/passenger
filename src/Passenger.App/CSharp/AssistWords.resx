@@ -1291,8 +1291,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</comment>
   </data>
   <data name="AddWithReference" xml:space="preserve">
-    <value>Add WithReference({resource}) to {service}</value>
-    <comment>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} (WithReference is the AppHost's call, as written).</comment>
+    <value>Add {call}({resource}) to {service}</value>
+    <comment>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} ({call}: the AppHost's call in its language, WithReference, withReference or with_reference, as written).</comment>
   </data>
   <data name="AppHostReference" xml:space="preserve">
     <value>Aspire AppHost reference</value>
@@ -1303,8 +1303,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>The name Undo gives an Aspire fix that adds a WithReference call to the AppHost.</comment>
   </data>
   <data name="AddedWithReference" xml:space="preserve">
-    <value>Added WithReference({resource}) to {service}</value>
-    <comment>What an Aspire fix did: the AppHost now passes the resource {resource} to the service {service}.</comment>
+    <value>Added {call}({resource}) to {service}</value>
+    <comment>What an Aspire fix did: the AppHost now passes the resource {resource} to the service {service} ({call}: the AppHost's call in its language, as written).</comment>
   </data>
   <data name="ChangeToResource" xml:space="preserve">
     <value>Change to {name}</value>

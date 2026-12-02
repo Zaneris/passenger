@@ -134,6 +134,8 @@ public sealed class ProjectSession : IAsyncDisposable
             FollowReach();
             LendTrust();
         };
+        // An AppHost of another language read again, from the disk or as it is typed in: its services' help follows what it gives them.
+        AspireFiles.ScriptsRead += (_, _) => CSharp?.AspireGraphChanged();
         NodeFiles = new Web.NodeFiles(this);
         EditorConfigs = new Settings.FolderEditorConfigs(this);
         Builder = new ProcessRunner(setup.Views.Build, builds: true);
@@ -1646,8 +1648,15 @@ public sealed class ProjectSession : IAsyncDisposable
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);
 
     /// <summary>The open AppHosts of another language than C# read for their resource names (<see cref="Passenger.App.Aspire.AppHostChecks"/>).</summary>
-    internal AppHostChecks AppHostChecks => field ??= new AppHostChecks(
-        path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document));
+    internal AppHostChecks AppHostChecks => field ??= Checking(new AppHostChecks(
+        path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document)));
+
+    /// <summary>The AppHost checks, each read of an open AppHost telling its services' help that what it gives them may have changed.</summary>
+    private AppHostChecks Checking(AppHostChecks checks)
+    {
+        checks.Read += _ => CSharp?.AspireGraphChanged();
+        return checks;
+    }
 
     /// <summary>The AppHosts the open files were last read for.</summary>
     private IReadOnlyList<string>? appHostsChecked;
@@ -2222,6 +2231,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 // Razor's HTML is the HTML server's to answer.
                 HtmlServer = Web is { } web ? web.HtmlAsync : null,
                 AspireRoleOf = AspireFiles.RoleOf,
+                AspireGraphOf = path => AspireFiles.GraphOfAsync(path, setup.Editors.Texts().Text),
                 AspireAppHostOf = path => AspireFiles.AppHostOf(path) is { } host
                     ? new AspireAppHostSettings(host, Projects.FirstOrDefault(p => PathNames.Same(p.Path, host))?.Property(Passenger.Host.CarriedProperties.UserSecretsId))
                     : null,

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Aspire;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Languages.Aspire;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -34,7 +35,8 @@ internal sealed partial class CSharpAssist
         AspireHelp help;
         try
         {
-            help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(lsp.PlaceOf(caret)), cancel);
+            AspireGivenGraph? given = await GivenAsync(document);
+            help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(lsp.PlaceOf(caret), Given: given), cancel);
         }
         catch (LanguageServerFailed)
         {
@@ -65,6 +67,11 @@ internal sealed partial class CSharpAssist
         return true;
     }
 
+    /// <summary>The graph a service's file is given by its AppHost of another language (<see cref="CSharpService.AspireGraphOf"/>);
+    /// null for a C# AppHost's file or service, whose graph the extension reads.</summary>
+    private async Task<AspireGivenGraph?> GivenAsync(OpenDocument document) =>
+        context.CSharp?.AspireGraphOf is { } graphOf ? await graphOf(document.Path) : null;
+
     /// <summary>Whether the caret may be in a resource's name, which is a string literal's: as the parse of the text as it stands
     /// has it, or anywhere while the parse is behind.</summary>
     internal bool MayNameResource(int caret)
@@ -79,8 +86,9 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The fixes of a service's Aspire warnings on an offset's line, Passenger's own (<see cref="EditorFixes"/>), listed
     /// before the server's: a WithReference added in the AppHost, worked out again by the extension as it is chosen, at the
-    /// warning's place as it then stands, as one command of global undo; and a connection string read by a name no resource
-    /// has changed to a declared name near it (<see cref="ConnectionFix"/>). An AppHost's: a parameter's value set.</summary>
+    /// warning's place as it then stands, as one command of global undo, written by Passenger in an AppHost of another
+    /// language (<see cref="ScriptReferenceAsync"/>); and a connection string read by a name no resource has changed to a
+    /// declared name near it (<see cref="ConnectionFix"/>). An AppHost's: a parameter's value set.</summary>
     public IReadOnlyList<EditorFix> AspireFixes(OpenDocument file, int offset)
     {
         if (context.CSharp?.For(file) is not { Lsp: { } lsp } features)
@@ -97,19 +105,51 @@ internal sealed partial class CSharpAssist
         }
         int line = lsp.PositionOf(offset).Line;
         return [.. features.AspireUnknownOn(line).DistinctBy(u => u.Range).SelectMany(u => u.Near.Select(near => ConnectionFix(file, u.Range, u.Name, near))),
-            .. features.AspireMissingOn(line).DistinctBy(m => (m.Service, m.Resource)).Select(m => Fix(m.Range, m.Service, m.Resource))];
+            .. features.AspireMissingOn(line).DistinctBy(m => (m.Service, m.Resource)).Select(m => Fix(m.Range, m.Service, m.Resource, m.AppHost))];
 
-        EditorFix Fix(TextRange range, string named, string resource) =>
-            new(AssistWords.AddWithReference(Words.Verbatim(resource), Words.Verbatim(named)), AssistWords.AppHostReference, range, string.Empty)
+        EditorFix Fix(TextRange range, string named, string resource, string? appHost) =>
+            new(AssistWords.AddWithReference(call: Words.Verbatim(CallOf(appHost)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), AssistWords.AppHostReference, range, string.Empty)
         {
             // Where its warning stands as it is chosen, while it does; the extension says when the reference is no longer missing.
             Again = _ => context.CSharp?.For(file)?.AspireMissingOn(null).FirstOrDefault(m => m.Service == named && m.Resource == resource) is { } now
-                ? Fix(now.Range, named, resource) : Fix(range, named, resource),
-            Elsewhere = (at, patience) => actions.MakeAsync(AssistWords.AddAspireReference, file, at.Start,
-                current => current.ExtensionAsync<Refactored>(Handlers.AspireReferenceFix,
-                    new AspireFixRequest(current.PlaceOf(at.Start), named, resource)),
-                _ => AssistWords.AddedWithReference(Words.Verbatim(resource), Words.Verbatim(named)), patience),
+                ? Fix(now.Range, named, resource, now.AppHost) : Fix(range, named, resource, appHost),
+            Elsewhere = appHost is not null ? (_, _) => ScriptReferenceAsync(file, appHost, named, resource)
+                : (at, patience) => actions.MakeAsync(AssistWords.AddAspireReference, file, at.Start,
+                    current => current.ExtensionAsync<Refactored>(Handlers.AspireReferenceFix,
+                        new AspireFixRequest(current.PlaceOf(at.Start), named, resource)),
+                    _ => AssistWords.AddedWithReference(call: Words.Verbatim(CallOf(null)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), patience),
         };
+    }
+
+    /// <summary>The call that gives a resource a reference in an AppHost: in its language for one of another language, else C#'s.</summary>
+    private static string CallOf(string? appHost) =>
+        appHost is not null && AppHostScripts.LanguageOf(appHost) is { } language ? AppHostScripts.ReferenceCall(language) : "WithReference";
+
+    /// <summary>A reference an AppHost of another language lacks given in its own language: a line after the later of the
+    /// statements that keep the two resources (<see cref="AppHostScripts.ReferenceLine"/>), worked out on the AppHost's text
+    /// as it stands, open or not, as one command of global undo; refused where the AppHost gives it already or keeps either
+    /// resource in no name. The service's warnings are pulled again.</summary>
+    private async Task<RefactorOutcome> ScriptReferenceAsync(OpenDocument file, string appHost, string service, string resource)
+    {
+        Words call = Words.Verbatim(CallOf(appHost));
+        Words refused = Wordings.AspireFixStale.Said;
+        if (AppHostScripts.LanguageOf(appHost) is not { } language || await BackgroundWork.Run(() => AppHostChecks.SdkOf(appHost, language)) is not { } sdk)
+        {
+            return RefactorOutcome.Refused(refused);
+        }
+        (int At, string Text)? Line(string text) => AppHostScripts.Read(language, text, sdk) is { } code && !code.References.Contains(new AppHostReference(service, resource))
+            ? AppHostScripts.ReferenceLine(language, text, code, service, resource) : null;
+        if (context.Editors.Texts().Text(appHost) is not { } now || Line(now) is null)
+        {
+            return RefactorOutcome.Refused(refused);
+        }
+        if (await actions.ApplyFileChangesAsync(AssistWords.AddAspireReference, [new(appHost, text => Line(text) is ({ } at, { } line) ? [new TextEdit(at, 0, line)] : [])]) is { } failed)
+        {
+            return RefactorOutcome.Refused(failed);
+        }
+        context.CSharp?.For(file)?.RefreshDiagnostics();
+        return new RefactorOutcome(AssistWords.AddedWithReference(call: call, resource: Words.Verbatim(resource), service: Words.Verbatim(service)), null,
+            [new RefactoredFile(appHost, RefactoredChange.Changed, [])], []);
     }
 
     /// <summary>Change to a resource the AppHost declares near the name a service reads a connection string by, which
@@ -238,6 +278,29 @@ internal sealed partial class CSharpAssist
                 ?? new Refactored(Wording.Of(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoResourceNamedThere)), []),
             files => AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), files), patience);
 
+    /// <summary>From a service's read of a resource (a connection string, a service it discovers) to where its AppHost of
+    /// another language adds that resource, by the graph that AppHost gives it; null where the offset reads none of it.</summary>
+    private async Task<Declared?> ScriptDeclaredAsync(LspDocument lsp, int offset, AspireGivenGraph given)
+    {
+        string? name;
+        try
+        {
+            name = (await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(offset), Given: given))).Name;
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+        if (name is null || AppHostScripts.LanguageOf(given.AppHost) is not { } language || context.Editors.Texts().Text(given.AppHost) is not { } text
+            || await BackgroundWork.Run(() => AppHostChecks.SdkOf(given.AppHost, language)) is not { } sdk
+            || AppHostScripts.Read(language, text, sdk).Resources.FirstOrDefault(r => r.Name == name) is not { } declared)
+        {
+            return null;
+        }
+        return new Declared(Declared.Served([(given.AppHost, TextSnapshot.From(text).GetPosition(declared.At.Start))], ServerPlaces.Texts(context.Editors)),
+            Refusals.NoDeclaration);
+    }
+
     /// <summary>Aspire's Go to Declaration, in an AppHost's or a service's file: the project file a service is added by (its
     /// path, or its generated metadata type), and from a service's connection string or service-discovery name the AppHost's line that declares the
     /// resource; null elsewhere, or without Passenger's extension, for the server's own.</summary>
@@ -256,6 +319,10 @@ internal sealed partial class CSharpAssist
         {
             // Ordinary declaration navigation still works without Passenger's extension.
             return null;
+        }
+        if (target.Path is null && await GivenAsync(document) is { } given)
+        {
+            return await ScriptDeclaredAsync(lsp, offset, given);
         }
         if (target.Path is not { } found || !File.Exists(found))
         {

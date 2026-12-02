@@ -46,14 +46,15 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     }
 
     /// <summary>Connections as one flow, each step one test's check in an instance of its own: completion offering only
-    /// connected resources and a warning's native reference fix undone whole, a connection string no resource names
-    /// warned of unless settings give it, a direct HttpClient address warned of with a stale fix writing nothing, an
-    /// ambiguous AppHost or an unknown mutation accusing no service, generic and reordered AddProject calls sharing one
-    /// graph, and a typing pause in a file no AppHost involves costing nothing of Aspire.</summary>
+    /// connected resources and a warning's reference fix undone whole, in a C# AppHost and in TypeScript, a connection string
+    /// no resource names warned of unless settings give it, a direct HttpClient address warned of with a stale fix writing
+    /// nothing, an ambiguous AppHost or an unknown mutation accusing no service, generic and reordered AddProject calls sharing
+    /// one graph, and a typing pause in a file no AppHost involves costing nothing of Aspire.</summary>
     [AvaloniaFact]
     public void A_services_connections_are_completed_and_warned_of_by_the_AppHosts_graph_never_accusing_a_service_it_cannot_read()
     {
         Flow.StepApart("connection completion offers only connected resources and a connection warning offers a native reference fix undo takes back", () => new AspireCodeHelpTests(project), t => t.Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back());
+        Flow.StepApart("a C# service of a TypeScript AppHost has its connections completed warned of and its reference written in TypeScript", () => new AspireCodeHelpTests(project), t => t.A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript());
         Flow.StepApart("a connection string no resource names is warned of unless settings give it and changed to the declared name near it", () => new AspireCodeHelpTests(project), t => t.A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it());
         Flow.StepApart("a direct HttpClient address has a warning but a stale fix does not overwrite the AppHost", () => new AspireCodeHelpTests(project), t => t.A_direct_HttpClient_address_has_a_warning_but_a_stale_fix_does_not_overwrite_the_AppHost());
         Flow.StepApart("an ambiguous AppHost or unknown graph mutation does not accuse the service (false)", () => new AspireCodeHelpTests(project), t => t.An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(false));
@@ -163,23 +164,25 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         {
             window.Close();
         }
+    }
 
-        static void Rename(MainWindow window, string after, string old, string name)
-        {
-            Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
-            Ui.Run(window, AppActions.Rename);
-            Ui.WaitFor(() => window.Assist.Renaming == old, $"Rename's box on the resource {old}");
-            // Heard as said: a project the class's shared server loads again may say its warning over the rename's words.
-            List<string> said = [];
-            using IDisposable following = Ui.FollowStatus(window, said);
-            window.KeyTextInput(name);
-            Ui.Press(window, "ENTER");
-            bool Told(string words) => words.Contains($"{old} to {name}", StringComparison.Ordinal)
-                || words.StartsWith(Refusals.NotRenamed(old, string.Empty).Shown, StringComparison.Ordinal);
-            Ui.WaitFor(() => said.Any(Told), () => $"the rename of {old} to {name} to be made, or say why not; the status bar said: {string.Join(" | ", said)}");
-            string told = said.First(Told);
-            Assert.True(told.StartsWith($"Renamed {old} to {name}", StringComparison.Ordinal), $"The rename of {old} to {name} was not made: {told}");
-        }
+    /// <summary>Rename at the caret placed after some text, from the resource <paramref name="old"/> to <paramref name="name"/>,
+    /// held to having renamed it.</summary>
+    private static void Rename(MainWindow window, string after, string old, string name)
+    {
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+        Ui.Run(window, AppActions.Rename);
+        Ui.WaitFor(() => window.Assist.Renaming == old, $"Rename's box on the resource {old}");
+        // Heard as said: a project the class's shared server loads again may say its warning over the rename's words.
+        List<string> said = [];
+        using IDisposable following = Ui.FollowStatus(window, said);
+        window.KeyTextInput(name);
+        Ui.Press(window, "ENTER");
+        bool Told(string words) => words.Contains($"{old} to {name}", StringComparison.Ordinal)
+            || words.StartsWith(Refusals.NotRenamed(old, string.Empty).Shown, StringComparison.Ordinal);
+        Ui.WaitFor(() => said.Any(Told), () => $"the rename of {old} to {name} to be made, or say why not; the status bar said: {string.Join(" | ", said)}");
+        string told = said.First(Told);
+        Assert.True(told.StartsWith($"Renamed {old} to {name}", StringComparison.Ordinal), $"The rename of {old} to {name} was not made: {told}");
     }
 
     /// <summary>A parameter the AppHost declares with no value of its own is marked on its name until its configuration has
@@ -563,6 +566,52 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         window.Close();
     }
 
+    /// <summary>A C# service only a TypeScript AppHost runs (its addProject's path) gets the help a C# AppHost's service gets,
+    /// by the graph Passenger reads of that AppHost and hands the extension: completion offers only the connection strings
+    /// its AppHost references for it, a connection string it reads that it is not given is warned of, and the warning's fix
+    /// writes the reference in TypeScript into the AppHost, closed, as one command Undo takes back whole; Go to Declaration
+    /// goes from the name it reads to the line of the AppHost that adds it.</summary>
+    private void A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript()
+    {
+        string appHost = project.PathOf("TsHost/apphost.mts");
+        MainWindow window = project.Open(project.PathOf("Orders/Program.cs"));
+        try
+        {
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            WaitForMissing(window, "shop", "db");
+            Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == "AppHost resource 'shop' does not reference 'db'. Add withReference(db) to 'shop'.");
+
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "GetConnectionString(\"or");
+            Ui.Run(window, AppActions.Complete);
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("orders"), "the connection string the TypeScript AppHost gives the service, offered");
+            Assert.DoesNotContain("db", window.Assist.CompletionLabels);
+            Ui.Press(window, "ESCAPE");
+
+            Ui.PlaceAfter(editor, "GetConnectionString(\"d");
+            Ui.Run(window, AppActions.QuickFix);
+            Choose(window, "Add withReference(db) to shop");
+            Ui.WaitFor(() => File.ReadAllText(appHost).Contains(".withReference(store);\nawait shop.withReference(db);\n", StringComparison.Ordinal),
+                () => $"the reference written in TypeScript after the service's statement: {window.Status}\n{File.ReadAllText(appHost)}");
+            Ui.WaitFor(() => !HasMissing(window), "the service's warning to go once its AppHost gives the reference");
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllText(appHost) == Project.TypeScriptHost, "global undo to put the AppHost back");
+            window.OpenFile(project.PathOf("Orders/Program.cs"));
+            WaitForMissing(window, "shop", "db");
+
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetConnectionString(\"or");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "apphost.mts", "Go to Declaration to go from the name the service reads to the AppHost that adds it");
+            int declared = window.EditorArea.CodeEditor.Document.Snapshot.ToString().IndexOf("\"orders\"", StringComparison.Ordinal) + 1;
+            Ui.WaitFor(() => window.EditorArea.CodeEditor.Selections.Primary.Caret == declared, "the caret on the name the AppHost adds the connection string by");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A connection string a service reads by a name no resource of its AppHost has, by GetConnectionString or a
     /// ConnectionStrings: key, is warned of on the name unless the service's appsettings give it; Show Context Actions there
     /// offers Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once
@@ -840,9 +889,44 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
         internal const string Service = "var builder = WebApplication.CreateBuilder(args);\nvar missing = builder.Configuration.GetConnectionString(\"db\");\nvar known = builder.Configuration.GetConnectionString(\"connected\");\nbuilder.Build().Run();\n";
 
+        /// <summary>A TypeScript AppHost (Aspire 17's apphost.mts) running the Orders service, which reads one connection string
+        /// it is given and one it is not.</summary>
+        internal const string TypeScriptHost = """
+            import { createBuilder } from './.aspire/modules/aspire.mjs';
+
+            const builder = await createBuilder();
+            const db = await builder.addConnectionString("db");
+            const store = await builder.addConnectionString("orders");
+            const shop = await builder.addProject("shop", "../Orders/Orders.csproj")
+                .withReference(store);
+            await builder.build().run();
+
+            """;
+
+        /// <summary>The lines of the SDK the aspire CLI generates beside a TypeScript AppHost that its graph is read by.</summary>
+        private const string TypeScriptSdk = """
+                addConnectionString(name: string, options?: AddConnectionStringOptions): ResourceWithConnectionStringPromise;
+                addProject(name: string, projectPath: string, options?: AddProjectOptions): ProjectResourcePromise;
+                addParameter(name: string, options?: AddParameterOptions): ParameterResourcePromise;
+                waitForResourceHealthy(resourceName: string): Promise<ResourceEventDto>;
+            export interface ResourceWithConnectionString {
+                withConnectionProperty(name: string, value: string | ReferenceExpression): ResourceWithConnectionStringPromise;
+            }
+            export interface ProjectResource {
+                withReference(source: ProjectResource | ResourceWithConnectionString | string, options?: WithReferenceOptions): ProjectResourcePromise;
+            }
+            """;
+
         public Project() : base("aspire-help-")
         {
             WriteTo(Folder, SecretsId);
+            // A service only a TypeScript AppHost runs.
+            Put(Folder, "Shop.slnx", "<Solution><Project Path=\"Api/Api.csproj\" /><Project Path=\"Worker/Worker.csproj\" /><Project Path=\"Host/Host.csproj\" /><Project Path=\"OtherHost/OtherHost.csproj\" /><Project Path=\"Plain/Plain.csproj\" /><Project Path=\"Orders/Orders.csproj\" /></Solution>");
+            Put(Folder, "Orders/Orders.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+            Put(Folder, "Orders/Program.cs", "var builder = WebApplication.CreateBuilder(args);\nvar orders = builder.Configuration.GetConnectionString(\"orders\");\nvar db = builder.Configuration.GetConnectionString(\"db\");\nbuilder.Build().Run();\n");
+            Put(Folder, "TsHost/aspire.config.json", "{ \"appHost\": { \"path\": \"apphost.mts\", \"language\": \"typescript/nodejs\" } }\n");
+            Put(Folder, "TsHost/.aspire/modules/aspire.mts", TypeScriptSdk);
+            Put(Folder, "TsHost/apphost.mts", TypeScriptHost);
             // The AppHosts' graph is the starter's, in the package cache the test project's restore filled: never nuget.org.
             AspireApp.UseFeed(Folder);
         }

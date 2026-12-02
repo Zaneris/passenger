@@ -1605,9 +1605,9 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</note>
       </trans-unit>
       <trans-unit id="AddWithReference">
-        <source>Add WithReference({resource}) to {service}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Adicionar WithReference({resource}) a {service}</target>
-        <note>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} (WithReference is the AppHost's call, as written).</note>
+        <source>Add {call}({resource}) to {service}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adicionar {call}({resource}) a {service}</target>
+        <note>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} ({call}: the AppHost's call in its language, WithReference, withReference or with_reference, as written).</note>
       </trans-unit>
       <trans-unit id="AppHostReference">
         <source>Aspire AppHost reference</source>
@@ -1620,9 +1620,9 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>The name Undo gives an Aspire fix that adds a WithReference call to the AppHost.</note>
       </trans-unit>
       <trans-unit id="AddedWithReference">
-        <source>Added WithReference({resource}) to {service}</source>
-        <target state="translated" state-qualifier="leveraged-mt">WithReference({resource}) adicionado a {service}</target>
-        <note>What an Aspire fix did: the AppHost now passes the resource {resource} to the service {service}.</note>
+        <source>Added {call}({resource}) to {service}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call}({resource}) adicionado a {service}</target>
+        <note>What an Aspire fix did: the AppHost now passes the resource {resource} to the service {service} ({call}: the AppHost's call in its language, as written).</note>
       </trans-unit>
       <trans-unit id="ChangeToResource">
         <source>Change to {name}</source>

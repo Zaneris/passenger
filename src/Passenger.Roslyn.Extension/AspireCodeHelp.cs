@@ -11,7 +11,7 @@ namespace Passenger.Roslyn.Extension;
 public sealed class AspireCodeHelp : IExtensionDocumentMessageHandler<AspireHelpRequest, AspireHelp>
 {
     public Task<AspireHelp> ExecuteAsync(AspireHelpRequest message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken) =>
-        AspireSource.HelpAsync(context.Document(), message.At, message.Explain, cancellationToken);
+        AspireSource.HelpAsync(context.Document(), message.At, message.Explain, message.Given, cancellationToken);
 }
 
 /// <summary>Recomputes a missing edge before applying it, so a previously offered fix cannot add a duplicate reference.</summary>
@@ -20,7 +20,7 @@ public sealed class AspireReferenceFix : IExtensionDocumentMessageHandler<Aspire
     public async Task<Refactored> ExecuteAsync(AspireFixRequest message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken)
     {
         Document document = context.Document();
-        AspireHelp help = await AspireSource.HelpAsync(document, null, false, cancellationToken).ConfigureAwait(false);
+        AspireHelp help = await AspireSource.HelpAsync(document, null, false, null, cancellationToken).ConfigureAwait(false);
         return help.Missing.FirstOrDefault(m => m.Service == message.Service && m.Resource == message.Resource
             && Compare(m.Start, message.At) <= 0 && Compare(message.At, m.End) <= 0)?.Fix
             ?? new Refactored(Wordings.AspireFixStale, []);
@@ -33,7 +33,7 @@ public sealed class AspireReferenceFix : IExtensionDocumentMessageHandler<Aspire
 public sealed class AspireRename : IExtensionDocumentMessageHandler<AspireRenameRequest, AspireRenaming>
 {
     public Task<AspireRenaming> ExecuteAsync(AspireRenameRequest message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken) =>
-        AspireSource.RenameAsync(context.Document(), message.At, message.NewName, cancellationToken);
+        AspireSource.RenameAsync(context.Document(), message.At, message.NewName, message.Given, cancellationToken);
 }
 
 /// <summary>The parameters an AppHost's file declares that take their value from its configuration alone.</summary>
@@ -70,11 +70,18 @@ internal static class AspireSource
     private const string Builder = "Aspire.Hosting.ApplicationModel.IResourceBuilder<T>";
     private const string ConnectionResource = "Aspire.Hosting.ApplicationModel.IResourceWithConnectionString";
 
-    private sealed record Resource(ILocalSymbol Symbol, string Name, string? ProjectPath, bool Connection, bool Discovery, VariableDeclaratorSyntax Declaration,
-        ExpressionSyntax NameExpression);
+    /// <summary>A resource of an AppHost's graph; a C# AppHost's with its local, the local's declaration and its name's
+    /// expression, none of which an AppHost of another language's given graph has.</summary>
+    private sealed record Resource(ILocalSymbol? Symbol, string Name, string? ProjectPath, bool Connection, bool Discovery, VariableDeclaratorSyntax? Declaration,
+        ExpressionSyntax? NameExpression)
+    {
+        /// <summary>Whether a reference to it or from it can be written: a given graph's resource its AppHost keeps in a name.</summary>
+        public bool Kept { get; init; } = true;
+    }
     /// <summary>An AppHost's proven graph: its resources, which reads which, and those whose environment it sets by hand
-    /// (WithEnvironment), which may give a connection string by a name no resource has.</summary>
-    private sealed record Graph(Document Document, SourceText Text, IReadOnlyList<Resource> Resources, HashSet<(string Service, string Target)> Edges,
+    /// (WithEnvironment), which may give a connection string by a name no resource has; a given graph (an AppHost of another
+    /// language's, <see cref="AspireGivenGraph"/>) has no document or text of the solution's.</summary>
+    private sealed record Graph(Document? Document, SourceText? Text, IReadOnlyList<Resource> Resources, HashSet<(string Service, string Target)> Edges,
         HashSet<string> Environed);
     private sealed record Use(ExpressionSyntax Expression, string Name, bool Connection);
 
@@ -115,15 +122,15 @@ internal static class AspireSource
         return new(resources);
     }
 
-    public static async Task<AspireHelp> HelpAsync(Document document, Place? at, bool explain, CancellationToken cancel)
+    public static async Task<AspireHelp> HelpAsync(Document document, Place? at, bool explain, AspireGivenGraph? given, CancellationToken cancel)
     {
         List<string>? evidence = explain ? [] : null;
-        AspireHelp help = await ReadHelpAsync(document, at, evidence, cancel).ConfigureAwait(false);
+        AspireHelp help = await ReadHelpAsync(document, at, given, evidence, cancel).ConfigureAwait(false);
         evidence?.Add($"Result: {help.Missing.Count} missing references");
         return help with { Evidence = evidence is null ? null : string.Join("\n", evidence.Take(30)) };
     }
 
-    private static async Task<AspireHelp> ReadHelpAsync(Document document, Place? at, List<string>? evidence, CancellationToken cancel)
+    private static async Task<AspireHelp> ReadHelpAsync(Document document, Place? at, AspireGivenGraph? given, List<string>? evidence, CancellationToken cancel)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
         SemanticModel? model = await document.GetSemanticModelAsync(cancel).ConfigureAwait(false);
@@ -136,7 +143,7 @@ internal static class AspireSource
         {
             evidence.AddRange(model.GetDiagnostics(cancellationToken: cancel).Where(d => d.Severity == DiagnosticSeverity.Error).Take(5).Select(d => d.ToString()));
         }
-        if (await HostOfAsync(document, evidence, cancel).ConfigureAwait(false) is not ({ } host, var service))
+        if (await HostAsync(document, given, evidence, cancel).ConfigureAwait(false) is not ({ } host, var service))
         {
             return new AspireHelp(null, null, [], []);
         }
@@ -164,9 +171,10 @@ internal static class AspireSource
                 {
                     continue;
                 }
-                Refactored? fix = ReferenceFix(host, service, target);
+                Refactored? fix = host.Document is null ? null : ReferenceFix(host, service, target);
                 evidence?.Add($"Missing edge: {service.Name} -> {target.Name}; fix available: {fix is not null}");
-                if (fix is not null)
+                // A given graph's AppHost is Passenger's to write in its own language, where it keeps both in names.
+                if (fix is not null || host.Document is null && service.Kept && target.Kept)
                 {
                     missing.Add(new AspireMissingReference(PlaceAt(text, use.Expression.SpanStart), PlaceAt(text, use.Expression.Span.End), service.Name, target.Name, fix));
                 }
@@ -200,6 +208,27 @@ internal static class AspireSource
             : resourceName ? [.. host.Resources.Select(r => r.Name).Order(StringComparer.Ordinal)] : [];
         return new AspireHelp(PlaceAt(text, literal.SpanStart + 1), PlaceAt(text, contentEnd), names, missing, Unknown: unknown);
     }
+
+    /// <summary>The AppHost graph a document's project is in, with the resource the project is: the given graph of its
+    /// AppHost of another language where Passenger gives one (<see cref="Given"/>), else its C# AppHost's
+    /// (<see cref="HostOfAsync"/>).</summary>
+    private static async Task<(Graph Host, Resource? Service)?> HostAsync(Document document, AspireGivenGraph? given, List<string>? evidence, CancellationToken cancel) =>
+        given is not null ? Given(given, document.Project.FilePath, evidence) : await HostOfAsync(document, evidence, cancel).ConfigureAwait(false);
+
+    /// <summary>A given graph (<see cref="AspireGivenGraph"/>) and the one resource of it that runs a project; null where none
+    /// or more than one does.</summary>
+    private static (Graph Host, Resource? Service)? Given(AspireGivenGraph given, string? project, List<string>? evidence)
+    {
+        Graph graph = GraphOf(given);
+        Resource[] services = [.. graph.Resources.Where(r => SamePath(r.ProjectPath, project))];
+        evidence?.Add($"Given AppHost: {given.AppHost}; service matches: {services.Length}");
+        return services.Length == 1 ? (graph, services[0]) : null;
+    }
+
+    /// <summary>A given graph as the help reads a graph: no document, no declarations.</summary>
+    private static Graph GraphOf(AspireGivenGraph given) =>
+        new(null, null, [.. given.Resources.Select(r => new Resource(null, r.Name, r.Project, r.Connection, r.Discovery, null, null) { Kept = r.Kept })],
+            [.. given.Edges.Select(e => (e.Service, e.Target))], new HashSet<string>(given.Environed, StringComparer.Ordinal));
 
     /// <summary>The one AppHost whose proven graph a document's project is in, with the resource the project is (null for the
     /// AppHost's own document); null when no AppHost, or more than one, can be proven to run it.</summary>
@@ -260,16 +289,16 @@ internal static class AspireSource
             }
             Graph selected = graphs[0];
             Resource[] services = [.. selected.Resources.Where(r => SamePath(r.ProjectPath, document.Project.FilePath))];
-            evidence?.Add($"Service matches in {selected.Document.FilePath}: {services.Length}");
+            evidence?.Add($"Service matches in {selected.Document?.FilePath}: {services.Length}");
             if (evidence is not null)
             {
-                Compilation? hostCompilation = await selected.Document.Project.GetCompilationAsync(cancel).ConfigureAwait(false);
+                Compilation? hostCompilation = await selected.Document!.Project.GetCompilationAsync(cancel).ConfigureAwait(false);
                 INamedTypeSymbol? discovery = hostCompilation?.GetTypeByMetadataName("Aspire.Hosting.IResourceWithServiceDiscovery");
                 evidence.Add($"Discovery capability: {discovery?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}; assembly: {discovery?.ContainingAssembly.Identity}");
                 evidence.AddRange(selected.Resources.Take(10).Select(r => $"Resource: {r.Name}; project: {r.ProjectPath}; connection: {r.Connection}; discovery: {r.Discovery}"));
                 foreach (Resource resource in selected.Resources.Where(r => r.ProjectPath is not null).Take(3))
                 {
-                    INamedTypeSymbol? type = ResourceType(resource.Symbol.Type);
+                    INamedTypeSymbol? type = ResourceType(resource.Symbol!.Type);
                     evidence.Add($"Resource type for {resource.Name}: {type?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}; assembly: {type?.ContainingAssembly.Identity}; nullable: {type?.NullableAnnotation}; interfaces: {string.Join(", ", type?.AllInterfaces.Take(16).Select(i => i.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)) ?? [])}");
                 }
                 evidence.AddRange(selected.Edges.Take(10).Select(e => $"Reference: {e.Service} -> {e.Target}"));
@@ -369,12 +398,12 @@ internal static class AspireSource
             if (method.Name.StartsWith("Add", StringComparison.Ordinal) && resourceName is not null)
             {
                 if (Constant(resourceName.Expression, model, cancel) is not { } name
-                    || !declaredNames.Add(name) || !resources.Any(r => r.Declaration.Span.Contains(call.Span)))
+                    || !declaredNames.Add(name) || !resources.Any(r => r.Declaration!.Span.Contains(call.Span)))
                 {
                     return null;
                 }
             }
-            if (method.Name == "Build" && resources.Any(r => r.Declaration.SpanStart > call.SpanStart))
+            if (method.Name == "Build" && resources.Any(r => r.Declaration!.SpanStart > call.SpanStart))
             {
                 return null;
             }
@@ -388,7 +417,7 @@ internal static class AspireSource
                 Resource? source = Receiver(member.Expression, call, resources, model, cancel);
                 Resource? target = resources.FirstOrDefault(r => SymbolEqualityComparer.Default.Equals(r.Symbol,
                     model.GetSymbolInfo(call.ArgumentList.Arguments[0].Expression, cancel).Symbol));
-                if (source is null || target is null || !SymbolEqualityComparer.Default.Equals(ResourceType(model.GetTypeInfo(member.Expression, cancel).Type), ResourceType(source.Symbol.Type)))
+                if (source is null || target is null || !SymbolEqualityComparer.Default.Equals(ResourceType(model.GetTypeInfo(member.Expression, cancel).Type), ResourceType(source.Symbol!.Type)))
                 {
                     return null;
                 }
@@ -431,23 +460,28 @@ internal static class AspireSource
 
     private static Refactored? ReferenceFix(Graph graph, Resource service, Resource target)
     {
-        GlobalStatementSyntax? serviceStatement = service.Declaration.Ancestors().OfType<GlobalStatementSyntax>().FirstOrDefault();
-        GlobalStatementSyntax? targetStatement = target.Declaration.Ancestors().OfType<GlobalStatementSyntax>().FirstOrDefault();
+        if (graph.Document is null || graph.Text is null || service is not { Symbol: { } serviceSymbol, Declaration: { } serviceDeclaration }
+            || target is not { Symbol: { } targetSymbol, Declaration: { } targetDeclaration })
+        {
+            return null;
+        }
+        GlobalStatementSyntax? serviceStatement = serviceDeclaration.Ancestors().OfType<GlobalStatementSyntax>().FirstOrDefault();
+        GlobalStatementSyntax? targetStatement = targetDeclaration.Ancestors().OfType<GlobalStatementSyntax>().FirstOrDefault();
         if (serviceStatement is null || targetStatement is null || serviceStatement.Parent != targetStatement.Parent)
         {
             return null;
         }
         GlobalStatementSyntax later = serviceStatement.Span.End >= targetStatement.Span.End ? serviceStatement : targetStatement;
-        if (service.Symbol.DeclaringSyntaxReferences.Length != 1 || target.Symbol.DeclaringSyntaxReferences.Length != 1
-            || service.Declaration.Parent is not VariableDeclarationSyntax { Variables.Count: 1 }
-            || target.Declaration.Parent is not VariableDeclarationSyntax { Variables.Count: 1 })
+        if (serviceSymbol.DeclaringSyntaxReferences.Length != 1 || targetSymbol.DeclaringSyntaxReferences.Length != 1
+            || serviceDeclaration.Parent is not VariableDeclarationSyntax { Variables.Count: 1 }
+            || targetDeclaration.Parent is not VariableDeclarationSyntax { Variables.Count: 1 })
         {
             return null;
         }
         string newline = graph.Text.ToString().Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         Place insertion = PlaceAt(graph.Text, later.FullSpan.End);
         string prefix = later.FullSpan.End > 0 && graph.Text[later.FullSpan.End - 1] is not ('\r' or '\n') ? newline : string.Empty;
-        string change = prefix + service.Declaration.Identifier.Text + ".WithReference(" + target.Declaration.Identifier.Text + ");" + newline;
+        string change = prefix + serviceDeclaration.Identifier.Text + ".WithReference(" + targetDeclaration.Identifier.Text + ");" + newline;
         return new Refactored(null, [new FileChange(graph.Document.FilePath!, false, [new Edit(insertion, insertion, change)])]);
     }
 
@@ -781,17 +815,18 @@ internal static class AspireSource
         {
             return new AspireProjectTarget(null);
         }
-        int start = resource.NameExpression is LiteralExpressionSyntax { Token.Text: ['"', ..] } named ? named.SpanStart + 1 : resource.NameExpression.SpanStart;
-        return new AspireProjectTarget(host.Document.FilePath, PlaceAt(host.Text, start));
+        int start = resource.NameExpression is LiteralExpressionSyntax { Token.Text: ['"', ..] } named ? named.SpanStart + 1 : resource.NameExpression!.SpanStart;
+        return new AspireProjectTarget(host.Document!.FilePath, PlaceAt(host.Text!, start));
     }
 
     /// <summary>Rename of the resource whose name is at a place (where a service reads it, or where its AppHost declares it):
     /// its name, the stretch of it there, and with a new name the edits that rename it where the AppHost declares it and
-    /// wherever its AppHost's services read it, worked out from the solution as it stands; no name where none is.</summary>
-    public static async Task<AspireRenaming> RenameAsync(Document document, Place at, string? newName, CancellationToken cancel)
+    /// wherever its AppHost's services read it, worked out from the solution as it stands; no name where none is. By a given
+    /// graph (an AppHost of another language's), the services' reads alone, the AppHost's own names being Passenger's.</summary>
+    public static async Task<AspireRenaming> RenameAsync(Document document, Place at, string? newName, AspireGivenGraph? given, CancellationToken cancel)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-        if (root is null || await HostOfAsync(document, null, cancel).ConfigureAwait(false) is not ({ } host, _))
+        if (root is null || await HostAsync(document, given, null, cancel).ConfigureAwait(false) is not ({ } host, _))
         {
             return new AspireRenaming(null, null, null, null);
         }
@@ -801,11 +836,11 @@ internal static class AspireSource
         {
             (resource, span) = (found, read.Name);
         }
-        else if (host.Document.Id == document.Id)
+        else if (host.Document?.Id == document.Id)
         {
             int offset = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
             resource = host.Resources.FirstOrDefault(r => r.NameExpression is LiteralExpressionSyntax literal && literal.SpanStart < offset && offset <= literal.Span.End);
-            span = resource?.NameExpression is LiteralExpressionSyntax named && NameSpan(named) is { } exact ? exact : resource?.NameExpression.Span ?? default;
+            span = resource?.NameExpression is LiteralExpressionSyntax named && NameSpan(named) is { } exact ? exact : resource?.NameExpression?.Span ?? default;
         }
         if (resource is null)
         {
@@ -817,21 +852,35 @@ internal static class AspireSource
         {
             return described;
         }
-        if (AspireServices.ResourceNameProblem(newName) is { } wrong)
+        if (Refused(host, resource, newName) is { } refused)
         {
-            return described with { Made = new Refactored(wrong, []) };
+            return described with { Made = refused };
         }
-        if (host.Resources.Any(r => r != resource && string.Equals(r.Name, newName, StringComparison.OrdinalIgnoreCase)))
+        Dictionary<string, List<Edit>> edits = new(StringComparer.Ordinal);
+        if (host.Document is not null)
         {
-            return described with { Made = new Refactored(Wordings.ResourceNamedAlready(newName), []) };
+            if (resource.NameExpression is not LiteralExpressionSyntax declared || NameSpan(declared) is not { } declaredName)
+            {
+                return described with { Made = new Refactored(Wordings.ResourceNotPlainlyNamed(resource.Name), []) };
+            }
+            edits[host.Document.FilePath!] = [new Edit(PlaceAt(host.Text!, declaredName.Start), PlaceAt(host.Text!, declaredName.End), newName)];
         }
-        if (resource.NameExpression is not LiteralExpressionSyntax declared || NameSpan(declared) is not { } declaredName)
-        {
-            return described with { Made = new Refactored(Wordings.ResourceNotPlainlyNamed(resource.Name), []) };
-        }
-        Dictionary<string, List<Edit>> edits = new(StringComparer.Ordinal) { [host.Document.FilePath!] = [new Edit(PlaceAt(host.Text, declaredName.Start), PlaceAt(host.Text, declaredName.End), newName)] };
+        return described with { Made = await ReadsRenamedAsync(document.Project.Solution, host, resource, newName, edits, cancel).ConfigureAwait(false) };
+    }
+
+    /// <summary>Why a resource cannot take a new name: one Aspire's rule refuses, or another resource's.</summary>
+    private static Refactored? Refused(Graph host, Resource resource, string newName) =>
+        AspireServices.ResourceNameProblem(newName) is { } wrong ? new Refactored(wrong, [])
+        : host.Resources.Any(r => r != resource && string.Equals(r.Name, newName, StringComparison.OrdinalIgnoreCase))
+            ? new Refactored(Wordings.ResourceNamedAlready(newName), []) : null;
+
+    /// <summary><paramref name="edits"/> with a resource renamed wherever its AppHost's services read it, by each read's
+    /// literal written plainly; why not where one is written otherwise.</summary>
+    private static async Task<Refactored> ReadsRenamedAsync(Solution solution, Graph host, Resource resource, string newName, Dictionary<string, List<Edit>> edits,
+        CancellationToken cancel)
+    {
         HashSet<string> projects = [.. host.Resources.Select(r => r.ProjectPath).OfType<string>()];
-        foreach (Project project in host.Document.Project.Solution.Projects.Where(p => projects.Any(path => SamePath(path, p.FilePath))))
+        foreach (Project project in solution.Projects.Where(p => projects.Any(path => SamePath(path, p.FilePath))))
         {
             foreach (Document source in project.Documents)
             {
@@ -848,7 +897,7 @@ internal static class AspireSource
                     }
                     if (!use.Exact)
                     {
-                        return described with { Made = new Refactored(Wordings.ResourceReadEscaped(Path.GetFileName(source.FilePath) ?? string.Empty, resource.Name), []) };
+                        return new Refactored(Wordings.ResourceReadEscaped(Path.GetFileName(source.FilePath) ?? string.Empty, resource.Name), []);
                     }
                     if (!edits.TryGetValue(source.FilePath, out List<Edit>? file))
                     {
@@ -858,7 +907,7 @@ internal static class AspireSource
                 }
             }
         }
-        return described with { Made = new Refactored(null, [.. edits.Select(e => new FileChange(e.Key, false, e.Value))]) };
+        return new Refactored(null, [.. edits.Select(e => new FileChange(e.Key, false, e.Value))]);
     }
 
     /// <summary>Each AddParameter of a document that gives no value of its own (only a name, and whether it is a secret), so the

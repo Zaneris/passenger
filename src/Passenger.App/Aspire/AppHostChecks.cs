@@ -5,6 +5,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.Aspire;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 
 namespace Passenger.App.Aspire;
@@ -14,9 +15,13 @@ namespace Passenger.App.Aspire;
 /// the folder's AppHosts change: a name given where a resource's is taken that no resource has, one added twice and one
 /// Aspire's rule refuses, each a warning beside its language server's marks (<see cref="WebDocument.ShowBeside"/>). Every
 /// TypeScript, Python and Go file is followed, as the folder's AppHosts may be known only after it opened, and only an
-/// AppHost's is read. What it read of each stays for the code help (<see cref="ReadAsync"/>). A UI-thread object.</summary>
+/// AppHost's is read. What it read of each stays for the code help (<see cref="ReadAsync"/>), and each read is told
+/// (<see cref="Read"/>), as what the AppHost gives its services may have changed. A UI-thread object.</summary>
 internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocument, WebDocument?> webOf) : OpenFileChecks<AppHostChecks.Kept>(Settle)
 {
+    /// <summary>An open AppHost was read again as its text stood, by its path.</summary>
+    public event Action<string>? Read;
+
     /// <summary>Who checks an AppHost, as an agent is told while a check is under way.</summary>
     public const string Checker = "Passenger's reading of the AppHost";
 
@@ -46,6 +51,10 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
         if (!Stands(document, version))
         {
             return;
+        }
+        if (read is not null)
+        {
+            Read?.Invoke(document.Path);
         }
         Marker[] marks = read is null ? [] : [.. AppHostScripts.Findings(read.Code).Select(Mark)];
         if (webOf(document) is { } web)
@@ -100,8 +109,48 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
     /// <summary>What the last read of an open file read, where its text is unchanged since; null otherwise.</summary>
     public AppHostRead? Last(OpenDocument document) => KeptOf(document)?.Last is { } last && last.Version == document.Text.Version ? last : null;
 
+    /// <summary>The .NET projects an AppHost of another language adds by a path written plainly, as its file on disk reads by
+    /// its SDK, each by its full path; none where it or its SDK cannot be read. Reads the disk.</summary>
+    internal static IReadOnlyList<string> ProjectsOf(string appHost)
+    {
+        if (AppHostScripts.LanguageOf(appHost) is not { } language || SdkOf(appHost, language) is not { } sdk)
+        {
+            return [];
+        }
+        string text;
+        try
+        {
+            text = File.ReadAllText(appHost);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+        string folder = Path.GetDirectoryName(appHost)!;
+        return [.. AppHostScripts.Read(language, text, sdk).Resources.Select(r => r.Project is { } path ? AspireServices.ProjectOf(path, folder) : null)
+            .OfType<string>().Select(PathNames.Canonical).Distinct(PathNames.Comparer)];
+    }
+
+    /// <summary>The graph an AppHost of another language gives its services (<see cref="AspireGivenGraph"/>), read from
+    /// <paramref name="text"/> by its SDK: each resource with its project, whether it gives a connection string or is a .NET
+    /// project found by service discovery, the references and the resources environed; null where it is not read whole
+    /// (<see cref="AppHostCode.Graphed"/>) or with no SDK yet. Reads the SDK from the disk.</summary>
+    internal static AspireGivenGraph? GraphOf(string appHost, string text)
+    {
+        if (AppHostScripts.LanguageOf(appHost) is not { } language || SdkOf(appHost, language) is not { } sdk
+            || AppHostScripts.Read(language, text, sdk) is not { Graphed: true } code)
+        {
+            return null;
+        }
+        string folder = Path.GetDirectoryName(appHost)!;
+        return new AspireGivenGraph(appHost, [.. code.Resources.Select(r => new AspireGivenResource(r.Name,
+                r.Project is { } path && AspireServices.ProjectOf(path, folder) is { } project ? PathNames.Canonical(project) : null,
+                sdk.Connecting.Contains(r.Call), sdk.Projects.ContainsKey(r.Call), r.Variable is not null))],
+            [.. code.References.Select(r => new AspireGivenEdge(r.Service, r.Target))], [.. code.Environed]);
+    }
+
     /// <summary>The SDK generated beside an AppHost, read again only where its file changed; null where none is generated yet.</summary>
-    private static AppHostSdk? SdkOf(string appHost, AppHostLanguage language)
+    internal static AppHostSdk? SdkOf(string appHost, AppHostLanguage language)
     {
         if (AppHostScripts.SdkOf(appHost) is not { } path || FileStamp.Of(path) is not { } stamp)
         {

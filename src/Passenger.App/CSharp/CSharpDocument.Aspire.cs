@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Languages.Aspire;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -6,8 +7,10 @@ using Passenger.Workspace;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>What an Aspire warning of a reference an AppHost lacks carries for its fix: the service and the resource.</summary>
-internal sealed record AspireReferenceMark(string Service, string Resource);
+/// <summary>What an Aspire warning of a reference an AppHost lacks carries for its fix: the service and the resource, and
+/// the AppHost of another language whose graph it was read by, which Passenger writes the reference into; null for a C#
+/// AppHost's, which the extension writes.</summary>
+internal sealed record AspireReferenceMark(string Service, string Resource, string? AppHost = null);
 
 /// <summary>What an Aspire warning of a connection string no resource names carries for its fix: the name read and the
 /// resources' names near it, nearest first (none where the name is not written plainly, so cannot be changed).</summary>
@@ -47,8 +50,8 @@ public sealed partial class CSharpDocument
     /// <summary>The references the file's Aspire warnings say its AppHost lacks, on a server's line of the text as it stands
     /// (any line for null): each with the place it is warned at, the service and the resource, from which the WithReference
     /// fix is worked out as it is chosen.</summary>
-    internal IReadOnlyList<(TextRange Range, string Service, string Resource)> AspireMissingOn(int? line) =>
-        [.. OwnOn<AspireReferenceMark>(AspireDiagnosticSource, line).Select(m => (m.Range, m.Data.Service, m.Data.Resource))];
+    internal IReadOnlyList<(TextRange Range, string Service, string Resource, string? AppHost)> AspireMissingOn(int? line) =>
+        [.. OwnOn<AspireReferenceMark>(AspireDiagnosticSource, line).Select(m => (m.Range, m.Data.Service, m.Data.Resource, m.Data.AppHost))];
 
     /// <summary>The connection strings the file's Aspire warnings say it reads by a name no resource of its AppHost has, on a
     /// server's line of the text as it stands (any line for null): each with where its name is, the name and the names of the
@@ -123,11 +126,17 @@ public sealed partial class CSharpDocument
         }
     }
 
-    private static async Task<IReadOnlyList<Diagnostic>> AspireDiagnosticsAsync(LspDocument lsp, CancellationToken cancel)
+    /// <summary>A service's Aspire warnings, by its C# AppHost's graph or the one its AppHost of another language gives it
+    /// (<see cref="CSharpService.AspireGraphOf"/>): the references its AppHost lacks, said with the call that gives one in the
+    /// AppHost's language, and the connection strings it reads by a name no resource has.</summary>
+    private async Task<IReadOnlyList<Diagnostic>> AspireDiagnosticsAsync(LspDocument lsp, CancellationToken cancel)
     {
         try
         {
-            AspireHelp help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(null), cancel);
+            AspireGivenGraph? given = service.AspireGraphOf is { } graphOf ? await graphOf(document.Path) : null;
+            AspireHelp help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(null, Given: given), cancel);
+            string call = given is not null && AppHostScripts.LanguageOf(given.AppHost) is { } language
+                ? AppHostScripts.ReferenceCall(language) : "WithReference";
             // The service's own settings may give a name no resource has, in the environment an AppHost runs its services in.
             AspireUnknownConnection[] unknown = help.Unknown is { Count: > 0 } named
                 ? await BackgroundWork.Run(() => named.Where(u => BackingService.Configured(Path.GetDirectoryName(u.Project)!, u.Name, "Development") is null).ToArray())
@@ -137,8 +146,8 @@ public sealed partial class CSharpDocument
                 Range = new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)),
                 Severity = DiagnosticSeverity.Warning,
                 Source = AspireDiagnosticSource,
-                Message = $"AppHost resource '{m.Service}' does not reference '{m.Resource}'. Add WithReference({m.Resource}) to '{m.Service}'.",
-                Data = DataOf(new AspireReferenceMark(m.Service, m.Resource)),
+                Message = $"AppHost resource '{m.Service}' does not reference '{m.Resource}'. Add {call}({m.Resource}) to '{m.Service}'.",
+                Data = DataOf(new AspireReferenceMark(m.Service, m.Resource, given?.AppHost)),
             })];
         }
         catch (LanguageServerFailed)

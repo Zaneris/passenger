@@ -47,6 +47,8 @@ public sealed class AppHostScriptsTests
         ("a go apphost gives names in either string", A_go_apphost_gives_names_in_either_string),
         ("only a whole apphost is checked for names none has", Only_a_whole_apphost_is_checked_for_names_none_has),
         ("only a straight apphost is checked for names added twice", Only_a_straight_apphost_is_checked_for_names_added_twice),
+        ("each languages apphost is read for the graph it gives its services and a reference is written in its language", Each_languages_apphost_is_read_for_the_graph_it_gives_its_services_and_a_reference_is_written_in_its_language),
+        ("a graph is read whole only where every reference and resource given a call is known", A_graph_is_read_whole_only_where_every_reference_and_resource_given_a_call_is_known),
         ("a name is found where the caret is in a string a resource name goes in", () => Cases.Each<(string Text, bool Found, bool Adds)>(
         [
             ("await notes.waitForResourceHealthy(\"ca|\");", true, false),
@@ -172,6 +174,90 @@ public sealed class AppHostScriptsTests
         AppHostCode code = AppHostScripts.Read(AppHostLanguage.TypeScript, Host, AppHostScripts.Sdk(AppHostLanguage.TypeScript, TypeScriptSdk));
         Assert.False(code.Straight, "An AppHost that branches was read as running straight through");
         Assert.Empty(AppHostScripts.Findings(code));
+    }
+
+    /// <summary>Lines of each SDK for a graph: a connection string's adder and its type's connection property, a reference,
+    /// the environment set and a parameter, as Aspire 17's generator declares them.</summary>
+    private const string TypeScriptGraphSdk = TypeScriptSdk + "\n" + """
+            addConnectionString(name: string, options?: AddConnectionStringOptions): ResourceWithConnectionStringPromise;
+        export interface ResourceWithConnectionString {
+            withConnectionProperty(name: string, value: string | ReferenceExpression): ResourceWithConnectionStringPromise;
+        }
+        export interface ProjectResource {
+            withReference(source: ProjectResource | ResourceWithConnectionString | string, options?: WithReferenceOptions): ProjectResourcePromise;
+        }
+        """;
+
+    private const string PythonGraphSdk = PythonSdk + "\n" + """
+        class ResourceWithConnectionString(Resource):
+            def add_connection_string(self, name: str, **kwargs: typing.Unpack["ResourceWithConnectionStringKwargs"]) -> ResourceWithConnectionString:  # type: ignore
+            def with_connection_property(self, name: str, value: str | ReferenceExpression) -> ResourceWithConnectionString:
+        """;
+
+    private const string GoGraphSdk = GoSdk + "\n" + """
+        func (s *distributedApplicationBuilder) AddProject(name string, projectPath string, options ...AddProjectOption) ProjectResource {
+        func (s *distributedApplicationBuilder) AddConnectionString(name string, options ...AddConnectionStringOption) ResourceWithConnectionString {
+        func (s *resourceWithConnectionString) WithConnectionProperty(name string, value any) ResourceWithConnectionString {
+        """;
+
+    private void Each_languages_apphost_is_read_for_the_graph_it_gives_its_services_and_a_reference_is_written_in_its_language()
+    {
+        const string TypeScript = """
+            const builder = await createBuilder();
+            const db = await builder.addConnectionString("db");
+            const cache = await builder.addContainer("cache", "redis");
+            const key = await builder.addParameter("key", { secret: true });
+            await builder.addParameter("given", { value: "x" });
+            const later = await builder.addParameter("later").asOptional();
+            const api = await builder.addProject("api", "../Api/Api.csproj")
+                .withReference(db)
+                .waitFor(cache);
+            await api.withEnvironment("Mode__Name", "fast");
+            await builder.build().run();
+            """;
+        const string Python = """
+            with create_builder() as builder:
+                db = builder.add_connection_string("db")
+                cache = builder.add_container("cache", "redis")
+                key = builder.add_parameter("key", secret=True)
+                api = builder.add_project("api", "../Api/Api.csproj").with_reference(db)
+                builder.run()
+            """;
+        const string Go = "func main() {\r\n\tbuilder, _ := aspire.CreateBuilder(nil)\r\n\tdb := builder.AddConnectionString(\"db\")\r\n"
+            + "\tcache := builder.AddContainer(\"cache\", \"redis\")\r\n\tapi := builder.AddProject(\"api\", \"../Api/Api.csproj\").WithReference(db)\r\n}\r\n";
+        foreach ((AppHostLanguage language, string sdkText, string host, string after) in new[]
+        {
+            (AppHostLanguage.TypeScript, TypeScriptGraphSdk, TypeScript, "    .waitFor(cache);\nawait api.withReference(cache);\nawait api.withEnvironment"),
+            (AppHostLanguage.Python, PythonGraphSdk, Python, ".with_reference(db)\n    api.with_reference(cache)\n    builder.run()"),
+            (AppHostLanguage.Go, GoGraphSdk, Go, ".WithReference(db)\r\n\tapi.WithReference(cache)\r\n}"),
+        })
+        {
+            AppHostSdk sdk = AppHostScripts.Sdk(language, sdkText);
+            Assert.Equal(["addconnectionstring"], sdk.Connecting.Order());
+            AppHostCode code = AppHostScripts.Read(language, host, sdk);
+            Assert.True(code.Graphed, $"{language}: an AppHost read whole was read as one whose graph is not known");
+            Assert.Equal([new AppHostReference("api", "db")], code.References);
+            Assert.Equal("api", code.Resources.Single(r => r.Name == "api").Variable);
+            (int at, string line) = AppHostScripts.ReferenceLine(language, host, code, "api", "cache")!.Value;
+            Assert.Contains(after, host.Insert(at, line), StringComparison.Ordinal);
+        }
+        AppHostCode typescript = AppHostScripts.Read(AppHostLanguage.TypeScript, TypeScript, AppHostScripts.Sdk(AppHostLanguage.TypeScript, TypeScriptGraphSdk));
+        Assert.Equal(["api"], typescript.Environed);
+        Assert.Equal([("key", "key", true)], typescript.Parameters.Select(p => (p.Name, Of(TypeScript, p.At), p.Secret)));
+        Assert.Equal([new TextRange(TypeScript.IndexOf("\"cache\"", StringComparison.Ordinal) + 1, 5)],
+            AppHostScripts.NamePlaces(typescript, "Cache"));
+    }
+
+    private void A_graph_is_read_whole_only_where_every_reference_and_resource_given_a_call_is_known()
+    {
+        AppHostSdk sdk = AppHostScripts.Sdk(AppHostLanguage.TypeScript, TypeScriptGraphSdk);
+        const string Head = "const db = await builder.addConnectionString(\"db\");\nconst api = await builder.addProject(\"api\", \"../Api/Api.csproj\");\n";
+        foreach (string unknown in (string[])["await api.withReference(other);", "await api.withReference(\"db\");", "await api.withEnvironment(\"ConnectionStrings__db\", db);",
+            "await builder.addContainer(\"Api\", \"nginx\");"])
+        {
+            Assert.False(AppHostScripts.Read(AppHostLanguage.TypeScript, Head + unknown, sdk).Graphed, $"{unknown} was read as giving a graph known whole");
+        }
+        Assert.True(AppHostScripts.Read(AppHostLanguage.TypeScript, Head + "await api.withReference(db).waitFor(db);", sdk).Graphed, "A reference and a wait were read as a graph not known whole");
     }
 
     private void A_name_is_found_where_the_caret_is_in_a_string_a_resource_name_goes_in((string Text, bool Found, bool Adds) row)

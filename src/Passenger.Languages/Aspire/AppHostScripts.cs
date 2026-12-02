@@ -25,6 +25,10 @@ public sealed record AppHostSdk(IReadOnlyDictionary<string, SdkParameter> Adders
 {
     /// <summary>An SDK not generated yet: no call is known.</summary>
     public static AppHostSdk None { get; } = new(new Dictionary<string, SdkParameter>(), new Dictionary<string, SdkParameter>(), new Dictionary<string, SdkParameter>());
+
+    /// <summary>The calls among <see cref="Adders"/> whose resource gives a connection string: its type has the SDK's
+    /// connection properties.</summary>
+    public IReadOnlySet<string> Connecting { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 }
 
 /// <summary>A resource an AppHost adds by a name written plainly: the name, the stretch of it between its quotes, the key of
@@ -34,7 +38,21 @@ public sealed record AppHostResource(string Name, TextRange At, string Call)
     public string? Project { get; init; }
 
     public TextRange ProjectAt { get; init; }
+
+    /// <summary>The name the AppHost keeps the resource in, where the statement that adds it binds it to one; null otherwise.</summary>
+    public string? Variable { get; init; }
+
+    /// <summary>Where the statement that binds it (<see cref="Variable"/>) begins and ends: its name, and its chain's last
+    /// bracket or what ends the statement after it.</summary>
+    public TextRange Bound { get; init; }
 }
+
+/// <summary>A resource an AppHost gives another by <c>withReference</c>: the one given it, by name, and the one given.</summary>
+public readonly record struct AppHostReference(string Service, string Target);
+
+/// <summary>A parameter an AppHost adds with no value of its own (only a name, and whether it is a secret), so it takes its
+/// value from the AppHost's configuration, <c>Parameters:NAME</c>: its name, where its name is written, and whether it is one.</summary>
+public readonly record struct AppHostParameter(string Name, TextRange At, bool Secret);
 
 /// <summary>Where an AppHost names a resource, by a name written plainly in a call that takes one, and the stretch of it.</summary>
 public readonly record struct AppHostUse(string Name, TextRange At);
@@ -46,6 +64,22 @@ public readonly record struct AppHostUse(string Name, TextRange At);
 public sealed record AppHostCode(IReadOnlyList<AppHostResource> Resources, IReadOnlyList<AppHostUse> Uses, bool Whole, bool Straight)
 {
     public static AppHostCode None { get; } = new([], [], false, false);
+
+    /// <summary>The references it gives, each from the resource whose chain or name <c>withReference</c> is called on to the
+    /// resource it is given by the name it is kept in.</summary>
+    public IReadOnlyList<AppHostReference> References { get; init; } = [];
+
+    /// <summary>The resources whose environment it sets by hand (<c>withEnvironment</c>), which may give a service a
+    /// connection string by a name no resource has.</summary>
+    public IReadOnlySet<string> Environed { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Whether its resources and references are read whole: it is <see cref="Whole"/> and <see cref="Straight"/>, no
+    /// two resources share a name, every <c>withReference</c> gives a resource by the name it is kept in and is called on
+    /// one, and no other call but a wait is given a resource's name, so a reference it lacks surely is lacking.</summary>
+    public bool Graphed { get; init; }
+
+    /// <summary>The parameters it adds with no value of their own (<see cref="AppHostParameter"/>), none made optional.</summary>
+    public IReadOnlyList<AppHostParameter> Parameters { get; init; } = [];
 }
 
 /// <summary>What is wrong with a name an AppHost writes: no resource has it (with those near it, nearest first), or, as
@@ -104,8 +138,28 @@ public static partial class AppHostScripts
     [GeneratedRegex(@"^\s+def\s+(?<m>[A-Za-z]\w*)\(", RegexOptions.CultureInvariant)]
     private static partial Regex PythonDeclaration();
 
-    [GeneratedRegex(@"^func\s+\(\w+\s+\*?\w+\)\s+(?<m>[A-Z]\w*)\(", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^func\s+\(\w+\s+\*?(?<t>\w+)\)\s+(?<m>[A-Z]\w*)\(", RegexOptions.CultureInvariant)]
     private static partial Regex GoDeclaration();
+
+    /// <summary>Where a TypeScript or Python SDK begins a type, whose methods follow; a Go SDK's method names its own.</summary>
+    [GeneratedRegex(@"^(?:export\s+)?(?:interface|class)\s+(?<t>[A-Za-z_]\w*)", RegexOptions.CultureInvariant)]
+    private static partial Regex TypeDeclaration();
+
+    /// <summary>The methods an SDK declares on a resource that gives a connection string, by their keys.</summary>
+    private static readonly IReadOnlySet<string> ConnectionMethods = new HashSet<string>(StringComparer.Ordinal) { Key("withConnectionProperty"), Key("getConnectionProperty") };
+
+    /// <summary>A type's name as each SDK's declarations and returns name it alike: its key (<see cref="Key"/>) without the
+    /// pointer, the promise or the implementation an SDK writes around it (<c>*containerResource</c>,
+    /// <c>ContainerResourcePromiseImpl</c> and <c>ContainerResource</c> are one).</summary>
+    private static string TypeKey(string written)
+    {
+        string key = Key(new string([.. written.TrimStart('*', ' ').TakeWhile(c => char.IsLetterOrDigit(c) || c == '_')]));
+        foreach (string suffix in (string[])["impl", "promise"])
+        {
+            key = key.EndsWith(suffix, StringComparison.Ordinal) ? key[..^suffix.Length] : key;
+        }
+        return key;
+    }
 
     [GeneratedRegex(@"^\s+(?<m>[A-Za-z][\w$]*)\(", RegexOptions.CultureInvariant)]
     private static partial Regex TypeScriptDeclaration();
@@ -124,9 +178,21 @@ public static partial class AppHostScripts
         Dictionary<string, SdkParameter> names = new(StringComparer.Ordinal);
         Dictionary<string, SdkParameter> projects = new(StringComparer.Ordinal);
         Dictionary<string, string> projectParameters = AspireServices.Calls.ToDictionary(c => Key(c.Method), c => Key(c.PathParameter), StringComparer.Ordinal);
+        Dictionary<string, string> returns = new(StringComparer.Ordinal);
+        HashSet<string> connecting = new(StringComparer.Ordinal);
+        string? type = null;
         foreach (string line in text.Split('\n'))
         {
+            if (language != AppHostLanguage.Go && TypeDeclaration().Match(line) is { Success: true } begun)
+            {
+                type = TypeKey(begun.Groups["t"].Value);
+            }
             Match match = declaration.Match(line);
+            if (match.Success && ConnectionMethods.Contains(Key(match.Groups["m"].Value))
+                && (language == AppHostLanguage.Go ? TypeKey(match.Groups["t"].Value) : type) is { } connects)
+            {
+                connecting.Add(connects);
+            }
             if (!match.Success || Signature(language, line, match.Index + match.Length - 1) is not ({ } parameters, { } returned))
             {
                 continue;
@@ -136,6 +202,7 @@ public static partial class AppHostScripts
                 && returned.Contains("Resource", StringComparison.Ordinal))
             {
                 adders.TryAdd(key, first);
+                returns.TryAdd(key, TypeKey(returned));
             }
             if (parameters.FirstOrDefault(p => Key(p.Name) == ResourceName) is { Name: not null } named)
             {
@@ -146,7 +213,7 @@ public static partial class AppHostScripts
                 projects.TryAdd(key, project);
             }
         }
-        return new AppHostSdk(adders, names, projects);
+        return new AppHostSdk(adders, names, projects) { Connecting = new HashSet<string>(returns.Where(r => connecting.Contains(r.Value)).Select(r => r.Key), StringComparer.Ordinal) };
     }
 
     /// <summary>A declaration's parameters (a method's receiver, Python's self, left out) and the type it returns, from the
@@ -235,8 +302,9 @@ public static partial class AppHostScripts
     /// <summary>The words of each language by which a program branches or loops.</summary>
     private static readonly IReadOnlySet<string> Branching = new HashSet<string>(StringComparer.Ordinal) { "if", "else", "elif", "for", "while", "switch", "match", "case", "do" };
 
-    /// <summary>An AppHost's text read by its SDK: the resources it adds by a name written plainly, the names it gives calls
-    /// that take one, and the projects it adds by a path written plainly.</summary>
+    /// <summary>An AppHost's text read by its SDK: the resources it adds by a name written plainly (with the name each is
+    /// kept in), the names it gives calls that take one, the projects it adds by a path written plainly, the references it
+    /// gives, the resources whose environment it sets and the parameters it adds with no value.</summary>
     public static AppHostCode Read(AppHostLanguage language, string text, AppHostSdk sdk)
     {
         List<Token> tokens = Tokens(language, text);
@@ -244,7 +312,17 @@ public static partial class AppHostScripts
         List<AppHostUse> uses = [];
         bool whole = true;
         bool straight = !tokens.Any(t => t.Kind == TokenKind.Name && Branching.Contains(t.Value!) || t.Is('?') && language == AppHostLanguage.TypeScript);
-        foreach (Call call in Calls(tokens))
+        List<Call> calls = [.. Calls(tokens)];
+        Dictionary<int, Call> opening = calls.ToDictionary(c => c.Open);
+        Dictionary<int, Call> closing = [];
+        foreach (Call call in calls.Where(c => c.Close < tokens.Count && tokens[c.Close].Is(')')))
+        {
+            closing.TryAdd(call.Close, call);
+        }
+        Dictionary<int, AppHostResource> addedBy = [];
+        Dictionary<string, AppHostResource> kept = new(StringComparer.Ordinal);
+        Dictionary<AppHostResource, (bool Valued, bool Secret)> parameters = [];
+        foreach (Call call in calls)
         {
             if (sdk.Adders.TryGetValue(call.Key, out SdkParameter name))
             {
@@ -255,7 +333,17 @@ public static partial class AppHostScripts
                     {
                         resource = resource with { Project = project, ProjectAt = TextRange.FromBounds(projected.ContentStart, projected.ContentEnd) };
                     }
+                    if (Binding(tokens, call, opening, closing, text.Length) is ({ } variable, var bound))
+                    {
+                        resource = resource with { Variable = variable, Bound = bound };
+                        kept[variable] = resource;
+                    }
+                    addedBy[call.Open] = resource;
                     resources.Add(resource);
+                    if (call.Key == ParameterAdder)
+                    {
+                        parameters[resource] = ValueGiven(tokens, call, call.ArgumentAt(name, tokens));
+                    }
                 }
                 else
                 {
@@ -268,8 +356,173 @@ public static partial class AppHostScripts
                 uses.Add(new AppHostUse(usedName, TextRange.FromBounds(use.ContentStart, use.ContentEnd)));
             }
         }
-        return new AppHostCode(resources, uses, whole, straight);
+
+        AppHostResource? Of(Call call) => addedBy.TryGetValue(call.Open, out AppHostResource? added) ? added
+            : call.Open < 3 ? null
+            : tokens[call.Open - 3].Is(')') ? closing.TryGetValue(call.Open - 3, out Call? before) ? Of(before) : null
+            : tokens[call.Open - 3].Kind == TokenKind.Name ? kept.GetValueOrDefault(tokens[call.Open - 3].Value!) : null;
+
+        AppHostResource? KeptIn(int start, int end) => end - start == 1 && tokens[start].Kind == TokenKind.Name ? kept.GetValueOrDefault(tokens[start].Value!) : null;
+
+        List<AppHostReference> references = [];
+        HashSet<string> environed = new(StringComparer.Ordinal);
+        Dictionary<AppHostResource, bool> optional = [];
+        bool graphed = whole && straight && resources.GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase).All(g => g.Count() == 1);
+        foreach (Call call in calls)
+        {
+            if (call.Key == References)
+            {
+                if (Of(call) is { } service && call.Arguments is [{ } first, ..] && KeptIn(first.Start, first.End) is { } target)
+                {
+                    references.Add(new AppHostReference(service.Name, target.Name));
+                }
+                else
+                {
+                    graphed = false;
+                }
+                continue;
+            }
+            if (call.Key.StartsWith(Waits, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            // A resource given any other call may reach a service in a way not read here.
+            if (call.Arguments.Any(a => KeptIn(a.Start, a.End) is not null))
+            {
+                graphed = false;
+            }
+            else if (call.Key.StartsWith(Environs, StringComparison.Ordinal) && Of(call) is { } environment)
+            {
+                environed.Add(environment.Name);
+            }
+            if ((call.Key == Optional || call.Key == Required) && Of(call) is { } parameter)
+            {
+                optional[parameter] = call.Key == Optional;
+            }
+        }
+        return new AppHostCode(resources, uses, whole, straight)
+        {
+            References = references,
+            Environed = environed,
+            Graphed = graphed,
+            Parameters = [.. parameters.Where(p => !p.Value.Valued && !optional.GetValueOrDefault(p.Key)).Select(p => new AppHostParameter(p.Key.Name, p.Key.At, p.Value.Secret))],
+        };
     }
+
+    /// <summary>The keys of the calls Passenger reads beside an SDK's adders: one that adds a parameter, a reference given, a
+    /// wait (any of them), the environment set (any way), and a parameter made optional or required.</summary>
+    private static readonly string ParameterAdder = Key("addParameter");
+
+    private static readonly string References = Key("withReference");
+
+    private static readonly string Waits = Key("waitFor");
+
+    private static readonly string Environs = Key("withEnvironment");
+
+    private static readonly string Optional = Key("asOptional");
+
+    private static readonly string Required = Key("asRequired");
+
+    /// <summary>The name an adding call's resource is kept in and the stretch of the statement that keeps it, where the call's
+    /// chain is what a name is set to (<c>const api = await builder.addProject(…)</c>, Python's <c>api = …</c>, Go's
+    /// <c>api := …</c>); null otherwise.</summary>
+    private static (string Variable, TextRange Bound)? Binding(List<Token> tokens, Call call, Dictionary<int, Call> opening, Dictionary<int, Call> closing, int length)
+    {
+        int head = call.Open - 3;
+        while (head >= 0 && tokens[head].Is(')') && closing.TryGetValue(head, out Call? before))
+        {
+            head = before.Open - 3;
+        }
+        if (head < 0 || tokens[head].Kind != TokenKind.Name)
+        {
+            return null;
+        }
+        int set = head - 1;
+        if (set >= 0 && tokens[set] is { Kind: TokenKind.Name, Value: "await" })
+        {
+            set--;
+        }
+        if (set < 1 || !tokens[set].Is('=') || tokens[set - 1].Kind == TokenKind.Punctuation && !tokens[set - 1].Is(':'))
+        {
+            return null;
+        }
+        int name = tokens[set - 1].Is(':') ? set - 2 : set - 1;
+        if (name < 0 || tokens[name].Kind != TokenKind.Name || name > 0 && tokens[name - 1].Is('.'))
+        {
+            return null;
+        }
+        int end = call.Close;
+        while (end + 3 < tokens.Count && tokens[end + 1].Is('.') && tokens[end + 2].Kind == TokenKind.Name && opening.TryGetValue(end + 3, out Call? next)
+            && next.Close < tokens.Count)
+        {
+            end = next.Close;
+        }
+        int until = end >= tokens.Count ? length : end + 1 < tokens.Count && tokens[end + 1].Is(';') ? tokens[end + 1].End : tokens[end].End;
+        return (tokens[name].Value!, TextRange.FromBounds(tokens[name].Start, until));
+    }
+
+    /// <summary>Whether a call that adds a parameter gives it a value of its own (a value written in its place, or a value
+    /// member or keyword among its options), and whether it makes it a secret (<c>secret: true</c>, <c>secret=True</c>);
+    /// the name's argument, at <paramref name="named"/>, passed over.</summary>
+    private static (bool Valued, bool Secret) ValueGiven(List<Token> tokens, Call call, int named)
+    {
+        bool valued = false;
+        bool secret = false;
+        foreach ((int start, int end, string? keyword) in call.Arguments.Where(a => a.Start != named))
+        {
+            if (keyword is not null)
+            {
+                valued |= Key(keyword) == "value";
+                secret |= Key(keyword) == "secret" && tokens[start].Value is "True" or "true";
+                continue;
+            }
+            valued |= end - start == 1 && tokens[start].Kind == TokenKind.Text;
+            for (int i = start; i + 1 < end; i++)
+            {
+                if (tokens[i].Kind == TokenKind.Name && tokens[i + 1].Is(':'))
+                {
+                    valued |= Key(tokens[i].Value!) == "value";
+                    secret |= Key(tokens[i].Value!) == "secret" && i + 2 < end && tokens[i + 2].Value is "true";
+                }
+            }
+        }
+        return (valued, secret);
+    }
+
+    /// <summary>The line an AppHost takes to give <paramref name="service"/> a reference to <paramref name="target"/>, in its
+    /// language, after the later of the statements that keep each (<see cref="AppHostResource.Variable"/>): where it goes and
+    /// its text, a line break and the later statement's indentation first; null where either is not kept in a name.</summary>
+    public static (int At, string Text)? ReferenceLine(AppHostLanguage language, string text, AppHostCode code, string service, string target)
+    {
+        if (code.Resources.FirstOrDefault(r => r.Name == service) is not { Variable: { } given } giving
+            || code.Resources.FirstOrDefault(r => r.Name == target) is not { Variable: { } taken } referenced)
+        {
+            return null;
+        }
+        AppHostResource later = giving.Bound.End >= referenced.Bound.End ? giving : referenced;
+        string call = language switch
+        {
+            AppHostLanguage.Python => $"{given}.with_reference({taken})",
+            AppHostLanguage.Go => $"{given}.WithReference({taken})",
+            _ => $"await {given}.withReference({taken});",
+        };
+        string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        return (TextNavigation.LineEnd(text, later.Bound.End), newline + TextNavigation.IndentOf(text, later.Bound.Start) + call);
+    }
+
+    /// <summary>The name a resource's reference is called by in an AppHost's language, as its fix writes it.</summary>
+    public static string ReferenceCall(AppHostLanguage language) => language switch
+    {
+        AppHostLanguage.Python => "with_reference",
+        AppHostLanguage.Go => "WithReference",
+        _ => "withReference",
+    };
+
+    /// <summary>Where an AppHost writes a resource's name, to rename it: where it adds it, and each name given a call that
+    /// takes one that is it, letter case aside, in the order of their places.</summary>
+    public static IReadOnlyList<TextRange> NamePlaces(AppHostCode code, string name) =>
+        [.. code.Resources.Where(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)).Select(r => r.At)
+            .Concat(code.Uses.Where(u => string.Equals(u.Name, name, StringComparison.OrdinalIgnoreCase)).Select(u => u.At)).OrderBy(r => r.Start)];
 
     /// <summary>What is wrong with the names an AppHost writes, in the order of their places: a name given where a resource's
     /// is taken that no resource has (only where every resource is named plainly), a name added twice (only where the AppHost
