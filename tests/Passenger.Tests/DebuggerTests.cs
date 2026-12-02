@@ -3108,6 +3108,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StepOver();
         Assert.True(Value(window, "total") == "101", $"After a second step total was {Value(window, "total")}: the expression ran again");
         Assert.True(Row(window, "total") is { Changed: false }, "total was marked changed by a step that left it as it was");
+        // Its row, drawn changed at the stop before, is drawn plain again, its container taken for the row anew.
+        Ui.Settle();
+        TextBlock keptValue = window.DebugWindow.VariablesList.ContainerFromItem(Row(window, "total")!)!.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "101");
+        Assert.True(window.DebugWindow.VariablesList.TryFindResource(TokenKeys.Debug_Changed, window.DebugWindow.VariablesList.ActualThemeVariant, out object? changedToken)
+            && (keptValue.Foreground as Avalonia.Media.ISolidColorBrush)?.Color != ((Avalonia.Media.ISolidColorBrush)changedToken!).Color,
+            "total's row kept the changed colour of the stop before, where the step left it as it was");
 
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => Value(window, "i") == "2" && Value(window, "total") == "101", "the loop's next turn");

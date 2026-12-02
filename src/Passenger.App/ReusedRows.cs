@@ -66,7 +66,8 @@ public static class ReusedRows
     }
 
     /// <summary>Binds a row's property to the theme's resource of a key, anew only when the key is not the one it holds
-    /// (<paramref name="bound"/>), so a row handed another item makes no binding for the same key; a null key clears it.</summary>
+    /// (<paramref name="bound"/>), so a row handed another item makes no binding for the same key; a null key clears it.
+    /// The binding before is let go of, or it would set its colour again as the recycled row is attached anew.</summary>
     public static void Resource(this Control control, AvaloniaProperty property, ref string? bound, string? key)
     {
         if (key == bound)
@@ -74,15 +75,23 @@ public static class ReusedRows
             return;
         }
         bound = key;
+        Dictionary<AvaloniaProperty, IDisposable> held = resourcesBound.GetOrCreateValue(control);
+        if (held.Remove(property, out IDisposable? before))
+        {
+            before.Dispose();
+        }
         if (key is null)
         {
             control.ClearValue(property);
         }
         else
         {
-            control.Bind(property, control.GetResourceObservable(key));
+            held[property] = control.Bind(property, control.GetResourceObservable(key));
         }
     }
+
+    /// <summary>The bindings <see cref="Resource"/> made, by control and property, kept no longer than the control.</summary>
+    private static readonly ConditionalWeakTable<Control, Dictionary<AvaloniaProperty, IDisposable>> resourcesBound = [];
 
     /// <summary>A strip's rows, one made for each item the first time a presenter shows it and handed back each time
     /// after, a presenter attached again among them (which asks for its row anew).</summary>
