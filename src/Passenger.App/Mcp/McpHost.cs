@@ -57,12 +57,18 @@ public static partial class McpHost
         "Passenger is a C# IDE (with XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
         "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. Parameters several tools share: configuration, a run " +
         "configuration (the chosen one by default); arguments, a command line in place of its own; waitSeconds, how long a call " +
-        "waits for the program to stop, end or show its UI; session, a debugged program as debug_state's sessions name it (by " +
+        "waits for the program to stop or end, or to be up: its UI shown (an AppHost's, its resources), its host listening, or " +
+        "its app started on a device; session, a debugged program as debug_state's sessions name it (by " +
         "default the one paused, else the only one); resource, an Aspire resource (name or AppHostPath::name), a compose " +
-        "service of the run, or a part of a run of several parts by its Run window tab's name, as workspace lists them; terminal, true to start it in a Terminal tab from now on (false: the Run " +
+        "service of the run, or a part of a run of several parts by its Run window tab's name, as workspace lists them, which run " +
+        "and profile start alone, its configuration started if no run has it, and debug_start restarts; terminal, true to start it in a Terminal tab from now on (false: the Run " +
         "and Debug windows), as Edit Configurations' Use external console; symbol, in place of path, line and column, a C# symbol of the solution's " +
         "own code by name: Name, Type.Member or Namespace.Type, an overload as Member(string, int), or its documentation id " +
-        "(M:Namespace.Type.Member(System.String)); within, a folder or file whose places alone usages or hierarchy lists, whose C# alone clones looks through (a project file: its project's), or whose projects, run configurations, open files and routes workspace; from, the line " +
+        "(M:Namespace.Type.Member(System.String)); app, an app_ tool's app: run, debug, profile, a debugged program's or an AppHost " +
+        "service's name, or ide for Passenger's own windows, by default the one running; window, its window: @N, type or \"title\", by " +
+        "default the first; control (and filter), an element of it: @N, an id app_tree shows, or a query: a type (or one it derives " +
+        "from), #name, .class and \"text\" it shows (Button#Save, \"Save\", TextBlock.title), steps joined by / for one inside another " +
+        "(#Panel/Button), [n] for the nth match, a template's part only by its #name or @N; modifiers, keys held as app_key names them; within, a folder or file whose places alone usages or hierarchy lists, whose C# alone clones looks through (a project file: its project's), or whose projects, run configurations, open files and routes workspace; from, the line " +
         "editor_text, outline, a file's diagnostics, its local_history or usages within it reads on from (editor_text's column, the column of a line cut short), or for clones the group, counted from 1. An answer that would run past 40,000 characters keeps what comes first " +
         "(usages: every file it can, counted, the first files' places listed) and says how many it left out and how to ask for them, in its " +
         "more or, after a list, in words; a place's line is shown around its column, 200 characters at most.\n\n" +
@@ -79,7 +85,8 @@ public static partial class McpHost
         "options to send back, changing nothing. Each change is one step of the IDE's Undo.\n\n" +
         "build, run, tests_list and tests_run build (and publish), run and test. To debug: breakpoint_set, then debug_start (or debug_attach), debug_step, " +
         "debug_evaluate, debug_state and debug_continue, each waiting for the program to stop and saying where, with the locals " +
-        "where it stopped. An Avalonia, WPF, WinUI, Windows Forms or MAUI app that run or debug_start starts is looked at and used as a person tests it: app_windows, app_tree, " +
+        "where it stopped. An Avalonia 12 app, a WPF, WinUI or Windows Forms one on Windows, or a MAUI one on Android, an iOS " +
+        "simulator or Mac Catalyst, that run or debug_start starts is looked at and used as a person tests it: app_windows, app_tree, " +
         "app_screenshot, app_click, app_type, app_key, app_scroll, app_binding_errors. A Godot game the same, Passenger its remote debugger: its " +
         "nodes are the elements, input reaching it through a helper node Passenger adds under its root; ide_action app.godot.pauseLoop " +
         "and app.godot.nextFrame pause its loop and step it a frame, and with app.liveTree.selectElement on, app_click picks the node at " +

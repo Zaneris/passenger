@@ -151,7 +151,8 @@ and Down walk them, Variables and the editor following, as each step back or for
 at a time round the moment shown, an earlier or later row standing for the rest, which choosing reads; its filter leaves
 the calls or moments whose words or place fit. A stop of a recording says how many moments it holds, a moment shown says
 which of them it is and how long before the stop it was, and a return's moment shows what it returned on its line. An
-agent lists them with `debug_state` of `timeline`.
+agent lists them with `debug_state` of `timeline`, and a method's calls as This Method does with `debug_state` of
+`calls` (the stop's method, or `calls Helper.cs:3` for the one at that line).
 
 ## The code ahead of a stop
 

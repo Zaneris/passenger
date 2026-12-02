@@ -32,10 +32,8 @@ public sealed partial class PassengerTools
     private static readonly TimeSpan AppUiLimit = TimeSpan.FromSeconds(60);
 
     [McpServerTool(Name = McpTools.AppWindows, Title = "The app's windows", ReadOnly = true), Description(
-        "The windows of the app (an Avalonia 12 app Run or Debug started, a WPF, WinUI or Windows Forms one on Windows, a MAUI one on Android, an iOS simulator or Mac Catalyst, a Godot game; one starting is waited for): " +
-        "each one's @N, type, title, size in units, pixels a unit, whether active and shown, and a popup's owner. Every app_ " +
-        "tool's app is run, debug, profile, a debugged program's or an AppHost service's name, or ide for Passenger's own windows, by default the one running; " +
-        "its window @N, type or \"title\", by default the first.")]
+        "The windows of the app (one starting is waited for): " +
+        "each one's @N, type, title, size in units, pixels a unit, whether active and shown, and a popup's owner.")]
     public Task<AppWindows> AppWindowsList(string? app = null, CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
         if (await GameAsync(app, cancel) is { } game)
@@ -88,10 +86,7 @@ public sealed partial class PassengerTools
         "properties (IsEnabled, Grid.Row), their values ({Name=value}). A template's parts are left out (what they hold comes " +
         "up a level) unless templates is true, and what a hidden element holds is counted unless hidden is true. control " +
         "starts the tree at an element, depth levels deep; filter lists only the elements a query finds, each with where it " +
-        "is. Every window, unless one is named.\n" +
-        "Every app_ tool names an element (control, filter) by @N, an id shown here, or by a query: a type (or one it derives from), #name, .class and " +
-        "\"text\" it shows (Button#Save, \"Save\", TextBlock.title), steps joined by / for one inside another (#Panel/Button), " +
-        "[n] for the nth match; a template's part only by its #name or @N.")]
+        "is. Every window, unless one is named.")]
     public Task<string> AppTree(
         string? app = null,
         string? window = null,
@@ -146,13 +141,13 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.AppDetails, Title = "An element's properties and styles", ReadOnly = true), Description(
-        "One element (control) looked at closely, as the Live Visual Tree's details show it: its type, classes and " +
+        "One element (control) as the Live Visual Tree's details show it: its type, classes and " +
         "pseudo-classes, XAML place (or why none), templated parent and layout (bounds, desired size, margin, border, padding, " +
         "alignment); each property not at its default (every one with defaults) whose name contains properties, with its " +
         "value, type, source (Local, Style, Theme, Template, Inherited...) and what that is with its place; and every style that " +
         "could apply, whether it does and why not, and whether each setter wins, is overridden (by what) or is inactive. " +
         "breakpoint_set with control and property breaks when one changes. In a Godot game, members instead reads the members its " +
-        "scripts' code declares (private fields too) as the code's hints show them, in each node control finds (Enemy finds every node running Enemy's script).")]
+        "scripts' code declares (private fields too) as its hints show them, in each node control finds (Enemy: every node running Enemy's script).")]
     public Task<object> AppDetails(
         string control,
         string? app = null,
@@ -219,7 +214,7 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.AppClick, Title = "Click in the app", Destructive = true), Description(
         "Clicks as a mouse would (button left, right or middle; count 2 a double click), through the window's own input, " +
         "handlers, commands and focus all running: at control's centre (or x,y from its top left), or x,y in the window, " +
-        "neither bringing it forward nor moving the real pointer, modifiers held as app_key names them. One hidden, disabled, " +
+        "neither bringing it forward nor moving the real pointer, holding modifiers. One hidden, disabled, " +
         "out of view or covered is refused, saying which. Says what took the click, what it shows now and what has the focus.")]
     public Task<string> AppClick(
         string? app = null,
@@ -299,7 +294,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.AppScroll, Title = "Scroll in the app", Destructive = true), Description(
         "Turns the mouse wheel over control's centre or at x,y in the window, as a person scrolls: dy notches down, dx right, " +
-        "negative up or left (3 down by default), modifiers held as app_key names them. Says where the scroll viewer under it " +
+        "negative up or left (3 down by default), holding modifiers. Says where the scroll viewer under it " +
         "is now.")]
     public Task<string> AppScroll(
         string? app = null,

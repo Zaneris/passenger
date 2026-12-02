@@ -13,6 +13,24 @@ public sealed partial class DebugController
     /// null where the caret is in none.</summary>
     public Func<(string Path, int Line, int EndLine, string Name)?>? MemberAtCaret { get; set; }
 
+    /// <summary>The newest page of the recorded calls of the member at a line (from zero) of a file, as This Method reads the
+    /// caret's, with the member's name; null where no member is there.</summary>
+    public async Task<(string Name, CallsResponse Read)?> CallsAtAsync(DebugSession session, string path, int line)
+    {
+        UiThread.Check();
+        if (session.Engine != DebugEngine.Managed)
+        {
+            throw new RefusedException(Refusals.RecordsDotnet);
+        }
+        if (await LambdaBreakpoints.ParsedAsync(editors, path) is not { } parsed || line < 0 || line >= parsed.Text.LineCount
+            || CalledMembers.At(parsed, parsed.Text.GetLineStart(line)) is not { } member)
+        {
+            return null;
+        }
+        CallsOf of = new(path, Built(path, member.Line) + 1, Built(path, member.EndLine) + 1);
+        return (member.Name, await session.CallsAsync(session.StoppedThread, new CallsArguments(of, Count: DebugModel.CallsReadAtOnce)));
+    }
+
     /// <summary>Whether a session's stop has a recording whose calls the Timeline reads.</summary>
     private static bool ReadsCalls(DebugSession? session) => session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true };
 

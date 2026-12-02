@@ -341,7 +341,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "project's load warnings and errors), build (the last build's, whoever started it) and solution (every file's, while " +
         "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project (a name) narrows these. " +
         "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
-        "solution whatever its severity is set to, as Run Inspection by Name, listing each place it reports.")]
+        "solution whatever its severity, listing each place it reports.")]
     public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,
         CancellationToken cancel = default)
     {
@@ -902,11 +902,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "after it (Foo.cs, Foo.Designer.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
         "Razor component (Foo.razor, Foo.razor.css); an Aspire resource's name where its AppHost " +
         "declares it and its services read it; a Godot node's name (in a scene, or a GetNode path) in its scenes and the code's paths; " +
-        "a Godot input action, group, animation, autoload, shader parameter or translation key a string names, where defined and in each such string; " +
+        "a Godot input action, group, animation, autoload, shader parameter or translation key a string names, where defined and in each string; " +
         "a XAML element's name with its code-behind's uses; a Reqnroll step (from a step, or its definition's expression: newName " +
         "the new expression, its parameters as they were), in its attribute and every step; a JSON property (in " +
         "package.json's scripts, every npm run of one); a compose file's names, its override's too. MSBuild files have none. " +
-        "force renames a GDScript member where uses Passenger can't see remain, leaving them.")]
+        "force renames a GDScript member despite uses Passenger can't see, leaving them.")]
     public Task<string> Rename(string newName, string? path = null, int? line = null, int? column = null, string? symbol = null,
         bool renameFiles = true, bool force = false,
         CancellationToken cancel = default) => OnUi(cancel, () => Patience.RunAsync(Editors.Commands, () => Session.CSharp?.Session, async patience =>
@@ -1721,11 +1721,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Run, Title = "Run a configuration", Destructive = true), Description(
-        "Runs a configuration as Run does, built first when it says so, and waits for it to end, an Avalonia, WPF, WinUI or Windows Forms app's " +
-        "UI or an AppHost's resources to be up, its host's start (where it listens), or its app's start on a device. Returns its output so far and its exit code once it has one; a run refused (one " +
-        "running, a failed build with its errors) is an error. A terminal configuration runs in a Terminal tab (terminal_run " +
-        "types into it); a container configuration answers once its services are up, with each one's state. With resource, " +
-        "that one alone, its configuration started if no run has it.")]
+        "Runs a configuration as Run does, built first when it says so, and waits for it to end or be up. Returns its output so " +
+        "far and its exit code once it has one; a run refused (one running, a failed build with its errors) is an error. A " +
+        "terminal configuration runs in a Terminal tab (terminal_run types into it); a container configuration answers once its " +
+        "services are up, with each one's state.")]
     public Task<RunResult> Run(
         string? configuration = null,
         string? arguments = null,
@@ -2105,7 +2104,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +
         "definition its text binds, its arguments, what was said and the stack's frames in the folder. With coverage, measures which lines and branches the tests ran " +
-        "(Coverlet, never added to a project): the share of lines and branches, and each file's, least covered first, with its lines never run and those with a branch never taken.")]
+        "(Coverlet, never added to a project): their share, and each file's, least covered first, with its lines never run and those with a branch never taken.")]
     public Task<TestRunInfo> TestsRun(
         string? filter = null,
         bool debug = false,
@@ -2389,19 +2388,19 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The debugger
 
     [McpServerTool(Name = McpTools.BreakpointSet, Title = "Set a breakpoint", Destructive = true), Description(
-        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in Avalonia, WPF or MAUI XAML where the line's first element " +
-        "or attribute is made or set, or attribute's property, as written; in C#, at the statement the line begins, or with " +
-        "column inside the lambda there, each time it runs); on an exception type (its full name, or \"Any " +
+        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in XAML where its first element or " +
+        "attribute is made or set, or attribute's property; in C# at the statement the line begins, or with column inside the " +
+        "lambda there); on an exception type (its full name, or \"Any " +
         "exception\", which remove only turns off), in its scenarios (all by default); XAML Binding Errors (bindingErrors: a " +
-        "debugged app stops as a binding fails, $bindingError giving Control, Property, Path, FailedPart, DataContext, Message " +
-        "and Xaml); GDScript Errors (scriptErrors: a debugged Godot game stops at a script error, on by default); or Break When " +
+        "debugged app stops as a binding fails, $bindingError's members saying how); GDScript Errors (scriptErrors: a debugged " +
+        "Godot game stops at a script error, on by default); or Break When " +
         "Value Changes on control's property (as app_details names it) in the app debugged, for the " +
         "session, condition reading newValue, oldValue and control. condition is a C# bool (GDScript in .gd); hitCondition \"==3\", \">=2\" or " +
         "\"%2\"; logMessage (\"count is {count}\", \\{ for a brace) is written each hit; suspend false makes a tracepoint. Or on a method " +
         "(method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a constructor), stopping as it begins. A line or method " +
         "breakpoint takes temporary (removed once hit) and waitFor, another's place (\"Program.cs:12\") or method, whose hit it waits " +
-        "for, and snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, never stopping, " +
-        "snapshotLimit (100) a session; debug_state of snapshots reads them. Bound at once while debugging.")]
+        "for, and snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) " +
+        "a session; debug_state of snapshots reads them. Bound at once while debugging.")]
     public Task<IReadOnlyList<BreakpointInfo>> SetBreakpoint(
         string? path = null,
         int? line = null,
@@ -2706,10 +2705,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
-        "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end, an Avalonia " +
-        "or WPF app's UI, its host's start (where it listens) or its app's start on a device. Returns where it is. With " +
-        "resource, that one alone, restarted. record true records the calls of the program's own code, their arguments and " +
-        "returns, from its start, as Record Calls does (debug_step back).")]
+        "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end or it to be up. " +
+        "Returns where it is. record true records the calls of the program's own code, their arguments and returns, from its " +
+        "start, as Record Calls does (debug_step back).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,
@@ -3101,15 +3099,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "The debugger's state and, while paused, the stop: its reason, the thread's frames and the chosen frame's variables, " +
         "and in an Avalonia app the binding values of the .axaml files open in the editor. With several programs debugged, " +
         "sessions names them. With reference (a variable's, debug_evaluate's or an earlier answer's), the members, elements " +
-        "or locals behind it. of breakpoints: every breakpoint (line, method, data and property, exception with its scenarios, XAML " +
-        "Binding Errors), each with whether the debugger took it; while Mute Breakpoints (ide_action " +
-        "app.debug.muteBreakpoints) is on, none stops. of modules: the program's, each with its version, symbols and Just My " +
-        "Code's verdict (userCode), as the Modules window lists them. of processes: the .NET programs here and in running containers the " +
+        "or locals behind it. of breakpoints: every breakpoint, each with whether the debugger took it (none stops while " +
+        "ide_action app.debug.muteBreakpoints is on). of modules: the program's, each with its version, symbols and Just My " +
+        "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
         "debugger can attach to, program being the .dll the dotnet host runs (a container's id 0 until debug_attach puts " +
-        "Passenger's tools in). of snapshots: the snapshot points' captures, newest first, each with its frames, its top frame's " +
-        "locals and their members, and how long the program was held for it. of timeline: what the stopped run recorded " +
-        "(debug_start with record true), newest first: calls with their arguments, returns with their values, exceptions " +
-        "thrown and caught, and breakpoints that went on.")]
+        "Passenger's tools in). of snapshots: the snapshot points' captures, newest first, each with its frames, top frame's " +
+        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start with record true), " +
+        "newest first: calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
+        "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), as the Timeline's This " +
+        "Method lists them, newest first: each one's moment, caller, arguments, end (returned, threw, running), result and time.")]
     public async Task<object> GetDebugState(string? session = null, string? of = null, int? reference = null, CancellationToken cancel = default) => (of, reference) switch
     {
         (null or "stop", int members) => await DebugVariables(members, session, cancel),
@@ -3119,7 +3117,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ("modules", null) => await DebugModules(session, cancel),
         ("snapshots", null) => await DebugSnapshots(cancel),
         ("timeline", null) => await DebugTimeline(session, cancel),
-        (_, null) => throw new ModelContextProtocol.McpException($"No '{of}' to give; of takes stop (the default), breakpoints, modules, processes, snapshots or timeline"),
+        ({ } calls, null) when calls == "calls" || calls.StartsWith("calls ", StringComparison.Ordinal) => await DebugCalls(session, calls[5..].Trim(), cancel),
+        (_, null) => throw new ModelContextProtocol.McpException($"No '{of}' to give; of takes stop (the default), breakpoints, modules, processes, snapshots, timeline or calls"),
         _ => throw new ModelContextProtocol.McpException("A reference's members are the stop's: give reference or of, not both"),
     };
 
@@ -3203,6 +3202,37 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)
             : throw new ModelContextProtocol.McpException($"Moment {number} was not shown: the program went on as it was read");
     });
+
+    /// <summary>A method's recorded calls at the stop, the newest first, as the Timeline's This Method lists them: the stop's
+    /// method's, or the member at the file's line <paramref name="place"/> names ("Helper.cs:3").</summary>
+    private Task<CallToolResult> DebugCalls(string? session, string place, CancellationToken cancel) => OnUi(cancel, async () =>
+    {
+        DebugSession paused = await Paused(session, choose: true);
+        DebugController debugger = Session.Debug;
+        int colon = place.LastIndexOf(':');
+        (string path, int line) = place.Length == 0 ? await StopPlaceAsync(paused)
+            : colon > 0 && int.TryParse(place.AsSpan(colon + 1), out int numbered) ? (Resolve(place[..colon]), numbered - 1)
+            : throw new ArgumentException($"A method's calls are named by a line of it, as calls Helper.cs:3, not '{place}'");
+        (string name, CallsResponse read) = await debugger.CallsAtAsync(paused, path, line)
+            ?? throw new ModelContextProtocol.McpException($"No method is at {Relative(path)}:{line + 1}");
+        return Held([.. read.Calls.Reverse().Select(c => Called(c, read.Columns, paused))], "call", "the newest are listed first", beyond: read.First,
+            note: ToolWindows.ToolWindowWords.CallsSaid(read.Total, Core.Words.Verbatim(name)).English);
+    });
+
+    /// <summary>The file and line (from zero) the stop shows, whose method's calls of calls alone reads.</summary>
+    private async Task<(string Path, int Line)> StopPlaceAsync(DebugSession session)
+    {
+        (_, DapStackFrame? top) = await StopFramesAsync(session);
+        return top?.Source?.Path is { } path && Session.Debug.PlaceOf(top, session) is { } at ? (path, at.Line)
+            : throw new ModelContextProtocol.McpException("The stop shows no line of source: name a method's, as calls Helper.cs:3");
+    }
+
+    /// <summary>A recorded call as an agent reads it: its moment, where it was called from, its arguments, how it ended,
+    /// what it returned or threw, and how long it ran.</summary>
+    private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
+        call.Caller is { Source.Path: { } path } caller && Session.Debug.PlaceOf(caller, session) is { } at ? $"{Relative(path)}:{at.Line + 1}" : call.Caller?.Name,
+        [.. call.Values.Select((value, i) => $"{(i < columns.Count ? columns[i].Name : "?")} = {value}")], call.Ended,
+        call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
@@ -5084,6 +5114,10 @@ public sealed record MomentInfo(int Moment, string Kind, string Said, IReadOnlyL
 /// <summary>A recorded moment as a timeline lists it: its number, call or return, what happened, where, and how many
 /// recorded calls it ran in.</summary>
 public sealed record TimelineMoment(int Moment, string Kind, string Said, string At, int Depth);
+
+/// <summary>A recorded call as of calls lists it: its moment's number, its caller's place, its arguments (name = value), how it
+/// ended (returned, threw, running), what it returned or threw, and how long it ran in milliseconds.</summary>
+public sealed record RecordedCall(int Moment, string? From, IReadOnlyList<string> Arguments, string Ended, string? Result, double? Milliseconds);
 
 public sealed record VariableInfo(string Name, string Value, string? Type, int Reference)
 {

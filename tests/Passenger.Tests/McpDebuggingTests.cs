@@ -35,8 +35,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         string testsRun = Assert.Single(tools, t => t.Name == McpTools.TestsRun).Description;
         Assert.True(testsRun.Contains("Testing Platform", StringComparison.Ordinal) && testsRun.Contains("xUnit v3", StringComparison.Ordinal),
             $"tests_run tells an agent its tests run otherwise than they do: {testsRun}");
-        // Every session pays to read the list, so it says each thing once and is held under 62 KB (the owner's call).
-        Assert.Equal([McpTools.AppTree], tools.Where(t => JsonSerializer.Serialize(t.ProtocolTool).Contains("#Panel/Button", StringComparison.Ordinal)).Select(t => t.Name));
+        // Every session pays to read the list, so it says each thing once, a parameter several share in the instructions, and is held under 62 KB (the owner's call).
+        Assert.Empty(tools.Where(t => JsonSerializer.Serialize(t.ProtocolTool).Contains("#Panel/Button", StringComparison.Ordinal)).Select(t => t.Name));
+        Assert.Contains("(#Panel/Button)", client.ServerInstructions, StringComparison.Ordinal);
         Assert.DoesNotContain(tools, t => SaysNothing(t.ProtocolTool.InputSchema));
         Assert.DoesNotContain(tools, t => t.ProtocolTool.Annotations?.Title is not null);
         int listed = tools.Sum(t => JsonSerializer.Serialize(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions).Length);
@@ -225,6 +226,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             timeline.EnumerateArray().Take(3).Select(m => m.GetProperty("said").GetString()));
         Assert.True(Recording(live)?.StartsWith($"Recording: {timeline.GetArrayLength()} moments ", StringComparison.Ordinal) == true,
             $"debug_state at the recorded stop said {Recording(live) ?? "nothing of its recording"}, where of timeline lists {timeline.GetArrayLength()} moments");
+        // of calls lists a method's recorded calls as This Method does: Twice's one, by a line of it, and the stop's own, Main's, running still.
+        JsonElement twice = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls Helper.cs:3" })).EnumerateArray());
+        Assert.True((Joined(twice, "arguments"), twice.GetProperty("ended").GetString(), twice.GetProperty("result").GetString(), twice.GetProperty("from").GetString())
+            == ("value = 1", DapCallEnds.Returned, "2", "Program.cs:4"),
+            $"debug_state of calls Helper.cs:3 answered {twice}, where Twice was called once from Program.cs:4 with value 1 and returned 2");
+        JsonElement main = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls" })).EnumerateArray());
+        Assert.True(main.GetProperty("ended").GetString() == DapCallEnds.Running, $"debug_state of calls answered {main}, where the stop's method, Main, runs still");
 
         JsonElement chosen = await Call(client, McpTools.DebugStep, new() { ["moment"] = timeline[0].GetProperty("moment").GetInt32() });
         Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2",
@@ -242,6 +250,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Call(client, McpTools.Stop);
 
         static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;
+
+        static string Joined(JsonElement call, string name) => string.Join(", ", call.GetProperty(name).EnumerateArray().Select(e => e.GetString()));
 
         static string? Valued(JsonElement moment, string name) => moment.GetProperty("values").EnumerateArray()
             .FirstOrDefault(v => v.GetProperty("name").GetString() == name) is { ValueKind: JsonValueKind.Object } found ? found.GetProperty("value").GetString() : null;

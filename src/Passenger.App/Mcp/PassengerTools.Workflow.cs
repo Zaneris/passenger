@@ -23,7 +23,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.VcsStatus, Title = "Changed files", ReadOnly = true), Description(
         "The branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit (modified, added, deleted, renamed, unversioned, conflicted), " +
-        "a folder of untracked files as one entry with how many it holds (files), as git status shows it; at most 200, more saying the rest. " +
+        "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest. " +
         "While a merge, rebase, unstash or cherry-pick is stopped for conflicts, conflicts says what is under way, which " +
         "branches yours and theirs are (in a rebase yours is the branch being rebased) and whether each side modified or " +
         "deleted each file in conflict; vcs_resolve resolves them. underWay names a merge, rebase, cherry-pick or revert still " +
@@ -146,11 +146,10 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
         "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else every changed file but the unversioned (saved first), with message; amend changes the " +
-        "last commit (with paths [], its message alone), push pushes after; signed as git's config says and signed off as the Commit window's Sign-off is, " +
-        "as the window commits. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status's diff " +
+        "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status's diff " +
         "numbers it now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
         "stage true stages the paths and lines given into git's index instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
-        "longer see a moved file as moved once committed with its edits, the moves go first in a commit of their own with that message, as the Commit window offers. " +
+        "longer see a moved file as moved once committed with its edits, the moves go first in a commit of their own with that message. " +
         "Returns the commit (the moves' before it, where made) and how the push went; a push the remote refuses is an error with git's reason, the commit made all the same.")]
     public Task<string> VcsCommit(string? message = null, IReadOnlyList<string>? paths = null, Dictionary<string, string>? lines = null, bool amend = false, bool push = false,
         string? movesFirst = null, bool? stage = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -587,8 +586,8 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
         "Adds a package to a project (its name or .csproj) at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
-        "moves it to that version, through dotnet add package as the NuGet window does, restoring from the folder's " +
-        "nuget.config feeds; with remove, takes it out through dotnet remove package. Answers the version installed, the " +
+        "moves it to that version, as the NuGet window does, restoring from the folder's nuget.config feeds; with remove, takes " +
+        "it out. Answers the version installed, the " +
         "files it changed (the project, its packages.lock.json, and Directory.Packages.props under central package management), " +
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
@@ -684,8 +683,7 @@ public sealed partial class PassengerTools
         "thread's hot path, and for an Avalonia app its frames: the UI thread's median and longest, measure, arrange, render " +
         "and compositor totals, the layout table by control type with the heaviest controls and their XAML lines, and the " +
         "longest frame's breakdown (or 0 and why). With attach, Attach Profiler instead, from now, left running: the debugged " +
-        "program, else Run's, or container's .NET program (debug_state of processes lists them). With resource, that one, its " +
-        "configuration started if none runs it.")]
+        "program, else Run's, or container's .NET program (debug_state of processes lists them).")]
     public Task<ProfileInfo> Profile(
         string? configuration = null,
         string? arguments = null,

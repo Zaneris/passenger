@@ -15,7 +15,7 @@ public sealed partial class PassengerTools
         "Reload Changes does: a debug_start launch, paused or running (Edit and Continue), or a run with Hot Reload (saved for " +
         "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged, after the C#. Returns the result " +
         "(applied, nothingToApply, restartNeeded, errors, failed), what it said and updated, " +
-        "each edit it could not apply (file, line, ENC id), and whether the program restarted, with its new session. " +
+        "each edit it could not apply (file, line, ENC id), and whether the program restarted. " +
         "debug_continue and debug_step apply edits made while paused too.")]
     public Task<HotReloadInfo> HotReload(
         [Description("Restart when an edit needs it (true) or keep the code running (false); Settings' choice by default")] bool? restart = null,

@@ -25,7 +25,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn), as its command " +
-        "and dialog do: every file it touches (callers, implementations, usings, new files) changed as one Undo step, saved. " +
+        "and dialog do, saving every file it touches. " +
         "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
         "[{from: \"oldName\", name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
         "(what every call passes), modifier?, defaultValue?} for a new one]}; a parameter left out is removed.\nmove (a type): " +
@@ -37,9 +37,8 @@ public sealed partial class PassengerTools
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
         "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\nWithout " +
-        "options, the kinds with a dialog (change_signature, move, extract_interface, pull_members_up, push_members_down) " +
-        "answer it (dialog), its defaults as options to change and send back; describe true does so for any kind, changing " +
-        "nothing. Applied, it answers each file created, changed, moved or deleted, the lines its edits start on, and what it " +
+        "options, a kind with a dialog (change_signature, move, extract_interface, pull_members_up, push_members_down) " +
+        "answers as describe true does for any. Applied, it answers each file created, changed, moved or deleted, the lines its edits start on, and what it " +
         "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
         "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
         "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
