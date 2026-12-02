@@ -789,9 +789,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>A minimal API over EF Core and SQLite asking itself 2,000 times, recorded: a customer's orders through a public
-    /// async method awaiting a private one, and every 50th a report grouping every paid order loaded with Include, collections
-    /// moving its state machine during its run. Every request answers, and in a last asking both the program stops; This
-    /// Method there lists the report's calls, each returned with its regions.</summary>
+    /// async method awaiting a private one written as an expression, and every 50th a report grouping every paid order loaded
+    /// with Include, collections moving its state machine during its run. Every request answers, and in a last asking both
+    /// the program stops; This Method there lists the private method's calls, each returned to the public one's await, and the
+    /// report's, each returned with its regions.</summary>
     private void An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls()
     {
         string folder = PathNames.Canonical(TestFolders.Create("efshop-"));
@@ -920,8 +921,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         DebugView view = window.DebugWindow;
         CodeEditor code = window.EditorArea.CodeEditor;
         List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
-        code.GoTo(new TextPosition(78, 30));
+        code.GoTo(new TextPosition(74, 40));
         Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => Calls().Count > 0 && view.TimelineWords?.EndsWith(" of FindCustomerAsync", StringComparison.Ordinal) == true,
+            () => $"This Method at FindCustomerAsync, awaited by ForCustomerAsync, to list its calls, where it lists {Calls().Count} under {view.TimelineWords}");
+        Assert.True(Calls().All(c => c.Ended == DapCallEnds.Returned && c.Caller?.Name.Contains("ForCustomerAsync", StringComparison.Ordinal) == true && c.Caller.Line == 71),
+            $"FindCustomerAsync's calls read {string.Join(", ", Calls().Take(5).Select(c => $"{c.Ended} from {c.Caller?.Name} at {c.Caller?.Line}"))}, where each returned, "
+            + "made at ForCustomerAsync's await on line 71");
+        code.GoTo(new TextPosition(78, 30));
         Ui.WaitFor(() => Calls().Count > 0 && view.TimelineWords?.EndsWith(" of RegionsAsync", StringComparison.Ordinal) == true,
             () => $"This Method at RegionsAsync to list its calls, where it lists {Calls().Count} under {view.TimelineWords}");
         Assert.True(Calls().All(c => c.Ended == DapCallEnds.Returned && !string.IsNullOrEmpty(c.Result)),

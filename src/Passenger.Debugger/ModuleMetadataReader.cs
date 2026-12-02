@@ -102,8 +102,8 @@ public partial class ModuleMetadataReader : IDisposable
     }
 
     /// <summary>An async method a recording takes: the method the user wrote, which runs none of its code itself; the
-    /// MoveNext its state machine runs that code in; the IL offsets there of its opening brace, which a call passes once as
-    /// it begins, and its closing brace, which a call that completes passes; the local its result is in there, none for a
+    /// MoveNext its state machine runs that code in; the IL offsets there of its first visible point, which a call passes
+    /// once as it begins, and its last, which a call that completes passes (an expression body's one point both); the local its result is in there, none for a
     /// method returning no value; its parameters' names, which the state machine keeps as its fields; and for an async
     /// iterator, where each yield passes, its item in the state machine's current field, and the IL offset of each yield by
     /// the state it leaves the state machine in, none for any other.</summary>
@@ -138,7 +138,7 @@ public partial class ModuleMetadataReader : IDisposable
             MethodDefinition definition = _peMetadataReader.GetMethodDefinition(method);
             // The compiler marks the method it starts the state machine from [DebuggerStepThrough]: its MoveNext says whose it is.
             if (!HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), AsyncStateMachine) || !WrittenByUser(definition) || IsHidden(token)
-                || GetStateMachineMoveNextToken(token) is not int moveNext || IsNonUserCode(moveNext) || VisibleSequencePoints(moveNext) is not { Count: >= 2 } points
+                || GetStateMachineMoveNextToken(token) is not int moveNext || IsNonUserCode(moveNext) || VisibleSequencePoints(moveNext) is not { Count: > 0 } points
                 || MethodIL(moveNext) is not { } il)
             {
                 continue;
