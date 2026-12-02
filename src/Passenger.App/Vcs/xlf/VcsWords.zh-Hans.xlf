@@ -3229,6 +3229,11 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <target state="translated" state-qualifier="leveraged-mt">没有差异具有键盘焦点</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
       </trans-unit>
+      <trans-unit id="MoreLines">
+        <source>+{count, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">+{count, plural, other {# 行}}</target>
+        <note>Beside a choice of Commit Message History or Paste from History, which shows its text's first line: how many lines the text has after it.</note>
+      </trans-unit>
       <trans-unit id="CommitMessageHistory">
         <source>Commit Message History</source>
         <target state="translated" state-qualifier="leveraged-mt">提交消息历史记录</target>

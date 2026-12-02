@@ -2,6 +2,26 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="hi" original="../TelemetryWords.resx">
     <body>
+      <trans-unit id="TraceRow">
+        <source>{title} · {took}{failed, select, true { · Error} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {took}{failed, select, true { · त्रुटि} other {}}</target>
+        <note>A row of the Aspire window's Traces list: the trace's title (its root span's name, as the program named it), how long it took (TookMilliseconds or TookUnknown) and, where a span of it failed, that it did.</note>
+      </trans-unit>
+      <trans-unit id="SpanRow">
+        <source>{source} · {name} · {took} · {status}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} · {name} · {took} · {status}</target>
+        <note>A row of the Aspire window's span hierarchy: the service that made the span, its name as the program named it, how long it took (TookMilliseconds or TookUnknown) and its status as OpenTelemetry names it (Ok, Error, Unset), kept as the program sent it.</note>
+      </trans-unit>
+      <trans-unit id="TookMilliseconds">
+        <source>{milliseconds, number} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{milliseconds, number} ms</target>
+        <note>How long a trace or span took, in milliseconds, said in a row of the Aspire window's traces.</note>
+      </trans-unit>
+      <trans-unit id="TookUnknown">
+        <source>Duration unavailable</source>
+        <target state="translated" state-qualifier="leveraged-mt">अवधि उपलब्ध नहीं</target>
+        <note>Said in a row of the Aspire window's traces in place of how long a trace or span took, where the dashboard sent none.</note>
+      </trans-unit>
       <trans-unit id="StructuredLogs">
         <source>Structured logs</source>
         <target state="translated" state-qualifier="leveraged-mt">स्ट्रक्चर्ड लॉग</target>

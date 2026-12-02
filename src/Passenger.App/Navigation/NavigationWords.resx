@@ -184,6 +184,22 @@
     <value>Scope</value>
     <comment>Find in Files' scope: a named scope.</comment>
   </data>
+  <data name="ScopeRecentlyViewed" xml:space="preserve">
+    <value>Recently Viewed Files</value>
+    <comment>Find in Files' named scope, a choice in its Scope drop-down: the files opened lately.</comment>
+  </data>
+  <data name="ScopeOpenFiles" xml:space="preserve">
+    <value>Open Files</value>
+    <comment>Find in Files' named scope, a choice in its Scope drop-down: the files open in tabs.</comment>
+  </data>
+  <data name="ScopeCurrentFile" xml:space="preserve">
+    <value>Current File</value>
+    <comment>Find in Files' named scope, a choice in its Scope drop-down: the file in the editor.</comment>
+  </data>
+  <data name="ScopeChosenRows" xml:space="preserve">
+    <value>{name} and {more, plural, one {# more item} other {# more items}}</value>
+    <comment>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</comment>
+  </data>
   <data name="GoTo" xml:space="preserve">
     <value>Go to</value>
     <comment>A match's row menu item going to it.</comment>

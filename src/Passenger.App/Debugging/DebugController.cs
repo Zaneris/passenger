@@ -3146,6 +3146,16 @@ public sealed partial class DebugController : IDisposable
             ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
 
+    /// <summary>Why a program paused, in Passenger's words where the protocol names the reason, else as its adapter wrote it.</summary>
+    private static Words StopReasonWords(string? reason) => reason switch
+    {
+        StopReasons.Step or StopReasons.Breakpoint or StopReasons.Exception or StopReasons.Pause or StopReasons.Entry or StopReasons.Goto => DebuggingWords.StopReason(reason),
+        StopReasons.FunctionBreakpoint => DebuggingWords.StopReason("function"),
+        StopReasons.DataBreakpoint => DebuggingWords.StopReason("data"),
+        StopReasons.InstructionBreakpoint => DebuggingWords.StopReason("instruction"),
+        _ => Words.Verbatim(reason ?? string.Empty),
+    };
+
     /// <summary>A session's state in words, at a stop of a recording how many moments it holds.</summary>
     private Words Said(DebugSession session, string name, bool read) =>
         session.State == DebugState.Paused && read && RecordedAtStop(session) is int recorded and > 0
@@ -3158,7 +3168,7 @@ public sealed partial class DebugController : IDisposable
     {
         DebugState.Starting when session.Records => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
-        DebugState.Paused when !read => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
+        DebugState.Paused when !read => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Text),
         DebugState.Paused when undescribed is { } why => DebuggingWords.PausedOnUndescribed(name, why),
         DebugState.Paused when session.DataStop is ({ } watched, var change) => change is null
@@ -3169,7 +3179,7 @@ public sealed partial class DebugController : IDisposable
             ? DebuggingWords.PausedOnBindingErrorAt(name, where, BindingErrors.Stopped(failed.Problem.Failure))
             : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
         DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
-        DebugState.Paused => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
+        DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
         DebugState.Running when session.Records => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),

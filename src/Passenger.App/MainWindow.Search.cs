@@ -37,7 +37,7 @@ public partial class MainWindow
             open.TakeKeys();
             return open;
         }
-        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks);
+        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords);
         Navigation.FindInFilesPopup popup = new((query, scope, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches), Editors.TextOf, path => Editors.ParseOptions(path), replace, navigator.SelectedWord(), choices, settings.Ligatures);
         popup.ScopeChanged += (_, scope) => KeepFindScope(scope, closing: false);
         // However it closes: a match chosen, Escape, a click outside.
@@ -125,8 +125,8 @@ public partial class MainWindow
                     return kept with { Kind = SearchScopeKind.Solution };
             }
         }
-        string name = rows.Count == 1 ? rows[0].Name : $"{rows[0].Name} and {Plural.Of(rows.Count - 1, "more item")}";
-        session.ChosenScope = (name, files, folders);
+        string name = rows.Count == 1 ? rows[0].Name : $"{rows[0].Name} +{rows.Count - 1}";
+        session.ChosenScope = (name, rows.Count == 1 ? Words.Verbatim(rows[0].Name) : Navigation.NavigationWords.ScopeChosenRows(rows[0].Name, rows.Count - 1), files, folders);
         return kept with { Kind = SearchScopeKind.Scope, Named = name };
     }
 
@@ -148,6 +148,16 @@ public partial class MainWindow
     /// end.</summary>
     private IReadOnlyList<string> ScopeNames() =>
         [RecentlyViewedScope, OpenFilesScope, CurrentFileScope, .. session.ChosenScope is { } chosen ? [chosen.Name] : Array.Empty<string>()];
+
+    /// <summary>A named scope's words in the Scope drop-down, its key what the state keeps and an agent names.</summary>
+    private Words ScopeWords(string key) => key switch
+    {
+        RecentlyViewedScope => Navigation.NavigationWords.ScopeRecentlyViewed,
+        OpenFilesScope => Navigation.NavigationWords.ScopeOpenFiles,
+        CurrentFileScope => Navigation.NavigationWords.ScopeCurrentFile,
+        _ when session.ChosenScope is { } chosen && chosen.Name == key => chosen.Shown,
+        _ => Words.Verbatim(key),
+    };
 
     /// <summary>Keeps what the popup shows (with the folder, and the mask for every folder, while the window keeps
     /// state); as it closes, its directory and mask go to the top of those used lately.</summary>

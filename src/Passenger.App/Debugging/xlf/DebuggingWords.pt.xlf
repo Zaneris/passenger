@@ -680,7 +680,12 @@
       <trans-unit id="PausedFor">
         <source>{name}: paused ({reason})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: pausado ({reason})</target>
-        <note>The status bar: a debugged program paused, {reason} the debugger's word for why (breakpoint, step, pause…).</note>
+        <note>The status bar: a debugged program paused, {reason} why (StopReason's words, or an adapter's own word as it wrote it).</note>
+      </trans-unit>
+      <trans-unit id="StopReason">
+        <source>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{reason, select, step {passo} breakpoint {ponto de interrupção} exception {exceção} pause {pausa} entry {ponto de entrada} goto {definir próxima instrução} function {ponto de interrupção de função} data {ponto de interrupção de dados} instruction {ponto de interrupção de instrução} other {parada}}</target>
+        <note>Why a debugged program paused, said inside PausedFor's parentheses in the status bar, in lower case: a step's end, a breakpoint, an exception, Pause, the program's first line, Set Next Statement, or a function's, a data or an instruction breakpoint. The select's keys are the debugger's.</note>
       </trans-unit>
       <trans-unit id="PausedRecorded">
         <source>{said} · {moments, plural, one {# moment recorded} other {# moments recorded}}</source>

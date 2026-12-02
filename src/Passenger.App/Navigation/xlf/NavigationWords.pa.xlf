@@ -217,6 +217,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਕੋਪ</target>
         <note>Find in Files' scope: a named scope.</note>
       </trans-unit>
+      <trans-unit id="ScopeRecentlyViewed">
+        <source>Recently Viewed Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲ ਹੀ ਵਿੱਚ ਵੇਖੀਆਂ ਫ਼ਾਈਲਾਂ</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files opened lately.</note>
+      </trans-unit>
+      <trans-unit id="ScopeOpenFiles">
+        <source>Open Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files open in tabs.</note>
+      </trans-unit>
+      <trans-unit id="ScopeCurrentFile">
+        <source>Current File</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੌਜੂਦਾ ਫ਼ਾਈਲ</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the file in the editor.</note>
+      </trans-unit>
+      <trans-unit id="ScopeChosenRows">
+        <source>{name} and {more, plural, one {# more item} other {# more items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਅਤੇ {more, plural, one {# ਹੋਰ ਆਈਟਮ} other {# ਹੋਰ ਆਈਟਮਾਂ}}</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</note>
+      </trans-unit>
       <trans-unit id="GoTo">
         <source>Go to</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਜਾਓ</target>

@@ -18,19 +18,24 @@
         <note>The status bar where an MSBuild file's project could not be evaluated.</note>
       </trans-unit>
       <trans-unit id="VulnerableDeprecated">
-        <source>{severity} vulnerability, deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidade de gravidade {severity}, preterida</target>
-        <note>A package version's note in completion: its gravest known vulnerability's severity (as NuGet names it), and deprecated.</note>
+        <source>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} vulnerability, deprecated</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidade de gravidade {severity, select, Low {baixa} Moderate {moderada} High {alta} other {crítica}}, preterida</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades), and deprecated.</note>
       </trans-unit>
       <trans-unit id="SeverityVulnerability">
-        <source>{severity} severity vulnerability</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidade de gravidade {severity}</target>
-        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet names it.</note>
+        <source>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} severity vulnerability</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidade de gravidade {severity, select, Low {baixa} Moderate {moderada} High {alta} other {crítica}}</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades).</note>
       </trans-unit>
       <trans-unit id="Deprecated">
         <source>Deprecated</source>
         <target state="translated" state-qualifier="leveraged-mt">Preterida</target>
         <note>A package version's note in completion: deprecated.</note>
+      </trans-unit>
+      <trans-unit id="ItemCount">
+        <source>{count, plural, one {# item} other {# items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# item} many {# de itens} other {# itens}}</target>
+        <note>An item type's note in an MSBuild file's completion: how many items of that type the project's evaluation holds.</note>
       </trans-unit>
       <trans-unit id="Prerelease">
         <source>prerelease</source>

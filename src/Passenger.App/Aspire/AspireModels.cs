@@ -190,8 +190,11 @@ internal static class AspireJson
         && field.ValueKind == JsonValueKind.Number && field.TryGetDouble(out double number) && double.IsFinite(number)
         ? number : throw new InvalidDataException($"Aspire JSON field '{name}' must be a finite number.");
 
-    public static string Duration(JsonElement value) => JsonMembers.Value(Object(value), "durationMs") is not { } duration
-        || duration.ValueKind == JsonValueKind.Null ? "Duration unavailable" : $"{Numbers.Said(Number(value, "durationMs"), 3)} ms";
+    public static string Duration(JsonElement value) => DurationMs(value) is { } milliseconds ? $"{Numbers.Said(milliseconds, 3)} ms" : "Duration unavailable";
+
+    /// <summary>How long a trace or span took, in milliseconds, as its record's durationMs says; null where it says none.</summary>
+    public static double? DurationMs(JsonElement value) => JsonMembers.Value(Object(value), "durationMs") is not { } duration
+        || duration.ValueKind == JsonValueKind.Null ? null : Number(value, "durationMs");
 
     public static IReadOnlyList<JsonElement> Array(JsonElement value, string? name = null, bool required = false)
     {

@@ -62,9 +62,9 @@ public sealed class TelemetryView : IDisposable
     /// <paramref name="request"/> when it gives them, else this view's own.</summary>
     public TelemetryView(string? showTrace = null, string? showLogs = null, Func<string, bool>? request = null)
     {
-        StructuredLogs = List(logItems, log => log.ToString(), TelemetryWords.StructuredLogs);
-        TraceList = List(traceItems, trace => trace.ToString(), TelemetryWords.Traces);
-        SpanList = List(spanItems, span => new string(' ', Math.Min(span.Depth, 32) * 2) + span.Span, TelemetryWords.SpanHierarchy);
+        StructuredLogs = List(logItems, log => Words.Verbatim(log.ToString()), TelemetryWords.StructuredLogs);
+        TraceList = List(traceItems, Said, TelemetryWords.Traces);
+        SpanList = List(spanItems, span => Said(span.Span), TelemetryWords.SpanHierarchy, span => span.Depth);
         StructuredLogs.SelectionChanged += (_, _) => ShowLog();
         TraceList.SelectionChanged += (_, _) => ShowTrace();
         SpanList.SelectionChanged += (_, _) => ShowSpan();
@@ -608,7 +608,7 @@ public sealed class TelemetryView : IDisposable
         return ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { right, said } });
     }
 
-    private static ListBox List<T>(ObservableCollection<RunItem<T>> items, Func<T, string> text, Words name)
+    private static ListBox List<T>(ObservableCollection<RunItem<T>> items, Func<T, Words> text, Words name, Func<T, int>? depth = null)
         where T : class
     {
         ListBox list = new()
@@ -616,19 +616,34 @@ public sealed class TelemetryView : IDisposable
             Classes = { StyleClasses.Tree },
             ItemsSource = items,
         };
-        ReusedRows.Use(list, () => Row(text));
+        ReusedRows.Use(list, () => Row(text, depth));
         ShownWords.Set(list, AutomationProperties.NameProperty, name);
         return list;
     }
 
     /// <summary>A row for whichever record the list hands its container, its words shown anew in place as its item changes
-    /// (a trace's late spans).</summary>
-    private static Control Row<T>(Func<T, string> text)
+    /// (a trace's late spans), set in by its depth where the list has one (a span under its parent's).</summary>
+    private static Control Row<T>(Func<T, Words> text, Func<T, int>? depth)
         where T : class
     {
         TextBlock words = new() { VerticalAlignment = VerticalAlignment.Center };
-        return new ShrinkingRow { Height = ListRow.Height, Children = { words } }.Showing<RunItem<T>>(item => words.Text = text(item.Data));
+        return new ShrinkingRow { Height = ListRow.Height, Children = { words } }.Showing<RunItem<T>>(item =>
+        {
+            words.Margin = new Thickness((depth?.Invoke(item.Data) ?? 0) * Gaps.Indent, 0, 0, 0);
+            ShownWords.Set(words, TextBlock.TextProperty, text(item.Data));
+        });
     }
+
+    /// <summary>A trace's row: its title, how long it took, and whether a span of it failed.</summary>
+    private static Words Said(AspireTrace trace) =>
+        TelemetryWords.TraceRow(Words.Verbatim(AspireJson.String(trace.Data, "title") ?? trace.TraceId), Took(trace.Data), AspireJson.Boolean(trace.Data, "hasError") ? "true" : "false");
+
+    /// <summary>A span's row: its service, its name, how long it took and its status as the program sent them.</summary>
+    private static Words Said(AspireSpan span) => TelemetryWords.SpanRow(Words.Verbatim(span.Source ?? string.Empty), Words.Verbatim(span.Name ?? string.Empty),
+        Took(span.Data), Words.Verbatim(AspireJson.String(span.Data, "status") ?? string.Empty));
+
+    /// <summary>How long a trace or span took, as its record's durationMs says.</summary>
+    private static Words Took(JsonElement data) => AspireJson.DurationMs(data) is { } milliseconds ? TelemetryWords.TookMilliseconds(milliseconds) : TelemetryWords.TookUnknown;
 
     /// <summary>Each record with its key, a key that recurs numbered after its first, as <see cref="RunRows.Put"/> takes them.</summary>
     private static IReadOnlyList<(string Key, T Data)> Keyed<T>(IEnumerable<T> records, Func<T, string> key)

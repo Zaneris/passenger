@@ -9,7 +9,16 @@ using Passenger.Text;
 namespace Passenger.App.Vcs;
 
 /// <summary>One thing a <see cref="ChoicePopup"/> offers: what it is called, what it says beside that, and what it is.</summary>
-public sealed record Choice(Words Label, Words Detail, object Value);
+public sealed record Choice(Words Label, Words Detail, object Value)
+{
+    /// <summary>A text of one or more lines (a commit's message, a text copied) by its first line, its other lines counted
+    /// beside it.</summary>
+    public static Choice OfLines(string text, object value)
+    {
+        string[] lines = text.TrimEnd('\r', '\n').Split('\n');
+        return new Choice(Words.Verbatim(lines[0].Trim()), lines.Length > 1 ? VcsWords.MoreLines(lines.Length - 1) : Words.Verbatim(string.Empty), value);
+    }
+}
 
 /// <summary>The popups that choose a version to compare with (Compare with Branch or Tag, Compare with Revision) or a
 /// change set (Recent Changes), a rule to run or an action: a search box over the list, narrowed as words are typed

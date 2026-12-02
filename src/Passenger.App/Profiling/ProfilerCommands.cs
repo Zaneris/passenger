@@ -1192,8 +1192,8 @@ public sealed class ProfilerCommands
                 heap = await run.TakeMemorySnapshotAsync(intoOutput: true, stopping.Token);
             }
             View.ShowMemory(heap);
-            Words taken = heap.Lacks is null ? ProfilingWords.HeapTaken(heap.Name, name, heap.Objects, Sizes.Said(heap.Bytes))
-                : ProfilingWords.HeapTakenFromDump(heap.Name, name, heap.Objects, Sizes.Said(heap.Bytes));
+            Words taken = heap.Lacks is null ? ProfilingWords.HeapTaken(heap.Name, name, heap.Objects, Sizes.Words(heap.Bytes))
+                : ProfilingWords.HeapTakenFromDump(heap.Name, name, heap.Objects, Sizes.Words(heap.Bytes));
             parts.Say(taken);
             work.Tell(true, taken);
             return (heap, note ?? heap.Lacks?.English);

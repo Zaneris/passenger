@@ -18,19 +18,24 @@
         <note>The status bar where an MSBuild file's project could not be evaluated.</note>
       </trans-unit>
       <trans-unit id="VulnerableDeprecated">
-        <source>{severity} vulnerability, deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">{severity} 严重性漏洞，已弃用</target>
-        <note>A package version's note in completion: its gravest known vulnerability's severity (as NuGet names it), and deprecated.</note>
+        <source>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} vulnerability, deprecated</source>
+        <target state="translated" state-qualifier="leveraged-mt">{severity, select, Low {低危} Moderate {中危} High {高危} other {严重}}漏洞，已弃用</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades), and deprecated.</note>
       </trans-unit>
       <trans-unit id="SeverityVulnerability">
-        <source>{severity} severity vulnerability</source>
-        <target state="translated" state-qualifier="leveraged-mt">{severity} 严重性漏洞</target>
-        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet names it.</note>
+        <source>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} severity vulnerability</source>
+        <target state="translated" state-qualifier="leveraged-mt">{severity, select, Low {低危} Moderate {中危} High {高危} other {严重}}漏洞</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades).</note>
       </trans-unit>
       <trans-unit id="Deprecated">
         <source>Deprecated</source>
         <target state="translated" state-qualifier="leveraged-mt">已弃用</target>
         <note>A package version's note in completion: deprecated.</note>
+      </trans-unit>
+      <trans-unit id="ItemCount">
+        <source>{count, plural, one {# item} other {# items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个项}}</target>
+        <note>An item type's note in an MSBuild file's completion: how many items of that type the project's evaluation holds.</note>
       </trans-unit>
       <trans-unit id="Prerelease">
         <source>prerelease</source>

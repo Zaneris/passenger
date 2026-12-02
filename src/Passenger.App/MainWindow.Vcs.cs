@@ -1129,7 +1129,7 @@ public partial class MainWindow
     {
         ShowToolWindow(ToolWindowIds.Commit);
         IReadOnlyList<string> messages = session.CommitMessages.Of(CommitGit.Repository!.Root);
-        ChoicePopup popup = new(VcsWords.CommitMessageHistory, VcsWords.SearchMessages, [.. messages.Select(Chosen)], Refusals.NoCommitMessages);
+        ChoicePopup popup = new(VcsWords.CommitMessageHistory, VcsWords.SearchMessages, [.. messages.Select(m => Choice.OfLines(m, m))], Refusals.NoCommitMessages);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is string message)
@@ -1138,12 +1138,6 @@ public partial class MainWindow
             }
         });
         return popup;
-
-        static Choice Chosen(string message)
-        {
-            string[] lines = message.Split('\n');
-            return new Choice(lines[0].TrimEnd('\r'), lines.Length > 1 ? $"+{Plural.Of(lines.Length - 1, "line")}" : string.Empty, message);
-        }
     }
 
     /// <summary>The Commit Signing dialog while it is open; null once it closes.</summary>

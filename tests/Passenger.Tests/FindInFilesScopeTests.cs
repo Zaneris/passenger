@@ -106,7 +106,26 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
         Ui.Press(window, "alt S");
         Assert.Equal("Open Files", popup.NamedScope);
         Assert.Equal(["Main.cs"], Found(popup));
-        window.Close();
+        ScopeShows(popup, NavigationWords.ScopeOpenFiles, "in English");
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Settle();
+            ScopeShows(popup, NavigationWords.ScopeOpenFiles, "once the pseudo-locale is put in force");
+        }
+        finally
+        {
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+            window.Close();
+        }
+
+        // The Scope drop-down shows its choice by Passenger's words, said again as the language changes, never by its key.
+        static void ScopeShows(FindInFilesPopup popup, Words scope, string when)
+        {
+            ComboBox box = popup.GetVisualDescendants().OfType<ComboBox>().Single(b => b.IsEffectivelyVisible && Equals(b.SelectedItem, popup.NamedScope));
+            string[] shown = [.. box.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+            Assert.True(shown.Contains(scope.Shown), $"Find in Files' Scope drop-down shows [{string.Join(", ", shown)}] {when}, not '{scope.Shown}': its key, English in every language");
+        }
     }
 
     private void A_file_mask_leaves_out_other_files_and_one_after_a_bang_leaves_out_what_it_matches()
