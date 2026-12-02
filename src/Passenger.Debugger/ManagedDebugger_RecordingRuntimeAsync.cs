@@ -173,11 +173,6 @@ public partial class ManagedDebugger
         List<VariableInfo> returned = call.Method.Returned.Arguments is [{ } result] && record.Values(region) is [{ } value, ..]
             ? RecordedRows(capture, [name.English], [result], [value], fresh)
             : [];
-        NameRows(returned, 0, name);
-        IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
-        int topReference = capture.Add(top);
-        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(call.Method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(call.Method.Label);
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(call.Method.End, 0), call.Depth, said),
-            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, call.Flow));
+        KeepReturned(call.Method, record, called, capture, name, returned, call.Depth, call.Flow, clock);
     }
 }

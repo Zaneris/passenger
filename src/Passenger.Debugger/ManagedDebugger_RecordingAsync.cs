@@ -194,12 +194,7 @@ public partial class ManagedDebugger
                 capture.Count++;
             }
         }
-        NameRows(returned, 0, name);
-        IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
-        int topReference = capture.Add(top);
-        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(run.Kickoff.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(run.Kickoff.Label);
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(run.Kickoff.End, 0), run.CallDepth, said),
-            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, run.Flow));
+        KeepReturned(run.Kickoff, record, called, capture, name, returned, run.CallDepth, run.Flow, clock);
     }
 
     /// <summary>Task's flag of a task run to its completion.</summary>

@@ -2726,8 +2726,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end, an Avalonia " +
         "or WPF app's UI, its host's start (where it listens) or its app's start on a device. Returns where it is. With " +
         "resource, that one alone, restarted. record true records the calls of the program's own code, their arguments and " +
-        "returns, from its start, as Record Calls does (debug_step back): only a program started here, not one attached to, " +
-        "in a container or on a device.")]
+        "returns, from its start, as Record Calls does (debug_step back).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,

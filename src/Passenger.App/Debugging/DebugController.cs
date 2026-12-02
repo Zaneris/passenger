@@ -2211,10 +2211,8 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        Add(AppActions.ForceStepOver, ActionTitles.ForceStepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Over, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb)),
-            (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, 24));
-        Add(AppActions.ForceStepInto, ActionTitles.ForceStepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb)),
-            (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, 25));
+        AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Over, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
+        AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
         Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 26));
         // Over, into and out back, then forward, after Record Calls, as the Debug window's toolbar has them.
@@ -2246,6 +2244,10 @@ public sealed partial class DebugController : IDisposable
 
         void Add(string id, Words title, Action<DebugController, ActionContext> run, Func<DebugController, ActionContext, Words?> whyNot, MenuPlace? menu) =>
             actions.Add(new IdeAction(id, title, ActionGroups.Debug, c => run(current(), c)) { WhyNot = c => whyNot(current(), c), Menus = menu is null ? [] : [menu] });
+
+        void AddForced(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place) =>
+            Add(id, title, (d, _) => IdeErrors.Observe(d.StepAsync(step, live, verb)),
+                (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
     }
 
     /// <summary>The XAML attribute the caret is on (Avalonia's, or a WPF page's), whose own breakpoint Toggle Breakpoint sets,

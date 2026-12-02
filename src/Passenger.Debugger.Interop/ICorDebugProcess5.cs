@@ -10,6 +10,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugprocess5-interface">Microsoft Learn</see>.</para>
 /// </summary>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugProcess5>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("21E9D9C0-FCB8-11DF-8CFF-0800200C9A66")]
 public partial interface ICorDebugProcess5

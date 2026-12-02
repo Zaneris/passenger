@@ -310,13 +310,20 @@ public partial class ManagedDebugger
         Capture capture = NewRecordingCapture(called?.Values);
         Core.Words name = DebuggerWords.ReturnedRow(method.Label);
         List<VariableInfo> returned = RecordedRows(capture, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
+        KeepReturned(method, record, called, capture, name, returned, called?.Moment.Depth ?? record.Depth, called?.Flow ?? (int)record.Thread, clock);
+    }
+
+    /// <summary>Keeps <paramref name="method"/>'s return as a moment at its last line, at <paramref name="depth"/> in the run
+    /// <paramref name="flow"/>: its returned row (none for a value not kept) first, then its call's rows.</summary>
+    private void KeepReturned(RecordedMethod method, RingRecord record, KeptMoment? called, Capture capture, Core.Words name, List<VariableInfo> returned, int depth, int flow,
+        RecorderClock clock)
+    {
         NameRows(returned, 0, name);
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(method.Label);
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0),
-            called?.Moment.Depth ?? record.Depth, said), ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said,
-            called?.Flow ?? (int)record.Thread));
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0), depth, said),
+            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow));
     }
 
     /// <summary>The frame a call was made from, where its return address lies in the code its caller runs now: the caller's
