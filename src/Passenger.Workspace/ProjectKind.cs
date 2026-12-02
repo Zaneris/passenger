@@ -83,31 +83,31 @@ public static class ProjectKinds
 
     /// <summary>A kind in the words a list says it in after a project's name ("Shop.Api, web API"); null for
     /// <see cref="ProjectKind.Other"/>.</summary>
-    public static string? Words(ProjectKind kind) => kind switch
+    public static Core.Words? Words(ProjectKind kind) => kind switch
     {
-        ProjectKind.Compose => "Docker Compose project",
-        ProjectKind.Shared => "shared project",
-        ProjectKind.AspireHost => "Aspire AppHost",
-        ProjectKind.Test => "test project",
-        ProjectKind.GodotGame => "Godot game",
-        ProjectKind.Functions => "Azure Functions app",
-        ProjectKind.Maui => ".NET MAUI app",
-        ProjectKind.Mobile => "mobile app",
-        ProjectKind.Blazor => "Blazor app",
-        ProjectKind.Avalonia => "Avalonia app",
-        ProjectKind.Wpf => "WPF app",
-        ProjectKind.WindowsForms => "Windows Forms app",
-        ProjectKind.WebApp => "web app",
-        ProjectKind.WebApi => "web API",
-        ProjectKind.Desktop => "desktop app",
-        ProjectKind.Console => "console app",
-        ProjectKind.Library => "class library",
+        ProjectKind.Compose => ProjectWords.KindCompose,
+        ProjectKind.Shared => ProjectWords.KindShared,
+        ProjectKind.AspireHost => ProjectWords.KindAspireHost,
+        ProjectKind.Test => ProjectWords.KindTest,
+        ProjectKind.GodotGame => ProjectWords.KindGodotGame,
+        ProjectKind.Functions => ProjectWords.KindFunctions,
+        ProjectKind.Maui => ProjectWords.KindMaui,
+        ProjectKind.Mobile => ProjectWords.KindMobile,
+        ProjectKind.Blazor => ProjectWords.KindBlazor,
+        ProjectKind.Avalonia => ProjectWords.KindAvalonia,
+        ProjectKind.Wpf => ProjectWords.KindWpf,
+        ProjectKind.WindowsForms => ProjectWords.KindWindowsForms,
+        ProjectKind.WebApp => ProjectWords.KindWebApp,
+        ProjectKind.WebApi => ProjectWords.KindWebApi,
+        ProjectKind.Desktop => ProjectWords.KindDesktop,
+        ProjectKind.Console => ProjectWords.KindConsole,
+        ProjectKind.Library => ProjectWords.KindLibrary,
         _ => null,
     };
 
     /// <summary>A project's name with its kind's words after it, as a screen reader hears a row naming it; its name alone
     /// for <see cref="ProjectKind.Other"/>.</summary>
-    public static string Said(string name, ProjectKind kind) => Words(kind) is { } words ? $"{name}, {words}" : name;
+    public static Core.Words Said(string name, ProjectKind kind) => Words(kind) is { } words ? ProjectWords.NamedOfKind(name, words) : Core.Words.Verbatim(name);
 
     private const string Library = "Library";
 

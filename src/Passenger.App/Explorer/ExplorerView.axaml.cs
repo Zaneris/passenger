@@ -682,7 +682,7 @@ public partial class ExplorerView : UserControl
             row.Margin = node.Indent;
             row.Opacity = node.Opacity;
             ShownWords.Set(row, ToolTip.TipProperty, node.Hover);
-            AutomationProperties.SetName(row, node.Said);
+            ShownWords.SetName(row, node.Said);
             glyphs.HasChevron = node.HasChildren;
             glyphs.Turned = node.IsExpanded;
             glyphs.IconKey = node.IconKey;

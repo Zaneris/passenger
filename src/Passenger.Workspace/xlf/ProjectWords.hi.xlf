@@ -137,6 +137,96 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} प्रोजेक्ट फ़ाइल नहीं है</target>
         <note>Why a project file was not changed: its root is no Project element.</note>
       </trans-unit>
+      <trans-unit id="KindCompose">
+        <source>Docker Compose project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose प्रोजेक्ट</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Docker Compose project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindShared">
+        <source>shared project</source>
+        <target state="translated" state-qualifier="leveraged-mt">साझा प्रोजेक्ट</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindAspireHost">
+        <source>Aspire AppHost</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Aspire AppHost"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindTest">
+        <source>test project</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेस्ट प्रोजेक्ट</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, test project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindGodotGame">
+        <source>Godot game</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot गेम</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Godot game"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindFunctions">
+        <source>Azure Functions app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Azure Functions ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Azure Functions app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindMaui">
+        <source>.NET MAUI app</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET MAUI ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, .NET MAUI app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindMobile">
+        <source>mobile app</source>
+        <target state="translated" state-qualifier="leveraged-mt">मोबाइल ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindBlazor">
+        <source>Blazor app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Blazor app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindAvalonia">
+        <source>Avalonia app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Avalonia app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWpf">
+        <source>WPF app</source>
+        <target state="translated" state-qualifier="leveraged-mt">WPF ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, WPF app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWindowsForms">
+        <source>Windows Forms app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Windows Forms app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWebApp">
+        <source>web app</source>
+        <target state="translated" state-qualifier="leveraged-mt">वेब ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindWebApi">
+        <source>web API</source>
+        <target state="translated" state-qualifier="leveraged-mt">वेब API</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web API"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindDesktop">
+        <source>desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेस्कटॉप ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, desktop app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindConsole">
+        <source>console app</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंसोल ऐप</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, console app"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="KindLibrary">
+        <source>class library</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लास लाइब्रेरी</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, class library"), and made a sentence in its row's tip.</note>
+      </trans-unit>
+      <trans-unit id="NamedOfKind">
+        <source>{name}, {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {kind}</target>
+        <note>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

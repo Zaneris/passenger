@@ -1,8 +1,9 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Passenger.App.Explorer;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App;
@@ -38,13 +39,13 @@ public sealed class ProjectLabel : DockPanel
         icon.IsVisible = project is not null;
         if (project is null)
         {
-            AutomationProperties.SetName(this, words);
+            ShownWords.SetName(this, Words.Verbatim(words));
             return;
         }
         ProjectKind kind = ProjectKinds.Of(project);
         icon.DataKey = FileIcons.ProjectKey(project.Path, kind);
         icon.ForegroundKey = FileIcons.FileBrushKey(project.Path);
-        AutomationProperties.SetName(this, ProjectKinds.Said(words, kind));
+        ShownWords.SetName(this, ProjectKinds.Said(words, kind));
     }
 
     /// <summary>Shows words for a file that is no project (an assembly Add Reference lists), its icon before them as the
@@ -55,6 +56,6 @@ public sealed class ProjectLabel : DockPanel
         icon.IsVisible = true;
         icon.DataKey = FileIcons.FileKey(file);
         icon.ForegroundKey = FileIcons.FileBrushKey(file);
-        AutomationProperties.SetName(this, words);
+        ShownWords.SetName(this, Words.Verbatim(words));
     }
 }
