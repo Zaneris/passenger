@@ -7,7 +7,7 @@ namespace Passenger.UnitTests.Theme;
 /// font by system-ui (macOS's hidden San Francisco where it draws, else the platform's default family), an installed
 /// family spelt as installed, and a name nothing has as missing; Settings lists the installed ones a person may choose. A
 /// language no installed font draws (Chinese, Hindi, Punjabi: Passenger carries no font for a script) names the command
-/// that installs one on the distribution os-release names.</summary>
+/// that installs one on the distribution and release os-release names.</summary>
 public class WindowFontNamesTests
 {
     private static readonly string[] Installed = ["Segoe UI", "Arial", "JetBrains Mono", ".AppleSystemUIFont", "Noto Sans"];
@@ -26,10 +26,12 @@ public class WindowFontNamesTests
         ("an installed family is taken by any letter case and spelt as installed", An_installed_family_is_taken_by_any_letter_case_and_spelt_as_installed),
         ("the system font is San Francisco where macOS draws it and the platforms default elsewhere", The_system_font_is_San_Francisco_where_macOS_draws_it_and_the_platforms_default_elsewhere),
         ("the system choice names its family unless the system hides it", The_system_choice_names_its_family_unless_the_system_hides_it),
-        ("a language no font draws names the command installing one on the distribution os release names or else the font", () => Cases.Each<(string, string, string?, string)>(
+        ("a language no font draws names the command installing one on the distribution and release os release names or else the font", () => Cases.Each<(string, string, string?, string)>(
         [
             ("zh-Hans", "Simplified Chinese", "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n", "install one, as with sudo apt install fonts-noto-cjk, then"),
-            ("zh-Hans", "Simplified Chinese", "ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\n", "install one, as with sudo dnf install google-noto-sans-cjk-fonts, then"),
+            ("zh-Hans", "Simplified Chinese", "ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\nVERSION_ID=\"9.5\"\n", "install one, as with sudo dnf install google-noto-sans-cjk-ttc-fonts, then"),
+            ("zh-Hans", "Simplified Chinese", "ID=\"ol\"\nID_LIKE=\"fedora\"\nVERSION_ID=\"9.6\"\n", "install one, as with sudo dnf install google-noto-sans-cjk-ttc-fonts, then"),
+            ("zh-Hans", "Simplified Chinese", "ID=\"centos\"\nID_LIKE=\"rhel fedora\"\nVERSION_ID=\"10\"\n", "install one, as with sudo dnf install google-noto-sans-cjk-fonts, then"),
             ("zh-Hans", "Simplified Chinese", "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n", "install one, as with sudo zypper install noto-sans-sc-fonts, then"),
             ("zh-Hans", "Simplified Chinese", null, "install one, such as your distribution's Noto Sans CJK, then"),
             ("hi", "Hindi", "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n", "install one, as with sudo apt install fonts-noto-core, then"),
