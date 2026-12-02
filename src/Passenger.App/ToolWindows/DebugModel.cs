@@ -37,7 +37,14 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     /// <summary>Which of its session's stops the debugger last told the window of (<see cref="DebugSession.Stops"/>).</summary>
     internal int StopTold { get; set; }
     internal void OnProgramOutput(OutputEvent output) => ProgramOutput?.Invoke(this, output);
-    internal void OnStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
+    internal void OnStateChanged()
+    {
+        StateChanged?.Invoke(this, EventArgs.Empty);
+        Raise(nameof(State));
+    }
+
+    /// <summary>Where its program stands, as its tab says it: starting until its session has begun, ended once it has.</summary>
+    public DebugState State => HasEnded ? DebugState.Ended : Session?.State ?? DebugState.Starting;
 
     /// <summary>The session's built lines, from its start to its end.</summary>
     internal BuiltLines? Lines { get; set; }

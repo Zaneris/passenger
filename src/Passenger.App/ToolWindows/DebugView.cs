@@ -874,13 +874,15 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>The Variables view's list, whose rows are <see cref="DebugModel.Tree"/>'s.</summary>
     public VariablesList VariablesList => variables;
 
-    /// <summary>A session's tab for whichever session the strip hands it: its name, muted once the session has ended, and
-    /// its ×, which closes the session it shows.</summary>
+    /// <summary>A session's tab for whichever session the strip hands it: its name, muted once the session has ended, where
+    /// its program stands after it (starting, running, paused, ended), as the Run window's parts say theirs, and its ×,
+    /// which closes the session it shows.</summary>
     private Control SessionTab()
     {
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock name = new();
+        TextBlock state = new();
         ToggleButton button = null!;
-        button = ToolTabs.Tab(name, () =>
+        button = ToolTabs.Tab(ToolTabs.Stated(name, state), () =>
         {
             if (button.DataContext is DebugTab shown)
             {
@@ -898,6 +900,13 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             name.Text = tab.Name;
             name.Classes.Set(StyleClasses.Muted, tab.HasEnded);
+            ShownWords.Set(state, TextBlock.TextProperty, tab.State switch
+            {
+                DebugState.Starting => ToolWindowWords.PartStarting,
+                DebugState.Running => ToolWindowWords.PartRunning,
+                DebugState.Paused => ToolWindowWords.PartPaused,
+                _ => ToolWindowWords.PartEnded,
+            });
             button.IsChecked = tab.IsChosen;
         });
     }

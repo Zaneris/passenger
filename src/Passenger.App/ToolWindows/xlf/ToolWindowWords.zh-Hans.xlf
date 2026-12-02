@@ -1185,6 +1185,11 @@
         <target state="translated" state-qualifier="leveraged-mt">正在运行</target>
         <note>Beside a part's name on its tab in the Run window: it runs.</note>
       </trans-unit>
+      <trans-unit id="PartPaused">
+        <source>paused</source>
+        <target state="translated" state-qualifier="leveraged-mt">已暂停</target>
+        <note>Beside a debugged program's name on its tab in the Debug window: it is paused, at a breakpoint or a step.</note>
+      </trans-unit>
       <trans-unit id="PartEnded">
         <source>ended</source>
         <target state="translated" state-qualifier="leveraged-mt">已结束</target>

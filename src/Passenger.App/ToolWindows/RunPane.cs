@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
 using Passenger.App.Run;
 using Passenger.App.Telemetry;
 using Passenger.Core;
@@ -71,9 +70,8 @@ public sealed class RunPane : DockPanel
         foreach (PartRun part in shown)
         {
             parts.Add(part);
-            TextBlock state = new() { [ShownWords.TextProperty] = StateOf(part), Classes = { StyleClasses.Muted } };
-            partTabs.Add(part, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { new TextBlock { Text = part.Name }, state } },
-                name: $"runPart{part.Place}Tab");
+            TextBlock state = new() { [ShownWords.TextProperty] = StateOf(part) };
+            partTabs.Add(part, ToolTabs.Stated(new TextBlock { Text = part.Name }, state), name: $"runPart{part.Place}Tab");
             part.StateChanged += OnStateChanged;
             if (part.Console != Console)
             {
@@ -113,7 +111,7 @@ public sealed class RunPane : DockPanel
     /// <summary>A part's tab says where it stands now.</summary>
     private void OnStateChanged(object? sender, EventArgs e)
     {
-        if (sender is PartRun part && parts.Contains(part) && partTabs[part].Content is StackPanel { Children: [_, TextBlock state] })
+        if (sender is PartRun part && parts.Contains(part) && partTabs[part].Content is ShrinkingRow { Children: [_, TextBlock state] })
         {
             ShownWords.Set(state, TextBlock.TextProperty, StateOf(part));
         }

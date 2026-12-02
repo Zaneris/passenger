@@ -62,6 +62,18 @@ public static class ToolTabs
         }
     }
 
+    /// <summary>A tab's title saying where what it stands for is: its name, then its state muted ("running", "ended 1"), as
+    /// the Run window's parts and the Debug window's programs show theirs; with too little room its name gives way, the
+    /// state kept whole.</summary>
+    public static ShrinkingRow Stated(TextBlock name, TextBlock state)
+    {
+        state.Classes.Add(StyleClasses.Muted);
+        name.VerticalAlignment = VerticalAlignment.Center;
+        state.VerticalAlignment = VerticalAlignment.Center;
+        ShrinkingRow.SetKeepsWidth(state, true);
+        return new ShrinkingRow { Spacing = Gaps.Small, Children = { name, state } };
+    }
+
     /// <summary>A tab named <paramref name="title"/>: words, said again as the language changes, or a control of its own.</summary>
     public static ToggleButton Tab(object title, Action? close = null, Words? closeTip = null)
     {

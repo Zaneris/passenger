@@ -125,6 +125,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Assert.Equal(["First", "Second"], window.Debugger.Tabs.Select(t => t.Name));
             Assert.Equal(["First", "Second"], Tabs(window).Select(t => t.Name));
             Assert.True(Tabs(window).Single(t => t.Name == "Second").Chosen, "The Debug window's tab of the program that stopped last is not the one chosen");
+            TabsSay(window, ["paused", "paused"]);
             Ui.WaitFor(() => window.BottomPanel.Debug.Frames.Count > 0 && window.BottomPanel.Debug.Frames[0].Line == Pair.Next + 1, "the second program's frames");
             // Said once the stop's frames and values are read, which take their own round trips.
             Ui.WaitFor(() => window.Status?.Contains("2 programs debugged, First and Second paused", StringComparison.Ordinal) == true,
@@ -157,6 +158,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Assert.Equal(DebugState.Paused, second.State);
             Assert.True(window.Debugger.IsDebugging, "Stop ended every program, where it ends the one chosen");
             Assert.True(window.Debugger.Tabs[0].HasEnded && Tabs(window).Single(t => t.Name == "First").Greyed, "The ended program's tab was not kept greyed");
+            TabsSay(window, ["ended", "paused"]);
 
             DebugSession again = Debug(window, "First");
             Assert.Equal(["First", "Second"], window.Debugger.Tabs.Select(t => t.Name));
@@ -164,12 +166,14 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Assert.False(Tabs(window).Single(t => t.Name == "First").Greyed, "The tab of the program debugged again stayed greyed");
 
             Stopped(window, 4, "the first program's stop at its breakpoint again");
+            TabsSay(window, ["paused", "paused"]);
             Assert.True(window.Perform(AppActions.StopAll), $"Stop All could not run: {Ui.Said(window)}");
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
             Stopped(window, 4, "every program ended");
             Assert.Equal(DebugState.Ended, again.State);
             Assert.Equal(DebugState.Ended, second.State);
             Assert.All(Tabs(window), t => Assert.True(t.Greyed, $"{t.Name}'s tab was not greyed as its program ended"));
+            TabsSay(window, ["ended", "ended"]);
             Assert.DoesNotContain(editor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint);
 
             Ui.Click(Tabs(window).Single(t => t.Name == "Second").Close);
@@ -703,15 +707,26 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
 
     /// <summary>The Debug window's session tabs as drawn in its header: each one's name, whether it is the one chosen and
     /// greyed, its button and its ×.</summary>
-    private static List<(string Name, bool Chosen, bool Greyed, ToggleButton Button, Button Close)> Tabs(MainWindow window)
+    private static List<(string Name, string State, bool Chosen, bool Greyed, ToggleButton Button, Button Close)> Tabs(MainWindow window)
     {
         window.ShowToolWindow(ToolWindowIds.Debug);
         Ui.Settle();
         return [.. window.DebugWindow.HeaderTools.GetVisualDescendants().OfType<ToggleButton>().Select(button =>
         {
-            TextBlock name = button.GetVisualDescendants().OfType<TextBlock>().First();
-            return (name.Text ?? string.Empty, button.IsChecked == true, name.Classes.Contains(StyleClasses.Muted), button, button.GetVisualDescendants().OfType<Button>().First());
+            TextBlock[] words = [.. button.GetVisualDescendants().OfType<TextBlock>()];
+            return (words[0].Text ?? string.Empty, words[1].Text ?? string.Empty, button.IsChecked == true, words[0].Classes.Contains(StyleClasses.Muted), button,
+                button.GetVisualDescendants().OfType<Button>().First());
         })];
+    }
+
+    /// <summary>Waits for each program's tab to say where it stands after its name, in the tabs' order.</summary>
+    private static void TabsSay(MainWindow window, string[] states)
+    {
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        string[] Said() => [.. window.DebugWindow.HeaderTools.GetVisualDescendants().OfType<ToggleButton>()
+            .Select(button => string.Join(" ", button.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)))];
+        Ui.WaitFor(() => Said().Select(said => said[(said.IndexOf(' ', StringComparison.Ordinal) + 1)..]).SequenceEqual(states),
+            () => $"the Debug window's tabs to say {string.Join(", ", states)} after their names, where they say {string.Join(", ", Said())}");
     }
 
     /// <summary>The card shown with the pointer resting on a letter of some text of the editor's, the last card gone first: a
