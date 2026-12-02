@@ -97,8 +97,7 @@ public partial class ManagedDebugger
     /// no region can be made.</summary>
     private IReadOnlyDictionary<string, string>? RecorderFor(string library, IReadOnlyDictionary<string, string> environment)
     {
-        if (RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
-            .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty)))
+        if (RecorderRegion.ProfilerNamedStarting(environment))
         {
             _logger?.Invoke("The program loads a profiler of its own, so it records nothing");
             return null;

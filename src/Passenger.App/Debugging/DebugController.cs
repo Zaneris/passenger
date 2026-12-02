@@ -1040,11 +1040,18 @@ public sealed partial class DebugController : IDisposable
         {
             TakeRefusal(name);
             return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host,
-                justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder);
+                justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder,
+                profilesItself: heldForDebugger && ProfilesItself(recorder));
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
     }
+
+    /// <summary>Whether a program started held for the debugger loads a profiler of its own: its start made no recorder's region
+    /// (<paramref name="recorder"/>), and its environment, <paramref name="started"/> where known, or Passenger's own it inherits
+    /// names one (<see cref="RecorderRegion.ProfilerNamedStarting"/>).</summary>
+    private static bool ProfilesItself(RecorderRegion? recorder, IReadOnlyDictionary<string, string>? started = null) =>
+        recorder is null && RecorderRegion.ProfilerNamedStarting(started ?? new Dictionary<string, string>());
 
     /// <summary>A start of a session given <paramref name="recorder"/>, which goes with it where it opens none.</summary>
     private static async Task<Words?> Recording(Task<Words?> opening, RecorderRegion? recorder)
@@ -1090,7 +1097,7 @@ public sealed partial class DebugController : IDisposable
                 TakeRefusal(plan.Name);
                 string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
                 return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host,
-                    justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder);
+                    justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder, profilesItself: ProfilesItself(recorder, plan.Environment));
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {
@@ -1284,7 +1291,7 @@ public sealed partial class DebugController : IDisposable
         return OpenAdditionalAsync(name, tab => Recording(OpenAsync(async (built, log, output, starting) =>
             await DebugSession.AttachAsync(pid, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn,
                 x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true,
-                recorder: recorder), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab), recorder),
+                recorder: recorder, profilesItself: ProfilesItself(recorder)), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab), recorder),
             pid, cancellation, configure);
     }
 

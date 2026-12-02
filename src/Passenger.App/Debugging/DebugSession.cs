@@ -531,22 +531,24 @@ public sealed class DebugSession
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             StopAtEntry = false,
             Unseen = plan.OnOwnDesktop ? true : null,
-        }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place);
+        }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
+            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment));
     }
 
     /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
-    /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so its code may change; with <paramref name="elsewhere"/> it is not on this
-    /// machine, with <paramref name="place"/> the adapter runs where it is (a container's); <paramref name="own"/>, its user code.</summary>
+    /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug; with <paramref name="elsewhere"/> it is not on this machine, with <paramref
+    /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own.</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
-        bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null) =>
+        bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
+        bool profilesItself = false) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
             Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name }, justMyCode, symbolServers, hotReload ? true : null, own),
-            breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet, heldForDebugger: heldForDebugger, recorder: recorder);
+            breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet, heldForDebugger: heldForDebugger, recorder: recorder, profilesItself: profilesItself);
 
     /// <summary>Starts the adapter and attaches it to an app on a device through Passenger's relay in it, the app's start
     /// waiting for it there: the relay's local address and token, and the build's copies of the app's assemblies, with the
@@ -614,7 +616,8 @@ public sealed class DebugSession
     /// session stopped meanwhile ends the start at once, failing it with <see cref="StoppedStarting"/>.</summary>
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
-        Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null)
+        Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null,
+        bool profilesItself = false)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
@@ -633,6 +636,7 @@ public sealed class DebugSession
             ProgramNamed = program,
             Attached = request == DapCommands.Attach,
             HeldForDebugger = heldForDebugger,
+            ProfilesItself = profilesItself,
             recorder = recorder,
         };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
@@ -695,8 +699,7 @@ public sealed class DebugSession
             // Never asked of an adapter already told to go: it would start the program as it went.
             session.GoingOn();
             session.setGoing = Stopwatch.GetTimestamp();
-            // The recorder loads as the program starts, where it was told to record before it did, made ready by what started
-            // a program attached to.
+            // The recorder loads as the program starts, told to record before it did, an attached one's made ready by its starter.
             session.RecordsFromStart = session.recordsSent == true && session.Recordable is null && (!session.Attached || session.recorder is not null);
             await session.connection.RequestAsync(DapCommands.ConfigurationDone, new DapEmpty());
             // A stop told before this answer stands, as one before a resume's does.
@@ -1233,10 +1236,16 @@ public sealed class DebugSession
     public bool RecordsFromStart { get; private set; }
 
     /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's,
-    /// one attached to as it ran (whose runtime started without the recorder), or one on another machine; null for a program
-    /// Passenger starts here under its .NET debugger, or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
+    /// one attached to as it ran (whose runtime started without the recorder), one on another machine, or one loading a
+    /// profiler of its own (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger,
+    /// or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
-        : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere : null;
+        : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere
+        : ProfilesItself ? Refusals.RecordsBesideProfiler : null;
+
+    /// <summary>Whether the program's environment loads a .NET profiler of its own, which its runtime loads in the recorder's
+    /// place (<see cref="RecorderRegion.ProfilerNamedStarting"/>).</summary>
+    public bool ProfilesItself { get; private init; }
 
     /// <summary>Whether the program attached to was started here held for the debugger (a test host, an AppHost's resource, a
     /// game Godot's editor plays), its recorder loaded as it started where recording was on.</summary>

@@ -60,6 +60,12 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         environment.Any(entry => (entry.Key.Equals(RuntimeVariables.EnableProfiling, StringComparison.OrdinalIgnoreCase)
             || entry.Key.Equals(RuntimeVariables.ClrEnableProfiling, StringComparison.OrdinalIgnoreCase)) && entry.Value.Trim() == "1");
 
+    /// <summary>Whether a program this process starts with <paramref name="environment"/>, beside what it inherits of this
+    /// process's own, loads a profiler of its own (<see cref="ProfilerNamed"/> in either), so it records nothing.</summary>
+    public static bool ProfilerNamedStarting(IReadOnlyDictionary<string, string> environment) =>
+        ProfilerNamed(environment) || ProfilerNamed(Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty));
+
     /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
     /// (the recorder alone, or the debugger too where it attaches to the program later), and only a process whose command
     /// line holds <paramref name="takes"/> takes, where given; null where the system gives none.</summary>

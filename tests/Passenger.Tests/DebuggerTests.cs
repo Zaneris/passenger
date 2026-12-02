@@ -1401,13 +1401,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         });
     }
 
-    /// <summary>A configuration is run, debugged and profiled with the same arguments, variable and working folder;
-    /// Run of a debugged configuration and Debug of a run one end the other first, as does either pressed while the
-    /// other's start is under way, leaving one copy.</summary>
+    /// <summary>A configuration is run, debugged and profiled with the same arguments, variable and working folder, and one
+    /// loading a profiler of its own is told it records nothing; Run of a debugged configuration and Debug of a run one end
+    /// the other first, as does either pressed while the other's start is under way, leaving one copy.</summary>
     [AvaloniaFact]
     public async Task Run_and_Debug_of_one_configuration_take_the_same_arguments_and_leave_one_copy_running()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a configuration is run debugged and profiled with the same arguments variable and working folder", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("a configuration is run debugged and profiled with the same arguments variable and working folder and one loading a profiler of its own records nothing saying why", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_configuration_is_run_debugged_and_profiled_with_the_same_arguments_variable_and_working_folder();
             OpenWindows.CloseAll();
@@ -2329,10 +2329,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     private void A_configuration_is_run_debugged_and_profiled_with_the_same_arguments_variable_and_working_folder()
     {
-        Write("Program.cs", "Console.WriteLine($\"seen [{string.Join(\"|\", args)}] {Environment.GetEnvironmentVariable(\"PASSENGER_SEEN\")} in {Environment.CurrentDirectory}\");\n");
+        string program = Write("Program.cs", "Console.WriteLine($\"seen [{string.Join(\"|\", args)}] {Environment.GetEnvironmentVariable(\"PASSENGER_SEEN\")} in {Environment.CurrentDirectory}\");\n");
         Write("Properties/launchSettings.json", """
             { "profiles": { "Seen": { "commandName": "Project", "commandLineArgs": "first \"second word\"", "workingDirectory": "work dir",
-              "environmentVariables": { "PASSENGER_SEEN": "yes, seen" } } } }
+              "environmentVariables": { "PASSENGER_SEEN": "yes, seen" } },
+              "Profiled": { "commandName": "Project", "environmentVariables": { "CORECLR_ENABLE_PROFILING": "1", "CORECLR_PROFILER": "{6F1C9A4E-2B7D-4E31-9C58-0A7B3D2E1F60}" } } } }
             """);
         string work = Path.GetDirectoryName(Write("work dir/.keep", string.Empty))!;
         string settings = TestFolders.Create("settings-");
@@ -2359,6 +2360,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, "the profiled program to end", TimeSpan.FromMinutes(2));
             string profiled = window.BottomPanel.Run.Document.Snapshot.ToString();
             Assert.True(profiled.Contains(seen, StringComparison.Ordinal), $"Profile did not give the program what Run and Debug give it, {seen}:\n{profiled}");
+
+            // One whose variables load a .NET profiler of its own records nothing: its stop's Timeline and a step back say why.
+            Assert.True(window.SelectConfiguration("Sum: Profiled"));
+            window.OpenFile(program);
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.Launched(window, window.DebugAsync(), "the debug session loading a profiler of its own to start", TimeSpan.FromMinutes(2));
+            WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused }, "the stop at the breakpoint of the program loading a profiler of its own");
+            Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+            EmptyState noMoments = ((Panel)window.DebugWindow.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
+            Ui.WaitFor(() => noMoments.IsEffectivelyVisible && noMoments.Text == Refusals.RecordsBesideProfiler.Shown && noMoments.Offered is null,
+                () => $"the Timeline to say the program records nothing beside its own profiler, offering nothing, where it says {noMoments.Text} offering {noMoments.Offered}");
+            Assert.Equal(Refusals.RecordsBesideProfiler.Shown, window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.Shown);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program loading a profiler of its own to end");
         }
         finally
         {

@@ -3833,10 +3833,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline pane says it, and how
-    /// an agent goes through it, its moments counted, none listed; why not where the debugger did not answer (the program
-    /// went on meanwhile).</summary>
+    /// an agent goes through it, its moments counted, none listed; why it records nothing where it can record none
+    /// (<see cref="DebugSession.Recordable"/>), and why not where the debugger did not answer (the program went on meanwhile).</summary>
     private async Task<string> RecordingSaidAsync(DebugSession session)
     {
+        if (session.Recordable is { } unrecordable)
+        {
+            return unrecordable.English;
+        }
         try
         {
             TimelineResponse read = await Session.Debug.TimelineCountAsync(session);

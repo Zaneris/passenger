@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਸਿਰਫ਼ ਉਸ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਰਿਕਾਰਡ ਹੁੰਦੀਆਂ ਹਨ ਜਿਸਨੂੰ Passenger ਇਸ ਮਸ਼ੀਨ ’ਤੇ ਆਪਣੇ ਡੀਬੱਗਰ ਲਈ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਨਾ ਕਿ ਚੱਲਦੇ ਹੋਏ ਜਿਸ ਨਾਲ ਉਹ ਜੁੜਿਆ ਹੋਵੇ, ਜੋ Hot Reload ਨਾਲ ਚਲਾਇਆ ਗਿਆ ਹੋਵੇ ਜਾਂ ਜੋ ਕਿਸੇ ਹੋਰ ਮਸ਼ੀਨ ’ਤੇ ਚੱਲਦਾ ਹੋਵੇ</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਪ੍ਰੋਗਰਾਮ ਆਪਣਾ .NET ਪ੍ਰੋਫਾਈਲਰ ਲੋਡ ਕਰਦਾ ਹੈ (ਇਸਦੇ ਇਨਵਾਇਰਨਮੈਂਟ ਵਿੱਚ CORECLR_ENABLE_PROFILING), ਅਤੇ .NET ਸਿਰਫ਼ ਇੱਕ ਹੀ ਲੋਡ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਸ ਦੀਆਂ ਕਾਲਾਂ ਰਿਕਾਰਡ ਨਹੀਂ ਹੁੰਦੀਆਂ: ਉਹਨਾਂ ਨੂੰ ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਇਸਨੂੰ ਉਸ ਪ੍ਰੋਫਾਈਲਰ ਤੋਂ ਬਿਨਾਂ ਡੀਬੱਗ ਕਰੋ</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ ਦੇ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਰਿਕਾਰਡ ਹੁੰਦੀਆਂ ਹਨ, ਅਤੇ ਇਸਨੂੰ ਸਿਰਫ਼ ਉਹੀ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਸਨੇ ਇਸਨੂੰ ਸ਼ੁਰੂ ਕੀਤਾ ਸੀ: ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਚਾਲੂ ਕਰਕੇ ਡੀਬੱਗਰ ਵਿੱਚ ਟੈਸਟ ਮੁੜ ਚਲਾਓ ਜਾਂ ਗੇਮ ਮੁੜ ਖੇਡੋ</target>

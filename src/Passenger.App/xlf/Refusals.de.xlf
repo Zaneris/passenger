@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden nur in einem Programm aufgezeichnet, das Passenger auf diesem Rechner für seinen Debugger startet, nicht in einem während der Ausführung angehängten, einem mit Hot Reload ausgeführten oder einem auf einem anderen Rechner</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm lädt einen eigenen .NET-Profiler (CORECLR_ENABLE_PROFILING in seiner Umgebung), und .NET lädt nur einen, daher werden seine Aufrufe nicht aufgezeichnet: Debuggen Sie es ohne diesen Profiler, um sie aufzuzeichnen</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden ab dem Start eines Programms aufgezeichnet, und nur was dieses gestartet hat, startet es erneut: Führen Sie die Tests erneut im Debugger aus oder spielen Sie das Spiel erneut darin, mit eingeschalteter Aufzeichnung in den Einstellungen</target>

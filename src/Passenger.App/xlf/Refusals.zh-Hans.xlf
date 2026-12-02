@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 在本机为其调试器启动的程序才会记录调用，运行中附加到的程序、使用热重载运行的程序或在其他机器上运行的程序不会</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">此程序加载了自己的 .NET 探查器（其环境中的 CORECLR_ENABLE_PROFILING），而 .NET 只加载一个，因此不会记录其调用：不使用该探查器调试它即可记录调用</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">调用从程序启动时开始记录，而只有启动此程序的一方才能再次启动它：请在“设置”中开启记录后，在调试器下再次运行测试或再次运行游戏</target>

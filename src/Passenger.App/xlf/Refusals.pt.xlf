@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">As chamadas só são gravadas em um programa que o Passenger inicia nesta máquina para seu depurador, não em um ao qual se anexou enquanto executava, em um executado com Recarga Dinâmica nem em outra máquina</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este programa carrega um criador de perfil .NET próprio (CORECLR_ENABLE_PROFILING em seu ambiente), e o .NET carrega apenas um, então suas chamadas não são gravadas: depure-o sem esse criador de perfil para gravá-las</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">As chamadas são gravadas desde o início de um programa, e só o que iniciou este o inicia de novo: execute os testes ou jogue o jogo de novo no depurador, com a gravação ativada em Configurações</target>

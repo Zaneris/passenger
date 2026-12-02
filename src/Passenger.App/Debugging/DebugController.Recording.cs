@@ -117,7 +117,7 @@ public sealed partial class DebugController
     /// profiler of the program's own named, or no region made.</summary>
     public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? RecorderFor(IReadOnlyDictionary<string, string> environment, string? takes = null)
     {
-        if (!RecordsStarts || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(OwnVariables()))
+        if (!RecordsStarts || CarriedFiles.Recorder is not { } library || RecorderRegion.ProfilerNamedStarting(environment))
         {
             return null;
         }
@@ -130,10 +130,6 @@ public sealed partial class DebugController
         region.Write32(RecorderLayout.Header.Limit, (uint)Math.Max(0, CallsASecond));
         return (region, region.Variables(library));
     }
-
-    /// <summary>Passenger's own environment, which what it starts inherits beneath what it is given.</summary>
-    private static Dictionary<string, string> OwnVariables() => Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
-        .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty);
 
     /// <summary>Says why a step back or forward went nowhere.</summary>
     private async Task SaidAsync(Task<Words?> stepping)

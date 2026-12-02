@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Le chiamate sono registrate solo in un programma che Passenger avvia su questa macchina per il suo debugger, non in uno a cui si è collegato mentre era in esecuzione, in uno eseguito con Ricaricamento rapido né su un’altra macchina</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Questo programma carica un proprio profiler .NET (CORECLR_ENABLE_PROFILING nel suo ambiente) e .NET ne carica uno solo, quindi le sue chiamate non vengono registrate: per registrarle, eseguirne il debug senza quel profiler</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Le chiamate sono registrate dall’avvio di un programma, e solo ciò che ha avviato questo lo riavvia: eseguire di nuovo i test o rigiocare il gioco nel debugger, con la registrazione attiva nelle Impostazioni</target>

@@ -1812,6 +1812,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Las llamadas solo se graban en un programa que Passenger inicia en esta máquina para su depurador, no en uno al que se adjuntó mientras se ejecutaba, uno ejecutado con Recarga activa ni en otra máquina</target>
         <note>Restart to Record and the Timeline where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</note>
       </trans-unit>
+      <trans-unit id="RecordsBesideProfiler">
+        <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este programa carga su propio generador de perfiles de .NET (CORECLR_ENABLE_PROFILING en su entorno), y .NET solo carga uno, así que sus llamadas no se graban: depúrelo sin ese generador de perfiles para grabarlas</target>
+        <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Las llamadas se graban desde el inicio de un programa, y solo lo que inició este lo vuelve a iniciar: vuelva a ejecutar las pruebas o a jugar el juego en el depurador, con la grabación activada en Configuración</target>

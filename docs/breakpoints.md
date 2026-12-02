@@ -96,10 +96,12 @@ plays while Settings debugs what it plays, or a Windows app package. What starts
 it starts (the debugger for its own launch, Passenger for the rest, which names it as the debugger attaches), and each
 module of the person's own code is planned as it loads, before any of its code runs. A program attached to as it ran
 (Attach to Process, a service attached to as it runs), one run with Hot Reload, or one on a device or simulator or in a
-container records none of its calls, its Timeline saying why, and neither does one naming a profiler of its own
-(`CORECLR_PROFILER`). Restart to Record starts the program again recording: Debug's own program as Debug starts it, a
-run's service through its run; a test host or a game Godot's editor plays starts again only as the tests run or the game
-plays again. Recording turned off while such a program runs costs it a check at each call of its code.
+container records none of its calls, its Timeline saying why, and neither does one whose environment loads a profiler of
+its own (`CORECLR_ENABLE_PROFILING`, its launch profile's or Passenger's own), as .NET loads one alone, which its Timeline,
+a step back and an agent's stop say too. Restart to Record starts the program again recording: Debug's own program as
+Debug starts it, a run's service through its run; a test host or a game Godot's editor plays starts again only as the
+tests run or the game plays again. Recording turned off while such a program runs costs it a check at each call of its
+code.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
