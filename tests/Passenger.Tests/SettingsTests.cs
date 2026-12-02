@@ -159,6 +159,11 @@ public sealed class SettingsTests : IDisposable
             string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
             Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
                 $"In German the Language row names English, German and French [{string.Join(", ", inGerman)}], not in themselves and in German");
+            // What the system shows of Passenger outside its words: Windows' file types.
+            (string Extension, string Name)[] types = [.. Installation.FileTypeNames(LanguageSetting.InForce("de"))];
+            (string Extension, string Name)[] english = [.. Installation.FileTypeNames(UiLanguage.English)];
+            Assert.True(types.Length == 4 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
+                $"Windows names the file types Passenger registers [{string.Join(", ", types)}] in German, as [{string.Join(", ", english)}] in English: a German Explorer reads them in English");
             UiLanguage.Put(LanguageSetting.InForce(null));
             TextBlock label = dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Language");
             Button minimize = window.FindControl<Button>("MinimizeButton")!;

@@ -38,11 +38,15 @@
   </data>
   <data name="SolutionKind" xml:space="preserve">
     <value>Solution File</value>
-    <comment>macOS: the kind of document Finder and Open With name a .sln, .slnx or .slnf file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</comment>
+    <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .sln or .slnx file by (on macOS a .slnf too), as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
   </data>
   <data name="ProjectKind" xml:space="preserve">
     <value>C# Project File</value>
-    <comment>macOS: the kind of document Finder and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</comment>
+    <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
+  </data>
+  <data name="SolutionFilterKind" xml:space="preserve">
+    <value>Solution Filter File</value>
+    <comment>Windows: the kind of document Explorer and Open With name a .slnf file by, which opens a solution with some of its projects (the file type Passenger's Windows installer registers); a title, as SolutionKind is.</comment>
   </data>
   <data name="FolderKind" xml:space="preserve">
     <value>Folder</value>

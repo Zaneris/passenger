@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using Passenger.Core;
 using Velopack;
 
 namespace Passenger.App;
@@ -11,17 +12,22 @@ namespace Passenger.App;
 /// registering or removing the file types it opens and the passenger-ide command's folder on the person's own Path
 /// (<see cref="PassengerCommand"/>), then exits. A copy anywhere else (a build, the tests, macOS) never
 /// starts Velopack, which would only add to a log of its own in local app data at every start.</summary>
-internal static partial class Installation
+public static partial class Installation
 {
     /// <summary>The types a double-click opens in Passenger, each under a ProgID of its own: a solution as the
-    /// workspace, a project as its folder (<see cref="LaunchOptions"/>).</summary>
-    private static readonly (string Extension, string ProgId, string Name)[] FileTypes =
+    /// workspace, a project as its folder (<see cref="LaunchOptions"/>); each named as Explorer shows it.</summary>
+    private static readonly (string Extension, string ProgId, Words Name)[] FileTypes =
     [
-        (".sln", "Passenger.sln", "Solution File"),
-        (".slnx", "Passenger.slnx", "Solution File"),
-        (".slnf", "Passenger.slnf", "Solution Filter File"),
-        (".csproj", "Passenger.csproj", "C# Project File"),
+        (".sln", "Passenger.sln", DesktopWords.SolutionKind),
+        (".slnx", "Passenger.slnx", DesktopWords.SolutionKind),
+        (".slnf", "Passenger.slnf", DesktopWords.SolutionFilterKind),
+        (".csproj", "Passenger.csproj", DesktopWords.ProjectKind),
     ];
+
+    /// <summary>Each type's extension and its name in a language: the person's as Settings keeps it at the install or update
+    /// that registers it, else the system's.</summary>
+    public static IEnumerable<(string Extension, string Name)> FileTypeNames(UiLanguage language) =>
+        FileTypes.Select(type => (type.Extension, type.Name.In(language)));
 
     private const string Classes = @"Software\Classes";
 
@@ -84,12 +90,13 @@ internal static partial class Installation
     private static void RegisterFileTypes()
     {
         string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Passenger.exe has no path");
+        UiLanguage language = Settings.LanguageSetting.Kept() ?? Settings.LanguageSetting.InForce(null);
         using RegistryKey classes = Registry.CurrentUser.CreateSubKey(Classes);
-        foreach ((string extension, string progId, string name) in FileTypes)
+        foreach ((string extension, string progId, Words name) in FileTypes)
         {
             using (RegistryKey type = classes.CreateSubKey(progId))
             {
-                type.SetValue(string.Empty, name);
+                type.SetValue(string.Empty, name.In(language));
                 using RegistryKey icon = type.CreateSubKey("DefaultIcon");
                 icon.SetValue(string.Empty, $"\"{exe}\",0");
                 using RegistryKey command = type.CreateSubKey(@"shell\open\command");
@@ -114,7 +121,7 @@ internal static partial class Installation
     private static void UnregisterFileTypes()
     {
         using RegistryKey classes = Registry.CurrentUser.CreateSubKey(Classes);
-        foreach ((string extension, string progId, string _) in FileTypes)
+        foreach ((string extension, string progId, Words _) in FileTypes)
         {
             classes.DeleteSubKeyTree(progId, throwOnMissingSubKey: false);
             using (RegistryKey? ext = classes.OpenSubKey(extension, writable: true))

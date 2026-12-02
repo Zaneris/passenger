@@ -35,12 +35,17 @@
       <trans-unit id="SolutionKind">
         <source>Solution File</source>
         <target state="translated" state-qualifier="leveraged-mt">File di soluzione</target>
-        <note>macOS: the kind of document Finder and Open With name a .sln, .slnx or .slnf file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</note>
+        <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .sln or .slnx file by (on macOS a .slnf too), as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
       </trans-unit>
       <trans-unit id="ProjectKind">
         <source>C# Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">File di progetto C#</target>
-        <note>macOS: the kind of document Finder and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</note>
+        <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilterKind">
+        <source>Solution Filter File</source>
+        <target state="translated" state-qualifier="leveraged-mt">File di filtro della soluzione</target>
+        <note>Windows: the kind of document Explorer and Open With name a .slnf file by, which opens a solution with some of its projects (the file type Passenger's Windows installer registers); a title, as SolutionKind is.</note>
       </trans-unit>
       <trans-unit id="FolderKind">
         <source>Folder</source>

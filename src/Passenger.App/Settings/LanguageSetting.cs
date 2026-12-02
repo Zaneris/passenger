@@ -22,6 +22,13 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
     public static UiLanguage InForce(string? value) =>
         value is null ? UiLanguage.Choose(SystemLanguages.Read(), Carried) : UiLanguage.Of(value, Carried) ?? UiLanguage.English;
 
+    /// <summary>The language the settings kept in the state folder choose, read now on any thread, before any window takes
+    /// them (as a start hands it to what reads it once, the system's panels and file types); null where they follow the
+    /// system's languages, or keep none.</summary>
+    public static UiLanguage? Kept() =>
+        new State.StateDocument<AppSettings>(Path.Combine(State.StateStore.DefaultRoot, State.StateStore.SettingsFile)).KeptNow()?.DisplayLanguage is { } value
+            ? InForce(value) : null;
+
     /// <summary>A language's name in itself ("Deutsch", "Português (Brasil)", "English"), as its own words name it, or as its
     /// culture does where they name it none.</summary>
     public static Words NameOf(UiLanguage language)
