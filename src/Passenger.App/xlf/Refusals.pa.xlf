@@ -282,6 +282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ C# ਨਹੀਂ ਹੈ</target>
         <note>What is asked works only in a C# file, and the file shown is another language's.</note>
       </trans-unit>
+      <trans-unit id="NoRefactorings">
+        <source>{server}''s language server offers no refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} ਦਾ ਲੈਂਗੂਏਜ ਸਰਵਰ ਕੋਈ ਰੀਫੈਕਟਰਿੰਗ ਨਹੀਂ ਦਿੰਦਾ</target>
+        <note>A refactoring (Extract Method, Inline) asked in a file whose language server says it has none; {server} names it as the status bar does (TypeScript 7.0.2).</note>
+      </trans-unit>
       <trans-unit id="NoUsagesHighlighted">
         <source>No usage of the symbol at the caret is highlighted</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੈਰੇਟ ਵਾਲੇ ਸਿੰਬਲ ਦੀ ਕੋਈ ਵਰਤੋਂ ਹਾਈਲਾਈਟ ਨਹੀਂ ਹੈ</target>

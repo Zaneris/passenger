@@ -282,6 +282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">该文件不是 C# 文件</target>
         <note>What is asked works only in a C# file, and the file shown is another language's.</note>
       </trans-unit>
+      <trans-unit id="NoRefactorings">
+        <source>{server}''s language server offers no refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} 的语言服务器不提供重构</target>
+        <note>A refactoring (Extract Method, Inline) asked in a file whose language server says it has none; {server} names it as the status bar does (TypeScript 7.0.2).</note>
+      </trans-unit>
       <trans-unit id="NoUsagesHighlighted">
         <source>No usage of the symbol at the caret is highlighted</source>
         <target state="translated" state-qualifier="leveraged-mt">未突出显示光标处符号的任何用法</target>

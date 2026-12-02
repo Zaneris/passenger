@@ -1076,6 +1076,7 @@ public sealed class LspDocument : IDisposable
     /// call, joining the statement after it onto the call's line.</summary>
     public async Task<IReadOnlyList<CodeAction>> CodeActionsAsync(TextRange range, IReadOnlyList<Diagnostic> diagnostics, CancellationToken cancel = default)
     {
+        await LaidOutAsync(cancel);
         JsonElement result = await Read(Server.RequestAsync<JsonElement>(LspMethods.CodeAction,
             new CodeActionParams(Identifier, RangeOf(Trimmed(Text.Snapshot, range)), new CodeActionContext(diagnostics, TriggerKind: CodeActionTriggerKind.Invoked)), cancel));
         return Shapes.CodeActions(result);
@@ -1087,14 +1088,25 @@ public sealed class LspDocument : IDisposable
     /// <summary>The actions of one kind the server has for the whole document (ESLint's <c>source.fixAll.eslint</c>).</summary>
     public async Task<IReadOnlyList<CodeAction>> SourceActionsAsync(string kind, CancellationToken cancel = default)
     {
+        await LaidOutAsync(cancel);
         LspRange whole = new(new LspPosition(0, 0), PositionOf(Text.Snapshot.Length));
         JsonElement result = await Read(Server.RequestAsync<JsonElement>(LspMethods.CodeAction,
             new CodeActionParams(Identifier, whole, new CodeActionContext([], [kind], TriggerKind: CodeActionTriggerKind.Automatic)), cancel));
         return Shapes.CodeActions(result);
     }
 
-    public Task<CodeAction?> ResolveAsync(CodeAction action, CancellationToken cancel = default) =>
-        Server.RequestAsync<CodeAction>(LspMethods.CodeActionResolve, action, cancel);
+    public async Task<CodeAction?> ResolveAsync(CodeAction action, CancellationToken cancel = default)
+    {
+        await LaidOutAsync(cancel);
+        return await Server.RequestAsync<CodeAction>(LspMethods.CodeActionResolve, action, cancel);
+    }
+
+    /// <summary>What tells the server how the document lays itself out before a request whose answer may write in it (a code
+    /// action's): for a server that keeps one layout for every file (TypeScript 7's), so it writes in the asking file's;
+    /// null for one told otherwise, or never.</summary>
+    public Func<CancellationToken, Task>? Laying { get; set; }
+
+    private Task LaidOutAsync(CancellationToken cancel) => Laying?.Invoke(cancel) ?? Task.CompletedTask;
 
     /// <summary>Whether the document's server runs a command itself (<see cref="LanguageServer.Runs"/>).</summary>
     public bool Runs(LspCommand command) => Server.Runs(command.Command);
@@ -1110,6 +1122,7 @@ public sealed class LspDocument : IDisposable
     {
         if (scope is not null)
         {
+            await LaidOutAsync(cancel);
             return await Server.RequestAsync<CodeAction>(LspMethods.CodeActionResolveFixAll, ClientCommands.FixAll(action, scope), cancel) ?? action;
         }
         return action.Edit is null && action.Data is not null ? await ResolveAsync(action, cancel) ?? action : action;

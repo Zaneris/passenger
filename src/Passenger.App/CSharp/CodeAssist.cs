@@ -908,7 +908,8 @@ public sealed class CodeAssist
         Refactoring(AppActions.ExtractMethod, ActionTitles.ExtractMethod, GDScriptRefactoring.ExtractFunction, Picked(CodeActions.ExtractsMethod, AppActions.ExtractMethod, ActionTitles.ExtractMethod, renameMethod: true), new("Refactor", 1, 2));
         Refactoring(AppActions.IntroduceVariable, ActionTitles.IntroduceVariable, GDScriptRefactoring.ExtractVariable, Picked(CodeActions.IntroducesLocal, AppActions.IntroduceVariable, ActionTitles.IntroduceVariable),
             new("Refactor", 1, 3));
-        Code(AppActions.IntroduceField, ActionTitles.IntroduceField, context => IdeErrors.Observe(actions.Refactor(CodeActions.IntroduceField, AppActions.IntroduceField)), new("Refactor", 1, 4), writes: true);
+        Code(AppActions.IntroduceField, ActionTitles.IntroduceField, context => IdeErrors.Observe(actions.Refactor(CodeActions.IntroduceField, AppActions.IntroduceField)), new("Refactor", 1, 4), writes: true,
+            refactors: true);
         Refactoring(AppActions.IntroduceParameter, ActionTitles.IntroduceParameter, GDScriptRefactoring.IntroduceParameter, () => actions.Refactor(CodeActions.IntroduceParameter, AppActions.IntroduceParameter), new("Refactor", 1, 5));
         Code(AppActions.ExtractInterface, ActionTitles.ExtractInterface, context => IdeErrors.Observe(actions.AskingAsync(AppActions.ExtractInterface, actions.ExtractInterface)), new("Refactor", 1, 6), writes: true, csharp: true);
         Refactoring(AppActions.Inline, ActionTitles.Inline, GDScriptRefactoring.Inline, Picked(CodeActions.Inlines, AppActions.Inline, ActionTitles.Inline),
@@ -918,7 +919,8 @@ public sealed class CodeAssist
         Refactoring(AppActions.SafeDelete, ActionTitles.SafeDelete, GDScriptRefactoring.SafeDelete, () => actions.SafeDelete(), new("Refactor", 2, 1), csharp: true);
         Code(AppActions.PullMembersUp, ActionTitles.PullMembersUp, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PullMembersUp, () => actions.MoveMembers(up: true))), new("Refactor", 3, 0), writes: true, csharp: true);
         Code(AppActions.PushMembersDown, ActionTitles.PushMembersDown, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PushMembersDown, () => actions.MoveMembers(up: false))), new("Refactor", 3, 1), writes: true, csharp: true);
-        Code(AppActions.EncapsulateField, ActionTitles.EncapsulateField, context => IdeErrors.Observe(actions.Refactor(CodeActions.EncapsulateField, AppActions.EncapsulateField)), new("Refactor", 3, 2), writes: true);
+        Code(AppActions.EncapsulateField, ActionTitles.EncapsulateField, context => IdeErrors.Observe(actions.Refactor(CodeActions.EncapsulateField, AppActions.EncapsulateField)), new("Refactor", 3, 2), writes: true,
+            refactors: true);
         registry.Add(new IdeAction(AppActions.ExtractResource, ActionTitles.ExtractResource, ActionGroups.Code, context => IdeErrors.Observe(actions.AskingAsync(AppActions.ExtractResource, actions.ExtractResource)))
         {
             WhyNot = context => WhyNotXaml(context),
@@ -956,12 +958,12 @@ public sealed class CodeAssist
         // One that edits the file shown (writes) greys on a read-only one, a file the language server serves too.
         void Code(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false, bool msbuild = false,
             bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false, bool config = false,
-            bool csharp = false) =>
-            registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp));
+            bool csharp = false, bool refactors = false) =>
+            registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp, refactors));
 
-        // A refactoring of both GDScript's reading and C#'s server (csharp: of C#'s alone among the server's languages).
+        // A refactoring of both GDScript's reading and C#'s server (csharp: of C#'s alone among the server's languages), else a web server's.
         void Refactoring(string id, Words title, GDScriptRefactoring script, Func<Task> inCSharp, MenuPlace menu, bool csharp = false) =>
-            Code(id, title, context => IdeErrors.Observe(ScriptOrCSharp(context, id, script, inCSharp)), menu, gdscript: true, writes: true, csharp: csharp);
+            Code(id, title, context => IdeErrors.Observe(ScriptOrCSharp(context, id, script, inCSharp)), menu, gdscript: true, writes: true, csharp: csharp, refactors: !csharp);
 
         // The server's refactoring its code action of a kind offers, named as its action is.
         Func<Task> Picked(Func<CodeAction, bool> pick, string id, Words title, bool renameMethod = false) =>
@@ -984,10 +986,10 @@ public sealed class CodeAssist
             WhyNot = context => this.context.Chosen(context) is { } chosen ? chosen.WhyNot(kind) : action.WhyNot(context),
         };
 
-        // One of C#'s own refactorings (csharp) works in a C# file alone, or a GDScript where it has a GDScript path.
+        // One of C#'s own refactorings (csharp) works in a C# file alone, or a GDScript where it has a GDScript path; a server's (refactors) where it has some.
         IdeAction CodeAction(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false,
             bool msbuild = false, bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false,
-            bool config = false, bool csharp = false) =>
+            bool config = false, bool csharp = false, bool refactors = false) =>
             new(id, title, ActionGroups.Code, run)
             {
                 // .http requests, Godot scenes' paths, shaders' names, features' steps and an .editorconfig's keys are read with no language server.
@@ -999,11 +1001,15 @@ public sealed class CodeAssist
                     : gdscript && CodeActions.IsGDScript(action.File) ? action.ReadOnlyWhy
                     : WhyNot(action, server, syntax, xaml, markup, msbuild) is { } why && !(link && action.File is not null && action.Editor.LinkOn(action.Editor.Selections.Primary.Caret) is not null) ? why
                     : csharp && action.File?.Language != Passenger.Languages.Language.CSharp ? Refusals.NotCSharp
+                    : refactors && action.File is { } served && this.context.WebOf(served) is { RefactorsNone: true } web ? Refusals.NoRefactorings(ServerShown(served, web))
                     : null)
                     ?? (writes ? action.ReadOnlyWhy : null),
                 Menus = [menu],
             };
     }
+
+    /// <summary>A web file's server as the status bar names it (TypeScript 7.0.2), else by its language (HTML).</summary>
+    private string ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? WebLanguages.Name(web.Kind);
 
     /// <summary>Passenger's own refactorings that Refactor This lists: the Refactor menu's, in its order, each that can run
     /// where Refactor This was asked, as its item there would, run there when chosen.</summary>
