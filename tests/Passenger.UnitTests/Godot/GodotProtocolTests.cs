@@ -33,7 +33,8 @@ public class GodotProtocolTests
     public void Typed_values_read_and_are_written_as_godots_variant_text_does() => Cases.All(
         (nameof(A_typed_value_reads_as_its_type_does), A_typed_value_reads_as_its_type_does),
         (nameof(A_number_is_written_as_Godots_variant_text_writes_it_at_its_types_precision),
-            A_number_is_written_as_Godots_variant_text_writes_it_at_its_types_precision));
+            A_number_is_written_as_Godots_variant_text_writes_it_at_its_types_precision),
+        (nameof(A_signal_is_written_as_Godot_writes_one_its_object_then_its_name), A_signal_is_written_as_Godot_writes_one_its_object_then_its_name));
 
     /// <summary>A typed value reads one way in the tree and in Variables, as GDScript where a paused frame
     /// can.</summary>
@@ -200,6 +201,13 @@ public class GodotProtocolTests
     {
         (object? value, Words? whyNot) = GodotVariant.Parse(type, text);
         Assert.True(whyNot is null && GodotVariant.Shown(value) == shown, $"'{text}' as a {type} read as {GodotVariant.Shown(value)} ({whyNot})");
+    }
+
+    /// <summary>A signal a value holds reads in Variables as Godot writes one, in no language's words.</summary>
+    private void A_signal_is_written_as_Godot_writes_one_its_object_then_its_name()
+    {
+        string shown = GodotVariant.Shown(new GodotSignal("pressed", 123));
+        Assert.True(shown == "<Object#123>::pressed", $"A signal reads \"{shown}\" in Variables, English words in every language");
     }
 
     /// <summary>Each number as Godot's variant text writes it at the precision its type holds: a single's shortest digits for a

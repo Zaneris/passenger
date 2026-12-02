@@ -66,10 +66,11 @@ public sealed record GodotRid(ulong Id)
     public override string ToString() => $"RID({Id})";
 }
 
-/// <summary>A signal of an object, by its name and the object's id.</summary>
+/// <summary>A signal of an object, by its name and the object's id, written as Godot writes a signal (its object, then
+/// <c>::</c> and its name), in no language's words.</summary>
 public sealed record GodotSignal(string Name, ulong Object)
 {
-    public override string ToString() => $"{Name} of <Object#{Object}>";
+    public override string ToString() => $"<Object#{Object}>::{Name}";
 }
 
 /// <summary>A Callable, which the encoding carries no part of.</summary>
