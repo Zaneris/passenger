@@ -127,6 +127,10 @@ public sealed record AttachArguments : SessionArguments
 {
     public int? ProcessId { get; init; }
 
+    /// <summary>Passenger's own: the name of the region the program's recorder was started with (step back debugging),
+    /// made by what started it before it did.</summary>
+    public string? Recorder { get; init; }
+
     /// <summary>Passenger's own: an app on a device or simulator, reached through Passenger's relay inside it at this
     /// host:port, in place of <see cref="ProcessId"/>.</summary>
     public string? Relay { get; init; }

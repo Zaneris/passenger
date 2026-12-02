@@ -977,7 +977,7 @@ public sealed partial class DebugController : IDisposable
     /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code.</summary>
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
         LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
-        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false)
+        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null)
     {
         string? x86Host = null;
         Words? unattached;
@@ -996,17 +996,38 @@ public sealed partial class DebugController : IDisposable
             handlers?.Dispose();
             browser?.Dispose();
             edits?.Dispose();
+            recorder?.Dispose();
             return unattached;
         }
         bool hotReloadOn = hotReload && HotReloadOn();
-        return await OpenAsync((built, log, output, starting) =>
+        return await Recording(OpenAsync((built, log, output, starting) =>
         {
             TakeRefusal(name);
             return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host,
-                justMyCode: JustMyCode, symbolServers: SymbolServers());
+                justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder);
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
-            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds);
+            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
+    }
+
+    /// <summary>A start of a session given <paramref name="recorder"/>, which goes with it where it opens none.</summary>
+    private static async Task<Words?> Recording(Task<Words?> opening, RecorderRegion? recorder)
+    {
+        Words? refused;
+        try
+        {
+            refused = await opening;
+        }
+        catch
+        {
+            recorder?.Dispose();
+            throw;
+        }
+        if (refused is not null)
+        {
+            recorder?.Dispose();
+        }
+        return refused;
     }
 
     /// <summary>Debugs a program another starts from <paramref name="plan"/> (func a Functions app's worker, Passenger's starter
@@ -1015,12 +1036,12 @@ public sealed partial class DebugController : IDisposable
     /// or a failed start, saying so; <paramref name="hotReload"/>, <paramref name="app"/> and <paramref name="by"/> as an
     /// attach takes them. Null once the session is open, else why not.</summary>
     public Task<Words?> StartThroughAsync(Run.LaunchPlan plan, Func<int, CancellationToken, Task<int?>> started, Words unfound, BuiltEdits? edits = null,
-        Working? work = null, bool hotReload = false, LiveApp? app = null, string? by = null)
+        Working? work = null, bool hotReload = false, LiveApp? app = null, string? by = null, RecorderRegion? recorder = null)
     {
         System.Diagnostics.Process? starter = null;
         by ??= Path.GetFileNameWithoutExtension(plan.Program);
         bool hotReloadOn = hotReload && HotReloadOn();
-        return OpenAsync(async (built, log, output, starting) =>
+        return Recording(OpenAsync(async (built, log, output, starting) =>
         {
             if (starter is not { } from)
             {
@@ -1032,7 +1053,8 @@ public sealed partial class DebugController : IDisposable
             {
                 TakeRefusal(plan.Name);
                 string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
-                return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host, justMyCode: JustMyCode, symbolServers: SymbolServers());
+                return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host,
+                    justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder);
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {
@@ -1040,7 +1062,7 @@ public sealed partial class DebugController : IDisposable
             }
         }, plan.Name, launched: false, hotReloadOn: hotReloadOn, app: app, plan: plan, edits: edits,
             starts: (() => plan.Placed(ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment)), process => starter = process),
-            attachedWords: DebuggingWords.AttachedThroughStarter(plan.Name, by), inputFrom: DebuggingWords.InputThroughStarter(by));
+            attachedWords: DebuggingWords.AttachedThroughStarter(plan.Name, by), inputFrom: DebuggingWords.InputThroughStarter(by)), recorder);
 
         // What the starter started would wait for a debugger that never comes, so the starter ends with the start.
         Words Ended(Words why) => DebuggingWords.StarterEnds(why, by, plan.Name);
@@ -1216,16 +1238,17 @@ public sealed partial class DebugController : IDisposable
     /// Passenger's update handlers hook (<paramref name="reload"/>: a test host VSTest started) takes both while Settings has
     /// Hot Reload on, the hook let go otherwise.</summary>
     public Task<DebugLaunch> AttachAdditionalAsync(int pid, string name, CancellationToken cancellation = default, Action<DebugTab>? configure = null,
-        UpdateHandlerHook? reload = null)
+        UpdateHandlerHook? reload = null, RecorderRegion? recorder = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pid);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         // Started for Hot Reload (DOTNET_MODIFIABLE_ASSEMBLIES=debug) with its update handlers' hook, as Settings has it on.
         bool hotReloadOn = reload is not null && HotReloadOn();
         UpdateHandlerHook? hook = hotReloadOn ? reload : Unheld(reload);
-        return OpenAdditionalAsync(name, tab => OpenAsync(async (built, log, output, starting) =>
+        return OpenAdditionalAsync(name, tab => Recording(OpenAsync(async (built, log, output, starting) =>
             await DebugSession.AttachAsync(pid, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn,
-                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers()), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab),
+                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true,
+                recorder: recorder), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab), recorder),
             pid, cancellation, configure);
     }
 
@@ -1240,6 +1263,7 @@ public sealed partial class DebugController : IDisposable
         }
         cancellation.ThrowIfCancellationRequested();
         DebugTab tab = Place(name, replace: false);
+        tab.TestHost = true;
         Task<Words?>? opening = null;
         try
         {

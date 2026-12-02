@@ -143,7 +143,8 @@ public sealed partial class BuildRunController
                 ? await session.Debug.AttachForHotReloadAsync(program.Id, name, (line, error) => run.Say(service, line, error), program.Place, stop, edits, program.Handlers,
                     program.Browser, program.App, builds)
                 : await session.Debug.AttachAsync(program.Id, name, hotReload: program.HotReload, place: program.Place, group: run.Group, app: program.App, edits: edits,
-                    handlers: program.Handlers, browser: program.Browser, builds: builds);
+                    handlers: program.Handlers, browser: program.Browser, builds: builds, heldForDebugger: run.HeldFor(service) == RunStart.Debug && program.Place is null,
+                    recorder: program.Recorder);
             if (refused is null)
             {
                 DebugTab? tab = purpose == RunStart.HotReload ? null : session.Debug.Tabs.LastOrDefault(t => t.Name == name && t.IsLive);

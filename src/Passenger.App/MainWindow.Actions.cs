@@ -544,14 +544,24 @@ public partial class MainWindow
                 IdeErrors.Observe(RerunAsync());
             }
         }, _ => session.Debug.Session is { } debugged && debugged == attachSession ? null : Unconfigured("run"), ("Run", 0, 12));
-        // The recorder loads only as a program starts: the program debugged starts again with Record Calls on.
+        // The recorder loads only as a program starts: the program debugged starts again with Record Calls on, a run's service
+        // through its run, held again as Debug of it holds it.
         Add(A.RestartToRecord, ActionTitles.RestartToRecord, ActionGroups.Debug, _ =>
         {
             if (!session.Debug.RecordsCalls)
             {
                 session.Debug.AskRecording(true);
             }
-            DebugSelected();
+            if (session.Debug.Chosen is { } tab
+                && session.ServiceRuns.SelectMany(run => run.Services.Where(service => run.SessionName(service) == tab.Name).Select(service => (run, service))).FirstOrDefault()
+                    is ({ } run, { } service))
+            {
+                IdeErrors.Observe(buildRun.DebugServiceAsync(run, service.Name, service));
+            }
+            else
+            {
+                DebugSelected();
+            }
         }, _ => session.Debug.WhyNotRestartToRecord());
         Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 13));
         // Every program debugged, where Stop ends the one chosen in the Debug window.

@@ -3042,8 +3042,16 @@ public sealed partial class BuildRunController
         parts.Dock.Show(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
-        Words? refused = await session.Debug.StartThroughAsync(Aspire.FunctionsHost.Debugged(plan), Aspire.FunctionsHost.StartedWorkerAsync, Aspire.FunctionsHost.NoWorker, edits,
-            work);
+        // Its worker recorded from its start where Record Calls is on, never func's own host, which passes it the variables.
+        (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recording = session.Debug.RecorderFor(plan.Environment, Aspire.FunctionsHost.WorkerArgument);
+        Dictionary<string, string> variables = new(plan.Environment);
+        foreach ((string name, string value) in recording?.Variables ?? new Dictionary<string, string>())
+        {
+            variables[name] = value;
+        }
+        LaunchPlan recorded = plan with { Environment = variables };
+        Words? refused = await session.Debug.StartThroughAsync(Aspire.FunctionsHost.Debugged(recorded), Aspire.FunctionsHost.StartedWorkerAsync, Aspire.FunctionsHost.NoWorker, edits,
+            work, recorder: recording?.Region);
         if (refused is null)
         {
             parts.OpenBrowser(plan, DebugEnded(session.Debug.SessionNamed(plan.Name)));
@@ -3072,6 +3080,11 @@ public sealed partial class BuildRunController
         {
             variables[name] = value;
         }
+        (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recording = session.Debug.RecorderFor(variables);
+        foreach ((string name, string value) in recording?.Variables ?? new Dictionary<string, string>())
+        {
+            variables[name] = value;
+        }
         string started = WindowsPackages.StartedFile();
         LaunchPlan starter = launched with
         {
@@ -3081,7 +3094,7 @@ public sealed partial class BuildRunController
             Environment = WindowsPackages.StarterVariables(package, plan.Arguments, variables, started),
         };
         Task<Words?> starting = session.Debug.StartThroughAsync(starter, (by, stop) => WindowsPackages.StartedAsync(started, () => stop.IsCancellationRequested || !DotnetProcesses.Runs(by)),
-            LaunchWords.NoPackageAppStarted(package.FamilyName), edits, work, hotReload: true, app: inspected, by: "Windows");
+            LaunchWords.NoPackageAppStarted(package.FamilyName), edits, work, hotReload: true, app: inspected, by: "Windows", recorder: recording?.Region);
         WatchBindings(inspected, session.Debug.Chosen?.Console);
         return await starting;
     }

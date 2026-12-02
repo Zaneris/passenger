@@ -216,7 +216,10 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>A test to debug in a test host the runner started itself: the debugger attaches to it (with Hot Reload and
     /// its hook where the host was started for them), true once it has.</summary>
-    public Func<int, TestHostReload?, Task<bool>>? AttachDebugger { get; set; }
+    public Func<int, TestHostReload?, RecorderRegion?, Task<bool>>? AttachDebugger { get; set; }
+
+    /// <summary>What a debugged test host is started with to record its calls while Record Calls is on; null while off.</summary>
+    public Func<IReadOnlyDictionary<string, string>, (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)?>? RecorderFor { get; set; }
 
     /// <summary>What a debugged test host of a test assembly is started with for Hot Reload while the debugger has it on;
     /// null while off.</summary>
@@ -1122,23 +1125,26 @@ public sealed class TestController : IAsyncDisposable
 
         public TestHostReload? Reload(string assembly, IReadOnlyDictionary<string, string> environment) => owner.ReloadFor?.Invoke(assembly, environment);
 
-        public Task<bool> AttachAsync(int processId, TestHostReload? reload = null) =>
+        public (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? Recorder(IReadOnlyDictionary<string, string> environment) =>
+            owner.RecorderFor?.Invoke(environment);
+
+        public Task<bool> AttachAsync(int processId, TestHostReload? reload = null, RecorderRegion? recorder = null) =>
             owner.AttachDebugger is { } attach
                 ? UiThread.InvokeAsync(() =>
                 {
                     if (!IsCurrent)
                     {
-                        reload?.Hook.Dispose();
-                        return Task.FromResult(false);
+                        return Unattached(reload, recorder);
                     }
                     owner.ReleaseWork();
-                    return attach(processId, reload);
+                    return attach(processId, reload, recorder);
                 })
-                : Unattached(reload);
+                : Unattached(reload, recorder);
 
-        private static Task<bool> Unattached(TestHostReload? reload)
+        private static Task<bool> Unattached(TestHostReload? reload, RecorderRegion? recorder)
         {
             reload?.Hook.Dispose();
+            recorder?.Dispose();
             return Task.FromResult(false);
         }
     }

@@ -252,7 +252,7 @@ public sealed class VsTestRunner : ITestRunner
             {
                 coverage.Missed(group.Key.Game ? "GdUnit4's tests run in Godot, where coverage is not measured" : "A debugged run's coverage is not measured");
             }
-            // Debugged with Hot Reload, each test assembly's host is started for it and its own hook, one at a time.
+            // Debugged, each test assembly's host is started for it, with its own hook for Hot Reload, one at a time.
             List<(List<TestCase> Cases, TestHostReload? Reload)> parts = debugger is not null && !group.Key.Game
                 ? [.. group.GroupBy(c => c.Source, StringComparer.Ordinal)
                     .Select(each => (Cases: each.ToList(), Reload: debugger.Reload(each.Key, environment ?? new Dictionary<string, string>())))]
@@ -260,13 +260,16 @@ public sealed class VsTestRunner : ITestRunner
             bool stopped = false;
             foreach ((List<TestCase> cases, TestHostReload? reload) in parts)
             {
-                Dictionary<string, string>? given = reload is null ? environment?.ToDictionary() : new(environment ?? new Dictionary<string, string>());
-                foreach ((string name, string value) in reload?.Variables ?? new Dictionary<string, string>())
+                // Its host recorded from its start where Record Calls is on, its recorder's region made as it is about to start.
+                (RecorderRegion Region, IReadOnlyDictionary<string, string> Variables)? recorded = debugger is not null && !group.Key.Game
+                    ? debugger.Recorder(environment ?? new Dictionary<string, string>()) : null;
+                Dictionary<string, string>? given = reload is null && recorded is null ? environment?.ToDictionary() : new(environment ?? new Dictionary<string, string>());
+                foreach ((string name, string value) in (reload?.Variables ?? new Dictionary<string, string>()).Concat(recorded?.Variables ?? new Dictionary<string, string>()))
                 {
                     given![name] = value;
                 }
                 string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured), cancel);
-                RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload);
+                RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
                 summary = summary is null ? part : summary.And(part);
                 if (stopped = part.Canceled)
                 {
@@ -283,19 +286,21 @@ public sealed class VsTestRunner : ITestRunner
 
     /// <summary>Runs test cases with these settings (<see cref="RunAsync"/>).</summary>
     private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
-        Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null)
+        Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null,
+        RecorderRegion? recorder = null)
     {
-        DebugLauncher? launcher = debugger is null ? null : new DebugLauncher(debugger, environment, reload);
+        DebugLauncher? launcher = debugger is null ? null : new DebugLauncher(debugger, environment, reload, recorder);
         try
         {
             return await RunWith(chosen, settings, running, outcomes, log, launcher, coverage, cancel);
         }
         finally
         {
-            // A hook no attach took (its host never started, or started no debugger) is let go here.
-            if (launcher is { Attached: false } && reload is not null)
+            // A hook or a recorder's region no attach took (its host never started, or started no debugger) is let go here.
+            if (launcher is not { Attached: true })
             {
-                reload.Hook.Dispose();
+                reload?.Hook.Dispose();
+                recorder?.Dispose();
             }
         }
     }
@@ -770,8 +775,10 @@ public sealed class VsTestRunner : ITestRunner
 
     /// <summary>VSTest's way to debug: it hands over the test host it would start, and the IDE starts it under its
     /// debugger instead, or attaches to the one it started, with Hot Reload and its hook where the host was started for
-    /// them (<paramref name="reload"/>, taken by the first attach). VSTest waits on its own thread for each answer.</summary>
-    private sealed class DebugLauncher(ITestDebugLauncher debugger, IReadOnlyDictionary<string, string>? environment, TestHostReload? reload) : ITestHostLauncher3
+    /// them (<paramref name="reload"/>, taken by the first attach, as the region its recorder took is, <paramref name="recorder"/>).
+    /// VSTest waits on its own thread for each answer.</summary>
+    private sealed class DebugLauncher(ITestDebugLauncher debugger, IReadOnlyDictionary<string, string>? environment, TestHostReload? reload,
+        RecorderRegion? recorder) : ITestHostLauncher3
     {
         private int attached;
 
@@ -805,7 +812,7 @@ public sealed class VsTestRunner : ITestRunner
 
         // VSTest starts a .NET test host itself and waits on this, on its own thread, before it runs a test in it.
         public bool AttachDebuggerToProcess(int pid, CancellationToken cancellationToken) =>
-            Synchronously.Run(() => debugger.AttachAsync(pid, Interlocked.Exchange(ref attached, 1) == 0 ? reload : null));
+            Synchronously.Run(() => Interlocked.Exchange(ref attached, 1) == 0 ? debugger.AttachAsync(pid, reload, recorder) : debugger.AttachAsync(pid));
 
         public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken) =>
             AttachDebuggerToProcess(attachDebuggerInfo.ProcessId, cancellationToken);

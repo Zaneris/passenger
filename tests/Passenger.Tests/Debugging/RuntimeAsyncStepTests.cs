@@ -51,6 +51,7 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await in a method the runtime called stops on the next line once the method goes on", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_in_a_method_the_runtime_called_stops_on_the_next_line_once_the_method_goes_on());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await stops in its own run when another run of the method goes on first", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_stops_in_its_own_run_when_another_run_of_the_method_goes_on_first());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps each runtime-async calls value where it completes in the run that called it", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_each_runtime_async_calls_value_where_it_completes_in_the_run_that_called_it());
+        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps a runtime async Mains throw from its last line as a throw never as its return", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a stop in a method gone on after its await lists the methods awaiting it as the state machine build does (#2339)", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_stop_in_a_method_gone_on_after_its_await_lists_the_methods_awaiting_it_as_the_state_machine_build_does());
     }
 
@@ -215,6 +216,25 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         string? which = back?.Values[back.Frames[0].Locals].FirstOrDefault(v => v.Name == "which")?.Value;
         Assert.True(which == "2" && said.Contains("TwiceAsync() returned 10"),
             $"The stop's run held {string.Join(" · ", said)}, where TwiceAsync returned 10 and 20, the 20 called with 2 (it shows which = {which})");
+    }
+
+    /// <summary>A runtime-async top-level Main that awaits PriceAsync, then throws from its last line's call to Fail, unhandled:
+    /// at the throw's stop, the stop itself the throw, the recording's newest moments are PriceAsync's return of 36 then Fail's
+    /// call, and nothing holds a return of Main, which never returned.</summary>
+    private async Task A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return()
+    {
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program(RuntimeAsync), stopAtEntry: false, justMyCode: true, arguments: ["fails"]).WaitForInitializedEvent();
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
+        await host.RequestAsync(DapCommands.SetExceptionBreakpoints, new SetExceptionBreakpointsArguments([DapExceptionFilters.UserUnhandled]));
+        await host.ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
+        string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
+        Assert.True(stop.Reason == StopReasons.Exception && said.Length >= 2 && said[^2] == "PriceAsync() returned 36" && said[^1].StartsWith("Fail(", StringComparison.Ordinal)
+            && !said.Any(each => each.Contains("Main", StringComparison.Ordinal) && each.Contains("returned", StringComparison.Ordinal)),
+            $"At Fail's unhandled throw ({stop.Reason}) the recording held {string.Join(" · ", said)}, where PriceAsync returned 36, then Fail was called, "
+            + "and Main, which never returned, has no return");
     }
 
     private async Task<IReadOnlyList<int>> Stops(string debuggee, int breakpoint, IReadOnlyList<(Step Step, int Line)> steps)

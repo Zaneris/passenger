@@ -77,7 +77,8 @@ public partial class MainWindow
         HashSet<DebugTab> testHosts = [];
         tests.BeginAspireTest = (project, debug, cancel) => next.Aspire.BeginTestAsync(project, debug, cancel);
         tests.LaunchUnderDebugger = start => LaunchTestHost(next, start, testHosts);
-        tests.AttachDebugger = (processId, reload) => AttachTestHost(next, processId, reload, testHosts);
+        tests.AttachDebugger = (processId, reload, recorder) => AttachTestHost(next, processId, reload, recorder, testHosts);
+        tests.RecorderFor = environment => next.Debug.RecorderFor(environment);
         // A debugged test host takes Hot Reload, with its update handlers, as Settings has it while debugging.
         tests.ReloadFor = (assembly, environment) => next.Debug.HotReloadOn()
             && Debugging.UpdateHandlerHook.ForTestHost(assembly, environment) is ({ } hook, { } variables) ? new Testing.TestHostReload(variables, hook) : null;
@@ -361,7 +362,7 @@ public partial class MainWindow
     /// <summary>A test host a runner started itself, attached to: true once the debugger has hold of it; a 32-bit one once
     /// the debugger's 32-bit host is had, the run's work saying each stage of its download, refused saying why where it could
     /// not be.</summary>
-    private async Task<bool> AttachTestHost(ProjectSession running, int processId, Testing.TestHostReload? reload, HashSet<DebugTab> testHosts)
+    private async Task<bool> AttachTestHost(ProjectSession running, int processId, Testing.TestHostReload? reload, RecorderRegion? recorder, HashSet<DebugTab> testHosts)
     {
         CheckTestSession(running);
         CancellationToken cancel = running.Tests.RunCancellation;
@@ -373,11 +374,13 @@ public partial class MainWindow
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             reload?.Hook.Dispose();
+            recorder?.Dispose();
             return false;
         }
         if (unattached is not null)
         {
             reload?.Hook.Dispose();
+            recorder?.Dispose();
             Say(Refusals.Unattached(Testing.TestingWords.TestsProgram, unattached));
             return false;
         }
@@ -386,7 +389,7 @@ public partial class MainWindow
         Debugging.DebugLaunch? attached = null;
         try
         {
-            attached = await running.Debug.AttachAdditionalAsync(processId, "Tests", cancel, tab => testHosts.Add(tab), reload?.Hook);
+            attached = await running.Debug.AttachAdditionalAsync(processId, "Tests", cancel, tab => testHosts.Add(tab), reload?.Hook, recorder);
             CheckTestSession(running);
             cancel.ThrowIfCancellationRequested();
             return attached.ProcessId == processId;

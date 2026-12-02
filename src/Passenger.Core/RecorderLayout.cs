@@ -1,16 +1,16 @@
-namespace Passenger.Debugger.Recorder;
+namespace Passenger.Core;
 
 /// <summary>The region the in-program recorder and the debugger share, one per program recorded, as both read and write
-/// it: little-endian, every offset from the region's start. The debugger makes it and writes the header's sizes, the
-/// control (<see cref="State"/>, the limit) and each module's plan as the module loads; the recorder writes its functions,
-/// its threads' open calls and the ring of records. The recorder's own source declares the same numbers, held equal by a
-/// test, and refuses a region of another <see cref="Version"/>.</summary>
-internal static class RecorderLayout
+/// it: little-endian, every offset from the region's start. What starts the program makes it and writes the header's
+/// sizes; the debugger writes the control (<see cref="States"/>, the limit) and each module's plan as the module loads; the
+/// recorder writes its functions, its threads' open calls and the ring of records. The recorder's own source declares the
+/// same numbers, held equal by a test, and refuses a region of another <see cref="Version"/>.</summary>
+public static class RecorderLayout
 {
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 1;
+    public const uint Version = 2;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -71,6 +71,15 @@ internal static class RecorderLayout
         public const int FramesRead = 180;
         /// <summary>u64: the calls left out as deeper than a thread's slot holds.</summary>
         public const int LeftOutDeep = 184;
+        /// <summary>u32: how many open the region by its name (the recorder; the debugger too where it attaches to the program
+        /// later), the last of whom lets go of the name.</summary>
+        public const int Openers = 192;
+        /// <summary>u32: how many have opened it by its name so far.</summary>
+        public const int Opened = 196;
+        /// <summary>UTF-8, ending in a NUL: what the command line of the process that may take the region holds; none for
+        /// any process.</summary>
+        public const int Takes = 256;
+        public const int TakesSize = 256;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>

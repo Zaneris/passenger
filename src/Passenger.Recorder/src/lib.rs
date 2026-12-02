@@ -342,16 +342,8 @@ fn start(unknown: *mut c_void) -> Option<()> {
     if std::env::var("DOTNET_PROFILER").ok().or_else(|| std::env::var("CORECLR_PROFILER").ok()).as_deref() != Some(&class_text()) {
         return None;
     }
-    let (base, size) = platform::map_region(&name)?;
-    let region = unsafe { Region::new(base, size) };
-    if !region.is_whole() {
-        return None;
-    }
-    let process = std::process::id();
-    let owner = region.atomic32(header::PROCESS_ID)?;
-    if owner.compare_exchange(0, process, Ordering::AcqRel, Ordering::Acquire).is_err() && owner.load(Ordering::Acquire) != process {
-        return None;
-    }
+    let command_line = std::env::args_os().map(|argument| argument.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ");
+    let region = take(&name, std::process::id(), &command_line)?;
     for variable in VARIABLES {
         // Before any of the program's code runs, so no thread reads the environment meanwhile.
         unsafe { std::env::remove_var(variable) };
@@ -397,6 +389,34 @@ fn start(unknown: *mut c_void) -> Option<()> {
     }
     region.add_state(state::LOADED);
     Some(())
+}
+
+/// The region `name` names, taken for `process` (`claim`), its name let go by the last that opens it; None, unmapped,
+/// where it is not taken.
+fn take(name: &str, process: u32, command_line: &str) -> Option<Region> {
+    let (base, size) = platform::map_region(name)?;
+    let region = unsafe { Region::new(base, size) };
+    let Some(last) = claim(region, process, command_line) else {
+        platform::unmap_region(base, size);
+        return None;
+    };
+    if last {
+        platform::let_go(name);
+    }
+    Some(region)
+}
+
+/// Takes a region for `process`, where it is whole, for no other process, and for one of `command_line` where the region
+/// says what that holds: Some, saying whether this was the last of those that open it by name (the header's openers),
+/// which then lets go of its name; None where it is not taken.
+fn claim(region: Region, process: u32, command_line: &str) -> Option<bool> {
+    let taken = region.is_whole()
+        && region.takes(command_line)
+        && region.atomic32(header::PROCESS_ID).is_some_and(|owner| {
+            owner.compare_exchange(0, process, Ordering::AcqRel, Ordering::Acquire).is_ok() || owner.load(Ordering::Acquire) == process
+        });
+    let opened = region.atomic32(header::OPENED)?;
+    taken.then(|| opened.fetch_add(1, Ordering::AcqRel) + 1 >= region.u32(header::OPENERS))
 }
 
 /// The class id as the variable writes it, in braces.
@@ -511,6 +531,24 @@ pub unsafe extern "system" fn DllGetClassObject(class: *const Guid, iid: *const 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_region_is_taken_by_one_process_of_the_command_line_it_names_the_last_opener_letting_go_of_its_name() {
+        let any = ring::tests::region(1 << 16, 4096);
+        any.region.set_u32(header::OPENERS, 2);
+        assert_eq!(claim(any.region, 7, "dotnet app.dll"), Some(false), "the first opener of two lets go of the name");
+        assert_eq!(claim(any.region, 8, "dotnet app.dll"), None, "another process took the region taken");
+        assert_eq!(claim(any.region, 7, "dotnet app.dll"), Some(true), "the second opening lets go of the name");
+        let worker = ring::tests::region(1 << 16, 4096);
+        worker.region.set_u32(header::OPENERS, 1);
+        for (at, byte) in b"--functions-worker-id".iter().enumerate() {
+            worker.region.set_u8(header::TAKES + at, *byte);
+        }
+        assert_eq!(claim(worker.region, 5, "func start --dotnet-isolated-debug"), None, "func's own host took the worker's region");
+        assert_eq!(worker.region.u32(header::PROCESS_ID), 0, "a refused process was written as the region's");
+        assert_eq!(claim(worker.region, 6, "dotnet Worker.dll --functions-worker-id 1"), Some(true));
+        assert_eq!(worker.region.u32(header::PROCESS_ID), 6);
+    }
 
     #[test]
     fn the_class_id_reads_as_passenger_gives_it() {

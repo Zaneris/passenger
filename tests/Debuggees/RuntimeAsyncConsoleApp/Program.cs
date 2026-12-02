@@ -21,6 +21,13 @@ if (args is ["throws"])
 	}
 	return;
 }
+if (args is ["fails"])
+{
+	// Main awaits, then throws from its last line's call, so it never returns.
+	int price = await PriceAsync(3);
+	Console.WriteLine($"price {price}");
+	Fail();
+}
 int total = await OuterAsync(3);
 Console.WriteLine($"total {total}");
 int ran = await Task.Run(RunAsync);
@@ -108,3 +115,11 @@ static async Task ThrowsLaterAsync(int depth)
 	}
 	throw new InvalidOperationException($"from runtime async at {depth}");
 }
+
+static async Task<int> PriceAsync(int quantity)
+{
+	await Task.Yield();
+	return quantity * 12;
+}
+
+static void Fail() => throw new InvalidOperationException("no price");

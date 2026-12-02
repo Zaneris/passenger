@@ -376,8 +376,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A debugged test run an agent goes on with from its stop answers, as its test host ends, with the tally and
-    /// failures tests_run gives; its stop answers that it is paused there, never an earlier run's tally; and stopped at a
-    /// failed assertion, an evaluation reads the test's own local, not the assertion's.</summary>
+    /// failures tests_run gives; its stop answers that it is paused there, never an earlier run's tally; stopped at a
+    /// failed assertion, an evaluation reads the test's own local, not the assertion's; and with Record Calls on, the test
+    /// host VSTest started and the debugger attached to records from its start, its timeline holding the stopped test's call.</summary>
     private async Task An_agent_going_on_from_a_stop_in_a_debugged_test_run_gets_its_tally_as_it_ends()
     {
         string tests = PathNames.Canonical(TestFolders.Create("mcp-debug-tests-"));
@@ -396,11 +397,19 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", tests], languageServer: false);
         Assert.StartsWith("Tests passed: 1, failed: 1 of 2", (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString(), StringComparison.Ordinal);
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "SumTests.cs", ["line"] = 10 });
+        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["recordCalls"] = true } });
         // Stopped at the breakpoint, and at the failing test's exception where the exception breakpoints say so, in either order.
         JsonElement paused = await Call(client, McpTools.TestsRun, new() { ["debug"] = true });
         Assert.True(paused.GetProperty("summary").GetString()!.StartsWith("Running under the debugger, paused at ", StringComparison.Ordinal) && paused.GetProperty("failures").GetArrayLength() == 0,
             $"tests_run with debug, its test paused, did not answer that it is paused there: {paused}");
         JsonElement ended = paused.GetProperty("debugger");
+        // The test host recorded from its start: the stopped test's call is among the moments that led to the stop.
+        string stoppedIn = ended.GetProperty("location").GetString()!.StartsWith("SumTests.cs:10:", StringComparison.Ordinal) ? "Two_and_two_make_four" : "Two_and_two_make_five";
+        JsonElement recorded = await Call(client, McpTools.DebugState, new() { ["of"] = "timeline" });
+        Assert.True(ended.TryGetProperty("recording", out JsonElement recording) && recording.GetString()!.StartsWith("Recording: ", StringComparison.Ordinal)
+            && recorded.EnumerateArray().Any(m => m.GetProperty("said").GetString()!.StartsWith($"{stoppedIn}(", StringComparison.Ordinal)),
+            $"The debugged test host, started with Record Calls on, recorded nothing of {stoppedIn}'s call: its stop said {ended}, its timeline "
+            + string.Join(" | ", recorded.EnumerateArray().Take(5).Select(m => m.GetProperty("said").GetString())));
         List<string> stops = [];
         while (ended.GetProperty("state").GetString() == "paused" && stops.Count < 5)
         {

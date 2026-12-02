@@ -1,8 +1,8 @@
-//! The region the recorder shares with the debugger, as src/Passenger.Debugger/Recorder/RecorderLayout.cs declares it:
+//! The region the recorder shares with the debugger, as src/Passenger.Core/RecorderLayout.cs declares it:
 //! the same numbers, held equal by a test of the debugger's. Every offset is from the region's start, little-endian.
 
 pub const MAGIC: u32 = 0x4345_5250;
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 pub mod header {
     pub const MAGIC: usize = 0;
@@ -35,6 +35,10 @@ pub mod header {
     pub const RUNTIME_MAJOR: usize = 176;
     pub const FRAMES_READ: usize = 180;
     pub const LEFT_OUT_DEEP: usize = 184;
+    pub const OPENERS: usize = 192;
+    pub const OPENED: usize = 196;
+    pub const TAKES: usize = 256;
+    pub const TAKES_SIZE: usize = 256;
 }
 
 pub mod state {

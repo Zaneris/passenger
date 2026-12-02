@@ -83,11 +83,17 @@ carried under `debugger/recorder/`), which copies each call of the person's code
 it, inside the program and with no stop, adding on an M2 Max about 0.2 µs to each call it records. A program started
 without it records nothing until it starts again: the Timeline offers Restart to Record.
 
-Only a program Passenger starts on this machine under its .NET debugger records, and only where nothing else profiles it:
-a program attached to (a test host, an Aspire resource or a desktop app's Hot Reload started apart), one on a device or
-simulator, in a container, a Godot game, or one naming a profiler of its own (`CORECLR_PROFILER`)
-records none of its calls, and Record Calls says why. Recording turned off while such a program runs costs it a check
-at each call of its code.
+Only a program Passenger starts on this machine for its .NET debugger records, and only where nothing else profiles it:
+one Debug launches, a Godot game among them, and one started held at its start until the debugger attaches to it, a
+debugged test run's test host, an AppHost's resource or a Functions app's worker started debugged, a game Godot's
+editor plays while Settings debugs what it plays, or a Windows app package. What starts it makes the recorder's region
+before it starts (the debugger for its own launch, Passenger for the rest, which names it as the debugger attaches), and
+each module of the person's own code is planned as it loads, before any of its code runs. A program attached to as it
+ran (Attach to Process, a service attached to as it runs), one run with Hot Reload, one on a device or simulator, in a
+container, or one naming a profiler of its own (`CORECLR_PROFILER`) records none of its calls, and Record Calls says why.
+Restart to Record starts the program again recording: Debug's own program as Debug starts it, a run's service through
+its run; a test host or a game Godot's editor plays starts again only as the tests run or the game plays again.
+Recording turned off while such a program runs costs it a check at each call of its code.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the

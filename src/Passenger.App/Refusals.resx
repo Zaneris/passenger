@@ -1448,8 +1448,12 @@
     <comment>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
   </data>
   <data name="RecordsStartedHere" xml:space="preserve">
-    <value>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</value>
-    <comment>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</comment>
+    <value>Calls are recorded only in a program Passenger starts on this machine for its debugger, not one it attached to as it ran, one run with Hot Reload, or one on another machine</value>
+    <comment>Record Calls and Restart to Record where the program debugged was attached to as it ran (its runtime started without Passenger's recorder) or runs on another machine (a container, a device); a program run with Hot Reload (Run while Settings has Hot Reload on) records nothing either.</comment>
+  </data>
+  <data name="RecordsFromItsStart" xml:space="preserve">
+    <value>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with Record Calls on</value>
+    <comment>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Record Calls is the action's title.</comment>
   </data>
   <data name="StartedUnrecorded" xml:space="preserve">
     <value>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</value>

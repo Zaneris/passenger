@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Debugger.Recorder;
 
 namespace Passenger.UnitTests.Debugger;

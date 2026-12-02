@@ -206,7 +206,7 @@ public sealed class DebuggerRulesTests
     {
         // Each of the recorder's numbers in its module (header::HEAD), beside the debugger's of the same name (Header.Head).
         string rust = File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.Recorder", "src", "layout.rs"));
-        SyntaxTree source = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.Debugger", "Recorder", "RecorderLayout.cs")),
+        SyntaxTree source = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.Core", "RecorderLayout.cs")),
             cancellationToken: TestContext.Current.CancellationToken);
         CSharpCompilation compiled = CSharpCompilation.Create("Layout", [source], [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

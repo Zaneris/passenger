@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
