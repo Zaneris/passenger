@@ -108,7 +108,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         string app = Path.Combine(folder, ReadyApp);
         // Not held: removing old copies is the disk's work, which nothing drawn waits for.
         await BackgroundWork.Unheld(() => CleanAsync(keep: release.Version), cancel).ConfigureAwait(false);
-        string identifier = await PlistAsync(Bundle, "CFBundleIdentifier", cancel).ConfigureAwait(false)
+        string identifier = await PlistAsync(Bundle, MacBundles.IdentifierKey, cancel).ConfigureAwait(false)
             ?? throw new UpdateFailedException(UpdatesWords.NoBundleIdentifier(Words.Verbatim(Bundle)));
         string? team = await TeamAsync(Bundle, cancel).ConfigureAwait(false);
         if (Directory.Exists(app))
@@ -302,7 +302,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
     /// whole, and the installed app's team's when that has one.</summary>
     private static async Task CheckAsync(string app, string identifier, string version, string? team, CancellationToken cancel)
     {
-        string? id = await PlistAsync(app, "CFBundleIdentifier", cancel).ConfigureAwait(false);
+        string? id = await PlistAsync(app, MacBundles.IdentifierKey, cancel).ConfigureAwait(false);
         string? named = await PlistAsync(app, "CFBundleShortVersionString", cancel).ConfigureAwait(false);
         if (id != identifier || named != version)
         {
@@ -333,11 +333,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         return Team().Match(shown.Error) is { Success: true } match && match.Groups[1].Value != "not set" ? match.Groups[1].Value : null;
     }
 
-    private static async Task<string?> PlistAsync(string app, string key, CancellationToken cancel)
-    {
-        ChildResult read = await RunAsync("plutil", ["-extract", key, "raw", "-o", "-", Path.Combine(app, "Contents", "Info.plist")], cancel).ConfigureAwait(false);
-        return read.Succeeded ? read.Output.Trim() : null;
-    }
+    private static Task<string?> PlistAsync(string app, string key, CancellationToken cancel) => MacBundles.InfoAsync(app, key, ToolLimit, cancel);
 
     /// <summary>Every download made ready but <paramref name="keep"/>'s, and every image downloaded, an image still mounted
     /// let go of first.</summary>

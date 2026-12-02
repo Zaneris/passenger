@@ -496,6 +496,10 @@
     <value>Starting Aspire's dashboard for {name}'s logs and traces…</value>
     <comment>A start's stage: Aspire's dashboard started to show a program's logs and traces.</comment>
   </data>
+  <data name="ReadingCatalystApp" xml:space="preserve">
+    <value>Reading where {name}'s Mac Catalyst app is…</value>
+    <comment>A start's stage once its build is done: where its Mac Catalyst app was built and what the app's bundle says of itself.</comment>
+  </data>
   <data name="WorkingOut" xml:space="preserve">
     <value>{verb, select, debug {Working out how to debug {name}…} other {Working out how to run {name}…}}</value>
     <comment>A start's first stage: what the run configuration starts read.</comment>

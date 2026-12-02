@@ -323,7 +323,8 @@ public static class MSBuildNames
     public const string IosProjectFolder = "iOSProjectFolder";
     public const string MacCatalystProjectFolder = "MacCatalystProjectFolder";
 
-    // A Mac Catalyst app's bundle as the Apple workloads' ComputeRunArguments leaves it: its folder and its program's name.
+    // A Mac Catalyst app's bundle as the Apple workloads name it (_GenerateBundleName), setting its folder, beside its program's name.
+    public const string GenerateBundleName = "_GenerateBundleName";
     public const string AppBundleDir = "AppBundleDir";
     public const string NativeExecutableName = "_NativeExecutableName";
 

@@ -7,16 +7,18 @@ namespace Passenger.App.Run.Devices;
 public static partial class MacCatalystApps
 {
     /// <summary>A built plan's app read from its build, the plan then opening it (<see cref="Opening"/>, through
-    /// <see cref="Shell"/>); a plan of no Mac Catalyst app as it is; why not, in words for the person.</summary>
+    /// <see cref="Shell"/>); a plan of no Mac Catalyst app as it is; why not, in words for the person. MSBuild is asked only
+    /// the bundle's name, whose targets run no program and write nothing (the manifest's run Xcode's tools and a shell, which a
+    /// loaded Mac can hold without end); the identifier is the one the built bundle carries.</summary>
     public static async Task<(LaunchPlan? Plan, Words? Problem)> ReadyAsync(LaunchPlan plan, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         if (plan.MacCatalyst is not { App: null } launch || plan.Project is not { } project)
         {
             return (plan, null);
         }
-        MSBuildAnswer said = await MSBuildQuestions.AskAsync(project, launch.Framework, globals, new MSBuildQuestion([MSBuildNames.ComputeRunArguments, MSBuildNames.ReadAppManifest])
+        MSBuildAnswer said = await MSBuildQuestions.AskAsync(project, launch.Framework, globals, new MSBuildQuestion([MSBuildNames.GenerateBundleName])
         {
-            Properties = [MSBuildNames.AppBundleDir, MSBuildNames.NativeExecutableName, MSBuildNames.BundleIdentifier, MSBuildNames.RuntimeIdentifier, MSBuildNames.LinkMode],
+            Properties = [MSBuildNames.AppBundleDir, MSBuildNames.NativeExecutableName, MSBuildNames.RuntimeIdentifier, MSBuildNames.LinkMode],
         }, cancel);
         string name = Path.GetFileNameWithoutExtension(project);
         if (!said.Succeeded || said.Property(MSBuildNames.AppBundleDir) is not { Length: > 0 } bundle
@@ -25,10 +27,8 @@ public static partial class MacCatalystApps
             return (null, DeviceWords.CatalystUnsaid(name, said.Said.FirstLine));
         }
         string folder = PathNames.Canonical(Path.Combine(Path.GetDirectoryName(project)!, bundle));
-        string package = said.Property(MSBuildNames.BundleIdentifier) ?? string.Empty;
         MacCatalystApp app = new(folder, Path.Combine(MacBundles.Programs(folder), program))
         {
-            Package = package.Length > 0 ? package : name,
             RuntimeIdentifier = said.Property(MSBuildNames.RuntimeIdentifier) ?? string.Empty,
             Whole = said.Property(MSBuildNames.LinkMode) is not { Length: > 0 } link || link.Equals("None", StringComparison.OrdinalIgnoreCase),
         };
@@ -36,10 +36,12 @@ public static partial class MacCatalystApps
         {
             return (null, DeviceWords.CatalystUnbuilt(name, Path.GetFileName(folder)));
         }
+        // The identifier the build wrote into the bundle, by which the system names its container.
+        string package = await MacBundles.InfoAsync(folder, MacBundles.IdentifierKey, Reading, cancel) ?? string.Empty;
         bool sandboxed = await SandboxedAsync(folder, cancel);
         if (sandboxed && package.Length == 0)
         {
-            return (null, DeviceWords.NoBundleIdentifier(name, said.Said.FirstLine));
+            return (null, DeviceWords.NoBundleIdentifier(name, Path.GetFileName(folder)));
         }
         string into;
         string pipes;
@@ -56,7 +58,7 @@ public static partial class MacCatalystApps
         {
             return (null, DeviceWords.NoOwnFolder(name, RefusedException.Of(unowned)));
         }
-        app = app with { Carried = into, Pipes = pipes, InSandbox = sandboxed };
+        app = app with { Package = package.Length > 0 ? package : name, Carried = into, Pipes = pipes, InSandbox = sandboxed };
         IReadOnlyList<string> opening = Opening(app, plan.Unseen, [.. plan.OwnArguments]);
         return (plan with
         {
@@ -79,12 +81,15 @@ public static partial class MacCatalystApps
         Process = new AppProcess(),
     };
 
+    /// <summary>The longest a start waits for what a built bundle says of itself (its identifier, its signature's entitlements).</summary>
+    private static readonly TimeSpan Reading = TimeSpan.FromSeconds(30);
+
     /// <summary>Whether the app's signature gives it the App Sandbox, as codesign reads it from the bundle: a sandboxed app runs
     /// in its container, the only place it reads Passenger's files and listens on sockets.</summary>
     private static async Task<bool> SandboxedAsync(string bundle, CancellationToken cancel)
     {
         ChildResult read = await ChildProcesses.RunAsync(ChildProcesses.Command("/usr/bin/codesign", ["-d", "--entitlements", "-", "--xml", bundle]),
-            limit: TimeSpan.FromSeconds(30), cancel: cancel);
+            limit: Reading, cancel: cancel);
         return read.Succeeded && MacCatalystApp.Sandboxed(read.Output);
     }
 

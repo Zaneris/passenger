@@ -1508,7 +1508,7 @@ public static class Ui
             Frame();
             if (!Settled(Deadline.Later(Deadline.In(SettleLimit.Scaled()), until)))
             {
-                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{IdeLogTail()}{ServerLogTail()}");
+                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
             }
         }
         // What it waited for may have landed with none of the window's jobs run since (a read that ended at once).
@@ -1632,7 +1632,7 @@ public static class Ui
     /// minutes, where its time went (<see cref="Limits.WhereTheTimeWent"/>).</summary>
     public static void Launched(Passenger.App.MainWindow window, Task<string?> launch, string what, TimeSpan? limit = null)
     {
-        if (Await(launch, what, limit) is { } refused)
+        if (Started(window, launch, what, limit) is { } refused)
         {
             throw new Xunit.Sdk.XunitException($"Waiting for {what}, the window refused: {refused}{BuildErrors(window)}{Limits.WhereTheTimeWent()}");
         }
@@ -1642,10 +1642,18 @@ public static class Ui
     /// in English.</summary>
     public static void Launched(Passenger.App.MainWindow window, Task<Passenger.Core.Words?> launch, string what, TimeSpan? limit = null)
     {
-        if (Await(launch, what, limit) is { } refused)
+        if (Started(window, launch, what, limit) is { } refused)
         {
             throw new Xunit.Sdk.XunitException($"Waiting for {what}, the window refused: {refused.English}{BuildErrors(window)}{Limits.WhereTheTimeWent()}");
         }
+    }
+
+    /// <summary>A launch's answer once it ended, as <see cref="Await{T}"/> gives it; a wait that gives up says the stage the
+    /// window last said of it, where it stood.</summary>
+    private static T Started<T>(Passenger.App.MainWindow window, Task<T> launch, string what, TimeSpan? limit)
+    {
+        WaitFor(() => launch.IsCompleted, () => $"{what}, the window last saying \"{window.Status}\"", limit);
+        return launch.IsCompleted ? launch.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
     /// <summary>The status bar's words and the last build's own errors after them, for a failure message: of a build that
