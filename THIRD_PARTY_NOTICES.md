@@ -490,22 +490,21 @@ SOFTWARE.
 ## The debug relay's linked objects
 
 The debug relay under `debugger/relay/<rid>/` (`libpassenger-debug.so`, Passenger's own `src/Passenger.DebugRelay`,
-which a Debug app on an Android device loads) is linked by `tools/debug-relay.sh` with objects from .NET's Android
-workload, its runtime packs `Microsoft.Android.Runtime.CoreCLR.37.android-arm64` and
-`Microsoft.Android.Runtime.CoreCLR.37.android-x64` (MIT, © Microsoft Corporation. All rights reserved.), which carry
-them under their own notices:
+which a Debug app on an Android device loads) is linked by its project (`Passenger.DebugRelay.proj`, which
+`tools/debug-relay.sh` runs) with objects from .NET's Android workload, its runtime packs
+`Microsoft.Android.Runtime.CoreCLR.37.android-arm64` and `Microsoft.Android.Runtime.CoreCLR.37.android-x64` (MIT,
+© Microsoft Corporation. All rights reserved.), which carry them under their own notices:
 
 - `crtbegin_so.o` and `crtend_so.o`, Android's C library start and end of a shared library (google/bionic,
   https://android.googlesource.com/platform/bionic/): Copyright (C) 2006 The Android Open Source Project, Apache-2.0.
-- `libclang_rt.builtins-aarch64-android.a` and `libclang_rt.builtins-x86_64-android.a`, LLVM's compiler-rt builtins
-  (https://github.com/llvm/llvm-project): Apache-2.0 WITH LLVM-exception, whose exception lets a binary carry them
-  without their notice; named here all the same.
 
-## The recorder's Rust standard library
+## The recorder's and the debug relay's Rust standard library
 
 The recorder under `debugger/recorder/` (Passenger's own `src/Passenger.Recorder`, which a program Passenger debugs loads
-to record its calls) carries the parts of the Rust standard library it is built with (`std`, `core`, `alloc` and
-`compiler_builtins`, https://github.com/rust-lang/rust), MIT or Apache 2.0 at one's choice, here under the MIT licence:
+to record its calls) and the debug relay under `debugger/relay/<rid>/` (Passenger's own `src/Passenger.DebugRelay`,
+which a Debug app on a device loads) carry the parts of the Rust standard library they are built with (the recorder
+`std`, `core`, `alloc` and `compiler_builtins`, the relay `core`, `alloc` and `compiler_builtins`,
+https://github.com/rust-lang/rust), MIT or Apache 2.0 at one's choice, here under the MIT licence:
 
 ```
 Copyright (c) The Rust Project Contributors

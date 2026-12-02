@@ -1,0 +1,25 @@
+# Passenger's debug relay: the profiler a Debug app on a device loads, carrying its runtime's ICorDebug to Passenger
+# (Passenger.DebugRelay.proj builds it for each device). No crates beyond Rust's own core and alloc: Android's standard
+# library links the NDK's unwinder, which no .NET workload carries, so the relay asks the C library itself on every
+# device alike.
+[package]
+name = "passenger-debug"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# A panic aborts the app rather than unwind into the runtime that called the relay.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true

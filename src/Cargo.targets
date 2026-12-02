@@ -1,0 +1,45 @@
+<Project>
+  <!-- Passenger's Rust crates, each built by cargo from the MSBuild target of the project carrying it: cargo from CARGO_HOME,
+       else ~/.cargo, else %USERPROFILE%\.cargo; a release build, locked to the crate's lock file and offline (no crate
+       beyond Rust's own), warnings as errors, on Windows the C runtime in the library, into artifacts/obj/<crate's folder>/.
+       A RustCrate item is a crate's folder, its metadata its Triple (Rust's target: the system and processor), File (the
+       library or program the build makes), and where a target needs more, RustFlags and Environment (NAME=value;...).
+       BuildRustCrates builds each, its Built the file made; a project with no cargo builds none, saying so itself. -->
+  <PropertyGroup>
+    <Cargo Condition="'$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo')">$(CARGO_HOME)/bin/cargo</Cargo>
+    <Cargo Condition="'$(Cargo)' == '' And '$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo.exe')">$(CARGO_HOME)/bin/cargo.exe</Cargo>
+    <Cargo Condition="'$(Cargo)' == '' And Exists('$(HOME)/.cargo/bin/cargo')">$(HOME)/.cargo/bin/cargo</Cargo>
+    <Cargo Condition="'$(Cargo)' == '' And Exists('$(USERPROFILE)/.cargo/bin/cargo.exe')">$(USERPROFILE)/.cargo/bin/cargo.exe</Cargo>
+    <RustBuilds Condition="'$(ArtifactsPath)' != ''">$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/</RustBuilds>
+    <RustBuilds Condition="'$(ArtifactsPath)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'artifacts', 'obj'))</RustBuilds>
+  </PropertyGroup>
+
+  <!-- Each crate's build folder, the file it makes there and its flags, and every crate's sources. -->
+  <Target Name="PlanRustCrates">
+    <ItemGroup>
+      <RustCrate>
+        <Builds>$(RustBuilds)$([System.IO.Path]::GetFileName($([System.IO.Path]::TrimEndingDirectorySeparator('%(RustCrate.FullPath)'))))</Builds>
+      </RustCrate>
+      <RustCrate>
+        <Built>%(RustCrate.Builds)/%(RustCrate.Triple)/release/%(RustCrate.File)</Built>
+        <AllRustFlags>-D warnings %(RustCrate.RustFlags)</AllRustFlags>
+      </RustCrate>
+      <RustCrate Condition="$([System.String]::Copy('%(RustCrate.Triple)').EndsWith('-windows-msvc'))">
+        <AllRustFlags>%(RustCrate.AllRustFlags) -C target-feature=+crt-static</AllRustFlags>
+      </RustCrate>
+      <RustCrateSource Include="%(RustCrate.FullPath)Cargo.toml;%(RustCrate.FullPath)Cargo.lock;%(RustCrate.FullPath)*.rs;%(RustCrate.FullPath)src/**/*.rs" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What a project that cannot do without cargo builds first. -->
+  <Target Name="RequireCargo">
+    <Error Condition="'$(Cargo)' == ''" Text="No cargo found (CARGO_HOME, ~/.cargo): rustup (https://rustup.rs) installs it, and each target's standard parts by rustup target add" />
+  </Target>
+
+  <Target Name="BuildRustCrates" DependsOnTargets="PlanRustCrates" Condition="'$(Cargo)' != '' And '@(RustCrate)' != ''"
+          Inputs="@(RustCrateSource)" Outputs="%(RustCrate.Built)">
+    <Exec Command="&quot;$(Cargo)&quot; build --release --locked --offline --target %(RustCrate.Triple) --manifest-path &quot;%(RustCrate.FullPath)Cargo.toml&quot; --target-dir &quot;%(RustCrate.Builds)&quot;"
+          EnvironmentVariables="RUSTFLAGS=%(RustCrate.AllRustFlags);%(RustCrate.Environment)" />
+    <Touch Files="%(RustCrate.Built)" />
+  </Target>
+</Project>

@@ -106,9 +106,9 @@ jobs:
     with:
       report: false
 
-  # The debug relay a Debug app on an Android or iOS device loads, built once on macOS (Apple's clang and Xcode's SDKs,
-  # and two packs of the Android workload: its linker and its runtime's C objects and stubs) for every system's package,
-  # since Passenger on any system debugs a device.
+  # The debug relay a Debug app on an Android or iOS device loads, built once on macOS (cargo, Xcode's SDKs, and two
+  # packs of the Android workload: its linker and its runtime's C objects and stubs) for every system's package, since
+  # Passenger on any system debugs a device.
   debug-relay:
     name: Debug relay
     needs: version
@@ -128,6 +128,10 @@ jobs:
 
       - name: The Android workload
         run: dotnet workload install android
+
+      # The relay is Rust (src/Passenger.DebugRelay): rustup's standard parts for each device's target.
+      - name: Rust for the relays
+        run: rustup target add aarch64-linux-android x86_64-linux-android aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios-macabi x86_64-apple-ios-macabi
 
       - name: Build the relays
         run: |

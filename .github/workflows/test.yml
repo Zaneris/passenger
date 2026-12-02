@@ -186,9 +186,10 @@ jobs:
           key: ${{ steps.nuget.outputs.cache-primary-key }}
 
       # .NET's mobile workloads at the workload set the tests are written for, MAUI's packages for each mobile platform
-      # (tests/MauiGraphs) and the debug relays, which the build carries: on Linux Android's, on macOS iOS's and Mac
-      # Catalyst's, with the Xcode the workload's iOS SDK names, whose simulators the tests boot themselves; and the JDK
-      # the Android workload takes, as JAVA_HOME. What fails here only has the tests needing it skip, saying why.
+      # (tests/MauiGraphs) and the debug relays (Rust, rustup's targets for them), which the build carries: on Linux
+      # Android's, on macOS iOS's and Mac Catalyst's, with the Xcode the workload's iOS SDK names, whose simulators the
+      # tests boot themselves; and the JDK the Android workload takes, as JAVA_HOME. What fails here only has the tests
+      # needing it skip, saying why.
       - name: The mobile workloads and the debug relays
         if: env.MOBILE == 'true'
         continue-on-error: true
@@ -201,6 +202,7 @@ jobs:
               || sudo "$(command -v dotnet)" workload install android maui-android --version "$WORKLOADS"
             echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
             dotnet restore tests/MauiGraphs/Android
+            rustup target add aarch64-linux-android x86_64-linux-android
             tools/debug-relay.sh android
           else
             dotnet workload install android ios maccatalyst maui --version "$WORKLOADS"
@@ -211,6 +213,7 @@ jobs:
             xcrun simctl list runtimes
             dotnet restore tests/MauiGraphs/Android
             dotnet restore tests/MauiGraphs/iOS
+            rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios-macabi x86_64-apple-ios-macabi
             tools/debug-relay.sh apple
           fi
 

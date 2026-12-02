@@ -13,9 +13,10 @@
     <ProjectReference Include="../Passenger.Debugger/Passenger.Debugger.csproj" />
   </ItemGroup>
 
-  <!-- The recorder a program started to record loads (src/Passenger.Recorder, Rust), built by cargo for the build's system
-       and processor (the machine's where the build names none) into recorder/ beside the adapter, so the app carries it
-       under debugger/recorder/. A machine with no cargo builds none, and Record Calls says this build records nothing. -->
+  <!-- The recorder a program started to record loads (src/Passenger.Recorder, Rust), built by cargo (Cargo.targets) for
+       the build's system and processor (the machine's where the build names none) into recorder/ beside the adapter, so
+       the app carries it under debugger/recorder/. A machine with no cargo builds none, and Record Calls says this build
+       records nothing. -->
   <PropertyGroup>
     <RecorderRuntime>$(RuntimeIdentifier)</RecorderRuntime>
     <RecorderRuntime Condition="'$(RecorderRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</RecorderRuntime>
@@ -28,35 +29,21 @@
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('osx'))">libpassenger_recorder.dylib</RecorderFile>
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('linux'))">libpassenger_recorder.so</RecorderFile>
     <RecorderFile Condition="$(RecorderRuntime.StartsWith('win'))">passenger_recorder.dll</RecorderFile>
-    <!-- On Windows the C runtime goes in the library, so a machine without Visual C++'s redistributable loads it too. -->
-    <RecorderRustFlags>-D warnings</RecorderRustFlags>
-    <RecorderRustFlags Condition="$(RecorderRuntime.StartsWith('win'))">$(RecorderRustFlags) -C target-feature=+crt-static</RecorderRustFlags>
-    <RecorderCargo Condition="'$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo')">$(CARGO_HOME)/bin/cargo</RecorderCargo>
-    <RecorderCargo Condition="'$(RecorderCargo)' == '' And '$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo.exe')">$(CARGO_HOME)/bin/cargo.exe</RecorderCargo>
-    <RecorderCargo Condition="'$(RecorderCargo)' == '' And Exists('$(HOME)/.cargo/bin/cargo')">$(HOME)/.cargo/bin/cargo</RecorderCargo>
-    <RecorderCargo Condition="'$(RecorderCargo)' == '' And Exists('$(USERPROFILE)/.cargo/bin/cargo.exe')">$(USERPROFILE)/.cargo/bin/cargo.exe</RecorderCargo>
-    <RecorderCrate>$(MSBuildThisFileDirectory)../Passenger.Recorder/</RecorderCrate>
-    <RecorderBuilds>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Recorder/</RecorderBuilds>
-    <RecorderBuilt>$(RecorderBuilds)$(RecorderTarget)/release/$(RecorderFile)</RecorderBuilt>
   </PropertyGroup>
 
-  <ItemGroup>
-    <RecorderSource Include="$(RecorderCrate)Cargo.toml;$(RecorderCrate)Cargo.lock;$(RecorderCrate)build.rs;$(RecorderCrate)src/**/*.rs" />
+  <ItemGroup Condition="'$(RecorderTarget)' != ''">
+    <RustCrate Include="../Passenger.Recorder/" Triple="$(RecorderTarget)" File="$(RecorderFile)" />
   </ItemGroup>
 
-  <Target Name="BuildRecorder" BeforeTargets="AssignTargetPaths" Condition="'$(RecorderCargo)' != '' And '$(RecorderTarget)' != ''"
-          Inputs="@(RecorderSource)" Outputs="$(RecorderBuilt)">
-    <!-- Warnings are errors here as everywhere; the lock file is the crate's, no crate beyond the standard library. -->
-    <Exec Command="&quot;$(RecorderCargo)&quot; build --release --locked --offline --target $(RecorderTarget) --manifest-path &quot;$(RecorderCrate)Cargo.toml&quot; --target-dir &quot;$(RecorderBuilds.TrimEnd('/'))&quot;"
-          EnvironmentVariables="RUSTFLAGS=$(RecorderRustFlags)" />
-    <Touch Files="$(RecorderBuilt)" />
-  </Target>
+  <Import Project="../Cargo.targets" />
 
-  <Target Name="CarryRecorder" AfterTargets="BuildRecorder" BeforeTargets="AssignTargetPaths">
-    <Message Importance="high" Condition="'$(RecorderCargo)' == '' Or '$(RecorderTarget)' == ''"
+  <Target Name="CarryRecorder" DependsOnTargets="PlanRustCrates;BuildRustCrates" BeforeTargets="AssignTargetPaths">
+    <Message Importance="high" Condition="'$(Cargo)' == '' Or '$(RecorderTarget)' == ''"
              Text="No recorder built for $(RecorderRuntime): no cargo found (CARGO_HOME, ~/.cargo), so this build records no calls" />
-    <ItemGroup Condition="Exists('$(RecorderBuilt)')">
-      <None Include="$(RecorderBuilt)" Link="recorder/$(RecorderFile)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <ItemGroup>
+      <RecorderBuilt Include="@(RustCrate->'%(Built)')" />
+      <None Include="@(RecorderBuilt)" Condition="Exists('%(RecorderBuilt.FullPath)')" Link="recorder/$(RecorderFile)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
 </Project>

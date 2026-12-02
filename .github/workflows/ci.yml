@@ -50,6 +50,13 @@ jobs:
       - name: The Android workload
         run: dotnet workload install android
 
+      # The relay is Rust (src/Passenger.DebugRelay): rustup's standard parts for each device's target, and the relay's own
+      # tests on the runner.
+      - name: Rust for the relays
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios-macabi x86_64-apple-ios-macabi
+          cargo test --locked --offline --manifest-path src/Passenger.DebugRelay/Cargo.toml --target-dir artifacts/obj/Passenger.DebugRelay
+
       - name: Build the relays
         run: tools/debug-relay.sh android apple
 

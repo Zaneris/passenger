@@ -89,8 +89,9 @@ container-tools *args:
 vim:
     tools/vim.sh
 
-# Passenger's debug relay for Android (arm64, x64) and iOS (devices, Apple Silicon simulators) into
-# artifacts/debug-relay/<rid>/, which the app carries under debugger/relay/; macOS with Xcode and the Android workload.
+# Passenger's debug relay (Rust) for Android (arm64, x64), iOS (devices, Apple Silicon simulators) and Mac Catalyst into
+# artifacts/debug-relay/<rid>/, which the app carries under debugger/relay/; macOS with Xcode, the Android workload and
+# rustup's targets for each (tools/debug-relay.sh names them).
 # just debug-relay [android] [apple]
 [unix]
 debug-relay *args:

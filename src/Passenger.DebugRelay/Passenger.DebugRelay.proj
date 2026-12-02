@@ -1,0 +1,42 @@
+<Project DefaultTargets="BuildRelays">
+  <!-- The debug relay (this folder's crate, Rust) for each device a Debug app runs on, built by cargo (Cargo.targets) into
+       artifacts/debug-relay/<rid>/ as libpassenger-debug.so or .dylib, which the app carries under debugger/relay/; run
+       by tools/debug-relay.sh (just debug-relay), which finds what it links with. Relays names android, apple or both:
+       Android's two processors with .NET's Android workload, no NDK (AndroidLinker, its SDK pack's linker, and for each
+       processor its CoreCLR runtime pack's folder of C objects and stubs, AndroidNativeArm64 and AndroidNativeX64); iOS's
+       devices and simulators and Mac Catalyst's with Xcode's SDKs, on macOS. -->
+  <PropertyGroup>
+    <Relays Condition="'$(Relays)' == ''">android apple</Relays>
+    <RelayDrops>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'artifacts', 'debug-relay'))</RelayDrops>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$(Relays.Contains('android'))">
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="android-arm64" Triple="aarch64-linux-android" File="libpassenger_debug.so"
+               Carried="libpassenger-debug.so" Environment="CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$(AndroidLinker);ANDROID_RUNTIME_NATIVE=$(AndroidNativeArm64)" />
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="android-x64" Triple="x86_64-linux-android" File="libpassenger_debug.so"
+               Carried="libpassenger-debug.so" Environment="CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=$(AndroidLinker);ANDROID_RUNTIME_NATIVE=$(AndroidNativeX64)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(Relays.Contains('apple'))">
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="iossimulator-arm64" Triple="aarch64-apple-ios-sim" File="libpassenger_debug.dylib"
+               Carried="libpassenger-debug.dylib" Environment="IPHONEOS_DEPLOYMENT_TARGET=15.0" />
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="ios-arm64" Triple="aarch64-apple-ios" File="libpassenger_debug.dylib"
+               Carried="libpassenger-debug.dylib" Environment="IPHONEOS_DEPLOYMENT_TARGET=15.0" />
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="maccatalyst-arm64" Triple="aarch64-apple-ios-macabi" File="libpassenger_debug.dylib"
+               Carried="libpassenger-debug.dylib" Environment="IPHONEOS_DEPLOYMENT_TARGET=15.0" />
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Rid="maccatalyst-x64" Triple="x86_64-apple-ios-macabi" File="libpassenger_debug.dylib"
+               Carried="libpassenger-debug.dylib" Environment="IPHONEOS_DEPLOYMENT_TARGET=15.0" />
+  </ItemGroup>
+
+  <Import Project="../Cargo.targets" />
+
+  <Target Name="CheckRelays">
+    <Error Condition="'@(RustCrate)' == ''" Text="No relay named in Relays ($(Relays)): android, apple or both" />
+  </Target>
+
+  <Target Name="BuildRelays" DependsOnTargets="RequireCargo;CheckRelays;BuildRustCrates">
+    <Copy SourceFiles="%(RustCrate.Built)" DestinationFiles="$(RelayDrops)%(RustCrate.Rid)/%(RustCrate.Carried)" />
+    <!-- Each written now, so a build carrying an older relay takes this one. -->
+    <Touch Files="$(RelayDrops)%(RustCrate.Rid)/%(RustCrate.Carried)" />
+  </Target>
+</Project>
