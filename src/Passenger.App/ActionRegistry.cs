@@ -18,12 +18,20 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     private UiLanguage? sortedIn;
 
     /// <summary>Each action as Find Action matches it, in <see cref="All"/>'s order: its names and group said once in the
-    /// language in force, as <see cref="All"/> is sorted, never again at each key.</summary>
+    /// language in force and folded (<see cref="WordsMatch"/>), as <see cref="All"/> is sorted, never again at each key.</summary>
     private Searched[] searched = [];
 
     /// <summary>An action's names (its title as the person reads it and in English, then its other names) and its group
-    /// in both, as Find Action matches them.</summary>
-    private sealed record Searched(IdeAction Action, string[] Names, string Group, string GroupEnglish);
+    /// in both, folded as Find Action matches them, the title as the person reads it first.</summary>
+    private sealed record Searched(IdeAction Action, string[] Names, string Group, string GroupEnglish, int TitleLength)
+    {
+        public static Searched Of(IdeAction action)
+        {
+            string title = action.Title.Shown;
+            return new(action, [WordsMatch.Folded(title), WordsMatch.Folded(action.Title.English), .. action.Words.Select(WordsMatch.Folded)],
+                WordsMatch.Folded(action.Group.Shown), WordsMatch.Folded(action.Group.English), title.Length);
+        }
+    }
 
     /// <summary>Adds an action; an id added twice is a mistake in the code, never a choice between two.</summary>
     [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
@@ -47,7 +55,7 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     public event EventHandler<(IdeAction Action, ActionContext Context)>? Running;
 
     /// <summary>Every action, in the order Find Action lists them before anything is typed: by group, then title, as the
-    /// language in force says them.</summary>
+    /// language in force says and orders them (<see cref="Collation"/>).</summary>
     public IReadOnlyList<IdeAction> All
     {
         get
@@ -55,8 +63,9 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
             if (sorted is null || sortedIn != UiLanguage.InForce)
             {
                 sortedIn = UiLanguage.InForce;
-                sorted = InMenuOrder([.. byId.Values.OrderBy(a => a.Group.Shown, StringComparer.Ordinal).ThenBy(a => a.Title.Shown, StringComparer.Ordinal)]);
-                searched = [.. sorted.Select(a => new Searched(a, [a.Title.Shown, a.Title.English, .. a.Words], a.Group.Shown, a.Group.English))];
+                StringComparer order = Collation.Shown;
+                sorted = InMenuOrder([.. byId.Values.OrderBy(a => a.Group.Shown, order).ThenBy(a => a.Title.Shown, order)]);
+                searched = [.. sorted.Select(Searched.Of)];
             }
             return sorted;
         }
@@ -136,22 +145,22 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     };
 
     /// <summary>The actions whose title, group, id or other names have every word typed, those whose title or other name
-    /// starts with the query first: the title as the person reads it and in English, so an action is found by either.</summary>
+    /// starts with the query first: the title as the person reads it and in English, so an action is found by either, each
+    /// matched ignoring case and accents (<see cref="WordsMatch"/>).</summary>
     public IReadOnlyList<IdeAction> Find(string query)
     {
-        string[] words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] words = WordsMatch.Folded(query).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0)
         {
             return All;
         }
-        string typed = query.Trim();
+        string typed = string.Join(' ', words);
         _ = All;
         return InMenuOrder([.. searched
-            .Where(a => words.All(w => a.Names.Any(n => n.Contains(w, StringComparison.OrdinalIgnoreCase)) || a.Group.Contains(w, StringComparison.OrdinalIgnoreCase)
-                || a.GroupEnglish.Contains(w, StringComparison.OrdinalIgnoreCase) || a.Action.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(a => a.Names.Any(n => n.StartsWith(typed, StringComparison.OrdinalIgnoreCase)) ? 0
-                : a.Names.Any(n => words.All(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))) ? 1 : 2)
-            .ThenBy(a => a.Names[0].Length)
+            .Where(a => words.All(w => a.Names.Any(n => WordsMatch.Holds(n, w)) || WordsMatch.Holds(a.Group, w) || WordsMatch.Holds(a.GroupEnglish, w)
+                || a.Action.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(a => a.Names.Any(n => WordsMatch.Begins(n, typed)) ? 0 : a.Names.Any(n => words.All(w => WordsMatch.Holds(n, w))) ? 1 : 2)
+            .ThenBy(a => a.TitleLength)
             .Select(a => a.Action)]);
     }
 

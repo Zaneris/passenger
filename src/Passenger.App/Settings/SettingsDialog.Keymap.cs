@@ -164,7 +164,7 @@ public sealed partial class SettingsDialog
     {
         AddKeymapHeader();
         Keymap current = Current;
-        foreach (IdeAction action in actions.All.OrderBy(a => a.Title.Shown, StringComparer.Ordinal))
+        foreach (IdeAction action in actions.All.OrderBy(a => a.Title.Shown, Collation.Shown))
         {
             string[] shown = ShownOf(current, action.Id);
             KeymapAction listed = new(action, shown);
@@ -227,9 +227,8 @@ public sealed partial class SettingsDialog
 
     /// <summary>Whether a search's words find the keymap's choice at the Keymap page's top.</summary>
     private static bool FindsKeymapChoice(string[] words) => words.Length > 0
-        && words.All(w => SettingsWords.KeymapWords.English.Contains(w, StringComparison.OrdinalIgnoreCase)
-            || SettingsWords.KeymapWords.Shown.Contains(w, StringComparison.OrdinalIgnoreCase)
-            || KeymapChoices.Any(k => DefaultKeymaps.NameOf(k).Contains(w, StringComparison.OrdinalIgnoreCase)));
+        && words.All(w => WordsMatch.Finds(SettingsWords.KeymapWords.English, w) || WordsMatch.Finds(SettingsWords.KeymapWords.Shown, w)
+            || KeymapChoices.Any(k => WordsMatch.Finds(DefaultKeymaps.NameOf(k), w)));
 
     /// <summary>What a search finds an action's row by beside its title: its group and shortcuts as shown.</summary>
     private static Words RowWords(IdeAction action, IEnumerable<string> shown) => SettingsWords.KeymapRowWords(action.Group, string.Join(' ', shown));

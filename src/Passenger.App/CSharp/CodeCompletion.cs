@@ -865,8 +865,12 @@ internal sealed partial class CodeCompletion
     private sealed class RankedList(Completion list)
     {
         private readonly Lazy<(CompletionRanking Ranking, CompletionRow?[] Rows)> ranked = new(() => (new CompletionRanking([.. list.Items.Select(item =>
-            new CompletionRanking.Entry(item.FilterText ?? item.Label, item.FilterText is not null, item.Preselect == true, item.SortText ?? item.Label, item.MatchPriority))]),
+            new CompletionRanking.Entry(Matched(list, item.FilterText ?? item.Label), item.FilterText is not null, item.Preselect == true, item.SortText ?? item.Label, item.MatchPriority))]),
             new CompletionRow?[list.Items.Count]));
+
+        /// <summary>The text an item or what was typed is matched by: folded, case and accents passed over, in a list of words
+        /// (<see cref="Completion.OfWords"/>), else as it is written.</summary>
+        private static string Matched(Completion list, string text) => list.OfWords ? WordsMatch.Folded(text) : text;
 
         /// <summary>The kind of member each item names, and every kind among them.</summary>
         private readonly Lazy<(MemberKinds[] Each, MemberKinds All)> kinds = new(() =>
@@ -884,7 +888,7 @@ internal sealed partial class CodeCompletion
         {
             (CompletionRanking ranking, CompletionRow?[] rows) = ranked.Value;
             MemberKinds[] each = kinds.Value.Each;
-            int[] shown = ranking.Shown(typed, bare, alike, MostShown, kept == MemberKinds.None ? null : i => (each[i] & kept) != 0);
+            int[] shown = ranking.Shown(Matched(list, typed), Matched(list, bare), alike, MostShown, kept == MemberKinds.None ? null : i => (each[i] & kept) != 0);
             CompletionRow[] made = new CompletionRow[shown.Length];
             for (int i = 0; i < shown.Length; i++)
             {
@@ -1289,6 +1293,10 @@ internal sealed partial class CodeCompletion
     public sealed record Completion(IReadOnlyList<CompletionItem> Items, int Start, IReadOnlyList<string> CommitCharacters, bool IsIncomplete)
     {
         public bool ResourceNames { get; init; }
+
+        /// <summary>Whether its items are words a person reads (a feature's steps and keywords), matched ignoring case and
+        /// accents (<see cref="WordsMatch"/>), where a list of names is matched as they are written.</summary>
+        public bool OfWords { get; init; }
 
         /// <summary>A settings file's keys alone, Passenger's own, offered where its JSON server does not run.</summary>
         public bool Settings { get; init; }

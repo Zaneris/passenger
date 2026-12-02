@@ -84,7 +84,7 @@ public static class OpenVsx
         OpenVsxPage? page = ReadPage(bytes, out Words? unread);
         if (page is not null && order == OpenVsxOrder.Name)
         {
-            page = page with { Extensions = [.. page.Extensions.OrderBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase)] };
+            page = page with { Extensions = [.. page.Extensions.OrderBy(e => e.DisplayName, Collation.Shown)] };
         }
         return (page, unread);
     }

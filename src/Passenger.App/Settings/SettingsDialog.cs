@@ -391,14 +391,11 @@ public sealed partial class SettingsDialog : IdeWindow
 
     private void Filter()
     {
-        string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] words = WordsMatch.Folded(Query).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Func<Option, bool> byShortcut = ShortcutFiltered();
         foreach (Option option in options)
         {
-            string shown = option.Seen();
-            option.Kept = words.All(w => option.Searched.Contains(w, StringComparison.OrdinalIgnoreCase) || shown.Contains(w, StringComparison.OrdinalIgnoreCase)
-                    || option.Path.Contains(w, StringComparison.OrdinalIgnoreCase))
-                && byShortcut(option);
+            option.Kept = words.All(w => WordsMatch.Holds(option.Found(), w)) && byShortcut(option);
         }
         string? was = Page;
         searching = words.Length > 0 || shortcutFilter is not null;
@@ -884,13 +881,34 @@ public sealed partial class SettingsDialog : IdeWindow
         public Words Shown { get; } = label;
 
         /// <summary>The words a search finds it by beside its label and its pages' names.</summary>
-        public IReadOnlyList<Words> Words { get; set; } = words;
+        public IReadOnlyList<Words> Words
+        {
+            get => words;
+            set
+            {
+                words = value;
+                found = default;
+            }
+        }
+
+        /// <summary>What a search finds it by, folded (<see cref="WordsMatch"/>), and the language it was said in.</summary>
+        private (UiLanguage? In, string Folded) found;
 
         /// <summary>What a search finds it by in English: its page, its label, its words and the keys that say over it.</summary>
         public string Searched => $"{Page} {Label} {string.Join(' ', Words.Select(w => w.English))}{keys}";
 
         /// <summary>What a search finds it by in the person's language: its label, its words and its pages' names.</summary>
         public string Seen() => string.Join(' ', [Shown.Shown, .. Words.Select(w => w.Shown), .. PathOf(Page).Select(p => NameOf(p).Shown)]);
+
+        /// <summary>All a search finds it by, in English and the person's language, folded once for the language in force.</summary>
+        public string Found()
+        {
+            if (found.In != UiLanguage.InForce)
+            {
+                found = (UiLanguage.InForce, WordsMatch.Folded($"{Searched} {Seen()} {Path}"));
+            }
+            return found.Folded;
+        }
 
         public string? Action { get; } = action;
 

@@ -134,7 +134,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         {
             offered[item] = (said, sample, insert);
         }
-        completion.Open(new CodeCompletion.Completion([.. items.Select(i => i.Item)], start, [], false) { Own = this, WordCharacters = " @<>\"'[]{}-" });
+        completion.Open(new CodeCompletion.Completion([.. items.Select(i => i.Item)], start, [], false) { Own = this, WordCharacters = " @<>\"'[]{}-", OfWords = true });
         return true;
     }
 

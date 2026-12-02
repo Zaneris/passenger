@@ -33,6 +33,41 @@ public sealed class ActionsTests : IDisposable
         Flow.StepApart<ActionsTests>("a windows branch menu and breakpoint popup show the shortcuts its own keys run", t => t.A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run());
         Flow.StepApart<ActionsTests>("the quit is named as the system names it and found in Find Action by Quit and by Exit", t => t.The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit());
         Flow.StepApart<ActionsTests>("a key in Find Action allocates in German what it does in English", t => t.A_key_in_Find_Action_allocates_in_German_what_it_does_in_English());
+        Flow.StepApart<ActionsTests>("Find Action finds a French title typed without its accents and lists German titles in German order",
+            t => t.Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order());
+    }
+
+    /// <summary>Find Action matches what is typed ignoring accents, as a person typing French on a keyboard without them
+    /// does, and lists its actions in the order the person's language sorts them, German's "Ä" beside "A", never after "Z".</summary>
+    private void Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order()
+    {
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("fr", LanguageSetting.Carried)!);
+            ActionPopup popup = FindAction(window);
+            popup.Query = "deboguer";
+            Ui.Settle();
+            Assert.True(popup.Rows.Any(a => a.Id == AppActions.Debug),
+                $"Find Action in French, given \"deboguer\", lists [{string.Join(", ", popup.Rows.Take(5).Select(a => a.Title.Shown))}] but not Debug, titled \"{window.Actions[AppActions.Debug]!.Title.Shown}\"");
+            Ui.Press(window, "ESCAPE");
+
+            UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
+            StringComparer german = Collation.Shown;
+            popup = FindAction(window);
+            // The actions run last come first, then the rest by group and title.
+            IdeAction[] listed = [.. popup.Rows.Where(a => !a.KeepsMenuOrder && !window.RecentActions.Contains(a.Id))];
+            Ui.Press(window, "ESCAPE");
+            (string, string)[] misplaced = [.. listed.GroupBy(a => a.Group.Shown).SelectMany(g => g.Zip(g.Skip(1)))
+                .Where(p => german.Compare(p.First.Title.Shown, p.Second.Title.Shown) > 0).Select(p => (p.First.Title.Shown, p.Second.Title.Shown))];
+            Assert.True(misplaced.Length == 0, $"Find Action in German lists titles out of German order: {string.Join("; ", misplaced.Select(m => $"\"{m.Item1}\" before \"{m.Item2}\""))}");
+            Assert.True(listed.GroupBy(a => a.Group.Shown).Any(g => g.SkipWhile(a => !a.Title.Shown.StartsWith('Ä')).Skip(1).Any(a => a.Title.Shown[0] is >= 'B' and <= 'Z')),
+                "No group in German lists a title beginning with Ä before one beginning with a later letter, as German sorts it beside A: Find Action puts it after Z");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
     }
 
     /// <summary>Find Action matches each key against every action's names as said once for the language in force, so a

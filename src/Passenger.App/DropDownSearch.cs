@@ -148,6 +148,6 @@ public static class DropDownSearch
         }
 
         private bool Matches(int index) =>
-            Typed.Length == 0 || (box.Items[index] is ContentControl { Content: var content } ? content : box.Items[index])?.ToString()?.Contains(Typed, StringComparison.CurrentCultureIgnoreCase) == true;
+            Typed.Length == 0 || (box.Items[index] is ContentControl { Content: var content } ? content : box.Items[index])?.ToString() is { } item && WordsMatch.Finds(item, Typed);
     }
 }

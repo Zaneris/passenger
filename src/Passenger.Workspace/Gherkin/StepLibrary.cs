@@ -8,11 +8,16 @@ public sealed record LibraryStep(StepBinding Binding, StepSample Sample, int? Us
 {
     /// <summary>The tags its scopes name, each with its @, once each.</summary>
     public IReadOnlyList<string> Tags => StepLibrary.TagsOf(Binding.Scopes);
+
+    /// <summary>What the filter finds it by (its phrase, expression, method and class), folded once as it is listed
+    /// (<see cref="WordsMatch"/>).</summary>
+    public string Found { get; } = WordsMatch.Folded(string.Join('\n', Sample.Text, Binding.Expression, Binding.Method, TypeNames.Short(Binding.Type)));
 }
 
 /// <summary>Every step definition and hook the solution's Reqnroll and SpecFlow projects see, each once though several
 /// projects see it, in the Step Library's order: definitions by the kind of step they bind (Given, When, Then, then those
-/// binding any) and their phrase; hooks in the order they run. Each definition is counted by the feature steps it binds.</summary>
+/// binding any) and their phrase, in the person's language's order (<see cref="Collation"/>); hooks in the order they run.
+/// Each definition is counted by the feature steps it binds.</summary>
 public static partial class StepLibrary
 {
     public static IReadOnlyList<LibraryStep> Definitions(IEnumerable<ProjectSteps> projects)
@@ -26,7 +31,7 @@ public static partial class StepLibrary
                 found.Add(new LibraryStep(binding, SampleOf(binding)));
             }
         }
-        return [.. found.OrderBy(s => s.Binding.Kind).ThenBy(s => s.Sample.Text, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Binding.Shown, StringComparer.Ordinal)];
+        return [.. found.OrderBy(s => s.Binding.Kind).ThenBy(s => s.Sample.Text, Collation.Shown).ThenBy(s => s.Binding.Shown, StringComparer.Ordinal)];
     }
 
     public static IReadOnlyList<StepHook> Hooks(IEnumerable<ProjectSteps> projects) =>
@@ -85,24 +90,23 @@ public static partial class StepLibrary
 
 /// <summary>The Step Library's filter as typed: words, each of which a definition's phrase, expression, method or class
 /// must hold, and tags (written with their @), each of which narrows to the definitions and hooks scoped to a tag it
-/// begins; a hook's words are when it runs, its method and its class. Letter case is passed over.</summary>
+/// begins; a hook's words are when it runs, its method and its class. Letter case and accents are passed over
+/// (<see cref="WordsMatch"/>).</summary>
 public sealed record StepFilter(IReadOnlyList<string> Words, IReadOnlyList<string> Tags)
 {
     public static StepFilter Parse(string? text)
     {
-        string[] terms = (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string[] terms = WordsMatch.Folded(text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return new StepFilter([.. terms.Where(t => !t.StartsWith('@'))], [.. terms.Where(t => t.StartsWith('@')).Select(t => t[1..])]);
     }
 
     public bool IsEmpty => Words.Count == 0 && Tags.Count == 0;
 
-    public bool Fits(LibraryStep step) =>
-        Holds([step.Sample.Text, step.Binding.Expression, step.Binding.Method, TypeNames.Short(step.Binding.Type)]) && Scoped(step.Binding.Scopes);
+    public bool Fits(LibraryStep step) => Words.All(word => WordsMatch.Holds(step.Found, word)) && Scoped(step.Binding.Scopes);
 
-    public bool Fits(StepHook hook) => Holds([StepLibrary.HookWords(hook.Kind).Shown, hook.Method, TypeNames.Short(hook.Type)]) && Scoped(hook.Scopes);
-
-    private bool Holds(string?[] said) => Words.All(word => said.Any(s => s?.Contains(word, StringComparison.OrdinalIgnoreCase) == true));
+    public bool Fits(StepHook hook) =>
+        Words.All(word => WordsMatch.Finds(string.Join('\n', StepLibrary.HookWords(hook.Kind).Shown, hook.Method, TypeNames.Short(hook.Type)), word)) && Scoped(hook.Scopes);
 
     private bool Scoped(IReadOnlyList<StepScope> scopes) =>
-        Tags.All(tag => scopes.Any(s => s.Tag is { } named && named.TrimStart('@').StartsWith(tag, StringComparison.OrdinalIgnoreCase)));
+        Tags.All(tag => scopes.Any(s => s.Tag is { } named && WordsMatch.Begins(WordsMatch.Folded(named.TrimStart('@')), tag)));
 }

@@ -28,9 +28,10 @@ public class WordsTests
         ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words),
         ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force),
         ("Passenger's English is spelled as American English spells it", Passengers_English_is_spelled_as_American_English_spells_it),
-        ("a moment is said in the person's culture, in English Passenger's own, and said again as it was kept", A_moment_is_said_in_the_persons_culture));
+        ("a moment is said in the person's culture, in English Passenger's own, and said again as it was kept", A_moment_is_said_in_the_persons_culture),
+        ("words sort by the person's language's collation and match ignoring accents and case", Words_sort_by_their_languages_collation_and_match_ignoring_accents));
 
-    /// <summary>The languages Core's words carry that the moments rows read, beside this project's own.</summary>
+    /// <summary>The languages Core's words carry that the moments, order and matching rows read, beside this project's own.</summary>
     private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
         ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
 
@@ -57,6 +58,30 @@ public class WordsTests
             ("a moment yesterday, in Chinese", Moments.Words(new DateTimeOffset(DateTime.Today.AddDays(-1).AddHours(9)), MomentParts.Recent).In(chinese), "昨天 09:00"),
             ("a moment kept and said again, in German", Words.Of(kept, typeof(Moments).Assembly).In(german), "09.03.2026 15:45"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
+    }
+
+    private static void Words_sort_by_their_languages_collation_and_match_ignoring_accents()
+    {
+        Cases.Each(
+        [
+            ("German puts Ä beside A", Spoken("de"), new[] { "Zebra", "Äpfel", "Birne", "Apfel" }, new[] { "Apfel", "Äpfel", "Birne", "Zebra" }),
+            ("French puts É beside E", Spoken("fr"), ["Zèbre", "École", "Arbre", "Eau"], ["Arbre", "Eau", "École", "Zèbre"]),
+            ("Chinese sorts by pinyin", Spoken("zh-Hans"), ["上海", "北京", "广州"], ["北京", "广州", "上海"]),
+        ], row =>
+        {
+            string[] sorted = [.. row.Item3.Order(Collation.Of(row.Item2))];
+            Assert.True(sorted.SequenceEqual(row.Item4), $"{row.Item1}, yet [{string.Join(", ", row.Item3)}] sorts as [{string.Join(", ", sorted)}], not [{string.Join(", ", row.Item4)}]");
+        }, row => row.Item1);
+        Cases.Each(
+        [
+            ("French typed without accents finds the accented", "Débogage", "debogage", true),
+            ("German's umlaut is found by its plain vowel, in any case", "Änderungen übernehmen", "ANDERUNG", true),
+            ("Chinese is found as written", "调试程序", "调试", true),
+            ("a word not there is not found", "Débogage", "deboguer", false),
+        ], row => Assert.True(WordsMatch.Finds(row.Item2, row.Item3) == row.Item4,
+            $"{row.Item1}, yet \"{row.Item3}\" {(row.Item4 ? "does not find" : "finds")} \"{row.Item2}\""), row => row.Item1);
+        Assert.True(ReferenceEquals(WordsMatch.Folded("debu"), "debu") && WordsMatch.Folded("한국어") == "한국어",
+            "Folding makes a new string of ASCII typed in lower case, which a key in Find Action folds, or changes a Hangul syllable, which it has no accent to take off");
     }
 
     /// <summary>British spellings Passenger's English once had; a word right after a double quote is a format's own (a theme
