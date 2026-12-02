@@ -19,7 +19,15 @@ public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, Da
 
 /// <summary>A recording's timeline on a thread: whether the session records now, its moments oldest first, how many older
 /// ones it let go to keep within its bounds (<see cref="MostMoments"/>, <see cref="MostBytes"/> of values), how many it
-/// recorded in all, how long recording them held the program in all, and how many recorded calls the stopped thread stands
-/// in, the depth a moment kept where it stands would have.</summary>
-public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, TimeSpan Held, int MostMoments, long MostBytes,
-    int StopDepth);
+/// recorded in all, and how many recorded calls the stopped thread stands in, the depth a moment kept where it stands would
+/// have.</summary>
+public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth)
+{
+    /// <summary>What the program left unrecorded since it started: calls past each method's limit, and deeper calls.</summary>
+    public RecordedLeftOut LeftOut { get; init; } = new(0, 0, null, 0, 0);
+}
+
+/// <summary>The calls a recording left out: <see cref="PastLimit"/> past the limit of <see cref="CallsASecond"/> a method records
+/// a second (0 for none), most of them <see cref="Most"/>'s, and <see cref="Deeper"/> deeper than the <see cref="Depth"/> recorded
+/// calls a thread's are followed to.</summary>
+public sealed record RecordedLeftOut(long PastLimit, int CallsASecond, string? Most, long Deeper, int Depth);

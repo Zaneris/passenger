@@ -700,8 +700,9 @@ public sealed record SnapshotEvent
 /// <summary>A frame of a snapshot, its locals by their reference among the snapshot's values, 0 where they were not read.</summary>
 public sealed record DapSnapshotFrame(DapStackFrame Frame, int Locals);
 
-/// <summary>Passenger's own request: whether the debugger records the program's calls from now on (step back debugging).</summary>
-public sealed record RecordArguments(bool On);
+/// <summary>Passenger's own request: whether the debugger records the program's calls from now on (step back debugging), and
+/// the calls a second each method records at most (0 for no limit).</summary>
+public sealed record RecordArguments(bool On, int CallsASecond);
 
 /// <summary>Passenger's own request: whether steps and stops keep to the user's code from now on (Just My Code), or go into
 /// every library's, shown from its symbols or decompiled.</summary>
@@ -748,12 +749,25 @@ public sealed record TimelineArguments(int? ThreadId = null, int? Count = null, 
 }
 
 /// <summary>What a recording kept: whether it records now, its moments oldest first, how many older ones it let go to keep
-/// within <see cref="MostMoments"/> and <see cref="MostBytes"/> of values, how many it recorded in all, how long recording
-/// them held the program in all, in milliseconds, and the depth the stopped thread stands at (<see cref="DapMoment.Depth"/>
-/// of a moment kept there).</summary>
-public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> Moments, int Dropped, int Recorded, double HeldMilliseconds, int MostMoments, long MostBytes,
-    int StopDepth = 0)
+/// within <see cref="MostMoments"/> and <see cref="MostBytes"/> of values, how many it recorded in all, and the depth the
+/// stopped thread stands at (<see cref="DapMoment.Depth"/> of a moment kept there).</summary>
+public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth = 0)
 {
+    /// <summary>The calls the program left unrecorded past each method's limit of <see cref="CallsASecond"/> a second.</summary>
+    public long LeftOut { get; init; }
+
+    /// <summary>The calls a second a method records at most; 0 for no limit.</summary>
+    public int CallsASecond { get; init; }
+
+    /// <summary>The method that left out the most calls, by its name; null where none did.</summary>
+    public string? LeftOutMost { get; init; }
+
+    /// <summary>The calls left unrecorded as deeper than the <see cref="DeepestFollowed"/> recorded calls a thread's are followed to.</summary>
+    public long LeftOutDeep { get; init; }
+
+    /// <summary>How many recorded calls a thread's are followed to.</summary>
+    public int DeepestFollowed { get; init; }
+
     /// <summary>Where <see cref="Moments"/> begin among those the run keeps, from the oldest (0).</summary>
     public int First { get; init; }
 

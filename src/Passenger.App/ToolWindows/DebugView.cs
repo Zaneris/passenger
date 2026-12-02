@@ -575,7 +575,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         moments.Retell();
         Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, read?.Total ?? 0) : model.TimelineSaid;
         ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
-        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said is not null && read is not null && DebugModel.Held(read) is { } held ? ToolWindowWords.TimelineTip(said, held) : said);
+        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said);
         timelineSaid.IsVisible = said is not null;
         momentsFitting = fitting;
         ShowWhyNoMoments();

@@ -795,17 +795,15 @@
         <target state="new">{what}.</target>
         <note>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</note>
       </trans-unit>
-      <trans-unit id="TimelineCost">
-        <source>Each held the program {held} on average.</source>
-        <target state="new">Each held the program {held} on average.</target>
-        <note>What recording the Timeline's moments cost the program, {held} how long each held it (1.2 ms), in its tip.</note>
+      <trans-unit id="TimelineLeftOut">
+        <source>{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</source>
+        <target state="new">{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</target>
+        <note>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</note>
       </trans-unit>
-      <trans-unit id="TimelineTip">
-        <source>{said}
-{cost}</source>
-        <target state="new">{said}
-{cost}</target>
-        <note>The tip of the words over the Debug window's Timeline: what they say ({said}), then what recording cost ({cost}, TimelineCost) on a line of its own.</note>
+      <trans-unit id="TimelineLeftOutDeep">
+        <source>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</source>
+        <target state="new">{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</target>
+        <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</note>
       </trans-unit>
       <trans-unit id="EarlierMoments">
         <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
@@ -833,8 +831,8 @@
         <note>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsCost">
-        <source>Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</source>
-        <target state="new">Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</target>
+        <source>Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</source>
+        <target state="new">Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</target>
         <note>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</note>
       </trans-unit>
       <trans-unit id="TimelineFiltered">

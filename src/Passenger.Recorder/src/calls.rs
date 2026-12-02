@@ -1,5 +1,5 @@
 //! A call's record and its return's, as the hooks take them: what the plan says to copy of each value, the method's limit
-//! of calls a second, the chosen code where only it records, and the thread's open calls kept whether or not it records.
+//! of calls a second, and the thread's open calls kept whether or not it records.
 
 use crate::layout::{NO_POSITION, function, header, plan, plan_flags, record_flags, record_kind, state, value_kind};
 use crate::plans;
@@ -75,7 +75,7 @@ impl Calls {
     fn records(&self, entry: usize, time: u64) -> bool {
         let r = self.region;
         let state = r.state();
-        if state & state::RECORDING == 0 || state & state::ONLY_CHOSEN != 0 && r.u32(entry + function::FLAGS) & plan_flags::CHOSEN as u32 == 0 {
+        if state & state::RECORDING == 0 {
             return false;
         }
         let window = (time >> self.window_shift) as u32;
@@ -470,24 +470,5 @@ mod tests {
         let depths: Vec<u16> = read.iter().map(|r| test.region.u16(ring_at + r.0 as usize + record::DEPTH)).collect();
         assert_eq!(read.iter().map(|r| r.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::CALL, record_kind::UNWOUND, record_kind::UNWOUND]);
         assert_eq!(depths, [0, 1, 1, 0]);
-    }
-
-    #[test]
-    fn where_only_chosen_code_records_another_method_keeps_its_place_unrecorded() {
-        let test = planned();
-        test.region.set_u32(header::STATE, state::RECORDING | state::ONLY_CHOSEN);
-        let chosen = plans::entry(test.region, 1);
-        test.region.set_u32(chosen + function::FLAGS, test.region.u32(chosen + function::FLAGS) | plan_flags::CHOSEN as u32);
-        let calls = Calls::new(test.region, 1_000_000_000);
-        let slot = calls.threads.take(42, 1).expect("a slot");
-        let number = 1i32.to_le_bytes();
-        let null = 0u64.to_le_bytes();
-        calls.enter(slot, 0, at(1), &[Range { start: number.as_ptr(), length: 4 }, Range { start: null.as_ptr(), length: 8 }], &nothing);
-        calls.enter(slot, 1, at(2), &[Range { start: null.as_ptr(), length: 8 }], &nothing);
-        let read = records(test.region, 0);
-        assert_eq!(read.len(), 1);
-        let ring_at = test.region.u64(header::RING_OFFSET) as usize;
-        assert_eq!(test.region.u32(ring_at + read[0].0 as usize + record::FUNCTION), 1);
-        assert_eq!(test.region.u16(ring_at + read[0].0 as usize + record::DEPTH), 0, "an unrecorded call adds no depth");
     }
 }

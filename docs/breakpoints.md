@@ -76,27 +76,32 @@ sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of
 ## Recorded calls
 
 Run › Record Calls (or its toggle before the steps back on the Debug window's toolbar; `debug_start`'s `record` for an agent)
-has the programs debugged by Passenger's own .NET debugger record the calls of their own code, from their start when it
-is on before Debug, else from then on. It is off until asked for, as each moment recorded holds the program while the
-debugger reads it, which Record Calls' tip says, the status bar while a program runs so and the Timeline's tip on
-average: on an M2 Max, about 0.4 ms for a call of numbers and 1.7 ms for one taking an object whose members it reads, a
-call being two moments, its start and its return.
+has each program Passenger's own .NET debugger starts record the calls of its own code from its start. It is a setting,
+kept as the window's debugging settings are (Settings › Build, Run and Debug › Debugger, off at first), and a program
+takes it as it starts: the program loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust,
+carried under `debugger/recorder/`), which copies each call of the person's code into memory the debugger shares with
+it, inside the program and with no stop, adding on an M2 Max about 0.2 µs to each call it records. A program started
+without it records nothing until it starts again: the Timeline offers Restart to Record.
+
+Only a program Passenger starts on this machine under its .NET debugger records, and only where nothing else profiles it:
+a program attached to (a test host, an Aspire resource or a desktop app's Hot Reload started apart), one on a device or
+simulator, in a container, a Godot game, or one naming a profiler of its own (`CORECLR_PROFILER`)
+records none of its calls, and Record Calls says why. Recording turned off while such a program runs costs it a check
+at each call of its code.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
-it begins, its arguments and their members one level down read as a snapshot reads them, running none of the program's
-code, and a call returning a value again as it returns, that value read where the runtime keeps it: in the user's code
-that called it, or at its own closing brace for a call code that is not the user's made (LINQ calling a selector), or,
-for an expression-bodied method there, from the register it returns its value in (a struct's or a generic parameter's is
-kept without a value). An async method's call is kept where the code its state machine runs begins and where it
+it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
+object's type as a snapshot reads it, running none of the program's code), and again as it returns with the value it
+returned; one that returns nothing is kept as it begins. An async method's call is kept where it begins and where it
 completes, with the value it completes with, on whichever thread it went on on after an await; an async iterator's too,
-and each item it yields at its `yield return`. A runtime-async method (.NET 11), which has no state machine, is kept
-where it completes with the value it completes with, wherever it went on after an await suspended it, never where an
-await left it. An exception is kept where it is thrown in the user's code (or reaches it) and where the
-user's code catches it, and a hit of one of the person's breakpoints that went on (its condition false, its hit count
-not reached, a tracepoint's message logged, a snapshot taken) with its frame's values. A recording keeps its newest
-10,000 moments and 32 MB of their values, letting the oldest go past them, which its timeline says. Each moment holds
-the program while it is read, a call and its return together about a millisecond (a call returning nothing about half
-that), however deep the stack; recording turned off costs the program nothing.
+and each item it yields at its `yield return`. A runtime-async method (.NET 11), which has no state machine, is kept the
+same way, its resumptions followed by the continuation the runtime resumes them with. An exception is kept where it is
+thrown in the user's code (or reaches it) and where the user's code catches it, and a hit of one of the person's
+breakpoints that went on (its condition false, its hit count not reached, a tracepoint's message logged, a snapshot
+taken) with its frame's values. A method called more than Settings' Calls recorded per method a second (10,000 at
+first) records no more until the next second, and a thread's calls past 512 recorded ones deep are not followed: the
+Timeline says how many calls each left out. A recording keeps its newest 10,000 moments and the newest 64 MB of calls the
+program wrote, letting the oldest go past them, which its timeline says.
 
 At a stop, Run › Step Back Over, Step Back Into and Step Back Out, and Step Forward Over, Into and Out (or `debug_step`'s
 `back` and `forward` before `over`, `into` or `out`), go through the moments of the run the stop is in: its thread's, and

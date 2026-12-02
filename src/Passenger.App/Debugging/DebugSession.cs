@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.CSharp;
+using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Text;
@@ -1184,6 +1185,12 @@ public sealed class DebugSession
     /// <summary>What the debugger was last told of recording, null before it is told.</summary>
     private bool? recordsSent;
 
+    /// <summary>The calls a second each method records at most, as the window's setting has it.</summary>
+    private int callsASecond = AppSettings.DefaultRecordedCallsASecond;
+
+    /// <summary>What the debugger was last told of <see cref="callsASecond"/>.</summary>
+    private int callsASecondSent = AppSettings.DefaultRecordedCallsASecond;
+
     /// <summary>Whether the debugger was ever told to record, so the program may have recorded moments to step back to.</summary>
     public bool HasRecorded { get; private set; }
 
@@ -1196,22 +1203,26 @@ public sealed class DebugSession
     /// starts here under its .NET debugger.</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet : Attached || Elsewhere || Place is not null ? Refusals.RecordsStartedHere : null;
 
-    /// <summary>Records the program's calls from now on, or no longer; told at once once the program runs.</summary>
-    public Task RecordAsync(bool on)
+    /// <summary>Records the program's calls from now on, or no longer, each method's at most <paramref name="limit"/> a second
+    /// (0 for no limit); told at once once the program runs.</summary>
+    public Task RecordAsync(bool on, int limit)
     {
         UiThread.Check();
         Records = on;
+        callsASecond = limit;
         return State is DebugState.Running or DebugState.Paused && disconnected is null ? SendRecordAsync() : Task.CompletedTask;
     }
 
     private async Task SendRecordAsync()
     {
         bool on = Records;
-        if (recordsSent != on && (on || recordsSent is not null))
+        int limit = callsASecond;
+        if (recordsSent != on && (on || recordsSent is not null) || on && limit != callsASecondSent)
         {
             recordsSent = on;
+            callsASecondSent = limit;
             HasRecorded |= on;
-            await connection.RequestAsync(DapCommands.Record, new RecordArguments(on));
+            await connection.RequestAsync(DapCommands.Record, new RecordArguments(on, limit));
         }
     }
 

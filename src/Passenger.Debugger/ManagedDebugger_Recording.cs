@@ -98,17 +98,23 @@ public partial class ManagedDebugger
             return null;
         }
         _recorder.Set(RecorderLayout.States.Recording, _records);
-        _recorder.Write32(RecorderLayout.Header.Limit, RecorderLayout.DefaultLimit);
+        _recorder.Write32(RecorderLayout.Header.Limit, _callsASecond);
         return RecorderRegion.Variables(library, _recorder.Name);
     }
 
     /// <summary>The program the region is for, written before it runs.</summary>
     private void RecorderStarted(int processId) => _recorder?.Write32(RecorderLayout.Header.ProcessId, (uint)processId);
 
-    /// <summary>Starts or stops recording the program's calls: where its recorder is loaded, at once; before the program starts,
-    /// it then loads the recorder (<see cref="RecorderFor"/>).</summary>
-    public void Record(bool on)
+    /// <summary>The calls a second each method records at most, 0 for no limit.</summary>
+    private uint _callsASecond = RecorderLayout.DefaultLimit;
+
+    /// <summary>Starts or stops recording the program's calls, each method's at most <paramref name="callsASecond"/> a second (0
+    /// for no limit): where its recorder is loaded, at once; before the program starts, it then loads the recorder
+    /// (<see cref="RecorderFor"/>).</summary>
+    public void Record(bool on, uint callsASecond = RecorderLayout.DefaultLimit)
     {
+        _callsASecond = callsASecond;
+        _recorder?.Write32(RecorderLayout.Header.Limit, callsASecond);
         if (_records == on)
         {
             return;
@@ -403,7 +409,30 @@ public partial class ManagedDebugger
         ReadRecorded();
         (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
         return new(_records && _recorder is not null, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped,
-            _momentsRecorded, TimeSpan.Zero, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0);
+            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut() };
+    }
+
+    /// <summary>What the program left unrecorded since it started, as its recorder counted: each method's calls past its limit,
+    /// summed, naming the method that left out the most, and the calls deeper than a thread's slot holds.</summary>
+    private RecordedLeftOut LeftOut()
+    {
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
+        {
+            return new(0, (int)_callsASecond, null, 0, 0);
+        }
+        long functions = (long)region.Read64(RecorderLayout.Header.FunctionsOffset);
+        uint used = Math.Min(region.Read32(RecorderLayout.Header.FunctionsUsed), region.Read32(RecorderLayout.Header.FunctionsCapacity));
+        long pastLimit = 0;
+        (ulong Count, uint Index) most = (0, 0);
+        for (uint index = 0; index < used; index++)
+        {
+            ulong leftOut = region.Read64(functions + index * (long)RecorderLayout.Function.Size + RecorderLayout.Function.LeftOut);
+            pastLimit += (long)Math.Min(leftOut, long.MaxValue / 2);
+            most = leftOut > most.Count ? (leftOut, index) : most;
+        }
+        string? mostLabel = most.Count > 0 && FunctionOf(region, most.Index) is { } method ? method.Label.English : null;
+        return new(pastLimit, (int)region.Read32(RecorderLayout.Header.Limit), mostLabel, (long)Math.Min(region.Read64(RecorderLayout.Header.LeftOutDeep), long.MaxValue),
+            (int)region.Read32(RecorderLayout.Header.FramesPerThread));
     }
 
     /// <summary>A moment as a past stop: its method's frame where it stood, its values as they were, then the frames of the

@@ -102,7 +102,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     {
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
         await host.InitializeAsync().LaunchAsync(Debuggees.Program("DebuggableConsoleApp"), stopAtEntry: false, justMyCode: true).WaitForInitializedEvent();
-        await host.RequestAsync(DapCommands.Record, new RecordArguments(true));
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host
             .BreakpointsAsync(Debuggees.Source("DebuggableConsoleApp", "HitConditionClass.cs"), [new DapSourceBreakpoint(AfterCount, HitCondition: "==2")])
             .ConfigurationDoneAsync();

@@ -747,6 +747,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Les pas et les arrêts restent dans votre propre code, en ignorant les bibliothèques et le code de .NET lui-même. Désactivé, Pas à pas détaillé entre dans le code d’une bibliothèque et un arrêt à cet endroit l’affiche : sa source là où ses symboles la contiennent ou là où son Source Link y renvoie, sinon décompilé, ce qui, pour un gros assembly, prend un moment la première fois. Uniquement mon code dans la fenêtre Débogage l’active et le désactive pendant qu’un programme s’exécute. Activé au départ.</target>
         <note>Settings row note: JustMyCode.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsLabel">
+        <source>Record calls</source>
+        <target state="translated">Enregistrer les appels</target>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsNote">
+        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
+        <target state="translated">Chaque programme que vous déboguez enregistre dès son démarrage les appels de son propre code, avec leurs arguments, leurs retours et leurs exceptions, pour revenir en arrière et pour la Chronologie de la fenêtre Débogage. Seul un programme que Passenger démarre ici enregistre : pas un programme auquel on s'est attaché, exécuté sur un appareil ou dans un conteneur, ni un programme qui charge son propre profileur. « Enregistrer les appels » dans la fenêtre Débogage l'active et le désactive ; un programme démarré sans lui n'enregistre rien avant de redémarrer. Désactivé au départ.</target>
+        <note>Settings row note: RecordCalls.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondLabel">
+        <source>Calls recorded per method</source>
+        <target state="translated">Appels enregistrés par méthode</target>
+        <note>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondNote">
+        <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
+        <target state="translated">Au-delà de ce nombre d'appels en une seconde, une méthode n'enregistre plus rien jusqu'à la suivante, pour qu'une boucle très active laisse de la place au reste ; la Chronologie indique combien d'appels ont été laissés de côté. 0 enregistre chaque appel. 10 000 au départ.</target>
+        <note>Settings row note: RecordedCallsASecond.</note>
+      </trans-unit>
       <trans-unit id="SymbolServersLabel">
         <source>Download symbols from symbol servers</source>
         <target state="translated" state-qualifier="leveraged-mt">Télécharger les symboles depuis les serveurs de symboles</target>
@@ -766,6 +786,11 @@
         <source>Downloading symbols is off</source>
         <target state="translated" state-qualifier="leveraged-mt">Le téléchargement des symboles est désactivé</target>
         <note>Why the Symbol servers row is greyed.</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsOff">
+        <source>Recording calls is off</source>
+        <target state="translated">L'enregistrement des appels est désactivé</target>
+        <note>Why the Calls recorded per method row is greyed.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunLabel">
         <source>Ask before stopping a running configuration to start it again</source>
@@ -1642,6 +1667,16 @@
         <target state="translated" state-qualifier="leveraged-mt">uniquement mon code débogueur pas à pas détaillé bibliothèque bibliothèques framework code externe code utilisateur décompiler décompilé symboles</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsWords">
+        <source>debugger step back debugging timeline record recording calls moments history past</source>
+        <target state="translated">debugger step back debugging timeline record recording calls moments history past retour arrière chronologie enregistrer enregistrement appels historique</target>
+        <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondWords">
+        <source>debugger step back recording limit calls per second busy loop left out method</source>
+        <target state="translated">debugger step back recording limit calls per second busy loop left out method limite appels par seconde boucle méthode</target>
+        <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
         <source>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</source>
         <target state="translated" state-qualifier="leveraged-mt">exécuter déboguer profiler encore relancer redémarrer en cours déjà arrêter confirmer demander question instance accidentel</target>
@@ -2181,6 +2216,11 @@
         <source>KB</source>
         <target state="translated" state-qualifier="leveraged-mt">Ko</target>
         <note>Settings: the unit after a number of kilobytes (Console buffer).</note>
+      </trans-unit>
+      <trans-unit id="UnitASecond">
+        <source>a second</source>
+        <target state="translated">par seconde</target>
+        <note>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</note>
       </trans-unit>
       <trans-unit id="SameAsEditor">
         <source>Same as the editor</source>

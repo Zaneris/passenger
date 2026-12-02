@@ -40,7 +40,6 @@ pub mod header {
 pub mod state {
     pub const RECORDING: u32 = 1;
     pub const LOADED: u32 = 2;
-    pub const ONLY_CHOSEN: u32 = 8;
 }
 
 pub mod module {
@@ -60,7 +59,6 @@ pub mod plan {
 
 pub mod plan_flags {
     pub const RECORDED: u8 = 1;
-    pub const CHOSEN: u8 = 2;
     pub const HAS_THIS: u8 = 4;
     pub const RUNTIME_ASYNC: u8 = 8;
     pub const STATE_MACHINE: u8 = 16;

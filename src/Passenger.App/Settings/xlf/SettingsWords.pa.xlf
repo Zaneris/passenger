@@ -747,6 +747,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਅਤੇ ਸਟੌਪ ਤੁਹਾਡੇ ਆਪਣੇ ਕੋਡ ਤੱਕ ਰਹਿੰਦੇ ਹਨ, ਲਾਇਬ੍ਰੇਰੀਆਂ ਅਤੇ .NET ਦੇ ਆਪਣੇ ਕੋਡ ਨੂੰ ਛੱਡਦੇ ਹੋਏ। ਬੰਦ ਹੋਣ 'ਤੇ, ਸਟੈੱਪ ਇਨਟੂ ਲਾਇਬ੍ਰੇਰੀ ਦੇ ਕੋਡ ਵਿੱਚ ਜਾਂਦਾ ਹੈ ਅਤੇ ਉੱਥੇ ਸਟੌਪ ਉਸ ਨੂੰ ਦਿਖਾਉਂਦਾ ਹੈ: ਉਸ ਦਾ ਸੋਰਸ ਜਿੱਥੇ ਉਸ ਦੇ ਸਿੰਬਲ ਉਸ ਨੂੰ ਰੱਖਦੇ ਹਨ ਜਾਂ ਉਸ ਦਾ Source Link ਉਸ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ, ਨਹੀਂ ਤਾਂ ਡੀਕੰਪਾਈਲ ਕੀਤਾ, ਜੋ ਵੱਡੀ ਅਸੈਂਬਲੀ ਲਈ ਪਹਿਲੀ ਵਾਰ ਕੁਝ ਸਮਾਂ ਲੈਂਦਾ ਹੈ। ਡੀਬੱਗ ਵਿੰਡੋ ਦਾ Just My Code ਪ੍ਰੋਗਰਾਮ ਚੱਲਦੇ ਸਮੇਂ ਇਸ ਨੂੰ ਚਾਲੂ ਅਤੇ ਬੰਦ ਕਰਦਾ ਹੈ। ਸ਼ੁਰੂ ਵਿੱਚ ਚਾਲੂ।</target>
         <note>Settings row note: JustMyCode.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsLabel">
+        <source>Record calls</source>
+        <target state="translated">ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰੋ</target>
+        <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsNote">
+        <source>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</source>
+        <target state="translated">ਤੁਸੀਂ ਜਿਸ ਵੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗ ਕਰਦੇ ਹੋ, ਉਹ ਸ਼ੁਰੂ ਤੋਂ ਹੀ ਆਪਣੇ ਕੋਡ ਦੀਆਂ ਕਾਲਾਂ ਉਹਨਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ, ਰਿਟਰਨਾਂ ਅਤੇ ਐਕਸੈਪਸ਼ਨਾਂ ਸਮੇਤ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਪਿੱਛੇ ਜਾ ਸਕੋ ਅਤੇ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟਾਈਮਲਾਈਨ ਦੇਖ ਸਕੋ। ਸਿਰਫ਼ ਉਹੀ ਪ੍ਰੋਗਰਾਮ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਜਿਸ ਨੂੰ Passenger ਇੱਥੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ: ਉਹ ਨਹੀਂ ਜਿਸ ਨਾਲ ਅਟੈਚ ਕੀਤਾ ਗਿਆ ਹੋਵੇ, ਜੋ ਕਿਸੇ ਡਿਵਾਈਸ ਜਾਂ ਕੰਟੇਨਰ ਵਿੱਚ ਚੱਲਦਾ ਹੋਵੇ, ਜਾਂ ਜੋ ਆਪਣਾ ਪ੍ਰੋਫ਼ਾਈਲਰ ਲੋਡ ਕਰਦਾ ਹੋਵੇ। ਡੀਬੱਗ ਵਿੰਡੋ ਦਾ “ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰੋ” ਇਸ ਨੂੰ ਚਾਲੂ ਅਤੇ ਬੰਦ ਕਰਦਾ ਹੈ; ਇਸ ਤੋਂ ਬਿਨਾਂ ਸ਼ੁਰੂ ਹੋਇਆ ਪ੍ਰੋਗਰਾਮ ਮੁੜ ਸ਼ੁਰੂ ਹੋਣ ਤੱਕ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ। ਸ਼ੁਰੂ ਵਿੱਚ ਬੰਦ।</target>
+        <note>Settings row note: RecordCalls.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondLabel">
+        <source>Calls recorded per method</source>
+        <target state="translated">ਹਰ ਮੈਥਡ ਲਈ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਕਾਲਾਂ</target>
+        <note>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondNote">
+        <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
+        <target state="translated">ਇੱਕ ਸਕਿੰਟ ਵਿੱਚ ਇੰਨੀਆਂ ਕਾਲਾਂ ਤੋਂ ਬਾਅਦ ਕੋਈ ਮੈਥਡ ਅਗਲੇ ਸਕਿੰਟ ਤੱਕ ਹੋਰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ, ਤਾਂ ਜੋ ਬਹੁਤ ਚੱਲਣ ਵਾਲਾ ਲੂਪ ਬਾਕੀ ਲਈ ਥਾਂ ਛੱਡੇ; ਟਾਈਮਲਾਈਨ ਦੱਸਦੀ ਹੈ ਕਿ ਕਿੰਨੀਆਂ ਕਾਲਾਂ ਛੱਡੀਆਂ ਗਈਆਂ। 0 ਹਰ ਕਾਲ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਸ਼ੁਰੂ ਵਿੱਚ 10,000।</target>
+        <note>Settings row note: RecordedCallsASecond.</note>
+      </trans-unit>
       <trans-unit id="SymbolServersLabel">
         <source>Download symbols from symbol servers</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿੰਬਲ ਸਰਵਰਾਂ ਤੋਂ ਸਿੰਬਲ ਡਾਊਨਲੋਡ ਕਰੋ</target>
@@ -766,6 +786,11 @@
         <source>Downloading symbols is off</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿੰਬਲ ਡਾਊਨਲੋਡ ਕਰਨਾ ਬੰਦ ਹੈ</target>
         <note>Why the Symbol servers row is greyed.</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsOff">
+        <source>Recording calls is off</source>
+        <target state="translated">ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰਨਾ ਬੰਦ ਹੈ</target>
+        <note>Why the Calls recorded per method row is greyed.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunLabel">
         <source>Ask before stopping a running configuration to start it again</source>
@@ -1642,6 +1667,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗਰ ਸਟੈੱਪ ਇਨਟੂ ਲਾਇਬ੍ਰੇਰੀ ਫ੍ਰੇਮਵਰਕ ਯੂਜ਼ਰ ਕੋਡ ਡੀਕੰਪਾਈਲ ਸਿੰਬਲ</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="RecordCallsWords">
+        <source>debugger step back debugging timeline record recording calls moments history past</source>
+        <target state="translated">debugger step back debugging timeline record recording calls moments history past ਡੀਬੱਗਰ ਟਾਈਮਲਾਈਨ ਰਿਕਾਰਡ ਕਾਲਾਂ ਇਤਿਹਾਸ</target>
+        <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="RecordedCallsASecondWords">
+        <source>debugger step back recording limit calls per second busy loop left out method</source>
+        <target state="translated">debugger step back recording limit calls per second busy loop left out method ਸੀਮਾ ਕਾਲਾਂ ਪ੍ਰਤੀ ਸਕਿੰਟ ਲੂਪ ਮੈਥਡ</target>
+        <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
         <source>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚਲਾਓ ਡੀਬੱਗ ਪ੍ਰੋਫਾਈਲ ਦੁਬਾਰਾ ਮੁੜ-ਚਾਲੂ ਰੋਕੋ ਪੁਸ਼ਟੀ ਪੁੱਛੋ</target>
@@ -2181,6 +2216,11 @@
         <source>KB</source>
         <target state="translated" state-qualifier="leveraged-mt">KB</target>
         <note>Settings: the unit after a number of kilobytes (Console buffer).</note>
+      </trans-unit>
+      <trans-unit id="UnitASecond">
+        <source>a second</source>
+        <target state="translated">ਪ੍ਰਤੀ ਸਕਿੰਟ</target>
+        <note>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</note>
       </trans-unit>
       <trans-unit id="SameAsEditor">
         <source>Same as the editor</source>

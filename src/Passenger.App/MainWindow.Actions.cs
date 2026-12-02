@@ -549,7 +549,7 @@ public partial class MainWindow
         {
             if (!session.Debug.RecordsCalls)
             {
-                session.Debug.SetRecording(true);
+                session.Debug.AskRecording(true);
             }
             DebugSelected();
         }, _ => session.Debug.WhyNotRestartToRecord());

@@ -2225,7 +2225,7 @@ public sealed partial class DebugController : IDisposable
                 (d, _) => back ? d.WhyNotStepBack(step) : d.WhyNotStepForward(), new("Run", 1, 7 + i));
         }
         // Recorded from the program's start where it is on before Debug, else from then on; before Step Back, as on the toolbar.
-        actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().SetRecording(!current().RecordsCalls))
+        actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().AskRecording(!current().RecordsCalls))
         {
             WhyNot = _ => current().WhyNotRecord(),
             Menus = [new("Run", 1, 6)],

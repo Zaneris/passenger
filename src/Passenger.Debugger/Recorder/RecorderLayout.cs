@@ -82,8 +82,6 @@ internal static class RecorderLayout
         Recording = 1,
         /// <summary>The recorder's: it took the region and hooks the planned methods.</summary>
         Loaded = 2,
-        /// <summary>The debugger's: only the methods marked <see cref="PlanFlags.Chosen"/> are recorded.</summary>
-        OnlyChosen = 8,
     }
 
     /// <summary>A module's entry in the module table: its image's base address (u64), how many methods its plan covers
@@ -114,8 +112,6 @@ internal static class RecorderLayout
     {
         None = 0,
         Recorded = 1,
-        /// <summary>Chosen for recording where only the chosen code records (<see cref="States.OnlyChosen"/>).</summary>
-        Chosen = 2,
         HasThis = 4,
         /// <summary>A runtime-async method's, whose values the recorder copies as bytes alone: a resumption enters it with
         /// its arguments' places holding what they last held, and it returns its task or its value.</summary>
@@ -142,8 +138,8 @@ internal static class RecorderLayout
     }
 
     /// <summary>A function the recorder hooked, an entry of 64 bytes: the runtime's id for it, its module's base, its token,
-    /// its plan's offset, its class's id, a struct's size, the limit's window and count, its <see cref="PlanFlags"/> (the
-    /// debugger may set <see cref="PlanFlags.Chosen"/>), the calls the limit left out and those recorded.</summary>
+    /// its plan's offset, its class's id, a struct's size, the limit's window and count, its <see cref="PlanFlags"/>, the calls the
+    /// limit left out and those recorded.</summary>
     public static class Function
     {
         public const int Size = 64;

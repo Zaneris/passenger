@@ -563,6 +563,17 @@ public static class Declared
             SettingsWords.JustMyCodeWords,
             SettingsWords.JustMyCodeNote));
 
+    public static readonly ToggleSetting RecordCalls = new(s => s.RecordCalls, (s, v) => s with { RecordCalls = v },
+        new(D.DebuggerPage, SettingsWords.RecordCallsLabel,
+            SettingsWords.RecordCallsWords,
+            SettingsWords.RecordCallsNote));
+
+    public static readonly NumberSetting RecordedCallsASecond = new(s => s.RecordedCallsASecond, (s, v) => s with { RecordedCallsASecond = (int)v }, 0, 1_000_000, 1_000,
+        new(D.DebuggerPage, SettingsWords.RecordedCallsASecondLabel, SettingsWords.RecordedCallsASecondWords, SettingsWords.RecordedCallsASecondNote)
+        {
+            When = new(s => s.RecordCalls, SettingsWords.RecordCallsOff),
+        }, SettingsWords.UnitASecond);
+
     public static readonly ToggleSetting SymbolServers = new(s => s.SymbolServers, (s, v) => s with { SymbolServers = v },
         new(D.DebuggerPage, SettingsWords.SymbolServersLabel,
             SettingsWords.SymbolServersWords,

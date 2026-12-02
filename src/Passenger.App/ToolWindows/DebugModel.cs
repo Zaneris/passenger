@@ -558,13 +558,13 @@ public sealed class DebugModel
     internal static Words Said(TimelineResponse read)
     {
         Words kept = ToolWindowWords.MomentsLed(read.Total, read.Recorded);
-        return ToolWindowWords.TimelineSaid(read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept);
+        Words said = ToolWindowWords.TimelineSaid(read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept);
+        if (read.LeftOut > 0)
+        {
+            said = ToolWindowWords.TimelineLeftOut(said, read.CallsASecond, read.LeftOut, Words.Verbatim(read.LeftOutMost ?? "?"));
+        }
+        return read.LeftOutDeep > 0 ? ToolWindowWords.TimelineLeftOutDeep(said, read.LeftOutDeep, read.DeepestFollowed) : said;
     }
-
-    /// <summary>What recording the moments cost the program, plainly; null where it recorded none.</summary>
-    internal static Words? Held(TimelineResponse read) => read.Recorded > 0
-        ? ToolWindowWords.TimelineCost(Core.Durations.Words(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded)))
-        : null;
 
     /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs.</summary>
     public void ShowHotReload(bool on, bool canApply)

@@ -608,6 +608,22 @@
     <value>Steps and stops keep to your own code, passing over libraries and .NET's own. Off, Step Into goes into a library's code and a stop there shows it: its source where its symbols carry it or its Source Link points to it, else decompiled, which for a large assembly takes a while the first time. The Debug window's Just My Code turns it on and off while a program runs. On at first.</value>
     <comment>Settings row note: JustMyCode.</comment>
   </data>
+  <data name="RecordCallsLabel" xml:space="preserve">
+    <value>Record calls</value>
+    <comment>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Record Calls).</comment>
+  </data>
+  <data name="RecordCallsNote" xml:space="preserve">
+    <value>Each program you debug records its own code's calls from its start, with their arguments, returns and exceptions, for stepping back and the Debug window's Timeline. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. The Debug window's Record Calls turns it on and off; a program started without it records nothing until it starts again. Off at first.</value>
+    <comment>Settings row note: RecordCalls.</comment>
+  </data>
+  <data name="RecordedCallsASecondLabel" xml:space="preserve">
+    <value>Calls recorded per method</value>
+    <comment>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</comment>
+  </data>
+  <data name="RecordedCallsASecondNote" xml:space="preserve">
+    <value>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</value>
+    <comment>Settings row note: RecordedCallsASecond.</comment>
+  </data>
   <data name="SymbolServersLabel" xml:space="preserve">
     <value>Download symbols from symbol servers</value>
     <comment>Settings row label: SymbolServers, a check box.</comment>
@@ -623,6 +639,10 @@
   <data name="SymbolServersOff" xml:space="preserve">
     <value>Downloading symbols is off</value>
     <comment>Why the Symbol servers row is greyed.</comment>
+  </data>
+  <data name="RecordCallsOff" xml:space="preserve">
+    <value>Recording calls is off</value>
+    <comment>Why the Calls recorded per method row is greyed.</comment>
   </data>
   <data name="AskBeforeRerunLabel" xml:space="preserve">
     <value>Ask before stopping a running configuration to start it again</value>
@@ -1324,6 +1344,14 @@
     <value>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</value>
     <comment>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="RecordCallsWords" xml:space="preserve">
+    <value>debugger step back debugging timeline record recording calls moments history past</value>
+    <comment>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="RecordedCallsASecondWords" xml:space="preserve">
+    <value>debugger step back recording limit calls per second busy loop left out method</value>
+    <comment>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="AskBeforeRerunWords" xml:space="preserve">
     <value>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</value>
     <comment>Settings' search: the words that find the row “Ask before stopping a running configuration to start it again”, apart by spaces; add your language's own words for it.</comment>
@@ -1755,6 +1783,10 @@
   <data name="UnitKilobytes" xml:space="preserve">
     <value>KB</value>
     <comment>Settings: the unit after a number of kilobytes (Console buffer).</comment>
+  </data>
+  <data name="UnitASecond" xml:space="preserve">
+    <value>a second</value>
+    <comment>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</comment>
   </data>
   <data name="SameAsEditor" xml:space="preserve">
     <value>Same as the editor</value>
