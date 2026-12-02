@@ -374,8 +374,10 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     }
 
     private ThreadsResponse Threads() =>
-        new([new DapThread((int)GodotMessage.MainThread, "Main thread") { IsMain = true },
-            .. stop is { Thread: not GodotMessage.MainThread } stopped ? [new DapThread((int)stopped.Thread, $"Thread {stopped.Thread}")] : (DapThread[])[]]);
+        new([DapThread.Named((int)GodotMessage.MainThread, DebuggerWords.MainThread) with { IsMain = true },
+            .. stop is { Thread: not GodotMessage.MainThread } stopped
+                ? [DapThread.Named((int)stopped.Thread, DebuggerWords.ThreadNumbered(Words.Verbatim(stopped.Thread.ToString(System.Globalization.CultureInfo.InvariantCulture))))]
+                : (DapThread[])[]]);
 
     private async Task<StackTraceResponse> StackTraceAsync(StackTraceArguments arguments)
     {

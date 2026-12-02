@@ -379,6 +379,13 @@ public sealed record ThreadsResponse(IReadOnlyList<DapThread> Threads);
 
 public sealed record DapThread(int Id, string Name)
 {
+    /// <summary>Passenger's own: the name a debugger gave a thread the program named nothing (its main thread), in words the
+    /// IDE says in the person's language, <see cref="Name"/> their English; null for a name the program gave.</summary>
+    public DapMessage? NameWords { get; init; }
+
+    /// <summary>A thread a debugger names in words of its own, its name their English.</summary>
+    public static DapThread Named(int id, Words name) => new(id, name.English) { NameWords = name };
+
     /// <summary>Passenger's own: true for the thread that runs Main (the first the runtime told of, or on a launch on Windows
     /// the one the program was started on), whatever the program named it; a desktop app's UI thread.</summary>
     public bool? IsMain { get; init; }
@@ -685,6 +692,10 @@ public sealed record SnapshotEvent
 
     public int ThreadId { get; init; }
     public string? ThreadName { get; init; }
+
+    /// <summary>Passenger's own: the thread's name in the debugger's words where it gave it one (its main thread), said in
+    /// the person's language; null for a name the program gave.</summary>
+    public DapMessage? ThreadNameWords { get; init; }
 
     /// <summary>When it was taken, by the machine's clock.</summary>
     public DateTimeOffset At { get; init; }

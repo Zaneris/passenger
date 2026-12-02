@@ -1073,7 +1073,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
     private static Words ThreadLabel(DapThread thread) =>
-        string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized()
+        thread.NameWords is { } named ? DebuggingWords.ThreadNamed(named.Said, Id(thread.Id))
+            : string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized()
             : DebuggingWords.ThreadNamed(thread.Name, Id(thread.Id));
 
     private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);

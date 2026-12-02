@@ -105,7 +105,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         Connection.Handle<SetBreakpointsArguments, SetBreakpointsResponse>(DapCommands.SetBreakpoints, arguments => Held(() => SetBreakpointsAsync(arguments)));
         Connection.Handle<SetExceptionBreakpointsArguments, SetExceptionBreakpointsResponse>(DapCommands.SetExceptionBreakpoints,
             arguments => Held(() => SetExceptionsAsync(arguments)));
-        Connection.Handle<DapEmpty, ThreadsResponse>(DapCommands.Threads, _ => Task.FromResult(new ThreadsResponse([new DapThread(PageThread, "Browser") { IsMain = true }])));
+        Connection.Handle<DapEmpty, ThreadsResponse>(DapCommands.Threads, _ => Task.FromResult(new ThreadsResponse([DapThread.Named(PageThread, DebuggerWords.BrowserThread) with { IsMain = true }])));
         Connection.Handle<StackTraceArguments, StackTraceResponse>(DapCommands.StackTrace, arguments => Held(() => Task.FromResult(StackTrace(arguments))));
         Connection.Handle<ScopesArguments, ScopesResponse>(DapCommands.Scopes, arguments => Held(() => Task.FromResult(Scopes(arguments.FrameId))));
         Connection.Handle<VariablesArguments, VariablesResponse>(DapCommands.Variables, arguments => Held(() => VariablesAsync(arguments.VariablesReference)));

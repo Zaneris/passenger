@@ -25,7 +25,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     public TimeSpan Paused => TimeSpan.FromMilliseconds(Taken.PausedMilliseconds);
 
     /// <summary>Its thread as the Debug window's threads name it.</summary>
-    public DapThread Thread => new(Taken.ThreadId, Taken.ThreadName ?? string.Empty);
+    public DapThread Thread => new(Taken.ThreadId, Taken.ThreadName ?? string.Empty) { NameWords = Taken.ThreadNameWords };
 
     /// <summary>Its frames, its thread's from the top.</summary>
     public IReadOnlyList<DapStackFrame> Frames => [.. Taken.Frames.Select(f => f.Frame)];
@@ -69,7 +69,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
         return StopThread is int stop && stop != recorded.ThreadId ? DebuggingWords.MomentOnThread(said, ThreadName) : said;
     }
 
-    private Words ThreadWords => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName;
+    private Words ThreadWords => Taken.ThreadNameWords?.Said ?? (string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName);
 
     private string ThreadId => Taken.ThreadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -81,5 +81,6 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     public string Time => Taken.At.ToLocalTime().ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Its thread as a person reads it.</summary>
-    public Words ThreadName => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : DebuggingWords.ThreadNamed(Taken.ThreadName, ThreadId);
+    public Words ThreadName => Taken.ThreadNameWords is { } named ? DebuggingWords.ThreadNamed(named.Said, ThreadId)
+        : string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : DebuggingWords.ThreadNamed(Taken.ThreadName, ThreadId);
 }

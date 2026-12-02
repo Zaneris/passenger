@@ -686,9 +686,9 @@ public partial class ManagedDebugger
 
     /// <summary>The threads running managed code, each with its name (the program's, else the engine's) and whether it is the
     /// thread that runs Main (<see cref="NoteMainThread"/>), whatever the program named it.</summary>
-    public List<(int id, string name, bool main)> GetThreads()
+    public List<(int id, Words? name, bool main)> GetThreads()
     {
-        List<(int, string, bool)> result = new List<(int, string, bool)>();
+        List<(int, Words?, bool)> result = new List<(int, Words?, bool)>();
         if (_process is null)
         {
             return result;
@@ -703,7 +703,7 @@ public partial class ManagedDebugger
                 {
                     continue;
                 }
-                result.Add((id, ThreadNameOf(threadInfo.Thread) ?? "<No Name>", id == _mainThreadId));
+                result.Add((id, ThreadNameOf(threadInfo.Thread), id == _mainThreadId));
             }
         }
         catch (Exception ex) when (Failures.OfRuntime(ex))

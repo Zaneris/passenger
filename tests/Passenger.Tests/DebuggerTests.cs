@@ -1696,6 +1696,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(pseudo.Contains("ñöţ ƀöûñđ: îţ ŵîļļ ñöţ šţöþ ţĥé þŕöĝŕåɱ", StringComparison.Ordinal)
                 && pseudo.Contains("Îţš ļîñé ĥåš ñö çöđé ţö šţöþ åţ", StringComparison.Ordinal) && !pseudo.Contains("no code", StringComparison.Ordinal),
                 $"The hover of a breakpoint the debugger would not bind did not read its words and the debugger's in the person's language: {pseudo}");
+            Ui.Settle();
+            string[] threads = [.. window.DebugWindow.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+            Assert.True(threads.Any(t => t.Contains("Ṁåîñ Ţĥŕéåđ", StringComparison.Ordinal)) && !threads.Any(t => t.Contains("Main Thread", StringComparison.Ordinal)),
+                $"The thread the program stopped on was not named in the person's language: {string.Join(" | ", threads.Where(t => t.Length > 0))}");
             Ui.Run(window, AppActions.Evaluate);
             window.KeyTextInput(string.Concat(Enumerable.Repeat("$\"{", 5_000)) + "0" + string.Concat(Enumerable.Repeat("}\"", 5_000)));
             Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");

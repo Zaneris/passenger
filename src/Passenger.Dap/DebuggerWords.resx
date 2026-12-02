@@ -1707,4 +1707,16 @@
     <value>The expression could not be evaluated</value>
     <comment>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</comment>
   </data>
+  <data name="MainThread" xml:space="preserve">
+    <value>Main Thread</value>
+    <comment>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</comment>
+  </data>
+  <data name="ThreadNumbered" xml:space="preserve">
+    <value>Thread {id}</value>
+    <comment>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</comment>
+  </data>
+  <data name="BrowserThread" xml:space="preserve">
+    <value>Browser</value>
+    <comment>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</comment>
+  </data>
 </root>

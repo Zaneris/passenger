@@ -2123,6 +2123,21 @@
         <target state="translated" state-qualifier="leveraged-mt">无法计算表达式</target>
         <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
       </trans-unit>
+      <trans-unit id="MainThread">
+        <source>Main Thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">主线程</target>
+        <note>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNumbered">
+        <source>Thread {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">线程 {id}</target>
+        <note>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</note>
+      </trans-unit>
+      <trans-unit id="BrowserThread">
+        <source>Browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">浏览器</target>
+        <note>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

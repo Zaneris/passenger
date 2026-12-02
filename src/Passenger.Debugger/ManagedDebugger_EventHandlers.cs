@@ -60,8 +60,8 @@ public partial class ManagedDebugger
 
     /// <summary>A thread's name as every place names it (the threads' list, a snapshot's, a recorded moment's): the one the
     /// program gave it, read once until it names the thread again (<see cref="HandleNameChange"/>), else Main Thread for the
-    /// thread that runs Main; null for another it left unnamed.</summary>
-    private string? ThreadNameOf(ICorDebugThread thread)
+    /// thread that runs Main, in the debugger's words; null for another it left unnamed.</summary>
+    private Words? ThreadNameOf(ICorDebugThread thread)
     {
         int id = thread.Id;
         ThreadInfo? info = _threads.GetValueOrDefault(id);
@@ -81,11 +81,8 @@ public partial class ManagedDebugger
                 _logger?.Invoke($"Thread {id}'s name is not read: {error.Message}");
             }
         }
-        return name ?? (id == _mainThreadId ? MainThreadName : null);
+        return name is not null ? Words.Verbatim(name) : id == _mainThreadId ? DebuggerWords.MainThread : null;
     }
-
-    /// <summary>What the threads' list names the thread that runs Main where the program named it nothing.</summary>
-    private const string MainThreadName = "Main Thread";
 
     /// <summary>A thread the program names anew, read again where its name is next asked for.</summary>
     private void HandleNameChange(NameChangeCorDebugManagedCallbackEventArgs changed)

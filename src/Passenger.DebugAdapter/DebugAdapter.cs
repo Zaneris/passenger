@@ -121,8 +121,8 @@ public sealed class DebugAdapter
         connection.Handle<SetDataBreakpointsArguments, SetDataBreakpointsResponse>(DapCommands.SetDataBreakpoints, SetDataBreakpoints);
         connection.Handle<DapEmpty, ThreadsResponse>(DapCommands.Threads, async _ =>
         {
-            List<(int id, string name, bool main)> threads = await Read(() => debugger.GetThreads());
-            return new ThreadsResponse([.. threads.Select(t => new DapThread(t.id, t.name) { IsMain = t.main ? true : null })]);
+            List<(int id, Words? name, bool main)> threads = await Read(() => debugger.GetThreads());
+            return new ThreadsResponse([.. threads.Select(t => Thread(t.id, t.name) with { IsMain = t.main ? true : null })]);
         });
         connection.Handle<StackTraceArguments, StackTraceResponse>(DapCommands.StackTrace, async arguments =>
         {
@@ -859,12 +859,22 @@ public sealed class DebugAdapter
             : null,
     };
 
+    /// <summary>A thread as the protocol carries it: by the name the program gave it, or the debugger's words for it, or
+    /// as the protocol names a thread unnamed.</summary>
+    private static DapThread Thread(int id, Words? name) => name switch
+    {
+        null => new DapThread(id, "<No Name>"),
+        { IsVerbatim: true } named => new DapThread(id, named.English),
+        _ => DapThread.Named(id, name),
+    };
+
     /// <summary>A snapshot's capture, or a recorded moment's, as the protocol carries it.</summary>
     private SnapshotEvent ToProtocol(Snapshot snapshot) => new()
     {
         BreakpointId = snapshot.BreakpointId,
         ThreadId = snapshot.ThreadId,
-        ThreadName = snapshot.ThreadName,
+        ThreadName = snapshot.ThreadName?.English,
+        ThreadNameWords = snapshot.ThreadName is { IsVerbatim: false } words ? words : null,
         At = snapshot.At,
         PausedMilliseconds = snapshot.Paused.TotalMilliseconds,
         Frames = [.. snapshot.Frames.Select(f => new DapSnapshotFrame(ToProtocol(f.Frame), f.Locals))],

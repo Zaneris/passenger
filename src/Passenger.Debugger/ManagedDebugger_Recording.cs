@@ -62,7 +62,7 @@ public partial class ManagedDebugger
 
     /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, its values
     /// by references of its own, its top frame's rows, what it left out, and its run: the thread a run of calls began on.</summary>
-    private sealed record KeptMoment(RecordedMoment Moment, string? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent,
+    private sealed record KeptMoment(RecordedMoment Moment, Words? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent,
         IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values, int Top, IReadOnlyList<VariableInfo> TopRows, Core.Words? Cut, int Flow);
 
     /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
@@ -394,7 +394,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A thread's name as every place names it, by its id; null for one gone.</summary>
-    private string? ThreadNameOf(int threadId) => _threads.GetValueOrDefault(threadId)?.Thread is { } thread ? ThreadNameOf(thread) : null;
+    private Words? ThreadNameOf(int threadId) => _threads.GetValueOrDefault(threadId)?.Thread is { } thread ? ThreadNameOf(thread) : null;
 
     /// <summary>A recording's capture, its words its own, after <paramref name="seed"/>'s rows where it has some.</summary>
     private static Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed) =>
