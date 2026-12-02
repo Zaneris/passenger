@@ -89,8 +89,8 @@
         <div class="wrap">
             <p class="kicker">Debugger</p>
             <h1>Step back through your .NET program, and see where it goes next</h1>
-            <p class="lede">Passenger's own debugger records what led to a stop so you can step back through it, grays the code
-                a stop won't run, and captures a running program's values without stopping it. It debugs your code on your
+            <p class="lede">Passenger's own debugger records every program you debug, with nothing to turn on, so you can step
+                back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your
                 machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on
                 Windows, macOS and Linux.</p>
             <div class="actions">
@@ -105,15 +105,15 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen">
+                     alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>Step back debugging</h2>
-            <p class="intro">A bug's cause is often a few calls before the line where you stopped. Every program you debug
-                records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of
-                starting the program again, from an unhandled exception straight to its throw.</p>
+            <p class="intro">A bug's cause is often a few calls before the line where you stopped. There's nothing to set up
+                and nothing to remember to turn on: every program you debug records as it runs, so you can step back
+                whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Back and forward through what ran</h3>

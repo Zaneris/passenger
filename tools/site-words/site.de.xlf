@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Schritt-zurück-Debugging</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, ohne dass Sie etwas einschalten müssen, sodass „Schritt zurück“ und „Schritt vor“ bei einem Halt durch die Momente führen, die dorthin geführt haben: jeder Aufruf Ihres Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg verfolgt, die Werte neben dem Code, wie sie damals waren. Hält es bei einer Ausnahme, führt deren Karte mit einem Klick zurück zum Auslösen.</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, sodass „Schritt zurück“ und „Schritt vor“ bei jedem Halt durch die Momente führen, die dorthin geführt haben: jeder Aufruf Ihres Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg verfolgt, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, führt „Schritt zurück zum Auslösen“ auf ihrer Karte direkt dorthin, wo sie ausgelöst wurde.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Debugging im Detail</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger, in einer aufgezeichneten Debugsitzung bis zur Rückkehr eines früheren Aufrufs zurückgegangen: der Editor an der schließenden Klammer dieses Aufrufs, seine Argumente neben dem Code, und die Zeitachse im Fenster „Debuggen“ mit den aufgezeichneten Aufrufen samt Argumenten und Rückgabewerten; ausgewählt ist MinutesFor() mit Rückgabewert 2</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Werkzeuge wie diese gibt es sonst meist nur in kostenpflichtigen IDEs oder Add-ons. In Passenger gehören sie zur IDE, kostenlos und Open Source unter MIT, für berufliche wie private Projekte.</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehen Sie zurück bis zur Ursache eines Halts, und sehen Sie den Code, den ein Halt nicht ausführen wird.</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von jedem Halt aus zurückgehen, ohne etwas einzuschalten, und den Code sehen, den ein Halt nicht ausführen wird.</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Gehen Sie in Ihrem .NET-Programm zurück – und sehen Sie, wohin es als Nächstes geht</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Passenger zeichnet auf, was zu einem Halt geführt hat, damit Sie dorthin zurückgehen können, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt Ihren Code auf Ihrem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Passenger zeichnet jedes Programm auf, das Sie debuggen, ohne dass Sie etwas einschalten müssen, sodass Sie von jedem Halt aus zurückgehen können, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt Ihren Code auf Ihrem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Jedes Programm, das Sie debuggen, zeichnet die Momente auf, die zu jedem Halt geführt haben, ohne dass Sie etwas einschalten müssen – so gehen Sie zu ihnen zurück, statt das Programm neu zu starten, von einer nicht behandelten Ausnahme direkt zu ihrem Auslösen.</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Es gibt nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, sodass Sie bei jedem Halt zurückgehen können, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Jedes Wort im Fenster von Passenger, von den Menüs und Dialogfeldern bis zu seinen Ablehnungen und Einstellungen, in neun Sprachen. Es folgt der Sprache Ihres Systems, weicht auf die nächstliegende mitgelieferte aus und schaltet sofort um, ohne Neustart. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster von Passenger auf Deutsch, an einem Haltepunkt in C# angehalten: im Explorer die Abhängigkeiten, im Fenster „Debuggen“ die Registerkarten Konsole, Arbeitsspeicher, Momentaufnahmen und Zeitachse, an der Zeile des Halts auf Deutsch die Zeit seit Beginn des Debuggens, und in der Statusleiste „angehalten“</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Fenster von Passenger auf Deutsch, an einem Haltepunkt in C# angehalten: im Explorer die Abhängigkeiten, im Fenster „Debuggen“ die Registerkarten Konsole, Arbeitsspeicher und Momentaufnahmen und in seiner Zeitachse „Diese Methode“, an der Zeile des Halts auf Deutsch die Zeit seit Beginn des Debuggens, und in der Statusleiste „angehalten“</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Schriften, die zeichnen</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger bringt Schriftarten für das Devanagari von Hindi und das Gurmukhi von Punjabi mit, die überall dort einspringen, wo Ihr System keine eigenen hat, und unter Linux ohne Schriftart für Chinesisch sagt es, wie Sie eine installieren.</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chinesisch, Hindi und Punjabi erscheinen in den eigenen Schriftarten Ihres Systems, und unter Linux ohne Schriftart für ihre Schrift sagt Passenger das und nennt das Paket, das Sie installieren müssen.</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

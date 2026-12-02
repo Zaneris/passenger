@@ -88,7 +88,7 @@
         <div class="wrap">
             <p class="kicker">调试器</p>
             <h1>在 .NET 程序中后退，并看清它接下来会走向哪里</h1>
-            <p class="lede">Passenger 自己的调试器会记录导致中断的过程，让你可以后退回溯；会把某次中断不会运行的代码显示为灰色；还能在不停止程序的情况下捕获运行中程序的值。它在你的电脑上、容器中、手机上和浏览器里调试代码，方式始终如一。免费开源，支持 Windows、macOS 和 Linux。</p>
+            <p class="lede">Passenger 自己的调试器会录制你调试的每个程序，无需任何开启，让你从任意一次中断后退；会把某次中断不会运行的代码显示为灰色；还能在不停止程序的情况下捕获运行中程序的值。它在你的电脑上、容器中、手机上和浏览器里调试代码，方式始终如一。免费开源，支持 Windows、macOS 和 Linux。</p>
             <div class="actions">
                 <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 新功能</a>
@@ -101,13 +101,13 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/zh-Hans/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger 在录制的调试会话中后退到较早一次调用的返回处：编辑器停在该调用的右花括号上，参数显示在代码旁；“调试”窗口的“时间线”列出录制的调用及其参数和返回值，选中的是返回 2 的 MinutesFor()">
+                     alt="Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发处”“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>后退调试</h2>
-            <p class="intro">bug 的根源往往在你停下的那一行之前的几次调用中。你调试的每个程序都会保存导致每次中断的各个时刻，无需打开任何开关，你可以直接回到那里，而不必重新启动程序，从未处理的异常直接回到它被引发的地方。</p>
+            <p class="intro">bug 的原因往往在你中断的那一行之前的几次调用里。无需任何设置，也不用记着去开启：你调试的每个程序都会在运行时录制，所以每次中断时你都可以后退，而不必重新启动程序，从未处理的异常一路回到它被引发的地方。</p>
             <div class="feature">
                 <div class="text">
                     <h3>在已运行的过程中前进和后退</h3>

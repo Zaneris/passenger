@@ -174,7 +174,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Depuração com passo atrás</h3>
-                    <p>Cada programa que você depura grava enquanto roda, sem nada para ativar, então em uma parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção, o cartão dela volta ao lançamento com um clique.</p>
+                    <p>Nada para configurar e nada para lembrar de ativar: cada programa que você depura grava enquanto roda, então a cada parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção não tratada, Passo Atrás até o Lançamento, no cartão dela, leva direto ao ponto em que ela foi lançada.</p>
                     <h3>O código que vem, antes de rodar</h3>
                     <p>Em cada parada, o editor esmaece o código que os valores atuais não vão executar e mostra os valores que as variáveis locais vão assumir, calculados sem executar nada do seu código.</p>
                     <a class="more" href="/pt/debugging">A depuração em detalhes</a>
@@ -183,7 +183,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/pt/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/pt/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="O Passenger, depois de voltar em uma sessão de depuração gravada até o retorno de uma chamada anterior: o editor na chave de fechamento dessa chamada com seus argumentos ao lado do código, e a Linha do Tempo da janela Depuração listando as chamadas gravadas com seus argumentos e valores de retorno, com MinutesFor() que retornou 2 selecionada">
+                             alt="O Passenger parado em uma exceção não tratada em um método C#: o cartão da exceção sob a linha que a lançou, com a mensagem, Passo Atrás até o Lançamento, Passo Atrás até a Chamada que a Lançou e o rastreamento de pilha, e abaixo a Linha do Tempo da janela Depuração listando as três chamadas gravadas do método com seus argumentos e resultados, ao lado dos quadros e dos valores">
                     </picture>
                 </figure>
             </div>
@@ -239,7 +239,7 @@
             <p class="intro">Ferramentas como essas costumam estar em IDEs ou complementos pagos. No Passenger elas fazem parte do IDE, gratuitas e de código aberto sob a licença MIT, para projetos de trabalho e pessoais.</p>
             <ul class="checks">
                 <li><a href="/pt/debugging"><strong>Depuração com passo atrás</strong>
-                    <span>Volte pelo que levou a uma parada e veja o código que uma parada não vai executar.</span></a></li>
+                    <span>Volte de qualquer parada, sem nada para ativar, e veja o código que uma parada não vai executar.</span></a></li>
                 <li><a href="/pt/databases"><strong>Ferramentas de banco de dados</strong>
                     <span>Convés BD, para SQL Server, PostgreSQL, MongoDB, Redis e muito mais, inclusive os do Azure e da AWS.</span></a></li>
                 <li><a href="/pt/designers"><strong>Um designer de Windows Forms</strong>

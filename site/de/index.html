@@ -174,7 +174,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Schritt-zurück-Debugging</h3>
-                    <p>Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, ohne dass Sie etwas einschalten müssen, sodass „Schritt zurück“ und „Schritt vor“ bei einem Halt durch die Momente führen, die dorthin geführt haben: jeder Aufruf Ihres Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg verfolgt, die Werte neben dem Code, wie sie damals waren. Hält es bei einer Ausnahme, führt deren Karte mit einem Klick zurück zum Auslösen.</p>
+                    <p>Nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, sodass „Schritt zurück“ und „Schritt vor“ bei jedem Halt durch die Momente führen, die dorthin geführt haben: jeder Aufruf Ihres Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg verfolgt, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, führt „Schritt zurück zum Auslösen“ auf ihrer Karte direkt dorthin, wo sie ausgelöst wurde.</p>
                     <h3>Der kommende Code, bevor er läuft</h3>
                     <p>Bei jedem Halt graut der Editor den Code aus, den die aktuellen Werte nicht erreichen, und zeigt die Werte, die die lokalen Variablen annehmen werden – ermittelt, ohne eine Zeile Ihres Codes auszuführen.</p>
                     <a class="more" href="/de/debugging">Debugging im Detail</a>
@@ -183,7 +183,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/de/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/de/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger, in einer aufgezeichneten Debugsitzung bis zur Rückkehr eines früheren Aufrufs zurückgegangen: der Editor an der schließenden Klammer dieses Aufrufs, seine Argumente neben dem Code, und die Zeitachse im Fenster „Debuggen“ mit den aufgezeichneten Aufrufen samt Argumenten und Rückgabewerten; ausgewählt ist MinutesFor() mit Rückgabewert 2">
+                             alt="Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten">
                     </picture>
                 </figure>
             </div>
@@ -239,7 +239,7 @@
             <p class="intro">Werkzeuge wie diese gibt es sonst meist nur in kostenpflichtigen IDEs oder Add-ons. In Passenger gehören sie zur IDE, kostenlos und Open Source unter MIT, für berufliche wie private Projekte.</p>
             <ul class="checks">
                 <li><a href="/de/debugging"><strong>Schritt-zurück-Debugging</strong>
-                    <span>Gehen Sie zurück bis zur Ursache eines Halts, und sehen Sie den Code, den ein Halt nicht ausführen wird.</span></a></li>
+                    <span>Von jedem Halt aus zurückgehen, ohne etwas einzuschalten, und den Code sehen, den ein Halt nicht ausführen wird.</span></a></li>
                 <li><a href="/de/databases"><strong>Datenbanktools</strong>
                     <span>DB-Deck, für SQL Server, PostgreSQL, MongoDB, Redis und mehr, auch für Azure und AWS.</span></a></li>
                 <li><a href="/de/designers"><strong>Ein Windows Forms-Designer</strong>

@@ -174,7 +174,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Débogage pas en arrière</h3>
-                    <p>Chaque programme que vous déboguez enregistre pendant son exécution, sans rien à activer : à un arrêt, Pas en arrière et Pas en avant parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception, sa carte revient à la levée en un clic.</p>
+                    <p>Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Pas en arrière et Pas en avant parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Pas en arrière jusqu’à la levée, sur sa carte, mène droit à l’endroit où elle a été levée.</p>
                     <h3>Le code à venir, avant qu’il ne s’exécute</h3>
                     <p>À chaque arrêt, l’éditeur grise le code que les valeurs actuelles n’exécuteront pas et affiche les valeurs que prendront ses variables locales, calculées sans exécuter la moindre ligne de votre code.</p>
                     <a class="more" href="/fr/debugging">Le débogage en détail</a>
@@ -183,7 +183,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/fr/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/fr/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger revenu en arrière dans une session de débogage enregistrée jusqu’au retour d’un appel antérieur : l’éditeur sur l’accolade fermante de cet appel avec ses arguments à côté du code, et la Chronologie de la fenêtre Débogage listant les appels enregistrés avec leurs arguments et valeurs de retour, MinutesFor() ayant renvoyé 2 sélectionné">
+                             alt="Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à la levée, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs">
                     </picture>
                 </figure>
             </div>
@@ -239,7 +239,7 @@
             <p class="intro">Des outils comme ceux-ci se trouvent d’ordinaire dans des IDE ou des extensions payants. Dans Passenger, ils font partie de l’IDE, gratuits et open source sous licence MIT, pour vos projets professionnels comme personnels.</p>
             <ul class="checks">
                 <li><a href="/fr/debugging"><strong>Débogage pas en arrière</strong>
-                    <span>Remontez ce qui a mené à un arrêt, et voyez le code qu’un arrêt n’exécutera pas.</span></a></li>
+                    <span>Revenez en arrière depuis n’importe quel arrêt, sans rien à activer, et voyez le code qu’un arrêt n’exécutera pas.</span></a></li>
                 <li><a href="/fr/databases"><strong>Outils de base de données</strong>
                     <span>Le Pont BDD, pour SQL Server, PostgreSQL, MongoDB, Redis et bien d’autres, y compris sur Azure et AWS.</span></a></li>
                 <li><a href="/fr/designers"><strong>Un concepteur Windows Forms</strong>

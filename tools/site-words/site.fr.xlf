@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Débogage pas en arrière</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Chaque programme que vous déboguez enregistre pendant son exécution, sans rien à activer : à un arrêt, Pas en arrière et Pas en avant parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception, sa carte revient à la levée en un clic.</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Pas en arrière et Pas en avant parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Pas en arrière jusqu’à la levée, sur sa carte, mène droit à l’endroit où elle a été levée.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Le débogage en détail</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger revenu en arrière dans une session de débogage enregistrée jusqu’au retour d’un appel antérieur : l’éditeur sur l’accolade fermante de cet appel avec ses arguments à côté du code, et la Chronologie de la fenêtre Débogage listant les appels enregistrés avec leurs arguments et valeurs de retour, MinutesFor() ayant renvoyé 2 sélectionné</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à la levée, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Des outils comme ceux-ci se trouvent d’ordinaire dans des IDE ou des extensions payants. Dans Passenger, ils font partie de l’IDE, gratuits et open source sous licence MIT, pour vos projets professionnels comme personnels.</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remontez ce qui a mené à un arrêt, et voyez le code qu’un arrêt n’exécutera pas.</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Revenez en arrière depuis n’importe quel arrêt, sans rien à activer, et voyez le code qu’un arrêt n’exécutera pas.</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Remontez le cours de votre programme .NET, et voyez où il va ensuite</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le débogueur propre à Passenger enregistre ce qui a mené à un arrêt pour que vous puissiez le remonter, grise le code qu’un arrêt n’exécutera pas et capture les valeurs d’un programme en cours sans l’arrêter. Il débogue votre code sur votre machine, dans un conteneur, sur un téléphone et dans le navigateur, de la même façon à chaque fois. Gratuit et open source, sous Windows, macOS et Linux.</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le débogueur propre à Passenger enregistre chaque programme que vous déboguez, sans rien à activer, pour que vous puissiez revenir en arrière depuis n’importe quel arrêt, grise le code qu’un arrêt n’exécutera pas et capture les valeurs d’un programme en cours sans l’arrêter. Il débogue votre code sur votre machine, dans un conteneur, sur un téléphone et dans le navigateur, de la même façon à chaque fois. Gratuit et open source, sous Windows, macOS et Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La cause d’un bug se trouve souvent quelques appels avant la ligne où vous vous êtes arrêté. Chaque programme que vous déboguez enregistre les moments qui ont mené à chaque arrêt, sans rien à activer : vous y revenez au lieu de relancer le programme, d’une exception non gérée jusqu’à l’endroit où elle a été levée.</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La cause d’un bug se trouve souvent quelques appels avant la ligne où vous vous êtes arrêté. Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, pour que vous puissiez revenir en arrière à chaque arrêt au lieu de relancer le programme, d’une exception non gérée jusqu’à sa levée.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Chaque mot de la fenêtre de Passenger, de ses menus et boîtes de dialogue à ses refus et à ses Paramètres, en neuf langues. Il suit la langue de votre système, se rabat sur la plus proche qu’il embarque, et change de langue aussitôt, sans redémarrage. Gratuit et open source, sous Windows, macOS et Linux.</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">La fenêtre de Passenger en allemand, arrêtée sur un point d’arrêt en C# : les Abhängigkeiten de l’Explorateur, les onglets Konsole, Arbeitsspeicher, Momentaufnahmen et Zeitachse de la fenêtre Débogage, le temps écoulé depuis le début du débogage dit en allemand sur la ligne de l’arrêt, et le angehalten de la barre d’état</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">La fenêtre de Passenger en allemand, arrêtée sur un point d’arrêt en C# : les Abhängigkeiten de l’Explorateur, les onglets Konsole, Arbeitsspeicher et Momentaufnahmen de la fenêtre Débogage et le Diese Methode de sa Chronologie, le temps écoulé depuis le début du débogage dit en allemand sur la ligne de l’arrêt, et le angehalten de la barre d’état</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Des écritures qui s’affichent</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger embarque des polices pour le devanagari du hindi et le gurmukhi du pendjabi, utilisées partout où votre système n’en a pas, et sur un Linux sans police pour le chinois, il dit comment en installer une.</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le chinois, le hindi et le pendjabi s’affichent dans les polices de votre système, et sur un Linux sans police pour leur écriture, Passenger le dit et nomme le paquet à installer.</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

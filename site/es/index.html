@@ -174,7 +174,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Depuración con paso atrás</h3>
-                    <p>Cada programa que depura graba mientras se ejecuta, sin nada que activar, así que en una detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción, su tarjeta vuelve al lanzamiento con un clic.</p>
+                    <p>Nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que en cada detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción no controlada, Paso atrás hasta el lanzamiento, en su tarjeta, lleva directo a donde se lanzó.</p>
                     <h3>El código que viene, antes de ejecutarse</h3>
                     <p>En cada detención, el editor atenúa el código que los valores actuales no ejecutarán y muestra los valores que tomarán sus variables locales, calculados sin ejecutar nada de su código.</p>
                     <a class="more" href="/es/debugging">La depuración a fondo</a>
@@ -183,7 +183,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/es/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/es/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger, tras retroceder en una sesión de depuración grabada hasta el retorno de una llamada anterior: el editor en la llave de cierre de esa llamada con sus argumentos junto al código, y la Escala de tiempo de la ventana Depuración con las llamadas grabadas, sus argumentos y valores devueltos, con MinutesFor() que devolvió 2 seleccionada">
+                             alt="Passenger detenido en una excepción no controlada en un método de C#: la tarjeta de la excepción bajo la línea que la lanzó, con su mensaje, Paso atrás hasta el lanzamiento, Paso atrás hasta la llamada que la produjo y su seguimiento de la pila, y debajo la Escala de tiempo de la ventana Depuración con las tres llamadas grabadas del método, sus argumentos y resultados, junto a los marcos y los valores">
                     </picture>
                 </figure>
             </div>
@@ -239,7 +239,7 @@
             <p class="intro">Herramientas como estas suelen estar en IDE o complementos de pago. En Passenger forman parte del IDE, gratuitas y de código abierto con licencia MIT, tanto para proyectos de trabajo como personales.</p>
             <ul class="checks">
                 <li><a href="/es/debugging"><strong>Depuración con paso atrás</strong>
-                    <span>Retroceda por lo que llevó a una detención y vea el código que una detención no ejecutará.</span></a></li>
+                    <span>Retroceda desde cualquier detención, sin nada que activar, y vea el código que una detención no ejecutará.</span></a></li>
                 <li><a href="/es/databases"><strong>Herramientas de bases de datos</strong>
                     <span>Cubierta BD, para SQL Server, PostgreSQL, MongoDB, Redis y más, también las de Azure y AWS.</span></a></li>
                 <li><a href="/es/designers"><strong>Un diseñador de Windows Forms</strong>

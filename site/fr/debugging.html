@@ -88,7 +88,7 @@
         <div class="wrap">
             <p class="kicker">Débogueur</p>
             <h1>Remontez le cours de votre programme .NET, et voyez où il va ensuite</h1>
-            <p class="lede">Le débogueur propre à Passenger enregistre ce qui a mené à un arrêt pour que vous puissiez le remonter, grise le code qu’un arrêt n’exécutera pas et capture les valeurs d’un programme en cours sans l’arrêter. Il débogue votre code sur votre machine, dans un conteneur, sur un téléphone et dans le navigateur, de la même façon à chaque fois. Gratuit et open source, sous Windows, macOS et Linux.</p>
+            <p class="lede">Le débogueur propre à Passenger enregistre chaque programme que vous déboguez, sans rien à activer, pour que vous puissiez revenir en arrière depuis n’importe quel arrêt, grise le code qu’un arrêt n’exécutera pas et capture les valeurs d’un programme en cours sans l’arrêter. Il débogue votre code sur votre machine, dans un conteneur, sur un téléphone et dans le navigateur, de la même façon à chaque fois. Gratuit et open source, sous Windows, macOS et Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/fr/#download">Télécharger Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Nouveautés de la 0.5.0</a>
@@ -101,13 +101,13 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/fr/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/fr/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger revenu en arrière dans une session de débogage enregistrée jusqu’au retour d’un appel antérieur : l’éditeur sur l’accolade fermante de cet appel avec ses arguments à côté du code, et la Chronologie de la fenêtre Débogage listant les appels enregistrés avec leurs arguments et valeurs de retour, MinutesFor() ayant renvoyé 2 sélectionné">
+                     alt="Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à la levée, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>Débogage pas en arrière</h2>
-            <p class="intro">La cause d’un bug se trouve souvent quelques appels avant la ligne où vous vous êtes arrêté. Chaque programme que vous déboguez enregistre les moments qui ont mené à chaque arrêt, sans rien à activer : vous y revenez au lieu de relancer le programme, d’une exception non gérée jusqu’à l’endroit où elle a été levée.</p>
+            <p class="intro">La cause d’un bug se trouve souvent quelques appels avant la ligne où vous vous êtes arrêté. Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, pour que vous puissiez revenir en arrière à chaque arrêt au lieu de relancer le programme, d’une exception non gérée jusqu’à sa levée.</p>
             <div class="feature">
                 <div class="text">
                     <h3>En arrière et en avant dans ce qui s’est exécuté</h3>

@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">स्टेप बैक डीबगिंग</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">आप जिस भी प्रोग्राम को डीबग करते हैं, वह चलते हुए रिकॉर्ड करता है, कुछ भी चालू किए बिना, इसलिए किसी स्टॉप पर स्टेप बैक और स्टेप फ़ॉरवर्ड उन पलों से गुज़रते हैं जो वहाँ तक ले गए: आपके कोड की हर कॉल अपने आर्ग्युमेंट और रिटर्न वैल्यू के साथ, एक थ्रेड से दूसरे तक फ़ॉलो किए गए async मेथड, और कोड के साथ वैल्यू जैसी वे तब थीं। किसी एक्सेप्शन पर रुकने पर उसका कार्ड एक क्लिक में थ्रो तक वापस ले जाता है।</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">न कुछ सेट अप करना, न कुछ चालू करना याद रखना: आप जिस भी प्रोग्राम को डीबग करते हैं, वह चलते हुए रिकॉर्ड करता है, इसलिए जब भी वह रुके, स्टेप बैक और स्टेप फ़ॉरवर्ड उन पलों से गुज़रते हैं जो वहाँ तक ले गए: आपके कोड की हर कॉल अपने आर्ग्युमेंट और रिटर्न वैल्यू के साथ, एक थ्रेड से दूसरे तक फ़ॉलो किए गए async मेथड, और कोड के साथ वैल्यू जैसी वे तब थीं। किसी अनहैंडल्ड एक्सेप्शन पर रुकने पर उसके कार्ड का throw तक स्टेप बैक सीधे वहीं ले जाता है जहाँ उसे थ्रो किया गया था।</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">डीबगिंग विस्तार से</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्ड किए गए डीबग सेशन में पीछे जाकर पिछली कॉल के रिटर्न तक पहुँचा Passenger: एडिटर उस कॉल के बंद होने वाले ब्रेस पर, उसके आर्ग्युमेंट कोड के साथ, और डीबग विंडो की टाइमलाइन रिकॉर्ड की गई कॉल्स को उनके आर्ग्युमेंट और रिटर्न वैल्यू के साथ दिखा रही है, जिसमें 2 लौटाने वाली MinutesFor() चुनी हुई है</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# मेथड में एक अनहैंडल्ड एक्सेप्शन पर रुका Passenger: एक्सेप्शन को थ्रो करने वाली पंक्ति के नीचे उसका कार्ड, उसके मैसेज, throw तक स्टेप बैक, throw करने वाली कॉल तक स्टेप बैक और स्टैक ट्रेस के साथ, और उसके नीचे डीबग विंडो की टाइमलाइन, जो मेथड की तीन रिकॉर्ड की गई कॉल को उनके आर्ग्युमेंट और नतीजों के साथ दिखा रही है, फ़्रेम और वैल्यू के बगल में</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ऐसे टूल आमतौर पर पेड IDE या ऐड-ऑन में मिलते हैं। Passenger में वे IDE का हिस्सा हैं, MIT के तहत मुफ़्त और ओपन सोर्स, काम और निजी दोनों तरह के प्रोजेक्ट के लिए।</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्टॉप तक ले जाने वाले रास्ते पर पीछे चलें, और वह कोड देखें जो स्टॉप पर नहीं चलेगा।</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी भी स्टॉप से पीछे जाएँ, कुछ भी चालू किए बिना, और वह कोड देखें जो स्टॉप पर नहीं चलेगा।</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">अपने .NET प्रोग्राम में पीछे जाएँ, और देखें कि वह आगे कहाँ जाता है</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger का अपना डीबगर रिकॉर्ड करता है कि किसी स्टॉप तक क्या ले गया ताकि आप उसमें पीछे जा सकें, उस कोड को धूसर करता है जो स्टॉप पर नहीं चलेगा, और चलते प्रोग्राम की वैल्यू उसे रोके बिना कैप्चर करता है। यह आपके कोड को आपकी मशीन पर, कंटेनर में, फ़ोन पर और ब्राउज़र में, हर बार एक ही तरह डीबग करता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का अपना डीबगर आपके डीबग किए हर प्रोग्राम को रिकॉर्ड करता है, कुछ भी चालू किए बिना, ताकि आप किसी भी स्टॉप से पीछे जा सकें, उस कोड को धूसर करता है जो स्टॉप पर नहीं चलेगा, और चलते प्रोग्राम की वैल्यू उसे रोके बिना कैप्चर करता है। यह आपके कोड को आपकी मशीन पर, कंटेनर में, फ़ोन पर और ब्राउज़र में, हर बार एक ही तरह डीबग करता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">बग की वजह अक्सर उस पंक्ति से कुछ कॉल पहले होती है जहाँ आप रुके। आप जिस भी प्रोग्राम को डीबग करते हैं, वह हर स्टॉप तक ले जाने वाले पल रिकॉर्ड करता है, कुछ भी चालू किए बिना, ताकि आप प्रोग्राम दोबारा शुरू करने के बजाय उन तक वापस जा सकें, अनहैंडल्ड एक्सेप्शन से सीधे उसके थ्रो तक।</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी बग की वजह अक्सर उस पंक्ति से कुछ कॉल पहले होती है जहाँ आप रुके। न कुछ सेट अप करना है, न कुछ चालू करना याद रखना है: आप जिस भी प्रोग्राम को डीबग करते हैं, वह चलते हुए रिकॉर्ड करता है, इसलिए प्रोग्राम फिर से शुरू करने के बजाय आप जब भी वह रुके, पीछे जा सकते हैं, अनहैंडल्ड एक्सेप्शन से सीधे उसके थ्रो तक।</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger की विंडो का हर शब्द, उसके मेनू और डायलॉग से लेकर उसके इनकार और सेटिंग्स तक, नौ भाषाओं में। यह आपके सिस्टम की भाषा अपनाता है, अपने साथ आने वाली सबसे नज़दीकी भाषा पर लौटता है, और तुरंत बदलता है, बिना रीस्टार्ट के। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">जर्मन में Passenger की विंडो, C# के एक ब्रेकपॉइंट पर रुकी हुई: एक्सप्लोरर का Abhängigkeiten, डीबग विंडो के Konsole, Arbeitsspeicher, Momentaufnahmen और Zeitachse टैब, स्टॉप वाली पंक्ति पर जर्मन में डीबगिंग शुरू होने के बाद का समय, और स्टेटस बार का angehalten</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">जर्मन में Passenger की विंडो, C# के एक ब्रेकपॉइंट पर रुकी हुई: एक्सप्लोरर का Abhängigkeiten, डीबग विंडो के Konsole, Arbeitsspeicher और Momentaufnahmen टैब और उसकी टाइमलाइन का Diese Methode, स्टॉप वाली पंक्ति पर जर्मन में डीबगिंग शुरू होने के बाद का समय, और स्टेटस बार का angehalten</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ऐसी लिपियाँ जो ठीक दिखें</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger हिन्दी की देवनागरी और पंजाबी की गुरमुखी के फ़ॉन्ट साथ लाता है, जो तब इस्तेमाल होते हैं जब आपके सिस्टम के पास अपने न हों, और चीनी फ़ॉन्ट के बिना Linux पर वह बताता है कि एक कैसे इंस्टॉल करें।</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">चीनी, हिन्दी और पंजाबी आपके सिस्टम के अपने फ़ॉन्ट में दिखती हैं, और जिस Linux पर उनकी लिपि का फ़ॉन्ट न हो, वहाँ Passenger यह बताता है और इंस्टॉल करने वाले पैकेज का नाम देता है।</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

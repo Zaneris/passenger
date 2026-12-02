@@ -88,7 +88,7 @@
         <div class="wrap">
             <p class="kicker">Depurador</p>
             <h1>Retroceda en su programa .NET, y vea adónde va después</h1>
-            <p class="lede">El depurador propio de Passenger graba lo que llevó a una detención para que pueda retroceder por ello, atenúa el código que una detención no ejecutará y captura los valores de un programa en ejecución sin detenerlo. Depura su código en su equipo, en un contenedor, en un teléfono y en el navegador, siempre de la misma forma. Gratuito y de código abierto, en Windows, macOS y Linux.</p>
+            <p class="lede">El depurador propio de Passenger graba cada programa que depura, sin nada que activar, para que pueda retroceder desde cualquier detención, atenúa el código que una detención no ejecutará y captura los valores de un programa en ejecución sin detenerlo. Depura su código en su equipo, en un contenedor, en un teléfono y en el navegador, siempre de la misma forma. Gratuito y de código abierto, en Windows, macOS y Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/es/#download">Descargar Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Novedades de la 0.5.0</a>
@@ -101,13 +101,13 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/es/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/es/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger, tras retroceder en una sesión de depuración grabada hasta el retorno de una llamada anterior: el editor en la llave de cierre de esa llamada con sus argumentos junto al código, y la Escala de tiempo de la ventana Depuración con las llamadas grabadas, sus argumentos y valores devueltos, con MinutesFor() que devolvió 2 seleccionada">
+                     alt="Passenger detenido en una excepción no controlada en un método de C#: la tarjeta de la excepción bajo la línea que la lanzó, con su mensaje, Paso atrás hasta el lanzamiento, Paso atrás hasta la llamada que la produjo y su seguimiento de la pila, y debajo la Escala de tiempo de la ventana Depuración con las tres llamadas grabadas del método, sus argumentos y resultados, junto a los marcos y los valores">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>Depuración con paso atrás</h2>
-            <p class="intro">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. Cada programa que depura graba los momentos que llevaron a cada detención, sin nada que activar, para que pueda volver a ellos en lugar de iniciar de nuevo el programa, desde una excepción no controlada directamente hasta donde se lanzó.</p>
+            <p class="intro">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. No hay nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que puede retroceder en cada detención en lugar de volver a iniciar el programa, desde una excepción no controlada hasta su lanzamiento.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Atrás y adelante por lo que se ejecutó</h3>

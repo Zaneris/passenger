@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">后退调试</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你调试的每个程序都会在运行时录制，无需任何开启，因此在某次中断时，“后退一步”和“前进一步”会带你走过导致这次中断的各个时刻：代码发出的每次调用及其参数和返回值、跨线程追踪的 async 方法，以及代码旁当时的各个值。中断在异常上时，点一下它的卡片就能回到引发处。</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无需任何设置，也不用记着去开启：你调试的每个程序都会在运行时录制，因此每次中断时，“后退一步”和“前进一步”都会带你走过导致这次中断的各个时刻：代码发出的每次调用及其参数和返回值、跨线程追踪的 async 方法，以及代码旁当时的各个值。中断在未处理的异常上时，点一下它卡片上的“后退到引发处”，就能直接回到它被引发的地方。</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">深入了解调试</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 在录制的调试会话中后退到较早一次调用的返回处：编辑器停在该调用的右花括号上，参数显示在代码旁；“调试”窗口的“时间线”列出录制的调用及其参数和返回值，选中的是返回 2 的 MinutesFor()</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发处”“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">这样的工具通常出现在付费 IDE 或付费插件中。在 Passenger 中，它们是 IDE 的一部分，基于 MIT 许可证免费开源，工作和个人项目都能用。</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">回溯导致中断的过程，并看清某次中断不会运行的代码。</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">从任意一次中断后退，无需开启任何功能，还能看清某次中断不会运行的代码。</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">在 .NET 程序中后退，并看清它接下来会走向哪里</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 自己的调试器会记录导致中断的过程，让你可以后退回溯；会把某次中断不会运行的代码显示为灰色；还能在不停止程序的情况下捕获运行中程序的值。它在你的电脑上、容器中、手机上和浏览器里调试代码，方式始终如一。免费开源，支持 Windows、macOS 和 Linux。</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自己的调试器会录制你调试的每个程序，无需任何开启，让你从任意一次中断后退；会把某次中断不会运行的代码显示为灰色；还能在不停止程序的情况下捕获运行中程序的值。它在你的电脑上、容器中、手机上和浏览器里调试代码，方式始终如一。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">bug 的根源往往在你停下的那一行之前的几次调用中。你调试的每个程序都会保存导致每次中断的各个时刻，无需打开任何开关，你可以直接回到那里，而不必重新启动程序，从未处理的异常直接回到它被引发的地方。</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">bug 的原因往往在你中断的那一行之前的几次调用里。无需任何设置，也不用记着去开启：你调试的每个程序都会在运行时录制，所以每次中断时你都可以后退，而不必重新启动程序，从未处理的异常一路回到它被引发的地方。</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 窗口中的每一个字，从菜单和对话框到拒绝提示和设置，都提供九种语言。它跟随系统语言，回退到它所带的最接近的语言，并可即时切换，无需重启。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">德语界面的 Passenger 窗口，停在 C# 中的一个断点处：资源管理器中的 Abhängigkeiten，“调试”窗口的 Konsole、Arbeitsspeicher、Momentaufnahmen 和 Zeitachse 选项卡，中断所在行用德语显示的调试开始以来的时间，以及状态栏上的 angehalten</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">德语界面的 Passenger 窗口，停在 C# 中的一个断点处：资源管理器中的 Abhängigkeiten，“调试”窗口的 Konsole、Arbeitsspeicher 和 Momentaufnahmen 选项卡以及其时间线中的 Diese Methode，中断所在行用德语显示的调试开始以来的时间，以及状态栏上的 angehalten</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">能正确显示的文字</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 自带印地语天城文和旁遮普语古鲁穆基文的字体，在系统没有相应字体时使用；在没有中文字体的 Linux 上，它会告诉你如何安装一个。</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">中文、印地语和旁遮普语使用系统自带的字体显示；在没有相应文字字体的 Linux 上，Passenger 会说明这一点，并告诉你要安装哪个软件包。</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

@@ -88,7 +88,7 @@
         <div class="wrap">
             <p class="kicker">Debugger</p>
             <h1>Gehen Sie in Ihrem .NET-Programm zurück – und sehen Sie, wohin es als Nächstes geht</h1>
-            <p class="lede">Der Debugger von Passenger zeichnet auf, was zu einem Halt geführt hat, damit Sie dorthin zurückgehen können, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt Ihren Code auf Ihrem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
+            <p class="lede">Der Debugger von Passenger zeichnet jedes Programm auf, das Sie debuggen, ohne dass Sie etwas einschalten müssen, sodass Sie von jedem Halt aus zurückgehen können, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt Ihren Code auf Ihrem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/de/#download">Passenger herunterladen</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Neuigkeiten in 0.5.0</a>
@@ -101,13 +101,13 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/de/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/de/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger, in einer aufgezeichneten Debugsitzung bis zur Rückkehr eines früheren Aufrufs zurückgegangen: der Editor an der schließenden Klammer dieses Aufrufs, seine Argumente neben dem Code, und die Zeitachse im Fenster „Debuggen“ mit den aufgezeichneten Aufrufen samt Argumenten und Rückgabewerten; ausgewählt ist MinutesFor() mit Rückgabewert 2">
+                     alt="Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>Schritt-zurück-Debugging</h2>
-            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Jedes Programm, das Sie debuggen, zeichnet die Momente auf, die zu jedem Halt geführt haben, ohne dass Sie etwas einschalten müssen – so gehen Sie zu ihnen zurück, statt das Programm neu zu starten, von einer nicht behandelten Ausnahme direkt zu ihrem Auslösen.</p>
+            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Es gibt nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das Sie debuggen, zeichnet beim Laufen auf, sodass Sie bei jedem Halt zurückgehen können, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Vor und zurück durch das, was lief</h3>

@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Depuração com passo atrás</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cada programa que você depura grava enquanto roda, sem nada para ativar, então em uma parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção, o cartão dela volta ao lançamento com um clique.</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada para configurar e nada para lembrar de ativar: cada programa que você depura grava enquanto roda, então a cada parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção não tratada, Passo Atrás até o Lançamento, no cartão dela, leva direto ao ponto em que ela foi lançada.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">A depuração em detalhes</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Passenger, depois de voltar em uma sessão de depuração gravada até o retorno de uma chamada anterior: o editor na chave de fechamento dessa chamada com seus argumentos ao lado do código, e a Linha do Tempo da janela Depuração listando as chamadas gravadas com seus argumentos e valores de retorno, com MinutesFor() que retornou 2 selecionada</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger parado em uma exceção não tratada em um método C#: o cartão da exceção sob a linha que a lançou, com a mensagem, Passo Atrás até o Lançamento, Passo Atrás até a Chamada que a Lançou e o rastreamento de pilha, e abaixo a Linha do Tempo da janela Depuração listando as três chamadas gravadas do método com seus argumentos e resultados, ao lado dos quadros e dos valores</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ferramentas como essas costumam estar em IDEs ou complementos pagos. No Passenger elas fazem parte do IDE, gratuitas e de código aberto sob a licença MIT, para projetos de trabalho e pessoais.</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Volte pelo que levou a uma parada e veja o código que uma parada não vai executar.</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Volte de qualquer parada, sem nada para ativar, e veja o código que uma parada não vai executar.</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Volte no seu programa .NET, e veja para onde ele vai depois</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O depurador do próprio Passenger grava o que levou a uma parada para você poder voltar por ele, esmaece o código que uma parada não vai executar e captura os valores de um programa em execução sem pará-lo. Ele depura seu código na sua máquina, em um contêiner, em um celular e no navegador, sempre do mesmo jeito. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O depurador do próprio Passenger grava cada programa que você depura, sem nada para ativar, para você poder voltar de qualquer parada, esmaece o código que uma parada não vai executar e captura os valores de um programa em execução sem pará-lo. Ele depura seu código na sua máquina, em um contêiner, em um celular e no navegador, sempre do mesmo jeito. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">A causa de um bug costuma estar algumas chamadas antes da linha onde você parou. Cada programa que você depura grava os momentos que levaram a cada parada, sem nada para ativar, para você voltar até eles em vez de iniciar o programa de novo, de uma exceção não tratada direto até onde ela foi lançada.</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">A causa de um bug muitas vezes está algumas chamadas antes da linha onde você parou. Não há nada para configurar nem para lembrar de ativar: cada programa que você depura grava enquanto roda, então você pode voltar a cada parada em vez de iniciar o programa de novo, de uma exceção não tratada direto até o lançamento.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Cada palavra da janela do Passenger, dos menus e caixas de diálogo até as recusas e as Configurações, em nove idiomas. Ele segue o idioma do seu sistema, recorre ao mais próximo que traz e troca na hora, sem reiniciar. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">A janela do Passenger em alemão, parada em um ponto de interrupção em C#: as Abhängigkeiten do Explorador, as guias Konsole, Arbeitsspeicher, Momentaufnahmen e Zeitachse da janela Depuração, o tempo desde o início da depuração dito em alemão na linha da parada, e o angehalten da barra de status</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">A janela do Passenger em alemão, parada em um ponto de interrupção em C#: as Abhängigkeiten do Explorador, as guias Konsole, Arbeitsspeicher e Momentaufnahmen da janela Depuração e o Diese Methode da sua Linha do Tempo, o tempo desde o início da depuração dito em alemão na linha da parada, e o angehalten da barra de status</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Escritas que aparecem</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Passenger traz fontes para o devanágari do hindi e o gurmukhi do punjabi, usadas onde quer que o seu sistema não tenha as próprias, e em um Linux sem fonte para chinês ele diz como instalar uma.</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chinês, hindi e punjabi são desenhados com as fontes do seu próprio sistema, e em um Linux sem fonte para a escrita deles o Passenger avisa e diz qual pacote instalar.</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Depuración con paso atrás</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d2dcc1217ab1">
-        <source>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step Forward walk the moments that led to it: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an exception, its card steps back to the throw in one click.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cada programa que depura graba mientras se ejecuta, sin nada que activar, así que en una detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción, su tarjeta vuelve al lanzamiento con un clic.</target>
+      <trans-unit id="c0949f891147">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que en cada detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción no controlada, Paso atrás hasta el lanzamiento, en su tarjeta, lleva directo a donde se lanzó.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">La depuración a fondo</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="0010ef102490">
-        <source>Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger, tras retroceder en una sesión de depuración grabada hasta el retorno de una llamada anterior: el editor en la llave de cierre de esa llamada con sus argumentos junto al código, y la Escala de tiempo de la ventana Depuración con las llamadas grabadas, sus argumentos y valores devueltos, con MinutesFor() que devolvió 2 seleccionada</target>
+      <trans-unit id="9f2b96ebab00">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger detenido en una excepción no controlada en un método de C#: la tarjeta de la excepción bajo la línea que la lanzó, con su mensaje, Paso atrás hasta el lanzamiento, Paso atrás hasta la llamada que la produjo y su seguimiento de la pila, y debajo la Escala de tiempo de la ventana Depuración con las tres llamadas grabadas del método, sus argumentos y resultados, junto a los marcos y los valores</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -362,9 +362,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Herramientas como estas suelen estar en IDE o complementos de pago. En Passenger forman parte del IDE, gratuitas y de código abierto con licencia MIT, tanto para proyectos de trabajo como personales.</target>
         <note>index: p 18</note>
       </trans-unit>
-      <trans-unit id="bbe0071f6277">
-        <source>Walk back through what led to a stop, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Retroceda por lo que llevó a una detención y vea el código que una detención no ejecutará.</target>
+      <trans-unit id="d9fb574351b5">
+        <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retroceda desde cualquier detención, sin nada que activar, y vea el código que una detención no ejecutará.</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -2892,14 +2892,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Retroceda en su programa .NET, y vea adónde va después</target>
         <note>debugging: h1 1</note>
       </trans-unit>
-      <trans-unit id="05b082da7fe0">
-        <source>Passenger's own debugger records what led to a stop so you can step back through it, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">El depurador propio de Passenger graba lo que llevó a una detención para que pueda retroceder por ello, atenúa el código que una detención no ejecutará y captura los valores de un programa en ejecución sin detenerlo. Depura su código en su equipo, en un contenedor, en un teléfono y en el navegador, siempre de la misma forma. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
+      <trans-unit id="068fe3ff5a6a">
+        <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">El depurador propio de Passenger graba cada programa que depura, sin nada que activar, para que pueda retroceder desde cualquier detención, atenúa el código que una detención no ejecutará y captura los valores de un programa en ejecución sin detenerlo. Depura su código en su equipo, en un contenedor, en un teléfono y en el navegador, siempre de la misma forma. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
-      <trans-unit id="7aa7b6651f33">
-        <source>A bug's cause is often a few calls before the line where you stopped. Every program you debug records the moments that led to each stop, with nothing to turn on, so you can walk back to them instead of starting the program again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. Cada programa que depura graba los momentos que llevaron a cada detención, sin nada que activar, para que pueda volver a ellos en lugar de iniciar de nuevo el programa, desde una excepción no controlada directamente hasta donde se lanzó.</target>
+      <trans-unit id="fc466adfa290">
+        <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La causa de un error suele estar unas llamadas antes de la línea donde se detuvo. No hay nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que puede retroceder en cada detención en lugar de volver a iniciar el programa, desde una excepción no controlada hasta su lanzamiento.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -3747,9 +3747,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Cada palabra de la ventana de Passenger, desde sus menús y cuadros de diálogo hasta sus rechazos y Configuración, en nueve idiomas. Sigue el idioma de su sistema, recurre al más cercano que incluye y cambia al instante, sin reiniciar. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
         <note>languages: p 2</note>
       </trans-unit>
-      <trans-unit id="ece8bde9955e">
-        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher, Momentaufnahmen and Zeitachse, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">La ventana de Passenger en alemán, detenida en un punto de interrupción en C#: las Abhängigkeiten del Explorador, las pestañas Konsole, Arbeitsspeicher, Momentaufnahmen y Zeitachse de la ventana Depuración, el tiempo desde que empezó la depuración dicho en alemán en la línea de la detención, y el angehalten de la barra de estado</target>
+      <trans-unit id="dba525cff50f">
+        <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ventana de Passenger en alemán, detenida en un punto de interrupción en C#: las Abhängigkeiten del Explorador, las pestañas Konsole, Arbeitsspeicher y Momentaufnahmen de la ventana Depuración y el Diese Methode de su Escala de tiempo, el tiempo desde que empezó la depuración dicho en alemán en la línea de la detención, y el angehalten de la barra de estado</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="c4488bca4962">
@@ -3847,9 +3847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Escrituras que se dibujan</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="a6532d458ea1">
-        <source>Passenger carries fonts for Hindi's Devanagari and Punjabi's Gurmukhi, used wherever your system has none of its own, and on a Linux with no font for Chinese it says how to install one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger incluye fuentes para el devanagari del hindi y el gurmukhi del punyabí, que se usan dondequiera que su sistema no tenga las suyas, y en un Linux sin fuente para el chino le dice cómo instalar una.</target>
+      <trans-unit id="f821ca179f64">
+        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">El chino, el hindi y el punyabí se dibujan con las fuentes de su propio sistema, y en un Linux sin fuente para su escritura, Passenger lo dice y nombra el paquete que hay que instalar.</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">

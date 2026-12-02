@@ -179,10 +179,11 @@
             <div class="feature">
                 <div class="text">
                     <h3>Step back debugging</h3>
-                    <p>Every program you debug records as it runs, with nothing to turn on, so at a stop Step Back and Step
-                        Forward walk the moments that led to it: each call your code made with its arguments and return value,
-                        async methods followed across threads, the values beside the code as they were. Stopped on an
-                        exception, its card steps back to the throw in one click.</p>
+                    <p>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so
+                        whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code
+                        made with its arguments and return value, async methods followed across threads, the values beside
+                        the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes
+                        straight to where it was thrown.</p>
                     <h3>The code ahead, before it runs</h3>
                     <p>At every stop the editor grays the code the current values say won't run, and shows the values its
                         locals will take, worked out without running any of yours.</p>
@@ -192,7 +193,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen">
+                             alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
                     </picture>
                 </figure>
             </div>
@@ -258,7 +259,7 @@
                 IDE, free and open source under MIT, for work and personal projects alike.</p>
             <ul class="checks">
                 <li><a href="/debugging"><strong>Step back debugging</strong>
-                    <span>Walk back through what led to a stop, and see the code a stop won't run.</span></a></li>
+                    <span>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</span></a></li>
                 <li><a href="/databases"><strong>Database tools</strong>
                     <span>DB Deck, for SQL Server, PostgreSQL, MongoDB, Redis and more, Azure's and AWS's too.</span></a></li>
                 <li><a href="/designers"><strong>A Windows Forms designer</strong>

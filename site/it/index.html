@@ -174,7 +174,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Debug a passi indietro</h3>
-                    <p>Ogni programma di cui si esegue il debug registra mentre è in esecuzione, senza nulla da attivare, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Fermi su un’eccezione, la sua scheda torna alla generazione con un clic.</p>
+                    <p>Niente da configurare e niente da ricordarsi di attivare: ogni programma di cui si esegue il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Fermi su un’eccezione non gestita, Passo indietro alla generazione, sulla sua scheda, porta dritti al punto in cui è stata generata.</p>
                     <h3>Il codice successivo, prima che venga eseguito</h3>
                     <p>A ogni sosta l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, calcolati senza eseguire nulla del tuo codice.</p>
                     <a class="more" href="/it/debugging">Il debug nel dettaglio</a>
@@ -183,7 +183,7 @@
                     <picture>
                         <source media="(prefers-color-scheme: light)" srcset="/images/it/step-back-light.webp" width="2400" height="1500">
                         <img src="/images/it/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger tornato indietro in una sessione di debug registrata fino al ritorno di una chiamata precedente: l’editor sulla parentesi graffa di chiusura di quella chiamata con i suoi argomenti accanto al codice, e la Sequenza temporale della finestra Debug con le chiamate registrate, i loro argomenti e valori restituiti, MinutesFor() che ha restituito 2 selezionata">
+                             alt="Passenger fermo su un’eccezione non gestita in un metodo C#: la scheda dell’eccezione sotto la riga che l’ha generata, con il messaggio, Passo indietro alla generazione, Passo indietro alla chiamata che l’ha generata e l’analisi dello stack, e sotto la Sequenza temporale della finestra Debug con le tre chiamate registrate del metodo, i loro argomenti e risultati, accanto ai frame e ai valori">
                     </picture>
                 </figure>
             </div>
@@ -239,7 +239,7 @@
             <p class="intro">Strumenti come questi si trovano di solito in IDE o componenti aggiuntivi a pagamento. In Passenger fanno parte dell’IDE, gratuiti e open source con licenza MIT, sia per il lavoro sia per i progetti personali.</p>
             <ul class="checks">
                 <li><a href="/it/debugging"><strong>Debug a passi indietro</strong>
-                    <span>Si ripercorre ciò che ha portato a una sosta e si vede il codice che una sosta non eseguirà.</span></a></li>
+                    <span>Si torna indietro da qualsiasi sosta, senza nulla da attivare, e si vede il codice che una sosta non eseguirà.</span></a></li>
                 <li><a href="/it/databases"><strong>Strumenti per database</strong>
                     <span>Il Ponte DB, per SQL Server, PostgreSQL, MongoDB, Redis e altri, anche su Azure e AWS.</span></a></li>
                 <li><a href="/it/designers"><strong>Una finestra di progettazione Windows Forms</strong>

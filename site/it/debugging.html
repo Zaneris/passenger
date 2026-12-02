@@ -88,7 +88,7 @@
         <div class="wrap">
             <p class="kicker">Debugger</p>
             <h1>Torna indietro nel tuo programma .NET, e guarda dove andrà dopo</h1>
-            <p class="lede">Il debugger di Passenger registra ciò che ha portato a una sosta per poterlo ripercorrere all’indietro, rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del codice sul computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</p>
+            <p class="lede">Il debugger di Passenger registra ogni programma di cui si esegue il debug, senza nulla da attivare, così da poter tornare indietro da qualsiasi sosta, rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del codice sul computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/it/#download">Scarica Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Novità della 0.5.0</a>
@@ -101,13 +101,13 @@
             <picture>
                 <source media="(prefers-color-scheme: light)" srcset="/images/it/step-back-light.webp" width="2400" height="1500">
                 <img src="/images/it/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger tornato indietro in una sessione di debug registrata fino al ritorno di una chiamata precedente: l’editor sulla parentesi graffa di chiusura di quella chiamata con i suoi argomenti accanto al codice, e la Sequenza temporale della finestra Debug con le chiamate registrate, i loro argomenti e valori restituiti, MinutesFor() che ha restituito 2 selezionata">
+                     alt="Passenger fermo su un’eccezione non gestita in un metodo C#: la scheda dell’eccezione sotto la riga che l’ha generata, con il messaggio, Passo indietro alla generazione, Passo indietro alla chiamata che l’ha generata e l’analisi dello stack, e sotto la Sequenza temporale della finestra Debug con le tre chiamate registrate del metodo, i loro argomenti e risultati, accanto ai frame e ai valori">
             </picture>
         </figure>
 
         <section id="step-back">
             <h2>Debug a passi indietro</h2>
-            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ci si è fermati. Ogni programma di cui si esegue il debug registra i momenti che hanno portato a ogni sosta, senza nulla da attivare, così ci si torna invece di riavviare il programma, da un’eccezione non gestita direttamente al punto in cui è stata generata.</p>
+            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ci si è fermati. Non c’è niente da configurare né da ricordarsi di attivare: ogni programma di cui si esegue il debug registra mentre è in esecuzione, così si può tornare indietro a ogni sosta invece di riavviare il programma, da un’eccezione non gestita fino alla sua generazione.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Indietro e avanti in ciò che è stato eseguito</h3>
