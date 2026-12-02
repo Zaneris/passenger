@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.MetadataAsSource;
 using Microsoft.CodeAnalysis.PdbSourceDocument;
+using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Structure;
 using Passenger.Core;
 using Roslyn.LanguageServer.Protocol;
@@ -17,7 +18,8 @@ namespace Passenger.Roslyn.Extension;
 /// library code gives a writer of its own: Passenger's own copies of a library's code (the debugger's decompiled and Source
 /// Link files, XAML's), each entry's files a project of the server's library workspace made as the server makes its own
 /// and mapped, as its own are, to the solution's project the code was written for (<see cref="MapDocument"/>), so the
-/// server's Go to Declaration, Quick Info and Find Usages read them as they read its own copies.</summary>
+/// server's Go to Declaration, Quick Info and Find Usages read them as they read its own copies; and a framework's code
+/// written from the runtime's own assemblies, never its reference pack's (<see cref="GetGeneratedFileAsync"/>).</summary>
 [ExportMetadataAsSourceFileProvider(ProviderName), Shared]
 [ExtensionOrder(Before = PdbSourceDocumentMetadataAsSourceFileProvider.ProviderName)]
 [method: ImportingConstructor]
@@ -36,14 +38,39 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
     public static LibraryFiles? Of(MetadataAsSourceFileService service) =>
         service._providers.Value.Select(p => p.Value).OfType<LibraryFiles>().FirstOrDefault();
 
-    public Task<MetadataAsSourceFile?> GetGeneratedFileAsync(MetadataAsSourceWorkspace metadataWorkspace, Microsoft.CodeAnalysis.Workspace sourceWorkspace,
+    /// <summary>A framework's symbol's code as the runtime's own assembly holds it, where the project compiles against the
+    /// framework's reference pack (<see cref="RuntimeAssemblies"/>): written by the server's own writers, of that symbol in
+    /// the project compiled against the runtime's assemblies, so it shows its body and Go to Declaration in it leads on
+    /// through the runtime's code; null for any other symbol, which the server's writers take as asked.</summary>
+    public async Task<MetadataAsSourceFile?> GetGeneratedFileAsync(MetadataAsSourceWorkspace metadataWorkspace, Microsoft.CodeAnalysis.Workspace sourceWorkspace,
         Project sourceProject, ISymbol symbol, bool signaturesOnly, MetadataAsSourceOptions options, string tempPath, TelemetryMessage? telemetryMessage,
-        CancellationToken cancellationToken) => Task.FromResult<MetadataAsSourceFile?>(null);
+        CancellationToken cancellationToken)
+    {
+        if (signaturesOnly || !options.NavigateToDecompiledSources || !MetadataAsSourceHelpers.IsReferenceAssembly(symbol.ContainingAssembly)
+            || (await sourceProject.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false)).GetMetadataReference(symbol.ContainingAssembly)
+                is not PortableExecutableReference { FilePath: { } reference }
+            || !RuntimeAssemblies.StandsIn(reference) || RuntimeAssemblies.Of(sourceProject) is not { } runtime
+            || SymbolKey.Create(symbol, cancellationToken).Resolve(await runtime.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false),
+                ignoreAssemblyKey: true, cancellationToken).Symbol is not { } implemented)
+        {
+            return null;
+        }
+        foreach (IMetadataAsSourceFileProvider writer in metadataWorkspace.FileService._providers.Value.Select(p => p.Value).Where(p => p != this))
+        {
+            if (await writer.GetGeneratedFileAsync(metadataWorkspace, sourceWorkspace, runtime, implemented, signaturesOnly, options,
+                Path.Combine(Path.GetDirectoryName(tempPath) ?? tempPath, writer.GetType().Name), telemetryMessage, cancellationToken).ConfigureAwait(false) is { } file)
+            {
+                return file;
+            }
+        }
+        return null;
+    }
 
     /// <summary>Holds a file of Passenger's own copy of a library's code (a path as the server names it) in the library
     /// workspace, beside the other files of its entry (<paramref name="entry"/>, the folder one version of a library's files
     /// are kept in): its entry's project, made once, of the assembly named, compiled as the project of the solution's that
-    /// references an assembly of that name (else the first C# project) is. False where the solution has no C# project.</summary>
+    /// references an assembly of that name (else the first C# project) is, against the runtime's own assemblies of its
+    /// frameworks (<see cref="RuntimeAssemblies"/>). False where the solution has no C# project.</summary>
     public async Task<bool> HoldAsync(MetadataAsSourceFileService service, Solution solution, string path, string entry, string? assembly, CancellationToken cancel)
     {
         if (await WrittenForAsync(solution, assembly, cancel).ConfigureAwait(false) is not { } written)
@@ -68,7 +95,7 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
             workspace.OnProjectAdded(ProjectInfo.Create(project, VersionStamp.Default, name, name, LanguageNames.CSharp,
                 compilationOptions: workspace.Services.SolutionServices.GetLanguageServices(LanguageNames.CSharp).GetRequiredService<ICompilationFactoryService>()
                     .GetDefaultCompilationOptions().WithOutputKind(OutputKind.DynamicallyLinkedLibrary),
-                parseOptions: written.ParseOptions, documents: [DocumentOf(workspace, project, path)], metadataReferences: written.MetadataReferences));
+                parseOptions: written.ParseOptions, documents: [DocumentOf(workspace, project, path)], metadataReferences: (RuntimeAssemblies.Of(written) ?? written).MetadataReferences));
             entries[entry] = project;
             writtenFor[project] = (solution.Workspace, written.Id);
             return true;

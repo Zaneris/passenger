@@ -2526,8 +2526,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Go to Declaration opens the other file at the method, and Forward after Back goes there again when the caret
     /// moved in between; Back lands on the call it left after a line is added above it; Go to Declaration on a library type
-    /// opens its decompiled source, read-only, from which Go to Declaration goes on to the next library type's, and Find
-    /// Usages of the type lists the project's own uses of it.</summary>
+    /// opens its decompiled source, read-only, a framework type's from the runtime's own assembly though the project is
+    /// restored, from which Go to Declaration goes on to the next library type's, and Find Usages of the type lists the
+    /// project's own uses of it.</summary>
     private void Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only()
     {
         MainWindow window = project.Open("Program.cs");
@@ -2573,8 +2574,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             Assert.True(PathNames.IsUnder(decompiled.Path, PathNames.Canonical(own)), $"The language server wrote {decompiled.Path}, outside the temporary folders of the person's own its servers are given, {own}");
         }
-        Assert.Contains("struct Int32", decompiled.Text.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.Contains("struct Int32", decompiled.Text.Snapshot.GetLineText(editor.CaretPosition.Line), StringComparison.Ordinal);
+        // The restored project's from the runtime's own assembly, with its bodies, never the reference pack's signatures.
+        string code = decompiled.Text.Snapshot.ToString();
+        Assert.True(code.Contains("System.Private.CoreLib", StringComparison.Ordinal) && code.Contains("m_value", StringComparison.Ordinal),
+            $"Go to Declaration on int in the restored project opened {decompiled.Path}, not Int32's code from the runtime's own assembly: {code[..Math.Min(code.Length, 300)]}");
 
         string before = decompiled.Text.Snapshot.ToString();
         window.KeyTextInput("x");
