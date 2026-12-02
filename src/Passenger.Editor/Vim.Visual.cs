@@ -1378,8 +1378,8 @@ public sealed partial class Vim
             (int Start, bool White) here = SentenceUnit(text, at);
             bool inside = here.Start < at;
             (int start, bool white) = inside ? here : SentenceUnit(text, VimMotions.StepBack(text, at));
-            // After a step to an empty line alone, or while it owes one, is takes the white it meets next with the sentence before it.
-            bool passed = ((passesAtEmpty && fromEmpty) || (inner && (landedAlone || owed || (passesNext && !fromEmpty)))) && white && start > 0;
+            // is takes the next white with the sentence before it for one or all three of: a step to an empty line alone, one owed, blanks opening a line below an empty one.
+            bool passed = ((passesAtEmpty && fromEmpty) || (inner && (landedAlone != ((passesNext && !fromEmpty) != owed)))) && white && start > 0;
             if (white)
             {
                 // The blanks opening a line below an empty one, taken or passed, have is pass the next white it meets but one an empty line ends.
@@ -1389,7 +1389,7 @@ public sealed partial class Vim
             {
                 (start, white) = SentenceUnit(text, VimMotions.StepBack(text, start));
             }
-            owed = (!passed && owed != (!inside && !white && BreakAloneBefore(text, at) && start < VimMotions.LineOf(text, at).Start))
+            owed = (!passed && !white && owed != (!inside && BreakAloneBefore(text, at) && start < VimMotions.LineOf(text, at).Start))
                 || (inner && fromEmpty && !white && fromStart && !endsText);
             fromStart = false;
             at = start;

@@ -382,6 +382,12 @@ public sealed partial class VimTests
         Sentences(["a. b ", "", "1 2", "x  ", "o o"], 5, 3, "vk$2as"),
         // From past the end of a line of blanks alone it takes the sentence above, then each with the white after it.
         Sentences(["", " o", "", "1", "", "a", "  ", "zz"], 8, 2, "vk$5as"),
+        // From blanks opening a line below an empty one, is passes the next white but for each line break alone crossed on the way.
+        Sentences(["", " o.", "1", "", " oo"], 5, 2, "v06is"),
+        Sentences(["", " o.", "1.", "2", "", " oo"], 6, 2, "v07is"),
+        Sentences(["a. o. b.", "1", "", " oo"], 4, 2, "v08is"),
+        // From an empty line, a step to another alone and the white owed undo each other: is takes the blank ending "a. b " as a step.
+        Sentences(["a. b ", "", "o.", "", "1 2", "o. p q"], 6, 3, "vkk4is"),
     ];
 
     private static VimCase Sentences(string[] lines, int line, int column, string keys) =>
