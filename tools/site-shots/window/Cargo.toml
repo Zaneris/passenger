@@ -1,0 +1,23 @@
+# The site-shots helper game.py runs (Window.proj builds it): the windowed Passenger it takes, found in macOS's window
+# list and brought in front through the accessibility API, both declared in its source. No crates beyond Rust's own
+# standard library.
+[package]
+name = "site-shots-window"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "site-shots-window"
+path = "src/main.rs"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true

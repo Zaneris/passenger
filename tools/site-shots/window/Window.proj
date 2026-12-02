@@ -1,0 +1,18 @@
+<Project DefaultTargets="BuildWindow">
+  <!-- The site-shots helper (this folder's crate, Rust) for this Mac's processor, built by cargo (src/Cargo.targets) and
+       put at artifacts/obj/window/site-shots-window, where game.py runs it. -->
+  <PropertyGroup>
+    <WindowTriple Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">aarch64-apple-darwin</WindowTriple>
+    <WindowTriple Condition="'$(WindowTriple)' == ''">x86_64-apple-darwin</WindowTriple>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RustCrate Include="$(MSBuildThisFileDirectory)" Triple="$(WindowTriple)" File="site-shots-window" />
+  </ItemGroup>
+
+  <Import Project="../../../src/Cargo.targets" />
+
+  <Target Name="BuildWindow" DependsOnTargets="RequireCargo;BuildRustCrates">
+    <Copy SourceFiles="%(RustCrate.Built)" DestinationFolder="%(RustCrate.Builds)" />
+  </Target>
+</Project>

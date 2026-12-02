@@ -38,15 +38,23 @@ def write(path, value):
         json.dump(value, f, indent=2)
 
 
+def window_helper():
+    """The helper finding and fronting Passenger's window (window/, Rust), built by its project as every crate is."""
+    built = subprocess.run(["dotnet", "msbuild", os.path.join(here, "window", "Window.proj"), "-nologo", "-v:quiet", "-nodeReuse:false"],
+                           capture_output=True, text=True, timeout=600)
+    if built.returncode != 0:
+        fail(f"the window helper did not build: {built.stdout.strip()} {built.stderr.strip()}")
+    return os.path.join(here, "..", "..", "artifacts", "obj", "window", "site-shots-window")
+
+
 def window(pid, *arguments):
-    done = subprocess.run(["swift", os.path.join(here, "window.swift"), arguments[0], str(pid), *arguments[1:]],
-                          capture_output=True, text=True, timeout=120)
+    done = subprocess.run([helper, arguments[0], str(pid), *arguments[1:]], capture_output=True, text=True, timeout=120)
     return done.stdout.strip() if done.returncode == 0 else None
 
 
 def in_front(pid):
-    """Starts bringing the window in front, which takes seconds the game's first ones are not to wait for."""
-    return subprocess.Popen(["swift", os.path.join(here, "window.swift"), "front", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Starts bringing the window in front, which takes a moment the game's first ones are not to wait for."""
+    return subprocess.Popen([helper, "front", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def logged(text):
@@ -68,6 +76,7 @@ def refused():
     return None
 
 
+helper = window_helper()
 # The folder's state as a person's window keeps it: Explorer closed, Game open beside the code, the game drawn in it.
 workspace = os.path.join(state, "workspaces", f"{os.path.basename(folder)}-{hashlib.sha256(folder.encode()).hexdigest()[:12]}")
 write(os.path.join(workspace, "layout.json"), {"version": 1, "windows": {
