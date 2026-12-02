@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../SystemFailures.resx">
+    <body>
+      <trans-unit id="NotFound">
+        <source>{path} was not found</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} wurde nicht gefunden</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file it needed is not there; {path} the file's path.</note>
+      </trans-unit>
+      <trans-unit id="FolderOnTheWayNotFound">
+        <source>A folder on the way to {path} does not exist</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Ordner auf dem Weg zu {path} ist nicht vorhanden</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: one of the folders the path goes through is not there; {path} the path.</note>
+      </trans-unit>
+      <trans-unit id="AccessDenied">
+        <source>The system denies access to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das System verweigert den Zugriff auf {path}</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the system refused Passenger reading or writing the file or folder; {path} its path.</note>
+      </trans-unit>
+      <trans-unit id="TooLong">
+        <source>{path} is too long a path, or a name in it is too long</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ist als Pfad zu lang, oder ein Name darin ist zu lang</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the system refuses the path for its length; {path} the path.</note>
+      </trans-unit>
+      <trans-unit id="InUse">
+        <source>{path} is in use by another program</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} wird von einem anderen Programm verwendet</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: another program holds the file or folder open; {path} its path.</note>
+      </trans-unit>
+      <trans-unit id="FolderNotEmpty">
+        <source>The folder {path} is not empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner {path} ist nicht leer</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a folder to remove or replace still holds files; {path} its path.</note>
+      </trans-unit>
+      <trans-unit id="DiskFull">
+        <source>The disk is full: {path} could not be written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Datenträger ist voll: {path} konnte nicht geschrieben werden</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: no room is left on the disk; {path} the file's path.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyDisk">
+        <source>{path} is on a disk that can only be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} liegt auf einem schreibgeschützten Datenträger</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the file system refuses writes; {path} the file's path.</note>
+      </trans-unit>
+      <trans-unit id="Exists">
+        <source>{path} already exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ist bereits vorhanden</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file or folder of that name is there already; {path} its path.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionRefused">
+        <source>The connection was refused: nothing listens there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Verbindung wurde abgelehnt: dort lauscht nichts</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the host answered that no program listens at the port.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionRefusedBy">
+        <source>{address} refused the connection: nothing listens there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} hat die Verbindung abgelehnt: dort lauscht nichts</target>
+        <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the host answered that no program listens at the port; {address} the host and port (localhost:5000).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

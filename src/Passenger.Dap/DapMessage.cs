@@ -61,7 +61,7 @@ public sealed class DebuggerException(Words why, Exception? inner = null) : Inva
 {
     public Words Why { get; } = why;
 
-    /// <summary>What a failure says, as words: a worded failure's own, else its message as written (the runtime's, the
-    /// system's, a program's).</summary>
-    public static Words Of(Exception failure) => failure is IWordedFailure worded ? worded.Why : Words.Verbatim(failure.Message);
+    /// <summary>What a failure says, as words: a worded failure's own, a common failure of .NET's in Passenger's words
+    /// (<see cref="SystemFailures"/>), else its message as written (the runtime's, the system's, a program's).</summary>
+    public static Words Of(Exception failure) => SystemFailures.Of(failure);
 }

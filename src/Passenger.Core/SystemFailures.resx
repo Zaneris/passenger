@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NotFound" xml:space="preserve">
+    <value>{path} was not found</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file it needed is not there; {path} the file's path.</comment>
+  </data>
+  <data name="FolderOnTheWayNotFound" xml:space="preserve">
+    <value>A folder on the way to {path} does not exist</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: one of the folders the path goes through is not there; {path} the path.</comment>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>The system denies access to {path}</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the system refused Passenger reading or writing the file or folder; {path} its path.</comment>
+  </data>
+  <data name="TooLong" xml:space="preserve">
+    <value>{path} is too long a path, or a name in it is too long</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the system refuses the path for its length; {path} the path.</comment>
+  </data>
+  <data name="InUse" xml:space="preserve">
+    <value>{path} is in use by another program</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: another program holds the file or folder open; {path} its path.</comment>
+  </data>
+  <data name="FolderNotEmpty" xml:space="preserve">
+    <value>The folder {path} is not empty</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a folder to remove or replace still holds files; {path} its path.</comment>
+  </data>
+  <data name="DiskFull" xml:space="preserve">
+    <value>The disk is full: {path} could not be written</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: no room is left on the disk; {path} the file's path.</comment>
+  </data>
+  <data name="ReadOnlyDisk" xml:space="preserve">
+    <value>{path} is on a disk that can only be read</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the file system refuses writes; {path} the file's path.</comment>
+  </data>
+  <data name="Exists" xml:space="preserve">
+    <value>{path} already exists</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file or folder of that name is there already; {path} its path.</comment>
+  </data>
+  <data name="ConnectionRefused" xml:space="preserve">
+    <value>The connection was refused: nothing listens there</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the host answered that no program listens at the port.</comment>
+  </data>
+  <data name="ConnectionRefusedBy" xml:space="preserve">
+    <value>{address} refused the connection: nothing listens there</value>
+    <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: the host answered that no program listens at the port; {address} the host and port (localhost:5000).</comment>
+  </data>
+</root>

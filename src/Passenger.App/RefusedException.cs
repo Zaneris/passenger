@@ -10,11 +10,12 @@ public sealed class RefusedException(Words why, Exception? inner = null) : Inval
     public Words Why { get; } = why;
 
     /// <summary>What a failure says to the person: a refusal's, a launch's or another failure's kept words
-    /// (<see cref="IWordedFailure"/>), in whatever language they are said, else its message as written.</summary>
+    /// (<see cref="IWordedFailure"/>), in whatever language they are said, a common failure of .NET's in Passenger's words
+    /// (<see cref="SystemFailures"/>), else its message as written.</summary>
     public static Words Of(Exception failure) => failure switch
     {
         IWordedFailure worded => worded.Why,
         LaunchException launch => launch.Why,
-        _ => failure.Message,
+        _ => SystemFailures.Of(failure),
     };
 }

@@ -91,6 +91,11 @@ public sealed class Words : IEquatable<Words>
     /// number in a column of them, its last digits lined up under the others'.</summary>
     public Words PaddedLeft(int width) => IsVerbatim ? new(name.PadLeft(width)) : new(new SaidPadded(this, width));
 
+    /// <summary>These words in every language but English, where <paramref name="english"/> is said as written: another
+    /// program's message, which a log and an agent read as it wrote it, said in Passenger's words to a person who reads
+    /// another language (<see cref="SystemFailures"/>).</summary>
+    public Words InEnglishAs(string english) => new(new SaidInEnglishAs(this, english));
+
     private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
 
     /// <summary>These words with their first letter in lower case as each language writes it: a sentence said as a clause
@@ -122,6 +127,13 @@ public sealed class Words : IEquatable<Words>
         public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Ending);
 
         public KeptSaid Keep() => new("trimmed", Items: [Trimmed.Keep()], Ending: Ending.ToString());
+    }
+
+    private sealed record SaidInEnglishAs(Words Translated, string English) : ISaid
+    {
+        public string In(UiLanguage language) => language.IsEnglish ? English : Translated.Unpadded(language);
+
+        public KeptSaid Keep() => new("english", Items: [Translated.Keep()], Text: English);
     }
 
     private sealed record SaidPadded(Words Padded, int Width) : ISaid
@@ -206,6 +218,7 @@ public sealed class Words : IEquatable<Words>
             ("column", double value) => Numbers.Column(value, said.Places ?? 0),
             ("percent", double value) => Numbers.Percent(value, said.Places ?? 0),
             ("padded", _) when items.Count == 1 && said.Places is { } width => items[0].PaddedLeft(width),
+            ("english", _) when items.Count == 1 && said.Text is { } english => items[0].InEnglishAs(english),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),

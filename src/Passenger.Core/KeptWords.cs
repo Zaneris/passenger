@@ -11,11 +11,13 @@ public sealed record KeptWords(string English, string? Resources = null, string?
 
 /// <summary>Words a language's own patterns say, kept as what they say: a while (<c>while</c>, its milliseconds), a size
 /// (<c>size</c>, its bytes), a number (<c>number</c>, with its places; <c>column</c> and <c>percent</c> to exactly them), words
-/// padded to a width (<c>padded</c>, the width its places), listed or offered as a choice (<c>list</c>,
+/// padded to a width (<c>padded</c>, the width its places), said in English as another program wrote them (<c>english</c>,
+/// that English its <see cref="Text"/>), listed or offered as a choice (<c>list</c>,
 /// <c>either</c>, each item kept), words with their last character taken off or their first made upper or lower case
 /// (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the words their one item), and a
 /// culture's language (<c>language</c>, its tag the one item, as written).</summary>
-public sealed record KeptSaid(string Kind, double? Value = null, int? Places = null, IReadOnlyList<KeptWords>? Items = null, string? Ending = null);
+public sealed record KeptSaid(string Kind, double? Value = null, int? Places = null, IReadOnlyList<KeptWords>? Items = null, string? Ending = null,
+    string? Text = null);
 
 /// <summary>An argument of <see cref="KeptWords"/>: words kept in turn, a number, a moment, or text as written.</summary>
 public sealed record KeptArgument(string Name, string? Text = null, double? Number = null, DateTimeOffset? Moment = null, KeptWords? Words = null)
