@@ -83,6 +83,10 @@ public static partial class AppHostScripts
         return candidates.Select(c => Path.Combine(folder, c)).FirstOrDefault(File.Exists);
     }
 
+    /// <summary>Whether a file is one the aspire CLI generates as an AppHost's SDK (<see cref="SdkOf"/>).</summary>
+    public static bool IsSdk(string path) =>
+        Path.GetFileName(path) is "aspire.mts" or "aspire.ts" or "aspire_app.py" or "aspire.go" && Path.GetFileName(Path.GetDirectoryName(path)) is "modules" or ".modules";
+
     /// <summary>A method's name as every language's SDK spells it alike: lower case, no underscores (addRedis, add_redis and
     /// AddRedis are addredis).</summary>
     public static string Key(string method) => method.Replace("_", string.Empty, StringComparison.Ordinal).ToLowerInvariant();

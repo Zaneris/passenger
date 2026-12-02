@@ -2,6 +2,7 @@ using Passenger.App.Editors;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Languages.Aspire;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -171,6 +172,11 @@ public partial class MainWindow
         }
         // A C# file written may have gained or lost the AppHost SDK's line; one come or gone is the index's to find.
         session.AspireFiles.Changed(changes.Paths, changes.ComeOrGone, every: changes.Lost);
+        // The SDK the aspire CLI generates beside an AppHost of another language, written: the open AppHosts are read by it again.
+        if (changes.Lost || changes.Paths.Any(AppHostScripts.IsSdk))
+        {
+            session.AppHostChecks.Changed();
+        }
         // A package.json or lockfile written: the packages' scripts and managers are read again.
         session.NodeFiles.FilesChanged(changes.Paths, every: changes.Lost);
         if (changes.Lost)

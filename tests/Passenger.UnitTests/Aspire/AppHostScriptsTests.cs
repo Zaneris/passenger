@@ -71,6 +71,8 @@ public sealed class AppHostScriptsTests
         AppHostSdk go = AppHostScripts.Sdk(AppHostLanguage.Go, GoSdk);
         Assert.Equal(["addcontainer", "adddockerfilebuilder"], go.Adders.Keys.Order());
         Assert.Equal(new SdkParameter(0, "resourceName"), go.Names["waitforresourcehealthy"]);
+        Assert.Equal([true, true, true, false, false], new[] { "Host/.aspire/modules/aspire.mts", "Host/.aspire/modules/aspire_app.py", "Host/.aspire/modules/aspire.go",
+            "Host/aspire.mts", "Host/.aspire/modules/base.mts" }.Select(path => AppHostScripts.IsSdk(Path.Combine([.. path.Split('/')]))));
     }
 
     private void A_typescript_apphost_is_read_for_its_resources_names_and_projects()
