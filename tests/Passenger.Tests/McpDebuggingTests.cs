@@ -279,9 +279,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             && Listed(listed, 6) is { } waiting && waiting.TryGetProperty("waitsFor", out JsonElement waits) && waits.GetString() == "Program.cs:5",
             $"debug_state listed the temporary breakpoint and the one waiting for Program.cs:5 as {listed}");
 
-        JsonElement stop = await Call(client, McpTools.DebugStart);
+        // Started recording nothing, for this start alone: its stop tells of no recording, and a step back says why.
+        JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["record"] = false });
         Assert.Equal(("Program.cs:4:5", "1"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         Assert.EndsWith(" since debugging began", stop.GetProperty("elapsed").GetString(), StringComparison.Ordinal);
+        CallToolResult unrecorded = await Result(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+        Assert.True(!stop.TryGetProperty("recording", out _) && unrecorded.IsError == true && Text(unrecorded).Contains(Refusals.StartedUnrecorded.English, StringComparison.Ordinal),
+            $"debug_start with record false answered {stop} and a step back {Text(unrecorded)}, where the program records nothing and the step back says so");
         JsonElement modules = await Call(client, McpTools.DebugState, new() { ["of"] = "modules" });
         JsonElement first = modules.EnumerateArray().First();
         Assert.True(first.GetProperty("name").GetString() == "Sum.dll" && first.GetProperty("userCode").GetBoolean() && first.GetProperty("symbols").GetString() == "Loaded"
