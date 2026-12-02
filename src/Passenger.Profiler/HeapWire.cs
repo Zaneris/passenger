@@ -14,7 +14,7 @@ namespace Passenger.Profiler;
 internal static class HeapWire
 {
     /// <summary>Raised when what is written changes; a reader refuses another version rather than misread it.</summary>
-    public const byte Version = 1;
+    public const byte Version = 2;
 
     public const byte Snapshot = (byte)'S';
 
@@ -128,7 +128,9 @@ internal static class HeapWire
         int number = checked(before + sentNumber);
         DateTime taken = DateTime.FromBinary(reader.ReadInt64()).ToLocalTime();
         TimeSpan took = TimeSpan.FromTicks(reader.ReadInt64());
-        string phases = reader.ReadString();
+        TimeSpan dump = TimeSpan.FromTicks(reader.ReadInt64());
+        TimeSpan? reading = reader.ReadBoolean() ? TimeSpan.FromTicks(reader.ReadInt64()) : null;
+        TimeSpan retention = TimeSpan.FromTicks(reader.ReadInt64());
         HeapGraph graph = ReadGraph(reader, inflated);
         int earlierCount = Count(reader, inflated, 3);
         Dictionary<int, Identity> earlier = new(earlierCount);
@@ -143,7 +145,7 @@ internal static class HeapWire
             earlier[before + older] = new Identity(Column(reader, inflated, 1, -1, graph.Count), inexact);
         }
         TimeSpan sent = asked > took ? asked - took : TimeSpan.Zero;
-        return new MemorySnapshot(run, number, taken, graph, took + sent, $"{phases}, sent out of the container {Durations.Said(sent)}", earlier);
+        return new MemorySnapshot(run, number, taken, graph, took + sent, new SnapshotPhases(dump, reading, retention, sent), earlier);
     }
 
     /// <summary>A body inflated whole, refused past <see cref="LargestInflated"/>, so what is left of it is known.</summary>
@@ -215,7 +217,13 @@ internal static class HeapWire
         writer.Write(taken.Number);
         writer.Write(taken.Taken.ToUniversalTime().ToBinary());
         writer.Write(taken.Took.Ticks);
-        writer.Write(taken.Phases);
+        writer.Write(taken.Phases.Dump.Ticks);
+        writer.Write(taken.Phases.Reading is not null);
+        if (taken.Phases.Reading is { } reading)
+        {
+            writer.Write(reading.Ticks);
+        }
+        writer.Write(taken.Phases.Retention.Ticks);
         HeapGraph graph = taken.Graph ?? throw new InvalidOperationException(taken.Gone);
         writer.Write(graph.PointerSize);
         writer.Write(graph.Walked.Ticks);

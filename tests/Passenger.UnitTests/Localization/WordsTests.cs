@@ -95,6 +95,8 @@ public class WordsTests
             ("a sentence as a clause, in French", Words.Of(said.Uncapitalized().Keep(), home).In(canada), said.Uncapitalized().In(canada)),
             ("a list of a while and a size, in French", Words.Of(Patterned(), home).In(canada),
                 Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).In(canada)),
+            ("a share padded in its column, in French", Words.Of(System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(
+                Numbers.Percent(12.5, 1).PaddedLeft(8).Keep(), options), options)!, home).In(canada), Numbers.Percent(12.5, 1).PaddedLeft(8).In(canada)),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 
@@ -192,6 +194,10 @@ public class WordsTests
             ("a size, in English", Sizes.Words(1536).English, "1.5 KB"),
             ("a size, in French", Sizes.Words(1536).In(canada), $"{Grouped(1.5)}\u202Fko"),
             ("a count, in French", Numbers.Words(1234567).In(canada), Grouped(1234567)),
+            ("a measure in a column padded to its width, in English", Numbers.Column(12, 1).PaddedLeft(6).English, "  12.0"),
+            ("a measure in a column, in French", Numbers.Column(1234.5, 1).In(canada), 1234.5.ToString("N1", canada.Asked)),
+            ("a share, in English", Numbers.Percent(12.5, 1).English, "12.5%"),
+            ("a share, in French", Numbers.Percent(12.5, 1).In(canada), 0.125.ToString("P1", canada.Asked)),
             ("a list and a while given a message, in French", TestWords.Stopped(three, Durations.Words(TimeSpan.FromSeconds(3))).In(canada),
                 "Api, Web et Worker s'est arrêté : 3\u202Fs"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);

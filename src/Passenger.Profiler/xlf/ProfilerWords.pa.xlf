@@ -67,6 +67,76 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਰੱਖੇ ਗੇਮ ਦੇ ਫਰੇਮ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ: {why}</target>
         <note>The Godot Frames page where the frames kept beside a run's trace cannot be read: the file's name and the system's reason, as it says it.</note>
       </trans-unit>
+      <trans-unit id="AllThreads">
+        <source>All threads</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਥ੍ਰੈੱਡ</target>
+        <note>The root of a profiled run's flame graph, whose width is every sample of every thread.</note>
+      </trans-unit>
+      <trans-unit id="Thread">
+        <source>Thread {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਥ੍ਰੈੱਡ {id}</target>
+        <note>A thread the profiler sampled, named by its id (a number), in the call tree and on the timeline.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNamed">
+        <source>Thread {id} ({named})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਥ੍ਰੈੱਡ {id} ({named})</target>
+        <note>A thread the profiler sampled, by its id (a number) and what the runtime calls it, as the runtime says it in English (.NET Finalizer, .NET TP Worker).</note>
+      </trans-unit>
+      <trans-unit id="MainThreadOf">
+        <source>Main thread ({thread})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਖ ਥ੍ਰੈੱਡ ({thread})</target>
+        <note>The thread that runs a profiled program's entry point, in the call tree: then its name (Thread 1234).</note>
+      </trans-unit>
+      <trans-unit id="MainThread">
+        <source>Main thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਖ ਥ੍ਰੈੱਡ</target>
+        <note>The timeline's row of the thread that runs a profiled program's entry point, named short.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotNumbered">
+        <source>Snapshot #{number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਨੈਪਸ਼ਾਟ #{number}</target>
+        <note>A memory snapshot by its number in the run (Snapshot #2), in the Memory page's list, trail and sentences.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonOf">
+        <source>Comparison of {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{older} ਦੀ {newer} ਨਾਲ ਤੁਲਨਾ</target>
+        <note>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot #1, Snapshot #2).</note>
+      </trans-unit>
+      <trans-unit id="NewObjectsOf">
+        <source>New objects of the type {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਾਈਪ {type} ਦੇ ਨਵੇਂ ਆਬਜੈਕਟ</target>
+        <note>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older did not have; {type} the type's name as code names it.</note>
+      </trans-unit>
+      <trans-unit id="DeadObjectsOf">
+        <source>Dead objects of the type {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਾਈਪ {type} ਦੇ ਖਤਮ ਆਬਜੈਕਟ</target>
+        <note>An object set of a memory snapshot comparison, in the Memory page's trail: the older snapshot's objects of a type that the newer no longer has; {type} the type's name as code names it.</note>
+      </trans-unit>
+      <trans-unit id="SurvivedObjectsOf">
+        <source>Survived objects of the type {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਾਈਪ {type} ਦੇ ਬਚੇ ਆਬਜੈਕਟ</target>
+        <note>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older had too; {type} the type's name as code names it.</note>
+      </trans-unit>
+      <trans-unit id="ObjectAt">
+        <source>{type} at {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} ਉੱਤੇ {type}</target>
+        <note>One object of a memory snapshot, in the Memory page's trail: its type's name as code names it, and its address (0x7f3a12c0).</note>
+      </trans-unit>
+      <trans-unit id="PhasesOfDump">
+        <source>dump {dump}, reading {reading}, retention {retention}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੰਪ {dump}, ਪੜ੍ਹਨਾ {reading}, ਰਿਟੈਂਸ਼ਨ {retention}</target>
+        <note>What a memory snapshot's time went on, in brackets after its summary: writing the program's dump, reading it, and working out what each object keeps alive, each a while (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="PhasesOfHeapDump">
+        <source>heap dump {dump}, retention {retention}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੀਪ ਡੰਪ {dump}, ਰਿਟੈਂਸ਼ਨ {retention}</target>
+        <note>What a memory snapshot's time went on, in brackets after its summary: the runtime's own heap dump, and working out what each object keeps alive, each a while (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="PhasesSentOut">
+        <source>{phases}, sent out of the container {sent}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{phases}, ਕੰਟੇਨਰ ਤੋਂ ਬਾਹਰ ਭੇਜਣਾ {sent}</target>
+        <note>What a memory snapshot of a program in a container took, in brackets after its summary: its phases, then the while it took to come out of the container (1.2 s).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

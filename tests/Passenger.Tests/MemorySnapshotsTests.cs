@@ -346,7 +346,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Static reference: Heap.Nodes", memory.PathRows[^1].Node.Text);
         Assert.True(compared.IsCompletedSuccessfully);
 
-        TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot #1, {first.Objects:N0} objects: {first.Phases}; snapshot #2, {second.Objects:N0} objects: {second.Phases}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot #1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot #2, {second.Objects:N0} objects: {second.Phases.Words.English}");
         window.Profiling.Kill();
         window.Close();
     }

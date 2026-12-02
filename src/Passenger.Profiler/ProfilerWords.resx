@@ -64,4 +64,60 @@
     <value>The game's frames kept in {file} could not be read: {why}</value>
     <comment>The Godot Frames page where the frames kept beside a run's trace cannot be read: the file's name and the system's reason, as it says it.</comment>
   </data>
+  <data name="AllThreads" xml:space="preserve">
+    <value>All threads</value>
+    <comment>The root of a profiled run's flame graph, whose width is every sample of every thread.</comment>
+  </data>
+  <data name="Thread" xml:space="preserve">
+    <value>Thread {id}</value>
+    <comment>A thread the profiler sampled, named by its id (a number), in the call tree and on the timeline.</comment>
+  </data>
+  <data name="ThreadNamed" xml:space="preserve">
+    <value>Thread {id} ({named})</value>
+    <comment>A thread the profiler sampled, by its id (a number) and what the runtime calls it, as the runtime says it in English (.NET Finalizer, .NET TP Worker).</comment>
+  </data>
+  <data name="MainThreadOf" xml:space="preserve">
+    <value>Main thread ({thread})</value>
+    <comment>The thread that runs a profiled program's entry point, in the call tree: then its name (Thread 1234).</comment>
+  </data>
+  <data name="MainThread" xml:space="preserve">
+    <value>Main thread</value>
+    <comment>The timeline's row of the thread that runs a profiled program's entry point, named short.</comment>
+  </data>
+  <data name="SnapshotNumbered" xml:space="preserve">
+    <value>Snapshot #{number}</value>
+    <comment>A memory snapshot by its number in the run (Snapshot #2), in the Memory page's list, trail and sentences.</comment>
+  </data>
+  <data name="ComparisonOf" xml:space="preserve">
+    <value>Comparison of {older} to {newer}</value>
+    <comment>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot #1, Snapshot #2).</comment>
+  </data>
+  <data name="NewObjectsOf" xml:space="preserve">
+    <value>New objects of the type {type}</value>
+    <comment>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older did not have; {type} the type's name as code names it.</comment>
+  </data>
+  <data name="DeadObjectsOf" xml:space="preserve">
+    <value>Dead objects of the type {type}</value>
+    <comment>An object set of a memory snapshot comparison, in the Memory page's trail: the older snapshot's objects of a type that the newer no longer has; {type} the type's name as code names it.</comment>
+  </data>
+  <data name="SurvivedObjectsOf" xml:space="preserve">
+    <value>Survived objects of the type {type}</value>
+    <comment>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older had too; {type} the type's name as code names it.</comment>
+  </data>
+  <data name="ObjectAt" xml:space="preserve">
+    <value>{type} at {address}</value>
+    <comment>One object of a memory snapshot, in the Memory page's trail: its type's name as code names it, and its address (0x7f3a12c0).</comment>
+  </data>
+  <data name="PhasesOfDump" xml:space="preserve">
+    <value>dump {dump}, reading {reading}, retention {retention}</value>
+    <comment>What a memory snapshot's time went on, in brackets after its summary: writing the program's dump, reading it, and working out what each object keeps alive, each a while (1.2 s).</comment>
+  </data>
+  <data name="PhasesOfHeapDump" xml:space="preserve">
+    <value>heap dump {dump}, retention {retention}</value>
+    <comment>What a memory snapshot's time went on, in brackets after its summary: the runtime's own heap dump, and working out what each object keeps alive, each a while (1.2 s).</comment>
+  </data>
+  <data name="PhasesSentOut" xml:space="preserve">
+    <value>{phases}, sent out of the container {sent}</value>
+    <comment>What a memory snapshot of a program in a container took, in brackets after its summary: its phases, then the while it took to come out of the container (1.2 s).</comment>
+  </data>
 </root>

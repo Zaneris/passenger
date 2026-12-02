@@ -21,7 +21,19 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     /// <summary>The callees as <see cref="Ordered"/> lists them, once asked for.</summary>
     private CallNode[]? ordered;
 
+    /// <summary>Its method's name, or a thread's in English, as an agent reads it.</summary>
     public string Name { get; internal set; } = name;
+
+    /// <summary>A thread's name in words, said in the person's language (<see cref="ProfilerWords.MainThread"/>); null for a
+    /// method, whose name is its code's.</summary>
+    public Words? NameWords { get; internal set; }
+
+    /// <summary>Its name as a person reads it: a thread's in their language, a method's as its code names it.</summary>
+    public string NameShown => NameWords?.Shown ?? Name;
+
+    /// <summary>Whether it is the thread that runs the program's entry point.</summary>
+    public bool RunsMain { get; internal set; }
+
     public string Module { get; } = module;
 
     /// <summary>Where its method is, as <see cref="HotSpot.Code"/> says it; none for a thread, a type or a native frame.</summary>
@@ -128,8 +140,16 @@ public readonly struct SampleRun(double fromMs, double toMs, int stack, int coun
 /// snapshot's table of stacks).</summary>
 public readonly record struct AllocationTick(double AtMs, string Type, long Bytes, int Stack);
 
-/// <summary>A thread's row of the timeline: its name, how many samples it had, and the runs of them in time.</summary>
-public sealed record ThreadLine(int Id, string Name, int Samples, IReadOnlyList<SampleRun> Runs);
+/// <summary>A thread's row of the timeline: its name (its English and its words), how many samples it had, and the runs of
+/// them in time; <see cref="Label"/> what the row's start names it by.</summary>
+public sealed record ThreadLine(int Id, string Name, int Samples, IReadOnlyList<SampleRun> Runs)
+{
+    /// <summary>The thread's name in words, in the person's language.</summary>
+    public required Words NameWords { get; init; }
+
+    /// <summary>The row's name where it is short of room: the main thread's by what it is, any other's whole.</summary>
+    public required Words Label { get; init; }
+}
 
 /// <summary>What a profiling run found, or a stretch of it: per thread, the call tree of its samples; the hot spots across
 /// them all; the allocations and collections; and when each thread was sampled, for the timeline. A sample is a thread
@@ -155,6 +175,7 @@ public sealed class Snapshot
 
     /// <summary>Each frame's module file and token, beside <see cref="frames"/>.</summary>
     private readonly IReadOnlyList<MethodCode?> codes;
+    /// <summary>What the runtime says of each thread it named (".NET Finalizer"), by the thread's id.</summary>
     private readonly IReadOnlyDictionary<int, string> threadNames;
     private readonly IReadOnlyList<AllocationTick> ticks;
     private readonly IReadOnlyList<Collection> allCollections;
@@ -311,7 +332,7 @@ public sealed class Snapshot
             taken.Add(new SampleRun(at, at + samples - 1, stacks.Count - 1, samples));
             at += samples;
         }
-        return new Snapshot([(1, [.. taken])], stacks, table.Named, table.Codes, new Dictionary<int, string> { [1] = "Thread 1" }, [], [], [], null, 0, Math.Max(0, at - 1), string.Empty, null);
+        return new Snapshot([(1, [.. taken])], stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], null, 0, Math.Max(0, at - 1), string.Empty, null);
     }
 
     /// <summary>When a method was on a sampled stack, first to last, or null when it never was: what the timeline shows
@@ -404,7 +425,7 @@ public sealed class Snapshot
     /// <summary>The call trees (a root per thread under one for all) and hot spots of each thread's samples at each stack.</summary>
     private (CallNode All, IReadOnlyList<HotSpot> HotSpots, IReadOnlyDictionary<int, CallNode> Threads) Build(Dictionary<(int Thread, int Stack), int> counted)
     {
-        CallNode all = new("All threads", string.Empty, null);
+        CallNode all = new(ProfilerWords.AllThreads.English, string.Empty, null) { NameWords = ProfilerWords.AllThreads };
         Dictionary<int, CallNode> threads = [];
         Dictionary<int, (int Self, int Total)> spots = [];
         // The stack a frame was last counted for, so a recursive method's total counts each stack once.
@@ -414,7 +435,9 @@ public sealed class Snapshot
         {
             if (!threads.TryGetValue(thread, out CallNode? node))
             {
-                threads[thread] = node = all.Child(threadNames.GetValueOrDefault(thread, $"Thread {thread}"), string.Empty, null);
+                Words named = ThreadWords(thread);
+                threads[thread] = node = all.Child(named.English, string.Empty, null);
+                node.NameWords = named;
             }
             int[] caught = stacks[stack];
             all.Total += count;
@@ -440,9 +463,11 @@ public sealed class Snapshot
         // The thread the program's entry point runs on is named its main thread.
         foreach (CallNode thread in all.Children)
         {
-            if (RunsEntryPoint(thread, 4))
+            if (RunsEntryPoint(thread, 4) && thread.NameWords is { } named)
             {
-                thread.Name = $"Main thread ({thread.Name})";
+                thread.NameWords = ProfilerWords.MainThreadOf(named);
+                thread.Name = thread.NameWords.English;
+                thread.RunsMain = true;
             }
         }
         IReadOnlyList<HotSpot> hot = [.. spots.Where(s => s.Value.Self > 0)
@@ -450,6 +475,13 @@ public sealed class Snapshot
             .OrderByDescending(s => s.Self)
             .ThenBy(s => s.Name, StringComparer.Ordinal)];
         return (all, hot, threads);
+    }
+
+    /// <summary>A thread's name in words: by its id, and by what the runtime calls it where it named it.</summary>
+    private Words ThreadWords(int thread)
+    {
+        Words id = Words.Verbatim(thread.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return threadNames.TryGetValue(thread, out string? info) ? ProfilerWords.ThreadNamed(id, info) : ProfilerWords.Thread(id);
     }
 
     /// <summary>The timeline's rows: each thread sampled in the stretch, with its runs there, the busiest first.</summary>
@@ -463,7 +495,8 @@ public sealed class Snapshot
             {
                 // The whole run's rows are its own runs; a stretch's, those it holds.
                 IReadOnlyList<SampleRun> held = ReferenceEquals(Whole, this) ? taken : [.. taken.Where(r => r.Within(StartMs, EndMs) > 0)];
-                lines.Add(new ThreadLine(thread, byId.TryGetValue(thread, out CallNode? named) ? named.Name : $"Thread {thread}", samples, held));
+                Words name = byId.TryGetValue(thread, out CallNode? named) && named.NameWords is { } words ? words : ThreadWords(thread);
+                lines.Add(new ThreadLine(thread, name.English, samples, held) { NameWords = name, Label = named is { RunsMain: true } ? ProfilerWords.MainThread : name });
             }
         }
         return [.. lines.OrderByDescending(t => t.Samples)];
@@ -654,7 +687,10 @@ public sealed class Snapshot
                 if (!runs.TryGetValue(threadId, out List<SampleRun>? taken))
                 {
                     runs[threadId] = taken = [];
-                    threads[threadId] = data.Thread()?.ThreadInfo is { Length: > 0 } info ? $"Thread {threadId} ({info})" : $"Thread {threadId}";
+                    if (data.Thread()?.ThreadInfo is { Length: > 0 } info)
+                    {
+                        threads[threadId] = info;
+                    }
                 }
                 int stack = Stack(data);
                 double at = data.TimeStampRelativeMSec;

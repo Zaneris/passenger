@@ -39,6 +39,21 @@ public sealed class Timeline : Control
         ResourcesChanged += (_, _) => Restyle();
     }
 
+    /// <summary>Its rows' names and ticks drawn again in the language put in force, while it is shown.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UiLanguage.Changed += FollowLanguage;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UiLanguage.Changed -= FollowLanguage;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void FollowLanguage(object? sender, EventArgs e) => Restyle();
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -211,7 +226,7 @@ public sealed class Timeline : Control
         for (int row = 0; row < threads; row++)
         {
             ThreadLine line = run.Timeline[row];
-            names[row] = Text(Short(line.Name), colours, Label - 10);
+            names[row] = Text(line.Label.Shown, colours, Label - 10);
             double[] counts = new double[(int)Math.Ceiling(width) + 1];
             foreach (SampleRun samples in line.Runs)
             {
@@ -244,9 +259,9 @@ public sealed class Timeline : Control
         List<(double At, TextLayout Text)> ticks = [];
         for (double at = 0; at <= span; at += step)
         {
-            ticks.Add((at, Text(Durations.Said(TimeSpan.FromMilliseconds(at)), colours, null)));
+            ticks.Add((at, Text(Durations.Words(TimeSpan.FromMilliseconds(at)).Shown, colours, null)));
         }
-        Drawn made = new(run, width, colours, Text("GC", colours, Label - 10), names, rows, shades, [.. ticks]);
+        Drawn made = new(run, width, colours, Text(ProfilingWords.CollectionsRow.Shown, colours, Label - 10), names, rows, shades, [.. ticks]);
         drawn?.Dispose();
         drawn = made;
         return made;
@@ -277,8 +292,6 @@ public sealed class Timeline : Control
         double width = RowsWidth();
         return whole is null ? 0 : whole.StartMs + (Math.Clamp((x - Label) / width, 0, 1) * (whole.EndMs - whole.StartMs));
     }
-
-    private static string Short(string thread) => thread.StartsWith("Main thread", StringComparison.Ordinal) ? "Main thread" : thread;
 
     /// <summary>A round step for the axis: 1, 2 or 5 times a power of ten.</summary>
     private static double Nice(double rough)

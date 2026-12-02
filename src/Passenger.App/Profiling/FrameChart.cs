@@ -92,8 +92,8 @@ public sealed class FrameChart : Control
 
         double budget = bottom - (Budget * scale);
         context.DrawLine(new Pen(muted, 0.5, new DashStyle([3, 3], 0)), new Point(Axis - 4, budget), new Point(Bounds.Width, budget));
-        Label(context, "16.7 ms", budget, face, muted);
-        Label(context, Durations.Said(TimeSpan.FromMilliseconds(span)), top, face, muted);
+        Label(context, ProfilingWords.Milliseconds(Numbers.Column(16.7, 1)).Shown, budget, face, muted);
+        Label(context, Durations.Words(TimeSpan.FromMilliseconds(span)).Shown, top, face, muted);
 
         Dictionary<string, IBrush> brushes = [];
         for (int i = 0; i < frames.Count; i++)

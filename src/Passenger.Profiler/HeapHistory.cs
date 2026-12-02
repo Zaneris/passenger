@@ -110,7 +110,7 @@ internal sealed class HeapHistory : IAsyncDisposable
                         {
                             continue;
                         }
-                        string phases = $"dump {Durations.Said(dumped)}, reading {Durations.Said(graph.Walked)}, retention {Durations.Said(graph.Analysed)}";
+                        SnapshotPhases phases = new(dumped, graph.Walked, graph.Analysed);
                         return Place(graph, heard ? collections => Before(written, collections) : null, clock.Elapsed, phases);
                     }
                     finally
@@ -148,7 +148,7 @@ internal sealed class HeapHistory : IAsyncDisposable
         {
             (HeapGraph graph, int collection, TimeSpan dumped) = await StageAsync(SnapshotStages.Walking, () => GcHeapDump.ReadAsync(processId, cancel), cancel);
             bool heard = collection >= 0 && await HeardAsync(collection, TimeSpan.FromSeconds(30));
-            string phases = $"heap dump {Durations.Said(dumped)}, retention {Durations.Said(graph.Analysed)}";
+            SnapshotPhases phases = new(dumped, null, graph.Analysed);
             return Place(graph, heard ? collections => collections.FindIndex(r => r.Count > collection) is var after and >= 0 ? after : collections.Count : null,
                 clock.Elapsed, phases, lacks);
         }
@@ -271,7 +271,7 @@ internal sealed class HeapHistory : IAsyncDisposable
     /// <summary>Places a snapshot among the collections held while it was taken, as many as came before it
     /// (<paramref name="before"/>): earlier snapshots are carried up to it and matched with it, then this one is followed
     /// too, through the collections after. With no placing (the collection never heard), its objects are not followed.</summary>
-    private MemorySnapshot Place(HeapGraph graph, Func<List<GcRecord>, int>? before, TimeSpan took, string phases, Words? lacks = null)
+    private MemorySnapshot Place(HeapGraph graph, Func<List<GcRecord>, int>? before, TimeSpan took, SnapshotPhases phases, Words? lacks = null)
     {
         lock (gate)
         {

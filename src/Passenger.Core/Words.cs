@@ -87,6 +87,10 @@ public sealed class Words : IEquatable<Words>
     /// of its own (a failure's reason as its message).</summary>
     public Words Capitalized() => IsVerbatim ? new(Upper(name, CultureInfo.InvariantCulture)) : new(new SaidCapitalized(this));
 
+    /// <summary>These words padded on the left with spaces to <paramref name="width"/> characters in every language: a
+    /// number in a column of them, its last digits lined up under the others'.</summary>
+    public Words PaddedLeft(int width) => IsVerbatim ? new(name.PadLeft(width)) : new(new SaidPadded(this, width));
+
     private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
 
     /// <summary>These words with their first letter in lower case as each language writes it: a sentence said as a clause
@@ -118,6 +122,13 @@ public sealed class Words : IEquatable<Words>
         public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Ending);
 
         public KeptSaid Keep() => new("trimmed", Items: [Trimmed.Keep()], Ending: Ending.ToString());
+    }
+
+    private sealed record SaidPadded(Words Padded, int Width) : ISaid
+    {
+        public string In(UiLanguage language) => Padded.Unpadded(language).PadLeft(Width);
+
+        public KeptSaid Keep() => new("padded", Places: Width, Items: [Padded.Keep()]);
     }
 
     private sealed record SaidCapitalized(Words Clause) : ISaid
@@ -192,6 +203,9 @@ public sealed class Words : IEquatable<Words>
             ("while", double milliseconds) => Durations.Words(TimeSpan.FromMilliseconds(milliseconds)),
             ("size", double bytes) => Sizes.Words((long)bytes),
             ("number", double value) => Numbers.Words(value, said.Places ?? 0),
+            ("column", double value) => Numbers.Column(value, said.Places ?? 0),
+            ("percent", double value) => Numbers.Percent(value, said.Places ?? 0),
+            ("padded", _) when items.Count == 1 && said.Places is { } width => items[0].PaddedLeft(width),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),

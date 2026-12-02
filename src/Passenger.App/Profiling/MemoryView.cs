@@ -137,7 +137,7 @@ public sealed class MemoryView : DockPanel
             return typeTable.Row([name, .. numbers]).Showing<HeapType>(type =>
             {
                 Named(name, type.Name);
-                Put(numbers, Core.Numbers.Said(type.Count), Sizes.Said(type.Bytes), Sizes.Said(type.RetainedBytes));
+                Put(numbers, Count(type.Count), Size(type.Bytes), Size(type.RetainedBytes));
             });
         });
         ListKeys.Act(types, new ListActs { Open = OpenType });
@@ -152,8 +152,8 @@ public sealed class MemoryView : DockPanel
             return deltaTable.Row([name, .. numbers]).Showing<TypeDelta>(type =>
             {
                 Named(name, type.Name);
-                Put(numbers, Signed(type.ObjectsDelta, Core.Numbers.Said), Signed(type.BytesDelta, Sizes.Said), Core.Numbers.Said(type.NewObjects), Sizes.Said(type.NewBytes),
-                    Core.Numbers.Said(type.DeadObjects), Sizes.Said(type.DeadBytes), Core.Numbers.Said(type.SurvivedObjects));
+                Put(numbers, Signed(type.ObjectsDelta, Core.Numbers.Words), Signed(type.BytesDelta, Sizes.Words), Count(type.NewObjects), Size(type.NewBytes),
+                    Count(type.DeadObjects), Size(type.DeadBytes), Count(type.SurvivedObjects));
             });
         });
         ListKeys.Act(deltas, new ListActs { Open = () => OpenDelta(Kind.New) });
@@ -174,7 +174,7 @@ public sealed class MemoryView : DockPanel
                 type.Text = item.Type;
                 address.Text = "  0x" + item.Address.ToString("x", System.Globalization.CultureInfo.InvariantCulture);
                 ToolTip.SetTip(name, item.Type);
-                Put(numbers, Sizes.Said(item.Bytes), Sizes.Said(item.RetainedBytes));
+                Put(numbers, Size(item.Bytes), Size(item.RetainedBytes));
             });
         });
         ListKeys.Act(objects, new ListActs { Open = OpenObject });
@@ -184,7 +184,7 @@ public sealed class MemoryView : DockPanel
         paths = List<TreeList>(() =>
         {
             TextBlock[] numbers = Numbers(2);
-            return pathTable.Row([PathStep(), .. numbers]).Showing<RetentionRow>(row => Put(numbers, Core.Numbers.Said(row.Node.Objects), Sizes.Said(row.Node.RetainedBytes)));
+            return pathTable.Row([PathStep(), .. numbers]).Showing<RetentionRow>(row => Put(numbers, Count(row.Node.Objects), Size(row.Node.RetainedBytes)));
         });
         paths.ItemsSource = pathRows;
         TreeKeys.Attach<RetentionRow>(paths, Toggle);
@@ -197,14 +197,14 @@ public sealed class MemoryView : DockPanel
             return keyTable.Row([name, .. numbers]).Showing<RetentionPath>(path =>
             {
                 Named(name, path.Text);
-                Put(numbers, Core.Numbers.Said(path.Objects), Sizes.Said(path.RetainedBytes));
+                Put(numbers, Count(path.Objects), Size(path.RetainedBytes));
             });
         });
         keyPathsPage = Framed(keyTable, keyPaths);
 
-        setTabs.Add(0, "Objects");
-        setTabs.Add(1, "Shortest Paths to Roots");
-        setTabs.Add(2, "Key Retention Paths");
+        setTabs.Add(0, ProfilingWords.ObjectsTab);
+        setTabs.Add(1, ProfilingWords.PathsToRootsTab);
+        setTabs.Add(2, ProfilingWords.KeyPathsTab);
         setTabs.Chosen += (_, tab) => ShowTab(tab);
         setPage = new DockPanel { Children = { setTabs, new Panel { Children = { objectsPage, pathsPage, keyPathsPage } } } };
 
@@ -245,7 +245,7 @@ public sealed class MemoryView : DockPanel
     public IReadOnlyList<RetentionPath> KeyPathRows => keyPaths.ItemsSource as IReadOnlyList<RetentionPath> ?? [];
 
     /// <summary>The trail of what was opened, as its crumbs read: "Snapshot #2 › New objects of the type Item".</summary>
-    public string Trail => string.Join(" › ", trail.Select(p => p.Crumb));
+    public string Trail => string.Join(" › ", trail.Select(p => p.Crumb.English));
 
     public string Summary => summary.Text ?? string.Empty;
 
@@ -377,11 +377,14 @@ public sealed class MemoryView : DockPanel
             }
             if (i == trail.Count - 1)
             {
-                crumbs.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, Text = trail[i].Crumb, VerticalAlignment = VerticalAlignment.Center });
+                TextBlock here = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center };
+                ShownWords.Set(here, TextBlock.TextProperty, trail[i].Crumb);
+                crumbs.Children.Add(here);
                 continue;
             }
             int back = i + 1;
-            Button crumb = new() { Classes = { StyleClasses.Link }, Content = trail[i].Crumb, VerticalAlignment = VerticalAlignment.Center };
+            Button crumb = new() { Classes = { StyleClasses.Link }, VerticalAlignment = VerticalAlignment.Center };
+            ShownWords.Set(crumb, ContentControl.ContentProperty, trail[i].Crumb);
             crumb.Click += (_, _) => Go([.. trail.Take(back)]);
             crumbs.Children.Add(crumb);
         }
@@ -400,7 +403,7 @@ public sealed class MemoryView : DockPanel
         {
             case SnapshotPage { Snapshot: var snapshot }:
                 Words taken = ProfilingWords.SnapshotSummary(Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes), Core.Numbers.Words(snapshot.Types.Count),
-                    snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Durations.Words(snapshot.Took), snapshot.Phases);
+                    snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Durations.Words(snapshot.Took), snapshot.Phases.Words);
                 taken = snapshot.Lacks is { } lacks ? SharedWords.Sentences(taken, lacks) : taken;
                 ShownWords.Set(summary, TextBlock.TextProperty, snapshot.Gone is { } gone ? SharedWords.Sentences(taken, ProfilingWords.SnapshotGone(gone)) : taken);
                 types.ItemsSource = snapshot.Types;
@@ -410,7 +413,7 @@ public sealed class MemoryView : DockPanel
                 break;
             case ComparisonPage { Comparison: var comparison }:
                 Words compared = ProfilingWords.ComparisonSummary(Core.Numbers.Words(comparison.NewObjects), Core.Numbers.Words(comparison.DeadObjects),
-                    Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.Name, comparison.Newer.Name);
+                    Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.NameWords, comparison.Newer.NameWords);
                 ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
                 deltas.ItemsSource = comparison.Types;
                 deltas.SelectedIndex = comparison.Types.Count > 0 ? 0 : -1;
@@ -419,7 +422,7 @@ public sealed class MemoryView : DockPanel
                 Action(ProfilingWords.OpenSurvivedObjects, () => OpenDelta(Kind.Survived));
                 break;
             case SetPage set:
-                ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.Name));
+                ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.NameWords));
                 objects.ItemsSource = set.Set.Objects;
                 objects.SelectedIndex = set.Set.Count > 0 ? 0 : -1;
                 ShowPaths(set.Paths);
@@ -437,7 +440,8 @@ public sealed class MemoryView : DockPanel
         MenuFlyout menu = new();
         foreach (MemorySnapshot other in snapshots.Select(r => r.Snapshot).Where(s => s != snapshot))
         {
-            menu.Items.Add(ListMenus.Item($"{other.Name} ({other.Taken:HH:mm:ss})", () => IdeErrors.Observe(CompareWithAsync(other))));
+            menu.Items.Add(ListMenus.Item(ProfilingWords.SnapshotTakenAt(other.NameWords, other.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)),
+                () => IdeErrors.Observe(CompareWithAsync(other))));
         }
         CompareMenu = menu;
         menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
@@ -668,7 +672,7 @@ public sealed class MemoryView : DockPanel
         return row.Showing<SnapshotRow>(listed =>
         {
             MemorySnapshot snapshot = listed.Snapshot;
-            name.Text = snapshot.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, snapshot.NameWords);
             letGo.IsVisible = listed.Gone is not null;
             ShownWords.Set(said, TextBlock.TextProperty, ProfilingWords.SnapshotRow(snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes)));
             ToolTip.SetTip(row, listed.Gone);
@@ -698,45 +702,49 @@ public sealed class MemoryView : DockPanel
         return cells;
     }
 
-    /// <summary>Numbers in their cells, each muted where it is nothing.</summary>
-    private static void Put(TextBlock[] cells, params string[] texts)
+    /// <summary>Numbers in their cells, said in the person's language, each muted where it is nothing.</summary>
+    private static void Put(TextBlock[] cells, params (Words Said, long Value)[] numbers)
     {
         for (int i = 0; i < cells.Length; i++)
         {
-            cells[i].Text = texts[i];
-            cells[i].Classes.Set(StyleClasses.Muted, texts[i] is "0" or "0 B");
+            ShownWords.Set(cells[i], TextBlock.TextProperty, numbers[i].Said);
+            cells[i].Classes.Set(StyleClasses.Muted, numbers[i].Value == 0);
         }
     }
+
+    private static (Words, long) Count(long count) => (Core.Numbers.Words(count), count);
+
+    private static (Words, long) Size(long bytes) => (Sizes.Words(bytes), bytes);
 
     private static TextBlock Muted(string text)
     {
         return MutedText.Caption(text);
     }
 
-    private static string Signed(long value, Func<long, string> format) => value switch
+    private static (Words, long) Signed(long value, Func<long, Words> said) => (value switch
     {
-        > 0 => $"+{format(value)}",
-        < 0 => $"−{format(-value)}",
-        _ => "0",
-    };
+        > 0 => ProfilingWords.MoreBy(said(value)),
+        < 0 => ProfilingWords.LessBy(said(-value)),
+        _ => Words.Verbatim("0"),
+    }, value);
 
-    private abstract record Page(string Crumb)
+    private abstract record Page(Words Crumb)
     {
         /// <summary>Whether it shows what a snapshot holds.</summary>
         public abstract bool Holds(MemorySnapshot snapshot);
     }
 
-    private sealed record SnapshotPage(MemorySnapshot Snapshot) : Page(Snapshot.Name)
+    private sealed record SnapshotPage(MemorySnapshot Snapshot) : Page(Snapshot.NameWords)
     {
         public override bool Holds(MemorySnapshot snapshot) => Snapshot == snapshot;
     }
 
-    private sealed record ComparisonPage(SnapshotComparison Comparison) : Page(Comparison.Title)
+    private sealed record ComparisonPage(SnapshotComparison Comparison) : Page(Comparison.TitleWords)
     {
         public override bool Holds(MemorySnapshot snapshot) => Comparison.Older == snapshot || Comparison.Newer == snapshot;
     }
 
-    private sealed record SetPage(ObjectSet Set, RetentionNode Paths, IReadOnlyList<RetentionPath> KeyPaths, int Tab) : Page(Set.Title)
+    private sealed record SetPage(ObjectSet Set, RetentionNode Paths, IReadOnlyList<RetentionPath> KeyPaths, int Tab) : Page(Set.TitleWords)
     {
         public override bool Holds(MemorySnapshot snapshot) => Set.Snapshot == snapshot;
     }

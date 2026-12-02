@@ -10,7 +10,8 @@ namespace Passenger.Core;
 public sealed record KeptWords(string English, string? Resources = null, string? Key = null, IReadOnlyList<KeptArgument>? Arguments = null, KeptSaid? Said = null);
 
 /// <summary>Words a language's own patterns say, kept as what they say: a while (<c>while</c>, its milliseconds), a size
-/// (<c>size</c>, its bytes), a number (<c>number</c>, with its places), words listed or offered as a choice (<c>list</c>,
+/// (<c>size</c>, its bytes), a number (<c>number</c>, with its places; <c>column</c> and <c>percent</c> to exactly them), words
+/// padded to a width (<c>padded</c>, the width its places), listed or offered as a choice (<c>list</c>,
 /// <c>either</c>, each item kept), words with their last character taken off or their first made upper or lower case
 /// (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the words their one item), and a
 /// culture's language (<c>language</c>, its tag the one item, as written).</summary>

@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Profiler;
 
 /// <summary>A type in a comparison of two snapshots: the difference in its objects and bytes, and its objects created
@@ -84,8 +86,11 @@ public sealed class SnapshotComparison
 
     public MemorySnapshot Newer { get; }
 
-    /// <summary>"Comparison of Snapshot #1 to Snapshot #2".</summary>
-    public string Title => $"Comparison of {Older.Name} to {Newer.Name}";
+    /// <summary>"Comparison of Snapshot #1 to Snapshot #2", in English, as an agent reads it.</summary>
+    public string Title => TitleWords.English;
+
+    /// <summary>What it is called, said in the person's language.</summary>
+    public Words TitleWords => ProfilerWords.ComparisonOf(Older.NameWords, Newer.NameWords);
 
     /// <summary>The types, the most grown first.</summary>
     public IReadOnlyList<TypeDelta> Types { get; }
@@ -101,15 +106,15 @@ public sealed class SnapshotComparison
     public string? Inexact { get; }
 
     /// <summary>The newer snapshot's objects of a type that the older did not have.</summary>
-    public ObjectSet NewObjectsOf(TypeDelta type) => Of(Newer, after, type, j => !survived[j], $"New objects of the type {type.Name}");
+    public ObjectSet NewObjectsOf(TypeDelta type) => Of(Newer, after, type, j => !survived[j], ProfilerWords.NewObjectsOf(Words.Verbatim(type.Name)));
 
     /// <summary>The older snapshot's objects of a type that the newer no longer has.</summary>
-    public ObjectSet DeadObjectsOf(TypeDelta type) => Of(Older, before, type, i => identity.Later[i] < 0, $"Dead objects of the type {type.Name}");
+    public ObjectSet DeadObjectsOf(TypeDelta type) => Of(Older, before, type, i => identity.Later[i] < 0, ProfilerWords.DeadObjectsOf(Words.Verbatim(type.Name)));
 
     /// <summary>The newer snapshot's objects of a type that the older had too.</summary>
-    public ObjectSet SurvivedObjectsOf(TypeDelta type) => Of(Newer, after, type, j => survived[j], $"Survived objects of the type {type.Name}");
+    public ObjectSet SurvivedObjectsOf(TypeDelta type) => Of(Newer, after, type, j => survived[j], ProfilerWords.SurvivedObjectsOf(Words.Verbatim(type.Name)));
 
-    private static ObjectSet Of(MemorySnapshot snapshot, HeapGraph graph, TypeDelta type, Func<int, bool> chosen, string title)
+    private static ObjectSet Of(MemorySnapshot snapshot, HeapGraph graph, TypeDelta type, Func<int, bool> chosen, Words title)
     {
         List<int> found = [];
         for (int i = 0; i < graph.Count; i++)

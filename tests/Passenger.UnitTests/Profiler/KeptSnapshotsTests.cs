@@ -63,7 +63,7 @@ public sealed class KeptSnapshotsTests
         {
             earlier[older] = new Identity([.. Enumerable.Range(0, Objects)], null);
         }
-        MemorySnapshot snapshot = new(kept, number, new DateTime(2026, 10, 29, 12, 0, number, DateTimeKind.Local), graph, TimeSpan.FromSeconds(1), "dump 1.0 s", earlier);
+        MemorySnapshot snapshot = new(kept, number, new DateTime(2026, 10, 29, 12, 0, number, DateTimeKind.Local), graph, TimeSpan.FromSeconds(1), new SnapshotPhases(TimeSpan.FromSeconds(1), null, TimeSpan.Zero), earlier);
         kept.Took(snapshot);
         return (snapshot, new WeakReference(graph));
     }

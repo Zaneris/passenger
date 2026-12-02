@@ -199,7 +199,7 @@ public sealed class GameFramesView : DockPanel
         ShownWords.Set(summary, TextBlock.TextProperty, Said(game, over, within));
         ShownWords.Set(frameLink, ContentControl.ContentProperty, Opened is not { } opened ? null
             : Chosen is not null ? ProfilingWords.OpenFrameCalls(FramesView.FrameNumber(opened.Number))
-            : ProfilingWords.OpenSlowestFrameCalls(FramesView.FrameNumber(opened.Number), Numbers.Fixed(opened.FrameMs, 1)));
+            : ProfilingWords.OpenSlowestFrameCalls(FramesView.FrameNumber(opened.Number), Numbers.Column(opened.FrameMs, 1)));
         frameLink.IsVisible = Opened is not null;
         foreach (GameRow kind in Kinds(game, over, within))
         {
@@ -243,7 +243,7 @@ public sealed class GameFramesView : DockPanel
         IReadOnlyList<RenderArea> rendered = GameProfile.Rendered(over);
         if (rendered.Count > 0)
         {
-            List<GameRow> stages = [.. rendered.Select(a => new GameRow(Words.Verbatim(a.Name), ProfilingWords.StageOnGpu(Numbers.Fixed(a.GpuMs, 1)), a.CpuMs, null, null, null, [], 1))];
+            List<GameRow> stages = [.. rendered.Select(a => new GameRow(Words.Verbatim(a.Name), ProfilingWords.StageOnGpu(Numbers.Column(a.GpuMs, 1)), a.CpuMs, null, null, null, [], 1))];
             kinds.Add(new GameRow(ProfilingWords.RenderingOnCpu, game.Gpu, stages.Sum(s => s.Own), null, null, null, stages));
         }
         return kinds;
@@ -264,16 +264,16 @@ public sealed class GameFramesView : DockPanel
         double script = over.Sum(f => f.ScriptMs);
         double sharp = within.FrameMs.Sum();
         double all = over.Sum(f => f.FrameMs);
-        string godot = Numbers.Fixed(Math.Max(0, all - physics - script - sharp), 1);
+        Words godot = Numbers.Column(Math.Max(0, all - physics - script - sharp), 1);
         if (Chosen is { } one)
         {
-            return ProfilingWords.GameFrameSummary(FramesView.FrameNumber(one.Number), Numbers.Fixed(one.StartMs - origin, 0), Numbers.Fixed(one.FrameMs, 1), Numbers.Fixed(physics, 1),
-                Numbers.Fixed(script, 1), Numbers.Fixed(sharp, 1), godot, drawn);
+            return ProfilingWords.GameFrameSummary(FramesView.FrameNumber(one.Number), Numbers.Column(one.StartMs - origin, 0), Numbers.Column(one.FrameMs, 1), Numbers.Column(physics, 1),
+                Numbers.Column(script, 1), Numbers.Column(sharp, 1), godot, drawn);
         }
         double[] times = [.. over.Select(f => f.FrameMs).Order()];
         GameFrame longest = over.MaxBy(f => f.FrameMs)!;
-        return ProfilingWords.GameFramesSummary(game.Engine, over.Count, Numbers.Fixed(UiFrames.Percentile(times, 0.5), 1), Numbers.Fixed(longest.FrameMs, 1),
-            FramesView.FrameNumber(longest.Number), Numbers.Fixed(physics, 1), Numbers.Fixed(script, 1), Numbers.Fixed(sharp, 1), godot, drawn);
+        return ProfilingWords.GameFramesSummary(game.Engine, over.Count, Numbers.Column(UiFrames.Percentile(times, 0.5), 1), Numbers.Column(longest.FrameMs, 1),
+            FramesView.FrameNumber(longest.Number), Numbers.Column(physics, 1), Numbers.Column(script, 1), Numbers.Column(sharp, 1), godot, drawn);
     }
 
     /// <summary>A function's row opened: its script at its line, or its C# source; false for any other row.</summary>

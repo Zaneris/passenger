@@ -605,4 +605,44 @@
     <value>objects let go</value>
     <comment>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</comment>
   </data>
+  <data name="CallTime" xml:space="preserve">
+    <value>{share}  {ms} ms</value>
+    <comment>A call tree row's numbers, in the code font: its share of the run (12.5%) and its time in milliseconds, each padded with spaces to line up; keep the two spaces between them.</comment>
+  </data>
+  <data name="CallKilobytes" xml:space="preserve">
+    <value>{share}  {kilobytes} KB</value>
+    <comment>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</comment>
+  </data>
+  <data name="AllocatedShare" xml:space="preserve">
+    <value>{share}  {size}</value>
+    <comment>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</comment>
+  </data>
+  <data name="CollectionsRow" xml:space="preserve">
+    <value>GC</value>
+    <comment>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</comment>
+  </data>
+  <data name="MoreBy" xml:space="preserve">
+    <value>+{amount}</value>
+    <comment>A number in a memory snapshot comparison's table that grew: by how many objects or bytes (+1,234, +1.5 MB).</comment>
+  </data>
+  <data name="LessBy" xml:space="preserve">
+    <value>−{amount}</value>
+    <comment>A number in a memory snapshot comparison's table that shrank: by how many objects or bytes (−1,234, −1.5 MB); the sign is the minus sign U+2212.</comment>
+  </data>
+  <data name="SnapshotTakenAt" xml:space="preserve">
+    <value>{snapshot} ({time})</value>
+    <comment>A memory snapshot in Compare With's menu: its name (Snapshot #2) and when it was taken (14:02:11).</comment>
+  </data>
+  <data name="ObjectsTab" xml:space="preserve">
+    <value>Objects</value>
+    <comment>A tab of an object set on the profiler's Memory page: the set's objects.</comment>
+  </data>
+  <data name="PathsToRootsTab" xml:space="preserve">
+    <value>Shortest Paths to Roots</value>
+    <comment>A tab of an object set on the profiler's Memory page: the shortest paths from a GC root that keep its objects alive.</comment>
+  </data>
+  <data name="KeyPathsTab" xml:space="preserve">
+    <value>Key Retention Paths</value>
+    <comment>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</comment>
+  </data>
 </root>

@@ -154,13 +154,13 @@ public sealed class FramesView : DockPanel
             return Words.Verbatim(string.Empty);
         }
         UiFrame longest = all.MaxBy(f => f.DurationMs)!;
-        return ProfilingWords.AvaloniaFramesSummary(all.Count, Numbers.Fixed(UiFrames.MedianMs(all), 1), Numbers.Fixed(longest.DurationMs, 1), FrameNumber(longest.Number),
-            Numbers.Fixed(all.Sum(f => f.MeasureMs), 1), Numbers.Fixed(all.Sum(f => f.ArrangeMs), 1), Numbers.Fixed(all.Sum(f => f.RecordMs), 1), Numbers.Fixed(all.Sum(f => f.CompositeMs), 1));
+        return ProfilingWords.AvaloniaFramesSummary(all.Count, Numbers.Column(UiFrames.MedianMs(all), 1), Numbers.Column(longest.DurationMs, 1), FrameNumber(longest.Number),
+            Numbers.Column(all.Sum(f => f.MeasureMs), 1), Numbers.Column(all.Sum(f => f.ArrangeMs), 1), Numbers.Column(all.Sum(f => f.RecordMs), 1), Numbers.Column(all.Sum(f => f.CompositeMs), 1));
     }
 
     private Words Said(UiFrame frame) =>
-        ProfilingWords.AvaloniaFrameSummary(FrameNumber(frame.Number), Numbers.Fixed(frame.StartMs - origin, 0), Numbers.Fixed(frame.DurationMs, 1), frame.MeasurePasses, frame.ArrangePasses,
-            frame.Measures, frame.Arranges, Numbers.Fixed(frame.MeasureMs, 1), Numbers.Fixed(frame.ArrangeMs, 1), Numbers.Fixed(frame.RecordMs, 1), Numbers.Fixed(frame.CompositeMs, 1));
+        ProfilingWords.AvaloniaFrameSummary(FrameNumber(frame.Number), Numbers.Column(frame.StartMs - origin, 0), Numbers.Column(frame.DurationMs, 1), frame.MeasurePasses, frame.ArrangePasses,
+            frame.Measures, frame.Arranges, Numbers.Column(frame.MeasureMs, 1), Numbers.Column(frame.ArrangeMs, 1), Numbers.Column(frame.RecordMs, 1), Numbers.Column(frame.CompositeMs, 1));
 
     /// <summary>A frame's number as the page names it, written plain.</summary>
     internal static string FrameNumber(long number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -138,7 +138,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Workspace/Gherkin/{StepMatcher.cs,StepConversions.cs,StepExpressions.cs,TableColumns.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.Profiler/SessionStarts.cs]
+[src/Passenger.Profiler/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Terminal/**.cs]

@@ -43,7 +43,7 @@ public sealed class GcHeapDumpTests
             Assert.Equal(24, graph.Retained[graph.IndexOf(0x4000)]);
             Assert.Equal(32 + 40 + 24 + 24, graph.Retained[graph.IndexOf(0x1000)]);
 
-            MemorySnapshot snapshot = new(new KeptSnapshots(), 1, DateTime.Now, graph, TimeSpan.Zero, string.Empty, new Dictionary<int, Identity>());
+            MemorySnapshot snapshot = new(new KeptSnapshots(), 1, DateTime.Now, graph, TimeSpan.Zero, new SnapshotPhases(TimeSpan.Zero, null, TimeSpan.Zero), new Dictionary<int, Identity>());
             ObjectSet items = snapshot.ObjectsOf(snapshot.Types.Single(t => t.Name == "Item"));
             Assert.Equal(
                 ["Static reference: Items → System.Collections.Generic.List<Item> → Item[] elements → Item", "Kept by the runtime → Item"],

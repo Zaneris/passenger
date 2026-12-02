@@ -744,6 +744,56 @@
         <target state="translated" state-qualifier="leveraged-mt">ऑब्जेक्ट छोड़ दिए</target>
         <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
       </trans-unit>
+      <trans-unit id="CallTime">
+        <source>{share}  {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
+        <note>A call tree row's numbers, in the code font: its share of the run (12.5%) and its time in milliseconds, each padded with spaces to line up; keep the two spaces between them.</note>
+      </trans-unit>
+      <trans-unit id="CallKilobytes">
+        <source>{share}  {kilobytes} KB</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share}  {kilobytes} KB</target>
+        <note>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</note>
+      </trans-unit>
+      <trans-unit id="AllocatedShare">
+        <source>{share}  {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share}  {size}</target>
+        <note>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</note>
+      </trans-unit>
+      <trans-unit id="CollectionsRow">
+        <source>GC</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC</target>
+        <note>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</note>
+      </trans-unit>
+      <trans-unit id="MoreBy">
+        <source>+{amount}</source>
+        <target state="translated" state-qualifier="leveraged-mt">+{amount}</target>
+        <note>A number in a memory snapshot comparison's table that grew: by how many objects or bytes (+1,234, +1.5 MB).</note>
+      </trans-unit>
+      <trans-unit id="LessBy">
+        <source>−{amount}</source>
+        <target state="translated" state-qualifier="leveraged-mt">−{amount}</target>
+        <note>A number in a memory snapshot comparison's table that shrank: by how many objects or bytes (−1,234, −1.5 MB); the sign is the minus sign U+2212.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotTakenAt">
+        <source>{snapshot} ({time})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} ({time})</target>
+        <note>A memory snapshot in Compare With's menu: its name (Snapshot #2) and when it was taken (14:02:11).</note>
+      </trans-unit>
+      <trans-unit id="ObjectsTab">
+        <source>Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऑब्जेक्ट</target>
+        <note>A tab of an object set on the profiler's Memory page: the set's objects.</note>
+      </trans-unit>
+      <trans-unit id="PathsToRootsTab">
+        <source>Shortest Paths to Roots</source>
+        <target state="translated" state-qualifier="leveraged-mt">रूट तक सबसे छोटे पाथ</target>
+        <note>A tab of an object set on the profiler's Memory page: the shortest paths from a GC root that keep its objects alive.</note>
+      </trans-unit>
+      <trans-unit id="KeyPathsTab">
+        <source>Key Retention Paths</source>
+        <target state="translated" state-qualifier="leveraged-mt">मुख्य रिटेंशन पाथ</target>
+        <note>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1,4 +1,5 @@
 using System.Collections;
+using Passenger.Core;
 
 namespace Passenger.Profiler;
 
@@ -47,10 +48,10 @@ public sealed class ObjectSet
     /// <summary>Its snapshot's objects, held for as long as the set is, though the snapshot let go of them.</summary>
     private readonly HeapGraph graph;
 
-    internal ObjectSet(MemorySnapshot snapshot, HeapGraph graph, string title, int[] members)
+    internal ObjectSet(MemorySnapshot snapshot, HeapGraph graph, Words title, int[] members)
     {
         Snapshot = snapshot;
-        Title = title;
+        TitleWords = title;
         this.graph = graph;
         Array.Sort(members, (a, b) => graph.Retained[b].CompareTo(graph.Retained[a]) is var c and not 0 ? c : a.CompareTo(b));
         this.members = members;
@@ -72,8 +73,11 @@ public sealed class ObjectSet
 
     public MemorySnapshot Snapshot { get; }
 
-    /// <summary>What it is called: "New objects of the type Item".</summary>
-    public string Title { get; }
+    /// <summary>What it is called: "New objects of the type Item", in English, as an agent reads it.</summary>
+    public string Title => TitleWords.English;
+
+    /// <summary>What it is called, said in the person's language.</summary>
+    public Words TitleWords { get; }
 
     public int Count => members.Length;
 

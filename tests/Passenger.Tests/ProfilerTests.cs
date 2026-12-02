@@ -207,6 +207,23 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         Snapshot snapshot = view.Snapshot!;
         Assert.True(snapshot.CutShort is null, $"The trace of a program that ended by itself was read as cut short: {snapshot.CutShort}");
         Assert.StartsWith("Main thread", snapshot.Threads[0].Name, StringComparison.Ordinal);
+        // The call tree says its threads and its numbers in the person's language, their English kept for an agent.
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            TreeList calls = view.GetVisualDescendants().OfType<TreeList>().First(t => t.IsEffectivelyVisible);
+            calls.ScrollIntoView(view.Rows[0]);
+            Ui.Settle();
+            string[] shown = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+            Assert.True(shown.Any(t => t.StartsWith("[Ṁåîñ ţĥŕéåđ ([Ţĥŕéåđ ", StringComparison.Ordinal)) && shown.Any(t => t.Contains('%') && t.Contains("] ɱš", StringComparison.Ordinal))
+                && !shown.Any(t => t.Contains("Main thread", StringComparison.Ordinal) || t.EndsWith(" ms", StringComparison.Ordinal)),
+                $"The call tree did not say its main thread and its times in the person's language: {string.Join(" | ", shown.Where(t => t.Length > 0))}");
+            Assert.StartsWith("Main thread", snapshot.Threads[0].Name, StringComparison.Ordinal);
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
         Assert.Equal(snapshot.Samples, view.Flame.Root!.Total);
         Assert.Contains(view.Rows, r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
         TreeKeysCheck.Press(window, view.Rows, view.Rows[0], "the profiler's call tree");

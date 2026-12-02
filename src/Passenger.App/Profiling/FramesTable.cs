@@ -68,7 +68,7 @@ internal static class FramesTable
 
     /// <summary>A time in its cell to a tenth of a millisecond, muted where it rounds to nothing; empty where there is none.</summary>
     public static void PutMs(TextBlock cell, double? ms) =>
-        Put(cell, ms is { } time ? ProfilingWords.Milliseconds(Numbers.Fixed(time, 1)) : null, ms is { } some && Math.Round(some, 1) == 0);
+        Put(cell, ms is { } time ? ProfilingWords.Milliseconds(Numbers.Column(time, 1)) : null, ms is { } some && Math.Round(some, 1) == 0);
 
     /// <summary>A count in its cell, muted where it is nothing; empty where there is none.</summary>
     public static void PutCount(TextBlock cell, long? count) => Put(cell, count is { } some ? Numbers.Words(some) : null, count == 0);
