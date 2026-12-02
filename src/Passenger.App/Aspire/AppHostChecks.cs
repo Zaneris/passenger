@@ -58,11 +58,10 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
         }
     }
 
-    /// <summary>A finding's warning, in the words of Aspire's rule where it refuses the name.</summary>
+    /// <summary>A finding's warning, in the words of its problem where it has one.</summary>
     private static Marker Mark(AppHostFinding found)
     {
-        Words said = found.Refused is { } refused ? refused.Said
-            : found.Twice ? Roslyn.Extension.Wordings.ResourceNamedAlready(found.Name).Said
+        Words said = found.Problem is { } problem ? problem.Said
             : found.Near is [{ } near, ..] ? AssistWords.AppHostNamesNoResourceNear(Words.Verbatim(found.Name), Words.Verbatim(near))
             : AssistWords.AppHostNamesNoResource(Words.Verbatim(found.Name));
         return new Marker(found.At, MarkerKind.Warning, said.English) { Worded = said };

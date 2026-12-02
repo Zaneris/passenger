@@ -109,8 +109,8 @@ public sealed class AppHostScriptsTests
             await notes.waitForResourceHealthy("");
             """;
         IReadOnlyList<AppHostFinding> found = AppHostScripts.Findings(AppHostScripts.Read(AppHostLanguage.TypeScript, Host, AppHostScripts.Sdk(AppHostLanguage.TypeScript, TypeScriptSdk)));
-        Assert.Equal([("cache", true, false, ""), ("my_db", false, true, ""), ("cahce", false, false, "cache"), ("queue", false, false, "")],
-            found.Select(f => (Of(Host, f.At), f.Twice, f.Refused is not null, string.Join(",", f.Near))));
+        Assert.Equal([("cache", "ResourceNamedAlready", ""), ("my_db", "ResourceNameCharacters", ""), ("cahce", null, "cache"), ("queue", null, "")],
+            found.Select(f => (Of(Host, f.At), f.Problem?.Key, string.Join(",", f.Near))));
         Assert.Equal(Host.IndexOf("\"cache\"", Host.IndexOf('\n'), StringComparison.Ordinal) + 1, found[0].At.Start);
     }
 

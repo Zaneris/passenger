@@ -24,11 +24,11 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         project.Reset();
     }
 
-    /// <summary>Code help over an AppHost's resources as one flow, each step one test's check in an instance of its
-    /// own: AddProject and an identifier going to their declarations, a connection string to its AppHost line, a
-    /// resource renamed everywhere under one Undo, a parameter with no value marked and set in user secrets or
-    /// appsettings, a secret one giving the AppHost a UserSecretsId, the marks following what the AppHost
-    /// reads, and a TypeScript AppHost's resource names completed, checked and followed.</summary>
+    /// <summary>Code help over an AppHost's resources as one flow, each step one test's check in an instance of its own:
+    /// AddProject and an identifier going to their declarations, a connection string to its AppHost line, a resource renamed
+    /// everywhere under one Undo, a parameter with no value marked and set in user secrets or appsettings, a secret one giving
+    /// the AppHost a UserSecretsId, the marks following what the AppHost reads, a C# AppHost's names checked by the rule every
+    /// AppHost's language takes, and a TypeScript AppHost's resource names completed, checked and followed.</summary>
     [AvaloniaFact]
     public void An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably()
     {
@@ -41,6 +41,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Flow.StepApart("a parameter s value typed in appsettings and not saved takes its mark away", () => new AspireCodeHelpTests(project), t => t.A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away());
         Flow.StepApart("a parameter only settings files the AppHost never reads give is marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked());
         Flow.StepApart("a parameter made optional or given by Aspire s secrets of its environment is not marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked());
+        Flow.StepApart("a C# AppHost warns of a name added twice where both run once and leaves a name Aspire refuses to Aspire s analyzer", () => new AspireCodeHelpTests(project), t => t.A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer());
         Flow.StepApart("a TypeScript AppHosts resource names are completed checked changed and followed", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed());
     }
 
@@ -384,6 +385,34 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             window.Close();
             Directory.Delete(secrets, recursive: true);
         }
+    }
+
+    /// <summary>A C# AppHost's names checked by the rule a TypeScript AppHost's are: a name added again, letter case aside,
+    /// where both run once is warned of in Aspire's words, one added again inside a branch is not, and a name Aspire's rule
+    /// refuses is marked once, by Aspire's own analyzer (ASPIRE006), which the AppHost's package carries.</summary>
+    private void A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer()
+    {
+        string program = PathNames.Canonical(project.PathOf("Host/Program.cs"));
+        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
+            "builder.AddConnectionString(\"API\");\nbuilder.AddConnectionString(\"my_db\");\nif (args.Length > 0)\n{\n    builder.AddConnectionString(\"db\");\n}\nbuilder.Build().Run();",
+            StringComparison.Ordinal));
+        MainWindow window = project.Open(program);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => Marked(editor, "ASPIRE006").Length == 1 && Marked(editor, null).Length == 1,
+                () => $"the name added twice and the one Aspire refuses, each marked once: {string.Join("; ", editor.Markers.Select(m => $"{m.Code}: {m.Message}"))}");
+            Assert.Equal(("API", "The AppHost has a resource named API already"), Marked(editor, null)[0]);
+            Assert.Equal("\"my_db\"", Marked(editor, "ASPIRE006")[0].Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static (string Name, string Message)[] Marked(CodeEditor editor, string? code) =>
+            [.. editor.Markers.Where(m => m.Code == code && m.Kind is MarkerKind.Warning or MarkerKind.Error)
+                .Select(m => (editor.Document.Snapshot.GetText(m.Range.Start, m.Range.Length), m.Said))];
     }
 
     /// <summary>A TypeScript AppHost, Aspire 17's apphost.mts its aspire.config.json names, read by the SDK the aspire CLI
