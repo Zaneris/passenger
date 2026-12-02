@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<!-- Pad.g.cs: 6,000 static methods never called, each one more precode the runtime makes as its address is asked, written
+	     at build as the product of four lists of digits, an item's metadata from another list batching over it. -->
+	<Target Name="WritePads" BeforeTargets="BeforeCompile;CoreCompile">
+		<PropertyGroup>
+			<PadsFile>$(IntermediateOutputPath)Pad.g.cs</PadsFile>
+		</PropertyGroup>
+		<ItemGroup>
+			<PadThousand Include="0;1;2;3;4;5" />
+			<PadHundred Include="0;1;2;3;4;5;6;7;8;9" />
+			<PadTen Include="0;1;2;3;4;5;6;7;8;9" />
+			<PadOne Include="0;1;2;3;4;5;6;7;8;9" />
+			<PadTwo Include="@(PadThousand)" Hundred="%(PadHundred.Identity)" />
+			<PadThree Include="@(PadTwo)" Ten="%(PadTen.Identity)" />
+			<Pad Include="@(PadThree)" One="%(PadOne.Identity)" />
+			<PadLine Include="// Written at build by the project's WritePads target." />
+			<PadLine Include="public static class Pad" />
+			<PadLine Include="{" />
+			<PadLine Include="@(Pad->'%20%20%20%20public static int M%(Identity)%(Hundred)%(Ten)%(One)() =%3E %(One)%3B')" />
+			<PadLine Include="}" />
+			<Compile Include="$(PadsFile)" />
+			<FileWrites Include="$(PadsFile)" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(PadsFile)" Lines="@(PadLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+	</Target>
+
+</Project>

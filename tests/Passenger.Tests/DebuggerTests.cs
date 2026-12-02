@@ -219,10 +219,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
-    /// condition or a tracepoint, the Breakpoints window listing, turning off, adding and keeping exception breakpoints, an
-    /// exception breakpoint stopping by its type, its condition and its handler options, Mute letting a run pass every
-    /// breakpoint until unmuted, temporary, waiting and method breakpoints, breakpoints exported and imported again, a
-    /// snapshot point's captures opened as past stops, and a recording's calls stepped back through.</summary>
+    /// condition or a tracepoint, the Breakpoints window's exception breakpoints kept and stopping by type, condition and
+    /// handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's captures opened as past
+    /// stops, a recording stepped back through, and a thread started where .NET's trace of its start reads before its entry
+    /// running, recorded or not.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -319,6 +319,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a thread started where dotnet's trace of its start reads before its entry runs recorded and unrecorded", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -663,6 +669,37 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 $"{where} the plot stands {(Beside() ? "beside" : "over")} the list across {plot.X:0.#} to {plot.Right:0.#}, the overview "
                 + $"{(view.Overview.IsEffectivelyVisible ? "shown" : "hidden")} across {strip.X:0.#} to {strip.Right:0.#}, where the plot stands "
                 + $"{(beside ? "beside" : "over")} the list on the overview's axis");
+        }
+    }
+
+    /// <summary>EdgeThread on .NET 10, which makes the entry .NET starts each thread through first in a fresh page of its
+    /// precodes, the page before it uncommitted, then starts a thread: .NET's trace of that start under a debugger reads the
+    /// bytes before the entry, which would end the program, so Passenger's startup hook makes the entry before Main. Debugged
+    /// recording with Hot Reload off (the hook recording alone gives) and unrecorded with Hot Reload on (Hot Reload's own), its
+    /// thread runs and the program ends as it would run alone.</summary>
+    private void A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded()
+    {
+        string folder = TestFolders.Create("edge-");
+        Debugging.Helpers.Debuggees.CopyTo("EdgeThread", folder);
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            foreach ((bool recorded, bool hotReload) in new[] { (true, false), (false, true) })
+            {
+                window.ApplySettings(window.Settings with { RecordCalls = recorded, HotReloadWhileDebugging = hotReload });
+                StartDebugging(window);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, $"the program debugged {(recorded ? "recording" : "unrecorded")} to end");
+                string said = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
+                Assert.True(System.Text.RegularExpressions.Regex.IsMatch(said, @"the new thread ran\r?\ndone"),
+                    $"Debugged {(recorded ? "recording with Hot Reload off" : "unrecorded with Hot Reload on")}, the program did not run its thread to its end, so .NET's trace "
+                    + $"of the thread's start ended it; its console says:\n{said}");
+            }
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls, HotReloadWhileDebugging = new AppSettings().HotReloadWhileDebugging });
+            window.Close();
         }
     }
 
