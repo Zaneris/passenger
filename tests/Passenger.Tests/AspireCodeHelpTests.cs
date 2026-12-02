@@ -26,9 +26,9 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
     /// <summary>Code help over an AppHost's resources as one flow, each step one test's check in an instance of its own:
     /// AddProject and an identifier going to their declarations, a connection string to its AppHost line, a resource renamed
-    /// everywhere under one Undo, a parameter with no value marked and set in user secrets or appsettings, a secret one giving
-    /// the AppHost a UserSecretsId, the marks following what the AppHost reads, a C# AppHost's names checked by the rule every
-    /// AppHost's language takes, and a TypeScript AppHost's resource names completed, checked and followed.</summary>
+    /// everywhere under one Undo, parameters with no value marked and set where the AppHost reads them, a C# AppHost's names
+    /// checked by the rule every AppHost's language takes, a TypeScript AppHost's resource names completed, checked and
+    /// followed, and its parameter set in its Aspire secrets and its resource renamed with its service's reads.</summary>
     [AvaloniaFact]
     public void An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably()
     {
@@ -43,6 +43,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Flow.StepApart("a parameter made optional or given by Aspire s secrets of its environment is not marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked());
         Flow.StepApart("a C# AppHost warns of a name added twice where both run once and leaves a name Aspire refuses to Aspire s analyzer", () => new AspireCodeHelpTests(project), t => t.A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer());
         Flow.StepApart("a TypeScript AppHosts resource names are completed checked changed and followed", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed());
+        Flow.StepApart("a TypeScript AppHosts parameter is set in its Aspire secrets and a resource renamed with its services reads under one undo", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo());
     }
 
     /// <summary>Connections as one flow, each step one test's check in an instance of its own: completion offering only
@@ -495,6 +496,54 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
         static IEnumerable<string> Warned(MainWindow window) =>
             window.EditorArea.Documents.First(d => d.Name == "apphost.mts").Markers.Where(m => m.Kind == MarkerKind.Warning && m.Code is null).Select(m => m.Message);
+    }
+
+    /// <summary>A TypeScript AppHost's parameter with no value of its own is marked until the AppHost's Aspire secrets give it
+    /// one (where the aspire CLI keeps them, the run's own folder in place of the person's ~/.aspire): its fix asks the value,
+    /// masked for a secret, and keeps it there for the environment it runs in, as <c>aspire secret set</c> writes it, its mark
+    /// going; Undo takes the file back. A resource it adds is renamed where it adds it and where its C# service reads it,
+    /// one command Undo takes back whole.</summary>
+    private void A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo()
+    {
+        string appHost = PathNames.Canonical(project.PathOf("TsHost/apphost.mts"));
+        string host = Project.TypeScriptHost.Replace("const shop", "const key = await builder.addParameter(\"key\", { secret: true });\n"
+            + "const mode = await builder.addParameter(\"mode\");\nawait builder.addParameter(\"given\", { value: \"set\" });\nconst shop", StringComparison.Ordinal);
+        project.Write("TsHost/apphost.mts", host);
+        string secrets = Path.Combine(TestRun.AspireSecrets, Passenger.App.Aspire.AspireSecrets.IdOf(appHost), "Development.json");
+        string service = File.ReadAllText(project.PathOf("Orders/Program.cs"));
+        MainWindow window = project.Open(appHost);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key", "mode"]), () => $"the parameters with no value, and only those, to be marked: {string.Join(", ", UnsetParameters(window))}");
+            SetParameter(window, "addParameter(\"ke", "Set key in the AppHost's Aspire secrets…", secret: true, "s3cret-value");
+            Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets).Contains("\"Parameters:key\": \"s3cret-value\"", StringComparison.Ordinal),
+                "the secret to be kept where the aspire CLI keeps the AppHost's secrets");
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
+            Assert.True(window.Status == "Set key in the AppHost's Aspire secrets (Development)", $"Setting the secret said: {window.Status}");
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Settle();
+            Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets it made: {window.Status}");
+
+            window.OpenFile(project.PathOf("Orders/Program.cs"));
+            window.OpenFile(appHost);
+            Ui.Settle();
+            Rename(window, "addConnectionString(\"ord", "orders", "store-db");
+            Ui.Run(window, AppActions.SaveAll);
+            Assert.Contains("addConnectionString(\"store-db\")", File.ReadAllText(appHost), StringComparison.Ordinal);
+            Assert.Contains("GetConnectionString(\"store-db\")", File.ReadAllText(project.PathOf("Orders/Program.cs")), StringComparison.Ordinal);
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Run(window, AppActions.SaveAll);
+            Assert.Equal(host, File.ReadAllText(appHost));
+            Assert.Equal(service, File.ReadAllText(project.PathOf("Orders/Program.cs")));
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(secrets);
+        }
     }
 
     /// <summary>A parameter's fix chosen at the caret placed after some text, its value typed into the box it asks with

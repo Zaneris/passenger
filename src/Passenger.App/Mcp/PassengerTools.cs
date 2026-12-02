@@ -948,6 +948,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             RefactorOutcome compose = await window.Assist.Languages.Compose.RenameComposeAsync(yaml.Document, offset, composed.Name, newName);
             return await ChangeAnswerAsync(compose, cancel);
         }
+        // A resource of an AppHost of another language, from where the AppHost adds or names it, as from the window.
+        if (await window.Assist.Languages.AppHosts.ResourceAtAsync(served.Document, offset) is { } scripted)
+        {
+            if (scripted == newName)
+            {
+                return $"{newName} is its name already";
+            }
+            return await ChangeAnswerAsync(await window.Assist.Languages.AppHosts.RenameResourceAsync(served.Document.Path, scripted, newName), cancel);
+        }
         // A Godot name a string gives (an input action, a group, an autoload…) is renamed where the project defines it, as from the window.
         if (served is ServerServed { Web: null } named && named.Document.Language == Languages.Language.CSharp
             && await window.Assist.Languages.CSharp.GodotKindAtAsync(named.Document, offset) is { } kind)
@@ -992,7 +1001,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Anchor held = window.Assist.Actions.HeldAt(served.Document, offset);
             try
             {
-                resource = await CSharpAssist.AspireResourceAtAsync(server.Lsp, offset);
+                resource = await window.Assist.Languages.CSharp.AspireResourceAtAsync(served.Document, server.Lsp, offset);
                 offset = held.Offset;
             }
             finally

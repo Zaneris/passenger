@@ -1649,7 +1649,8 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The open AppHosts of another language than C# read for their resource names (<see cref="Passenger.App.Aspire.AppHostChecks"/>).</summary>
     internal AppHostChecks AppHostChecks => field ??= Checking(new AppHostChecks(
-        path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document)));
+        path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document),
+        () => setup.Editors.Texts()));
 
     /// <summary>The AppHost checks, each read of an open AppHost telling its services' help that what it gives them may have changed.</summary>
     private AppHostChecks Checking(AppHostChecks checks)

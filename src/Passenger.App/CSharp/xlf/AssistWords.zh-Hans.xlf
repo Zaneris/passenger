@@ -1635,9 +1635,9 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>What an Aspire fix that changes a resource's name writes, beside its title.</note>
       </trans-unit>
       <trans-unit id="SetParameterIn">
-        <source>{where, select, secrets {Set {name} in the AppHost''s user secrets…} other {Set {name} in the AppHost''s appsettings.json…}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {在 AppHost 的用户机密中设置 {name}…} other {在 AppHost 的 appsettings.json 中设置 {name}…}}</target>
-        <note>An Aspire fix's title: ask the value of the AppHost parameter {name} and keep it in the AppHost's user secrets (a secret) or its appsettings.json.</note>
+        <source>{where, select, secrets {Set {name} in the AppHost''s user secrets…} aspire {Set {name} in the AppHost''s Aspire secrets…} other {Set {name} in the AppHost''s appsettings.json…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {在 AppHost 的用户机密中设置 {name}…} aspire {在 AppHost 的Aspire 机密中设置 {name}…} other {在 AppHost 的 appsettings.json 中设置 {name}…}}</target>
+        <note>An Aspire fix's title: ask the value of the AppHost parameter {name} and keep it in the AppHost's user secrets (a secret) or its appsettings.json, or (aspire) in an AppHost of another language than C#'s Aspire secrets, where the aspire CLI keeps them.</note>
       </trans-unit>
       <trans-unit id="AppHostParameter">
         <source>Aspire AppHost parameter</source>
@@ -1645,9 +1645,9 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>What an Aspire fix that sets a parameter's value sets, beside its title.</note>
       </trans-unit>
       <trans-unit id="ParameterValueKept">
-        <source>{where, select, secrets {The value of {name}, kept in the AppHost''s user secrets, out of the project''s files} other {The value of {name}, kept in the AppHost''s appsettings.json}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {{name} 的值，保存在 AppHost 的用户机密中，不在项目文件里} other {{name} 的值，保存在 AppHost 的 appsettings.json 中}}</target>
-        <note>What an Aspire fix asks for: the value of the AppHost parameter {name}, and where it is kept.</note>
+        <source>{where, select, secrets {The value of {name}, kept in the AppHost''s user secrets, out of the project''s files} aspire {The value of {name}, kept in the AppHost''s Aspire secrets, out of the project''s files} other {The value of {name}, kept in the AppHost''s appsettings.json}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {{name} 的值，保存在 AppHost 的用户机密中，不在项目文件里} aspire {{name} 的值，保存在 AppHost 的Aspire 机密中，不在项目文件里} other {{name} 的值，保存在 AppHost 的 appsettings.json 中}}</target>
+        <note>What an Aspire fix asks for: the value of the AppHost parameter {name}, and where it is kept (aspire: an AppHost of another language than C#'s Aspire secrets, where the aspire CLI keeps them).</note>
       </trans-unit>
       <trans-unit id="NotSet">
         <source>{name} was not set: {why}</source>
@@ -2908,6 +2908,16 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its user secrets.</source>
         <target state="translated" state-qualifier="leveraged-mt">参数“{name}”在 AppHost 的配置中没有值，因此会在运行时询问。请在其用户机密中设置 Parameters:{name}。</target>
         <note>A warning on an Aspire AppHost's secret parameter; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnsetAspire">
+        <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its Aspire secrets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">参数“{name}”在 AppHost 的配置中没有值，因此会在运行时询问。请在其Aspire 机密中设置 Parameters:{name}。</target>
+        <note>A warning on a parameter of an Aspire AppHost of another language than C# (TypeScript, Python, Go); {name} its name. Its Aspire secrets: where the aspire CLI keeps its secrets (aspire secret set).</note>
+      </trans-unit>
+      <trans-unit id="SetInAspireSecrets">
+        <source>Set {name} in the AppHost''s Aspire secrets ({environment})</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在 AppHost 的Aspire 机密中设置 {name} ({environment})</target>
+        <note>What an Aspire fix did: the parameter {name}'s value is in the Aspire secrets of an AppHost of another language than C#, for its environment {environment} (Development, Production…).</note>
       </trans-unit>
       <trans-unit id="ParameterUnsetSettings">
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its appsettings.json.</source>

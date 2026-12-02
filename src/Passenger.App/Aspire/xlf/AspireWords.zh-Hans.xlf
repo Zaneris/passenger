@@ -753,9 +753,9 @@
         <note>The Aspire window's status while it hears the chosen AppHost's resources as they change: how many it lists.</note>
       </trans-unit>
       <trans-unit id="CodeHelpOfLanguage">
-        <source>{said} · Aspire's code help in {language}: resource names completed, checked and followed; references and parameters are a C# AppHost's alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} · Aspire 在 {language} 中的代码帮助：补全、检查资源名称并转到其声明；引用和参数仅适用于 C# AppHost</target>
-        <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language than C# ({language}: TypeScript, JavaScript, Python or Go): the code help Passenger gives it, and what only a C# AppHost has.</note>
+        <source>{said} · Aspire's code help in {language}: resource names completed, checked, followed and renamed, its .NET services' references and its parameters' values</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · Aspire 在 {language} 中的代码帮助：补全、检查资源名称、转到其声明并重命名，以及其 .NET 服务的引用和其参数的值</target>
+        <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language than C# ({language}: TypeScript, JavaScript, Python or Go): the code help Passenger gives it, as it gives a C# AppHost.</note>
       </trans-unit>
       <trans-unit id="SnapshotResources">
         <source>{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</source>

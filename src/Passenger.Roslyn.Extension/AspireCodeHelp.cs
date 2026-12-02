@@ -36,6 +36,14 @@ public sealed class AspireRename : IExtensionDocumentMessageHandler<AspireRename
         AspireSource.RenameAsync(context.Document(), message.At, message.NewName, message.Given, cancellationToken);
 }
 
+/// <summary>A resource of an AppHost of another language renamed where that AppHost's services read it, worked out from the
+/// solution as it stands; the AppHost's own names are Passenger's to rename.</summary>
+public sealed class AspireRenameReads : IExtensionWorkspaceMessageHandler<AspireRenameReadsRequest, Refactored>
+{
+    public Task<Refactored> ExecuteAsync(AspireRenameReadsRequest message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
+        AspireSource.RenameReadsAsync(context.Solution, message.Given, message.Name, message.NewName, cancellationToken);
+}
+
 /// <summary>The parameters an AppHost's file declares that take their value from its configuration alone.</summary>
 public sealed class AspireParameters : IExtensionDocumentMessageHandler<AspireParametersRequest, AspireParametersFound>
 {
@@ -866,6 +874,18 @@ internal static class AspireSource
             edits[host.Document.FilePath!] = [new Edit(PlaceAt(host.Text!, declaredName.Start), PlaceAt(host.Text!, declaredName.End), newName)];
         }
         return described with { Made = await ReadsRenamedAsync(document.Project.Solution, host, resource, newName, edits, cancel).ConfigureAwait(false) };
+    }
+
+    /// <summary>A given graph's resource (an AppHost of another language's) renamed where its services read it: the edits, or
+    /// why it is not renamed; no change where the graph has no resource of that name.</summary>
+    public static async Task<Refactored> RenameReadsAsync(Solution solution, AspireGivenGraph given, string name, string newName, CancellationToken cancel)
+    {
+        Graph host = GraphOf(given);
+        if (host.Resources.FirstOrDefault(r => r.Name == name) is not { } resource)
+        {
+            return new Refactored(null, []);
+        }
+        return Refused(host, resource, newName) ?? await ReadsRenamedAsync(solution, host, resource, newName, [], cancel).ConfigureAwait(false);
     }
 
     /// <summary>Why a resource cannot take a new name: one Aspire's rule refuses, or another resource's.</summary>

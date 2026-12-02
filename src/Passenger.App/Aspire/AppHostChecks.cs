@@ -13,11 +13,14 @@ namespace Passenger.App.Aspire;
 /// <summary>Each open AppHost of another language than C# (<see cref="AspireAppHosts.RunsThroughCli"/>) read as Passenger reads
 /// one (<see cref="AppHostScripts"/>), by the SDK the aspire CLI generated beside it, as it opens, once its typing pauses and as
 /// the folder's AppHosts change: a name given where a resource's is taken that no resource has, one added twice and one
-/// Aspire's rule refuses, each a warning beside its language server's marks (<see cref="WebDocument.ShowBeside"/>). Every
+/// Aspire's rule refuses, and a parameter with no value of its own that the AppHost's Aspire secrets give none
+/// (<see cref="AspireParameters.ScriptHasValue"/>), each a warning beside its language server's marks
+/// (<see cref="WebDocument.ShowBeside"/>). Every
 /// TypeScript, Python and Go file is followed, as the folder's AppHosts may be known only after it opened, and only an
 /// AppHost's is read. What it read of each stays for the code help (<see cref="ReadAsync"/>), and each read is told
 /// (<see cref="Read"/>), as what the AppHost gives its services may have changed. A UI-thread object.</summary>
-internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocument, WebDocument?> webOf) : OpenFileChecks<AppHostChecks.Kept>(Settle)
+internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocument, WebDocument?> webOf, Func<Editors.OpenTexts> texts)
+    : OpenFileChecks<AppHostChecks.Kept>(Settle)
 {
     /// <summary>An open AppHost was read again as its text stood, by its path.</summary>
     public event Action<string>? Read;
@@ -36,7 +39,20 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
     internal sealed class Kept
     {
         public AppHostRead? Last { get; set; }
+
+        /// <summary>The parameters its last check found with no value, at the text's version it read.</summary>
+        public (int Version, IReadOnlyList<AppHostParameter> Parameters) Unset { get; set; } = (-1, []);
+
+        /// <summary>The file's path as its last check read it.</summary>
+        public string? Path { get; set; }
     }
+
+    /// <summary>The parameters an open AppHost's last check found with no value, where its text is unchanged since; none otherwise.</summary>
+    public IReadOnlyList<AppHostParameter> Unset(OpenDocument document) =>
+        KeptOf(document)?.Unset is ({ } version, { } unset) && version == document.Text.Version ? unset : [];
+
+    /// <summary>The AppHost's parameters checked again, its Aspire secrets maybe written since.</summary>
+    public void SecretsChanged(string appHost) => Changed(kept => kept.Path is { } path && PathNames.Same(path, appHost));
 
     /// <summary>Whether a file is an AppHost of another language whose code help Passenger gives.</summary>
     public bool IsAppHost(string path) => AppHostScripts.LanguageOf(path) is not null && isAppHost(path);
@@ -52,11 +68,24 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
         {
             return;
         }
+        IReadOnlyList<AppHostParameter> unset = [];
+        kept.Path = document.Path;
         if (read is not null)
         {
             Read?.Invoke(document.Path);
+            if (read.Code.Parameters.Count > 0)
+            {
+                Func<string, string?> text = texts().Text;
+                string path = document.Path;
+                unset = await BackgroundWork.Run(() => (IReadOnlyList<AppHostParameter>)[.. read.Code.Parameters.Where(p => !AspireParameters.ScriptHasValue(path, p.Name, text))]);
+                if (!Stands(document, version))
+                {
+                    return;
+                }
+            }
         }
-        Marker[] marks = read is null ? [] : [.. AppHostScripts.Findings(read.Code).Select(Mark)];
+        kept.Unset = (version, unset);
+        Marker[] marks = read is null ? [] : [.. AppHostScripts.Findings(read.Code).Select(Mark), .. unset.Select(Unvalued)];
         if (webOf(document) is { } web)
         {
             web.ShowBeside(marks);
@@ -65,6 +94,13 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
         {
             document.Markers = marks;
         }
+    }
+
+    /// <summary>A parameter's warning that it has no value, which it asks for as the AppHost runs.</summary>
+    private static Marker Unvalued(AppHostParameter parameter)
+    {
+        Words said = AssistWords.ParameterUnsetAspire(Words.Verbatim(parameter.Name));
+        return new Marker(parameter.At, MarkerKind.Warning, said.English) { Worded = said };
     }
 
     /// <summary>A finding's warning, in the words of its problem where it has one.</summary>
@@ -134,11 +170,12 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
     /// <summary>The graph an AppHost of another language gives its services (<see cref="AspireGivenGraph"/>), read from
     /// <paramref name="text"/> by its SDK: each resource with its project, whether it gives a connection string or is a .NET
     /// project found by service discovery, the references and the resources environed; null where it is not read whole
-    /// (<see cref="AppHostCode.Graphed"/>) or with no SDK yet. Reads the SDK from the disk.</summary>
-    internal static AspireGivenGraph? GraphOf(string appHost, string text)
+    /// (<see cref="AppHostCode.Graphed"/>), unless <paramref name="whole"/> is false (a rename's), or with no SDK yet. Reads
+    /// the SDK from the disk.</summary>
+    internal static AspireGivenGraph? GraphOf(string appHost, string text, bool whole = true)
     {
         if (AppHostScripts.LanguageOf(appHost) is not { } language || SdkOf(appHost, language) is not { } sdk
-            || AppHostScripts.Read(language, text, sdk) is not { Graphed: true } code)
+            || AppHostScripts.Read(language, text, sdk) is not { } code || whole && !code.Graphed)
         {
             return null;
         }

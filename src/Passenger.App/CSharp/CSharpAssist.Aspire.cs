@@ -242,7 +242,8 @@ internal sealed partial class CSharpAssist
         AspireRenaming described;
         try
         {
-            described = await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(caret)));
+            AspireGivenGraph? given = await GivenAsync(document);
+            described = await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(caret), Given: given));
         }
         catch (LanguageServerFailed)
         {
@@ -258,11 +259,12 @@ internal sealed partial class CSharpAssist
     }
 
     /// <summary>The name of the resource whose name is at an offset of an AppHost's or a service's file; null where none is.</summary>
-    internal static async Task<string?> AspireResourceAtAsync(LspDocument lsp, int offset)
+    internal async Task<string?> AspireResourceAtAsync(OpenDocument document, LspDocument lsp, int offset)
     {
         try
         {
-            return (await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(offset)))).Name;
+            AspireGivenGraph? given = await GivenAsync(document);
+            return (await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(offset), Given: given))).Name;
         }
         catch (LanguageServerFailed)
         {
@@ -271,9 +273,10 @@ internal sealed partial class CSharpAssist
     }
 
     /// <summary>A resource renamed from its name at an offset: where its AppHost declares it and wherever its services read it,
-    /// worked out again by the extension as it is made, one command of global undo; shared with the agents' rename.</summary>
-    internal Task<RefactorOutcome> RenameResourceAsync(OpenDocument document, int offset, string old, string name, Patience? patience) =>
-        actions.MakeAsync(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), document, offset,
+    /// worked out again by the extension as it is made, one command of global undo; by its AppHost of another language where
+    /// that runs the file's project (<see cref="AppHostAssist.RenameResourceAsync"/>); shared with the agents' rename.</summary>
+    internal async Task<RefactorOutcome> RenameResourceAsync(OpenDocument document, int offset, string old, string name, Patience? patience) =>
+        await GivenAsync(document) is { } given ? await context.Languages.AppHosts.RenameResourceAsync(given.AppHost, old, name) : await actions.MakeAsync(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), document, offset,
             async current => (await current.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(current.PlaceOf(offset), name))).Made
                 ?? new Refactored(Wording.Of(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoResourceNamedThere)), []),
             files => AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), files), patience);

@@ -1635,9 +1635,9 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>What an Aspire fix that changes a resource's name writes, beside its title.</note>
       </trans-unit>
       <trans-unit id="SetParameterIn">
-        <source>{where, select, secrets {Set {name} in the AppHost''s user secrets…} other {Set {name} in the AppHost''s appsettings.json…}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {Definir {name} nos segredos do usuário do AppHost…} other {Definir {name} no appsettings.json do AppHost…}}</target>
-        <note>An Aspire fix's title: ask the value of the AppHost parameter {name} and keep it in the AppHost's user secrets (a secret) or its appsettings.json.</note>
+        <source>{where, select, secrets {Set {name} in the AppHost''s user secrets…} aspire {Set {name} in the AppHost''s Aspire secrets…} other {Set {name} in the AppHost''s appsettings.json…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {Definir {name} nos segredos do usuário do AppHost…} aspire {Definir {name} nos segredos do Aspire do AppHost…} other {Definir {name} no appsettings.json do AppHost…}}</target>
+        <note>An Aspire fix's title: ask the value of the AppHost parameter {name} and keep it in the AppHost's user secrets (a secret) or its appsettings.json, or (aspire) in an AppHost of another language than C#'s Aspire secrets, where the aspire CLI keeps them.</note>
       </trans-unit>
       <trans-unit id="AppHostParameter">
         <source>Aspire AppHost parameter</source>
@@ -1645,9 +1645,9 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>What an Aspire fix that sets a parameter's value sets, beside its title.</note>
       </trans-unit>
       <trans-unit id="ParameterValueKept">
-        <source>{where, select, secrets {The value of {name}, kept in the AppHost''s user secrets, out of the project''s files} other {The value of {name}, kept in the AppHost''s appsettings.json}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {O valor de {name}, mantido nos segredos do usuário do AppHost, fora dos arquivos do projeto} other {O valor de {name}, mantido no appsettings.json do AppHost}}</target>
-        <note>What an Aspire fix asks for: the value of the AppHost parameter {name}, and where it is kept.</note>
+        <source>{where, select, secrets {The value of {name}, kept in the AppHost''s user secrets, out of the project''s files} aspire {The value of {name}, kept in the AppHost''s Aspire secrets, out of the project''s files} other {The value of {name}, kept in the AppHost''s appsettings.json}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where, select, secrets {O valor de {name}, mantido nos segredos do usuário do AppHost, fora dos arquivos do projeto} aspire {O valor de {name}, mantido nos segredos do Aspire do AppHost, fora dos arquivos do projeto} other {O valor de {name}, mantido no appsettings.json do AppHost}}</target>
+        <note>What an Aspire fix asks for: the value of the AppHost parameter {name}, and where it is kept (aspire: an AppHost of another language than C#'s Aspire secrets, where the aspire CLI keeps them).</note>
       </trans-unit>
       <trans-unit id="NotSet">
         <source>{name} was not set: {why}</source>
@@ -2908,6 +2908,16 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its user secrets.</source>
         <target state="translated" state-qualifier="leveraged-mt">O parâmetro “{name}” não tem valor na configuração do AppHost, então ele o pede ao ser executado. Defina Parameters:{name} nos segredos do usuário dele.</target>
         <note>A warning on an Aspire AppHost's secret parameter; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnsetAspire">
+        <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its Aspire secrets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O parâmetro “{name}” não tem valor na configuração do AppHost, então ele o pede ao ser executado. Defina Parameters:{name} nos segredos do Aspire dele.</target>
+        <note>A warning on a parameter of an Aspire AppHost of another language than C# (TypeScript, Python, Go); {name} its name. Its Aspire secrets: where the aspire CLI keeps its secrets (aspire secret set).</note>
+      </trans-unit>
+      <trans-unit id="SetInAspireSecrets">
+        <source>Set {name} in the AppHost''s Aspire secrets ({environment})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} definido nos segredos do Aspire do AppHost ({environment})</target>
+        <note>What an Aspire fix did: the parameter {name}'s value is in the Aspire secrets of an AppHost of another language than C#, for its environment {environment} (Development, Production…).</note>
       </trans-unit>
       <trans-unit id="ParameterUnsetSettings">
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its appsettings.json.</source>

@@ -31,6 +31,7 @@ public static class Handlers
     public const string AspireRename = "Passenger.Roslyn.Extension.AspireRename";
     public const string AspireParameters = "Passenger.Roslyn.Extension.AspireParameters";
     public const string AspireNames = "Passenger.Roslyn.Extension.AspireNames";
+    public const string AspireRenameReads = "Passenger.Roslyn.Extension.AspireRenameReads";
     public const string ConnectionReads = "Passenger.Roslyn.Extension.ConnectionReads";
     public const string WebRoutes = "Passenger.Roslyn.Extension.WebRoutes";
     public const string RouteBody = "Passenger.Roslyn.Extension.RouteBody";
@@ -98,7 +99,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, AspireNames, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
@@ -747,6 +748,10 @@ public sealed record AspireHelp(Place? Start, Place? End, IReadOnlyList<string> 
 /// left to Passenger.</summary>
 public sealed record AspireRenameRequest([property: JsonPropertyName("at")] Place At, [property: JsonPropertyName("newName")] string? NewName = null,
     AspireGivenGraph? Given = null);
+
+/// <summary>A resource of an AppHost of another language renamed where its services read it: the AppHost's graph, the
+/// resource's name and the new one.</summary>
+public sealed record AspireRenameReadsRequest(AspireGivenGraph Given, string Name, string NewName);
 
 /// <summary>The resource a rename would rename, by its name and the stretch of it at the place asked (none where no resource's
 /// name is), and once a new name is given, what renaming it changes or why it does not.</summary>
