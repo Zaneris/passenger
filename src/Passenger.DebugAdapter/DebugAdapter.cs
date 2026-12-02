@@ -652,7 +652,7 @@ public sealed class DebugAdapter
                 ExceptionBreakMode.UserUnhandled => DapBreakModes.UserUnhandled,
                 _ => DapBreakModes.Unhandled,
             },
-            CaughtIn = info.CaughtIn is { } caught ? new DapExceptionCatch(caught.Method, caught.Path, caught.Line) : null,
+            CaughtIn = info.CaughtIn is { } caught ? new DapExceptionCatch(caught.Method, caught.Path, caught.Line) { MethodWords = caught.MethodWords } : null,
             Code = info.Code,
             Details = ToProtocol(info.Details),
         };

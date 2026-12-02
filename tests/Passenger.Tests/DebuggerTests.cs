@@ -2734,7 +2734,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("2", Value(window, "turn"));
         // The card names the method whose catch takes it as a link, which goes to that catch.
         Ui.WaitFor(() => window.ExceptionCardCatchLink is not null, () => $"the card's link to the catch: {window.ExceptionCardText ?? "no card"}");
-        Assert.StartsWith("Program", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text, StringComparison.Ordinal);
+        Assert.Equal("Program (top-level statements)", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text);
         Ui.Click(window.ExceptionCardCatchLink);
         Ui.WaitFor(() => editor.CaretPosition.Line is 13 or 14, () => $"the caret at the catch, line 14 or 15: it is on line {editor.CaretPosition.Line + 1}");
 
@@ -3043,10 +3043,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Whether the stop is at an InvalidOperationException of this message that the program's own top-level code
-    /// catches, as its line says.</summary>
+    /// catches, as its line says, naming them as top-level statements in the person's language too, never by the compiler's
+    /// &lt;Main&gt;$.</summary>
     private static bool Caught(MainWindow window, string message) =>
-        Thrown(window.EditorArea.CodeEditor) is (_, string said) && said.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal)
-        && said.EndsWith(')') && window.Debugger.Stop?.Exception == $"InvalidOperationException: {message}";
+        window.EditorArea.CodeEditor.LineAnnotations.FirstOrDefault(a => a.Look == LineAnnotationLook.ErrorOnGround) is { Text: { } said }
+        && said.English == "InvalidOperationException (thrown, caught in Program (top-level statements))"
+        && said.In(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!) is { } pseudo
+        && pseudo.Contains("Program", StringComparison.Ordinal) && !pseudo.Contains("top-level statements", StringComparison.Ordinal)
+        && window.Debugger.Stop?.Exception == $"InvalidOperationException: {message}";
 
     /// <summary>The exception the stop shown names, and the line it shows it at.</summary>
     private static (int Line, string Text)? Thrown(CodeEditor editor) =>

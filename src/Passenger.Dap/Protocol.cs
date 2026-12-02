@@ -619,7 +619,12 @@ public sealed record ExceptionInfoResponse
 
 /// <summary>Passenger's own: the handler that catches an exception, its method as a sentence names it ("Bank.Close"), and the
 /// catch's file and line, from 1, where the debugger can place it.</summary>
-public sealed record DapExceptionCatch(string Method, string? Path = null, int? Line = null);
+public sealed record DapExceptionCatch(string Method, string? Path = null, int? Line = null)
+{
+    /// <summary>Its method in words the IDE says in the person's language, where they say more than its code as written (a
+    /// program's top-level statements); <see cref="Method"/> holds their English.</summary>
+    public DapMessage? MethodWords { get; init; }
+}
 
 public sealed record DapExceptionDetails
 {

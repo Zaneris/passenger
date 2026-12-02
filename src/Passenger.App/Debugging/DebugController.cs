@@ -3970,7 +3970,7 @@ public sealed partial class DebugController : IDisposable
     public static Words Thrown(ExceptionInfoResponse info)
     {
         string type = ShortType(info);
-        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.Method)
+        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method))
             : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
             : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
             : Words.Verbatim(type);

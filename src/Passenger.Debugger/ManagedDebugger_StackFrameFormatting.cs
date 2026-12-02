@@ -41,7 +41,8 @@ public partial class ManagedDebugger
                 .ToList();
             if (inSentence)
             {
-                return (FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames), null);
+                Words said = FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames);
+                return (said.English, said.IsVerbatim ? null : said);
             }
             Words method = FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames);
             return ($"{Path.GetFileName(module.Name)}!{method.English}", method.IsVerbatim ? null : method);
@@ -64,10 +65,10 @@ public partial class ManagedDebugger
                 return null;
             }
             int token = frame.Function.Token;
-            string method = GetMethodFormattedName(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, frame.TypeParameters, inSentence: true);
+            (string method, Words? words) = GetMethodNamed(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, frame.TypeParameters, inSentence: true);
             (string Path, int Line, int, int, int)? place = module.MetadataReader.HasSymbols
                 ? module.MetadataReader.GetSourceLocationForOffset(token, (int)offset, module.MetadataReader.VersionOf(frame)) : null;
-            return new ExceptionCatch(method, place?.Path, place?.Line);
+            return new ExceptionCatch(method, place?.Path, place?.Line) { MethodWords = words };
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
