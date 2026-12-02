@@ -21,6 +21,9 @@ public sealed class Words : IEquatable<Words>
     private static readonly ConcurrentDictionary<(ResourceManager Resources, string Key, string Culture), bool> Fits = new();
     private static readonly ConcurrentDictionary<(System.Reflection.Assembly Home, string Name), ResourceManager> Kept = new();
 
+    /// <summary>The widest kept words are padded to again: a column's, so no width another process sends fills memory.</summary>
+    private const int MostPadded = 64;
+
     private readonly ResourceManager? resources;
     private readonly string name;
     private readonly (string Name, object? Value)[] arguments;
@@ -215,18 +218,20 @@ public sealed class Words : IEquatable<Words>
             ? new Words(resources, key, given) : Verbatim(kept.English);
     }
 
-    /// <summary>Words a language's own patterns say, made again as they were kept; null for a kind this build does not know.</summary>
+    /// <summary>Words a language's own patterns say, made again as they were kept; null for a kind this build does not know,
+    /// or for a value no pattern takes (a while past a TimeSpan's, places past a number's), as another process may keep.</summary>
     private static Words? Remade(KeptSaid said, System.Reflection.Assembly home)
     {
         IReadOnlyList<Words> items = [.. (said.Items ?? []).Select(i => Of(i, home))];
+        bool places = said.Places is null or (>= 0 and <= Numbers.MostPlaces);
         return (said.Kind, said.Value) switch
         {
-            ("while", double milliseconds) => Durations.Words(TimeSpan.FromMilliseconds(milliseconds)),
-            ("size", double bytes) => Sizes.Words((long)bytes),
-            ("number", double value) => Numbers.Words(value, said.Places ?? 0),
-            ("column", double value) => Numbers.Column(value, said.Places ?? 0),
-            ("percent", double value) => Numbers.Percent(value, said.Places ?? 0),
-            ("padded", _) when items.Count == 1 && said.Places is { } width => items[0].PaddedLeft(width),
+            ("while", double milliseconds) when Math.Abs(milliseconds) < TimeSpan.MaxValue.TotalMilliseconds => Durations.Words(TimeSpan.FromMilliseconds(milliseconds)),
+            ("size", double bytes) when Math.Abs(bytes) < long.MaxValue => Sizes.Words((long)bytes),
+            ("number", double value) when places => Numbers.Words(value, said.Places ?? 0),
+            ("column", double value) when places => Numbers.Column(value, said.Places ?? 0),
+            ("percent", double value) when places => Numbers.Percent(value, said.Places ?? 0),
+            ("padded", _) when items.Count == 1 && said.Places is { } width and >= 0 and <= MostPadded => items[0].PaddedLeft(width),
             ("english", _) when items.Count == 1 && said.Text is { } english => items[0].InEnglishAs(english),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),

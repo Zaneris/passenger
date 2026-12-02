@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Diagnostics.NETCore.Client;
 using Passenger.Core;
 
@@ -17,7 +18,7 @@ public static class InContainer
     public const string Recording = "recording";
 
     /// <summary>The word beginning each line <see cref="HeapAsync"/> writes on its error stream as a stage of a snapshot
-    /// begins, followed by the snapshot's count among those asked of it and the stage's words (<see cref="SnapshotStages"/>).</summary>
+    /// begins, followed by the snapshot's count among those asked of it and the stage's name (<see cref="SnapshotStage"/>).</summary>
     public const string Stage = "stage";
 
     /// <summary>The snapshot's count and its stage that a line of <see cref="HeapAsync"/>'s error stream tells; null for any
@@ -27,6 +28,36 @@ public static class InContainer
             && Enum.TryParse(named, out SnapshotStage stage) && Enum.IsDefined(stage)
             ? (snapshot, stage)
             : null;
+
+    /// <summary>The word beginning a line the tools write, on their error stream or as a failure's frame
+    /// (<see cref="HeapWire"/>), that carries words as <see cref="KeptWords"/> keeps them, so the IDE says them in the
+    /// person's language (<see cref="WordsOf"/>).</summary>
+    public const string Said = "said";
+
+    /// <summary>Words as a line the tools write: <see cref="Said"/>, then the words kept, as JSON.</summary>
+    internal static string LineOf(Words words) => $"{Said} {JsonSerializer.Serialize(words.Keep())}";
+
+    /// <summary>What the tools said: words kept (<see cref="LineOf"/>) said again in the person's language, their English
+    /// where this build cannot; else its last line as written (an older tool's, the runtime's); null where it says nothing.</summary>
+    internal static Words? WordsOf(string said)
+    {
+        string line = said.Trim();
+        if (line.StartsWith(Said + " ", StringComparison.Ordinal))
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<KeptWords>(line.AsSpan(Said.Length + 1)) is { English: not null } kept)
+                {
+                    return Words.Of(kept, typeof(InContainer).Assembly);
+                }
+            }
+            catch (JsonException)
+            {
+                // Not words the tools kept: their last line as it came.
+            }
+        }
+        return ErrorLines.Last(line) is { } last ? Words.Verbatim(last) : null;
+    }
 
     /// <summary>The command <see cref="HeapAsync"/> takes a snapshot for, one a line.</summary>
     public const string TakeSnapshot = "snapshot";
@@ -64,12 +95,12 @@ public static class InContainer
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
-            await said.WriteLineAsync(Unreachable(processId, error)).ConfigureAwait(false);
+            await said.WriteLineAsync(LineOf(Unreachable(processId, error))).ConfigureAwait(false);
             return 1;
         }
         if (session is null)
         {
-            await said.WriteLineAsync(Unreachable(processId, null)).ConfigureAwait(false);
+            await said.WriteLineAsync(LineOf(Unreachable(processId, null))).ConfigureAwait(false);
             return 1;
         }
         using (session)
@@ -107,10 +138,10 @@ public static class InContainer
 
     /// <summary>Why a program's runtime could not be reached for a session, in words for the person: no error when its port
     /// never opened.</summary>
-    private static string Unreachable(int processId, Exception? error) =>
+    private static Words Unreachable(int processId, Exception? error) =>
         error is null or ServerNotAvailableException or ArgumentException
-            ? $"Process {processId} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {RuntimeVariables.EnableDiagnostics}=0"
-            : $"The profiler could not reach process {processId}: {error.Message}";
+            ? ProfilerWords.NoPortInContainer(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), RuntimeVariables.EnableDiagnostics)
+            : ProfilerWords.CouldNotReachProcess(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), SystemFailures.Of(error));
 
     /// <summary>The session's stream to the output until either ends: the output gone (the IDE's docker CLI ended) ends it too.</summary>
     private static async Task CopyAsync(Stream events, Stream output)
@@ -171,11 +202,11 @@ public static class InContainer
             }
             catch (DumpIntoOutputException only)
             {
-                HeapWire.WriteIntoOutput(output, only.Reason.English);
+                HeapWire.WriteIntoOutput(output, only.Reason);
             }
             catch (Exception error) when (error is HeapUnreadableException or ProfilingException || DiagnosticsFailures.Of(error))
             {
-                HeapWire.WriteFailure(output, error is ServerNotAvailableException ? Unreachable(processId, error) : error.Message);
+                HeapWire.WriteFailure(output, error is ServerNotAvailableException ? Unreachable(processId, error) : SystemFailures.Of(error));
             }
             await output.FlushAsync().ConfigureAwait(false);
         }

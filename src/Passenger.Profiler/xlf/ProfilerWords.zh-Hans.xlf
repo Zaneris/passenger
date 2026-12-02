@@ -437,6 +437,16 @@
         <target state="translated" state-qualifier="leveraged-mt">分析器无法连接 {name}：{why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</note>
       </trans-unit>
+      <trans-unit id="NoPortInContainer">
+        <source>Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</source>
+        <target state="translated" state-qualifier="leveraged-mt">进程 {process} 在此容器中没有可连接的诊断端口：它已结束、不是 .NET 程序，或其运行时以 {variable}=0 启动</target>
+        <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id; {variable} the runtime's environment variable that turns its diagnostics off, as written.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotReachProcess">
+        <source>The profiler could not reach process {process}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">分析器无法连接进程 {process}：{why}</target>
+        <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id, then why.</note>
+      </trans-unit>
       <trans-unit id="WorkingFolderMissing">
         <source>Could not profile {name}: its working folder {folder} does not exist</source>
         <target state="translated" state-qualifier="leveraged-mt">无法分析 {name}：其工作文件夹 {folder} 不存在</target>

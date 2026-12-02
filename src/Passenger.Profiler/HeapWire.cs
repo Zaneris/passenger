@@ -39,9 +39,14 @@ internal static class HeapWire
     /// <summary>How much of a body is taken at once as it comes, so a length that promises more than comes allocates no more.</summary>
     private const int Chunk = 1 << 20;
 
-    public static void WriteFailure(Stream output, string why) => WriteFrame(output, Failure, Encoding.UTF8.GetBytes(why));
+    /// <summary>A failure's frame: why, as a line of words kept (<see cref="InContainer.LineOf"/>).</summary>
+    public static void WriteFailure(Stream output, Words why) => WriteFrame(output, Failure, Encoding.UTF8.GetBytes(InContainer.LineOf(why)));
 
-    public static void WriteIntoOutput(Stream output, string why) => WriteFrame(output, IntoOutput, Encoding.UTF8.GetBytes(why));
+    /// <summary>Why only the program's runtime could write the dump, as a line of words kept.</summary>
+    public static void WriteIntoOutput(Stream output, Words why) => WriteFrame(output, IntoOutput, Encoding.UTF8.GetBytes(InContainer.LineOf(why)));
+
+    /// <summary>What a failure's or an into-output frame's body says, in the person's language; null for a body that says nothing.</summary>
+    public static Words? WordsOf(byte[] body) => InContainer.WordsOf(Encoding.UTF8.GetString(body));
 
     public static void WriteSnapshot(Stream output, MemorySnapshot taken)
     {
@@ -65,7 +70,7 @@ internal static class HeapWire
     }
 
     /// <summary>The next frame, or null once the stream has ended between frames. One of another version, or a stream that
-    /// ends inside a frame, is an <see cref="InvalidDataException"/>.</summary>
+    /// ends inside a frame, is a <see cref="ProfilerMisread"/> saying so.</summary>
     public static async Task<(byte Kind, byte[] Body)?> ReadFrameAsync(Stream input)
     {
         byte[] header = new byte[HeaderLength];
@@ -114,7 +119,7 @@ internal static class HeapWire
     /// within), <paramref name="asked"/> the time from asking for it to its coming, the rest of which its sending took; its
     /// number, and those of the earlier ones it follows, after the run's <paramref name="before"/> (tools started again).
     /// What the container sent is never trusted: each count is held to the bytes left and each index to what it indexes, and
-    /// a body that does not hold together is an <see cref="InvalidDataException"/>.</summary>
+    /// a body that does not hold together is a <see cref="ProfilerMisread"/>.</summary>
     public static MemorySnapshot ReadSnapshot(byte[] body, KeptSnapshots run, TimeSpan asked, int before = 0)
     {
         using MemoryStream inflated = Inflate(body);

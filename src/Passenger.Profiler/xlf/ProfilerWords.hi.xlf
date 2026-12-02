@@ -437,6 +437,16 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर {name} तक नहीं पहुँच सका: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</note>
       </trans-unit>
+      <trans-unit id="NoPortInContainer">
+        <source>Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस {process} का इस कंटेनर में पहुँचने लायक कोई डायग्नोस्टिक पोर्ट नहीं है: वह खत्म हो चुका है, .NET प्रोग्राम नहीं है, या उसका रनटाइम {variable}=0 के साथ शुरू किया गया था</target>
+        <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id; {variable} the runtime's environment variable that turns its diagnostics off, as written.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotReachProcess">
+        <source>The profiler could not reach process {process}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर प्रोसेस {process} तक नहीं पहुँच सका: {why}</target>
+        <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id, then why.</note>
+      </trans-unit>
       <trans-unit id="WorkingFolderMissing">
         <source>Could not profile {name}: its working folder {folder} does not exist</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} की प्रोफ़ाइलिंग नहीं हो सकी: उसका वर्किंग फ़ोल्डर {folder} मौजूद नहीं है</target>

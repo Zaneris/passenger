@@ -9,6 +9,9 @@ namespace Passenger.Core;
 /// in its asked culture.</summary>
 public static partial class Numbers
 {
+    /// <summary>The most places a measure is said to, each of none to these having its formats.</summary>
+    internal const int MostPlaces = 3;
+
     /// <summary>The formats of each number of places, from none to the most a measure is said to.</summary>
     private static readonly string[] AtMost = ["#,0", "#,0.#", "#,0.##", "#,0.###"];
     private static readonly string[] Exactly = ["N0", "N1", "N2", "N3"];

@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using Passenger.Core;
 
 namespace Passenger.Profiler;
@@ -82,11 +81,11 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
                     (false, { } during) => ProfilerWords.SnapshotStoppedInContainerWhile(place.Where, during),
                 }, stopped);
             }
-            catch (Exception unreadable) when (unreadable is InvalidDataException or ProfilerMisread)
+            catch (ProfilerMisread unreadable)
             {
                 // What comes after cannot be told apart from it: the tools go, and the next snapshot starts them again.
                 await EndAsync(running).ConfigureAwait(false);
-                throw new ProfilerFailure(SystemFailures.Of(unreadable), unreadable);
+                throw new ProfilerFailure(unreadable.Why, unreadable);
             }
             if (frame is not { } answer)
             {
@@ -94,11 +93,11 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             }
             if (answer.Kind == HeapWire.IntoOutput)
             {
-                throw new DumpIntoOutputException(Words.Verbatim(Encoding.UTF8.GetString(answer.Body)));
+                throw new DumpIntoOutputException(HeapWire.WordsOf(answer.Body) ?? ProfilerWords.ToolsTookNone(place.Where));
             }
             if (answer.Kind == HeapWire.Failure)
             {
-                throw new ProfilerFailure(ErrorLines.Last(Encoding.UTF8.GetString(answer.Body)) is { } said ? Words.Verbatim(said) : ProfilerWords.ToolsTookNone(place.Where));
+                throw new ProfilerFailure(HeapWire.WordsOf(answer.Body) ?? ProfilerWords.ToolsTookNone(place.Where));
             }
             TimeSpan asked = clock.Elapsed;
             int numberedAfter = before;
@@ -169,7 +168,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
     private async Task<Words> GoneAsync()
     {
         await Task.WhenAny(errorsRead, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
-        return Volatile.Read(ref lastError) is { } said ? Words.Verbatim(said) : ProfilerWords.ToolsEndedBefore(place.Where, ProfilerWords.TakingSnapshot);
+        return Volatile.Read(ref lastError) is { } said && InContainer.WordsOf(said) is { } words ? words : ProfilerWords.ToolsEndedBefore(place.Where, ProfilerWords.TakingSnapshot);
     }
 
     /// <summary>Ends the tools whose answer could not be trusted, at once, so the next snapshot starts them again, never asks

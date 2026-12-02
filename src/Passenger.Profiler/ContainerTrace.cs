@@ -71,7 +71,7 @@ internal sealed record ContainerTrace(Process Tools, Task Heard)
         tools.Dispose();
         cancel.ThrowIfCancellationRequested();
         throw new ProfilingException(ended
-            ? Volatile.Read(ref said) is { } last ? Words.Verbatim(last) : ProfilerWords.ToolsEndedBefore(place.Where, doing)
+            ? Volatile.Read(ref said) is { } last && InContainer.WordsOf(last) is { } lastSaid ? lastSaid : ProfilerWords.ToolsEndedBefore(place.Where, doing)
             : ProfilerWords.ToolsDidNotBegin(place.Where, doing, Durations.Words(Limit)));
     }
 }
