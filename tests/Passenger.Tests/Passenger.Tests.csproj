@@ -71,6 +71,12 @@
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
   </ItemGroup>
 
+  <!-- Velopack's version, at which a restore of its vpk tool (dotnet tool restore, as just package-win runs it) puts its
+       Update.exe in the package cache, where PassengerCommandTests applies an update with it. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="VelopackVersion" Value="@(PackageVersion->WithMetadataValue('Identity', 'Velopack')->'%(Version)')" />
+  </ItemGroup>
+
   <!-- The run's own aspire CLI for this machine (about 360 MB), whose bundle holds the dashboard and orchestrator every AppHost
        the tests run takes (AspireCli), downloaded only where PassengerAspireRuntime is true (a property or environment
        variable): a test that would run an AppHost or the CLI skips without it, saying how to have it (AspireApp.Unavailable).

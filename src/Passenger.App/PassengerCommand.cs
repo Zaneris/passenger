@@ -4,11 +4,11 @@ namespace Passenger.App;
 
 /// <summary><c>passenger-ide</c>, Passenger's command in a terminal on every system, which runs Passenger with a folder, a
 /// solution or a file and its flags, a Passenger running already taking it. Linux's install.sh links it (tools/linux).
-/// Windows' installer puts the folder of the program this build carries (bin\passenger-ide.exe, src/Passenger.Launcher)
-/// on the person's own Path as it installs and updates, and takes it off as it uninstalls (<see cref="Installation"/>).
-/// On macOS, whose disk image installs nothing, the person adds it from the Tools menu and removes it there: a link in
-/// ~/.local/bin, where Linux's is too and no administrator is asked, to the script the app's bundle carries, the folder
-/// put on their shell's PATH where it is not.</summary>
+/// Windows' installer puts the program this build carries for it (src/Passenger.Launcher) in bin\ in its install's root,
+/// never inside current\, which an update renames, and that folder on the person's own Path as it installs and updates,
+/// and takes both away as it uninstalls (<see cref="Installation"/>). On macOS, whose disk image installs nothing, the
+/// person adds it from the Tools menu and removes it there: a link in ~/.local/bin, where Linux's is too and no
+/// administrator is asked, to the script the app's bundle carries, the folder put on their shell's PATH where it is not.</summary>
 public static class PassengerCommand
 {
     /// <summary>The command's name, never <c>passenger</c>: Phusion Passenger's is.</summary>
@@ -17,15 +17,73 @@ public static class PassengerCommand
     /// <summary>A test's app bundle in place of the one this Passenger runs from.</summary>
     public static string? BundleStandIn { get; set; }
 
-    /// <summary>The folder the command is carried in: bin beside the app, or its bundle's Resources/bin.</summary>
-    public static string Carried => CarriedFiles.Folder("bin");
+    /// <summary>A test's Windows install (the folder holding its current\) in place of the one this Passenger runs from.</summary>
+    public static string? InstallStandIn { get; set; }
 
-    /// <summary>Puts the folder of the command carried at the end of the person's own Path on Windows: false where it was
-    /// there.</summary>
-    public static bool PutOnPath() => UserEnvironment.Put(Carried, first: false);
+    /// <summary>The folder the command runs from, the one the person's Path takes on Windows: in its install bin\ in the
+    /// install's root, beside current\, which an update renames, refused while a program watching the Path's folders holds
+    /// one inside it; elsewhere bin beside the app, or its bundle's Resources/bin.</summary>
+    public static string Carried => InstallRoot is { } root ? Path.Combine(root, "bin") : CarriedFiles.Folder("bin");
 
-    /// <summary>Takes the folder of the command carried off the person's own Path on Windows: false where it was not there.</summary>
-    public static bool TakeOffPath() => UserEnvironment.Take(Carried);
+    /// <summary>The root of the Windows install this Passenger runs from, beside its current\; null for any other copy.</summary>
+    private static string? InstallRoot => InstallStandIn ?? (Installation.Installed ? Installation.Root : null);
+
+    /// <summary>Where an earlier version's install put the command's folder on the Path: inside current\.</summary>
+    private static string Earlier(string root) => Path.Combine(root, "current", "bin");
+
+    /// <summary>On Windows, puts the command in its install's root (<see cref="PutCommand"/>), then its folder on the person's
+    /// own Path in place of an earlier version's inside current\, else at its end: whether the Path changed.</summary>
+    public static bool PutOnPath()
+    {
+        string? root = InstallRoot;
+        if (root is not null)
+        {
+            PutCommand(root);
+        }
+        bool moved = root is not null && UserEnvironment.Move(Earlier(root), Carried);
+        return UserEnvironment.Put(Carried, first: false) || moved;
+    }
+
+    /// <summary>On Windows, takes the command's folder off the person's own Path, an earlier version's too, and away from its
+    /// install's root: false where the Path named neither.</summary>
+    public static bool TakeOffPath()
+    {
+        bool taken = UserEnvironment.Take(Carried);
+        if (InstallRoot is { } root)
+        {
+            taken = UserEnvironment.Take(Earlier(root)) || taken;
+            try
+            {
+                Directory.Delete(Carried, recursive: true);
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+            {
+                // A command running from it: Update.exe empties the root once the hook has ended.
+            }
+        }
+        return taken;
+    }
+
+    /// <summary>The command the install carries in install\ beside the app, whose apphost names ..\current\'s assembly, put in
+    /// bin\ in the root where it is not as carried, written whole beside and renamed over it. One Windows keeps in place
+    /// while it runs is left, as it starts the version in force as the new one would; none there fails the hook.</summary>
+    private static void PutCommand(string root)
+    {
+        byte[] carried = File.ReadAllBytes(Path.Combine(root, "current", "install", Name + ".exe"));
+        string put = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "bin")).FullName, Name + ".exe");
+        if (File.Exists(put) && File.ReadAllBytes(put).AsSpan().SequenceEqual(carried))
+        {
+            return;
+        }
+        try
+        {
+            AtomicFile.Write(put, carried);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException && File.Exists(put))
+        {
+            // Running, as a terminal started it a moment ago: the next update puts the new one.
+        }
+    }
 
     /// <summary>The folder the command is linked in on macOS: ~/.local/bin, of a test's home in a test.</summary>
     public static string Folder => Path.Combine(ShellPath.Home, ".local", "bin");

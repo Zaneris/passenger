@@ -18,6 +18,7 @@ public class UserEnvironmentTests
         ("An entry naming the folder through a variable is the folder", An_entry_naming_the_folder_through_a_variable_is_the_folder),
         ("A folder taken off leaves every other entry as written where it was", A_folder_taken_off_leaves_every_other_entry_as_written_where_it_was),
         ("A folder put first moves from where it was and one first already is left", A_folder_put_first_moves_from_where_it_was_and_one_first_already_is_left),
+        ("A folder put in place of another takes its first entry and one named already drops it", A_folder_put_in_place_of_another_takes_its_first_entry_and_one_named_already_drops_it),
         ("Put and take change the variable once and take it away where nothing else was in it", Put_and_take_change_the_variable_once_and_take_it_away_where_nothing_else_was_in_it),
         ("The folders a path names beyond a process path are those it lacks however either writes them", The_folders_a_path_names_beyond_a_process_path_are_those_it_lacks_however_either_writes_them));
 
@@ -80,6 +81,20 @@ public class UserEnvironmentTests
         Assert.Equal(Folder, UserEnvironment.With(null, Folder, first: true));
     }
 
+    /// <summary>An update moving the command's folder out of current\ (#2517): the new folder where the person had the old
+    /// one, however the old was written, every other entry kept as written; a Path naming the old folder twice or the new
+    /// already names the new once, and one naming no old folder is left.</summary>
+    private void A_folder_put_in_place_of_another_takes_its_first_entry_and_one_named_already_drops_it()
+    {
+        const string Root = @"C:\Users\ana\AppData\Local\PassengerIDE\bin";
+        Assert.Equal($@"C:\Tools;{Root};;%USERPROFILE%\bin;", UserEnvironment.Moved($@"C:\Tools;{Folder.ToUpperInvariant()}\;;%USERPROFILE%\bin;", Folder, Root));
+        Assert.Equal($@"{Root};C:\Tools", UserEnvironment.Moved($@"{Folder};C:\Tools;""{Folder}""", Folder, Root));
+        Assert.Equal($@"C:\Tools;{Root.ToLowerInvariant()}", UserEnvironment.Moved($@"{Folder};C:\Tools;{Root.ToLowerInvariant()}", Folder, Root));
+        Assert.Null(UserEnvironment.Moved($@"C:\Tools;{Root}", Folder, Root));
+        Assert.Null(UserEnvironment.Moved(null, Folder, Root));
+        Assert.True(UserEnvironment.Moved($@"C:\Tools;{Folder}", Folder, Folder + @"\") is null, "A folder put in its own place was taken off the Path");
+    }
+
     /// <summary>A per-user install's folder (Scoop's shims) is found beyond a PATH given before it was made, once however
     /// often or however written; one the PATH names already is not, nor an entry that is no folder to look in.</summary>
     private void The_folders_a_path_names_beyond_a_process_path_are_those_it_lacks_however_either_writes_them()
@@ -113,6 +128,7 @@ public class UserEnvironmentTests
             Assert.True(UserEnvironment.Take(Folder));
             Assert.Equal(@"C:\Tools;;%USERPROFILE%\bin", variables[UserEnvironment.PathVariable]);
             Assert.False(UserEnvironment.Take(Folder));
+            Assert.False(UserEnvironment.Move(Folder, @"C:\Moved"), "A folder the Path did not name was put in its place");
 
             variables.Clear();
             Assert.True(UserEnvironment.Put(Folder, first: false));

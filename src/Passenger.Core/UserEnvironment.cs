@@ -7,9 +7,9 @@ namespace Passenger.Core;
 /// <summary>The person's own environment on Windows as the registry keeps it (HKEY_CURRENT_USER\Environment), which a
 /// program Explorer starts next takes: a variable read as written, its %names% unexpanded, and written keeping the kind
 /// it had (one that may hold %names% where it is new), read back, then told to every window as Windows' own settings tell
-/// it. Its Path changes a folder at a time (<see cref="With"/>, <see cref="Without"/>), every other entry kept as written,
-/// where it was. A program running already, a terminal among them, keeps the environment it started with; the Path a
-/// program started now would take, the machine's with the user's, is <see cref="PathNow"/>.</summary>
+/// it. Its Path changes a folder at a time (<see cref="With"/>, <see cref="Without"/>, <see cref="Moved"/>), every other
+/// entry kept as written, where it was. A program running already, a terminal among them, keeps the environment it started
+/// with; the Path a program started now would take, the machine's with the user's, is <see cref="PathNow"/>.</summary>
 public static partial class UserEnvironment
 {
     /// <summary>The variable naming the folders a command is looked for in.</summary>
@@ -84,6 +84,18 @@ public static partial class UserEnvironment
         return true;
     }
 
+    /// <summary>Puts a folder on the Path in place of another, wherever an entry names that one (<see cref="Moved"/>): false
+    /// where none does.</summary>
+    public static bool Move(string from, string to)
+    {
+        if (Moved(Get(PathVariable), from, to) is not { } path)
+        {
+            return false;
+        }
+        Set(PathVariable, path);
+        return true;
+    }
+
     /// <summary>The Path Windows gives a program started now, as written (its %names% unexpanded): the machine's, then the
     /// user's, as Windows joins them; a test's stand-in (<see cref="PathNowVariable"/>) in their place. Null off Windows.</summary>
     public static string? PathNow()
@@ -149,6 +161,33 @@ public static partial class UserEnvironment
     {
         string[] entries = Entries(path);
         return entries.Any(entry => Names(entry, folder)) ? string.Join(';', entries.Where(entry => !Names(entry, folder))) : null;
+    }
+
+    /// <summary>A Path with a folder in place of another: the first entry naming <paramref name="from"/> made the folder, as
+    /// given, and the others naming it gone, or all of them gone where an entry names the folder already; every other entry
+    /// as written and where it was. Null where no entry names <paramref name="from"/>, or it is the folder.</summary>
+    public static string? Moved(string? path, string from, string to)
+    {
+        string[] entries = Entries(path);
+        if (Names(to, from) || !entries.Any(entry => Names(entry, from)))
+        {
+            return null;
+        }
+        bool placed = entries.Any(entry => Names(entry, to));
+        List<string> moved = [];
+        foreach (string entry in entries)
+        {
+            if (!Names(entry, from))
+            {
+                moved.Add(entry);
+            }
+            else if (!placed)
+            {
+                moved.Add(to);
+                placed = true;
+            }
+        }
+        return string.Join(';', moved);
     }
 
     private static string[] Entries(string? path) => string.IsNullOrEmpty(path) ? [] : path.Split(';');

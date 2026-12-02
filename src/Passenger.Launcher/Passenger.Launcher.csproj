@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- passenger-ide on Windows (Program.cs): a Windows program of no console, so a terminal is not held and the Run box
        opens no console window. Carried as its assembly, .deps.json and runtimeconfig.json beside Passenger.exe, and as its
-       apphost under bin\, which names the assembly above it, so the folder Windows' installer puts on the person's Path
-       holds the command alone. Built for a publish's system it is self-contained on the same runtime pack, so its apphost
-       finds the runtime Passenger carries beside it. macOS's command is the script beside this (passenger-ide). -->
+       apphost twice, each alone in its folder: under bin\, naming the assembly above it, and under install\, naming
+       ..\current\'s, which Windows' install puts in bin\ in its root beside current\, the folder it puts on the person's
+       Path (PassengerCommand.cs). Built for a publish's system it is self-contained on the same runtime pack, so its apphost
+       finds the runtime Passenger carries beside the assembly. macOS's command is the script beside this (passenger-ide). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>passenger-ide</AssemblyName>
@@ -13,15 +14,17 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
-  <!-- The apphost again, as bin\passenger-ide.exe naming ..\passenger-ide.dll, made as the SDK makes its own. -->
+  <!-- The apphost again, made as the SDK makes its own: bin\passenger-ide.exe naming ..\passenger-ide.dll, and
+       install\passenger-ide.exe naming ..\current\passenger-ide.dll, the version in force seen from bin\ in the install's root. -->
+  <ItemGroup>
+    <CommandHost Include="$(IntermediateOutputPath)bin/$(AssemblyName)$(_NativeExecutableExtension)" Folder="bin/" AppBinaryName="../$(AssemblyName)$(TargetExt)" />
+    <CommandHost Include="$(IntermediateOutputPath)install/$(AssemblyName)$(_NativeExecutableExtension)" Folder="install/" AppBinaryName="../current/$(AssemblyName)$(TargetExt)" />
+  </ItemGroup>
   <Target Name="CreateCommandHost" AfterTargets="_CreateAppHost" Condition="'$(AppHostIntermediatePath)' != '' And Exists('$(AppHostSourcePath)')">
-    <PropertyGroup>
-      <CommandHostPath>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)bin/$(AssemblyName)$(_NativeExecutableExtension)'))</CommandHostPath>
-    </PropertyGroup>
-    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CommandHostPath)'))" />
+    <MakeDir Directories="@(CommandHost->'%(RootDir)%(Directory)')" />
     <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
-                   AppHostDestinationPath="$(CommandHostPath)"
-                   AppBinaryName="../$(AssemblyName)$(TargetExt)"
+                   AppHostDestinationPath="%(CommandHost.FullPath)"
+                   AppBinaryName="%(CommandHost.AppBinaryName)"
                    IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
                    WindowsGraphicalUserInterface="$(_UseWindowsGraphicalUserInterface)"
                    Retries="$(CopyRetryCount)"
@@ -30,11 +33,11 @@
                    DisableCetCompat="$(_DisableCetCompat)" />
   </Target>
 
-  <!-- The four files Passenger carries of it, each with the folder it goes in beside the app. -->
+  <!-- The five files Passenger carries of it, each with the folder it goes in beside the app. -->
   <Target Name="GetLauncher" DependsOnTargets="GetTargetPath" Returns="@(LauncherFile)">
     <ItemGroup>
       <LauncherFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json" Folder="" />
-      <LauncherFile Include="$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)bin/$(AssemblyName)$(_NativeExecutableExtension)'))" Folder="bin/" />
+      <LauncherFile Include="@(CommandHost->'%(FullPath)')" />
     </ItemGroup>
   </Target>
 </Project>

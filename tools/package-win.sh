@@ -3,8 +3,9 @@
 # macOS, makes artifacts/package/Passenger-windows-x64.exe and -x64-portable.zip (or -arm64), with Passenger-duckdb-win-x64.zip
 # (DuckDB's engine) and for win-x64 Passenger-debugger-win-x86.zip, which neither carries, names each release keeps: the
 # Release publish packed by Velopack's vpk into a Setup.exe that installs for the person alone, with no administrator,
-# into %LocalAppData%\PassengerIDE, adds Start menu and Settings > Apps entries, and runs its install hook, which puts
-# current\bin on the person's own Path; and the app as vpk's full package carries it, in a Passenger folder, portable.
+# into %LocalAppData%\PassengerIDE, adds Start menu and Settings > Apps entries, and runs its install hook, which puts the
+# passenger-ide command in bin\ beside current\ and that folder on the person's own Path; and the app as vpk's full package
+# carries it, in a Passenger folder, portable.
 # Velopack's release (the full package and its channel's feed) stays in artifacts/package/<rid>/velopack. Signed only on
 # Windows, by signtool, when one is set: PASSENGER_SIGNTOOL_PARAMS, signtool sign's parameters (/f or /sha1, /fd
 # sha256, /tr and /td sha256), or PASSENGER_ARTIFACT_SIGNING_METADATA, an Azure Artifact Signing account's
@@ -68,8 +69,10 @@ mv "$publish/debugger/x86" "$work/debugger-x86"
 duckdb_engine=$(duckdb_engine_of "$rid")
 take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"
 
-# The passenger-ide command alone in bin\, so the folder on the person's Path offers no other program.
+# The passenger-ide command alone in bin\, so the folder on a person's Path offers no other program, and alone in install\
+# the one the install hook puts in bin\ in the install's root.
 [ "$(ls "$publish/bin")" = passenger-ide.exe ] || fail "the publish's bin folder holds $(ls "$publish/bin" | tr '\n' ' '), not the passenger-ide command alone"
+[ "$(ls "$publish/install")" = passenger-ide.exe ] || fail "the publish's install folder holds $(ls "$publish/install" | tr '\n' ' '), not the passenger-ide command alone"
 for part in passenger-ide.dll passenger-ide.deps.json passenger-ide.runtimeconfig.json; do
     [ -f "$publish/$part" ] || fail "the publish has no $part, which bin/passenger-ide.exe runs"
 done
@@ -111,6 +114,8 @@ if ! cmp -s "$work/published.txt" "$work/packed.txt"; then
     fail "the full package's app is not the publish file for file, once Velopack's own files are taken away"
 fi
 mv "$app" "$work/portable/Passenger"
+# The command an install puts in its root names ..\current\, which a portable copy has none of.
+rm -r "$work/portable/Passenger/install"
 "$bsdtar" -a -cf "$portable" -C "$work/portable" Passenger
 others=$("$bsdtar" -tf "$portable" | grep -v '^Passenger/' || true)
 [ -z "$others" ] || fail "the portable build holds more than its Passenger folder: $(echo "$others" | head -n 3)"

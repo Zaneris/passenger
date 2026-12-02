@@ -2387,7 +2387,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public override IReadOnlyDictionary<string, byte[]> Update(string version)
         {
-            byte[] package = Nupkg(version);
+            byte[] package = VelopackPackages.Full(version, channel);
             JsonObject feed = new()
             {
                 ["Assets"] = new JsonArray(new JsonObject
@@ -2407,35 +2407,6 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public override IReadOnlyList<string> Downloaded() =>
             [.. Directory.EnumerateFiles(packages).Select(p => Path.GetFileName(p)).Where(name => !name.StartsWith('.'))];
-
-        /// <summary>A full package as vpk packs one, as small as can be: its manifest and the app's executable.</summary>
-        private byte[] Nupkg(string version)
-        {
-            using MemoryStream bytes = new();
-            using (ZipArchive zip = new(bytes, ZipArchiveMode.Create, leaveOpen: true))
-            {
-                using (StreamWriter manifest = new(zip.CreateEntry("PassengerIDE.nuspec").Open()))
-                {
-                    manifest.Write($"""
-                        <?xml version="1.0" encoding="utf-8"?>
-                        <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
-                          <metadata>
-                            <id>PassengerIDE</id>
-                            <version>{version}</version>
-                            <title>Passenger</title>
-                            <authors>Passenger</authors>
-                            <description>Passenger</description>
-                            <channel>{channel}</channel>
-                            <mainExe>Passenger.exe</mainExe>
-                          </metadata>
-                        </package>
-                        """);
-                }
-                using StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open());
-                executable.Write($"Passenger {version}");
-            }
-            return bytes.ToArray();
-        }
     }
 
     /// <summary>Passenger as the Linux archive's install.sh installs it for one person, over a home of the test's own
@@ -2760,5 +2731,42 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         /// <summary>A file held half sent, and what lets it go.</summary>
         private sealed record Held(string Name, TaskCompletionSource Gate);
+    }
+}
+
+/// <summary>Velopack's packages as vpk packs them for Windows' install, as small as can be: a full package holds the
+/// manifest, which Update.exe writes into current\ as sq.version as it applies the package, and the app's executable.</summary>
+public static class VelopackPackages
+{
+    /// <summary>The install's manifest at a version, as vpk writes it for the install's channel.</summary>
+    public static string Manifest(string version, string channel) => $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+          <metadata>
+            <id>PassengerIDE</id>
+            <version>{version}</version>
+            <title>Passenger</title>
+            <authors>Passenger</authors>
+            <description>Passenger</description>
+            <channel>{channel}</channel>
+            <mainExe>Passenger.exe</mainExe>
+          </metadata>
+        </package>
+        """;
+
+    /// <summary>A full package at a version, its executable a file of words.</summary>
+    public static byte[] Full(string version, string channel)
+    {
+        using MemoryStream bytes = new();
+        using (ZipArchive zip = new(bytes, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using (StreamWriter manifest = new(zip.CreateEntry("PassengerIDE.nuspec").Open()))
+            {
+                manifest.Write(Manifest(version, channel));
+            }
+            using StreamWriter executable = new(zip.CreateEntry("lib/app/Passenger.exe").Open());
+            executable.Write($"Passenger {version}");
+        }
+        return bytes.ToArray();
     }
 }

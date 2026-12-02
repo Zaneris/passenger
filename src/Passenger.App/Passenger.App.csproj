@@ -588,7 +588,8 @@
   </Target>
 
   <!-- The passenger-ide command on Windows becomes this project's output beside the app: its assembly, .deps.json and
-       runtimeconfig.json, and its apphost alone in bin\, the folder the installer puts on the person's Path. -->
+       runtimeconfig.json, its apphost alone in bin\, and alone in install\ the one the installer puts in bin\ in its root,
+       the folder it puts on the person's Path. -->
   <Target Name="IncludeLauncher" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows'">
     <MSBuild Projects="../Passenger.Launcher/Passenger.Launcher.csproj" Targets="GetLauncher"
              RemoveProperties="PublishReadyToRun" BuildInParallel="$(BuildInParallel)">

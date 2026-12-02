@@ -6,7 +6,8 @@ namespace Passenger.Launcher;
 
 /// <summary><c>passenger-ide [folder, solution or file] [flags]</c> on Windows: starts the Passenger.exe beside its
 /// assembly with the arguments it was given, each as written, in the folder it was started in, so a relative path is read
-/// from there, then ends at once, leaving Passenger running.</summary>
+/// from there, then ends at once, leaving Passenger running. Run from the install's root, its apphost names the assembly in
+/// current\, so the Passenger it starts is the version in force.</summary>
 public static partial class Program
 {
     public static int Main(string[] args)
