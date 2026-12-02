@@ -63,14 +63,17 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Whether the server has pushed its diagnostics for the file since it connected.</summary>
     private bool spoken;
 
-    internal WebDocument(OpenDocument document, WebServerKind kind, string languageId)
+    /// <param name="beside">The marks of Passenger's own reading the file's last server had beside its own, which this one
+    /// shows beside its own from the start (<see cref="ShowBeside"/>), as nothing reads the file again for them.</param>
+    internal WebDocument(OpenDocument document, WebServerKind kind, string languageId, IReadOnlyList<Marker> beside)
     {
         this.document = document;
         Kind = kind;
         LanguageId = languageId;
         diagnostics = new ServerDiagnostics(document, Checker);
         // What a server before this one marked moves with the text until this one says otherwise.
-        diagnostics.Adopt(document.Markers);
+        diagnostics.Adopt(beside.Count == 0 ? document.Markers : [.. document.Markers.Where(m => !beside.Contains(m))]);
+        this.beside.Set(document.Text, beside);
         document.Text.Changed += OnChanged;
         document.Saved += OnSaved;
         document.PropertyChanged += OnDocumentChanged;

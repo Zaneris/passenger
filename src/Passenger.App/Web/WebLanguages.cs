@@ -4,6 +4,7 @@ using System.Text.Json;
 using Passenger.App.Settings;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Languages;
 using Passenger.Lsp;
 using Passenger.Workspace;
@@ -269,7 +270,11 @@ public sealed class WebLanguages : IAsyncDisposable
     };
 
     /// <summary>Gives an open file its server's features, now or once the server has started (starting it if it has not).</summary>
-    public void Attach(OpenDocument document)
+    public void Attach(OpenDocument document) => Attach(document, []);
+
+    /// <summary><see cref="Attach(OpenDocument)"/>, the marks of Passenger's own reading its last server had beside its own
+    /// kept beside the new one's (<see cref="WebDocument.ShowBeside"/>).</summary>
+    private void Attach(OpenDocument document, IReadOnlyList<Marker> beside)
     {
         UiThread.Check();
         if (disposed || documents.ContainsKey(document) || LanguageOf(document.Path) is not { } language)
@@ -277,7 +282,7 @@ public sealed class WebLanguages : IAsyncDisposable
             return;
         }
         ServerPlace place = new(language.Kind, language.Kind == WebServerKind.GDScript ? Godot.GodotScripts.ProjectOf(document.Path) : null);
-        WebDocument features = new(document, language.Kind, language.LanguageId)
+        WebDocument features = new(document, language.Kind, language.LanguageId, beside)
         {
             Stylesheets = Stylesheets, GodotProject = place.Project, AskServer = language.Kind == WebServerKind.GDScript ? () => AskGodot(document) : null,
         };
@@ -1126,6 +1131,7 @@ public sealed class WebLanguages : IAsyncDisposable
     {
         IdeErrors.Observe(server.End());
         List<OpenDocument> open = Open(place);
+        Dictionary<OpenDocument, IReadOnlyList<Marker>> beside = open.ToDictionary(document => document, document => documents[document].Beside);
         foreach (OpenDocument document in open)
         {
             Detach(document);
@@ -1138,7 +1144,7 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         foreach (OpenDocument document in open)
         {
-            Attach(document);
+            Attach(document, beside[document]);
         }
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
