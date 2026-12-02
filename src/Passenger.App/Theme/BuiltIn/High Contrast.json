@@ -2,6 +2,16 @@
   "format": 1,
   "name": "High Contrast",
   "description": "Every word and edge at its clearest: words at WCAG AAA's 7 to 1 on what they are read on, strong edges, a yellow accent and a cyan focus by night, deep blue and magenta by day, comments in italics, the theme Passenger takes while the system asks for high contrast.",
+  "descriptions": {
+    "de": "Jedes Wort und jede Kante so klar wie möglich: Wörter im Verhältnis 7 zu 1 nach WCAG AAA zu ihrem Untergrund, kräftige Kanten, nachts ein gelber Akzent und ein cyanfarbener Fokus, tagsüber tiefes Blau und Magenta, Kommentare kursiv, das Design, das Passenger nimmt, solange das System hohen Kontrast verlangt.",
+    "es": "Cada palabra y cada borde en su máxima claridad: palabras a 7 a 1 según WCAG AAA sobre lo que se leen, bordes marcados, un acento amarillo y un foco cian de noche, azul intenso y magenta de día, comentarios en cursiva; el tema que Passenger toma mientras el sistema pide contraste alto.",
+    "fr": "Chaque mot et chaque bord au plus net : des mots à 7 pour 1 selon WCAG AAA sur ce sur quoi on les lit, des bords marqués, un accent jaune et un focus cyan la nuit, un bleu profond et du magenta le jour, les commentaires en italique, le thème que Passenger prend tant que le système demande un contraste élevé.",
+    "hi": "हर शब्द और हर किनारा अपनी सबसे स्पष्ट अवस्था में: शब्द जिस पर पढ़े जाते हैं उस पर WCAG AAA के 7 से 1 पर, गहरे किनारे, रात में पीला एक्सेंट और सियान फ़ोकस, दिन में गहरा नीला और मैजेंटा, टिप्पणियाँ इटैलिक में, वह थीम जिसे Passenger तब लेता है जब सिस्टम उच्च कॉन्ट्रास्ट माँगता है।",
+    "it": "Ogni parola e ogni bordo al massimo della nitidezza: parole a 7 a 1 secondo WCAG AAA su ciò su cui si leggono, bordi marcati, un accento giallo e un focus ciano di notte, blu intenso e magenta di giorno, commenti in corsivo, il tema che Passenger adotta finché il sistema chiede un contrasto elevato.",
+    "pa": "ਹਰ ਸ਼ਬਦ ਅਤੇ ਹਰ ਕਿਨਾਰਾ ਸਭ ਤੋਂ ਸਾਫ਼: ਸ਼ਬਦ ਜਿਸ ਉੱਤੇ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ ਉਸ ਉੱਤੇ WCAG AAA ਦੇ 7 ਤੋਂ 1 ਉੱਤੇ, ਗੂੜ੍ਹੇ ਕਿਨਾਰੇ, ਰਾਤ ਨੂੰ ਪੀਲਾ ਐਕਸੈਂਟ ਅਤੇ ਸਿਆਨ ਫੋਕਸ, ਦਿਨ ਨੂੰ ਗੂੜ੍ਹਾ ਨੀਲਾ ਅਤੇ ਮੈਜੈਂਟਾ, ਟਿੱਪਣੀਆਂ ਇਟੈਲਿਕ ਵਿੱਚ, ਉਹ ਥੀਮ ਜੋ Passenger ਉਦੋਂ ਲੈਂਦਾ ਹੈ ਜਦੋਂ ਸਿਸਟਮ ਉੱਚ ਕੰਟ੍ਰਾਸਟ ਮੰਗਦਾ ਹੈ।",
+    "pt": "Cada palavra e cada borda o mais nítidas possível: palavras a 7 para 1 segundo o WCAG AAA sobre o fundo em que são lidas, bordas fortes, um destaque amarelo e um foco ciano à noite, azul profundo e magenta de dia, comentários em itálico; o tema que o Passenger usa enquanto o sistema pede Alto Contraste.",
+    "zh-Hans": "每个字、每条边缘都清晰到极致：文字与其底色的对比度达到 WCAG AAA 的 7:1，边缘醒目，夜间为黄色强调色与青色焦点，日间为深蓝与品红，注释为斜体；系统要求高对比度时 Passenger 采用此主题。"
+  },
   "tokens": {
     "ControlRadius": 4,
     "ToolRadius": 4,

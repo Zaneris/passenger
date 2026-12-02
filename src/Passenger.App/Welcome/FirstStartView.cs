@@ -159,7 +159,8 @@ public sealed class FirstStartView : UserControl, IOwnKeys
 
     public bool TakesKey(KeyEventArgs e) => true;
 
-    /// <summary>Passenger's own theme and every theme it carries whose pictures it carries too.</summary>
+    /// <summary>Passenger's own theme and every theme it carries whose pictures it carries too, each described in the
+    /// language in force where its file describes it so, by the words before its description's first colon.</summary>
     private static IEnumerable<Look> Carried()
     {
         yield return new Look(null, "Passenger", WelcomeWords.PassengerLook);
@@ -167,7 +168,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         {
             if (!listed.Code && listed.Read.Read is { } theme && listed.Named is { } named)
             {
-                Look look = new(named, theme.Name, Words.Verbatim(theme.Description.Split(':')[0].Trim()));
+                Look look = new(named, theme.Name, Words.Verbatim(theme.DescribedIn(UiLanguage.InForce).Split(':', '：')[0].Trim()));
                 if (AssetLoader.Exists(look.Picture(dark: true)) && AssetLoader.Exists(look.Picture(dark: false)))
                 {
                     yield return look;

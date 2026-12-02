@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../ThemeDescriptions.resx">
+    <body>
+      <trans-unit id="Cubicle">
+        <source>Calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, the explorer docked right and the build's output and the problems below.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sereno y denso para largas jornadas de trabajo: esquinas rectas, márgenes ajustados y un acento azul nítido sobre grises fríos, con el Explorador acoplado a la derecha y la salida de la compilación y los Problemas abajo.</target>
+        <note>Cubicle, a theme Passenger carries, described: its words before the first colon show under its picture on the first start, as Passenger's own reads "Roomy and rounded, in deep blues"; a sentence, keep its colon. Written into Theme/BuiltIn/Cubicle.json's descriptions by just words.</note>
+      </trans-unit>
+      <trans-unit id="HighContrast">
+        <source>Every word and edge at its clearest: words at WCAG AAA's 7 to 1 on what they are read on, strong edges, a yellow accent and a cyan focus by night, deep blue and magenta by day, comments in italics, the theme Passenger takes while the system asks for high contrast.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada palabra y cada borde en su máxima claridad: palabras a 7 a 1 según WCAG AAA sobre lo que se leen, bordes marcados, un acento amarillo y un foco cian de noche, azul intenso y magenta de día, comentarios en cursiva; el tema que Passenger toma mientras el sistema pide contraste alto.</target>
+        <note>High Contrast, a theme Passenger carries, described: its words before the first colon show under its picture on the first start; a sentence, keep its colon. WCAG AAA is a standard's name, 7 to 1 a contrast ratio. Written into Theme/BuiltIn/High Contrast.json's descriptions by just words.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

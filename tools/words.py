@@ -10,6 +10,7 @@ each language of a translation file under src/, as its build does (WordsResource
     just words --check      # nothing written: fails naming each word unfinished and each file missing or out of step,
                             # and each marked a person's review by a commit an agent made
 """
+import json
 import os
 import re
 import subprocess
@@ -45,6 +46,10 @@ ENTRY_KEYS = {"GenericName": "GenericName", "Comment": "Comment"}
 TYPE_KEYS = {"application/x-ms-sln": "SolutionType", "application/x-ms-slnx": "XmlSolutionType",
              "application/x-ms-slnf": "SolutionFilterType", "application/x-ms-csproj": "ProjectType"}
 KIND_KEYS = ("SolutionKind", "ProjectKind", "FolderKind")
+# The descriptions of the themes Passenger carries (Theme/BuiltIn, its index naming each file), each by its name with no
+# spaces (High Contrast's HighContrast), and each theme file's descriptions member written from their translations.
+THEME_WORDS = os.path.join(SOURCE, "Passenger.App", "Theme", "ThemeDescriptions.resx")
+THEMES = os.path.join(SOURCE, "Passenger.App", "Theme", "BuiltIn")
 # A language Passenger carries by its script, as Linux's locales name the regions writing it: zh-Hans is Simplified
 # Chinese, which zh_TW never reads, as .NET's fallback never crosses a script.
 LOCALES = {"zh-Hans": ["zh_CN", "zh_SG"], "zh-Hant": ["zh_TW", "zh_HK"]}
@@ -226,19 +231,10 @@ def shown(path):
     return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 
+
 def desktop_words():
-    """The desktop's words in each language, by key: English ("en") from the .resx, then each language Passenger carries
-    in its order, holding the units its translation shows (every one not new); None where there is no such .resx."""
-    if not os.path.exists(DESKTOP):
-        return None
-    shown = {"en": {key: english for key, english, _ in read_resx(DESKTOP)}}
-    folder, name = os.path.split(DESKTOP)
-    for culture in sorted(carried()):
-        path = os.path.join(folder, "xlf", f"{name[:-len('.resx')]}.{culture}.xlf")
-        units = read_xliff(path) if os.path.exists(path) else {}
-        shown[culture] = {key: target for key, (_, target, state, _) in units.items()
-                          if key in shown["en"] and target and target.strip() and state != "new"}
-    return shown
+    """The desktop's words in each language, as translated reads them; None where there is no such .resx."""
+    return translated(DESKTOP)
 
 
 def locales(culture):
@@ -317,6 +313,49 @@ def bundle_files(shown):
     return files
 
 
+def translated(resx):
+    """A .resx's words in each language, by key: English ("en") from the .resx, then each language Passenger carries in its
+    order, holding the units its translation shows (every one not new); None where there is no such .resx."""
+    if not os.path.exists(resx):
+        return None
+    shown = {"en": {key: english for key, english, _ in read_resx(resx)}}
+    folder, name = os.path.split(resx)
+    for culture in sorted(carried()):
+        path = os.path.join(folder, "xlf", f"{name[:-len('.resx')]}.{culture}.xlf")
+        units = read_xliff(path) if os.path.exists(path) else {}
+        shown[culture] = {key: target for key, (_, target, state, _) in units.items()
+                          if key in shown["en"] and target and target.strip() and state != "new"}
+    return shown
+
+
+def theme_files():
+    """Each theme file Passenger carries with the text just words writes it with: its descriptions member holding its
+    description in each language translating it, by its tag; and why each is refused, its description not its English
+    in ThemeDescriptions.resx, or no key there describing it."""
+    said = translated(THEME_WORDS)
+    index = os.path.join(THEMES, "passenger-themes.json")
+    if said is None or not os.path.exists(index):
+        return {}, []
+    files, refused = {}, []
+    for listed in json.load(open(index, encoding="utf-8"))["themes"]:
+        path = os.path.join(THEMES, listed)
+        text = open(path, encoding="utf-8").read()
+        theme = json.loads(text)
+        key = re.sub(r"\W", "", theme["name"])
+        if key not in said["en"]:
+            refused.append(f"{shown(path)}: {shown(THEME_WORDS)} has no {key} describing {theme['name']}")
+            continue
+        if theme.get("description") != said["en"][key]:
+            refused.append(f"{shown(path)}: its description is not {shown(THEME_WORDS)}'s {key}, its English")
+        text = re.sub(r'\n  "descriptions": \{\n(?:    .*\n)*?  \},', "", text)
+        given = [f"    {json.dumps(culture)}: {json.dumps(words[key], ensure_ascii=False)}"
+                 for culture, words in said.items() if culture != "en" and key in words]
+        if given:
+            text = re.sub(r'(\n  "description": .*,)', lambda m: m.group(1) + '\n  "descriptions": {\n' + ",\n".join(given) + "\n  },", text, count=1)
+        files[path] = text
+    return files, refused
+
+
 def desktop_files():
     """Each file of the desktop's words with the text just words writes it with; empty where there is no such .resx."""
     shown = desktop_words()
@@ -326,6 +365,7 @@ def desktop_files():
     for path, make in ((ENTRY, entry_text), (TYPES, types_text)):
         if os.path.exists(path):
             files[path] = make(open(path, encoding="utf-8").read(), shown)
+    files.update(theme_files()[0])
     return files
 
 
@@ -404,10 +444,16 @@ def check():
             print(f"  {line}")
     stale = desktop_stale()
     if stale:
-        print(f"words: {counted(len(stale), 'file')} of the desktop's words not as just words writes them from "
-              f"{shown(DESKTOP)} (run just words):")
+        print(f"words: {counted(len(stale), 'file')} of the desktop's and the carried themes' words not as just words writes "
+              f"them from {shown(DESKTOP)} and {shown(THEME_WORDS)} (run just words):")
         for path in stale:
             print(f"  {shown(path)}")
+    themes_refused = theme_files()[1]
+    if themes_refused:
+        print(f"words: {counted(len(themes_refused), 'theme')} Passenger carries not described in {shown(THEME_WORDS)} as its file "
+              "describes it, in English:")
+        for line in themes_refused:
+            print(f"  {line}")
     if refused:
         print(f"words: {counted(len(refused) - missing - marked, 'unit')} unfinished, {counted(marked, 'unit')} marked a person's "
               f"review by an agent and {counted(missing, 'file')} missing in the languages Passenger carries ({', '.join(languages)}), "
@@ -416,7 +462,7 @@ def check():
         for culture, line in sorted(refused, key=lambda refusal: refusal[0]):
             print(f"  {culture}: {line}")
         return 1
-    if stale:
+    if stale or themes_refused:
         return 1
     print(f"words: every word of Passenger's is translated in each language it carries ({', '.join(languages)})")
     return 0

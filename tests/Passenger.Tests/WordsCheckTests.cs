@@ -42,7 +42,7 @@ public sealed class WordsCheckTests
             ("a desktop entry and a bundle's language written before their translation changed are refused, each named",
                 new() { [DesktopGerman] = Translation("de", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Entwicklungsumgebung"),
                     ("Comment", "An IDE for C# and .NET", "translated", "Eine IDE für C# und .NET"), ("SolutionKind", "Solution File", "translated", "Projektmappe")) }, null, true,
-                ["2 files of the desktop's words not as just words writes them", "  tools/linux/io.github.zaneris.passenger.desktop", "  tools/mac/de.lproj/InfoPlist.strings"],
+                ["2 files of the desktop's and the carried themes' words not as just words writes them", "  tools/linux/io.github.zaneris.passenger.desktop", "  tools/mac/de.lproj/InfoPlist.strings"],
                 ["tools/mac/fr.lproj", "tools/mac/en.lproj"]),
             ("a unit a commit an agent made marked a person's review is refused, naming it and its language, the units a person's commit marked passing",
                 ReviewedGreeting, "Greeting reviewed\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", true,

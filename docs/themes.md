@@ -40,9 +40,14 @@ scheme file of your own.
 }
 ```
 
-`name` is required, at most 64 characters; `description` is optional, at most 1,000. `tokens` holds values for both
+`name` is required, at most 64 characters; `description` is optional, at most 1,000, in English. `descriptions` gives it in
+other languages, by each language's tag, each as long at most: `{"de": "Warm und ruhig: …", "pt-BR": "…", "zh-Hans": "…"}`.
+A person reading Passenger in a language reads the theme's description in it where the file gives one (a region's tag
+first, then its language's: pt-BR, then pt), else the English; where a description shows, the words before its first
+colon describe the theme in a few words. `tokens` holds values for both
 variants, `dark` and `light` for one each; a token goes in `tokens` or in `dark` and `light`, never both. Any of the
-three may be left out, as may `background`, `fonts`, `languages`, `layout`, `icons`, `iconTheme`, `base` and `vscode` below.
+three may be left out, as may `descriptions`, `background`, `fonts`, `languages`, `layout`, `icons`, `iconTheme`, `base` and
+`vscode` below.
 
 A token is named as its key in [Tokens.axaml](../src/Passenger.App/Theme/Tokens.axaml) without `Passenger.`:
 `Frame`, `Editor.Background`, `Syntax.Keyword`, `SyntaxStyle.Comment`, `ControlRadius`, and the margins

@@ -318,7 +318,7 @@ THEMES = {
 # The themes Passenger carries beside its own, each with its fonts and default layout (docs/themes.md) as well.
 BUILT_IN = {
     "Cubicle": dict(
-        about="calm and dense for long working days: square corners, tight margins and a clear blue accent on cool greys, "
+        about="calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, "
               "the explorer docked right and the build's output and the problems below",
         shape="square", italic=False,
         fonts={"code": {"size": 12}},
@@ -834,6 +834,11 @@ def write(folder, name, theme):
     about = theme["about"]
     lines = ["{", '  "format": 1,', f'  "name": {json.dumps(name)},',
              f'  "description": {json.dumps(about[0].upper() + about[1:] + ".")},']
+    # The description in other languages, which just words writes into a carried theme from its translations, kept.
+    path = os.path.join(folder, f"{name}.json")
+    kept = json.load(open(path, encoding="utf-8")).get("descriptions") if os.path.exists(path) else None
+    if kept:
+        lines += ['  "descriptions": {', ",\n".join(f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in kept.items()), "  },"]
     if "vscode" in theme:
         lines.append(f'  "vscode": {json.dumps(theme["vscode"])},')
     lines += ['  "tokens": {', members((key, value_of(kind, value)) for kind, key, value in SHAPES[theme["shape"]]), "  },"]

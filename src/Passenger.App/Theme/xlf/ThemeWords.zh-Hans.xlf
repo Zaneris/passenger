@@ -962,6 +962,16 @@
         <target state="translated" state-qualifier="leveraged-mt">向右翻页</target>
         <note>The accessible name of a horizontal scroll bar's track after its thumb, a press on which scrolls right a page.</note>
       </trans-unit>
+      <trans-unit id="DescriptionsNoObject">
+        <source>gives descriptions as {value}: descriptions is an object of a language's tag ("de", "pt-BR") and the theme's description in that language</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 descriptions 设为 {value}：descriptions 应为由语言标记（"de"、"pt-BR"）与该语言的主题描述组成的对象</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its descriptions, the theme's words in other languages, is no object; {value} is what it gives, as JSON writes it. Keep descriptions as written: it is the file's member.</note>
+      </trans-unit>
+      <trans-unit id="DescriptionNoLanguage">
+        <source>{file}: {tag} in descriptions is no language's tag ("de", "pt-BR", "zh-Hans"), so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}：descriptions 中的 {tag} 不是语言标记（"de"、"pt-BR"、"zh-Hans"），因此已忽略</target>
+        <note>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

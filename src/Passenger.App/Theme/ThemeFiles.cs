@@ -80,6 +80,15 @@ public sealed record VsCodeBase(string? Id, string? Theme, string? Version, stri
 public sealed record ThemeFile(string Name, string Description, IReadOnlyDictionary<string, TokenValue> Both,
     IReadOnlyDictionary<string, TokenValue> Dark, IReadOnlyDictionary<string, TokenValue> Light)
 {
+    /// <summary>Its words for a person in other languages, by the language's tag (de, pt-BR, zh-Hans), each read in place of
+    /// <see cref="Description"/> by a person reading that language (<see cref="DescribedIn"/>).</summary>
+    public IReadOnlyDictionary<string, string> Descriptions { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Its words for a person reading a language: its description in the first of the language's chain it gives one
+    /// in (pt-BR, then pt), else its English; English for English and the pseudo-locales.</summary>
+    public string DescribedIn(UiLanguage language) => language is { Pseudo: null, Reached: not null }
+        && UiLanguage.Chain(language.Asked).Select(c => Descriptions.GetValueOrDefault(c.Name)).FirstOrDefault(d => d is not null) is { } own ? own : Description;
+
     /// <summary>The fonts the theme gives, each null where it leaves the window's or the code's as it is.</summary>
     public ThemeFonts Fonts { get; init; } = ThemeFonts.None;
 
@@ -240,9 +249,10 @@ public static partial class ThemeFiles
     private static ThemeFile Theme(Words file, JsonElement root, IReadOnlyDictionary<string, ThemeTokenKind> tokens, bool code, List<Words> problems)
     {
         Words what = code ? ThemeWords.ACodeColourScheme : ThemeWords.ATheme;
-        PassOver(file, root, code ? [Member.Format, Member.Name, "description", .. Sections, "languages", Member.VsCode, Member.Base] : [Member.Format, Member.Name, "description", .. Sections, .. Beyond], what, problems);
+        PassOver(file, root, code ? [Member.Format, Member.Name, Described, Member.Descriptions, .. Sections, "languages", Member.VsCode, Member.Base]
+            : [Member.Format, Member.Name, Described, Member.Descriptions, .. Sections, .. Beyond], what, problems);
         string name = OneLine(root, Member.Name, LongestName, needed: true);
-        string description = OneLine(root, "description", LongestDescription, needed: false);
+        string description = OneLine(root, Described, LongestDescription, needed: false);
         string? carried = BuiltInBase(root);
         // Over a VS Code theme or one Passenger carries, the plain kinds a file leaves out are the base's own.
         bool plain = JsonMembers.Value(root, Member.VsCode) is null && carried is null;
@@ -256,6 +266,7 @@ public static partial class ThemeFiles
         (VsCodeBase? iconDark, VsCodeBase? iconLight) = code ? (null, null) : IconTheme(file, JsonMembers.Value(root, Member.IconTheme), problems);
         return new ThemeFile(name, description, sections[0], sections[1], sections[2])
         {
+            Descriptions = Descriptions(file, root, problems),
             Fonts = code ? ThemeFonts.None : Fonts(file, JsonMembers.Value(root, "fonts"), problems),
             DarkBackground = darkPicture,
             LightBackground = lightPicture,
@@ -479,6 +490,42 @@ public static partial class ThemeFiles
                     CultureInfo.InvariantCulture, out double number) && Math.Abs(number) <= Farthest && (i != 2 || number >= 0));
         });
     }
+
+    /// <summary>A file's description in other languages (<c>descriptions</c>), each one line as its own description is; a
+    /// key that is no language's tag passed over and named.</summary>
+    private static Dictionary<string, string> Descriptions(Words file, JsonElement root, List<Words> problems)
+    {
+        Dictionary<string, string> found = new(StringComparer.OrdinalIgnoreCase);
+        if (JsonMembers.Value(root, Member.Descriptions) is not { } given)
+        {
+            return found;
+        }
+        if (given.ValueKind != JsonValueKind.Object)
+        {
+            throw new ThemeRefusedException(ThemeWords.DescriptionsNoObject(ThemeJson.Shown(given)));
+        }
+        foreach (JsonProperty language in given.EnumerateObject())
+        {
+            if (!LanguageTag().IsMatch(language.Name))
+            {
+                problems.Add(ThemeWords.DescriptionNoLanguage(file, language.Name));
+                continue;
+            }
+            if (language.Value is not { ValueKind: JsonValueKind.String } text || text.GetString() is not { } words || words.Trim().Length == 0
+                || words.Length > LongestDescription || words.Any(char.IsControl))
+            {
+                throw new ThemeRefusedException(ThemeWords.GivesOtherWords($"{Member.Descriptions}.{language.Name}", ThemeJson.Shown(language.Value), LongestDescription));
+            }
+            found[language.Name] = words;
+        }
+        return found;
+    }
+
+    /// <summary>The member a file's description is, which <see cref="Member.Descriptions"/> gives in other languages.</summary>
+    private const string Described = "description";
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")]
+    private static partial System.Text.RegularExpressions.Regex LanguageTag();
 
     private static string OneLine(JsonElement root, string member, int longest, bool needed)
     {

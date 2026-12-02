@@ -1,7 +1,17 @@
 {
   "format": 1,
   "name": "Cubicle",
-  "description": "Calm and dense for long working days: square corners, tight margins and a clear blue accent on cool greys, the explorer docked right and the build's output and the problems below.",
+  "description": "Calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, the explorer docked right and the build's output and the problems below.",
+  "descriptions": {
+    "de": "Ruhig und dicht für lange Arbeitstage: eckige Ecken, knappe Ränder und ein klarer blauer Akzent auf kühlen Grautönen, der Explorer rechts angedockt, die Ausgabe des Builds und die Probleme unten.",
+    "es": "Sereno y denso para largas jornadas de trabajo: esquinas rectas, márgenes ajustados y un acento azul nítido sobre grises fríos, con el Explorador acoplado a la derecha y la salida de la compilación y los Problemas abajo.",
+    "fr": "Calme et dense pour les longues journées de travail : coins carrés, marges serrées et un accent bleu net sur des gris froids, l’Explorateur ancré à droite, la sortie de la génération et les Problèmes en bas.",
+    "hi": "लंबे कामकाजी दिनों के लिए शांत और सघन: चौकोर कोने, कसे हुए हाशिये और ठंडे स्लेटी रंगों पर साफ़ नीला एक्सेंट, एक्सप्लोरर दाईं ओर डॉक किया हुआ और बिल्ड का आउटपुट और समस्याएँ नीचे।",
+    "it": "Calmo e compatto per le lunghe giornate di lavoro: angoli squadrati, margini stretti e un accento blu netto su grigi freddi, Esplora risorse ancorato a destra, l’output della build e i Problemi in basso.",
+    "pa": "ਲੰਮੇ ਕੰਮਕਾਜੀ ਦਿਨਾਂ ਲਈ ਸ਼ਾਂਤ ਅਤੇ ਸੰਘਣਾ: ਚੌਰਸ ਕੋਨੇ, ਤੰਗ ਹਾਸ਼ੀਏ ਅਤੇ ਠੰਢੇ ਸਲੇਟੀ ਰੰਗਾਂ ਉੱਤੇ ਸਾਫ਼ ਨੀਲਾ ਐਕਸੈਂਟ, ਐਕਸਪਲੋਰਰ ਸੱਜੇ ਪਾਸੇ ਡੌਕ ਕੀਤਾ ਅਤੇ ਬਿਲਡ ਦਾ ਆਉਟਪੁੱਟ ਅਤੇ ਸਮੱਸਿਆਵਾਂ ਹੇਠਾਂ।",
+    "pt": "Calmo e denso para longos dias de trabalho: cantos retos, margens justas e um destaque azul nítido sobre cinzas frios, o Explorador encaixado à direita e a saída do Build e os Problemas embaixo.",
+    "zh-Hans": "沉静紧凑，适合长时间工作：方角、紧凑的边距，冷灰底色上清晰的蓝色强调色，资源管理器停靠在右侧，生成输出和问题位于下方。"
+  },
   "tokens": {
     "ControlRadius": 2,
     "ToolRadius": 2,

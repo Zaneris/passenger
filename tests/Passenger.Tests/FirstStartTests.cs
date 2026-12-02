@@ -39,6 +39,7 @@ public sealed class FirstStartTests : IDisposable
         Flow.StepApart<FirstStartTests>("an update from a version whose state is there asks nothing (\"recentSolutions.json\")", t => t.An_update_from_a_version_whose_state_is_there_asks_nothing("recentSolutions.json"));
         Flow.StepApart<FirstStartTests>("a window nobody sees or that keeps no settings never asks", t => t.A_window_nobody_sees_or_that_keeps_no_settings_never_asks());
         Flow.StepApart<FirstStartTests>("at the windows smallest size every question fits its width and scrolls to its end (3.0)", t => t.At_the_windows_smallest_size_every_question_fits_its_width_and_scrolls_to_its_end(3.0));
+        Flow.StepApart<FirstStartTests>("in German each theme is described in German, a carried ones by its files German", t => t.In_German_each_theme_is_described_in_German_a_carried_ones_by_its_files_German());
     }
 
     private void A_new_states_first_start_asks_the_theme_dark_or_light_and_the_keymap_by_keys_and_Settings_shows_what_was_chosen()
@@ -180,6 +181,34 @@ public sealed class FirstStartTests : IDisposable
         Assert.False(window.ShowFirstStartOnce(), "A second start asked the theme again");
         Assert.Null(window.FirstStart);
         window.Close();
+    }
+
+    private void In_German_each_theme_is_described_in_German_a_carried_ones_by_its_files_German()
+    {
+        Passenger.Core.UiLanguage german = Passenger.Core.UiLanguage.Of("de", LanguageSetting.Carried)!;
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false, Unseen = false };
+        try
+        {
+            window.KeepLayout();
+            window.KeepSettings();
+            // As a system whose language is German puts it in force before the question shows.
+            Passenger.Core.UiLanguage.Put(german);
+            Assert.True(window.ShowFirstStartOnce(), "A new state's first start asked nothing");
+            window.Show();
+            window.Start(LaunchOptions.Empty);
+            Ui.Settle();
+            ThemeFile[] carried = [.. BuiltInThemes.Listed(ThemeResources.Kinds).Listed.Where(l => !l.Code).Select(l => l.Read.Read!)];
+            string[] english = [WelcomeWords.PassengerLook.English, .. carried.Select(c => c.Description.Split(':')[0])];
+            string[] expected = [WelcomeWords.PassengerLook.In(german), .. carried.Select(c => c.Descriptions["de"].Split(':')[0])];
+            string[] shown = [.. Shown(window).Tiles.Select(t => t.GetVisualDescendants().OfType<TextBlock>().First(b => b.Classes.Contains(StyleClasses.FirstStartWords)).Text ?? string.Empty)];
+            Assert.True(shown.SequenceEqual(expected) && !shown.Intersect(english).Any(),
+                $"A German first start describes its themes as {string.Join(" | ", shown)}, where German reads {string.Join(" | ", expected)}, so a German reader meets English words on the first screen they see");
+        }
+        finally
+        {
+            window.Close();
+            Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
+        }
     }
 
     /// <summary>What an earlier Passenger left behind, any one of its files: its settings, layout, recent solutions or

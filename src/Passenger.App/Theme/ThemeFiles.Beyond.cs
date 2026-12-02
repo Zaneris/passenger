@@ -474,6 +474,7 @@ public static partial class ThemeFiles
         public const string File = "file";
         public const string Base = "base";
         public const string IconTheme = "iconTheme";
+        public const string Descriptions = "descriptions";
     }
 
     /// <summary>A theme laid over another, as over its base: the one under giving every token the one over leaves out, and
@@ -557,7 +558,7 @@ public static partial class ThemeFiles
     {
         static Dictionary<string, TokenValue> Code(IReadOnlyDictionary<string, TokenValue> tokens) =>
             new(tokens.Where(t => IsCode(t.Key)), StringComparer.Ordinal);
-        return new ThemeFile(theme.Name, theme.Description, Code(theme.Both), Code(theme.Dark), Code(theme.Light)) { Languages = theme.Languages };
+        return new ThemeFile(theme.Name, theme.Description, Code(theme.Both), Code(theme.Dark), Code(theme.Light)) { Languages = theme.Languages, Descriptions = theme.Descriptions };
     }
 
     private static JsonElement? Holder(JsonElement root, string member, Words where)
