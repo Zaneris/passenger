@@ -1427,6 +1427,7 @@ public partial class ManagedDebugger
                 why ??= await Add(each, "StackTrace", said => each.StackTrace = said);
             }
             ThrownException top = chain[0];
+            (ExceptionBreakMode mode, ExceptionCatch? caught) = _exceptionBreakModes.GetValueOrDefault(threadId, (ExceptionBreakMode.Unknown, null));
             // The program's type, assembly and message as written; with an inner exception, a line naming the innermost.
             Core.Words thrown = top.Source is { Length: > 0 } source
                 ? DebuggerWords.ExceptionThrownIn(top.TypeName, source, top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
@@ -1435,7 +1436,8 @@ public partial class ManagedDebugger
             {
                 ExceptionId = $"CLR/{top.TypeName}",
                 Description = why is null ? described : DebuggerWords.ExceptionWithWhy(described, why),
-                BreakMode = _exceptionBreakModes.GetValueOrDefault(threadId, ExceptionBreakMode.Unknown),
+                BreakMode = mode,
+                CaughtIn = caught,
                 Code = 0,
                 Details = Details(0, DapRows.Exception),
             };

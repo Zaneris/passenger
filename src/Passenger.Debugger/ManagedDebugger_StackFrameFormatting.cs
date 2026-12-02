@@ -2,13 +2,15 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Debugger.Interop;
 using Passenger.Dap;
+using Passenger.Debugger.Models.Response;
 
 namespace Passenger.Debugger;
 
 public partial class ManagedDebugger
 {
-    /// <summary>'Module.dll!Namespace.Type.Method&lt;T&gt;(ParamType paramName, ...)', named as <see cref="FrameNames"/> names it.</summary>
-    private static string GetMethodFormattedName(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments)
+    /// <summary>'Module.dll!Namespace.Type.Method&lt;T&gt;(ParamType paramName, ...)', named as <see cref="FrameNames"/> names it;
+    /// <paramref name="inSentence"/>, as a sentence names it (<see cref="FrameNames.Short"/>).</summary>
+    private static string GetMethodFormattedName(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false)
     {
         try
         {
@@ -31,11 +33,36 @@ public partial class ManagedDebugger
                 .Take(methodArgumentCount)
                 .Select(GetCorDebugTypeFriendlyName)
                 .ToList();
-            return $"{Path.GetFileName(module.Name)}!{FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames)}";
+            return inSentence ? FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames)
+                : $"{Path.GetFileName(module.Name)}!{FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames)}";
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             return "Unknown";
+        }
+    }
+
+    /// <summary>Where an exception is caught: the method of <paramref name="handler"/>, its async method's where the compiler
+    /// made it a state machine, as a sentence names it, and the catch at <paramref name="offset"/> in its source where its
+    /// symbols place it; null for a frame of no managed code.</summary>
+    private ExceptionCatch? CaughtAt(ICorDebugFrame? handler, uint offset)
+    {
+        try
+        {
+            if (handler is not ICorDebugILFrame frame || FindModule(frame.Function.Module) is not { } module)
+            {
+                return null;
+            }
+            int token = frame.Function.Token;
+            string method = GetMethodFormattedName(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, frame.TypeParameters, inSentence: true);
+            (string Path, int Line, int, int, int)? place = module.MetadataReader.HasSymbols
+                ? module.MetadataReader.GetSourceLocationForOffset(token, (int)offset, module.MetadataReader.VersionOf(frame)) : null;
+            return new ExceptionCatch(method, place?.Path, place?.Line);
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke($"Where the exception is caught is unknown: {error.Message}");
+            return null;
         }
     }
 }

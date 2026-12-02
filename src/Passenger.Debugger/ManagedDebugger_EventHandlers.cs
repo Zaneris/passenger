@@ -922,6 +922,8 @@ public partial class ManagedDebugger
         bool shouldStop = false;
         ExceptionBreakMode breakMode = ExceptionBreakMode.Unknown;
         StackRange? handler = null;
+        // Where it is caught, said at its stop: read while the handler's frame is good, before a condition's evaluation runs.
+        ExceptionCatch? caught = null;
         // The exception breakpoints whose type and scenario this is, their hit counts and conditions yet to be tried.
         List<ExceptionRule> rules = [];
         // A handler outside the user's code that a step under way is to step past, unless the exception stops.
@@ -1011,6 +1013,10 @@ public partial class ManagedDebugger
                         StepPastHandler(corThread, stepPast);
                         stepPast = null;
                     }
+                    if (shouldStop || rules.Count > 0)
+                    {
+                        caught = CaughtAt(exceptionEventArgs.Frame, exceptionEventArgs.NOffset);
+                    }
                     break;
                 }
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_UNHANDLED:
@@ -1039,7 +1045,7 @@ public partial class ManagedDebugger
             else if (shouldStop || rules.Count > 0)
             {
                 _logger?.Invoke($"Put off: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} or a stop shown");
-                _deferredEvents.Enqueue(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast));
+                _deferredEvents.Enqueue(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast, caught));
                 if (EvalStatus.ThreadId is int evaluating)
                 {
                     HoldPutOff(corThread, evaluating);
@@ -1048,7 +1054,7 @@ public partial class ManagedDebugger
             _process!.Continue(false);
             return;
         }
-        await StopAtExceptionIfHit(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast));
+        await StopAtExceptionIfHit(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast, caught));
     }
 
     /// <summary>Stops at an exception a filter stops at, or one of its exception breakpoints whose hit count and condition
@@ -1065,13 +1071,13 @@ public partial class ManagedDebugger
             Continue(clearVariables: true);
             return;
         }
-        StopAtException(exception.Thread, exception.BreakMode, exception.Handler, hit);
+        StopAtException(exception.Thread, exception.BreakMode, exception.Handler, hit, exception.Caught);
     }
 
-    private void StopAtException(ICorDebugThread corThread, ExceptionBreakMode breakMode, StackRange? handler = null, IReadOnlyList<int>? hit = null)
+    private void StopAtException(ICorDebugThread corThread, ExceptionBreakMode breakMode, StackRange? handler = null, IReadOnlyList<int>? hit = null, ExceptionCatch? caught = null)
     {
         EndStepForStop();
-        _exceptionBreakModes[new ThreadId(corThread.Id)] = breakMode;
+        _exceptionBreakModes[new ThreadId(corThread.Id)] = (breakMode, caught);
         _unhandledByUser = breakMode is ExceptionBreakMode.UserUnhandled && handler is { } range ? (corThread.Id, range) : null;
         ReportStop(corThread.Id, StopReasons.Exception, hitBreakpointIds: hit is { Count: > 0 } ? hit : null);
     }

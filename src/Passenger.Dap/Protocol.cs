@@ -597,11 +597,19 @@ public sealed record ExceptionInfoResponse
     [IdentifierOf(typeof(DapBreakModes))]
     public string BreakMode { get; init; } = DapBreakModes.Unhandled;
 
+    /// <summary>Passenger's own: where the exception is caught, for one that stopped the program as its handler was found;
+    /// null where nothing catches it, or the debugger cannot say.</summary>
+    public DapExceptionCatch? CaughtIn { get; init; }
+
     /// <summary>The exception's HRESULT.</summary>
     public int? Code { get; init; }
 
     public DapExceptionDetails? Details { get; init; }
 }
+
+/// <summary>Passenger's own: the handler that catches an exception, its method as a sentence names it ("Bank.Close"), and the
+/// catch's file and line, from 1, where the debugger can place it.</summary>
+public sealed record DapExceptionCatch(string Method, string? Path = null, int? Line = null);
 
 public sealed record DapExceptionDetails
 {

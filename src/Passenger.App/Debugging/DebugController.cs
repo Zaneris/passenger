@@ -49,8 +49,9 @@ public sealed partial class DebugController : IDisposable
     /// program runs, so nothing asks of a frame the debugger has let go.</summary>
     private DapStackFrame? frame;
 
-    /// <summary>The exception the program stopped on, and the frame it was thrown in, shown at that frame's line.</summary>
-    private (string Text, int FrameId)? stopException;
+    /// <summary>The exception the program stopped on, as its line and the status bar say it and as plain text, and the frame
+    /// it was thrown in, shown at that frame's line.</summary>
+    private (Words Said, string Text, int FrameId)? stopException;
 
     /// <summary>Why the exception the program stopped on could not be described, when it could not.</summary>
     private Words? undescribed;
@@ -3190,7 +3191,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Starting when session.Records => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
         DebugState.Paused when !read => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
-        DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Text),
+        DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Said),
         DebugState.Paused when undescribed is { } why => DebuggingWords.PausedOnUndescribed(name, why),
         DebugState.Paused when session.DataStop is ({ } watched, var change) => change is null
             ? DebuggingWords.DataBreakpointHit(name, watched.Named) : DebuggingWords.DataBreakpointHitChange(name, watched.Named, change),
@@ -3295,7 +3296,7 @@ public sealed partial class DebugController : IDisposable
                 info = await session.ExceptionInfoAsync(thread);
                 IReadOnlyList<DapStackFrame> stack = await session.StackTraceAsync(thread);
                 DapStackFrame? thrown = stack.FirstOrDefault(f => f.Source?.Path is not null);
-                stopException = (Describe(info), thrown?.Id ?? -1);
+                stopException = (Said(info), Describe(info), thrown?.Id ?? -1);
             }
             catch (DapException error)
             {
@@ -3737,7 +3738,7 @@ public sealed partial class DebugController : IDisposable
             inline = returned is { } value ? [new LineAnnotation(line, value, LineAnnotationLook.Chip), .. inline] : inline;
             // The live stop's exception or failed binding is never a past stop's, whose frames are numbered apart.
             document.LineAnnotations = !past && stopException is { } thrown && thrown.FrameId == current.Id
-                ? [new LineAnnotation(line, thrown.Text, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
+                ? [new LineAnnotation(line, thrown.Said, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                 : !past && bindingStop is { } failed && bindingFrame == current.Id
                     ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
                         : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
@@ -3879,13 +3880,29 @@ public sealed partial class DebugController : IDisposable
         ? (PathNames.Canonical(source), Current(PathNames.Canonical(source), frame).Line) : null;
 
     /// <summary>An exception as a stop names it: its type without the namespace, and its message.</summary>
-    public static string Describe(ExceptionInfoResponse info)
+    public static string Describe(ExceptionInfoResponse info) =>
+        MessageOf(info) is { Length: > 0 } message ? $"{ShortType(info)}: {message}" : ShortType(info);
+
+    /// <summary>An exception as its stop says it: its type without the namespace, how it was thrown where the debugger says
+    /// (left unhandled, or caught and in which method), and its message.</summary>
+    public static Words Said(ExceptionInfoResponse info)
+    {
+        string type = ShortType(info);
+        Words thrown = info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.Method)
+            : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
+            : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
+            : Words.Verbatim(type);
+        return MessageOf(info) is { Length: > 0 } message ? DebuggingWords.ExceptionSaid(thrown, message) : thrown;
+    }
+
+    /// <summary>An exception's type without its namespace.</summary>
+    private static string ShortType(ExceptionInfoResponse info)
     {
         string type = info.Details?.TypeName ?? info.ExceptionId.Replace("CLR/", "", StringComparison.Ordinal);
-        string shortType = type[(type.LastIndexOf('.') + 1)..];
-        string? message = info.Details?.Message ?? info.Description;
-        return string.IsNullOrEmpty(message) ? shortType : $"{shortType}: {message}";
+        return type[(type.LastIndexOf('.') + 1)..];
     }
+
+    private static string? MessageOf(ExceptionInfoResponse info) => info.Details?.Message ?? info.Description;
 
     private void ClearInlineValues()
     {

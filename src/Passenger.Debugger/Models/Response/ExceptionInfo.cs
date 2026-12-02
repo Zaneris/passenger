@@ -5,6 +5,10 @@ public class ExceptionInfo
     public string ExceptionId { get; set; } = null!;
     public Core.Words Description { get; set; } = null!;
     public ExceptionBreakMode BreakMode { get; set; }
+
+    /// <summary>Where the exception is caught, for one stopped as its handler was found; null where nothing catches it, or
+    /// that is not known at its stop.</summary>
+    public ExceptionCatch? CaughtIn { get; set; }
     public int Code { get; set; }
     public ExceptionDetails Details { get; set; } = null!;
 
@@ -21,6 +25,10 @@ public class ExceptionInfo
         public string Source { get; set; } = null!;
     }
 }
+
+/// <summary>The handler that catches an exception: its method as a sentence names it ("Bank.Close"), and the catch's file and
+/// line (from 1) where its symbols place it.</summary>
+public sealed record ExceptionCatch(string Method, string? Path, int? Line);
 
 public enum ExceptionBreakMode
 {

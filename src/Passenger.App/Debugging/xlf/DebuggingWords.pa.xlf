@@ -697,6 +697,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: {exception} 'ਤੇ ਰੁਕਿਆ</target>
         <note>The status bar: a debugged program paused on an exception, {exception} its type and message.</note>
       </trans-unit>
+      <trans-unit id="ExceptionSaid">
+        <source>{exception}: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{exception}: {message}</target>
+        <note>The status bar and the line an exception was thrown at: {exception} the exception's type and how it was thrown (ThrownUnhandled, ThrownCaught), {message} its message as the program wrote it.</note>
+      </trans-unit>
+      <trans-unit id="ThrownUnhandled">
+        <source>{type} (unhandled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (ਅਨਹੈਂਡਲਡ)</target>
+        <note>The status bar and the line an exception was thrown at: an exception nothing in the program catches, {type} its type's name (InvalidOperationException).</note>
+      </trans-unit>
+      <trans-unit id="ThrownCaught">
+        <source>{type} (thrown, caught in {method})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (throw ਹੋਇਆ, {method} ਵਿੱਚ catch ਹੋਇਆ)</target>
+        <note>The status bar and the line an exception was thrown at: an exception the program catches, {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close).</note>
+      </trans-unit>
+      <trans-unit id="ThrownUncaughtByCode">
+        <source>{type} (thrown, not caught in your code)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (throw ਹੋਇਆ, ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ catch ਨਹੀਂ ਹੋਇਆ)</target>
+        <note>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</note>
+      </trans-unit>
       <trans-unit id="PausedOnUndescribed">
         <source>{name}: paused on an exception the debugger could not describe ({why})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: ਅਜਿਹੇ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਿਆ ਜਿਸ ਦਾ ਵਰਣਨ ਡੀਬੱਗਰ ਨਹੀਂ ਕਰ ਸਕਿਆ ({why})</target>

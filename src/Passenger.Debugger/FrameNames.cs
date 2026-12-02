@@ -14,17 +14,31 @@ internal static class FrameNames
     /// <summary>What a lambda's frame is called after the method it is written in.</summary>
     private const string Lambda = "lambda";
 
-    public static string Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    public static string Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments) =>
+        $"{Named(reader, handle, typeArguments, methodArguments)}({Parameters(reader, reader.GetMethodDefinition(handle), new FrameDisplayGenericContext(typeArguments, methodArguments))})";
+
+    /// <summary>A frame's method as a sentence names it: as <see cref="Of"/> names it, without its parameters or its type's
+    /// namespace ("Bank.Close", "Program.Main.lambda").</summary>
+    public static string Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    {
+        string named = Named(reader, handle, typeArguments, methodArguments);
+        TypeDefinitionHandle outermost = reader.GetMethodDefinition(handle).GetDeclaringType();
+        while (reader.GetTypeDefinition(outermost).GetDeclaringType() is { IsNil: false } declaring)
+        {
+            outermost = declaring;
+        }
+        string space = reader.GetString(reader.GetTypeDefinition(outermost).Namespace);
+        return space.Length > 0 && named.StartsWith($"{space}.", StringComparison.Ordinal) ? named[(space.Length + 1)..] : named;
+    }
+
+    /// <summary>A frame's method with its type and the type arguments they run with, before its parameters.</summary>
+    private static string Named(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
     {
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
-        string parameters = Parameters(reader, method, new FrameDisplayGenericContext(typeArguments, methodArguments));
         string name = reader.GetString(method.Name);
-        if (Written(reader, declaring, name, [.. typeArguments], [.. methodArguments]) is { } written)
-        {
-            return $"{written}({parameters})";
-        }
-        return $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}({parameters})";
+        return Written(reader, declaring, name, [.. typeArguments], [.. methodArguments])
+            ?? $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}";
     }
 
     /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own,

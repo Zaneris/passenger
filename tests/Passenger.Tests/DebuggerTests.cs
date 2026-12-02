@@ -2403,9 +2403,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the exception at its line");
         LineAnnotation thrown = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.ErrorOnGround);
         Assert.Equal(7, thrown.Line);
-        Assert.StartsWith("IndexOutOfRangeException", thrown.Text.English, StringComparison.Ordinal);
+        // Nothing catches it, which the line and the status bar say before its message.
+        Assert.Equal("IndexOutOfRangeException (unhandled): Index was outside the bounds of the array.", thrown.Text.English);
         Assert.Contains(new LineAnnotation(7, "index: 5", LineAnnotationLook.Muted), editor.LineAnnotations);
-        Assert.Contains("IndexOutOfRangeException", window.Status, StringComparison.Ordinal);
+        Assert.Contains("paused on IndexOutOfRangeException (unhandled): Index was outside", window.Status, StringComparison.Ordinal);
 
         WaitDebugging(window, () => Row(window, "$exception") is not null, "the exception in Variables");
         VariableNode exception = Row(window, "$exception")!;
@@ -2562,7 +2563,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
         LineAnnotation thrown = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.ErrorOnGround);
-        Assert.Equal((11, "InvalidOperationException: operation 2"), (thrown.Line, thrown.Text.English));
+        Assert.Equal(11, thrown.Line);
+        Assert.True(Caught(thrown.Text.English, "operation 2"), $"The line said {thrown.Text.English}, where the program's own catch takes the exception");
         Assert.Equal("2", Value(window, "turn"));
 
         Ui.Run(window, AppActions.Resume);
@@ -2588,7 +2590,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
-        Assert.Equal((4, "InvalidOperationException: operation 1"), Thrown(editor));
+        Assert.True(Thrown(editor) is (4, string said) && Caught(said, "operation 1"), $"The stop was {Thrown(editor)}, where the program's own catch takes operation 1 at line 4");
         Ui.WaitFor(() => operation.Message is not null, () => $"the exception breakpoint to say why it stopped, its condition not told (it is {operation.Status})");
         Assert.StartsWith("The condition 'noSuchName == 2' could not be evaluated", operation.Message!.English, StringComparison.Ordinal);
         Assert.Equal(BreakpointStatus.Bound, operation.Status);
@@ -2620,7 +2622,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround) || window.Debugger.Session?.State == DebugState.Ended,
             "the stop where List.Sort catches the comparer's exception");
-        Assert.Equal((10, "InvalidOperationException: left to List.Sort"), Thrown(editor));
+        // Caught outside the program's code, in List.Sort's own, which the line names.
+        Assert.True(Thrown(editor) is (10, string left) && left.StartsWith("InvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
+            && !left.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal) && left.EndsWith("): left to List.Sort", StringComparison.Ordinal),
+            $"The stop's line said {Thrown(editor)}, where List.Sort's own catch takes the comparer's exception at line 10");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end past the exceptions it handles");
 
@@ -2640,15 +2645,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround) || window.Debugger.Session?.State == DebugState.Ended,
             "the stop at the exception the program catches");
-        Assert.Equal((2, "InvalidOperationException: caught by the program"), Thrown(editor));
+        Assert.True(Thrown(editor) is (2, string caught) && Caught(caught, "caught by the program"), $"The stop was {Thrown(editor)}, where the program's own catch takes it at line 2");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => Thrown(editor) is (10, string text) && text.Contains("Failed to compare", StringComparison.Ordinal) || window.Debugger.Session?.State == DebugState.Ended,
             "the stop at List.Sort's exception the program catches");
-        Assert.True(Thrown(editor) is (10, string said) && said.StartsWith("InvalidOperationException: Failed to compare", StringComparison.Ordinal),
+        Assert.True(Thrown(editor) is (10, string said) && Caught(said, "Failed to compare two elements in the array."),
             $"The second stop was not at List.Sort's own exception but {Thrown(editor)}, the session {window.Debugger.Session?.State}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => Thrown(editor) is (int line, _) && line != 10 || window.Debugger.Session?.State == DebugState.Ended, "the stop where the program catches what Use threw");
-        Assert.True(Thrown(editor) == (17, "InvalidOperationException: through await using"),
+        Assert.True(Thrown(editor) is (17, string through) && Caught(through, "through await using"),
             $"The third stop was at {Thrown(editor)?.ToString() ?? "none"}, the session {window.Debugger.Session?.State}, where it is once, where the program's own catch takes what Use "
             + "threw, the catch the compiler wrote for Use's await using no handler of the program's");
         Ui.Run(window, AppActions.Resume);
@@ -2694,7 +2699,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains(new LineMark(2, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
-        Assert.Equal((5, "InvalidOperationException: turn 2"), Thrown(editor));
+        Assert.True(Thrown(editor) is (5, string turn) && Caught(turn, "turn 2"), $"The stop was {Thrown(editor)}, where the program's own catch takes turn 2 at line 5");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
@@ -2837,6 +2842,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>The exception the stop shown names, and the line it shows it at.</summary>
+    /// <summary>Whether a stop's words say an InvalidOperationException with this message thrown and caught by the program's own
+    /// top-level code.</summary>
+    private static bool Caught(string said, string message) =>
+        said.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal) && said.EndsWith($"): {message}", StringComparison.Ordinal);
+
     private static (int Line, string Text)? Thrown(CodeEditor editor) =>
         editor.LineAnnotations.FirstOrDefault(a => a.Look == LineAnnotationLook.ErrorOnGround) is { Text: not null } thrown ? (thrown.Line, thrown.Text.English) : null;
 

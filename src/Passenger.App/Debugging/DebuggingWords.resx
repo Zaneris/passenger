@@ -568,6 +568,22 @@
     <value>{name}: paused on {exception}</value>
     <comment>The status bar: a debugged program paused on an exception, {exception} its type and message.</comment>
   </data>
+  <data name="ExceptionSaid" xml:space="preserve">
+    <value>{exception}: {message}</value>
+    <comment>The status bar and the line an exception was thrown at: {exception} the exception's type and how it was thrown (ThrownUnhandled, ThrownCaught), {message} its message as the program wrote it.</comment>
+  </data>
+  <data name="ThrownUnhandled" xml:space="preserve">
+    <value>{type} (unhandled)</value>
+    <comment>The status bar and the line an exception was thrown at: an exception nothing in the program catches, {type} its type's name (InvalidOperationException).</comment>
+  </data>
+  <data name="ThrownCaught" xml:space="preserve">
+    <value>{type} (thrown, caught in {method})</value>
+    <comment>The status bar and the line an exception was thrown at: an exception the program catches, {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close).</comment>
+  </data>
+  <data name="ThrownUncaughtByCode" xml:space="preserve">
+    <value>{type} (thrown, not caught in your code)</value>
+    <comment>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</comment>
+  </data>
   <data name="PausedOnUndescribed" xml:space="preserve">
     <value>{name}: paused on an exception the debugger could not describe ({why})</value>
     <comment>The status bar: a debugged program paused on an exception the debugger could not read.</comment>

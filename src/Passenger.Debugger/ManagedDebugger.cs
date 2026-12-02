@@ -123,8 +123,8 @@ public partial class ManagedDebugger
     private IReadOnlyList<ExceptionRule>? _exceptionRules;
     // Per-thread state retained between callbacks for the same exception propagation sequence.
     private readonly Dictionary<ThreadId, ExceptionPropagationState> _exceptionStates = [];
-    // The mode that caused each thread's latest exception stop, used by the exceptionInfo response.
-    private readonly Dictionary<ThreadId, ExceptionBreakMode> _exceptionBreakModes = [];
+    // The mode that caused each thread's latest exception stop, and where its exception is caught, for the exceptionInfo response.
+    private readonly Dictionary<ThreadId, (ExceptionBreakMode Mode, ExceptionCatch? Caught)> _exceptionBreakModes = [];
     private AsyncStepper? _asyncStepper;
     private CilExpressionEvaluator _expressionEvaluator = null!;
 
@@ -901,11 +901,14 @@ public partial class ManagedDebugger
     /// <summary>An exception that may stop the program: a filter's stop (<see cref="Stops"/>), or its exception breakpoints'
     /// once their hit counts and conditions are tried. Put off as one on another thread when found while an evaluation ran.</summary>
     private sealed class DeferredExceptionStop(ICorDebugThread thread, ExceptionBreakMode breakMode, StackRange? handler, string exceptionType, bool stops,
-        IReadOnlyList<ExceptionRule> rules, ICorDebugFrame? stepPast) : CorDebugManagedCallbackEventArgs
+        IReadOnlyList<ExceptionRule> rules, ICorDebugFrame? stepPast, ExceptionCatch? caught) : CorDebugManagedCallbackEventArgs
     {
         public ICorDebugThread Thread { get; } = thread;
         public ExceptionBreakMode BreakMode { get; } = breakMode;
         public StackRange? Handler { get; } = handler;
+
+        /// <summary>Where the exception is caught, read while the handler's frame was good; null where nothing catches it.</summary>
+        public ExceptionCatch? Caught { get; } = caught;
         public string ExceptionType { get; } = exceptionType;
         public bool Stops { get; } = stops;
         public IReadOnlyList<ExceptionRule> Rules { get; } = rules;
