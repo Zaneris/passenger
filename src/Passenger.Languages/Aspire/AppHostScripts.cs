@@ -48,9 +48,9 @@ public sealed record AppHostCode(IReadOnlyList<AppHostResource> Resources, IRead
     public static AppHostCode None { get; } = new([], [], false, false);
 }
 
-/// <summary>What is wrong with a name an AppHost writes: no resource has it (with those near it, nearest first), it is
-/// added twice, or Aspire's rule refuses it (<see cref="AspireServices.ResourceNameProblem"/>).</summary>
-public sealed record AppHostFinding(TextRange At, string Name, IReadOnlyList<string> Near, bool Twice, Wording? Refused);
+/// <summary>What is wrong with a name an AppHost writes: no resource has it (with those near it, nearest first), or, as
+/// <paramref name="Problem"/> says, Aspire's rule refuses it or it is added twice (<see cref="AspireServices.AddedNameProblems"/>).</summary>
+public sealed record AppHostFinding(TextRange At, string Name, IReadOnlyList<string> Near, Wording? Problem);
 
 /// <summary>Passenger's own reading of an AppHost the aspire CLI runs in TypeScript or JavaScript, Python or Go, where a C#
 /// AppHost's is the compiler's: its text read as tokens (strings, names, brackets; comments passed over), each call written
@@ -276,25 +276,15 @@ public static partial class AppHostScripts
     /// runs straight through) and a name Aspire's rule refuses.</summary>
     public static IReadOnlyList<AppHostFinding> Findings(AppHostCode code)
     {
-        List<AppHostFinding> found = [];
-        HashSet<string> added = new(StringComparer.OrdinalIgnoreCase);
-        foreach (AppHostResource resource in code.Resources)
-        {
-            bool first = added.Add(resource.Name);
-            if (AspireServices.ResourceNameProblem(resource.Name) is { } refused)
-            {
-                found.Add(new AppHostFinding(resource.At, resource.Name, [], false, refused));
-            }
-            else if (!first && code.Straight)
-            {
-                found.Add(new AppHostFinding(resource.At, resource.Name, [], true, null));
-            }
-        }
+        IReadOnlyList<Wording?> problems = AspireServices.AddedNameProblems([.. code.Resources.Select(r => (r.Name, code.Straight))]);
+        List<AppHostFinding> found = [.. code.Resources.Zip(problems).Where(added => added.Second is not null)
+            .Select(added => new AppHostFinding(added.First.At, added.First.Name, [], added.Second))];
         if (code.Whole)
         {
+            HashSet<string> added = new(code.Resources.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
             foreach (AppHostUse use in code.Uses.Where(u => !added.Contains(u.Name)))
             {
-                found.Add(new AppHostFinding(use.At, use.Name, Spelling.Near(use.Name, code.Resources.Select(r => r.Name)), false, null));
+                found.Add(new AppHostFinding(use.At, use.Name, Spelling.Near(use.Name, code.Resources.Select(r => r.Name)), null));
             }
         }
         return [.. found.OrderBy(f => f.At.Start)];

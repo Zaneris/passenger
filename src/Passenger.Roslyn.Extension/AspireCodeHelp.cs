@@ -43,6 +43,13 @@ public sealed class AspireParameters : IExtensionDocumentMessageHandler<AspirePa
         AspireSource.ParametersAsync(context.Document(), cancellationToken);
 }
 
+/// <summary>The names an AppHost's file adds resources by that Aspire refuses.</summary>
+public sealed class AspireNames : IExtensionDocumentMessageHandler<AspireNamesRequest, AspireNamesFound>
+{
+    public Task<AspireNamesFound> ExecuteAsync(AspireNamesRequest message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken) =>
+        AspireSource.NamesAsync(context.Document(), cancellationToken);
+}
+
 /// <summary>The project resources an AppHost proves, each with where it is declared and that file's fingerprint.</summary>
 public sealed class AspireRunResources : IExtensionWorkspaceMessageHandler<AspireResourcesRequest, AspireRunResourcesResult>
 {
@@ -903,6 +910,50 @@ internal static class AspireSource
         }
         return new AspireParametersFound(found);
     }
+
+    /// <summary>What is wrong with the names a document adds resources by, read by the one check every AppHost's language
+    /// takes (<see cref="AspireServices.AddedNameProblems"/>): each Add call of a parameter Aspire marks as a resource's name
+    /// (ResourceNameAttribute) given a constant. A name Aspire's rule refuses is left to Aspire's own analyzer where the
+    /// project carries it, which marks it as it builds.</summary>
+    public static async Task<AspireNamesFound> NamesAsync(Document document, CancellationToken cancel)
+    {
+        if (await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
+        {
+            return new AspireNamesFound([]);
+        }
+        bool looped = root.DescendantNodes().Any(n => n is GotoStatementSyntax);
+        List<(string Name, bool Once, TextSpan At)> added = [];
+        foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (call.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: ['A', 'd', 'd', ..] }
+                || model.GetSymbolInfo(call, cancel).Symbol is not IMethodSymbol method)
+            {
+                continue;
+            }
+            ArgumentSyntax? named = call.ArgumentList.Arguments.FirstOrDefault(a => AspireProjectDeclaration.Parameter(method, call, a)
+                ?.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == "Aspire.Hosting.ApplicationModel.ResourceNameAttribute") == true);
+            if (named is not null && Constant(named.Expression, model, cancel) is { } name)
+            {
+                TextSpan at = named.Expression is LiteralExpressionSyntax literal && NameSpan(literal) is { } exact ? exact : named.Expression.Span;
+                added.Add((name, !looped && RunsOnce(call), at));
+            }
+        }
+        bool analyzed = document.Project.AnalyzerReferences.Any(a => a.Display == "Aspire.Hosting.Analyzers");
+        IReadOnlyList<Wording?> problems = AspireServices.AddedNameProblems([.. added.Select(a => (a.Name, a.Once))]);
+        SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
+        return new AspireNamesFound([.. added.Zip(problems)
+            .Where(found => found.Second is not null && !(analyzed && AspireServices.ResourceNameProblem(found.First.Name) is not null))
+            .Select(found => new AspireNameProblem(PlaceAt(text, found.First.At.Start), PlaceAt(text, found.First.At.End), found.Second!))]);
+    }
+
+    /// <summary>Whether a call runs once as the AppHost runs: a top-level statement's, nothing around it that branches, loops
+    /// or is a function called later.</summary>
+    private static bool RunsOnce(InvocationExpressionSyntax call) =>
+        call.Ancestors().Any(a => a is GlobalStatementSyntax) && !call.Ancestors().Any(a => a is IfStatementSyntax or SwitchStatementSyntax
+            or SwitchExpressionSyntax or CommonForEachStatementSyntax or ForStatementSyntax or WhileStatementSyntax or DoStatementSyntax
+            or ConditionalExpressionSyntax or ConditionalAccessExpressionSyntax or AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax
+            or CatchClauseSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression or (int)SyntaxKind.LogicalAndExpression
+                or (int)SyntaxKind.LogicalOrExpression });
 
     /// <summary>Whether the parameter an AddParameter adds is made optional: the last of Aspire's AsOptional and AsRequired
     /// called on it, in the call's chain or, after, on the local it is kept in, is AsOptional.</summary>

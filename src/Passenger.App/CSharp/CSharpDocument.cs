@@ -468,11 +468,12 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     }
 
     /// <summary>Aspire's own diagnostics of the file for the text as it stands: a service's references its AppHost lacks, an
-    /// AppHost's parameters with no value; none for any other file, which asks nothing for them.</summary>
+    /// AppHost's parameters with no value and the names it adds resources by that Aspire refuses; none for any other file,
+    /// which asks nothing for them.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> AspireFindingsAsync(LspDocument lsp, CancellationToken cancel) => AspireRole switch
     {
         Aspire.AspireRole.Service => await AspireDiagnosticsAsync(lsp, cancel),
-        Aspire.AspireRole.AppHost => await AspireUnsetParametersAsync(lsp, cancel),
+        Aspire.AspireRole.AppHost => [.. await AspireUnsetParametersAsync(lsp, cancel), .. await AspireNameProblemsAsync(lsp, cancel)],
         _ => [],
     };
 

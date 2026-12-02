@@ -30,6 +30,7 @@ public static class Handlers
     public const string AspireRunResources = "Passenger.Roslyn.Extension.AspireRunResources";
     public const string AspireRename = "Passenger.Roslyn.Extension.AspireRename";
     public const string AspireParameters = "Passenger.Roslyn.Extension.AspireParameters";
+    public const string AspireNames = "Passenger.Roslyn.Extension.AspireNames";
     public const string ConnectionReads = "Passenger.Roslyn.Extension.ConnectionReads";
     public const string WebRoutes = "Passenger.Roslyn.Extension.WebRoutes";
     public const string RouteBody = "Passenger.Roslyn.Extension.RouteBody";
@@ -97,7 +98,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
@@ -741,6 +742,15 @@ public sealed record AspireParameter(string Name, bool Secret, Place Start, Plac
 
 /// <summary>The parameters an AppHost's file declares that take their value from its configuration alone.</summary>
 public sealed record AspireParametersFound(IReadOnlyList<AspireParameter> Parameters);
+
+/// <summary>An AppHost file's names Aspire refuses are asked for.</summary>
+public sealed record AspireNamesRequest;
+
+/// <summary>A name an AppHost's file adds a resource by that Aspire refuses: where it is written and why.</summary>
+public sealed record AspireNameProblem(Place Start, Place End, Wording Problem);
+
+/// <summary>The names an AppHost's file adds resources by that Aspire refuses (<see cref="AspireServices.AddedNameProblems"/>).</summary>
+public sealed record AspireNamesFound(IReadOnlyList<AspireNameProblem> Problems);
 
 /// <summary>The projects whose code's connection-string reads are asked for, by their project files' paths, and with
 /// <paramref name="Keys"/> every configuration key their code reads or binds too (<see cref="ConfigurationKey"/>); with

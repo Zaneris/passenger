@@ -102,6 +102,17 @@ public static class AspireServices
         : name.EndsWith('-') || name.Contains("--", StringComparison.Ordinal) ? Wordings.ResourceNameDashes
         : null;
 
+    /// <summary>What is wrong with each name an AppHost adds a resource by, in the order it adds them: Aspire's rule refuses
+    /// it (<see cref="ResourceNameProblem"/>), or a resource added before has it, letter case aside, as Aspire refuses the
+    /// second, told only where both run once (Once: no branch, loop or function around either); null for a name that is
+    /// right. One check for every AppHost's language.</summary>
+    public static IReadOnlyList<Wording?> AddedNameProblems(IReadOnlyList<(string Name, bool Once)> added)
+    {
+        HashSet<string> once = new(StringComparer.OrdinalIgnoreCase);
+        return [.. added.Select(name => ResourceNameProblem(name.Name)
+            ?? (name.Once && !once.Add(name.Name) ? Wordings.ResourceNamedAlready(name.Name) : null))];
+    }
+
     /// <summary>The project a path names as Aspire takes it, from the AppHost's folder: a project or C# file as named, a folder
     /// by the one project file in it; null for a path that names none.</summary>
     public static string? ProjectOf(string path, string? folder)

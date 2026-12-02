@@ -92,6 +92,28 @@ public sealed partial class CSharpDocument
         }
     }
 
+    /// <summary>The names an AppHost's file adds resources by that Aspire refuses, each a warning on the name in the words of
+    /// the check every AppHost's language takes.</summary>
+    private static async Task<IReadOnlyList<Diagnostic>> AspireNameProblemsAsync(LspDocument lsp, CancellationToken cancel)
+    {
+        try
+        {
+            AspireNamesFound found = await lsp.ExtensionAsync<AspireNamesFound>(Handlers.AspireNames, new AspireNamesRequest(), cancel);
+            return [.. found.Problems.Select(p => new Diagnostic
+            {
+                Range = new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character)),
+                Severity = DiagnosticSeverity.Warning,
+                Source = AspireDiagnosticSource,
+                Message = p.Problem.Said.English,
+                Worded = p.Problem.Said,
+            })];
+        }
+        catch (LanguageServerFailed)
+        {
+            return [];
+        }
+    }
+
     private void ClearAspireDiagnostics()
     {
         if (diagnostics.Drop(d => d.Source == AspireDiagnosticSource, DiagnosticMarks.Marker) is { } markers)
