@@ -52,19 +52,12 @@ public sealed class GodotPin(string path, int line, string lineText) : ILineMark
 /// Problems places it, <see cref="GodotError.PlaceIn"/>) for as long as that line stands: the pins of a file come off when
 /// an edit changes their line, the next game's start takes them all, and a person takes one or all by hand. A file opened
 /// after its line changed on disk shows none there. A UI-thread object of the session.</summary>
-public sealed class GodotErrorPins
+public sealed class GodotErrorPins : LineMarks<GodotPin>
 {
     /// <summary>The most occurrences a pin keeps, the newest.</summary>
     public const int Kept = 1000;
 
-    private readonly List<GodotPin> pins = [];
-
-    /// <summary>A file's pins changed: came, counted, moved or went.</summary>
-    public event EventHandler<string>? Changed;
-
-    public IReadOnlyList<GodotPin> All => pins;
-
-    public IReadOnlyList<GodotPin> In(string path) => [.. pins.Where(p => Passenger.Core.PathNames.Same(p.Path, path))];
+    public IReadOnlyList<GodotPin> All => Marks;
 
     /// <summary>The game whose errors pin, and what hears them.</summary>
     private (GodotGame Game, EventHandler<GodotError> Heard)? following;
@@ -86,7 +79,7 @@ public sealed class GodotErrorPins
             {
                 return;
             }
-            GodotPin? pin = pins.FirstOrDefault(p => p.Line == line - 1 && Passenger.Core.PathNames.Same(p.Path, path));
+            GodotPin? pin = Marks.FirstOrDefault(p => p.Line == line - 1 && Passenger.Core.PathNames.Same(p.Path, path));
             if (pin is null)
             {
                 // Read once a pin is made: an error raised every frame is only counted after.
@@ -100,7 +93,7 @@ public sealed class GodotErrorPins
                 {
                     pin.At.Attach(open);
                 }
-                pins.Add(pin);
+                Marks.Add(pin);
             }
             pin.Add(new GodotOccurrence(error.Milliseconds, error.Said, error.Warning, error.Frames));
             Told(path);
@@ -123,75 +116,34 @@ public sealed class GodotErrorPins
                 counted.Clear();
                 foreach (string file in told)
                 {
-                    Changed?.Invoke(this, file);
+                    Tell(file);
                 }
             });
-        }
-    }
-
-    /// <summary>A file opened: its pins carried by its text from now on, those whose line no longer reads as it did let go.</summary>
-    public void Attach(string path, TextDocument text)
-    {
-        bool went = false;
-        foreach (GodotPin pin in In(path))
-        {
-            TextSnapshot now = text.Snapshot;
-            LineSpan span = pin.Line < now.LineCount ? now.GetLine(pin.Line) : default;
-            if (pin.Line >= now.LineCount || now.GetText(span.Start, span.Length) != pin.LineText)
-            {
-                pins.Remove(pin);
-                went = true;
-                continue;
-            }
-            pin.At.Attach(text);
-        }
-        if (went)
-        {
-            Changed?.Invoke(this, path);
-        }
-    }
-
-    /// <summary>A file closed: its pins stay where they were last read.</summary>
-    public void Detach(string path)
-    {
-        foreach (GodotPin pin in In(path))
-        {
-            pin.At.Detach();
-        }
-    }
-
-    /// <summary>An edit of an open file: the pins on a line whose text it changed come off, the rest follow their lines. A file
-    /// with none costs a look at each pin's path, and a line still read is compared where it stands.</summary>
-    public void Edited(string path, DocumentChangedEventArgs change)
-    {
-        if (AnchoredLine.Edited(pins, path, change))
-        {
-            Changed?.Invoke(this, path);
         }
     }
 
     /// <summary>A pin taken off by hand.</summary>
     public void Remove(GodotPin pin)
     {
-        if (pins.Remove(pin))
+        if (Marks.Remove(pin))
         {
             pin.At.Detach();
-            Changed?.Invoke(this, pin.Path);
+            Tell(pin.Path);
         }
     }
 
     /// <summary>Every pin taken off.</summary>
     public void Clear()
     {
-        List<string> paths = [.. pins.Select(p => p.Path).Distinct(Passenger.Core.PathNames.Comparer)];
-        foreach (GodotPin pin in pins)
+        List<string> paths = [.. Marks.Select(p => p.Path).Distinct(Passenger.Core.PathNames.Comparer)];
+        foreach (GodotPin pin in Marks)
         {
             pin.At.Detach();
         }
-        pins.Clear();
+        Marks.Clear();
         foreach (string path in paths)
         {
-            Changed?.Invoke(this, path);
+            Tell(path);
         }
     }
 }

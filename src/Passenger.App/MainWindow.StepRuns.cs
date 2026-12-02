@@ -13,8 +13,6 @@ namespace Passenger.App;
 /// one choosing the test it ran in in the Unit Tests window, its failure's message and stack there.</summary>
 public partial class MainWindow
 {
-    private bool stepRunsWired;
-
     /// <summary>A session's step outcomes in the open files, while it is the window's: each run's read once it has ended.</summary>
     private void BindStepRuns(ProjectSession next)
     {
@@ -25,40 +23,7 @@ public partial class MainWindow
                 IdeErrors.Observe(ReadStepRunsAsync(next, summary.Outcomes));
             }
         };
-        next.StepRuns.Changed += (_, path) => WhileBound(next, () =>
-        {
-            foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
-            {
-                document.StepMarks = StepMarksOf(next, path);
-            }
-        });
-        foreach (OpenDocument document in Editors.Documents.Where(d => d.HoldsText))
-        {
-            next.StepRuns.Attach(document.Path, document.Text);
-            document.StepMarks = StepMarksOf(next, document.Path);
-        }
-        if (!stepRunsWired)
-        {
-            stepRunsWired = true;
-            WireStepRuns();
-        }
-    }
-
-    /// <summary>The open files' step outcomes follow whichever session is the window's: wired once, in a method of its own, so
-    /// the handlers it leaves on the window's editors hold no session.</summary>
-    private void WireStepRuns()
-    {
-        Editors.Opened += (_, document) =>
-        {
-            if (!document.HoldsText)
-            {
-                return;
-            }
-            session.StepRuns.Attach(document.Path, document.Text);
-            document.StepMarks = StepMarksOf(session, document.Path);
-            document.Text.Changed += (_, change) => session.StepRuns.Edited(document.Path, change);
-        };
-        Editors.Closed += (_, document) => session.StepRuns.Detach(document.Path);
+        BindLineMarks(next, static of => of.StepRuns, static (document, of) => document.StepMarks = StepMarksOf(of, document.Path));
     }
 
     private static IReadOnlyList<StepMark> StepMarksOf(ProjectSession of, string path) =>

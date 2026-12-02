@@ -12,8 +12,6 @@ namespace Passenger.App;
 /// occurrences (<see cref="GodotPinPopup"/>).</summary>
 public partial class MainWindow
 {
-    private bool pinsWired;
-
     /// <summary>The pin popup open, while one is.</summary>
     public GodotPinPopup? PinPopup { get; private set; }
 
@@ -21,38 +19,16 @@ public partial class MainWindow
     private void BindErrorPins(ProjectSession next)
     {
         next.GameStarted += (_, game) => WhileBound(next, () => next.ErrorPins.Follow(game, Editors.TextOf, path => Editors.Find(path) is { HoldsText: true } open ? open.Text : null));
-        next.ErrorPins.Changed += (_, path) => WhileBound(next, () =>
+        if (BindLineMarks(next, static of => of.ErrorPins, static (document, of) => document.ErrorPins = PinsOf(of, document.Path)))
         {
-            foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
-            {
-                document.ErrorPins = PinsOf(next, path);
-            }
-        });
-        foreach (OpenDocument document in Editors.Documents)
-        {
-            next.ErrorPins.Attach(document.Path, document.Text);
-            document.ErrorPins = PinsOf(next, document.Path);
-        }
-        if (!pinsWired)
-        {
-            pinsWired = true;
-            WirePins();
+            WirePinPresses();
         }
     }
 
-    /// <summary>The open files' pins follow whichever session is the window's: wired once, in a method of its own, so the
-    /// handlers it leaves on the window's editors hold no session.</summary>
-    private void WirePins()
-    {
-        Editors.Opened += (_, document) =>
-        {
-            session.ErrorPins.Attach(document.Path, document.Text);
-            document.ErrorPins = PinsOf(session, document.Path);
-            document.Text.Changed += (_, change) => session.ErrorPins.Edited(document.Path, change);
-        };
-        Editors.Closed += (_, document) => session.ErrorPins.Detach(document.Path);
+    /// <summary>A badge's press in any of the window's gutters opens its pin: wired once, in a method of its own, so the
+    /// handlers it leaves hold no session.</summary>
+    private void WirePinPresses() =>
         Editors.ForEachGutter(gutter => gutter.Pins.Pressed = click => Editors.Active is { } active && ShowPins(gutter.Editor, active, click));
-    }
 
     private static IReadOnlyList<ErrorPin> PinsOf(ProjectSession of, string path) =>
         [.. of.ErrorPins.In(path).Select(p => new ErrorPin(p.Line, p.Count, p.Last.Said, p.Warnings, p))];
