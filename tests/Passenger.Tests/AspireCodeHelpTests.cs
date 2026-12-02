@@ -589,7 +589,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
     /// <summary>A parameter's fix chosen at the caret placed after some text, its value typed into the box it asks with
     /// (masked for a secret); what the window says after never holds the value.</summary>
-    private static void SetParameter(MainWindow window, string after, string fix, bool secret, string value)
+    internal static void SetParameter(MainWindow window, string after, string fix, bool secret, string value)
     {
         Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
         Ui.Run(window, AppActions.QuickFix);
@@ -605,7 +605,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     }
 
     /// <summary>The parameters the AppHost's file shown marks as having no value.</summary>
-    private static HashSet<string> UnsetParameters(MainWindow window) => [.. window.EditorArea.Active!.Markers
+    internal static HashSet<string> UnsetParameters(MainWindow window) => [.. window.EditorArea.Active!.Markers
         .Where(m => m.Message.StartsWith("Parameter '", StringComparison.Ordinal)).Select(m => m.Message.Split('\'')[1])];
 
     private void Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back()
