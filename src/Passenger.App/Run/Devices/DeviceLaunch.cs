@@ -188,11 +188,11 @@ public static class DeviceLaunches
         }, null);
     }
 
-    /// <summary>A plan's iOS simulator found, the app its build made read, the simulator booted where it is shut down, the
-    /// app installed there, and where someone sees this Passenger (not <paramref name="unseen"/>) the simulator's window opened
-    /// in the background (<see cref="AppleSimulators.ShowAsync"/>), the Run window's notes saying why where it did not; the
-    /// plan's program then simctl launching the app afresh with its output on simctl's own (<see cref="SimulatorApp.Launch"/>);
-    /// why not, in words for the person. A simulator booted here is told to <paramref name="booted"/>, whose folder shuts it down.</summary>
+    /// <summary>A plan's iOS simulator found, the app its build made read (<see cref="AppleBuilds.ReadAsync"/>), the simulator
+    /// booted where it is shut down, the app installed there, and where someone sees this Passenger (not <paramref name="unseen"/>)
+    /// the simulator's window opened in the background (<see cref="AppleSimulators.ShowAsync"/>), the Run window's notes saying
+    /// why where it did not; the plan's program then simctl launching the app afresh (<see cref="SimulatorApp.Launch"/>); why
+    /// not, in words for the person. A simulator booted here is told to <paramref name="booted"/>, whose folder shuts it down.</summary>
     private static async Task<(LaunchPlan? Plan, Words? Problem)> SimulatorReadyAsync(LaunchPlan plan, DeviceLaunch device, string project, string name,
         IReadOnlyDictionary<string, string> globals, bool unseen, Action<Words> say, Action<IReadOnlyList<DeviceTarget>> listed, Action<string, string>? booted, CancellationToken cancel)
     {
@@ -203,10 +203,15 @@ public static class DeviceLaunches
             return (null, unfound);
         }
         // Before any boot: MSBuild asked as the simulator's system starts takes many times as long, minutes on a loaded machine.
-        (SimulatorBuild? built, Words? unread) = await AppleSimulators.ReadBuildAsync(project, device.Framework, globals, cancel);
+        (AppleBuild? built, Words? unread) = await AppleBuilds.ReadAsync(project, device.Framework, TargetPlatform.Ios, globals, say, cancel);
         if (built is null)
         {
-            return (null, DeviceWords.NotInstalled(name, target.Said, unread!));
+            return (null, unread);
+        }
+        // simctl starts the app by its bundle identifier.
+        if (built.Package.Length == 0)
+        {
+            return (null, DeviceWords.NoBundleIdentifier(name, DeviceTargets.Named(TargetPlatform.Ios), Path.GetFileName(built.Bundle)));
         }
         if (!target.Running)
         {

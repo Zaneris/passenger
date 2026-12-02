@@ -607,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">正在为 {name} 的日志和跟踪启动 Aspire 仪表板…</target>
         <note>A start's stage: Aspire's dashboard started to show a program's logs and traces.</note>
       </trans-unit>
-      <trans-unit id="ReadingCatalystApp">
-        <source>Reading where {name}'s Mac Catalyst app is…</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在读取 {name} 的 Mac Catalyst 应用所在位置…</target>
-        <note>A start's stage once its build is done: where its Mac Catalyst app was built and what the app's bundle says of itself.</note>
-      </trans-unit>
       <trans-unit id="WorkingOut">
         <source>{verb, select, debug {Working out how to debug {name}…} other {Working out how to run {name}…}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {正在确定如何调试 {name}…} other {正在确定如何运行 {name}…}}</target>

@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Recherche de {target}…</target>
         <note>A start's stage as it finds the device, emulator or simulator chosen to run on; {target} is its name (Pixel 9).</note>
       </trans-unit>
+      <trans-unit id="ReadingApp">
+        <source>Reading where {name}'s {platform} app is…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture de l’emplacement de l’application {platform} de {name}…</target>
+        <note>A start's stage once its build is done: where its app was built and what the app's bundle says of itself; {name} is the project (Shop), {platform} the Apple platform it was built for (iOS, Mac Catalyst).</note>
+      </trans-unit>
       <trans-unit id="Installing">
         <source>Installing {name} on {target}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Installation de {name} sur {target}…</target>
@@ -117,16 +122,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Le simulateur {name} n’a pas fini de démarrer en {while}</target>
         <note>An iOS simulator whose boot did not finish in time; {while} is how long it was waited for (5 minutes).</note>
       </trans-unit>
-      <trans-unit id="NoAppBuiltSaid">
-        <source>The iOS workload did not say which app it built: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La charge de travail iOS n’a pas dit quelle application elle a générée : {said}</target>
-        <note>The iOS workload named no app of the project's build; {said} is MSBuild's first line.</note>
-      </trans-unit>
-      <trans-unit id="NotBuilt">
-        <source>{bundle} is not built ({path})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{bundle} n’est pas généré ({path})</target>
-        <note>The app a simulator start installs has not been built; {bundle} is its name (Shop.app), {path} where it was looked for.</note>
-      </trans-unit>
       <trans-unit id="NoDataContainer">
         <source>simctl did not say where its data container is: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">simctl n’a pas dit où se trouve son conteneur de données : {why}</target>
@@ -177,20 +172,20 @@
         <target state="translated" state-qualifier="leveraged-mt">Bureau (cet ordinateur)</target>
         <note>This machine in the list of where a project runs, for a project's desktop head (an Avalonia app beside its MAUI heads).</note>
       </trans-unit>
-      <trans-unit id="CatalystUnsaid">
-        <source>MSBuild did not say where {name}'s Mac Catalyst app is: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas dit où se trouve l’application Mac Catalyst de {name} : {said}</target>
-        <note>MSBuild named no Mac Catalyst app of the project's build; {said} is its first line.</note>
+      <trans-unit id="AppUnsaid">
+        <source>MSBuild did not say where {name}'s {platform} app is: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas dit où se trouve l’application {platform} de {name} : {said}</target>
+        <note>MSBuild named no app of the project's build; {platform} is the Apple platform it was built for (iOS, Mac Catalyst), {said} MSBuild's first error or line.</note>
       </trans-unit>
-      <trans-unit id="CatalystUnbuilt">
-        <source>Could not run {name}: its Mac Catalyst app {bundle} has not been built</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : son application Mac Catalyst {bundle} n’a pas été générée</target>
-        <note>A Mac Catalyst app not built; {bundle} is its name (Shop.app).</note>
+      <trans-unit id="AppUnbuilt">
+        <source>Could not run {name}: its {platform} app {bundle} has not been built</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : son application {platform} {bundle} n’a pas été générée</target>
+        <note>An Apple app not built; {platform} is the platform it is built for (iOS, Mac Catalyst), {bundle} its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoBundleIdentifier">
-        <source>Could not run {name}: the bundle identifier of its Mac Catalyst app {bundle}, which names the container its sandbox keeps it in, could not be read from its Info.plist</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : l’identifiant de bundle de son application Mac Catalyst {bundle}, qui nomme le conteneur où son bac à sable la conserve, n’a pas pu être lu dans son Info.plist</target>
-        <note>A sandboxed Mac Catalyst app whose bundle identifier could not be read from the built app; {bundle} is its name (Shop.app).</note>
+        <source>Could not run {name}: the bundle identifier of its {platform} app {bundle} could not be read from its Info.plist</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : l’identifiant de bundle de son application {platform} {bundle} n’a pas pu être lu dans son Info.plist</target>
+        <note>An Apple app whose bundle identifier, which a simulator starts it by and a sandboxed Mac app's container is named by, could not be read from the built app; {platform} is the platform it is built for (iOS, Mac Catalyst), {bundle} its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoOwnFolder">
         <source>Could not run {name}: Passenger has no folder of its own to carry its inspector into: {why}</source>

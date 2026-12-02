@@ -14,10 +14,6 @@ public sealed record AppleTools(string Developer)
     public string SimulatorApp => Path.Combine(Developer, "Applications", "Simulator.app");
 }
 
-/// <summary>An app a build made for a simulator, as its workload reads it: its bundle identifier, the built bundle and the
-/// runtime identifier it was built for.</summary>
-public sealed record SimulatorBuild(string Package, string Bundle, string RuntimeIdentifier);
-
 /// <summary>iOS's simulators through its workload and that workload's own Xcode: the simulators and devices the workload
 /// lists (<c>ComputeAvailableDevices</c>, what <c>dotnet run --list-devices</c> asks), a simulator booted where it is shut
 /// down (<c>simctl boot</c> opens no window), the built app installed there (<c>simctl install</c>), its window opened in the
@@ -139,37 +135,10 @@ public static class AppleSimulators
             .Where(device => JsonMembers.Text(device, "udid") == udid).Select(device => JsonMembers.Text(device, "state")).FirstOrDefault() : null;
     }
 
-    /// <summary>The app the project's build made for a simulator, its bundle and identifier as its workload reads them
-    /// (<c>_ReadAppManifest</c>, no build of its own): the app, or why not.</summary>
-    public static async Task<(SimulatorBuild? Built, Words? Problem)> ReadBuildAsync(string project, string framework, IReadOnlyDictionary<string, string> globals,
-        CancellationToken cancel)
-    {
-        MSBuildAnswer read = await MSBuildQuestions.AskAsync(project, framework, globals, new MSBuildQuestion([MSBuildNames.ReadAppManifest])
-        {
-            Properties = [MSBuildNames.BundleIdentifier, MSBuildNames.AppBundlePath, MSBuildNames.RuntimeIdentifier],
-        }, cancel);
-        if (!read.Succeeded)
-        {
-            return (null, AndroidDevices.ProblemOf(read.Said));
-        }
-        string identifier = read.Property(MSBuildNames.BundleIdentifier) ?? string.Empty;
-        string relative = read.Property(MSBuildNames.AppBundlePath) ?? string.Empty;
-        if (identifier.Length == 0 || relative.Length == 0)
-        {
-            return (null, DeviceWords.NoAppBuiltSaid(read.Said.FirstLine));
-        }
-        string bundle = Path.TrimEndingDirectorySeparator(Path.GetFullPath(relative.Replace('\\', '/'), Path.GetDirectoryName(project)!));
-        if (!Directory.Exists(bundle))
-        {
-            return (null, DeviceWords.NotBuilt(Path.GetFileName(bundle), bundle));
-        }
-        return (new SimulatorBuild(identifier, PathNames.Canonical(bundle), read.Property(MSBuildNames.RuntimeIdentifier) ?? string.Empty), null);
-    }
-
     /// <summary>Installs the built app on a booted simulator: the app, or why not. The install is waited for as long as it
     /// goes, as an Android device's is, the start's Stop ending it: the first of a boot starts the simulator's install
     /// services, which takes seconds on an idle Mac and minutes on a loaded one.</summary>
-    public static async Task<(SimulatorApp? App, Words? Problem)> InstallAsync(SimulatorBuild built, string udid, AppleTools tools, CancellationToken cancel)
+    public static async Task<(SimulatorApp? App, Words? Problem)> InstallAsync(AppleBuild built, string udid, AppleTools tools, CancellationToken cancel)
     {
         ChildResult installed = await ChildProcesses.RunAsync(ChildProcesses.Command(tools.Simctl, ["install", udid, built.Bundle]), cancel: cancel);
         if (!installed.Succeeded)
