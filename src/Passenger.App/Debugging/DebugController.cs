@@ -3220,7 +3220,7 @@ public sealed partial class DebugController : IDisposable
     /// recording holds.</summary>
     private Words SaidStopped(DebugSession session, string name, bool read) => session.State switch
     {
-        DebugState.Starting when session.Records => DebuggingWords.DebuggingRecorded(name),
+        DebugState.Starting when session.Records && session.Recordable is null => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
         DebugState.Paused when !read => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Said),
@@ -3237,7 +3237,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused when stoppedOn is { } thread => DebuggingWords.PausedForOn(name, StopReasonWords(session.StopReason), thread),
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
-        DebugState.Running when session.Records => DebuggingWords.RunningRecorded(name),
+        DebugState.Running when session.Records && session.RecordsFromStart => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),
         _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
         _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),
