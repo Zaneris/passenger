@@ -82,12 +82,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly ToggleButton mute;
     private readonly EmptyState placeholder;
     private readonly Banner offer = new();
-
-    /// <summary>Over the frames at a live stop on an exception whose throw was recorded, the steps back to it.</summary>
-    private readonly Banner thrown = new();
-
-    /// <summary>Its link to the call the exception was thrown in, shown where the recording holds it.</summary>
-    private readonly Button thrownCall;
     private readonly Button offerLink;
     private readonly DockPanel consolePane;
     private readonly ListBox snapshots;
@@ -304,7 +298,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         model.TimelineChanged += (_, _) =>
         {
-            ShowThrow();
             FollowTimeline();
             ChooseShownCall();
             ShowOverview();
@@ -326,10 +319,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Banner busy = Banner.Wrapping();
         busy.Say(model.EngineWork);
         model.EngineWorkChanged += (_, _) => busy.Say(model.EngineWork);
-        // The links read as their steps go, the throw's first; a banner places each made after the one before it, at its left.
-        thrownCall = thrown.Link(ThrowMoments.Steps[1].Title, () => model.Request(ThrowMoments.Steps[1].Action));
-        thrown.Link(ThrowMoments.Steps[0].Title, () => model.Request(ThrowMoments.Steps[0].Action));
-        debugger = new DockPanel { Children = { offer, thrown, busy, new Panel { Children = { framesColumn, placeholder } } } };
+        debugger = new DockPanel { Children = { offer, busy, new Panel { Children = { framesColumn, placeholder } } } };
         debugger.SizeChanged += (_, _) => LaysTimeline();
 
         // The folder's snapshots, the newest first: Enter or a double click shows one as a past stop.
@@ -1006,17 +996,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ShownWords.Set(offerLink, ContentControl.ContentProperty, model.Console.OfferWords?.Link);
         offer.Say(model.Console.OfferWords?.Said);
     }
-
-    /// <summary>The exception's offer of the moments that led to its throw, at the live stop alone.</summary>
-    private void ShowThrow()
-    {
-        ThrowMoments? offered = model.MomentShown is null && model.ShownSnapshot is null ? model.ThrowShown : null;
-        thrownCall.IsVisible = offered?.Call is not null;
-        thrown.Say(offered?.Said);
-    }
-
-    /// <summary>What the exception stopped on offers over the frames, null while it offers nothing.</summary>
-    public string? ThrowOffered => thrown.Said;
 
     /// <summary>What the Debugger tab offers over its frames and values, null while it offers nothing.</summary>
     public string? Offered => offer.Said;

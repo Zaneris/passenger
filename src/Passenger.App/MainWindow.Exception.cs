@@ -16,6 +16,9 @@ public partial class MainWindow
 {
     private ExceptionCard? exceptionCard;
 
+    /// <summary>The card's steps back, by their actions, shown while the stop's recording holds them.</summary>
+    private readonly List<(string Action, Button Offer)> exceptionOffers = [];
+
     /// <summary>The layer the card was placed in, its editor's window's.</summary>
     private Canvas? exceptionLayer;
 
@@ -65,8 +68,11 @@ public partial class MainWindow
                 Request(action);
             };
             offers.Add(offer);
+            exceptionOffers.Add((action, offer));
         }
         ExceptionCard card = new(at.Exception, Bottom.Debug.Console.Links, offers, session.Folder);
+        ShowExceptionOffers();
+        Bottom.Debug.TimelineChanged += FollowExceptionOffers;
         card.LinkClicked += (_, target) => OpenLink(target);
         exceptionCard = card;
         exceptionLayer = Editors.AssistLayer;
@@ -85,8 +91,21 @@ public partial class MainWindow
             return false;
         }
         exceptionLayer?.Children.Remove(exceptionCard);
+        Bottom.Debug.TimelineChanged -= FollowExceptionOffers;
+        exceptionOffers.Clear();
         exceptionCard = null;
         exceptionLayer = null;
         return true;
+    }
+
+    private void FollowExceptionOffers(object? sender, EventArgs e) => ShowExceptionOffers();
+
+    /// <summary>The card's steps back, each shown while the stop's moments, once read, hold where it goes (<see cref="ToolWindows.DebugModel.ThrowShown"/>).</summary>
+    private void ShowExceptionOffers()
+    {
+        foreach ((string action, Button offer) in exceptionOffers)
+        {
+            offer.IsVisible = Bottom.Debug.ThrowShown?.Offers(action) == true;
+        }
     }
 }

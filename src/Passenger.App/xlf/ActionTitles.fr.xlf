@@ -1704,32 +1704,32 @@
       </trans-unit>
       <trans-unit id="StepBackOver">
         <source>Step Back Over</source>
-        <target state="new">Step Back Over</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière principal</target>
         <note>The title of the action app.debug.stepBackOver, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepBackInto">
         <source>Step Back Into</source>
-        <target state="new">Step Back Into</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière détaillé</target>
         <note>The title of the action app.debug.stepBackInto, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepBackOut">
         <source>Step Back Out</source>
-        <target state="new">Step Back Out</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière sortant</target>
         <note>The title of the action app.debug.stepBackOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepForwardOver">
         <source>Step Forward Over</source>
-        <target state="new">Step Forward Over</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en avant principal</target>
         <note>The title of the action app.debug.stepForwardOver, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepForwardInto">
         <source>Step Forward Into</source>
-        <target state="new">Step Forward Into</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en avant détaillé</target>
         <note>The title of the action app.debug.stepForwardInto, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepForwardOut">
         <source>Step Forward Out</source>
-        <target state="new">Step Forward Out</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas en avant sortant</target>
         <note>The title of the action app.debug.stepForwardOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MuteBreakpoints">

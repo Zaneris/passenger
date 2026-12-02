@@ -567,13 +567,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, "the moment before shown");
         }
-        // The stop offers the moments that led to it over the frames: its throw, and the call that threw it.
-        Ui.WaitFor(() => view.ThrowOffered == DebuggingWords.ThrowRecordedIn("Fail()").English,
-            () => $"the exception's stop to offer its throw and the call that threw it, where it offers {view.ThrowOffered ?? "nothing"}");
+        // The exception's card offers the moments that led to it first: its throw, and the call that threw it.
+        string?[] Offered() => window.ExceptionCardShown is { } card ? [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).Take(2)] : [];
+        Ui.WaitFor(() => Offered().SequenceEqual([AppActions.StepBackToThrow, AppActions.StepBackToThrowingCall]),
+            () => $"the exception's card to offer its throw and the call that threw it first, where it offers {string.Join(", ", Offered())}");
         StepBackOnce();
-        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line, view.ThrowOffered) == ("System.InvalidOperationException thrown: no", 8, null),
-            $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line} offering {view.ThrowOffered}, where "
-            + "Fail threw it at line 8, Main's catch, the compiler's, caught nothing of the person's, and the offer stands at the live stop alone");
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException thrown: no", 8),
+            $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where "
+            + "Fail threw it at line 8 and Main's catch, the compiler's, caught nothing of the person's");
         ShownAfter(AppActions.StepBackToThrowingCall, "Fail()", "the call that threw");
         ShownAfter(AppActions.StepBackToThrow, "System.InvalidOperationException thrown", "the throw again");
         while (window.Debugger.MomentShown?.Said.Format.StartsWith("Show(", StringComparison.Ordinal) != true)
@@ -2420,11 +2421,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("IndexOutOfRangeException (unhandled)", thrown.Text.English);
         Assert.Contains(new LineAnnotation(7, "index: 5", LineAnnotationLook.Muted), editor.LineAnnotations);
         Assert.Contains("paused on IndexOutOfRangeException (unhandled): Index was outside", window.Status, StringComparison.Ordinal);
-        // Its message whole in a card under the line, the step back first, then how it was thrown and its stack, linked.
+        // Its message whole in a card under the line, the step back to its throw first, then how it was thrown and its stack, linked.
         Ui.WaitFor(() => window.ExceptionCardLinks.Count > 0, () => $"the exception's card under its line, its frame a link: {window.ExceptionCardText ?? "no card"}");
         Border card = window.ExceptionCardShown!;
         Assert.StartsWith("Index was outside the bounds of the array.\nIndexOutOfRangeException (unhandled)\nStack trace\n   at Program.", window.ExceptionCardText, StringComparison.Ordinal);
-        Assert.Equal(AppActions.StepBackInto, ActionButtons.GetAction(card.GetVisualDescendants().OfType<Button>().First()));
+        Ui.WaitFor(() => card.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsVisible) is { } first && ActionButtons.GetAction(first) == AppActions.StepBackToThrow,
+            () => $"the card's first action to step back to the throw, recorded with nothing turned on, where it is {card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).FirstOrDefault() ?? "none"}");
         Point placed = card.TranslatePoint(default, editor) ?? default;
         Assert.True(placed.Y >= editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y + editor.LineHeight && placed.X + card.Bounds.Width <= editor.Bounds.Width,
             $"The card stood at {placed}, {card.Bounds.Size}, where it stands under line 8 and inside the editor's {editor.Bounds.Size}");

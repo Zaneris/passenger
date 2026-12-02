@@ -4,8 +4,8 @@ using Passenger.Dap;
 namespace Passenger.App.Debugging;
 
 /// <summary>What a stop on an exception offers of the moments that led to it, where its program recorded them: the moment it
-/// was thrown and the recorded call it was thrown in, each a step back away (<see cref="Steps"/>), and the words offering
-/// them. Whatever shows the stop's exception hosts it, running its steps by their actions.</summary>
+/// was thrown and the recorded call it was thrown in, each a step back away (<see cref="Steps"/>), which the exception's
+/// card offers first (<see cref="ExceptionCard.Offers"/>), running them by their actions.</summary>
 /// <param name="Thrown">The moment the exception was thrown in the program's own code.</param>
 /// <param name="Call">The recorded call it was thrown in; null where the recording keeps none.</param>
 public sealed record ThrowMoments(DapMoment Thrown, DapMoment? Call)
@@ -17,8 +17,8 @@ public sealed record ThrowMoments(DapMoment Thrown, DapMoment? Call)
         (AppActions.StepBackToThrowingCall, ActionTitles.StepBackToThrowingCall),
     ];
 
-    /// <summary>The words offering the steps: that what led to the throw is recorded, and in which call it was thrown.</summary>
-    public Words Said => Call is { } call ? DebuggingWords.ThrowRecordedIn(Words.Verbatim(call.Said.Format)) : DebuggingWords.ThrowRecorded;
+    /// <summary>Whether it offers the step back of <paramref name="action"/>: the call's only where the recording keeps it.</summary>
+    public bool Offers(string action) => action != AppActions.StepBackToThrowingCall || Call is not null;
 
     /// <summary>The exception's throw and its call among a stopped thread's moments, oldest first (<see cref="MomentSteps.Throw"/>).</summary>
     public static ThrowMoments? In(IReadOnlyList<DapMoment> moments) =>

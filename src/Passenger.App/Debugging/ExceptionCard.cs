@@ -85,8 +85,8 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     }
 
     /// <summary>The card's first actions, the steps back through the moments that led to the throw, each run as the window
-    /// runs it, by its id and its link's words.</summary>
-    public static IReadOnlyList<(string Action, Words Title)> Offers { get; } = [(AppActions.StepBackInto, ActionTitles.StepBackInto)];
+    /// runs it, by its id and its link's words: shown while the stop's recording holds them (<see cref="ThrowMoments.Offers"/>).</summary>
+    public static IReadOnlyList<(string Action, Words Title)> Offers => ThrowMoments.Steps;
 
     public AutomationControlType Role => AutomationControlType.Group;
 
