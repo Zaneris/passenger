@@ -8,10 +8,10 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>Whether a Linux has a font for the script of the language Passenger's words are read in, where fontconfig may
-/// list none (a minimal install, WSL): Passenger carries the faces of Latin's, Devanagari's and Gurmukhi's letters, but none
-/// for Chinese, whose words would draw as boxes. Where no face draws the language's own name, why and what adds one is said
-/// in English, which the carried faces draw (<see cref="Lacking"/>, <see cref="LinuxFonts"/>): on standard error and in the
-/// log once for each language, and in each window's banner while it is in force.</summary>
+/// list none (a minimal install, WSL): Passenger carries Latin's letters alone, so a language written in another script
+/// (Hindi's Devanagari, Punjabi's Gurmukhi, Chinese) draws as boxes without one. Where no face draws the language's own name,
+/// why and what adds one is said in English, which the carried faces draw (<see cref="Lacking"/>, <see cref="LinuxFonts"/>):
+/// on standard error and in the log once for each language, and in each window's banner while it is in force.</summary>
 public static class ScriptFonts
 {
     /// <summary>What each language's check came to, by its tag: null where its script draws.</summary>
@@ -40,8 +40,7 @@ public static class ScriptFonts
         });
     }
 
-    /// <summary>Whether every letter of a text draws: in the carried Inter, else in the face the font manager falls back to,
-    /// the platform's or one Passenger carries for a script.</summary>
+    /// <summary>Whether every letter of a text draws: in the carried Inter, else in the face the font manager falls back to.</summary>
     private static bool Draws(string text, CultureInfo culture)
     {
         FontFamily window = WindowFonts.Carried;

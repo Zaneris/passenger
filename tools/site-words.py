@@ -789,20 +789,27 @@ def put(tag, path):
     return 1 if refused else 0
 
 
-# Each script's font: its family as the style sheet names it, its source faces by weight, and the characters it draws.
+# Each script's font: its family as the style sheet names it, its source faces by weight as its release's archive holds
+# them, and the characters it draws.
 FONTS = {
-    "noto-sans-devanagari": ("hi", {"400": "src/Passenger.App/Fonts/NotoSansDevanagari-Regular.ttf",
-                                    "700": "src/Passenger.App/Fonts/NotoSansDevanagari-Bold.ttf"},
+    "noto-sans-devanagari": ("hi", {"400": "NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf",
+                                    "700": "NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf"},
                              [(0x0900, 0x097F), (0x1CD0, 0x1CFF), (0xA8E0, 0xA8FF), (0x200C, 0x200D), (0x25CC, 0x25CC)]),
-    "noto-sans-gurmukhi": ("pa", {"400": "src/Passenger.App/Fonts/NotoSansGurmukhi-Regular.ttf",
-                                  "700": "src/Passenger.App/Fonts/NotoSansGurmukhi-Bold.ttf"},
+    "noto-sans-gurmukhi": ("pa", {"400": "NotoSansGurmukhi/hinted/ttf/NotoSansGurmukhi-Regular.ttf",
+                                  "700": "NotoSansGurmukhi/hinted/ttf/NotoSansGurmukhi-Bold.ttf"},
                            [(0x0A00, 0x0A7F), (0x0964, 0x0965), (0x200C, 0x200D), (0x25CC, 0x25CC)]),
     "noto-sans-sc": ("zh-Hans", {"400": "NotoSansSC-Regular.otf", "700": "NotoSansSC-Bold.otf"},
                      [(0x3000, 0x303F), (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF), (0xFF00, 0xFFEF)]),
 }
-# Noto Sans SC's faces come from this release's archive, checked by its SHA-256.
-SC_ARCHIVE = ("https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/18_NotoSansSC.zip",
-              "4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec")
+# Each font's release archive, checked by its SHA-256.
+ARCHIVES = {
+    "noto-sans-devanagari": ("https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip",
+                             "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1"),
+    "noto-sans-gurmukhi": ("https://github.com/notofonts/gurmukhi/releases/download/NotoSansGurmukhi-v2.004/NotoSansGurmukhi-v2.004.zip",
+                           "a55ee5ee831ce3a4bb73bdc46bd0a02db6eb9445c370a0afbc529379ed8cea52"),
+    "noto-sans-sc": ("https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/18_NotoSansSC.zip",
+                     "4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec"),
+}
 
 
 def drawn(files, ranges):
@@ -833,14 +840,17 @@ def fonts():
     files = {**files, **drawn_cards(cards)}
     cache = os.path.join(ROOT, "artifacts", "site-fonts")
     os.makedirs(cache, exist_ok=True)
-    archive = os.path.join(cache, os.path.basename(SC_ARCHIVE[0]))
-    if not all(os.path.exists(os.path.join(cache, face)) for face in FONTS["noto-sans-sc"][1].values()):
-        urllib.request.urlretrieve(SC_ARCHIVE[0], archive)
-        digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
-        if digest != SC_ARCHIVE[1]:
-            sys.exit(f"{archive}'s SHA-256 is {digest}, not {SC_ARCHIVE[1]}")
+    for name, (address, digest) in ARCHIVES.items():
+        faces = FONTS[name][1].values()
+        if all(os.path.exists(os.path.join(cache, face)) for face in faces):
+            continue
+        archive = os.path.join(cache, os.path.basename(address))
+        urllib.request.urlretrieve(address, archive)
+        found = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+        if found != digest:
+            sys.exit(f"{archive}'s SHA-256 is {found}, not {digest}")
         with zipfile.ZipFile(archive) as zipped:
-            for face in FONTS["noto-sans-sc"][1].values():
+            for face in faces:
                 zipped.extract(face, cache)
         os.remove(archive)
     covered = {}
@@ -848,7 +858,7 @@ def fonts():
         characters = drawn(files, ranges)
         covered[name] = "".join(sorted(characters))
         for weight, face in faces.items():
-            source = os.path.join(ROOT, face) if face.startswith("src/") else os.path.join(cache, face)
+            source = os.path.join(cache, face)
             out = os.path.join(SITE, "fonts", f"{name}-{weight}.woff2")
             os.makedirs(os.path.dirname(out), exist_ok=True)
             subset.main([source, f"--text={covered[name]}", f"--output-file={out}", "--flavor=woff2", "--layout-features=*",

@@ -17,6 +17,20 @@ public static class LinuxFonts
             (["opensuse", "suse", "sles"], "sudo zypper install noto-sans-sc-fonts"),
             (["alpine"], "sudo apk add font-noto-cjk"),
         ]),
+        ["hi"] = ("Noto Sans Devanagari", [
+            (["debian", "ubuntu"], "sudo apt install fonts-noto-core"),
+            (["fedora", "rhel", "centos"], "sudo dnf install google-noto-sans-devanagari-fonts"),
+            (["arch"], "sudo pacman -S noto-fonts"),
+            (["opensuse", "suse", "sles"], "sudo zypper install noto-sans-devanagari-fonts"),
+            (["alpine"], "sudo apk add font-noto-devanagari"),
+        ]),
+        ["pa"] = ("Noto Sans Gurmukhi", [
+            (["debian", "ubuntu"], "sudo apt install fonts-noto-core"),
+            (["fedora", "rhel", "centos"], "sudo dnf install google-noto-sans-gurmukhi-fonts"),
+            (["arch"], "sudo pacman -S noto-fonts"),
+            (["opensuse", "suse", "sles"], "sudo zypper install noto-sans-gurmukhi-fonts"),
+            (["alpine"], "sudo apk add font-noto-gurmukhi"),
+        ]),
     };
 
     /// <summary>What is said where a language's script draws in no face, in English, and the command that adds one where one

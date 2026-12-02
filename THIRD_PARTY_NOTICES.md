@@ -928,33 +928,16 @@ Authors, under the SIL Open Font License 1.1, whose full text is beside the font
 | `Inter-SemiBold.ttf` | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
 | `Inter-Bold.ttf` | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
 
-## Noto Sans Devanagari and Noto Sans Gurmukhi
-
-`src/Passenger.App/Fonts/` holds the hinted Regular, Medium, SemiBold and Bold faces of Noto Sans Devanagari 2.007
-(`NotoSansDevanagari/hinted/ttf/` of `NotoSansDevanagari-v2.007.zip`,
-https://github.com/notofonts/devanagari/releases/tag/NotoSansDevanagari-v2.007) and Noto Sans Gurmukhi 2.004
-(`NotoSansGurmukhi/hinted/ttf/` of `NotoSansGurmukhi-v2.004.zip`,
-https://github.com/notofonts/gurmukhi/releases/tag/NotoSansGurmukhi-v2.004), Hindi's and Punjabi's words where the
-system has no face of their script, Copyright 2022 The Noto Project Authors, under the SIL Open Font License 1.1, whose
-full text is beside the fonts as each release gives it (`NotoSansDevanagari-OFL.txt`, `NotoSansGurmukhi-OFL.txt`). The
-fonts are unmodified; their SHA-256:
-
-| File | SHA-256 |
-|---|---|
-| `NotoSansDevanagari-Regular.ttf` | `4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313` |
-| `NotoSansDevanagari-Medium.ttf` | `9e5a7818700cac18ae596543362c59c36dbcd28f0c1efc40dd0690ec638ffb35` |
-| `NotoSansDevanagari-SemiBold.ttf` | `943a11e02d0d282bed619951ab4dc9a4912e9fceb00441bf4aacd54fa57b6e63` |
-| `NotoSansDevanagari-Bold.ttf` | `6a09c8d797cfc803d32cdc731e809424d74cbaff59f503de34ade421a08e5bc2` |
-| `NotoSansGurmukhi-Regular.ttf` | `658d0207da305a1411c539a8b0bbeda64d4146e54fb4827facddb890b6b90d74` |
-| `NotoSansGurmukhi-Medium.ttf` | `f7e0a2184434ca064304a2c727b7ded8584049e4b12a7728109b7885a665f75d` |
-| `NotoSansGurmukhi-SemiBold.ttf` | `f8a54df867ccdf5e329877be789e6fc94558e9adb7754e89900368af7b983870` |
-| `NotoSansGurmukhi-Bold.ttf` | `4f1bb4b1a05a0ebe1520678132a9448fce8f1741552c5292d7df7a7786d2c956` |
-
 ## The website's fonts
 
-`site/fonts/` holds subsets, as WOFF2, of the Regular and Bold faces of Noto Sans Devanagari 2.007 and Noto Sans
-Gurmukhi 2.004 (the faces above), Copyright 2022 The Noto Project Authors, and of Noto Sans SC 2.004
-(`NotoSansSC-Regular.otf` and `NotoSansSC-Bold.otf` of `18_NotoSansSC.zip`,
+`site/fonts/` holds subsets, as WOFF2, of the hinted Regular and Bold faces of Noto Sans Devanagari 2.007
+(`NotoSansDevanagari/hinted/ttf/` of `NotoSansDevanagari-v2.007.zip`,
+https://github.com/notofonts/devanagari/releases/tag/NotoSansDevanagari-v2.007, SHA-256
+`820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1`) and Noto Sans Gurmukhi 2.004
+(`NotoSansGurmukhi/hinted/ttf/` of `NotoSansGurmukhi-v2.004.zip`,
+https://github.com/notofonts/gurmukhi/releases/tag/NotoSansGurmukhi-v2.004, SHA-256
+`a55ee5ee831ce3a4bb73bdc46bd0a02db6eb9445c370a0afbc529379ed8cea52`), Copyright 2022 The Noto Project Authors, and of
+Noto Sans SC 2.004 (`NotoSansSC-Regular.otf` and `NotoSansSC-Bold.otf` of `18_NotoSansSC.zip`,
 https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004, SHA-256
 `4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec`), © 2014-2021 Adobe (http://www.adobe.com/), each
 under the SIL Open Font License 1.1, whose full text is beside them (`noto-sans-devanagari-OFL.txt`,
