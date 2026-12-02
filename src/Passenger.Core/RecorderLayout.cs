@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 2;
+    public const uint Version = 3;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -76,10 +76,6 @@ public static class RecorderLayout
         public const int Openers = 192;
         /// <summary>u32: how many have opened it by its name so far.</summary>
         public const int Opened = 196;
-        /// <summary>UTF-8, ending in a NUL: what the command line of the process that may take the region holds; none for
-        /// any process.</summary>
-        public const int Takes = 256;
-        public const int TakesSize = 256;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>

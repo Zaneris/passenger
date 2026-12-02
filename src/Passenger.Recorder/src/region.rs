@@ -112,16 +112,6 @@ impl Region {
             && self.u32(header::CHUNK_SIZE) >= 4096
     }
 
-    /// Whether the process of `command_line` may take the region: the header names what its command line holds, or nothing.
-    pub fn takes(&self, command_line: &str) -> bool {
-        if !self.holds(header::TAKES, header::TAKES_SIZE) {
-            return false;
-        }
-        let named = unsafe { core::slice::from_raw_parts(self.at(header::TAKES), header::TAKES_SIZE) };
-        let length = named.iter().position(|&byte| byte == 0).unwrap_or(named.len());
-        length == 0 || core::str::from_utf8(&named[..length]).is_ok_and(|held| command_line.contains(held))
-    }
-
     /// Whether the part whose offset the header holds at `field` is 8-byte aligned and `length` bytes of it fit.
     fn part_fits(&self, field: usize, length: u64) -> bool {
         let offset = self.u64(field);

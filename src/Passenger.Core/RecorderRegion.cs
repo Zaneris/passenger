@@ -1,7 +1,6 @@
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace Passenger.Core;
 
@@ -67,9 +66,8 @@ public sealed unsafe partial class RecorderRegion : IDisposable
             .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty));
 
     /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
-    /// (the recorder alone, or the debugger too where it attaches to the program later), and only a process whose command
-    /// line holds <paramref name="takes"/> takes, where given; null where the system gives none.</summary>
-    public static RecorderRegion? Make(int openers = 1, string? takes = null, long ringSize = RecorderLayout.DefaultRingSize)
+    /// (the recorder alone, or the debugger too where it attaches to the program later); null where the system gives none.</summary>
+    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize)
     {
         long modules = RecorderLayout.HeaderSize;
         long plans = modules + RecorderLayout.DefaultModules * RecorderLayout.Module.Size;
@@ -102,11 +100,6 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         region.Write64(RecorderLayout.Header.RingSize, (ulong)ringSize);
         region.Write32(RecorderLayout.Header.ChunkSize, RecorderLayout.DefaultChunkSize);
         region.Write32(RecorderLayout.Header.Openers, (uint)openers);
-        if (takes is not null)
-        {
-            byte[] held = Encoding.UTF8.GetBytes(takes);
-            region.Write(RecorderLayout.Header.Takes, held.AsSpan(0, Math.Min(held.Length, RecorderLayout.Header.TakesSize - 1)));
-        }
         region.maker = true;
         return region;
     }

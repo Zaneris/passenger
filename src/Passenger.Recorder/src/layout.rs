@@ -2,7 +2,7 @@
 //! the same numbers, held equal by a test of the debugger's. Every offset is from the region's start, little-endian.
 
 pub const MAGIC: u32 = 0x4345_5250;
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 pub mod header {
     pub const MAGIC: usize = 0;
@@ -37,8 +37,6 @@ pub mod header {
     pub const LEFT_OUT_DEEP: usize = 184;
     pub const OPENERS: usize = 192;
     pub const OPENED: usize = 196;
-    pub const TAKES: usize = 256;
-    pub const TAKES_SIZE: usize = 256;
 }
 
 pub mod state {
