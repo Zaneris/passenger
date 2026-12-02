@@ -7,7 +7,6 @@ site/<lang>/<page>.html, each page's switch and alternates, an English page's of
     just site-words --check         # nothing written: fails naming each page or unit untranslated and each file out of step
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
     just site-words put LANG FILE   # FILE's NUMBER<TAB>translation lines (or "NUMBER| "), as todo numbered them, written
-    just site-words fonts           # the scripts' fonts subset to what the pages say (fontTools and brotli, in a venv)
     just site-words cards           # each language's share card, English's too, drawn by Chrome (macOS), and the pages naming it"""
 import hashlib
 import json
@@ -17,8 +16,6 @@ import shutil
 import subprocess
 import sys
 import unicodedata
-import urllib.request
-import zipfile
 from dataclasses import dataclass, field
 from html import escape, unescape
 import xml.etree.ElementTree as ElementTree
@@ -691,7 +688,6 @@ def check():
             problems.append(f"{tag}: site/{page}.html is not translated at all, so the site has no {tag} page of it")
         for _, unit in left:
             problems.append(f"{tag}: untranslated at {unit.place}: {unit.english[:120]}")
-    problems += fonts_uncovered({**files, **drawn_cards(cards)})
     problems += cards_out_of_step(cards)
     problems += outside_links(files)
     for tag, (_, review, _) in untranslated.items():
@@ -789,101 +785,22 @@ def put(tag, path):
     return 1 if refused else 0
 
 
-# Each script's font: its family as the style sheet names it, its source faces by weight as its release's archive holds
-# them, and the characters it draws.
-FONTS = {
-    "noto-sans-devanagari": ("hi", {"400": "NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf",
-                                    "700": "NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf"},
-                             [(0x0900, 0x097F), (0x1CD0, 0x1CFF), (0xA8E0, 0xA8FF), (0x200C, 0x200D), (0x25CC, 0x25CC)]),
-    "noto-sans-gurmukhi": ("pa", {"400": "NotoSansGurmukhi/hinted/ttf/NotoSansGurmukhi-Regular.ttf",
-                                  "700": "NotoSansGurmukhi/hinted/ttf/NotoSansGurmukhi-Bold.ttf"},
-                           [(0x0A00, 0x0A7F), (0x0964, 0x0965), (0x200C, 0x200D), (0x25CC, 0x25CC)]),
-    "noto-sans-sc": ("zh-Hans", {"400": "NotoSansSC-Regular.otf", "700": "NotoSansSC-Bold.otf"},
-                     [(0x3000, 0x303F), (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF), (0xFF00, 0xFFEF)]),
-}
-# Each font's release archive, checked by its SHA-256.
-ARCHIVES = {
-    "noto-sans-devanagari": ("https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip",
-                             "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1"),
-    "noto-sans-gurmukhi": ("https://github.com/notofonts/gurmukhi/releases/download/NotoSansGurmukhi-v2.004/NotoSansGurmukhi-v2.004.zip",
-                           "a55ee5ee831ce3a4bb73bdc46bd0a02db6eb9445c370a0afbc529379ed8cea52"),
-    "noto-sans-sc": ("https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/18_NotoSansSC.zip",
-                     "4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec"),
-}
-
-
-def drawn(files, ranges):
-    characters = set()
-    for path, text in files.items():
-        if path.endswith(".html"):
-            characters |= {c for c in text if any(low <= ord(c) <= high for low, high in ranges)}
-    return characters
-
-
-def fonts_uncovered(files):
-    covered = json.loads(read(os.path.join(WORDS, "fonts.json")))
-    problems = []
-    for name, (_, _, ranges) in FONTS.items():
-        left = drawn(files, ranges) - set(covered.get(name, ""))
-        if left:
-            problems.append(f"site/fonts/{name}-*.woff2 draw none of {''.join(sorted(left))[:40]} (just site-words fonts)")
-    return problems
-
-
-def fonts():
-    try:
-        from fontTools import subset
-    except ImportError:
-        sys.exit("site-words fonts needs fontTools and brotli: python3 -m venv V && V/bin/pip install fonttools brotli, "
-                 "then V/bin/python tools/site-words.py fonts")
-    files, _, _, _, _, cards = everything()
-    files = {**files, **drawn_cards(cards)}
-    cache = os.path.join(ROOT, "artifacts", "site-fonts")
-    os.makedirs(cache, exist_ok=True)
-    for name, (address, digest) in ARCHIVES.items():
-        faces = FONTS[name][1].values()
-        if all(os.path.exists(os.path.join(cache, face)) for face in faces):
-            continue
-        archive = os.path.join(cache, os.path.basename(address))
-        urllib.request.urlretrieve(address, archive)
-        found = hashlib.sha256(open(archive, "rb").read()).hexdigest()
-        if found != digest:
-            sys.exit(f"{archive}'s SHA-256 is {found}, not {digest}")
-        with zipfile.ZipFile(archive) as zipped:
-            for face in faces:
-                zipped.extract(face, cache)
-        os.remove(archive)
-    covered = {}
-    for name, (_, faces, ranges) in FONTS.items():
-        characters = drawn(files, ranges)
-        covered[name] = "".join(sorted(characters))
-        for weight, face in faces.items():
-            source = os.path.join(cache, face)
-            out = os.path.join(SITE, "fonts", f"{name}-{weight}.woff2")
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            subset.main([source, f"--text={covered[name]}", f"--output-file={out}", "--flavor=woff2", "--layout-features=*",
-                         "--no-hinting", "--desubroutinize", "--name-IDs=*", "--name-languages=*", "--notdef-outline"])
-            print(f"wrote {shown(out)}: {os.path.getsize(out)} bytes, {len(characters)} characters")
-    with open(os.path.join(WORDS, "fonts.json"), "w", encoding="utf-8", newline="\n") as out:
-        json.dump(covered, out, ensure_ascii=False, indent=1)
-        out.write("\n")
-
-
 # What each language's drawn card was drawn from, by its digest, so a card whose words or picture changed is redrawn.
 CARDS_DRAWN = os.path.join(WORDS, "cards.json")
 
 
 # A script's lines on the card as the site sets them (style.css): marks above and below a line, painted through its text.
 CARD_SCRIPT_STYLE = {
-    "noto-sans-devanagari": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
-    "noto-sans-gurmukhi": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
-    "noto-sans-sc": "    h1 { line-height: 1.24; letter-spacing: 0; }\n",
+    "hi": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
+    "pa": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
+    "zh-Hans": "    h1 { line-height: 1.24; letter-spacing: 0; }\n",
 }
 
 
 def card_page(language, units, card):
     """The share card's page in a language, as Chrome draws it from artifacts/social-card/: its words, the window's
-    picture in the language where the site has it, and its script's font from the site's own."""
+    picture in the language where the site has it, and its script's lines set as the site sets them, in the system's own
+    face for that script."""
     source, found = card
     text = source
     for segment in sorted(found, key=lambda segment: segment.start, reverse=True):
@@ -899,19 +816,8 @@ def card_page(language, units, card):
         return match.group(0)
 
     text = re.sub(r"\.\./site/images/([a-z0-9-]+)-(dark|light)\.webp", picture, text)
-    for name, (tag, faces, _) in FONTS.items():
-        if tag != language.tag:
-            continue
-        rules = "".join(f'    @font-face {{ font-family: "{name}"; font-weight: {weight}; '
-                        f'src: url("../site/fonts/{name}-{weight}.woff2") format("woff2"); }}\n' for weight in faces)
-        text = text.replace("<style>\n", "<style>\n" + rules, 1)
-        text = text.replace("</style>", CARD_SCRIPT_STYLE[name] + "</style>", 1)
-        text = text.replace("font-family: -apple-system,", f'font-family: "{name}", -apple-system,', 1)
-    return text.replace('="../', '="../../').replace('url("../', 'url("../../')
-
-
-def drawn_cards(cards):
-    return {os.path.join(CARDS, f"{tag}.html"): text for tag, text in cards.items()}
+    text = text.replace("</style>", CARD_SCRIPT_STYLE.get(language.tag, "") + "</style>", 1)
+    return text.replace('="../', '="../../')
 
 
 def card_folder(language):
@@ -928,8 +834,7 @@ def card_of(language):
 
 
 def card_digest(text):
-    """What a card is drawn from: its page and the pictures it names (a font's subset grows with the pages' words, and
-    whether it draws the card's is the fonts' check)."""
+    """What a card is drawn from: its page and the pictures it names."""
     digest = hashlib.sha256(text.encode("utf-8"))
     for named_file in re.findall(r'src="\.\./\.\./([^"]+)"', text):
         with open(os.path.join(ROOT, named_file), "rb") as file:
@@ -994,11 +899,9 @@ def main():
         sys.exit(todo(*arguments[1:]))
     if arguments[0] == "put" and len(arguments) == 3 and arguments[1] in BY_TAG:
         sys.exit(put(arguments[1], arguments[2]))
-    if arguments == ["fonts"]:
-        sys.exit(fonts())
     if arguments == ["cards"]:
         sys.exit(cards())
-    sys.exit("just site-words [--check | todo LANGUAGE [PAGE] | put LANGUAGE FILE | fonts | cards]")
+    sys.exit("just site-words [--check | todo LANGUAGE [PAGE] | put LANGUAGE FILE | cards]")
 
 
 if __name__ == "__main__":

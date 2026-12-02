@@ -7,9 +7,6 @@
 /images/*
   Cache-Control: public, max-age=604800
 
-/fonts/*
-  Cache-Control: public, max-age=604800
-
 # The policy is the pages'; on these it only stops a browser's own viewer from drawing them.
 /sitemap.xml
   ! Content-Security-Policy
