@@ -86,8 +86,13 @@ was given or returns, 0.9 µs for an async method's call and its runs), an excep
 takes 0.86 ms recording nothing (the debugger hears every exception either way), a web request through five recorded
 methods took 0.07 ms where it took 0.04 ms unrecorded, and a Godot game of 100 movers kept its 145 frames a second; a
 method past Settings' limit costs about 0.08 µs a call, and a program whose recording was turned off as it ran about
-0.07 µs, for the hooks it started with. A program started with recording off records nothing until it starts again: the
-Timeline offers Restart to Record, which starts it again recording, Settings left as it is.
+0.07 µs, for the hooks it started with. Recording costs a program's start too, as .NET runs none of its precompiled
+(ReadyToRun) code while a profiler hooks calls, so the program compiles all it runs: in the same VM, from Debug's start,
+a console program finished its first work (JSON, LINQ, a regex) after 0.41 s where it took 0.29 s unrecorded (0.39 s
+unrecorded with ReadyToRun off), and an ASP.NET minimal API answered its first request after 0.84 s where it took 0.52 s
+(0.76 s) and its second, a new route, in 54 ms where it took 24 ms; each reached Main at about the same moment either way,
+0.23 to 0.29 s in, the debugger's own start. A program started with recording off records nothing until it starts again:
+the Timeline offers Restart to Record, which starts it again recording, Settings left as it is.
 
 Only a program Passenger starts on this machine for its .NET debugger records, and only where nothing else profiles it:
 one Debug launches, a Godot game among them, and one started held at its start until the debugger attaches to it, a
