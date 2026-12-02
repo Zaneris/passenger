@@ -1,0 +1,41 @@
+# Decisions for every translation
+
+Choices made once, which each language's glossary already follows. A change to one is made here and in every glossary
+it reaches, in the same change.
+
+1. **Portuguese (`pt`) is Brazilian Portuguese**: *arquivo*, *tela*, *usuário*, *você*, and Visual Studio's Brazilian
+   Portuguese words and Title Case. CLDR's `pt` is Brazilian, Brazil has by far the most of the language's developers,
+   and pt-PT reaches `pt` until a `pt-PT` translation is carried, which pt-PT would then reach first. Settings names it
+   *Português (Brasil)*, and the macOS bundle declares it as `pt`, which AppKit reads as Brazilian Portuguese.
+2. **Chinese is Simplified (`zh-Hans`)**, with mainland conventions: zh-CN and zh-SG reach it; Traditional Chinese
+   (zh-TW, zh-HK) never does, and would be a `zh-Hant` of its own.
+3. **Spanish is neutral**, for every Spanish-speaking country: Microsoft's technical terms and everyday words every
+   region reads (*archivo*, *equipo*, *agregar*); never Spain's *fichero* or *ordenador*, nor a region's slang, and no
+   *vosotros* forms.
+4. **How the reader is addressed:** German *Sie*, French *vous*, Spanish *usted*, Italian impersonal (*tu* only where a
+   sentence must address the reader, never *Lei*), Portuguese *você*, Chinese 你, Hindi आप, Punjabi ਤੁਸੀਂ.
+5. **DB Deck**, Passenger's database tool window, is "DB" as the language's usual short form for database and "Deck" as
+   a ship's deck: DB-Deck (de), Pont BDD (fr, as *BD* reads as comics), Cubierta BD (es), Ponte DB (it), Convés BD (pt),
+   数据库甲板 (zh-Hans), DB डेक (hi), DB ਡੈੱਕ (pa). The same words wherever DB Deck is named.
+6. **Step back debugging**, what Record Calls and Step Back make, is never called historical debugging in any
+   language: never *verlaufsbezogenes Debuggen* or *Verlaufsdebugging* (de), *débogage historique* (fr), *depuración
+   histórica* (es), *debug cronologico* (it), *depuração histórica* (pt), 历史调试 (zh-Hans). Its words are in each
+   glossary.
+7. **Hindi and Punjabi developer terms** are the English word written in Devanagari or Gurmukhi as the language's
+   developers say it (*फ़ाइल*, *डीबग*, *कमिट*, *ब्रेकपॉइंट*), with Microsoft's words for everyday commands (*सहेजें*,
+   *त्रुटि*) and product names, code and acronyms in Latin letters: never Latin letters for every technical word, and
+   never a Sanskrit coinage a developer would not recognize (*समाधान* for solution, *विराम बिंदु* for breakpoint).
+8. **Hot Reload** takes Microsoft's own name in each language: kept as Hot Reload in German, Hindi and Punjabi;
+   *rechargement à chaud*, *Recarga activa*, *Ricaricamento rapido*, *Recarga Dinâmica* and 热重载 in the others.
+9. **Where Visual Studio's word and developers' word differ**, Visual Studio's, except Git's commands and terms where it
+   translates them at length or against all use, which keep the word that language's developers use: Spanish *hacer
+   rebase*, *stash*, *cherry-pick*; French *dépôt* for repository; Italian and Portuguese Git words after Visual Studio's
+   verb (*Esegui il push*, *Efetuar Push*). Each glossary's Git rows decide.
+10. **French and Italian apostrophes** are typographic, ’ (U+2019) in *l’application*, *dell’app*, as their typography
+    writes them; it also never quotes a message's braces, where a straight `'` before `{` must be doubled.
+11. **Passenger** is never translated, nor declined where the language can avoid it (German *von Passenger* rather than
+    an inflected form).
+12. **Languages' names** in Settings are the Unicode CLDR's, each in itself and in the language read now, its first
+    letter a capital where CLDR's list style gives one (*Français — Französisch*).
+13. A word one column past the 140% bound may stay where the shorter one would read less naturally and the place has
+    room: Punjabi's Undo is ਅਣਕੀਤਾ ਕਰੋ, as it shows in the Edit menu and tips.

@@ -200,6 +200,11 @@ public class ResourceFilesTests
         Assert.True(file.Entry("Cancel")!.Translated);
         Assert.Contains("<note>A button</note>", made, StringComparison.Ordinal);
         Assert.Null(ResourceFiles.WithTarget("<xliff />", "Cancel", "Annuler", "Cancel", null));
+
+        string reviewed = ResourceFiles.WithTarget("<xliff><file><body><trans-unit id=\"Hi\"><source>Hi</source>"
+            + "<target state=\"translated\" state-qualifier=\"leveraged-mt\">Salut</target></trans-unit></body></file></xliff>", "Hi", "Bonjour", "Hi", null)!;
+        Assert.True(reviewed.Contains("<target state=\"translated\">Bonjour</target>", StringComparison.Ordinal),
+            $"A translation a person wrote over a machine's stays marked as the machine's, so nobody can count it reviewed:\n{reviewed}");
     }
 
     private void A_unit_written_into_a_one_line_XLIFF_file_goes_inside_its_body_in_order_of_the_ids(string key, string[] ids)

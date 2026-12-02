@@ -92,17 +92,22 @@ Passenger's words are English `.resx` files beside the code that says them (keys
 message as ICU's MessageFormat writes it: `{name}` for a name, `{count, plural, one {# file} other {# files}}` for a
 count), and each language's translation is an XLIFF 1.2 file beside them, `xlf/Name.<language>.xlf`, which any
 translation tool reads. The languages besides English were first translated by machine: their units carry
-`state-qualifier="leveraged-mt"` until a person reads them.
+`state-qualifier="leveraged-mt"` until a person reads them. **[docs/translating](docs/translating/README.md)** is the
+translator's guide: how a message is written, what stays as written, each language's glossary and the decisions every
+language shares, and `just xlf`, which lists, exports, imports and checks a language's units.
 
-- **Improve a translation** by editing its `<target>` and setting `state="translated"` (dropping the qualifier). Keep
-  every `{argument}` the English names, spelled as it is; a plural's cases are your language's own (CLDR's: `zero`,
-  `one`, `two`, `few`, `many`, `other`), whichever it needs.
+- **Improve a translation** in Passenger itself (an `.xlf` opens as a table, and a target written over counts as a
+  person's), in any XLIFF tool, or through `just xlf export` and `just xlf import --reviewed`: a reviewed unit is
+  `state="translated"` with no qualifier. Keep every `{argument}` the English names, spelled as it is; a plural's cases
+  are your language's own (CLDR's: `zero`, `one`, `two`, `few`, `many`, `other`), whichever it needs. `just xlf check
+  LANG` says what the build would refuse and what reads wrong, and `just words` counts each language's units reviewed
+  by a person and made by machine alone.
 - **Change English words** in the `.resx`, or add one, then run `just words`, in the same change: it brings every
   translation in step, beginning a new `.resx` in each language Passenger carries and marking each unit whose English
   changed `needs-review-translation` (shown until reviewed, while its arguments still match), and says how many each
   language has waiting. The build refuses a translation out of step with its English.
 - **Add a language** with `just words --add TAG` (a neutral tag where one text serves the language: `de`, `fr`, `es`),
-  then translate its units.
+  then write its glossary and translate its units, as docs/translating's "Adding a language" says.
 - **See it** with `--language TAG` on a screenshot run, or `--language qps-ploc`, the pseudo-locale, which shows every
   word accented, longer and bracketed, so a word left in the code or cut short by a layout shows itself.
 - **The website** (`site/`) is translated the same way: each language's words are one XLIFF file,

@@ -23,6 +23,8 @@ REVIEW = "needs-review-translation"
 # Why a unit is unfinished, as stood says it.
 UNTRANSLATED = "untranslated"
 OLDER = "older than its English"
+# A translation made by machine, which a person has not read yet; one with no qualifier is a person's.
+MACHINE = "leveraged-mt"
 # The words the desktop shows of Passenger outside its window, and the files each system reads them from: the desktop
 # entry's keys and the shared MIME info's comments by file type (Linux), and each language's InfoPlist.strings, keyed by
 # the bundle's document kinds in English (macOS, package-mac.sh's Info.plist naming each kind so).
@@ -109,7 +111,7 @@ def escaped(text):
 
 def written(culture, original, entries, units):
     """The XLIFF file's text for the English's entries, each unit as stood writes it, a key lost gone and each note the
-    English's comment; and each entry's key, English, translation and why it is unfinished."""
+    English's comment; and each entry's key, English, translation, why it is unfinished and whether a machine made it."""
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         f'<xliff xmlns="{XLIFF}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" '
@@ -120,7 +122,7 @@ def written(culture, original, entries, units):
     stands = []
     for key, english, comment in entries:
         (target, state, qualifier), why = stood(english, units.get(key))
-        stands.append((key, english, target, why))
+        stands.append((key, english, target, why, qualifier == MACHINE))
         qualified = f' state-qualifier="{qualifier}"' if qualifier else ""
         lines += [
             f'      <trans-unit id="{key}">',
@@ -291,7 +293,7 @@ def check():
                 refused.append((culture, f"{shown(path)} is missing, so {name} is {UNTRANSLATED}"))
                 continue
             _, stands = written(culture, f"../{name}", entries, read_xliff(path))
-            for key, english, target, why in stands:
+            for key, english, target, why, _ in stands:
                 if why:
                     refused.append((culture, f"{shown(path)}: {key} is {why}"))
                 elif target == english:
@@ -346,13 +348,15 @@ def main():
                     out.write(text)
                 print(f"wrote {shown(path)}")
             if passengers(resx):
-                total = totals.setdefault(culture, {None: 0, UNTRANSLATED: 0, OLDER: 0})
-                for _, _, _, why in stands:
+                total = totals.setdefault(culture, {None: 0, UNTRANSLATED: 0, OLDER: 0, MACHINE: 0})
+                for _, _, _, why, machine in stands:
                     total[why] += 1
+                    total[MACHINE] += why is None and machine
     write_desktop()
     for culture, total in sorted(totals.items()):
-        print(f"{culture}: {total[None]} of {sum(total.values())} translated, {total[UNTRANSLATED]} untranslated, "
-              f"{total[OLDER]} older than their English")
+        units = total[None] + total[UNTRANSLATED] + total[OLDER]
+        print(f"{culture}: {total[None]} of {units} translated ({total[None] - total[MACHINE]} reviewed by a person, "
+              f"{total[MACHINE]} by machine alone), {total[UNTRANSLATED]} untranslated, {total[OLDER]} older than their English")
 
 
 if __name__ == "__main__":

@@ -196,6 +196,12 @@ cldr:
 words *args:
     python3 -I tools/words.py {{args}}
 
+# A translator's tool (tools/xlf.py, docs/translating/README.md): each area's units by state, a language's units to
+# translate as JSON and written back, and the checks of a translation the build and the guide make:
+# just xlf [status LANG | export LANG [--file NAME | --area AREA] | import LANG FILE [--reviewed] | check LANG [--notes]]
+xlf *args:
+    python3 -I tools/xlf.py {{args}}
+
 # Run from a clone of the last build, so rebuilding Passenger never changes the files under it (tools/mcp.sh).
 # Passenger as an MCP server over a folder, its tools on standard input and output: just mcp [FOLDER]
 mcp folder="":

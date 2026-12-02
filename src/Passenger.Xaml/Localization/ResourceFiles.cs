@@ -353,8 +353,8 @@ public static class ResourceFiles
             : text[..rootEnd] + newline + made + text[rootEnd..];
     }
 
-    /// <summary>An XLIFF file's text with a key's unit translated: its target filled in and its state made <c>translated</c>,
-    /// or, for a key it has no unit of, the unit XliffTasks would write for it (its id, the neutral text as its source, the
+    /// <summary>An XLIFF file's text with a key's unit translated: its target filled in, its state made <c>translated</c> and a
+    /// machine's mark on it (<c>state-qualifier</c>) taken off, as the words are now those written, or, for a key it has no unit of, the unit XliffTasks would write for it (its id, the neutral text as its source, the
     /// target, the .resx's comment or an empty note) put among the others in order of their ids, as XliffTasks keeps them;
     /// every other character kept. Null where the text has no <c>&lt;body&gt;</c> to hold a new unit.</summary>
     public static string? WithTarget(string text, string key, string value, string source, string? note)
@@ -371,10 +371,21 @@ public static class ResourceFiles
                 {
                     return text[..target.Start] + $"<target state=\"translated\">{written}</target>" + text[target.End..];
                 }
-                string filled = text[..target.Content.Start] + written + text[target.Content.End..];
-                return target.Attribute("state") is { HasValue: true } state
-                    ? filled[..state.ValueStart] + "translated" + filled[state.ValueEnd..]
-                    : filled[..target.NameEnd] + " state=\"translated\"" + filled[target.NameEnd..];
+                List<(int Start, int End, string With)> edits =
+                [
+                    (target.Content.Start, target.Content.End, written),
+                    target.Attribute("state") is { HasValue: true } state ? (state.ValueStart, state.ValueEnd, "translated") : (target.NameEnd, target.NameEnd, " state=\"translated\""),
+                ];
+                if (target.Attribute("state-qualifier") is { } qualifier)
+                {
+                    int from = qualifier.NameStart;
+                    while (from > 0 && char.IsWhiteSpace(text[from - 1]))
+                    {
+                        from--;
+                    }
+                    edits.Add((from, qualifier.HasValue ? Math.Min(qualifier.ValueEnd + 1, target.Content.Start) : qualifier.NameEnd, string.Empty));
+                }
+                return edits.OrderByDescending(e => e.Start).Aggregate(text, (wrote, edit) => wrote[..edit.Start] + edit.With + wrote[edit.End..]);
             }
             if (unit.Children.FirstOrDefault(c => c.Name == "source") is not { } given)
             {
