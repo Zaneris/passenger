@@ -2734,7 +2734,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("2", Value(window, "turn"));
         // The card names the method whose catch takes it as a link, which goes to that catch.
         Ui.WaitFor(() => window.ExceptionCardCatchLink is not null, () => $"the card's link to the catch: {window.ExceptionCardText ?? "no card"}");
-        Assert.StartsWith("Program", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text, StringComparison.Ordinal);
+        Assert.Equal("Program (top-level statements)", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text);
         Ui.Click(window.ExceptionCardCatchLink);
         Ui.WaitFor(() => editor.CaretPosition.Line is 13 or 14, () => $"the caret at the catch, line 14 or 15: it is on line {editor.CaretPosition.Line + 1}");
 
@@ -2837,7 +2837,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>At a stop in a comparer List.Sort calls, under an async Main: the frames between the comparer and Main, and
     /// those below Main, each one muted row of .NET's, closed; a click opens a run in place, Show All Frames lists every
-    /// frame a row, and Copy Stack copies every frame whatever is folded.</summary>
+    /// frame a row, and Copy Stack copies every frame whatever is folded. An agent's answer at the stop folds them as the
+    /// rows do, a run one line of its indexes and the row's words.</summary>
     private static void FramesFolded(MainWindow window)
     {
         window.ShowToolWindow(ToolWindowIds.Debug);
@@ -2860,6 +2861,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => !debug.ShowsAllFrames && debug.FrameRows.Count(r => r.Frame is null) == 2, () => $"the runs folded again, where the list shows {Rows()}");
         Ui.ChooseFromMenu(frames, "Copy Stack");
         Ui.WaitFor(() => Ui.Clipboard(window)?.Split('\n').Length == debug.Frames.Count, () => $"every frame on the clipboard, where it holds {Ui.Clipboard(window)}");
+        List<string> rows = [];
+        int at = 0;
+        foreach (FrameRow row in FrameRow.Of(debug.Frames, null, all: false))
+        {
+            rows.Add(row.Frame is { } own ? $"{at}: {own.Name}" : $"{at}-{at + row.Folded.Count - 1}: {row.Said(debug.Frames).English}");
+            at += row.Frame is null ? row.Folded.Count : 1;
+        }
+        Passenger.App.Mcp.DebugSnapshot answer = Assert.IsType<Passenger.App.Mcp.DebugSnapshot>(
+            Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "an agent's answer at the stop", TimeSpan.FromMinutes(1)));
+        Assert.True(answer.Frames.Count == rows.Count && answer.Frames.Zip(rows).All(pair => pair.First.StartsWith(pair.Second, StringComparison.Ordinal)),
+            $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as\n{string.Join('\n', rows)}");
     }
 
     private void Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again()
@@ -3043,10 +3055,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Whether the stop is at an InvalidOperationException of this message that the program's own top-level code
-    /// catches, as its line says.</summary>
+    /// catches, as its line says, naming them as top-level statements in the person's language too, never by the compiler's
+    /// &lt;Main&gt;$.</summary>
     private static bool Caught(MainWindow window, string message) =>
-        Thrown(window.EditorArea.CodeEditor) is (_, string said) && said.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal)
-        && said.EndsWith(')') && window.Debugger.Stop?.Exception == $"InvalidOperationException: {message}";
+        window.EditorArea.CodeEditor.LineAnnotations.FirstOrDefault(a => a.Look == LineAnnotationLook.ErrorOnGround) is { Text: { } said }
+        && said.English == "InvalidOperationException (thrown, caught in Program (top-level statements))"
+        && said.In(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!) is { } pseudo
+        && pseudo.Contains("Program", StringComparison.Ordinal) && !pseudo.Contains("top-level statements", StringComparison.Ordinal)
+        && window.Debugger.Stop?.Exception == $"InvalidOperationException: {message}";
 
     /// <summary>The exception the stop shown names, and the line it shows it at.</summary>
     private static (int Line, string Text)? Thrown(CodeEditor editor) =>

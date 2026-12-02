@@ -3875,35 +3875,23 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private IReadOnlyList<string>? Unbound() =>
         Session.Debug.BreakpointProblems() is { Count: > 0 } problems ? [.. problems.Select(p => $"{Relative(p.Path!)}:{p.Position.Line + 1}: {p.Message}")] : null;
 
-    /// <summary>A stop's frames as an agent reads them, each by its index (which debug_evaluate's frame takes): the folder's
-    /// own code by its place, and a run of any other (a framework's, with or without source: an Avalonia click is some 25
-    /// of them under the handler, and Passenger's inspector's) as one line of their indexes and modules, at most 20 lines.</summary>
+    /// <summary>A stop's frames as an agent reads them, each by its index (which debug_evaluate's frame takes), folded as
+    /// the Debug window folds them (<see cref="ToolWindows.FrameRow.Of"/>): the person's own code by its place, and a run of
+    /// any other (a framework's, with or without source: an Avalonia click is some 25 of them under the handler, and
+    /// Passenger's inspector's) as one line of their indexes and whose code they are, at most 20 lines.</summary>
     private IReadOnlyList<string> Frames(IReadOnlyList<DapStackFrame> frames, DebugSession session)
     {
-        string? folder = Session.Folder;
-        bool Own(DapStackFrame frame) => frame.Source?.Path is { } path && (folder is null || PathNames.IsUnder(path, folder));
         List<string> lines = [];
-        for (int i = 0; i < frames.Count && lines.Count < 20; i++)
+        int at = 0;
+        foreach (ToolWindows.FrameRow row in ToolWindows.FrameRow.Of(frames, null, all: false).Take(20))
         {
-            if (Own(frames[i]))
+            if (row.Frame is { } frame)
             {
-                lines.Add(FrameLine(i, frames[i], session));
+                lines.Add(FrameLine(at++, frame, session));
                 continue;
             }
-            int last = i;
-            while (last + 1 < frames.Count && !Own(frames[last + 1]))
-            {
-                last++;
-            }
-            if (last == i)
-            {
-                lines.Add(FrameLine(i, frames[i], session));
-                continue;
-            }
-            string[] modules = [.. frames.Skip(i).Take(last - i + 1).Select(f => f.Name.IndexOf('!', StringComparison.Ordinal) is > 0 and int bang ? f.Name[..bang] : null)
-                .OfType<string>().Distinct()];
-            lines.Add($"{i}-{last}: {Numbers.Said(last - i + 1)} frames outside the folder's code{(modules.Length > 0 ? $" ({string.Join(", ", modules.Take(4))}{(modules.Length > 4 ? ", …" : "")})" : "")}");
-            i = last;
+            lines.Add($"{at}-{at + row.Folded.Count - 1}: {row.Said(frames).English}");
+            at += row.Folded.Count;
         }
         return lines;
     }

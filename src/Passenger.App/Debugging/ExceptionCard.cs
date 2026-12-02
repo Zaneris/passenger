@@ -68,7 +68,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         actions.Children.Add(copy);
         parts.Children.Add(actions);
         thrown = DebugController.Thrown(exception);
-        caughtIn = exception.CaughtIn?.Method;
+        caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said.Shown ?? catches.Method : null;
         caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? $"   at {caught.Method}() in {path}:line {line}" : null;
         parts.Children.Add(thrownRow);
         ShowThrown();

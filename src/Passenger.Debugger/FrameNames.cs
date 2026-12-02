@@ -36,17 +36,24 @@ internal static class FrameNames
     }
 
     /// <summary>A frame's method as a sentence names it: as <see cref="Of"/> names it, without its parameters or its type's
-    /// namespace ("Bank.Close", "Program.Main.lambda").</summary>
-    public static string Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
+    /// namespace ("Bank.Close", "Program.Main.lambda", "Program (top-level statements)", "Beat in top-level statements").</summary>
+    public static Words Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
     {
-        string named = Named(reader, handle, typeArguments, methodArguments);
-        TypeDefinitionHandle outermost = reader.GetMethodDefinition(handle).GetDeclaringType();
+        MethodDefinition method = reader.GetMethodDefinition(handle);
+        string name = reader.GetString(method.Name);
+        if (Written(reader, method.GetDeclaringType(), name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
+        {
+            return DebuggerWords.InTopLevelStatements(written.Own);
+        }
+        TypeDefinitionHandle outermost = method.GetDeclaringType();
         while (reader.GetTypeDefinition(outermost).GetDeclaringType() is { IsNil: false } declaring)
         {
             outermost = declaring;
         }
         string space = reader.GetString(reader.GetTypeDefinition(outermost).Namespace);
-        return space.Length > 0 && named.StartsWith($"{space}.", StringComparison.Ordinal) ? named[(space.Length + 1)..] : named;
+        string Unspaced(string named) => space.Length > 0 && named.StartsWith($"{space}.", StringComparison.Ordinal) ? named[(space.Length + 1)..] : named;
+        return name == TopLevel ? DebuggerWords.TopLevelStatements(Unspaced(TypeName(reader, method.GetDeclaringType(), typeArguments)))
+            : Words.Verbatim(Unspaced(Named(reader, handle, typeArguments, methodArguments)));
     }
 
     /// <summary>A frame's method with its type and the type arguments they run with, before its parameters.</summary>

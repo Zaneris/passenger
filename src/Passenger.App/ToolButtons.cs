@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
@@ -83,6 +84,29 @@ public static class ToolButtons
         ActionButtons.Mark(button, action);
         return button;
     }
+
+    /// <summary>Makes an action's button able to show that work waits for its action (<see cref="Waiting"/>): an editor tab's
+    /// dot of unsaved changes at its icon's corner, which shows only then.</summary>
+    public static T Waits<T>(T button)
+        where T : Button
+    {
+        Control mark = (Control)button.Content!;
+        button.Content = null;
+        button.Content = new Panel { Children = { mark, new Ellipse { Classes = { StyleClasses.Modified }, Width = WaitingDot, Height = WaitingDot } } };
+        return button;
+    }
+
+    /// <summary>Shows on a button made able to (<see cref="Waits"/>) that work waits for its action, or that none does: its
+    /// dot, and <paramref name="waiting"/> under its tip's words and for a screen reader; null takes them away.</summary>
+    public static void Waiting(Button button, Words? waiting)
+    {
+        button.Classes.Set(StyleClasses.Waiting, waiting is not null);
+        ActionTips.About(button, waiting);
+        ShownWords.Set(button, AutomationProperties.HelpTextProperty, waiting);
+    }
+
+    /// <summary>How wide and high the dot of work waiting is.</summary>
+    private const double WaitingDot = 6;
 
     /// <summary>A list's filter for one kind of its rows (a test's outcome, a problem's severity): the kind's icon in its
     /// colour and how many rows are of it, pressed while the kind is chosen; <paramref name="count"/> is the count's words.</summary>

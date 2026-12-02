@@ -593,6 +593,16 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 $"The async program{(arguments is null ? "" : $" run with {arguments}")} left its exception unhandled and did not stop at its throw on line {line}: {stop}");
             Assert.True(Local(stop, local) == value && stop.GetProperty("thrown").GetString() == "unhandled",
                 $"Stopped at the throw on line {line}, {local} did not read {value} or the exception was not said unhandled: {stop}");
+            if (arguments is null)
+            {
+                // Folded as the Debug window folds them: the thread pool's frames one line of .NET's, the awaiting caller right under it.
+                int awaited = Array.FindIndex(Crashing.Split('\n'), l => l.Trim() == "await CrashesLaterAsync(depth - 1);") + 1;
+                string[] frames = [.. stop.GetProperty("frames").EnumerateArray().Select(f => f.GetString()!)];
+                Assert.True(frames.Length > 2 && frames[0].EndsWith($"Program.cs:{line}", StringComparison.Ordinal)
+                    && Regex.IsMatch(frames[1], @"^1-(\d+): \d+ frames of \.NET$") && frames[2].Contains("CrashesLaterAsync(int depth)", StringComparison.Ordinal)
+                    && frames[2].EndsWith($"Program.cs:{awaited}", StringComparison.Ordinal),
+                    $"The async stop's frames, for an agent:\n{string.Join('\n', frames)}\nwhere the thread pool's frames are one line of .NET's and the caller awaiting at line {awaited} under it");
+            }
             JsonElement ended = await Call(client, McpTools.DebugContinue);
             Assert.True(ended.GetProperty("state").GetString() == "not debugging",
                 $"Going on from the unhandled exception's stop did not end the program, which stopped again: {ended}");

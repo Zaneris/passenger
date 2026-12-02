@@ -1603,4 +1603,8 @@
     <value>process {id} in {place}</value>
     <comment>A program the debugger attached to in a container, as its session names it: {id} its process id, {place} where it runs (a container, by name).</comment>
   </data>
+  <data name="FilesWaitForHotReload" xml:space="preserve">
+    <value>{count, plural, one {Edits to # file wait to be applied} other {Edits to # files wait to be applied}}</value>
+    <comment>A line of the tip of Apply Hot Reload Changes' flame (the toolbar's, the Debug and Run windows'), under its name, while the person's code edits Hot Reload has yet to apply to the program wait: {count} how many files hold them. The flame shows a dot beside it meanwhile.</comment>
+  </data>
 </root>

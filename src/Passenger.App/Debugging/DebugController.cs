@@ -156,6 +156,9 @@ public sealed partial class DebugController : IDisposable
             return Task.CompletedTask;
         });
         Breakpoints.Changed += (_, path) => UpdateMarks(path);
+        // Another program chosen, one ended or an apply done changes what waits for Apply Hot Reload Changes.
+        StateChanged += (_, _) => FollowWaiting();
+        TabsChanged += (_, _) => FollowWaiting();
         Breakpoints.Pins.Changed += (_, _) => IdeErrors.Observe(ShowPinsAsync());
         Breakpoints.ExceptionsChanged += (_, _) => view.ShowMuted(Breakpoints.Muted);
         EventHandler<string> asked = (_, action) => ActionRequested?.Invoke(this, action);
@@ -476,6 +479,27 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The chosen session's Hot Reload, while it has one.</summary>
     public HotReload? HotReload => Reloaded is { HotReload: { } reload, IsLive: true, Session: not null } ? reload : null;
 
+    /// <summary>How many files hold edits Apply Hot Reload Changes has yet to apply: the chosen program's debugged with Hot
+    /// Reload, and those of the programs run with it through the debugger.</summary>
+    public int FilesWaiting => (HotReload?.Waiting ?? []).Concat(running.SelectMany(r => r.Reload.Waiting)).Distinct(StringComparer.Ordinal).Count();
+
+    /// <summary>Edits began or stopped waiting for Apply Hot Reload Changes, or their files changed in number (<see cref="FilesWaiting"/>).</summary>
+    public event EventHandler? WaitingChanged;
+
+    /// <summary>How many files <see cref="WaitingChanged"/> last told of.</summary>
+    private int waitingTold;
+
+    /// <summary>Tells <see cref="WaitingChanged"/> where the files holding edits to apply are more or fewer than it last told.</summary>
+    private void FollowWaiting()
+    {
+        int waiting = FilesWaiting;
+        if (waiting != waitingTold)
+        {
+            waitingTold = waiting;
+            WaitingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>The tab Hot Reload's changes go to: the chosen one, or the one it is the companion of (a Godot game's C#, whose
     /// GDScript tab is chosen).</summary>
     private DebugTab? Reloaded => chosen is { Companion: { IsLive: true } of } ? of : chosen;
@@ -623,6 +647,7 @@ public sealed partial class DebugController : IDisposable
             return true;
         }
         applied.HotReload?.RestartDeclined();
+        FollowWaiting();
         return false;
     }
 
@@ -742,6 +767,7 @@ public sealed partial class DebugController : IDisposable
             Applied?.Invoke(this, outcome);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
+        FollowWaiting();
         return new Applying(outcome, services, applied, program);
 
         static bool Unapplied(HotReloadOutcome its) => its.Result is not (HotReloadResult.Applied or HotReloadResult.NothingToApply);
@@ -1761,6 +1787,7 @@ public sealed partial class DebugController : IDisposable
             tracked.Opened(session);
             own.Take();
             running.Add(reload);
+            FollowWaiting();
             session.StateChanged += (_, _) =>
             {
                 if (session.State == DebugState.Ended && running.Remove(reload))
@@ -1863,6 +1890,7 @@ public sealed partial class DebugController : IDisposable
         {
             reload.Reload.RestartDeclined();
         }
+        FollowWaiting();
         return false;
     }
 
@@ -2598,6 +2626,10 @@ public sealed partial class DebugController : IDisposable
                 {
                     run.Reload.Edited(document.Path, change.Before);
                 }
+            }
+            if (code)
+            {
+                FollowWaiting();
             }
             Breakpoints.Follow(document.Path);
             FollowLambdas(document);
@@ -3437,7 +3469,7 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         // Shown is the first frame of the user's code (Just My Code), past the inspector's call and a library's own sources.
-        DapStackFrame? user = stack.FirstOrDefault(f => f.Source?.Path is not null && f.PresentationHint != FrameHints.Subtle);
+        DapStackFrame? user = stack.FirstOrDefault(FrameRow.IsOwn);
         bool inspected = thread == session.StoppedThread && (session.PropertyStop is not null || session.BindingErrorStop);
         bool thrown = thread == session.StoppedThread && session.StopReason == StopReasons.Exception;
         DapStackFrame? top = inspected ? user ?? stack.FirstOrDefault()
@@ -3970,7 +4002,7 @@ public sealed partial class DebugController : IDisposable
     public static Words Thrown(ExceptionInfoResponse info)
     {
         string type = ShortType(info);
-        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.Method)
+        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method))
             : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
             : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
             : Words.Verbatim(type);

@@ -4,7 +4,7 @@ using Passenger.Dap;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>A row of the Debug window's frames: a frame, or a run of frames outside the person's code folded into one
-/// ("8 frames of .NET"), its frames under it while it is open.</summary>
+/// ("8 frames of .NET"), its frames under it while it is open. An agent's answer at a stop folds its frames by the same rows.</summary>
 public sealed class FrameRow : Observable, ITreeRow
 {
     private bool expanded;
@@ -37,15 +37,14 @@ public sealed class FrameRow : Observable, ITreeRow
     }
 
     /// <summary>A stack's rows: each frame of the person's code a row, and each run of two or more frames outside it
-    /// (<see cref="FrameHints.Subtle"/>) one row, open where it holds the frame chosen; every frame a row where
-    /// <paramref name="all"/>.</summary>
+    /// (<see cref="IsOwn"/>) one row, open where it holds the frame chosen; every frame a row where <paramref name="all"/>.</summary>
     public static List<FrameRow> Of(IReadOnlyList<DapStackFrame> stack, DapStackFrame? chosen, bool all)
     {
         List<FrameRow> rows = [];
         for (int at = 0; at < stack.Count; at++)
         {
             int end = at;
-            while (!all && end < stack.Count && stack[end].PresentationHint == FrameHints.Subtle)
+            while (!all && end < stack.Count && !IsOwn(stack[end]))
             {
                 end++;
             }
@@ -62,12 +61,16 @@ public sealed class FrameRow : Observable, ITreeRow
         return rows;
     }
 
+    /// <summary>Whether a frame is the person's own code: one the debugger reads as theirs (none it hints
+    /// <see cref="FrameHints.Subtle"/>: built for debugging, or under the folders it was given as theirs) with a source to show.</summary>
+    public static bool IsOwn(DapStackFrame frame) => frame.PresentationHint != FrameHints.Subtle && frame.Source?.Path is not null;
+
     /// <summary>What a run folded says it stands for: how many frames, and whose code they are, .NET's or each library's
     /// by its assembly, a module holding the person's own frames elsewhere in <paramref name="stack"/> named only where
     /// no other is.</summary>
     public Words Said(IReadOnlyList<DapStackFrame> stack)
     {
-        HashSet<string> own = new(stack.Where(f => f.PresentationHint != FrameHints.Subtle).Select(ModuleOf).OfType<string>(), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> own = new(stack.Where(IsOwn).Select(ModuleOf).OfType<string>(), StringComparer.OrdinalIgnoreCase);
         List<string> owners = [];
         foreach (DapStackFrame frame in Folded)
         {

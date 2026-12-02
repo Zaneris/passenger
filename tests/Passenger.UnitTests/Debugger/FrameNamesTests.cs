@@ -36,19 +36,21 @@ public class FrameNamesTests
                 .Order(StringComparer.Ordinal)];
             Assert.True(string.Join('|', named) == expected, $"The compiler's methods of\n{code}\nare named [{string.Join(", ", named)}], where the code names them [{expected.Replace('|', ',')}]");
         }, row => row.Item3)),
-        ("a method of the code's own is named by its type and its name, a by-reference parameter as declared", () => Cases.Each(
+        ("a method of the code's own is named by its type and its name, a by-reference parameter as declared, and in a sentence without them", () => Cases.Each(
         [
-            ("class Outer<T> { public class Inner { public void Run(T value) { } } }", "Run", "int", "Outer<int>.Inner.Run(int value)"),
-            ("System.Console.WriteLine(1);", "<Main>$", "", "Program (top-level statements)"),
+            ("namespace Shop;\nclass Outer<T> { public class Inner { public void Run(T value) { } } }", "Run", "int", "Shop.Outer<int>.Inner.Run(int value)", "Outer<int>.Inner.Run"),
+            ("System.Console.WriteLine(1);", "<Main>$", "", "Program (top-level statements)", "Program (top-level statements)"),
             ("struct Point { public int X; }\nclass Reader { int Read(in Point point, ref int count, out int sum, ref readonly int limit) { sum = 0; return 0; } }",
-                "Read", "", "Reader.Read(in Point point, ref int count, out int sum, ref readonly int limit)"),
+                "Read", "", "Reader.Read(in Point point, ref int count, out int sum, ref readonly int limit)", "Reader.Read"),
         ], row =>
         {
-            (string code, string method, string arguments, string expected) = row;
+            (string code, string method, string arguments, string expected, string inSentence) = row;
             using PEReader image = Built(code);
             MetadataReader reader = image.GetMetadataReader();
             MethodDefinitionHandle handle = reader.MethodDefinitions.Single(h => reader.StringComparer.Equals(reader.GetMethodDefinition(h).Name, method));
-            Assert.Equal(expected, Named(reader, handle, arguments.Length == 0 ? [] : arguments.Split(',')));
+            string[] given = arguments.Length == 0 ? [] : arguments.Split(',');
+            Assert.Equal(expected, Named(reader, handle, given));
+            Assert.Equal(inSentence, FrameNames.Short(reader, handle, given, []).English);
         }, row => row.Item4)));
 
     /// <summary>A method named with the type arguments given, the first its type's and the rest its own.</summary>

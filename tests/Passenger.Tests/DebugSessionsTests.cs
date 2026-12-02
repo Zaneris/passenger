@@ -395,8 +395,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     }
 
     /// <summary>A program started held for the debugger with DOTNET_MODIFIABLE_ASSEMBLIES=debug, as a container service's
-    /// debug start will start one, attached to with Hot Reload: an edit made while it is paused goes into it as it resumes,
-    /// and it runs the edited code to its end.</summary>
+    /// debug start will start one, attached to with Hot Reload: an edit made while it is paused shows on the flames as
+    /// waiting until applied, one made after goes into it as it resumes, and it runs the edited code to its end.</summary>
     private void An_attach_to_a_program_started_held_for_it_has_hot_reload_and_runs_an_edit_made_while_paused()
     {
         MainWindow window = pair.Open(Counter);
@@ -423,7 +423,23 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Assert.True(window.Debugger.HotReload is not null && window.Debugger.WhyNotApply() is null, $"Hot Reload was not offered for the attach: {window.Debugger.WhyNotApply()}");
 
             window.OpenFile(Counter);
-            Typing.Replace(window, "value + 1", "value + 2");
+            window.ShowToolWindow(ToolWindowIds.Debug);
+            Button toolbar = window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "HotReloadButton");
+            Button debugging = window.DebugWindow.GetVisualDescendants().OfType<Button>().First(b => b.Name == AppActions.ApplyHotReloadChanges);
+            Assert.True(Waiting(toolbar) is null && Waiting(debugging) is null, $"Before any edit the flames say {Waiting(toolbar)} and {Waiting(debugging)}");
+            // An edit waiting for Hot Reload shows on both flames as a tab's dot, their tips saying how many files wait, until applied.
+            Typing.Replace(window, "value + 1", "value + 3");
+            const string waits = "Edits to 1 file wait to be applied";
+            Ui.WaitFor(() => Waiting(toolbar) == waits && Waiting(debugging) == waits,
+                () => $"the flames to show the edit waiting, where the toolbar's says {Waiting(toolbar) ?? "nothing"} and the Debug window's {Waiting(debugging) ?? "nothing"}");
+            Ui.Run(window, AppActions.ApplyHotReloadChanges);
+            Ui.WaitFor(() => window.Debugger.LastApplied?.Result == HotReloadResult.Applied && Waiting(toolbar) is null && Waiting(debugging) is null,
+                () => $"the edit applied and the flames' dots gone, where the apply came to {window.Debugger.LastApplied?.Said.English ?? "nothing"} and the flames say "
+                    + $"{Waiting(toolbar) ?? "nothing"} and {Waiting(debugging) ?? "nothing"}");
+            // The apply showed the stop again: the next edit is in Counter.cs once more.
+            window.OpenFile(Counter);
+            Typing.Replace(window, "value + 3", "value + 2");
+            Ui.WaitFor(() => Waiting(toolbar) == waits, () => $"the toolbar's flame to show the next edit waiting, where it says {Waiting(toolbar) ?? "nothing"}");
             window.Debugger.Breakpoints.Toggle(main, 3);
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to run on to its end");
@@ -441,6 +457,12 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             }
         }
     }
+
+    /// <summary>What Apply Hot Reload Changes' flame says of edits waiting for it: the line under its tip's words while its dot
+    /// shows, else null.</summary>
+    private static string? Waiting(Button flame) =>
+        flame.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Any(dot => dot.IsEffectivelyVisible) && ToolTip.GetTip(flame) is string tip
+            ? tip[(tip.LastIndexOf('\n') + 1)..] : null;
 
     /// <summary>A program attached to whose code Hot Reload changed, which its runtime then lets no debugger go of: Close
     /// Solution and the window's close each ask first, saying leaving would stop it rather than leave it frozen, Cancel

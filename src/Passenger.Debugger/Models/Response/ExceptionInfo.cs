@@ -28,7 +28,12 @@ public class ExceptionInfo
 
 /// <summary>The handler that catches an exception: its method as a sentence names it ("Bank.Close"), and the catch's file and
 /// line (from 1) where its symbols place it.</summary>
-public sealed record ExceptionCatch(string Method, string? Path, int? Line);
+public sealed record ExceptionCatch(string Method, string? Path, int? Line)
+{
+    /// <summary>Its method in words where they say more than its code as written (a program's top-level statements); null
+    /// otherwise, <see cref="Method"/> holding their English.</summary>
+    public Core.Words? MethodWords { get; init; }
+}
 
 public enum ExceptionBreakMode
 {

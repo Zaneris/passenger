@@ -1128,6 +1128,20 @@
     <Style Selector="Border.tab:pointerover Ellipse.modified">
         <Setter Property="Opacity" Value="0" />
     </Style>
+    <!-- The same dot at an icon button's top corner while work waits for its action (ToolButtons.Waiting: edits Hot Reload
+         has yet to apply). -->
+    <Style Selector="Button.tool Ellipse.modified">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,-4,-4,0" />
+    </Style>
+    <Style Selector="Button.tool.waiting Ellipse.modified">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- On the title bar, in the colour that stands out on the bar's own, as its focus ring does. -->
+    <Style Selector="Border.titleBar Button.tool Ellipse.modified">
+        <Setter Property="Fill" Value="{DynamicResource Passenger.TitleBar.Focus}" />
+    </Style>
     <!-- A tab's × (a small button, ToolButtons.Small): shown on the tab under the pointer. -->
     <Style Selector="Button.tabClose">
         <Setter Property="Opacity" Value="0" />

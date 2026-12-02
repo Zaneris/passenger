@@ -81,6 +81,9 @@ public sealed class HotReload
     private int read;
     private int settled;
 
+    /// <summary>Each file's last edit, by the count of edits it made: a file whose last is past those taken in waits.</summary>
+    private readonly Dictionary<string, int> lastEdits = new(StringComparer.Ordinal);
+
     /// <summary>Hot Reload for a session whose built lines are <paramref name="lines"/>, made as its launch begins so an edit
     /// made while the program starts is one it takes; its program given once open (<see cref="Opened"/>). Roslyn's session
     /// begins at the first edit (most sessions have none, and its start reads every document), given each edited file's
@@ -127,12 +130,19 @@ public sealed class HotReload
         {
             carried.originals[path] = text;
         }
+        foreach ((string path, int edit) in lastEdits)
+        {
+            carried.lastEdits[path] = edit;
+        }
         carried.edits = edits;
         return carried;
     }
 
     /// <summary>Whether the files have been edited since the launch or since the edits the last update was made of.</summary>
     public bool Changed => edits != settled;
+
+    /// <summary>The files holding the edits <see cref="Changed"/> says of, each once.</summary>
+    public IEnumerable<string> Waiting => lastEdits.Where(file => file.Value > settled).Select(file => file.Key);
 
     /// <summary>Whether the program has taken an update from it, even one it took only in part.</summary>
     public bool Updated { get; private set; }
@@ -150,6 +160,7 @@ public sealed class HotReload
     {
         UiThread.Check();
         edits++;
+        lastEdits[path] = edits;
         if (!originals.ContainsKey(path))
         {
             originals[path] = before.ToString();
