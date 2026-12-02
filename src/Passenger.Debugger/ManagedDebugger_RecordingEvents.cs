@@ -121,11 +121,13 @@ public partial class ManagedDebugger
         StackFrameInfo place = DescribeFrame(0, frame);
         Capture capture = NewRecordingCapture(null);
         int top = await read(capture);
-        int depth = newest is { } call ? call.Call.Depth + 1 : 0;
+        // In the async call whose run goes on on the thread, where one does: an await's continuation runs on any thread.
+        int raw = newest is { } call ? call.Call.Depth + 1 : 0;
+        Context context = ContextOf((uint)thread.Id, raw);
         IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Moment?.Callers ?? [] : newest?.Moment is { } holding ? [holding.Moment.Place] : [];
         int? parent = inside ? newest?.Moment?.Parent : newest?.Moment?.Moment.Index;
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, kind, thread.Id, DateTimeOffset.Now, place, depth, said), ThreadNameOf(thread), callers, parent,
-            capture.Values, top, capture.Values[top], capture.Said, thread.Id));
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, kind, thread.Id, DateTimeOffset.Now, place, context.DepthOf(raw), said), ThreadNameOf(thread), callers,
+            parent, capture.Values, top, capture.Values[top], capture.Said, context.FlowOf((uint)thread.Id)));
     }
 
     /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then

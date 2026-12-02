@@ -165,8 +165,38 @@ public partial class ManagedDebugger
     /// record, one whose printing or ToString is its own, or one with a member whose text only its code gives.</summary>
     private async Task<string?> RecordShownAsync(ICorDebugObjectValue value, ThreadId threadId, FrameStackDepth stackDepth, int nesting)
     {
+        if (PrintedMembers(value.ExactType) is not { } printed)
+        {
+            return null;
+        }
+        List<string> members = [];
+        foreach ((ICorDebugClass declaring, mdFieldDef field, string name) in printed)
+        {
+            if (await PrintedAsync(value.GetFieldValue(declaring, field), threadId, stackDepth, nesting) is not { } written)
+            {
+                return null;
+            }
+            members.Add($"{name} = {written}");
+        }
+        return RecordText(GetCorDebugTypeFriendlyName(value.ExactType), members);
+    }
+
+    /// <summary>A record's text from its type's name and its members' "Name = value", as its printing writes it.</summary>
+    private static string RecordText(string typeName, IReadOnlyList<string> members)
+    {
+        int generic = typeName.IndexOf('<', StringComparison.Ordinal);
+        string bare = generic < 0 ? typeName : typeName[..generic];
+        string shortName = bare[(bare.LastIndexOf('.') + 1)..];
+        return members.Count == 0 ? $"{shortName} {{ }}" : $"{shortName} {{ {string.Join(", ", members)} }}";
+    }
+
+    /// <summary>The members a record's printing writes, in its order, its base record's first: each its declaring class, the
+    /// field holding it (an auto-property's backing field) and the name written; null for a type that is no record, one
+    /// whose printing or ToString is its own, or one with a property that is no auto-property, whose value only code gives.</summary>
+    private static List<(ICorDebugClass Declaring, mdFieldDef Field, string Name)>? PrintedMembers(ICorDebugType exact)
+    {
         List<ICorDebugType> chain = [];
-        for (ICorDebugType? type = value.ExactType; type is not null; type = type.Base)
+        for (ICorDebugType? type = exact; type is not null; type = type.Base)
         {
             IMetaDataImport metadata = type.Class.Module.GetMetaDataInterface<IMetaDataImport>();
             if (metadata.GetTypeDefProps(type.Class.Token).szTypeDef is "System.Object" or "System.ValueType")
@@ -183,7 +213,7 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        List<string> members = [];
+        List<(ICorDebugClass Declaring, mdFieldDef Field, string Name)> members = [];
         foreach (ICorDebugType type in chain)
         {
             ICorDebugClass declaring = type.Class;
@@ -211,20 +241,9 @@ public partial class ManagedDebugger
                 }
                 printed.Add(((int)backing.Rid, name, backing));
             }
-            foreach ((_, string name, mdFieldDef field) in printed.OrderBy(p => p.Order))
-            {
-                if (await PrintedAsync(value.GetFieldValue(declaring, field), threadId, stackDepth, nesting) is not { } written)
-                {
-                    return null;
-                }
-                members.Add($"{name} = {written}");
-            }
+            members.AddRange(printed.OrderBy(p => p.Order).Select(p => (declaring, p.Field, p.Name)));
         }
-        string typeName = GetCorDebugTypeFriendlyName(value.ExactType);
-        int generic = typeName.IndexOf('<', StringComparison.Ordinal);
-        string bare = generic < 0 ? typeName : typeName[..generic];
-        string shortName = bare[(bare.LastIndexOf('.') + 1)..];
-        return members.Count == 0 ? $"{shortName} {{ }}" : $"{shortName} {{ {string.Join(", ", members)} }}";
+        return members;
 
         static bool Generated(IMetaDataImport metadata, mdTypeDef type, string method) =>
             metadata.EnumMethodsWithName(type, method).ToArray() is [var only] && IsCompilerGenerated(metadata, only);

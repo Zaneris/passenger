@@ -18,12 +18,13 @@ namespace Passenger.Debugger;
 public partial class ManagedDebugger
 {
     /// <summary>A type as recorded values read it: its name, kind, own and base fields (each its name, offset, kind and type),
-    /// and for an array its elements' kind and size.</summary>
-    private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0);
+    /// for an array its elements' kind and size, and for a record its printing's members (<see cref="PrintedMembers"/>).</summary>
+    private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0,
+        IReadOnlyList<(string Name, RecordedField Field)>? Printed = null);
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
-    /// row shows it (none of the compiler's own), and its name as declared.</summary>
-    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null);
+    /// row shows it (none of the compiler's own), its name as declared and its token.</summary>
+    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null, uint Token = 0);
 
     /// <summary>A type's field by the name it is declared by; null for none.</summary>
     private static RecordedField? FieldNamed(ObjectLayout layout, string declared) => layout.Fields.LastOrDefault(field => (field.Declared ?? field.Name) == declared);
@@ -153,7 +154,68 @@ public partial class ManagedDebugger
             string shown = layout.Name.EndsWith("[]", StringComparison.Ordinal) ? $"{layout.Name[..^2]}[{length}]" : $"{{{layout.Name}}}";
             return Row(name, shown, layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length) : 0);
         }
-        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
+        return Row(name, RecordPrinted(layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
+    }
+
+    /// <summary>A record's text from an object's bytes as its printing writes it ("Order { Id = O-1, Quantity = 2 }"), its
+    /// members' values as their ToString writes them in the invariant culture, a string or a record it refers to read at the
+    /// stop where <paramref name="fresh"/>; null for an object of no record, or with a member whose text only code gives.</summary>
+    private string? RecordPrinted(ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
+    {
+        if (layout.Printed is not { } printed)
+        {
+            return null;
+        }
+        List<string> members = [];
+        foreach ((string name, RecordedField field) in printed)
+        {
+            if (PrintedOf(field, bytes, fresh, nesting) is not { } written)
+            {
+                return null;
+            }
+            members.Add($"{name} = {written}");
+        }
+        return RecordText(layout.Name, members);
+    }
+
+    /// <summary>A record's member as its ToString writes it, from the record's bytes; null for a kind whose text only code
+    /// gives (an enum's names, an object other than a string or a record), or one not copied or not read.</summary>
+    private string? PrintedOf(RecordedField field, byte[] bytes, bool fresh, int nesting)
+    {
+        if (PrimitiveSize(field.Kind) is int size)
+        {
+            if (field.Offset + size > bytes.Length)
+            {
+                return null;
+            }
+            ReadOnlySpan<byte> value = bytes.AsSpan((int)field.Offset, size);
+            return field.Kind switch
+            {
+                CorElementType.BOOLEAN => value[0] != 0 ? bool.TrueString : bool.FalseString,
+                CorElementType.CHAR => ((char)BinaryPrimitives.ReadUInt16LittleEndian(value)).ToString(),
+                _ => PrimitiveText(field.Kind, value),
+            };
+        }
+        if (field.Kind == CorElementType.VALUETYPE)
+        {
+            return LayoutOf(field.Type.token1)?.Name is "decimal" && field.Offset + 16 <= bytes.Length
+                ? DecimalOf(bytes[(int)field.Offset..]).ToString(CultureInfo.InvariantCulture) : null;
+        }
+        if (field.Kind is not (CorElementType.STRING or CorElementType.CLASS or CorElementType.GENERICINST) || field.Offset + 8 > bytes.Length)
+        {
+            return null;
+        }
+        ulong address = BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset));
+        if (address == 0)
+        {
+            return string.Empty;
+        }
+        if (!fresh || _process is not ICorDebugProcess5 heap || heap.TryGetTypeID(new CORDB_ADDRESS(address), out COR_TYPEID id) is not Cor.S_OK || LayoutOf(id.token1) is not { } layout)
+        {
+            return null;
+        }
+        return layout.Element == CorElementType.STRING ? TextAt(heap, address)
+            : nesting + 1 < DisplayNesting ? RecordPrinted(layout, Read(heap, address, ExceptionBytes), fresh, nesting + 1) : null;
     }
 
     /// <summary>A string's text from its bytes: its length, then its characters, as many as were copied.</summary>
@@ -191,6 +253,18 @@ public partial class ManagedDebugger
         {
             return field.Offset + 8 <= bytes.Length ? ReferenceAtStop(name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset)), fresh)
                 : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
+        }
+        // A struct's: a decimal's digits, an enum's number, any other by its type's name.
+        if (field.Kind == CorElementType.VALUETYPE && LayoutOf(field.Type.token1) is { } held)
+        {
+            if (held.Name is "decimal" && field.Offset + 16 <= bytes.Length)
+            {
+                return Row(name, DecimalOf(bytes[(int)field.Offset..]).ToString(CultureInfo.InvariantCulture), "decimal");
+            }
+            if (held.Fields is [{ Name: "value__" } underlying] && PrimitiveSize(underlying.Kind) is int width && field.Offset + width <= bytes.Length)
+            {
+                return Row(name, PrimitiveText(underlying.Kind, bytes.AsSpan((int)field.Offset, width)), held.Name);
+            }
         }
         return Row(name, $"{{{FieldTypeName(field)}}}", FieldTypeName(field));
     }
@@ -325,11 +399,38 @@ public partial class ManagedDebugger
                     }
                     id = laid.parentID;
                 }
-                layout = new ObjectLayout(name, element, fields);
+                layout = new ObjectLayout(name, element, fields, Printed: element == CorElementType.CLASS ? PrintedFields(type, fields) : null);
             }
         }
         _layouts[table] = layout;
         return layout;
+    }
+
+    /// <summary>A record's printing's members (<see cref="PrintedMembers"/>) among its fields; null for no record, or where
+    /// one is not among them.</summary>
+    private static IReadOnlyList<(string Name, RecordedField Field)>? PrintedFields(ICorDebugType type, List<RecordedField> fields)
+    {
+        try
+        {
+            if (PrintedMembers(type) is not { } printed)
+            {
+                return null;
+            }
+            List<(string Name, RecordedField Field)> found = [];
+            foreach ((ICorDebugClass _, mdFieldDef field, string name) in printed)
+            {
+                if (fields.LastOrDefault(each => each.Token == field.Value) is not { } held)
+                {
+                    return null;
+                }
+                found.Add((name, held));
+            }
+            return found;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return null;
+        }
     }
 
     /// <summary>A type's own instance fields, by the names the person wrote: an auto-property's by the property's name, the
@@ -357,7 +458,7 @@ public partial class ManagedDebugger
             string declared = reader.GetString(reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF)).Name);
             int backing = declared.StartsWith('<') ? declared.IndexOf(">k__BackingField", StringComparison.Ordinal) : -1;
             string name = backing > 0 ? declared[1..backing] : declared;
-            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id, !declared.StartsWith('<') || backing > 0, declared));
+            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id, !declared.StartsWith('<') || backing > 0, declared, (uint)field.token));
         }
         return named;
     }

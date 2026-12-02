@@ -303,8 +303,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Write("Program.cs", "Thread.CurrentThread.Name = \"Shop\"; try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
             + "await Console.Out.WriteLineAsync($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Show(new Pair(sum, 1));\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\nvoid Show(Pair pair) => Console.WriteLine(pair);\nint total = 0;\n"
-            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); Fail();\nint Price(int quantity) => quantity * 10 - Discount(quantity);\n"
-            + "int Discount(int quantity) => quantity >= 3 ? quantity : 0;\n\nrecord Pair(int A, int B);\n");
+            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } Fail();\n"
+            + "int Price(int quantity) => quantity * 10 - Discount(quantity);\nint Discount(int quantity) => quantity >= 3 ? quantity : 0;\n"
+            + "async Task<decimal> CostAsync(Pair pair) { await Task.Delay(5); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
         // Nothing turned on: a fresh state's settings record every program debugged.
@@ -586,6 +587,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(returned == "Add() returned 6" && !window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround),
             $"Add's second return ({returned}) shows {string.Join(", ", window.EditorArea.CodeEditor.LineAnnotations.Select(a => $"{a.Text} at {a.Line + 1}"))}, "
             + "where the exception thrown after it is no word of its lines");
+        // An awaited async method's calls, the second completing still at this stop: a record as it prints, what each returned.
+        code.GoTo(new TextPosition(14, 60));
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => Calls().Count == 2 && Calls()[0].Moment.Said.Format.StartsWith("CostAsync(", StringComparison.Ordinal),
+            () => $"This Method to list CostAsync's two calls, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))}");
+        Assert.True((string.Join(" | ", Calls().Select(c => c.Values.Single())), string.Join(" ", Calls().Select(c => c.Result)), string.Join(" ", Calls().Select(c => c.Ended)))
+            == ("Pair { A = 1, B = 2 } | Pair { A = 2, B = 2 }", "1.5 3.0", "returned returned") && Calls().All(c => c.Milliseconds >= 4),
+            $"CostAsync's calls read {string.Join(" | ", Calls().Select(c => $"{c.Values.Single()} returned {c.Result} ({c.Ended} after {c.Milliseconds} ms)"))}, where each "
+            + "was given a Pair, returned A times 1.5 and ran past its 5 ms await");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         // The Timeline stays over the frames once the program has ended, saying nothing is debugged.

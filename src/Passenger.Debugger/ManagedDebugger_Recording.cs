@@ -233,6 +233,7 @@ public partial class ManagedDebugger
                     _callMoments.Remove(record.Link);
                     break;
                 case RecorderLayout.RecordKind.Resumed:
+                    CompletedInline(region, records, i, kept, clock, collections);
                     Resumed(region, record, depths, context);
                     break;
                 case RecorderLayout.RecordKind.Suspended:

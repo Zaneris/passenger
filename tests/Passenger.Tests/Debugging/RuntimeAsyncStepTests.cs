@@ -219,8 +219,8 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>A runtime-async top-level Main that awaits PriceAsync, then throws from its last line's call to Fail, unhandled:
-    /// at the throw's stop, the stop itself the throw, the recording's newest moments are PriceAsync's return of 36 then Fail's
-    /// call, and nothing holds a return of Main, which never returned.</summary>
+    /// at the throw's stop, the stop itself the throw, the recording's newest moments are PriceAsync's return of 36, Fail's
+    /// call and its throw, and nothing holds a return of Main, which never returned.</summary>
     private async Task A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return()
     {
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
@@ -231,10 +231,11 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         StoppedEvent stop = await host.WaitForStoppedEvent();
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
         string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
-        Assert.True(stop.Reason == StopReasons.Exception && said.Length >= 2 && said[^2] == "PriceAsync() returned 36" && said[^1].StartsWith("Fail(", StringComparison.Ordinal)
+        Assert.True(stop.Reason == StopReasons.Exception && said.Length >= 3 && said[^3] == "PriceAsync() returned 36" && said[^2].StartsWith("Fail(", StringComparison.Ordinal)
+            && said[^1].StartsWith("System.InvalidOperationException thrown", StringComparison.Ordinal)
             && !said.Any(each => each.Contains("Main", StringComparison.Ordinal) && each.Contains("returned", StringComparison.Ordinal)),
-            $"At Fail's unhandled throw ({stop.Reason}) the recording held {string.Join(" · ", said)}, where PriceAsync returned 36, then Fail was called, "
-            + "and Main, which never returned, has no return");
+            $"At Fail's unhandled throw ({stop.Reason}) the recording held {string.Join(" · ", said)}, where PriceAsync returned 36, then Fail was called and threw, "
+            + "in Main's run though Main went on on another thread, and Main, which never returned, has no return");
     }
 
     private async Task<IReadOnlyList<int>> Stops(string debuggee, int breakpoint, IReadOnlyList<(Step Step, int Line)> steps)

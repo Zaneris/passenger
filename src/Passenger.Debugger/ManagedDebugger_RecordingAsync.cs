@@ -63,8 +63,11 @@ public partial class ManagedDebugger
         public bool Inside(RingRecord record) => Run is not null && record.Depth == Base;
     }
 
-    private Context ContextOf(RingRecord record) =>
-        _runsOn.TryGetValue(record.Thread, out List<(AsyncRun Run, int Base)>? runs) && runs.Count > 0 && record.Depth >= runs[^1].Base ? new(runs[^1].Run, runs[^1].Base) : default;
+    private Context ContextOf(RingRecord record) => ContextOf(record.Thread, record.Depth);
+
+    /// <summary>Where a moment at <paramref name="depth"/> on <paramref name="thread"/>, as its recorder counts it, stands.</summary>
+    private Context ContextOf(uint thread, int depth) =>
+        _runsOn.TryGetValue(thread, out List<(AsyncRun Run, int Base)>? runs) && runs.Count > 0 && depth >= runs[^1].Base ? new(runs[^1].Run, runs[^1].Base) : default;
 
     /// <summary>The async method whose MoveNext a hooked function is; null for another.</summary>
     private (RecordedMethod Kickoff, ModuleMetadataReader.AsyncMethod Method)? AsyncOf(RecorderRegion region, uint index)
@@ -134,6 +137,94 @@ public partial class ManagedDebugger
         runs.Add((run, record.Depth));
     }
 
+    /// <summary>An async call whose task, completing, ran what awaited it inside its run, whose end comes only after: its
+    /// return kept as that continuation begins, before what it did, by the run's state machine at its end later in
+    /// <paramref name="records"/> (unless its own code ran after the continuation: it completed later), else, the program
+    /// stopped inside the continuation, as it is now.</summary>
+    private void CompletedInline(RecorderRegion region, List<RingRecord> records, int at, bool kept, RecorderClock clock, uint collections)
+    {
+        RingRecord resumed = records[at];
+        if (!_runsOn.TryGetValue(resumed.Thread, out List<(AsyncRun Run, int Base)>? runs) || runs.Count == 0)
+        {
+            return;
+        }
+        (AsyncRun open, int basis) = runs[^1];
+        // A continuation stands straight in the completing run; a first run of a method it called stands inside that call.
+        if (open.Completed || open.Method is null || open.Machine == resumed.Link || resumed.Depth != basis)
+        {
+            return;
+        }
+        // What a completing task runs inline is what awaited it: the run its call was made in, never one it called itself.
+        if (_asyncRuns.GetValueOrDefault(resumed.Link) is not { Call: int awaiting } || open.Call is not int called || Find(called)?.Parent != awaiting)
+        {
+            return;
+        }
+        HashSet<ulong> nested = [resumed.Link];
+        // Runs of the completing run's own state machine begun inside the continuation (an iterator's next item), each ended first.
+        int again = 0;
+        for (int i = at + 1; i < records.Count; i++)
+        {
+            RingRecord next = records[i];
+            if (next.Thread != resumed.Thread)
+            {
+                continue;
+            }
+            if (next.Kind == RecorderLayout.RecordKind.Resumed && next.Link == open.Machine)
+            {
+                again++;
+                continue;
+            }
+            if (next.Kind == RecorderLayout.RecordKind.Suspended && next.Link == open.Machine && again > 0)
+            {
+                again--;
+                continue;
+            }
+            if (next.Kind == RecorderLayout.RecordKind.Suspended && next.Link == open.Machine)
+            {
+                IReadOnlyList<RingValue> values = next.Values(region);
+                if (values is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is (_, -2))
+                {
+                    Complete(open, resumed, values.Count > 1 ? values[1] : null, kept, clock, next.Collections == collections);
+                }
+                return;
+            }
+            if (next.Kind == RecorderLayout.RecordKind.Resumed)
+            {
+                nested.Add(next.Link);
+            }
+            else if (next.Kind == RecorderLayout.RecordKind.Suspended)
+            {
+                nested.Remove(next.Link);
+            }
+            else if (next.Kind == RecorderLayout.RecordKind.Call && nested.Count == 0 && again == 0 && next.Depth == basis)
+            {
+                // The completing run's own code went on after the continuation: it completed later.
+                return;
+            }
+        }
+        if (_process is ICorDebugProcess5 heap && Read(heap, open.Machine, 2 * (int)region.Read32(RecorderLayout.Header.ObjectBytes)) is { Length: >= 8 } now
+            && StateOf(now) is ({ } layout, -2))
+        {
+            RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderField) is { } builder && builder.Offset + 8 <= now.Length
+                && BinaryPrimitives.ReadUInt64LittleEndian(now.AsSpan((int)builder.Offset)) is var address and not 0
+                ? new RingValue(RecorderLayout.ValueKind.Object, false, address, Read(heap, address, (int)region.Read32(RecorderLayout.Header.ObjectBytes)))
+                : null;
+            Complete(open, resumed, task, kept, clock, fresh: true);
+        }
+    }
+
+    /// <summary>An async call completed, heard at <paramref name="record"/>: no longer followed, its return kept where
+    /// <paramref name="kept"/> with the value <paramref name="task"/> holds.</summary>
+    private void Complete(AsyncRun run, RingRecord record, RingValue? task, bool kept, RecorderClock clock, bool fresh)
+    {
+        _asyncRuns.Remove(run.Machine);
+        run.Completed = true;
+        if (kept)
+        {
+            KeepCompleted(run, record, task, clock, fresh);
+        }
+    }
+
     /// <summary>A state machine's layout and state from a copy of it; null where its layout or state field is not read.</summary>
     private (ObjectLayout Layout, int State)? StateOf(byte[] machine) =>
         LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(machine)) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateField) is { Kind: CorElementType.I4 } state
@@ -160,12 +251,7 @@ public partial class ManagedDebugger
         bool fresh = record.Collections == collections;
         if (now == -2)
         {
-            _asyncRuns.Remove(run.Machine);
-            run.Completed = true;
-            if (kept)
-            {
-                KeepCompleted(run, record, values.Count > 1 ? values[1] : null, clock, fresh);
-            }
+            Complete(run, record, values.Count > 1 ? values[1] : null, kept, clock, fresh);
         }
         else if (kept && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
         {
