@@ -278,9 +278,9 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static bool IsSaving(ReadOnlySpan<char> path) => path.EndsWith(SaveSuffix, StringComparison.Ordinal);
 
     /// <summary>Writes through a temporary file beside the target, so a failed write never leaves a half-written one; a
-    /// symlink is written through to its target, the file keeps what it was (<see cref="Over"/>), one deleted since it
-    /// was opened is written anew, a read-only one refused. A text the encoding cannot hold is written as UTF-8, the
-    /// result saying so; a CR file (<paramref name="crBreaks"/>) has each break written as '\r'.</summary>
+    /// symlink is written through to its target, the file keeps what it was (<see cref="Over"/>), one new or deleted since
+    /// it was opened is made (<see cref="MadeIn"/>), a read-only one refused. A text the encoding cannot hold is written as
+    /// UTF-8, the result saying so; a CR file (<paramref name="crBreaks"/>) has each break written as '\r'.</summary>
     /// <param name="makeFolder">Whether a gone folder is made again for it (<see cref="FolderGoneException"/>).</param>
     public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true)
     {
@@ -316,10 +316,10 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         string? unheld = Unheld(charset.Encoding, conventional);
         FileText written = unheld is null ? new FileText(conventional, charset.Encoding, charset.Bom, crBreaks) : new FileText(conventional, new UTF8Encoding(false), false, crBreaks);
         byte[] bytes = Encoded(conventional, written.Encoding, written.HasBom, crBreaks);
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        string folder = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!).FullName;
         bool placed = false;
         Writing?.Invoke(path);
-        AtomicFile.Write(path, bytes, null, SaveSuffix, (temporary, at) => placed = AtomicFile.MoveNew(temporary, at));
+        AtomicFile.Write(path, bytes, MadeIn(folder), SaveSuffix, (temporary, at) => placed = AtomicFile.MoveNew(temporary, at));
         if (!placed)
         {
             return null;
@@ -385,6 +385,13 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         File.SetAttributes(target, File.GetAttributes(target) & ~FileAttributes.ReadOnly);
     }
 
+    /// <summary>The mode a new file is made with in a folder on macOS and Linux: only its owner's to read and write where the
+    /// folder is only its owner's to enter, so a file made there (a secret's) is as private as its folder from its making;
+    /// else none, the system's default, as on Windows.</summary>
+    private static UnixFileMode? MadeIn(string folder) =>
+        !OperatingSystem.IsWindows() && (File.GetUnixFileMode(folder) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+            | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) == 0 ? UnixFileMode.UserRead | UnixFileMode.UserWrite : null;
+
     /// <param name="encoding">What the text was written in; null for bytes put back as a file had them.</param>
     private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder)
     {
@@ -404,8 +411,8 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             // A move over it would replace it on macOS and Linux, where only its folder's permissions are asked.
             throw new ReadOnlyFileException(path);
         }
-        UnixFileMode? mode = !OperatingSystem.IsWindows() && File.Exists(target) ? File.GetUnixFileMode(target) : null;
         target = Path.GetFullPath(target);
+        UnixFileMode? mode = OperatingSystem.IsWindows() ? null : File.Exists(target) ? File.GetUnixFileMode(target) : MadeIn(Path.GetDirectoryName(target)!);
         lock (Landing)
         {
             if (Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) earlier))
@@ -440,7 +447,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         AtomicFile.Write(target, bytes, mode, SaveSuffix, (temporary, at) =>
         {
             moved = true;
-            if (mode is not null && OperatingSystem.IsMacOS())
+            if (OperatingSystem.IsMacOS() && File.Exists(at))
             {
                 MacFileMetadata.Copy(at, temporary, encoding);
             }

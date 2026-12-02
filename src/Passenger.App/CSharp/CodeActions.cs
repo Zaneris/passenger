@@ -126,7 +126,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             }
             using (BackgroundWork.Scope())
             {
-                RefactorOutcome made = await asks.Make(value, null);
+                RefactorOutcome made = await asks.MadeFrom(value, null);
                 context.Say(made.Problem ?? made.Said);
             }
         }

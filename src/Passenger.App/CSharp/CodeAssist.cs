@@ -51,7 +51,19 @@ public sealed record EditorFix(Words Title, Words Detail, TextRange Range, strin
 
 /// <summary>What a fix asks before it is made: the question, whether the answer is a secret, and the fix made from the
 /// answer, given an agent's call's patience, saying what it came to (never the answer).</summary>
-public sealed record ValueAsked(Words Question, bool Secret, Func<string, Patience?, Task<RefactorOutcome>> Make);
+public sealed record ValueAsked(Words Question, bool Secret, Func<string, Patience?, Task<RefactorOutcome>> Make)
+{
+    /// <summary>The fix made from an answer, a secret's known as one from then on, so wherever a program or a log says it
+    /// again it is masked (<see cref="Containers.ContainerSecrets.Mark"/>).</summary>
+    public Task<RefactorOutcome> MadeFrom(string answer, Patience? patience)
+    {
+        if (Secret)
+        {
+            Containers.ContainerSecrets.Mark(answer);
+        }
+        return Make(answer, patience);
+    }
+}
 
 /// <summary>What a fix asks the person to agree to before it is made: the question as the files then stand (null once it
 /// no longer fits), the button that agrees, and the fix made, given an agent's call's patience, saying what it came to.</summary>
