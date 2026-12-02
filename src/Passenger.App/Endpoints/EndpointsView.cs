@@ -498,7 +498,7 @@ public sealed class EndpointsView : DockPanel
     /// <summary>A request's line in a row, and what shows a request in it; its buttons act on the request the row shows.</summary>
     private (DockPanel Line, Action<EndpointRequest> Show) RequestRow(Control row)
     {
-        Button test = ToolButtons.Of(IconKeys.Run, EndpointWords.Test, () =>
+        Button test = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, EndpointWords.Test, () =>
         {
             if (row.DataContext is EndpointRequest request)
             {
@@ -513,7 +513,6 @@ public sealed class EndpointsView : DockPanel
             }
         });
         test.Name = "endpointTest";
-        ((PathIcon)test.Content!).Bind(PathIcon.ForegroundProperty, test.GetResourceObservable(TokenKeys.Run));
         interactive.Name = "endpointInteractive";
         ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { test, interactive } };
         DockPanel.SetDock(buttons, Dock.Right);
@@ -547,7 +546,7 @@ public sealed class EndpointsView : DockPanel
     /// and Send where a request can reach it, which sends the route the row shows.</summary>
     private (DockPanel Line, Action<WebRoute> Show) RouteRow(Control row)
     {
-        Button send = ToolButtons.Of(IconKeys.Run, EndpointWords.SendRequest, () =>
+        Button send = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, EndpointWords.SendRequest, () =>
         {
             if (row.DataContext is WebRoute route)
             {
@@ -555,7 +554,6 @@ public sealed class EndpointsView : DockPanel
             }
         });
         send.Name = "routeSend";
-        ((PathIcon)send.Content!).Bind(PathIcon.ForegroundProperty, send.GetResourceObservable(TokenKeys.Run));
         DockPanel.SetDock(send, Dock.Right);
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);

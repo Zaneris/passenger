@@ -129,6 +129,13 @@ public partial class MainWindow
         _ => null,
     };
 
+    /// <summary>The find bar Find Next and Find Previous go on in: a console's with the keys, a diff window's, else the editors'.</summary>
+    private Editors.FindBar FindGoesOn(ActionContext context) => ConsoleFind(context) ?? DiffWindowOf(context)?.Find ?? Editors.FindBar;
+
+    /// <summary>Why Find Next and Find Previous go nowhere: only the editors' bar is at hand, and no file is open.</summary>
+    private Words? WhyFindGoesNowhere(ActionContext context) =>
+        ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : Refusals.NeedsFile(context);
+
     /// <summary>The diff of the diff window the keys are in (one of its own over the IDE's), whose Find is its own; null
     /// elsewhere, a diff's tab among them, whose Find is the editors'.</summary>
     private static Vcs.DiffView? DiffWindowOf(ActionContext context) =>
@@ -267,10 +274,8 @@ public partial class MainWindow
             || DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
             c => DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 1));
-        Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => (ConsoleFind(c) ?? DiffWindowOf(c)?.Find ?? Editors.FindBar).Next(),
-            c => ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 2));
-        Add(A.FindPrevious, ActionTitles.FindPrevious, ActionGroups.Ide, c => (ConsoleFind(c) ?? DiffWindowOf(c)?.Find ?? Editors.FindBar).Previous(),
-            c => ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 3));
+        Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));
+        Add(A.FindPrevious, ActionTitles.FindPrevious, ActionGroups.Ide, c => FindGoesOn(c).Previous(), WhyFindGoesNowhere, ("Edit/Find", 0, 3));
         Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: true), Refusals.NeedsFile, ("Edit/Find", 0, 4));
         Add(A.FindPreviousWordAtCaret, ActionTitles.FindPreviousWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: false), Refusals.NeedsFile,
             ("Edit/Find", 0, 5));
