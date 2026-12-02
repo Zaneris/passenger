@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Keeps every translation of Passenger's words in step with its English, and holds a release to them. Each neutral .resx
 under src/ (and the unit tests' own) is the English; each xlf/Name.<culture>.xlf beside it, XLIFF 1.2 as Arcade's
-XliffTasks writes it, one language's translation, written again from its English (stood); then each language's
-unfinished units of Passenger's words are counted. Passenger carries each language of a translation file under src/, as
-its build does (WordsResources' CarriedLanguages); a .resx there is begun in each, a new language beside every one.
+XliffTasks writes it, one language's translation, written again from its English (stood); each language's unfinished
+units are counted, and the desktop's words (DesktopWords.resx) written into tools/linux and tools/mac. Passenger carries
+each language of a translation file under src/, as its build does (WordsResources' CarriedLanguages).
 
     just words              # every file brought in step, a .resx under src/ begun in each language carried
     just words --add de     # and a file begun for a new language beside every .resx under src/
-    just words --check      # nothing written: fails naming each unfinished unit and missing file of Passenger's words
+    just words --check      # nothing written: fails naming each word unfinished and each file missing or out of step
 """
 import os
 import re
@@ -23,6 +23,20 @@ REVIEW = "needs-review-translation"
 # Why a unit is unfinished, as stood says it.
 UNTRANSLATED = "untranslated"
 OLDER = "older than its English"
+# The words the desktop shows of Passenger outside its window, and the files each system reads them from: the desktop
+# entry's keys and the shared MIME info's comments by file type (Linux), and each language's InfoPlist.strings, keyed by
+# the bundle's document kinds in English (macOS, package-mac.sh's Info.plist naming each kind so).
+DESKTOP = os.path.join(SOURCE, "Passenger.App", "DesktopWords.resx")
+ENTRY = os.path.join(ROOT, "tools", "linux", "io.github.zaneris.passenger.desktop")
+TYPES = os.path.join(ROOT, "tools", "linux", "io.github.zaneris.passenger.xml")
+BUNDLE = os.path.join(ROOT, "tools", "mac")
+ENTRY_KEYS = {"GenericName": "GenericName", "Comment": "Comment"}
+TYPE_KEYS = {"application/x-ms-sln": "SolutionType", "application/x-ms-slnx": "XmlSolutionType",
+             "application/x-ms-slnf": "SolutionFilterType", "application/x-ms-csproj": "ProjectType"}
+KIND_KEYS = ("SolutionKind", "ProjectKind", "FolderKind")
+# A language Passenger carries by its script, as Linux's locales name the regions writing it: zh-Hans is Simplified
+# Chinese, which zh_TW never reads, as .NET's fallback never crosses a script.
+LOCALES = {"zh-Hans": ["zh_CN", "zh_SG"], "zh-Hant": ["zh_TW", "zh_HK"]}
 
 
 def walked(folder):
@@ -127,6 +141,139 @@ def shown(path):
     return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 
+def desktop_words():
+    """The desktop's words in each language, by key: English ("en") from the .resx, then each language Passenger carries
+    in its order, holding the units its translation shows (every one not new); None where there is no such .resx."""
+    if not os.path.exists(DESKTOP):
+        return None
+    shown = {"en": {key: english for key, english, _ in read_resx(DESKTOP)}}
+    folder, name = os.path.split(DESKTOP)
+    for culture in sorted(carried()):
+        path = os.path.join(folder, "xlf", f"{name[:-len('.resx')]}.{culture}.xlf")
+        units = read_xliff(path) if os.path.exists(path) else {}
+        shown[culture] = {key: target for key, (_, target, state, _) in units.items()
+                          if key in shown["en"] and target and target.strip() and state != "new"}
+    return shown
+
+
+def locales(culture):
+    """The locales a desktop entry and shared MIME info name a language by: a language as itself, a region's with an
+    underscore (pt_BR), a script's as the regions writing it (LOCALES)."""
+    if culture in LOCALES:
+        return LOCALES[culture]
+    parts = culture.split("-")
+    if len(parts) == 1:
+        return [culture]
+    if len(parts) == 2 and re.fullmatch(r"[A-Z]{2}|[0-9]{3}", parts[1]):
+        return [f"{parts[0]}_{parts[1]}"]
+    sys.exit(f"words: no Linux locale is known for {culture}: name the regions that write it in LOCALES (tools/words.py)")
+
+
+def entry_value(text):
+    """A desktop entry's value as its specification escapes one: a backslash, a line break, a tab, a leading space."""
+    text = text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
+    return "\\s" + text[1:] if text.startswith(" ") else text
+
+
+def entry_text(text, shown):
+    """The desktop entry with each of ENTRY_KEYS in English and in each language that translates it, below it."""
+    lines = []
+    for line in text.split("\n"):
+        key = line.split("=", 1)[0]
+        if re.fullmatch(r"(?:" + "|".join(ENTRY_KEYS) + r")\[[^\]]*\]", key):
+            continue
+        if key not in ENTRY_KEYS or "=" not in line:
+            lines.append(line)
+            continue
+        name = ENTRY_KEYS[key]
+        lines.append(f"{key}={entry_value(shown['en'][name])}")
+        for culture, words in shown.items():
+            if culture != "en" and name in words:
+                lines += [f"{key}[{locale}]={entry_value(words[name])}" for locale in locales(culture)]
+    return "\n".join(lines)
+
+
+def types_text(text, shown):
+    """The shared MIME info with each type of TYPE_KEYS commented on in English and in each language that translates it."""
+    lines = []
+    within = None
+    for line in text.split("\n"):
+        opened = re.match(r'(\s*)<mime-type type="([^"]+)">', line)
+        if opened and opened.group(2) in TYPE_KEYS:
+            within = TYPE_KEYS[opened.group(2)]
+            lines.append(line)
+            indent = opened.group(1) + "    "
+            lines.append(f"{indent}<comment>{escaped(shown['en'][within])}</comment>")
+            for culture, words in shown.items():
+                if culture != "en" and within in words:
+                    lines += [f'{indent}<comment xml:lang="{locale}">{escaped(words[within])}</comment>' for locale in locales(culture)]
+            continue
+        if "</mime-type>" in line:
+            within = None
+        if within is not None and re.match(r"\s*<comment[ >]", line):
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def strings_value(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def bundle_files(shown):
+    """Each language's InfoPlist.strings (English's and each carried language's, by its tag), naming the bundle's document
+    kinds, keyed by their English, as Launch Services looks each up: the folders that declare the bundle's languages."""
+    files = {}
+    for culture, words in shown.items():
+        lines = [f"/* The bundle's document kinds in {culture}: written by just words (tools/words.py) from "
+                 "src/Passenger.App/DesktopWords.resx. */"]
+        lines += [f"{strings_value(shown['en'][key])} = {strings_value(words[key])};" for key in KIND_KEYS if key in words]
+        files[os.path.join(BUNDLE, f"{culture}.lproj", "InfoPlist.strings")] = "\n".join(lines) + "\n"
+    return files
+
+
+def desktop_files():
+    """Each file of the desktop's words with the text just words writes it with; empty where there is no such .resx."""
+    shown = desktop_words()
+    if shown is None:
+        return {}
+    files = bundle_files(shown)
+    for path, make in ((ENTRY, entry_text), (TYPES, types_text)):
+        if os.path.exists(path):
+            files[path] = make(open(path, encoding="utf-8").read(), shown)
+    return files
+
+
+def desktop_stale():
+    """Each file of the desktop's words that is not as just words writes it, or is no language's: one carried no more."""
+    files = desktop_files()
+    stale = [path for path, text in files.items()
+             if not os.path.exists(path) or open(path, encoding="utf-8").read() != text]
+    if files and os.path.isdir(BUNDLE):
+        stale += [os.path.join(BUNDLE, name) for name in sorted(os.listdir(BUNDLE))
+                  if name.endswith(".lproj") and os.path.join(BUNDLE, name, "InfoPlist.strings") not in files]
+    return stale
+
+
+def write_desktop():
+    """Each file of the desktop's words as desktop_files makes it, and a language's bundle folder taken out once it is
+    carried no more."""
+    files = desktop_files()
+    for path, text in files.items():
+        before = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+        if text != before:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as out:
+                out.write(text)
+            print(f"wrote {shown(path)}")
+    for folder in desktop_stale():
+        if folder.endswith(".lproj"):
+            for name in os.listdir(folder):
+                os.remove(os.path.join(folder, name))
+            os.rmdir(folder)
+            print(f"removed {shown(folder)}, a language Passenger carries no more")
+
+
 def check():
     """Fails naming each language's file a .resx of Passenger's words lacks and each unit unfinished in one, writing
     nothing; tells first, never failing for them, the units translated as their English, as a name may be."""
@@ -152,12 +299,20 @@ def check():
     print(f"words: {counted(len(same), 'unit')} read as the English in some language, as a name may (never refused):")
     for (resx, key, english), cultures in sorted(same.items()):
         print(f"  {resx}: {key} in {', '.join(cultures)}: {english}".replace("\n", "\\n"))
+    stale = desktop_stale()
+    if stale:
+        print(f"words: {counted(len(stale), 'file')} of the desktop's words not as just words writes them from "
+              f"{shown(DESKTOP)} (run just words):")
+        for path in stale:
+            print(f"  {shown(path)}")
     if refused:
         print(f"words: {counted(len(refused) - missing, 'unit')} unfinished and {counted(missing, 'file')} missing in the languages "
               f"Passenger carries ({', '.join(languages)}), which a release refuses until each is translated (just words begins "
               "a missing file):")
         for culture, line in sorted(refused, key=lambda refusal: refusal[0]):
             print(f"  {culture}: {line}")
+        return 1
+    if stale:
         return 1
     print(f"words: every word of Passenger's is translated in each language it carries ({', '.join(languages)})")
     return 0
@@ -194,6 +349,7 @@ def main():
                 total = totals.setdefault(culture, {None: 0, UNTRANSLATED: 0, OLDER: 0})
                 for _, _, _, why in stands:
                     total[why] += 1
+    write_desktop()
     for culture, total in sorted(totals.items()):
         print(f"{culture}: {total[None]} of {sum(total.values())} translated, {total[UNTRANSLATED]} untranslated, "
               f"{total[OLDER]} older than their English")

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../DesktopWords.resx">
+    <body>
+      <trans-unit id="GenericName">
+        <source>Integrated Development Environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਟੀਗ੍ਰੇਟਿਡ ਡਿਵੈਲਪਮੈਂਟ ਇਨਵਾਇਰਨਮੈਂਟ</target>
+        <note>Linux: what kind of program Passenger is, beside or under its name in the applications menu (the desktop entry's GenericName), as the system's own programs are named there (Web Browser, Text Editor); a title. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="Comment">
+        <source>An IDE for C# and .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਅਤੇ .NET ਲਈ ਇੱਕ IDE</target>
+        <note>Linux: what Passenger is, as the applications menu's tip on it says (the desktop entry's Comment); a short phrase with no full stop. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="SolutionType">
+        <source>Visual Studio solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ਸੋਲਿਊਸ਼ਨ</target>
+        <note>Linux: the file type a file manager names a .sln file by (the shared MIME database's comment, which every program shows); a noun phrase in sentence case, as the system's other file types read (Plain text document). Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="XmlSolutionType">
+        <source>Visual Studio XML solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio XML ਸੋਲਿਊਸ਼ਨ</target>
+        <note>Linux: the file type a file manager names a .slnx file by, a solution written as XML (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilterType">
+        <source>Visual Studio solution filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ਸੋਲਿਊਸ਼ਨ ਫਿਲਟਰ</target>
+        <note>Linux: the file type a file manager names a .slnf file by, which opens a solution with some of its projects (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="ProjectType">
+        <source>C# project</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਪ੍ਰੋਜੈਕਟ</target>
+        <note>Linux: the file type a file manager names a .csproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="SolutionKind">
+        <source>Solution File</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਫ਼ਾਈਲ</target>
+        <note>macOS: the kind of document Finder and Open With name a .sln, .slnx or .slnf file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</note>
+      </trans-unit>
+      <trans-unit id="ProjectKind">
+        <source>C# Project File</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲ</target>
+        <note>macOS: the kind of document Finder and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type); a title. Written into tools/mac by just words.</note>
+      </trans-unit>
+      <trans-unit id="FolderKind">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ</target>
+        <note>macOS: the kind of item Open With names a folder by, as Passenger opens one (the app bundle's document type); a title, as Finder names a folder. Written into tools/mac by just words.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

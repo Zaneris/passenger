@@ -212,6 +212,15 @@ dotted_code() {
 }
 dotted_code "$app"
 cp "$root/src/Passenger.App/Assets/Passenger.icns" "$app/Contents/Resources/Passenger.icns"
+# Each carried language's folder (tools/mac, by just words), so AppKit's panels speak it and Finder names the kinds in it.
+localizations=
+for folder in "$root"/tools/mac/*.lproj; do
+    language=$(basename "$folder" .lproj)
+    mkdir "$app/Contents/Resources/$language.lproj"
+    plutil -convert binary1 -o "$app/Contents/Resources/$language.lproj/InfoPlist.strings" "$folder/InfoPlist.strings"
+    localizations="$localizations<string>$language</string>"
+done
+[ -n "$localizations" ] || fail "tools/mac holds no language's folder: run just words"
 # The document types Open With and the Dock offer Passenger: solutions, C# projects and folders, never as default.
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -226,6 +235,8 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleIconFile</key><string>Passenger</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>$build</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array>$localizations</array>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
@@ -253,6 +264,15 @@ cat > "$app/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
+# Each document kind is named in every language by its English, the key InfoPlist.strings gives its words by.
+plutil -convert json -o - "$app/Contents/Info.plist" | python3 -I -c '
+import json, subprocess, sys
+named = json.loads(subprocess.run(["plutil", "-convert", "json", "-o", "-", sys.argv[1]], capture_output=True, check=True).stdout)
+for kind in [kind["CFBundleTypeName"] for kind in json.load(sys.stdin)["CFBundleDocumentTypes"]]:
+    if kind not in named:
+        sys.exit(f"package-mac: tools/mac/en.lproj names no document kind {kind!r}: name it in "
+                 "src/Passenger.App/DesktopWords.resx and run just words")
+' "$root/tools/mac/en.lproj/InfoPlist.strings"
 
 # For the JIT and others' natives; no debugger entitlement (the adapter uses the runtime's pipes) nor get-task-allow.
 entitlements="$work/entitlements.plist"

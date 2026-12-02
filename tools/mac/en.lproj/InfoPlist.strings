@@ -1,0 +1,4 @@
+/* The bundle's document kinds in en: written by just words (tools/words.py) from src/Passenger.App/DesktopWords.resx. */
+"Solution File" = "Solution File";
+"C# Project File" = "C# Project File";
+"Folder" = "Folder";

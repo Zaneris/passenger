@@ -1,0 +1,4 @@
+/* The bundle's document kinds in zh-Hans: written by just words (tools/words.py) from src/Passenger.App/DesktopWords.resx. */
+"Solution File" = "解决方案文件";
+"C# Project File" = "C# 项目文件";
+"Folder" = "文件夹";

@@ -212,7 +212,8 @@ public sealed class LinuxInstallTests
     }
 
     /// <summary>The installed install.sh given another unpacked release with <c>--from</c> installs that one in its place,
-    /// and run again with nothing given refreshes the menu entry where it is, leaving the install as it is.</summary>
+    /// and run again with nothing given refreshes the menu entry where it is, describing Passenger in each language, leaving
+    /// the install as it is.</summary>
     private async Task An_installed_install_sh_installs_the_release_from_names_and_run_again_refreshes_the_menu_entry()
     {
         if (OperatingSystem.IsWindows())
@@ -243,6 +244,9 @@ public sealed class LinuxInstallTests
         Assert.True(install.Succeeded, $"The installed install.sh run again refused: {install.Said}");
         Assert.True(File.ReadAllText(entry).Contains($"Exec=\"{installed}/passenger\" %f", StringComparison.Ordinal),
             $"The installed install.sh run again did not make the menu entry naming the install's launcher: {Held(entry)}");
+        string[] described = [.. File.ReadLines(entry).Where(l => l.StartsWith("GenericName[", StringComparison.Ordinal) || l.StartsWith("Comment[", StringComparison.Ordinal))];
+        Assert.True(described.Contains("GenericName[de]=Integrierte Entwicklungsumgebung") && described.Contains("Comment[zh_CN]=适用于 C# 和 .NET 的 IDE"),
+            $"The menu entry install.sh made describes Passenger in [{string.Join("; ", described)}], so a German or Chinese desktop describes it in English");
         Assert.True(Held(installed) == before, $"The installed install.sh run again changed the install, to {Held(installed)} from {before}");
     }
 

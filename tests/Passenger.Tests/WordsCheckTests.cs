@@ -4,10 +4,11 @@ using Passenger.Tests.Debugging.Helpers;
 namespace Passenger.Tests;
 
 /// <summary>The check a release makes of Passenger's words (tools/words.py --check, release.yml's), run as the release runs
-/// it, in a checkout of its own: words under src/ translated in every language a translation file there names pass, one
-/// read as its English told and never refused, the unit tests' own words outside src/ passed over however unfinished; a
-/// unit untranslated, translated as nothing or older than its English in one language, or a .resx without one language's
-/// file, is refused, naming each unit or file and its language.</summary>
+/// it, in a checkout of its own once just words wrote it: words under src/ translated in every language a translation file
+/// there names pass, one read as its English told and never refused, the unit tests' own words outside src/ passed over
+/// however unfinished; a unit untranslated, translated as nothing or older than its English in one language, a .resx
+/// without one language's file, or a file of the desktop's words (the Linux desktop entry, a macOS bundle's language)
+/// written before a translation changed, is refused, naming each unit or file and its language.</summary>
 [Collection(Beside.Name)]
 public sealed class WordsCheckTests
 {
@@ -34,13 +35,34 @@ public sealed class WordsCheckTests
             ("a .resx without a language another file under src/ carries is refused, naming the file and its language",
                 new() { ["src/Other/xlf/OtherWords.de.xlf"] = null }, true,
                 ["  de: src/Other/xlf/OtherWords.de.xlf is missing, so OtherWords.resx is untranslated", "0 units unfinished and 1 file missing"], ["fr: src/Other"]),
+            ("a desktop entry and a bundle's language written before their translation changed are refused, each named",
+                new() { [DesktopGerman] = Translation("de", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Entwicklungsumgebung"),
+                    ("Comment", "An IDE for C# and .NET", "translated", "Eine IDE für C# und .NET"), ("SolutionKind", "Solution File", "translated", "Projektmappe")) }, true,
+                ["2 files of the desktop's words not as just words writes them", "  tools/linux/io.github.zaneris.passenger.desktop", "  tools/mac/de.lproj/InfoPlist.strings"],
+                ["tools/mac/fr.lproj", "tools/mac/en.lproj"]),
         ], async row =>
         {
             string root = TestFolders.Create("words-check-");
             string script = TestFolders.Write(root, "tools/words.py", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "words.py")));
-            foreach ((string path, string? text) in Complete().Concat(row.Changed).GroupBy(file => file.Key).Select(files => files.Last()))
+            foreach ((string path, string? text) in Complete())
             {
-                if (text is not null)
+                TestFolders.Write(root, path, text!);
+            }
+            ChildResult wrote = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script], root),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string entry = File.ReadAllText(Path.Combine(root, "tools", "linux", "io.github.zaneris.passenger.desktop"));
+            string kinds = File.ReadAllText(Path.Combine(root, "tools", "mac", "de.lproj", "InfoPlist.strings"));
+            Assert.True(wrote.Succeeded && entry.Contains("GenericName[de]=Integrierte Entwicklungsumgebung\n", StringComparison.Ordinal)
+                && entry.Contains("Comment[fr]=Un IDE pour C# et .NET\n", StringComparison.Ordinal) && kinds.Contains("\"Solution File\" = \"Projektmappendatei\";", StringComparison.Ordinal),
+                $"just words wrote the desktop's words without each language's (exit {wrote.ExitCode}), so a German or French desktop names Passenger and its files in English:\n"
+                + $"{wrote.Output}{wrote.Error}\n{entry}\n{kinds}");
+            foreach ((string path, string? text) in row.Changed)
+            {
+                if (text is null)
+                {
+                    File.Delete(Path.Combine(root, path));
+                }
+                else
                 {
                     TestFolders.Write(root, path, text);
                 }
@@ -72,7 +94,15 @@ public sealed class WordsCheckTests
         ["tests/Passenger.UnitTests/Localization/TestWords.resx"] = Resx(("NotYetTranslated", "Not yet translated")),
         ["tests/Passenger.UnitTests/Localization/xlf/TestWords.fr.xlf"] = Translation("fr", "TestWords", ("NotYetTranslated", "Not yet translated", "new", "Not yet translated")),
         ["tests/Passenger.UnitTests/Localization/xlf/TestWords.pa.xlf"] = Translation("pa", "TestWords", ("NotYetTranslated", "Not yet translated", "new", "Not yet translated")),
+        ["src/Passenger.App/DesktopWords.resx"] = Resx(("GenericName", "Integrated Development Environment"), ("Comment", "An IDE for C# and .NET"), ("SolutionKind", "Solution File")),
+        [DesktopGerman] = Translation("de", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Integrierte Entwicklungsumgebung"),
+            ("Comment", "An IDE for C# and .NET", "translated", "Eine IDE für C# und .NET"), ("SolutionKind", "Solution File", "translated", "Projektmappendatei")),
+        ["src/Passenger.App/xlf/DesktopWords.fr.xlf"] = Translation("fr", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Environnement de développement intégré"),
+            ("Comment", "An IDE for C# and .NET", "translated", "Un IDE pour C# et .NET"), ("SolutionKind", "Solution File", "translated", "Fichier solution")),
+        ["tools/linux/io.github.zaneris.passenger.desktop"] = "[Desktop Entry]\nType=Application\nName=Passenger\nGenericName=IDE\nComment=An IDE\nExec=passenger-ide %f\n",
     };
+
+    private const string DesktopGerman = "src/Passenger.App/xlf/DesktopWords.de.xlf";
 
     private static string Resx(params (string Key, string English)[] entries) =>
         new System.Xml.Linq.XElement("root", entries.Select(entry => new System.Xml.Linq.XElement("data", new System.Xml.Linq.XAttribute("name", entry.Key),
