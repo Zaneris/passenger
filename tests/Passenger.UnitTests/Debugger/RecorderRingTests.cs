@@ -5,7 +5,8 @@ namespace Passenger.UnitTests.Debugger;
 
 /// <summary>The recorder's ring as the debugger reads it at a stop, written by a stand-in of the recorder's writer
 /// (src/Passenger.Recorder's ring.rs, whose own tests hold it): each record whole and in order, none crossing a chunk, the
-/// newest whole chunks read once the ring has wrapped past what was read, and about how many records were lost said.</summary>
+/// newest whole chunks read once the ring has wrapped past what was read, and about how many records were lost said; and
+/// what the debugger keeps of more than fits, the methods sharing the room alike.</summary>
 public sealed class RecorderRingTests
 {
     [Fact]
@@ -30,6 +31,25 @@ public sealed class RecorderRingTests
             Assert.True(read.Select(r => r.Position).SequenceEqual(written.Where(p => p >= oldest)) && lost > 0,
                 $"{read.Count} records read from position {read.FirstOrDefault().Position}, {lost} said lost, where the ring holds those from {oldest}");
         }));
+
+    [Fact]
+    public void Past_the_room_each_method_keeps_its_newest_within_a_share_so_one_called_thousands_of_times_leaves_those_called_a_few() => Cases.All(
+        ("moments that fit are all kept", () =>
+        {
+            Assert.Equal(int.MaxValue, RecordedShares.Cap([3, 5, 2], 10));
+            Assert.All(RecordedShares.Kept([1, 2, 2, 3], 4), Assert.True);
+        }),
+        ("a query's lambda and a loop's helper share what two methods called twice leave, each its newest", () =>
+        {
+            // Load twice, then a helper 3,000 times, a lambda 5,000 times and Report twice, into room for 1,000.
+            long[] methods = [1, 1, .. Enumerable.Repeat(3L, 3000), .. Enumerable.Repeat(2L, 5000), 4, 4];
+            bool[] kept = RecordedShares.Kept(methods, 1000);
+            int[] counts = [.. new long[] { 1, 2, 3, 4 }.Select(method => methods.Index().Count(at => at.Item == method && kept[at.Index]))];
+            Assert.True(counts.SequenceEqual([2, 498, 498, 2]) && kept[0] && kept[2 + 3000 - 1] && !kept[2 + 3000 - 499] && kept[^3],
+                $"Load, the lambda, the helper and Report kept {string.Join(", ", counts)} moments, where the two called twice keep both and the others "
+                + "share what is left alike, each keeping its newest");
+        }),
+        ("no room keeps nothing", () => Assert.DoesNotContain(true, RecordedShares.Kept([1, 2], 0))));
 
     /// <summary>The recorder's writer as ring.rs writes, one thread: a record reserved in one chunk, filler left where it would cross.</summary>
     private sealed class StandIn(RecorderRegion region)

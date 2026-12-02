@@ -307,7 +307,7 @@ public partial class ManagedDebugger
         }
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), place, run.CallDepth,
             DebuggerWords.MomentYieldedValue(run.Kickoff.Label, Cut(yielded[0].Value))), ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values,
-            topReference, top, capture.Said, run.Flow));
+            topReference, top, capture.Said, run.Flow) { Share = record.Function });
     }
 
     /// <summary>The run a stopped thread is in and how many recorded calls it stands in: the async call whose run goes on on

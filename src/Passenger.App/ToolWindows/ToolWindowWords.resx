@@ -653,8 +653,8 @@
     <comment>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</comment>
   </data>
   <data name="MomentsLetGo" xml:space="preserve">
-    <value>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</value>
-    <comment>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</comment>
+    <value>{kept}; {dropped, number} were let go, the oldest of the methods called most first, as a recording keeps {most, number} moments and {size} of values</value>
+    <comment>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps. Past them, the methods holding the most moments (a query's lambda called thousands of times) let their oldest go first, so a method called a few times keeps its calls.</comment>
   </data>
   <data name="TimelineSaid" xml:space="preserve">
     <value>{what}.</value>

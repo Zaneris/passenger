@@ -322,6 +322,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a query's lambdas run thousands of times past what a recording keeps leave the calls made before them within reach", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does();
@@ -739,6 +745,38 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         code.GoTo(new TextPosition(13, 4));
         Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",
             () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        window.Close();
+    }
+
+    /// <summary>Stopped after a query whose two lambdas ran 15,000 times, three times the moments a recording keeps: Load's one
+    /// call, made before it, is still within reach, This Method at Load listing it returned, as the recording shares its room
+    /// among the methods it records; and the query's lambda keeps its newest calls, thousands of them.</summary>
+    private void A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach()
+    {
+        Write("Program.cs", "List<int> orders = Load(3000);\nint total = 0;\nfor (int round = 0; round < 3; round++)\n{\n"
+            + "    total += orders.Where(order => order % 3 != 0).Select(order => order * 2).Sum();\n}\nConsole.WriteLine(total);\n"
+            + "List<int> Load(int count)\n{\n    List<int> loaded = [];\n    for (int i = 0; i < count; i++)\n    {\n        loaded.Add(i);\n    }\n    return loaded;\n}\n");
+        MainWindow window = Open();
+        window.Debugger.Breakpoints.Toggle(Program, 6);
+        StartDebugging(window);
+        DebugModel debug = window.BottomPanel.Debug;
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 7, "the stop after the query");
+        DebugView view = window.DebugWindow;
+        CodeEditor code = window.EditorArea.CodeEditor;
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+        Ui.WaitFor(() => debug.TimelineRead is { Dropped: > 0 },
+            () => $"the Timeline to say moments were let go, where it read {debug.TimelineRead?.Dropped} let go of {debug.TimelineRead?.Recorded}: the query's 15,000 calls hold more than the 10,000 kept");
+        List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
+        code.GoTo(new TextPosition(9, 8));
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => Calls() is [{ Ended: DapCallEnds.Returned }] && view.TimelineWords == "1 call of Load",
+            () => $"This Method at Load to list its one call, returned, made before the query, where it lists "
+                + $"{string.Join(", ", Calls().Select(c => $"{c.Moment.Said.Format} {c.Ended}"))} under {view.TimelineWords}: the query's calls crowded it out");
+        code.GoTo(new TextPosition(4, 36));
+        Ui.WaitFor(() => debug.CallsRead is { Total: > 1000 } && view.TimelineWords?.EndsWith(" calls of lambda in top-level statements", StringComparison.Ordinal) == true,
+            () => $"This Method at the query's first lambda to list its newest thousands of calls, where it read {debug.CallsRead?.Total} under {view.TimelineWords}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();

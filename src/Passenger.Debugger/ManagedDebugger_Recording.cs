@@ -12,10 +12,11 @@ namespace Passenger.Debugger;
 /// copies each call of the person's own code, as each module's plan says (<see cref="RecorderPlans"/>), with its values and
 /// its return into a region the debugger shares (<see cref="RecorderRegion"/>), stopping nothing. At a stop the debugger
 /// reads what it added into moments, each a past stop: its method's frame where it stood, its values as the recorder copied
-/// them, the frames of the recorded calls it ran in. What it keeps is bounded, the oldest let go first.</summary>
+/// them, the frames of the recorded calls it ran in. What it keeps is bounded, the methods sharing the room alike: the
+/// oldest moments of those holding the most let go first (<see cref="RecordedShares"/>).</summary>
 public partial class ManagedDebugger
 {
-    /// <summary>How many moments a recording keeps, the oldest let go past them.</summary>
+    /// <summary>How many moments a recording keeps, the oldest of the methods holding the most let go past them.</summary>
     internal const int MostMoments = 10_000;
 
     /// <summary>How many levels of members below each argument and returned value a moment reads.</summary>
@@ -65,7 +66,12 @@ public partial class ManagedDebugger
     /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, its values
     /// by references of its own, its top frame's rows, what it left out, and its run: the thread a run of calls began on.</summary>
     private sealed record KeptMoment(RecordedMoment Moment, Words? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent,
-        IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values, int Top, IReadOnlyList<VariableInfo> TopRows, Core.Words? Cut, int Flow);
+        IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values, int Top, IReadOnlyList<VariableInfo> TopRows, Core.Words? Cut, int Flow)
+    {
+        /// <summary>The method whose share of the room the moment takes: its hooked function's index, -1 for a moment no
+        /// call recorded (an exception's, a breakpoint's).</summary>
+        public long Share { get; init; } = -1;
+    }
 
     /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
     /// processor; null where it carries none, built where no cargo was.</summary>
@@ -173,8 +179,8 @@ public partial class ManagedDebugger
         _logger?.Invoke(planned ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
 
-    /// <summary>Reads what the recorder added since the last read into moments, the newest <see cref="MostMoments"/> of them
-    /// kept: at a stop, where no thread of the program writes.</summary>
+    /// <summary>Reads what the recorder added since the last read into moments, <see cref="MostMoments"/> of them at most,
+    /// each method's newest within its share (<see cref="RecordedShares"/>): at a stop, where no thread of the program writes.</summary>
     private void ReadRecorded()
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0 || _attachedId > 0 && region.ProcessId != _attachedId)
@@ -193,8 +199,8 @@ public partial class ManagedDebugger
             // The ring let go of records never read: the depths heard since stand until calls at them are heard again.
             _momentsDropped += (int)Math.Min(int.MaxValue, lost);
         }
-        int keepFrom = Math.Max(0, records.Count - MostMoments);
-        _momentsDropped += keepFrom;
+        bool[]? shared = records.Count > MostMoments ? RecordedShares.Kept([.. records.Select(record => (long)record.Function)], MostMoments) : null;
+        _momentsDropped += shared?.Count(kept => !kept) ?? 0;
         RecorderClock clock = RecorderClock.Of(region);
         uint collections = (uint)region.Read64(RecorderLayout.Header.Collections);
         for (int i = 0; i < records.Count; i++)
@@ -202,7 +208,7 @@ public partial class ManagedDebugger
             RingRecord record = records[i];
             List<(ulong Position, uint Function)> depths = DepthsOf(record.Thread);
             Context context = ContextOf(record);
-            bool kept = i >= keepFrom;
+            bool kept = shared?[i] ?? true;
             switch (record.Kind)
             {
                 case RecorderLayout.RecordKind.Call:
@@ -329,7 +335,7 @@ public partial class ManagedDebugger
         // The method's name and the program's values, as written.
         Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, (int)record.Thread, clock.At(record.Time), Framed(method.Place, 0), context.DepthOf(record.Depth), said),
-            ThreadNameOf((int)record.Thread), callers, parentMoment, capture.Values, top, rows, capture.Said, context.FlowOf(record.Thread)));
+            ThreadNameOf((int)record.Thread), callers, parentMoment, capture.Values, top, rows, capture.Said, context.FlowOf(record.Thread)) { Share = record.Function });
         _callMoments[record.Position] = index;
     }
 
@@ -368,7 +374,7 @@ public partial class ManagedDebugger
         int topReference = capture.Add(top);
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(method.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0), depth, said),
-            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow));
+            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow) { Share = record.Function });
     }
 
     /// <summary>A recorded caller's compiled code as last read, its start, size and IL map, and the frame each return address
@@ -461,22 +467,32 @@ public partial class ManagedDebugger
 
     private static string Cut(string value) => TextCuts.To(value, SaidValueLength);
 
-    /// <summary>Keeps a moment, letting the oldest go, a tenth at a time, while the recording keeps more than its bound.</summary>
+    /// <summary>Keeps a moment, letting a tenth go while the recording keeps more than its bound: the oldest of the methods
+    /// holding more than their share of the room (<see cref="RecordedShares"/>).</summary>
     private void Keep(KeptMoment kept)
     {
         _moments.Add(kept);
         _momentsRecorded++;
         if (_moments.Count > MostMoments)
         {
-            int drop = Math.Max(1, MostMoments / 10);
-            _moments.RemoveRange(0, drop);
-            _momentsDropped += drop;
+            bool[] stays = RecordedShares.Kept([.. _moments.Select(moment => moment.Share)], MostMoments - Math.Max(1, MostMoments / 10));
+            int write = 0;
+            for (int read = 0; read < _moments.Count; read++)
+            {
+                if (stays[read])
+                {
+                    _moments[write++] = _moments[read];
+                }
+            }
+            _momentsDropped += _moments.Count - write;
+            _moments.RemoveRange(write, _moments.Count - write);
         }
     }
 
     /// <summary>A kept moment by its number, null once let go.</summary>
     private KeptMoment? Find(int index) =>
-        _moments.Count > 0 && index - _moments[0].Moment.Index is int at && at >= 0 && at < _moments.Count ? _moments[at] : null;
+        Sorted.FirstAtOrAfter(_moments.Count, _moments, static (moments, at) => moments[at].Moment.Index, index) is int at && at < _moments.Count
+            && _moments[at].Moment.Index == index ? _moments[at] : null;
 
     private static StackFrameInfo Framed(StackFrameInfo frame, int id) => new()
     {

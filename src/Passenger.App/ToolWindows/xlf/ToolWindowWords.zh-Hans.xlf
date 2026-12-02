@@ -806,9 +806,9 @@
         <note>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</note>
       </trans-unit>
       <trans-unit id="MomentsLetGo">
-        <source>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kept}；最早的 {dropped, number} 个已舍弃，因为一次记录最多保留 {most, number} 个时刻和 {size} 的值</target>
-        <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</note>
+        <source>{kept}; {dropped, number} were let go, the oldest of the methods called most first, as a recording keeps {most, number} moments and {size} of values</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kept}；已舍弃 {dropped, number} 个，先舍弃调用最多的方法中最早的，因为一次记录最多保留 {most, number} 个时刻和 {size} 的值</target>
+        <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps. Past them, the methods holding the most moments (a query's lambda called thousands of times) let their oldest go first, so a method called a few times keeps its calls.</note>
       </trans-unit>
       <trans-unit id="TimelineSaid">
         <source>{what}.</source>

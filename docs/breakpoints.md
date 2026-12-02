@@ -128,8 +128,10 @@ thrown in the user's code (or reaches it) and where the user's code catches it, 
 breakpoints that went on (its condition false, its hit count not reached, a tracepoint's message logged, a snapshot
 taken) with its frame's values. A method called more than Settings' Calls recorded per method a second (10,000 at
 first) records no more until the next second, and a thread's calls past 512 recorded ones deep are not followed: the
-Timeline says how many calls each left out. A recording keeps its newest 10,000 moments and the newest 64 MB of calls the
-program wrote, letting the oldest go past them, which its timeline says.
+Timeline says how many calls each left out. A recording keeps 10,000 moments and the newest 64 MB of calls the program
+wrote; past them the methods holding the most moments let their oldest go first, the room shared alike, so a query's
+lambda called thousands of times leaves every call of a method called a few times (the service method that ran the
+query, the request before) within reach, which its timeline says.
 
 At a stop, Run › Step Back Over, Step Back Into and Step Back Out, and Step Forward Over, Into and Out (or `debug_step`'s
 `back` and `forward` before `over`, `into` or `out`), go through the moments of the run the stop is in: its thread's, and
