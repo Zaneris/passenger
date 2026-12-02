@@ -6,9 +6,8 @@
     just xlf import LANG done.json [--reviewed]   # each record's "target" written into its xlf file
     just xlf check LANG [--file NAME | --area AREA] [--notes]   # what the build refuses, and what reads wrong
 
-export writes records {resx, id, source, note, target, state}: fill in each "target" and give them to import, which
-writes each as made by machine (leveraged-mt), or as a person's review with --reviewed, refusing one check errs on. A unit
-marked a person's review by a commit an agent made counts as a machine's, and check errs on it (tools/words.py's AGENT).
+export writes records {resx, id, source, note, target, state}: fill in each "target" and give them to import, which writes each
+by machine (leveraged-mt), or as a person's review with --reviewed, refusing what check errs on, a review an agent's commit marked too.
 """
 import argparse
 import importlib.util

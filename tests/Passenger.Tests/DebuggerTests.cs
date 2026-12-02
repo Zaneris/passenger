@@ -782,12 +782,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>EdgeThread on .NET 10, which makes the entry .NET starts each thread through first in a fresh page of its
-    /// precodes, the page before it uncommitted, then starts a thread: .NET's trace of that start under a debugger reads the
-    /// bytes before the entry, which would end the program, so Passenger's startup hook makes the entry before Main. Run alone
-    /// it says it made the entry there, as it finds its own way on each system; debugged recording with Hot Reload off (the
-    /// hook recording alone gives) and unrecorded with Hot Reload on (Hot Reload's own), it finds the entry made before, its
-    /// thread runs and the program ends as it would run alone.</summary>
+    /// <summary>EdgeThread on .NET 10 makes the entry each thread starts through first in a fresh page of its precodes, the
+    /// page before it uncommitted, then starts a thread, the bytes before whose entry .NET's trace of its start reads under a
+    /// debugger. Run alone it says Passenger's startup hook made the entry before Main; debugged recording with Hot Reload off
+    /// (the hook recording alone gives) and unrecorded with Hot Reload on (Hot Reload's own), it finds the entry made before,
+    /// its thread runs and the program ends as it would run alone.</summary>
     private void A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded()
     {
         string folder = TestFolders.Create("edge-");

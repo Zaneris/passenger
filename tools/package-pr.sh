@@ -26,8 +26,7 @@ until gh api "repos/$fork" --silent 2> /dev/null; do
     sleep 3
 done
 
-# The branch starts at the upstream's newest commit. A fork names it only once its own default branch has it, so the
-# fork is brought up to date first: a fork days behind refuses a ref to a commit it lacks.
+# The fork brought up to date first, as the branch starts at the upstream's newest commit, which a fork lacking it refuses.
 base=$(gh api "repos/$upstream" --jq .default_branch)
 gh api -X POST "repos/$fork/merge-upstream" -f "branch=$base" --silent
 commit=$(gh api "repos/$upstream/git/ref/heads/$base" --jq .object.sha)

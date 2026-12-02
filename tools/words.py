@@ -7,8 +7,7 @@ each language of a translation file under src/, as its build does (WordsResource
 
     just words              # every file brought in step, a .resx under src/ begun in each language carried
     just words --add de     # and a file begun for a new language beside every .resx under src/
-    just words --check      # nothing written: fails naming each word unfinished and each file missing or out of step,
-                            # and each marked a person's review by a commit an agent made
+    just words --check      # nothing written: fails naming each unfinished word, file missing or out of step, and review an agent marked
 """
 import json
 import os
@@ -32,8 +31,7 @@ MADE_BY_AGENT = "marked a person's review by a commit an agent made: an agent's 
 MACHINE = "leveraged-mt"
 # A commit an agent made: its author a bot, or a trailer of its message naming an agent (Claude's, Copilot's, Codex's).
 AGENT = re.compile(r"^(?:co-authored-by:.*(?:claude|anthropic\.com|copilot|codex|openai\.com|\[bot\])|claude-session:)", re.I | re.M)
-# How a unit marked a person's came to be so marked, as its target's lines' commits tell (marked_by), or that no history
-# tells it (no repository, or no git).
+# How a unit marked a person's came to be so, as its target's lines' commits tell (marked_by), or that no history tells it (no repository or git).
 BY_AGENT, BY_PERSON, UNTOLD, NO_HISTORY = "agent", "person", None, "no history"
 # The words the desktop shows of Passenger outside its window, and the files each system reads them from: the desktop
 # entry's keys and the shared MIME info's comments by file type (Linux), and each language's InfoPlist.strings, keyed by

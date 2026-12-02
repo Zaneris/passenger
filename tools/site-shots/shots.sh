@@ -631,8 +631,7 @@ scene() {
             shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
                 --click-name DebugButton --wait 8000 --drag 700,444,700,560 --wait 1000 --hover 150,480 ;;
         step-back)
-            # Recording from the start, a check typed into the sprinkler throws for the third plant: the unhandled
-            # exception's card under its line, the frames, the values and the Timeline's calls of the method beside them.
+            # Recorded, a check typed into the sprinkler throws for the third plant: its card, frames, values and Timeline calls.
             shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 13:9 --key end --key enter \
                 --type "if (minutes > 20)" --key enter --type "{" --key enter \
                 --type "throw new InvalidOperationException(\$\"{plant.Name} needs {minutes} minutes, more than one run gives\");" \

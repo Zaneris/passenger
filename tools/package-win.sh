@@ -5,11 +5,10 @@
 # Release publish packed by Velopack's vpk into a Setup.exe that installs for the person alone, with no administrator,
 # into %LocalAppData%\PassengerIDE, adds Start menu and Settings > Apps entries, and runs its install hook, which puts the
 # passenger-ide command in bin\ beside current\ and that folder on the person's own Path; and the app as vpk's full package
-# carries it, in a Passenger folder, portable.
-# Velopack's release (the full package and its channel's feed) stays in artifacts/package/<rid>/velopack. Signed only on
-# Windows, by signtool, when one is set: PASSENGER_SIGNTOOL_PARAMS, signtool sign's parameters (/f or /sha1, /fd
-# sha256, /tr and /td sha256), or PASSENGER_ARTIFACT_SIGNING_METADATA, an Azure Artifact Signing account's
-# metadata.json, its identity from AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET or an `az login`.
+# carries it, in a Passenger folder, portable. Velopack's release (the full package and its channel's feed) stays in
+# artifacts/package/<rid>/velopack. Signed only on Windows, by signtool, when one is set: PASSENGER_SIGNTOOL_PARAMS, signtool
+# sign's parameters (/f or /sha1, /fd sha256, /tr and /td sha256), or PASSENGER_ARTIFACT_SIGNING_METADATA, an Azure Artifact
+# Signing account's metadata.json, its identity from AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET or `az login`.
 set -eu
 . "$(dirname "$0")/release-common.sh"
 rid=${1:-win-x64}
@@ -69,8 +68,7 @@ mv "$publish/debugger/x86" "$work/debugger-x86"
 duckdb_engine=$(duckdb_engine_of "$rid")
 take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"
 
-# The passenger-ide command alone in bin\, so the folder on a person's Path offers no other program, and alone in install\
-# the one the install hook puts in bin\ in the install's root.
+# bin\ holds the passenger-ide command alone, so the person's Path offers no other program; install\ the one its hook puts there.
 [ "$(ls "$publish/bin")" = passenger-ide.exe ] || fail "the publish's bin folder holds $(ls "$publish/bin" | tr '\n' ' '), not the passenger-ide command alone"
 [ "$(ls "$publish/install")" = passenger-ide.exe ] || fail "the publish's install folder holds $(ls "$publish/install" | tr '\n' ' '), not the passenger-ide command alone"
 for part in passenger-ide.dll passenger-ide.deps.json passenger-ide.runtimeconfig.json; do
