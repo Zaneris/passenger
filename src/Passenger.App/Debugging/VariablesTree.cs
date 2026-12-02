@@ -319,15 +319,7 @@ public sealed class VariablesTree
             reading.Remove(lazy);
         }
         lazy.ReadAs = read;
-        if (lazy.Parent?.Children is { } siblings && siblings.IndexOf(lazy) is >= 0 and int among)
-        {
-            siblings[among] = read;
-        }
-        int at = Rows.IndexOf(lazy);
-        if (at >= 0)
-        {
-            Rows[at] = read;
-        }
+        Replace(lazy, read);
     }
 
     /// <summary>Puts a row read again in the place of the one it was, in its parent's children too.</summary>

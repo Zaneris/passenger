@@ -37,10 +37,7 @@ public sealed class RemoteDialog : IdeWindow
         FormRows.Scope(this);
         Words title = start.Editing is null ? VcsWords.AddRemoteTitle : VcsWords.EditRemoteTitle;
         this[ShownWords.TitleProperty] = title;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         shownUrl = start.Editing is { } editing ? VcsController.UrlShown(editing.Url) : string.Empty;
         name = new TextBox { Text = start.Editing?.Name ?? (start.Others.Contains(DefaultRemote, StringComparer.Ordinal) ? string.Empty : DefaultRemote), PlaceholderText = DefaultRemote };
         url = new TextBox { Text = shownUrl, [ShownWords.PlaceholderTextProperty] = VcsWords.RemoteUrlHint };

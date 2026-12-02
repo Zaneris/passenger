@@ -82,9 +82,7 @@ public sealed class FormDesignPane : DockPanel
             marks.Children.Add(handle);
         }
         Panel framed = new() { Children = { image, marks } };
-        // An edge, so a form of the editor's own colour still shows where it ends.
-        edge = new Border { Child = framed, BorderThickness = Hairlines.Round, Margin = new Thickness(Gaps.Group), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        edge.Bind(Border.BorderBrushProperty, edge.GetResourceObservable(TokenKeys.Divider));
+        edge = new DesignEdge(framed);
         waiting = new ToolWindows.EmptyState { MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Center };
         Panel view = new() { ClipToBounds = true, Background = Brushes.Transparent, Children = { new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = edge }, waiting } };
         // The view takes the presses, so a handle standing past the frame's edge is grabbed too.

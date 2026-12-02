@@ -42,13 +42,8 @@ internal static class DocumentClient
             return [.. names.Where(n => n is not ("admin" or "config" or "local")).Append(source.Database).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
         }
         using CosmosClient cosmos = Cosmos(source);
-        List<string> databases = [];
         using FeedIterator<DatabaseProperties> read = cosmos.GetDatabaseQueryIterator<DatabaseProperties>();
-        while (read.HasMoreResults)
-        {
-            databases.AddRange((await read.ReadNextAsync(cancel)).Select(d => d.Id));
-        }
-        return [.. databases.Order(StringComparer.Ordinal)];
+        return [.. (await EveryItemAsync(read, static d => d.Id, cancel)).Order(StringComparer.Ordinal)];
     });
 
     /// <summary>A database's collections (MongoDB's views as views) or containers, each container with its partition key's path.</summary>
@@ -68,10 +63,7 @@ internal static class DocumentClient
             {
                 using CosmosClient cosmos = Cosmos(source);
                 using FeedIterator<ContainerProperties> read = cosmos.GetDatabase(source.Database).GetContainerQueryIterator<ContainerProperties>();
-                while (read.HasMoreResults)
-                {
-                    objects.AddRange((await read.ReadNextAsync(cancel)).Select(c => new DatabaseObject(string.Empty, c.Id, DatabaseObjectKind.Table, string.Join(", ", PartitionPaths(c)))));
-                }
+                objects.AddRange(await EveryItemAsync(read, static c => new DatabaseObject(string.Empty, c.Id, DatabaseObjectKind.Table, string.Join(", ", PartitionPaths(c))), cancel));
             }
             return [(string.Empty, [.. objects.OrderBy(o => o.Name, StringComparer.Ordinal)])];
         });
@@ -718,13 +710,19 @@ internal static class DocumentClient
 
     private static async Task<IReadOnlyList<string>> ContainersAsync(Microsoft.Azure.Cosmos.Database database, CancellationToken cancel)
     {
-        List<string> names = [];
         using FeedIterator<ContainerProperties> read = database.GetContainerQueryIterator<ContainerProperties>();
-        while (read.HasMoreResults)
+        return await EveryItemAsync(read, static c => c.Id, cancel);
+    }
+
+    /// <summary>Every page of a Cosmos DB feed read, each item as <paramref name="each"/> makes it.</summary>
+    private static async Task<List<TItem>> EveryItemAsync<TRead, TItem>(FeedIterator<TRead> feed, Func<TRead, TItem> each, CancellationToken cancel)
+    {
+        List<TItem> items = [];
+        while (feed.HasMoreResults)
         {
-            names.AddRange((await read.ReadNextAsync(cancel)).Select(c => c.Id));
+            items.AddRange((await feed.ReadNextAsync(cancel)).Select(each));
         }
-        return names;
+        return items;
     }
 
     /// <summary>A Cosmos DB query of a console, against the container its FROM names, else the database's only one.</summary>

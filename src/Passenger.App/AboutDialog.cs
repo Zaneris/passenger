@@ -25,10 +25,7 @@ public sealed class AboutDialog : IdeWindow
     public AboutDialog(Action<string> open)
     {
         this[ShownWords.TitleProperty] = ActionTitles.AboutPassenger;
-        Width = DialogWidths.Question;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Question);
 
         Words commit = Product.Commit is { } hash ? WindowWords.AboutCommit(hash[..Math.Min(12, hash.Length)]) : WindowWords.AboutOutsideGit;
         // In English, as a bug report reads it.
@@ -53,9 +50,8 @@ public sealed class AboutDialog : IdeWindow
         }
 
         Button copy = new() { [ShownWords.ContentProperty] = WindowWords.CopyAndClose };
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsDefault = true, IsCancel = true, Classes = { StyleClasses.Primary } };
+        Button close = DialogFooter.Cancel(Close, SharedWords.Close, chosen: true);
         copy.Click += (_, _) => IdeErrors.Observe(CopyAndCloseAsync());
-        close.Click += (_, _) => Close();
 
         Content = DialogFooter.Page(new StackPanel
         {

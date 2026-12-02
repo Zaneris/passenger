@@ -114,9 +114,7 @@ public sealed class ResponseView : DockPanel
         }
         foreach (ExpectationResult result in results)
         {
-            PathIcon mark = new() { Width = 12, Height = 12, Margin = new Thickness(0, 0, Gaps.Small, 0) };
-            mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(result.Passed ? IconKeys.TestPassed : IconKeys.TestFailed));
-            Paint(mark, result.Passed ? TokenKeys.Test_Passed : TokenKeys.Test_Failed);
+            PathIcon mark = Mark(result.Passed ? IconKeys.TestPassed : IconKeys.TestFailed, result.Passed ? TokenKeys.Test_Passed : TokenKeys.Test_Failed);
             TextBlock what = new TextBlock { Classes = { StyleClasses.Code }, Text = result.Expectation.ToString(), VerticalAlignment = VerticalAlignment.Center };
             TextBlock had = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = EndpointWords.Got(result.Actual), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             Paint(had, TokenKeys.TextMuted);
@@ -132,13 +130,20 @@ public sealed class ResponseView : DockPanel
         ShowPart(parts.Choice);
     }
 
+    /// <summary>An outcome's mark at a criterion's row's start: its icon in its colour.</summary>
+    private static PathIcon Mark(string icon, string colour)
+    {
+        PathIcon mark = new() { Width = 12, Height = 12, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(icon));
+        Paint(mark, colour);
+        return mark;
+    }
+
     /// <summary>A place the body breaks its schema, or one its check could not tell of: the member in the code font, then
     /// what is wrong there or why it was not told.</summary>
     private static Control BreakRow(SchemaBreak broken)
     {
-        PathIcon mark = new() { Width = 12, Height = 12, Margin = new Thickness(0, 0, Gaps.Small, 0) };
-        mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(broken.Unjudged ? IconKeys.TestSkipped : IconKeys.TestFailed));
-        Paint(mark, broken.Unjudged ? TokenKeys.Test_Skipped : TokenKeys.Test_Failed);
+        PathIcon mark = Mark(broken.Unjudged ? IconKeys.TestSkipped : IconKeys.TestFailed, broken.Unjudged ? TokenKeys.Test_Skipped : TokenKeys.Test_Failed);
         TextBlock lead = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = broken.Unjudged ? EndpointWords.NotCheckedAt : EndpointWords.BreaksAt, VerticalAlignment = VerticalAlignment.Center };
         TextBlock at = new TextBlock { Classes = { StyleClasses.Code }, Text = broken.At, VerticalAlignment = VerticalAlignment.Center };
         TextBlock said = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = EndpointWords.BreakSaid(broken.Said), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };

@@ -75,16 +75,11 @@ public sealed class TestGutter
         {
             return;
         }
-        if (IsFeature(document))
+        // A feature's and a script's tests are read by Passenger as typing pauses, a C# file's from each parse.
+        Func<OpenDocument, Declared, int, Passenger.Text.TextSnapshot, Task>? reads = IsFeature(document) ? ReadFeatureAsync : IsScript(document) ? ReadScriptAsync : null;
+        if (reads is not null)
         {
-            declared.Reading = new Debounce(ScriptPause, () => ReadFeatureAsync(document, declared, ++declared.Asked, document.Text.Snapshot));
-            document.Text.Changed += (_, _) => declared.Reading.Restart();
-            declared.Reading.Restart();
-            return;
-        }
-        if (IsScript(document))
-        {
-            declared.Reading = new Debounce(ScriptPause, () => ReadScriptAsync(document, declared, ++declared.Asked, document.Text.Snapshot));
+            declared.Reading = new Debounce(ScriptPause, () => reads(document, declared, ++declared.Asked, document.Text.Snapshot));
             document.Text.Changed += (_, _) => declared.Reading.Restart();
             declared.Reading.Restart();
             return;

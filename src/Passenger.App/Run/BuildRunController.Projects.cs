@@ -583,21 +583,7 @@ public sealed partial class BuildRunController
             edits?.Dispose();
             return why;
         }
-        ProcessStartInfo start = StartOf(plan, held: reloaded);
-        if (await tab.StartAsync(start, null) is { } refused)
-        {
-            edits?.Dispose();
-            return refused;
-        }
-        parts.OpenBrowser(plan, tab.Ended);
-        if (!reloaded || tab.ProcessId is not { } process)
-        {
-            edits?.Dispose();
-            return null;
-        }
-        await AttachForHotReloadAsync(plan.Name, process, tab.Console, work, edits, LaunchWords.RunningReloaded(plan.Name),
-            started: plan);
-        return null;
+        return await StartInTabAsync(tab, plan, reloaded, work, edits, () => parts.OpenBrowser(plan, tab.Ended));
     }
 
     /// <summary>Runs one project of a multi-project configuration in a tab of the Terminal window of its own, where its own

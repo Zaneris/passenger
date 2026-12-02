@@ -54,15 +54,8 @@ public sealed class StepRun(string path, int line, string lineText, StepResult r
 /// <summary>How each step of the features last run went, on its line among the open and closed .feature files, for as long as
 /// that line stands: a step's result comes off when an edit changes its line, a later run's result for the line takes its
 /// place, and a file opened after its line changed on disk shows none there. A UI-thread object of the session.</summary>
-public sealed class StepRuns
+public sealed class StepRuns : LineMarks<StepRun>
 {
-    private readonly List<StepRun> steps = [];
-
-    /// <summary>A file's steps changed: came, moved or went.</summary>
-    public event EventHandler<string>? Changed;
-
-    public IReadOnlyList<StepRun> In(string path) => [.. steps.Where(s => PathNames.Same(s.Path, path))];
-
     /// <summary>A run's results for one feature, read from its text as the run found it: each line's results taken together,
     /// the worst shown, in place of any an earlier run left there.</summary>
     public void Take(string path, IReadOnlyList<(StepResult Result, TestOutcome Test)> results, TextSnapshot text, TextDocument? open)
@@ -87,10 +80,10 @@ public sealed class StepRuns
         {
             return;
         }
-        foreach (StepRun replaced in steps.Where(s => PathNames.Same(s.Path, path) && lines.ContainsKey(s.Line)).ToList())
+        foreach (StepRun replaced in Marks.Where(s => PathNames.Same(s.Path, path) && lines.ContainsKey(s.Line)).ToList())
         {
             replaced.At.Detach();
-            steps.Remove(replaced);
+            Marks.Remove(replaced);
         }
         foreach (StepRun run in lines.Values)
         {
@@ -99,52 +92,12 @@ public sealed class StepRuns
             {
                 run.At.Attach(open);
             }
-            steps.Add(run);
+            Marks.Add(run);
         }
         if (open is not null && !ReferenceEquals(open.Snapshot, text))
         {
             Attach(path, open);
         }
-        Changed?.Invoke(this, path);
-    }
-
-    /// <summary>A file opened: its steps carried by its text from now on, those whose line no longer reads as it did let go.</summary>
-    public void Attach(string path, TextDocument text)
-    {
-        bool went = false;
-        foreach (StepRun step in In(path))
-        {
-            if (!AnchoredLine.Reads(text.Snapshot, step.Line, step.LineText))
-            {
-                step.At.Detach();
-                steps.Remove(step);
-                went = true;
-                continue;
-            }
-            step.At.Attach(text);
-        }
-        if (went)
-        {
-            Changed?.Invoke(this, path);
-        }
-    }
-
-    /// <summary>A file closed: its steps stay where they were last read.</summary>
-    public void Detach(string path)
-    {
-        foreach (StepRun step in In(path))
-        {
-            step.At.Detach();
-        }
-    }
-
-    /// <summary>An edit of an open file: the steps on a line whose text it changed come off, the rest follow their lines.
-    /// A file with none costs a look at each step's path, and a line still read is compared where it stands.</summary>
-    public void Edited(string path, DocumentChangedEventArgs change)
-    {
-        if (AnchoredLine.Edited(steps, path, change))
-        {
-            Changed?.Invoke(this, path);
-        }
+        Tell(path);
     }
 }

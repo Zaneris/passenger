@@ -52,7 +52,7 @@ public sealed class ErrorsPopup : UserControl
         };
         Button log = new() { [ShownWords.ContentProperty] = ActionTitles.ShowLog(FileManager.Name) };
         log.Click += (_, _) => LogAsked?.Invoke(this, EventArgs.Empty);
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, Classes = { StyleClasses.Primary }, IsDefault = true };
+        Button close = DialogFooter.Default(SharedWords.Close);
         close.Click += (_, _) => Done?.Invoke(this, EventArgs.Empty);
         Content = new Border
         {

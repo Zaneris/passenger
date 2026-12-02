@@ -30,11 +30,15 @@ public static class DialogFooter
     /// and it wears the accent.</summary>
     public static Button Default(Words? words = null) => new() { [ShownWords.ContentProperty] = words ?? SharedWords.Ok, IsDefault = true, Classes = { StyleClasses.Primary } };
 
-    /// <summary>A dialog's Cancel, or the answer that stands for it (No): Escape clicks it too, and a click does what
-    /// <paramref name="cancelled"/> does.</summary>
-    public static Button Cancel(Action cancelled, Words? words = null)
+    /// <summary>A dialog's Cancel, or the answer that stands for it (No, Close): Escape clicks it too, and a click does what
+    /// <paramref name="cancelled"/> does; <paramref name="chosen"/>, a lone Close's, it is the default too.</summary>
+    public static Button Cancel(Action cancelled, Words? words = null, bool chosen = false)
     {
-        Button cancel = new() { [ShownWords.ContentProperty] = words ?? SharedWords.Cancel, IsCancel = true };
+        Button cancel = new() { [ShownWords.ContentProperty] = words ?? SharedWords.Cancel, IsCancel = true, IsDefault = chosen };
+        if (chosen)
+        {
+            cancel.Classes.Add(StyleClasses.Primary);
+        }
         cancel.Click += (_, _) => cancelled();
         return cancel;
     }
@@ -139,10 +143,7 @@ public static class DialogFooter
         Control[] said = [.. paragraphs];
         AutomationProperties.SetHelpText(dialog, string.Join(" ", said.OfType<TextBlock>().Select(words => words.Text)));
         ShownWords.Set(dialog, Window.TitleProperty, title);
-        dialog.Width = DialogWidths.Question;
-        dialog.SizeToContent = SizeToContent.Height;
-        dialog.CanResize = false;
-        dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(dialog, DialogWidths.Question);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
         page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
         page.Children.AddRange(said);

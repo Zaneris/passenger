@@ -450,9 +450,9 @@ public sealed class VcsController : IDisposable
         string folder = lookIn!;
         string ignore = Path.Join(folder, ".gitignore");
         bool ignoring = Path.Exists(ignore);
-        if (!Begin(AppActions.CreateRepository, ignoring ? VcsWords.CreatingRepository : VcsWords.WritingGitIgnore, out Working? work))
+        if (Busy(AppActions.CreateRepository, ignoring ? VcsWords.CreatingRepository : VcsWords.WritingGitIgnore, out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.CreateRepository));
+            return underWay;
         }
         using Working? held = work;
         using IDisposable busy = BackgroundWork.Scope();
@@ -1007,9 +1007,9 @@ public sealed class VcsController : IDisposable
             return new CommitResult(Report(false, refused), null, null);
         }
         bool merging = Merge.CommitsWhole && !amend;
-        if (!Begin(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work))
+        if (Busy(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work) is { } underWay)
         {
-            return new CommitResult(Report(false, UnderWay(Committing)), null, null);
+            return new CommitResult(underWay, null, null);
         }
         using Working? held = work;
         CommitResult result = await OneAtATimeAsync(async () =>
@@ -1104,9 +1104,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Push, VcsWords.PushingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true))
+        if (Busy(AppActions.Push, VcsWords.PushingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.Push));
+            return underWay;
         }
         using Working? held = work;
         string? remote = null;
@@ -1171,9 +1171,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, VcsWords.UnmergedBeforeUpdate);
         }
-        if (!Begin(AppActions.UpdateProject, VcsWords.UpdatingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true))
+        if (Busy(AppActions.UpdateProject, VcsWords.UpdatingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.UpdateProject));
+            return underWay;
         }
         using Working? held = work;
         return await OneAtATimeAsync(async () =>
@@ -1253,9 +1253,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Fetch, VcsWords.FetchingAll, out Working? work, stoppable: true))
+        if (Busy(AppActions.Fetch, VcsWords.FetchingAll, out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.Fetch));
+            return underWay;
         }
         using Working? held = work;
         GitResult? fetched = await RemoteAsync(work, repository.FetchAsync);
@@ -1281,9 +1281,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, NoRepository);
         }
-        if (!Begin(AppActions.UpdateSubmodules, VcsWords.UpdatingSubmodules, out Working? work, stoppable: true))
+        if (Busy(AppActions.UpdateSubmodules, VcsWords.UpdatingSubmodules, out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.UpdateSubmodules));
+            return underWay;
         }
         using Working? held = work;
         if (await SavedFirstAsync(work) is { } unsaved)
@@ -1314,9 +1314,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Fetch, VcsWords.FetchingRemote(Words.Verbatim(remote)), out Working? work, stoppable: true))
+        if (Busy(AppActions.Fetch, VcsWords.FetchingRemote(Words.Verbatim(remote)), out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.Fetch));
+            return underWay;
         }
         using Working? held = work;
         GitResult? fetched = await RemoteAsync(work, (stopping, asker) => repository.FetchRemoteAsync(remote, stopping, asker));
@@ -1325,13 +1325,13 @@ public sealed class VcsController : IDisposable
             : Report(fetched.Succeeded, fetched.Succeeded ? VcsWords.FetchedRemote(Words.Verbatim(remote)) : VcsWords.FetchFailed(fetched.Said));
     }
 
-    /// <summary>Begins an operation's work in the window, saying its first stage: false when one of its kind is under way
-    /// already. Only what goes to a remote is <paramref name="stoppable"/>: Stop ends git there, which leaves the tree
-    /// as it was, where ending a change to the tree could leave it halfway.</summary>
-    private bool Begin(string id, Words stage, out Working? work, bool stoppable = false)
+    /// <summary>Begins an operation's work in the window, saying its first stage: null once begun, else, one of its kind under
+    /// way already, the outcome told (<see cref="UnderWay"/>). Only what goes to a remote is <paramref name="stoppable"/>:
+    /// Stop ends git there, which leaves the tree as it was, where ending a change to the tree could leave it halfway.</summary>
+    private VcsOutcome? Busy(string id, Words stage, out Working? work, bool stoppable = false)
     {
         work = Work?.Begin(id, stage, stoppable);
-        return Work is null || work is not null;
+        return Work is null || work is not null ? null : Report(false, UnderWay(id));
     }
 
     /// <summary>What git said of a remote, its words masked as every secret is (a password the person typed among them),
@@ -1788,9 +1788,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.InteractiveRebase, VcsWords.Rebasing, out Working? work))
+        if (Busy(AppActions.InteractiveRebase, VcsWords.Rebasing, out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.InteractiveRebase));
+            return underWay;
         }
         using Working? held = work;
         string branch = Branch ?? "HEAD";
@@ -1807,12 +1807,19 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.SkipRebase, VcsWords.SkippingCommit, out Working? work))
+        return await RebaseOnAsync(AppActions.SkipRebase, VcsWords.SkippingCommit, (repository, signer) => repository.SkipRebaseAsync(signer));
+    }
+
+    /// <summary>A rebase stopped for its conflicts taken on (<paramref name="step"/>: Skip Commit, Continue Rebase), held as the
+    /// action's work, signing as the person's git config says.</summary>
+    private async Task<VcsOutcome> RebaseOnAsync(string id, Words stage, Func<Git, Signer, Task<GitResult>> step)
+    {
+        if (Busy(id, stage, out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.SkipRebase));
+            return underWay;
         }
         using Working? held = work;
-        return await SignedSwitchAsync((repository, signer) => repository.SkipRebaseAsync(signer), VcsWords.RebaseSuccessful, VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
+        return await SignedSwitchAsync(step, VcsWords.RebaseSuccessful, VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Why Skip Commit cannot leave a commit out now: no rebase under way, or one stopped at a step of its list,
@@ -1873,9 +1880,9 @@ public sealed class VcsController : IDisposable
         }
         (Words name, Words commit) = (Words.Verbatim(plan.Name), Words.Verbatim(plan.Commit.Short));
         Words making = plan.Moving is null ? VcsWords.TaggingAs(commit, name) : VcsWords.MovingTag(name, commit);
-        if (!Begin(AppActions.NewTag, making, out Working? work, stoppable: plan.PushTo is not null))
+        if (Busy(AppActions.NewTag, making, out Working? work, stoppable: plan.PushTo is not null) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.NewTag));
+            return underWay;
         }
         using Working? held = work;
         return await OneAtATimeAsync(async () =>
@@ -1955,9 +1962,9 @@ public sealed class VcsController : IDisposable
             return new TagPush(Report(false, untrusted), false);
         }
         (Words named, Words to) = (Words.Verbatim(tag), Words.Verbatim(remote));
-        if (!Begin(AppActions.Push, VcsWords.PushingTag(named, to), out Working? work, stoppable: true))
+        if (Busy(AppActions.Push, VcsWords.PushingTag(named, to), out Working? work, stoppable: true) is { } underWay)
         {
-            return new TagPush(Report(false, UnderWay(AppActions.Push)), false);
+            return new TagPush(underWay, false);
         }
         using Working? held = work;
         GitResult? pushed = await RemoteAsync(work, (stopping, asker) => repository.PushTagAsync(remote, tag, replace, stopping, asker));
@@ -1988,9 +1995,9 @@ public sealed class VcsController : IDisposable
             return Report(false, untrusted);
         }
         (Words named, Words on) = (Words.Verbatim(tag), Words.Verbatim(remote));
-        if (!Begin(AppActions.Push, VcsWords.DeletingTagOn(named, on), out Working? work, stoppable: true))
+        if (Busy(AppActions.Push, VcsWords.DeletingTagOn(named, on), out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.Push));
+            return underWay;
         }
         using Working? held = work;
         GitResult? deleted = await RemoteAsync(work, (stopping, asker) => repository.DeleteRemoteTagAsync(remote, tag, stopping, asker));
@@ -2016,9 +2023,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.NewWorktree, VcsWords.CheckingOutIn(Words.Verbatim(plan.Branch), Words.Verbatim(Path.GetFileName(plan.Folder))), out Working? work))
+        if (Busy(AppActions.NewWorktree, VcsWords.CheckingOutIn(Words.Verbatim(plan.Branch), Words.Verbatim(Path.GetFileName(plan.Folder))), out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.NewWorktree));
+            return underWay;
         }
         using Working? held = work;
         GitResult added = await git!.AddWorktreeAsync(plan);
@@ -2097,9 +2104,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, untrusted);
         }
-        if (!Begin(AppActions.ManageRemotes, plan.Was is null ? VcsWords.AddingRemote(Words.Verbatim(plan.Name)) : VcsWords.ChangingRemote(Words.Verbatim(plan.Was)), out Working? work, stoppable: plan.Fetch))
+        if (Busy(AppActions.ManageRemotes, plan.Was is null ? VcsWords.AddingRemote(Words.Verbatim(plan.Name)) : VcsWords.ChangingRemote(Words.Verbatim(plan.Was)), out Working? work, stoppable: plan.Fetch) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.ManageRemotes));
+            return underWay;
         }
         using Working? held = work;
         return await OneAtATimeAsync(async () =>
@@ -2166,9 +2173,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, NoRepository);
         }
-        if (!Begin(AppActions.ManageRemotes, VcsWords.RemovingRemote(Words.Verbatim(name)), out Working? work))
+        if (Busy(AppActions.ManageRemotes, VcsWords.RemovingRemote(Words.Verbatim(name)), out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.ManageRemotes));
+            return underWay;
         }
         using Working? held = work;
         return await OneAtATimeAsync(async () =>
@@ -2201,9 +2208,9 @@ public sealed class VcsController : IDisposable
             return Report(false, untrusted);
         }
         (Words branch, Words there) = (Words.Verbatim(plan.Branch), Words.Verbatim($"{plan.Remote}/{plan.RemoteBranch}"));
-        if (!Begin(AppActions.Push, plan.Force ? VcsWords.ForcePushingBranchTo(branch, Words.Verbatim(plan.Remote)) : VcsWords.PushingBranchTo(branch, Words.Verbatim(plan.Remote)), out Working? work, stoppable: true))
+        if (Busy(AppActions.Push, plan.Force ? VcsWords.ForcePushingBranchTo(branch, Words.Verbatim(plan.Remote)) : VcsWords.PushingBranchTo(branch, Words.Verbatim(plan.Remote)), out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(AppActions.Push));
+            return underWay;
         }
         using Working? held = work;
         GitResult? pushed = await RemoteAsync(work, (stopping, asker) => repository.PushToAsync(plan, stopping, asker));
@@ -2492,9 +2499,9 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, untrusted);
         }
-        if (!Begin(id, stage, out Working? work, stoppable: true))
+        if (Busy(id, stage, out Working? work, stoppable: true) is { } underWay)
         {
-            return Report(false, UnderWay(id));
+            return underWay;
         }
         using Working? held = work;
         return await SwitchAsync(async repository => await RemoteAsync(work, (stopping, asker) => change(repository, stopping, asker))
@@ -2629,9 +2636,9 @@ public sealed class VcsController : IDisposable
             MergeOperation.Revert => AppActions.AbortRevert,
             _ => AppActions.AbortMerge,
         };
-        if (!Begin(id, VcsWords.Aborting(operation.ToString()), out Working? work))
+        if (Busy(id, VcsWords.Aborting(operation.ToString()), out Working? work) is { } underWay)
         {
-            return Report(false, UnderWay(id));
+            return underWay;
         }
         using Working? held = work;
         return await SwitchAsync(repository => repository.AbortAsync(operation), VcsWords.AbortSucceeded(operation.ToString()), VcsWords.GitAbort(operation.ToString()));
@@ -2648,12 +2655,7 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, VcsWords.ResolveToContinue);
         }
-        if (!Begin(AppActions.ContinueRebase, VcsWords.ContinuingRebase, out Working? work))
-        {
-            return Report(false, UnderWay(AppActions.ContinueRebase));
-        }
-        using Working? held = work;
-        return await SignedSwitchAsync((repository, signer) => repository.ContinueRebaseAsync(signer), VcsWords.RebaseSuccessful, VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
+        return await RebaseOnAsync(AppActions.ContinueRebase, VcsWords.ContinuingRebase, (repository, signer) => repository.ContinueRebaseAsync(signer));
     }
 
     /// <summary>A file's text as the last commit has it, or null when it has none (new, or outside the tree) or it is

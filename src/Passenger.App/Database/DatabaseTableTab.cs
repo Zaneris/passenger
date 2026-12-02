@@ -48,7 +48,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         this.ask = ask;
         Database = database;
         Table = table;
-        Document = OpenDocument.OfDatabase(this, Path.Combine(connection.Folder, $".passenger-table-{Guid.NewGuid():N}"));
+        Document = OpenDocument.OfDatabase(this, connection.Folder, "table");
         owner.Changed += OnOwnerChanged;
     }
 

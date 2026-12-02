@@ -1171,11 +1171,7 @@ public sealed class LocalHistory
                 lastChange[kept.Path!] = kept;
                 break;
             case HistoryKind.Moved:
-                foreach (KeyValuePair<string, string?> moving in known.Where(k => PathNames.Within(k.Key, kept.Path!)).ToList())
-                {
-                    known.Remove(moving.Key);
-                    known[PathNames.Moved(moving.Key, kept.Path!, kept.To!)] = moving.Value;
-                }
+                PathNames.MoveKeys(known, kept.Path!, kept.To!);
                 lastChange[kept.Path!] = kept;
                 lastChange[kept.To!] = kept;
                 break;

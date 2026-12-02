@@ -54,10 +54,7 @@ public sealed class TagDialog : IdeWindow
         remotes = start.WhyNotPush is null ? start.Remotes : [];
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = start.Name is null ? VcsWords.NewTagTitle : VcsWords.MoveTagTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
 
         name = new TextBox { Text = start.Name ?? string.Empty, [ShownWords.PlaceholderTextProperty] = VcsWords.TagNameHint };

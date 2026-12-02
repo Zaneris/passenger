@@ -1921,16 +1921,11 @@ public sealed class ProjectSession : IAsyncDisposable
     /// its gutter showing their marks.</summary>
     public void Attach(OpenDocument document)
     {
-        CSharp?.Attach(document);
-        Web?.Attach(document);
-        Xaml.Attach(document);
+        foreach ((Action<OpenDocument> attach, _) in PathFollowers())
+        {
+            attach(document);
+        }
         GodotScenes.Attach(document);
-        GodotMarks.Attach(document);
-        GodotShaders.Attach(document);
-        GodotScriptTypes.Attach(document);
-        MSBuild.Attach(document);
-        FileChecks.Attach(document);
-        Features.Attach(document);
         Debug.Attach(document);
         VcsController vcs = VcsFor(document.Path);
         vcs.Attach(document);
@@ -1969,16 +1964,11 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>A file the editor closed, which they follow no more.</summary>
     public void Detach(OpenDocument document)
     {
-        CSharp?.Detach(document);
-        Web?.Detach(document);
-        Xaml.Detach(document);
+        foreach ((_, Action<OpenDocument> detach) in PathFollowers())
+        {
+            detach(document);
+        }
         GodotScenes.Detach(document);
-        GodotMarks.Detach(document);
-        GodotShaders.Detach(document);
-        GodotScriptTypes.Detach(document);
-        MSBuild.Detach(document);
-        FileChecks.Detach(document);
-        Features.Detach(document);
         Debug.Detach(document);
         (following.Remove(document, out VcsController? followed) ? followed : Vcs).Detach(document);
         Bookmarks.Detach(document.Path);
@@ -2012,25 +2002,34 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         foreach (OpenDocument document in move.Documents)
         {
-            CSharp?.Detach(document);
-            CSharp?.Attach(document);
-            Web?.Detach(document);
-            Web?.Attach(document);
-            Xaml.Detach(document);
-            Xaml.Attach(document);
-            MSBuild.Detach(document);
-            MSBuild.Attach(document);
-            FileChecks.Detach(document);
-            FileChecks.Attach(document);
-            Features.Detach(document);
-            Features.Attach(document);
-            GodotMarks.Detach(document);
-            GodotMarks.Attach(document);
-            GodotShaders.Detach(document);
-            GodotShaders.Attach(document);
-            GodotScriptTypes.Detach(document);
-            GodotScriptTypes.Attach(document);
+            foreach ((Action<OpenDocument> attach, Action<OpenDocument> detach) in PathFollowers())
+            {
+                detach(document);
+                attach(document);
+            }
         }
+    }
+
+    /// <summary>What follows an open file by its path, told of it in this order as it opens and closes, and told again at its
+    /// new path as it moves: the language servers, the XAML and MSBuild readers, Godot's marks, shaders and scripts, Passenger's
+    /// own checks and the features' steps.</summary>
+    private IEnumerable<(Action<OpenDocument> Attach, Action<OpenDocument> Detach)> PathFollowers()
+    {
+        if (CSharp is { } csharp)
+        {
+            yield return (csharp.Attach, csharp.Detach);
+        }
+        if (Web is { } web)
+        {
+            yield return (web.Attach, web.Detach);
+        }
+        yield return (Xaml.Attach, Xaml.Detach);
+        yield return (GodotMarks.Attach, GodotMarks.Detach);
+        yield return (GodotShaders.Attach, GodotShaders.Detach);
+        yield return (GodotScriptTypes.Attach, GodotScriptTypes.Detach);
+        yield return (MSBuild.Attach, MSBuild.Detach);
+        yield return (FileChecks.Attach, FileChecks.Detach);
+        yield return (Features.Attach, Features.Detach);
     }
 
     /// <summary>Reads the folder's solution again (after a package or project change, here or on disk), keeping the run

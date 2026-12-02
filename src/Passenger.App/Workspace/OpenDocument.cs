@@ -170,8 +170,11 @@ public sealed class OpenDocument : Observable
     /// <summary>The table whose rows this tab shows, where it shows one's.</summary>
     public Database.DatabaseTableTab? DatabaseTable => DatabaseTab as Database.DatabaseTableTab;
 
-    public static OpenDocument OfDatabase(Database.IDatabaseTab tab, string path)
+    /// <summary>A database tab's document (<paramref name="kind"/>: table, diagram), of no file: at a path of its own in its
+    /// connection's folder that none holds.</summary>
+    public static OpenDocument OfDatabase(Database.IDatabaseTab tab, string folder, string kind)
     {
+        string path = System.IO.Path.Combine(folder, $".passenger-{kind}-{Guid.NewGuid():N}");
         OpenDocument document = new(path, new FileText(string.Empty, new UTF8Encoding(false), false), Language.PlainText, null) { DatabaseTab = tab };
         document.FollowReadOnly();
         return document;
@@ -319,19 +322,19 @@ public sealed class OpenDocument : Observable
             // Ahead of what moves with the change (the caret, then the breadcrumbs), which found afresh would read the file.
             ServerLines.After(change);
             Selections = TextEditing.MapThrough(Selections, change.Edits).Clamp(change.After.Length);
-            if (lineAnnotations.Count > 0 && Set(ref lineAnnotations, Carried(lineAnnotations, annotationLines), nameof(LineAnnotations)))
+            if (lineAnnotations.Count > 0 && Set(ref lineAnnotations, Carried(lineAnnotations, annotationLines, static (a, line) => a with { Line = line }), nameof(LineAnnotations)))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
             }
-            if (liveValues.Count > 0 && Set(ref liveValues, Carried(liveValues, liveLines), nameof(LiveValues)))
+            if (liveValues.Count > 0 && Set(ref liveValues, Carried(liveValues, liveLines, static (a, line) => a with { Line = line }), nameof(LiveValues)))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
             }
-            if (pinnedValues.Count > 0 && Set(ref pinnedValues, Carried(pinnedValues, pinnedLines), nameof(PinnedValues)))
+            if (pinnedValues.Count > 0 && Set(ref pinnedValues, Carried(pinnedValues, pinnedLines, static (a, line) => a with { Line = line }), nameof(PinnedValues)))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
             }
-            if (sceneMarks.Count > 0 && Carried(sceneMarks, sceneLines) is var carried && !ReferenceEquals(carried, sceneMarks))
+            if (sceneMarks.Count > 0 && Carried(sceneMarks, sceneLines, static (m, line) => m with { Line = line }) is var carried && !ReferenceEquals(carried, sceneMarks))
             {
                 Set(ref sceneMarks, carried, nameof(SceneMarks));
             }
@@ -676,33 +679,9 @@ public sealed class OpenDocument : Observable
             {
                 return;
             }
-            foreach (AnchoredLine line in sceneLines)
-            {
-                line.Detach();
-            }
-            sceneLines = new AnchoredLine[value.Count];
-            for (int i = 0; i < sceneLines.Length; i++)
-            {
-                sceneLines[i] = new AnchoredLine(value[i].Line);
-                sceneLines[i].Attach(Text);
-            }
+            sceneLines = Anchored(value, static m => m.Line, sceneLines);
             Set(ref sceneMarks, value);
         }
-    }
-
-    /// <summary>Scene marks with the lines their anchors carried them to; the same list when none moved.</summary>
-    private static IReadOnlyList<SceneMark> Carried(IReadOnlyList<SceneMark> marks, AnchoredLine[] lines)
-    {
-        SceneMark[]? moved = null;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            if (lines[i].Follow())
-            {
-                moved ??= [.. marks];
-                moved[i] = moved[i] with { Line = lines[i].Line };
-            }
-        }
-        return moved ?? marks;
     }
 
     /// <summary>The colours its lines write or name (XAML's, C#'s), each a swatch in the gutter.</summary>
@@ -818,7 +797,7 @@ public sealed class OpenDocument : Observable
         get => lineAnnotations;
         set
         {
-            annotationLines = Anchored(value, annotationLines);
+            annotationLines = Anchored(value, static a => a.Line, annotationLines);
             if (Set(ref lineAnnotations, value))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
@@ -833,7 +812,7 @@ public sealed class OpenDocument : Observable
         get => liveValues;
         set
         {
-            liveLines = Anchored(value, liveLines);
+            liveLines = Anchored(value, static a => a.Line, liveLines);
             if (Set(ref liveValues, value))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
@@ -848,7 +827,7 @@ public sealed class OpenDocument : Observable
         get => pinnedValues;
         set
         {
-            pinnedLines = Anchored(value, pinnedLines);
+            pinnedLines = Anchored(value, static a => a.Line, pinnedLines);
             if (Set(ref pinnedValues, value))
             {
                 Decorations.SetLineAnnotations(ShownAnnotations);
@@ -869,35 +848,37 @@ public sealed class OpenDocument : Observable
         }
     }
 
-    /// <summary>The lines of annotations, anchored in the text, those of the ones they replace let go.</summary>
-    private AnchoredLine[] Anchored(IReadOnlyList<LineAnnotation> annotations, AnchoredLine[] replaced)
+    /// <summary>The lines of what is shown on them (annotations, scene marks), anchored in the text, those of what it
+    /// replaces let go.</summary>
+    private AnchoredLine[] Anchored<T>(IReadOnlyList<T> shown, Func<T, int> lineOf, AnchoredLine[] replaced)
     {
         foreach (AnchoredLine line in replaced)
         {
             line.Detach();
         }
-        AnchoredLine[] lines = new AnchoredLine[annotations.Count];
+        AnchoredLine[] lines = new AnchoredLine[shown.Count];
         for (int i = 0; i < lines.Length; i++)
         {
-            lines[i] = new AnchoredLine(annotations[i].Line);
+            lines[i] = new AnchoredLine(lineOf(shown[i]));
             lines[i].Attach(Text);
         }
         return lines;
     }
 
-    /// <summary>Annotations with the lines their anchors carried them to; the same list when none moved.</summary>
-    private static IReadOnlyList<LineAnnotation> Carried(IReadOnlyList<LineAnnotation> annotations, AnchoredLine[] lines)
+    /// <summary>What is shown on lines with the lines their anchors carried it to (<paramref name="movedTo"/> one to a line);
+    /// the same list when none moved.</summary>
+    private static IReadOnlyList<T> Carried<T>(IReadOnlyList<T> shown, AnchoredLine[] lines, Func<T, int, T> movedTo)
     {
-        LineAnnotation[]? moved = null;
+        T[]? moved = null;
         for (int i = 0; i < lines.Length; i++)
         {
             if (lines[i].Follow())
             {
-                moved ??= [.. annotations];
-                moved[i] = moved[i] with { Line = lines[i].Line };
+                moved ??= [.. shown];
+                moved[i] = movedTo(moved[i], lines[i].Line);
             }
         }
-        return moved ?? annotations;
+        return moved ?? shown;
     }
 
     /// <summary>What its editors show after its lines: complexity increments, debugger annotations, pinned and live

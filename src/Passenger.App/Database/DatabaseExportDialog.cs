@@ -41,10 +41,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         kind = source.Connection.Kind;
         this.folder = folder;
         this[ShownWords.TitleProperty] = DatabaseWords.ExportDataTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         FormRows.Scope(this);
         problem.Classes.Add(StyleClasses.Error);
         table.Text = source.Into.Table;

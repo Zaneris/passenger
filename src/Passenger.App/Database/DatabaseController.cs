@@ -269,70 +269,52 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
             await EndTransactionAsync(console, transaction == SqlTransaction.Commit);
             return true;
         }
-        if (console.Running || work.Begin(AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Name)) is not { } started)
-        {
-            return false;
-        }
-        using Working working = started;
-        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
-        console.Run(working);
-        catalogs.Remove(source.Id);
         List<SqlResult> results = [];
-        long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        Words said;
-        try
-        {
-            Action<SqlResult> told = result =>
+        return await InConsoleAsync(console, source, AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Name), "Database console failed",
+            static error => error is DbException or IOException or UnauthorizedAccessException or ArgumentException
+                or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException,
+            async stop =>
             {
+                catalogs.Remove(source.Id);
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                Action<SqlResult> told = result =>
+                {
+                    lock (results)
+                    {
+                        results.Add(result);
+                    }
+                };
+                if (console.Manual)
+                {
+                    // A session held reached its connection as it was: once its transaction ends, one edited since is opened anew.
+                    if (console.Session is { } held && (held.Source.Id != source.Id || !held.InTransaction && !held.Source.OpensAs(source)))
+                    {
+                        LetGo(console);
+                    }
+                    SqlSession session = console.Session ??= await BackgroundWork.Run(() => SqlSession.OpenAsync(source, stop), stop);
+                    await BackgroundWork.Run(() => session.RunAsync(runs, SqlConsole.RowLimit, told, stop, values), stop);
+                }
+                else
+                {
+                    await BackgroundWork.Run(() => DatabaseClient.RunAsync(source, runs, SqlConsole.RowLimit, told, stop, values), stop);
+                }
+                Words said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
+                if (console.Session is { InTransaction: true } open)
+                {
+                    said = DatabaseWords.TransactionOpenSaid(said, open.Statements, open.Changed);
+                }
+                return (results is not [.., { Error: not null }], said);
+            },
+            said =>
+            {
+                List<SqlResult> ran;
                 lock (results)
                 {
-                    results.Add(result);
+                    ran = [.. results];
                 }
-            };
-            if (console.Manual)
-            {
-                // A session held reached its connection as it was: once its transaction ends, one edited since is opened anew.
-                if (console.Session is { } held && (held.Source.Id != source.Id || !held.InTransaction && !held.Source.OpensAs(source)))
-                {
-                    LetGo(console);
-                }
-                SqlSession session = console.Session ??= await BackgroundWork.Run(() => SqlSession.OpenAsync(source, stop.Token), stop.Token);
-                await BackgroundWork.Run(() => session.RunAsync(runs, SqlConsole.RowLimit, told, stop.Token, values), stop.Token);
-            }
-            else
-            {
-                await BackgroundWork.Run(() => DatabaseClient.RunAsync(source, runs, SqlConsole.RowLimit, told, stop.Token, values), stop.Token);
-            }
-            said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
-            if (console.Session is { InTransaction: true } open)
-            {
-                said = DatabaseWords.TransactionOpenSaid(said, open.Statements, open.Changed);
-            }
-            connected.Add(source.Id);
-            working.Tell(results is not [.., { Error: not null }], said);
-        }
-        catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
-        {
-            said = DatabaseWords.Stopped;
-            working.Tell(false, said);
-        }
-        catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or ArgumentException
-            or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException)
-        {
-            said = Failure(error, source);
-            IdeErrors.Write($"Database console failed: {said.English}");
-            working.Tell(false, said);
-        }
-        List<SqlResult> ran;
-        lock (results)
-        {
-            ran = [.. results];
-        }
-        Remember(source, ran);
-        console.Ran(ran, said);
-        say(said);
-        Changed?.Invoke(this, EventArgs.Empty);
-        return true;
+                Remember(source, ran);
+                console.Ran(ran, said);
+            });
     }
 
     /// <summary>Explains a console's statement against its connection, under a <see cref="Working"/> of its own, never
@@ -340,37 +322,53 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     public async Task<bool> ExplainAsync(SqlConsole console, DatabaseSource source, string statement, IReadOnlyDictionary<string, string>? values)
     {
         UiThread.Check();
-        if (console.Running || work.Begin(AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Name)) is not { } started)
+        PlanStep? plan = null;
+        return await InConsoleAsync(console, source, AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Name), "Database explain failed",
+            static error => error is DbException or IOException or InvalidOperationException or FormatException or TimeoutException or JsonException
+                or System.Xml.XmlException or System.Net.Sockets.SocketException or KeyNotFoundException,
+            async stop =>
+            {
+                plan = await BackgroundWork.Run(() => DatabaseClient.ExplainAsync(source, statement, values, stop), stop);
+                PlanStep? costliest = SqlPlans.Costliest(plan);
+                int steps = SqlPlans.Each(plan).Count() - 1;
+                return (true, costliest is null ? DatabaseWords.PlanNoCosts(steps) : DatabaseWords.PlanCostliest(steps, costliest.Operation));
+            },
+            said => console.Explained(statement, plan, said));
+    }
+
+    /// <summary>A console's work against its connection (<paramref name="run"/>: what it came to), under a <see cref="Working"/>
+    /// of its own (<paramref name="id"/>) beside the explorer's reads, which Stop and the window's end stop; a failure
+    /// <paramref name="fails"/> takes said in its place, written to the IDE's errors after <paramref name="failed"/>. What it
+    /// came to is told to the console (<paramref name="ended"/>) and the status bar; false where one runs there already.</summary>
+    private async Task<bool> InConsoleAsync(SqlConsole console, DatabaseSource source, string id, Words stage, string failed, Func<Exception, bool> fails,
+        Func<CancellationToken, Task<(bool Succeeded, Words Said)>> run, Action<Words> ended)
+    {
+        if (console.Running || work.Begin(id, stage) is not { } started)
         {
             return false;
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         console.Run(working);
-        PlanStep? plan = null;
         Words said;
         try
         {
-            plan = await BackgroundWork.Run(() => DatabaseClient.ExplainAsync(source, statement, values, stop.Token), stop.Token);
+            (bool succeeded, said) = await run(stop.Token);
             connected.Add(source.Id);
-            PlanStep? costliest = SqlPlans.Costliest(plan);
-            int steps = SqlPlans.Each(plan).Count() - 1;
-            said = costliest is null ? DatabaseWords.PlanNoCosts(steps) : DatabaseWords.PlanCostliest(steps, costliest.Operation);
-            working.Tell(true, said);
+            working.Tell(succeeded, said);
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {
             said = DatabaseWords.Stopped;
             working.Tell(false, said);
         }
-        catch (Exception error) when (error is DbException or IOException or InvalidOperationException or FormatException or TimeoutException or JsonException
-            or System.Xml.XmlException or System.Net.Sockets.SocketException or KeyNotFoundException)
+        catch (Exception error) when (fails(error))
         {
             said = Failure(error, source);
-            IdeErrors.Write($"Database explain failed: {said.English}");
+            IdeErrors.Write($"{failed}: {said.English}");
             working.Tell(false, said);
         }
-        console.Explained(statement, plan, said);
+        ended(said);
         say(said);
         Changed?.Invoke(this, EventArgs.Empty);
         return true;

@@ -48,11 +48,10 @@ public sealed class AspireInteractionDialog : IdeWindow
         MinWidth = 300;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Primary = new Button { IsDefault = true, Classes = { StyleClasses.Primary } };
-        Secondary = new Button { IsCancel = true };
+        Primary = DialogFooter.Default();
+        Secondary = DialogFooter.Cancel(() => IdeErrors.Observe(RunActionAsync(() => AnswerAsync(false))));
         Problem = new WrappingWords();
         Primary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(SubmitAsync));
-        Secondary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(() => AnswerAsync(false)));
         Opened += (_, _) => controls.Values.FirstOrDefault(control => control.IsEnabled)?.Focus();
         Closing += (_, e) =>
         {

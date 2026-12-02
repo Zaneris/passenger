@@ -65,10 +65,7 @@ public sealed class PushDialog : IdeWindow
         FormRows.Scope(this);
         Words title = VcsWords.PushTitle(Words.Verbatim(start.Branch));
         this[ShownWords.TitleProperty] = title;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
         remote = new FormDropDown { ItemsSource = start.Remotes, SelectedIndex = start.Remote is { } opened ? start.Remotes.ToList().IndexOf(opened) : -1 };
         remoteBranch = new TextBox { Text = start.RemoteBranch };

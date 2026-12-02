@@ -5181,17 +5181,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>A dialog's OK and Cancel are made one way, by DialogFooter (Default, Cancel, OkCancel, Popup), so each
-    /// stands in the platform's order and Cancel takes Escape where it should: a button worded OK or Cancel made anywhere
-    /// else fails here, naming its line.</summary>
+    /// stands in the platform's order and Cancel takes Escape where it should: a button worded OK or Cancel, or made the
+    /// default or the one Escape clicks, anywhere else fails here, naming its line.</summary>
     [Fact]
     public void A_dialogs_OK_and_Cancel_are_made_by_DialogFooter()
     {
-        Regex byHand = new(@"\bContent\s*=\s*""(?:OK|Cancel)""");
+        Regex byHand = new(@"\bContent\s*=\s*""(?:OK|Cancel)""|\bIs(?:Default|Cancel)\s*=\s*(?:true\b|""True"")");
         string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/DialogFooter.cs", StringComparison.Ordinal))
             .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
             .Where(l => byHand.IsMatch(l.Text)).Select(l => $"{l.Path}:{l.Line}")];
         Assert.True(found.Length == 0, $"{found.Length} OK or Cancel buttons are made by hand, so their order and keys drift from every other dialog's: "
             + $"make each with DialogFooter (Default, Cancel, OkCancel, or Popup in a popup):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };");
+        Assert.DoesNotMatch(byHand, "            Primary.IsCancel = update.PromptTerminal is not null;");
     }
 
     /// <summary>A form's drop-down is a FormDropDown, which narrows with its room up to the form's most, so none stands past
@@ -5335,7 +5337,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>A dialog opens at one of the widths <see cref="DialogWidths"/> gives a kind of dialog, so a form is one width
     /// wherever it opens: a dialog's width written as a number of its own, or one handed to a refactoring's frame, fails
-    /// here, naming its line.</summary>
+    /// here, naming its line, as does a size fixed by hand rather than by <see cref="DialogWidths.Fix"/>.</summary>
     [Fact]
     public void Every_dialog_opens_at_one_of_the_widths_of_its_kind()
     {
@@ -5349,6 +5351,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(own, "            720)");
         Assert.Matches(own, "            \"Specify a new name\", 720)");
         Assert.DoesNotMatch(own, "        Width = DialogWidths.Form;");
+        Regex fixedByHand = new(@"\bCanResize\s*=\s*(?:false|""False"")");
+        string[] byHand = [.. UiFiles().Where(f => !f.Path.EndsWith("/DialogWidths.cs", StringComparison.Ordinal))
+            .SelectMany(f => fixedByHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(byHand.Length == 0, $"{byHand.Length} dialogs fix their size by hand, so one may grow, start elsewhere or take a width of its own "
+            + $"where the others do not: fix each through DialogWidths.Fix:\n{string.Join("\n", byHand)}");
+        Assert.Matches(fixedByHand, "        CanResize = false;");
     }
 
     /// <summary>Work under way in a dialog is drawn as one line (Shell.axaml's ProgressBar), so a progress bar given a

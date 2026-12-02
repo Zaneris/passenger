@@ -87,8 +87,7 @@ public sealed class ConflictsDialog : IdeWindow
             Margin = new Thickness(Gaps.Wide, 0, 0, 0),
             Children = { acceptYours, acceptTheirs, mergeButton },
         };
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };
-        close.Click += (_, _) => Close();
+        Button close = DialogFooter.Cancel(Close, SharedWords.Close);
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { description, actions, table } }, DialogFooter.Bar(DialogFooter.Listed(close)));
 
         EventHandler changed = (_, _) => Fill();

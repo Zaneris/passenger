@@ -784,12 +784,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return $"{newName} is its name already";
         }
         RefactorOutcome made = await window.Assist.Languages.CSharp.RenameNodesAsync(read, nodes ?? [node], name, newName, patience);
-        if (made.Problem is { } refused)
-        {
-            throw new RefusedException(refused);
-        }
-        await SaveLandedAsync(cancel);
-        return $"{made.Said.English}: {AgentAnswers.Named([.. made.Files.Select(f => Relative(f.Path))], "file", FilesOfTheChange)}";
+        return await ChangeAnswerAsync(made, cancel);
     }
 
     [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
@@ -925,12 +920,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             naming.Names(Renaming(script, Offset(script, at.Line, at.Column), newName));
             if (await window.Assist.GDScriptRenameAsync(script, Offset(script, at.Line, at.Column), newName, force, patience) is { } scriptRenamed)
             {
-                if (scriptRenamed.Problem is { } refused)
-                {
-                    throw new RefusedException(scriptRenamed.Anyway is null ? refused : $"{refused.English}; force: true renames it anyway, leaving them");
-                }
-                await SaveLandedAsync(cancel);
-                return $"{scriptRenamed.Said.English}: {AgentAnswers.Named([.. scriptRenamed.Files.Select(f => Relative(f.Path))], "file", FilesOfTheChange)}";
+                return await ChangeAnswerAsync(scriptRenamed.Anyway is not null && scriptRenamed.Problem is { } held
+                    ? scriptRenamed with { Problem = $"{held.English}; force: true renames it anyway, leaving them" } : scriptRenamed, cancel);
             }
         }
         Served served = await Serve(at.Path, cancel);
@@ -945,12 +936,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             && await window.Assist.Languages.Gherkin.StepAtAsync(served.Document, offset) is { } stepped)
         {
             RefactorOutcome step = await window.Assist.Languages.Gherkin.RenameStepAsync(stepped, newName);
-            if (step.Problem is { } refused)
-            {
-                throw new RefusedException(refused);
-            }
-            await SaveLandedAsync(cancel);
-            return $"{step.Said.English}: {AgentAnswers.Named([.. step.Files.Select(f => Relative(f.Path))], "file", FilesOfTheChange)}";
+            return await ChangeAnswerAsync(step, cancel);
         }
         if (served is ServerServed { Web.Kind: WebServerKind.Yaml } yaml && global::Passenger.App.Containers.ComposeFiles.IsCompose(yaml.Document.Path)
             && await ComposeAssist.ComposeRenamingAsync(yaml.Lsp, yaml.Document, offset) is { } composed)
@@ -960,12 +946,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return $"{newName} is its name already";
             }
             RefactorOutcome compose = await window.Assist.Languages.Compose.RenameComposeAsync(yaml.Document, offset, composed.Name, newName);
-            if (compose.Problem is { } refused)
-            {
-                throw new RefusedException(refused);
-            }
-            await SaveLandedAsync(cancel);
-            return $"{compose.Said.English}: {AgentAnswers.Named([.. compose.Files.Select(f => Relative(f.Path))], "file", FilesOfTheChange)}";
+            return await ChangeAnswerAsync(compose, cancel);
         }
         // A Godot name a string gives (an input action, a group, an autoload…) is renamed where the project defines it, as from the window.
         if (served is ServerServed { Web: null } named && named.Document.Language == Languages.Language.CSharp
@@ -976,12 +957,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return $"{newName} is its name already";
             }
             RefactorOutcome kindRenamed = await window.Assist.Languages.CSharp.RenameKindAsync(kind, newName, patience);
-            if (kindRenamed.Problem is { } refused)
-            {
-                throw new RefusedException(refused);
-            }
-            await SaveLandedAsync(cancel);
-            return $"{kindRenamed.Said.English}: {AgentAnswers.Named([.. kindRenamed.Files.Select(f => Relative(f.Path))], "file", FilesOfTheChange)}";
+            return await ChangeAnswerAsync(kindRenamed, cancel);
         }
         // A Godot node a GetNode path names is renamed in its scenes, as from its scene.
         if (served is ServerServed { Web: null } code && code.Document.Language == Languages.Language.CSharp
@@ -1031,12 +1007,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (resource is not null)
         {
             RefactorOutcome made = await window.Assist.Languages.CSharp.RenameResourceAsync(served.Document, offset, resource, newName, patience);
-            if (made.Problem is { } problem)
-            {
-                throw new RefusedException(problem);
-            }
-            await SaveLandedAsync(cancel);
-            return $"{made.Said.English}: {AgentAnswers.Named([.. made.Files.Select(f => Relative(f.Path)).Distinct()], "file", FilesOfTheChange)}";
+            return await ChangeAnswerAsync(made, cancel);
         }
         RefactorOutcome renaming = await window.Assist.Actions.RenameSymbolAsync(served.Document, offset, newName, renameFiles, patience);
         // A C# string naming a GDScript member renames it as from its script, uses Passenger can't see held back the same.
@@ -1050,6 +1021,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>What Local History names an agent's rename of the name at an offset of a file.</summary>
     private string Renaming(OpenDocument document, int offset, string newName) =>
         NameAt(document, offset) is { } old ? $"Rename {old} to {newName}" : $"Rename to {newName}";
+
+    /// <summary>A change's answer once its files' saves have landed, what it did and the files it changed; refused where it
+    /// says why it made none.</summary>
+    private async Task<string> ChangeAnswerAsync(RefactorOutcome made, CancellationToken cancel)
+    {
+        if (made.Problem is { } refused)
+        {
+            throw new RefusedException(refused);
+        }
+        await SaveLandedAsync(cancel);
+        return $"{made.Said.English}: {AgentAnswers.Named([.. made.Files.Select(f => Relative(f.Path)).Distinct()], "file", FilesOfTheChange)}";
+    }
 
     /// <summary>A symbol's rename's answer, its files saved: the files it changed and moved, those left as edited meanwhile,
     /// and a file that could not follow its type.</summary>

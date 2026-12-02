@@ -129,6 +129,28 @@ public sealed class GDScriptTokenizer
         return error;
     }
 
+    /// <summary>An angle bracket read (<paramref name="c"/>): with = after it, doubled with = after, doubled (or a conflict
+    /// marker's run of seven), or alone.</summary>
+    private GDScriptToken Angle(char c, GDScriptTokenKind orEqual, GDScriptTokenKind doubledEqual, GDScriptTokenKind doubled, GDScriptTokenKind alone)
+    {
+        if (Peek() == '=')
+        {
+            Advance();
+            return Make(orEqual);
+        }
+        if (Peek() != c)
+        {
+            return Make(alone);
+        }
+        if (Peek(1) == '=')
+        {
+            Advance();
+            Advance();
+            return Make(doubledEqual);
+        }
+        return VcsMarker(c, doubled);
+    }
+
     private GDScriptToken VcsMarker(char test, GDScriptTokenKind doubled)
     {
         int chars = 2;
@@ -1155,39 +1177,9 @@ public sealed class GDScriptTokenizer
             case '=':
                 return Peek() == '=' ? VcsMarker('=', GDScriptTokenKind.EqualEqual) : Make(GDScriptTokenKind.Equal);
             case '<':
-                if (Peek() == '=')
-                {
-                    Advance();
-                    return Make(GDScriptTokenKind.LessEqual);
-                }
-                if (Peek() == '<')
-                {
-                    if (Peek(1) == '=')
-                    {
-                        Advance();
-                        Advance();
-                        return Make(GDScriptTokenKind.LessLessEqual);
-                    }
-                    return VcsMarker('<', GDScriptTokenKind.LessLess);
-                }
-                return Make(GDScriptTokenKind.Less);
+                return Angle('<', GDScriptTokenKind.LessEqual, GDScriptTokenKind.LessLessEqual, GDScriptTokenKind.LessLess, GDScriptTokenKind.Less);
             case '>':
-                if (Peek() == '=')
-                {
-                    Advance();
-                    return Make(GDScriptTokenKind.GreaterEqual);
-                }
-                if (Peek() == '>')
-                {
-                    if (Peek(1) == '=')
-                    {
-                        Advance();
-                        Advance();
-                        return Make(GDScriptTokenKind.GreaterGreaterEqual);
-                    }
-                    return VcsMarker('>', GDScriptTokenKind.GreaterGreater);
-                }
-                return Make(GDScriptTokenKind.Greater);
+                return Angle('>', GDScriptTokenKind.GreaterEqual, GDScriptTokenKind.GreaterGreaterEqual, GDScriptTokenKind.GreaterGreater, GDScriptTokenKind.Greater);
             default:
                 int point = char.IsHighSurrogate(c) && char.IsLowSurrogate(Peek()) ? char.ConvertToUtf32(c, Peek()) : c;
                 if (point > 0xFFFF)

@@ -61,11 +61,7 @@ public abstract class AnchoredMarks<T>
             mark.Path = PathNames.Moved(mark.Path, from, to);
             changed.Add(mark.Path);
         }
-        foreach (string path in Open.Keys.Where(p => PathNames.Within(p, from)).ToList())
-        {
-            Open.Remove(path, out TextDocument? text);
-            Open[PathNames.Moved(path, from, to)] = text!;
-        }
+        PathNames.MoveKeys(Open, from, to);
         foreach (string path in changed)
         {
             Tell(path);

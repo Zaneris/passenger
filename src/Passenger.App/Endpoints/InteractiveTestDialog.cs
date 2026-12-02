@@ -115,10 +115,9 @@ public sealed class InteractiveTestDialog : IdeWindow
         Response.Margin = new Thickness(Gaps.Tight, Gaps.Normal, Gaps.Normal, Gaps.Normal);
         panes.Children.Add(Response);
 
-        Send = new Button { [ShownWords.ContentProperty] = EndpointWords.Send, IsDefault = true, Classes = { StyleClasses.Primary } };
-        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };
+        Send = DialogFooter.Default(EndpointWords.Send);
+        Button close = DialogFooter.Cancel(Close, SharedWords.Close);
         Send.Click += (_, _) => IdeErrors.Observe(SendAsync());
-        close.Click += (_, _) => Close();
         // A send under way is the window's test, which ends with the dialog.
         Closed += (_, _) => endpoints.Stop();
         Content = DialogFooter.Page(panes, DialogFooter.Bar(DialogFooter.Of(Send, close), problem));

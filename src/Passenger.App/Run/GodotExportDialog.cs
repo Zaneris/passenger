@@ -64,10 +64,7 @@ public sealed class GodotExportDialog : IdeWindow
         this.install = install;
         this.browse = browse;
         ShownWords.Set(this, TitleProperty, LaunchWords.ExportTitle(name));
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);
         presetBox.ItemsSource = presets.Select(p => p.Name).ToArray();
         presetBox.SelectedIndex = Math.Max(0, presets.ToList().FindIndex(p => p.Name == chosen));

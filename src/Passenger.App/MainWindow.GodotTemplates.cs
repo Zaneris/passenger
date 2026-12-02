@@ -21,7 +21,7 @@ public partial class MainWindow
 
     private void AddGodotTemplates()
     {
-        actions!.Add(new IdeAction(AppActions.GodotScriptTemplates, ActionTitles.GodotScriptTemplates, ActionGroups.Godot, _ => IdeErrors.Observe(WriteGodotTemplatesAsync()))
+        actions!.Add(new IdeAction(AppActions.GodotScriptTemplates, ActionTitles.GodotScriptTemplates, ActionGroups.Godot, _ => IdeErrors.Observe(RunToldAsync(AppActions.GodotScriptTemplates, GodotWording.ReadingStyle, WriteGodotTemplatesAsync)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotCSharpProject() is null ? Refusals.NoGodotProject : null,
             Menus = [new MenuPlace("Tools", 0, 14)],
@@ -45,20 +45,6 @@ public partial class MainWindow
         bool fileScoped = Editors.ParseOptions(script).LanguageVersion >= LanguageVersion.CSharp10;
         EditorConfig config = await BackgroundWork.Run(() => EditorConfig.For(script));
         return (folder, GodotScriptTemplates.StyleOf(name => config[name], root, fileScoped));
-    }
-
-    private async Task WriteGodotTemplatesAsync()
-    {
-        UiThread.Check();
-        if (work.Begin(AppActions.GodotScriptTemplates, GodotWording.ReadingStyle, stoppable: false) is not { } working)
-        {
-            return;
-        }
-        using (working)
-        {
-            (bool done, Words said) = await WriteGodotTemplatesAsync(working);
-            Told(working, done, said);
-        }
     }
 
     private async Task<(bool Done, Words Said)> WriteGodotTemplatesAsync(Working working)

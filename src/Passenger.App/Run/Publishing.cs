@@ -537,28 +537,25 @@ public sealed class PublishMemory
     public string? OutputOf(string project) => outputs.GetValueOrDefault(project);
 
     /// <summary>An AppHost published to a folder: where Publish Again and its dialog publish it from now on.</summary>
-    public void PublishedTo(string project, string folder)
-    {
-        UiThread.Check();
-        outputs[project] = folder;
-        Last = project;
-        if (kept is not null)
-        {
-            PublishState now = kept.Value;
-            kept.Set(now with { Outputs = new Dictionary<string, string>(now.Outputs, StringComparer.Ordinal) { [project] = folder }, Last = project });
-        }
-    }
+    public void PublishedTo(string project, string folder) =>
+        Remember(outputs, project, folder, static state => state.Outputs, static (state, held) => state with { Outputs = held });
 
     /// <summary>A project published with a profile: what Publish Again publishes from now on.</summary>
-    public void Published(string project, string profile)
+    public void Published(string project, string profile) =>
+        Remember(profiles, project, profile, static state => state.Profiles, static (state, held) => state with { Profiles = held });
+
+    /// <summary>A project published: what it published with remembered in <paramref name="memory"/> and kept in the state's
+    /// own (<paramref name="keptIn"/>, written back through <paramref name="keep"/>), the project the last published.</summary>
+    private void Remember(Dictionary<string, string> memory, string project, string value,
+        Func<PublishState, Dictionary<string, string>> keptIn, Func<PublishState, Dictionary<string, string>, PublishState> keep)
     {
         UiThread.Check();
-        profiles[project] = profile;
+        memory[project] = value;
         Last = project;
         if (kept is not null)
         {
             PublishState now = kept.Value;
-            kept.Set(now with { Profiles = new Dictionary<string, string>(now.Profiles, StringComparer.Ordinal) { [project] = profile }, Last = project });
+            kept.Set(keep(now, new Dictionary<string, string>(keptIn(now), StringComparer.Ordinal) { [project] = value }) with { Last = project });
         }
     }
 }

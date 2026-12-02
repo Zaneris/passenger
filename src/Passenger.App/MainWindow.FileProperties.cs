@@ -57,10 +57,10 @@ public partial class MainWindow
         Editors.Opened += (_, document) =>
         {
             document.WriteFailed += (_, problem) => status.Text = problem;
-            // The widgets' tips say what the .editorconfig asks, read again on a change to it or a save.
+            // The widgets follow the file's encoding (saved as UTF-8, a BOM added on disk) and the .editorconfig their tips read.
             document.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(OpenDocument.Conventions) && Editors.Active == document)
+                if (e.PropertyName is nameof(OpenDocument.EncodingName) or nameof(OpenDocument.Conventions) && Editors.Active == document)
                 {
                     status.ShowStorage(document);
                 }

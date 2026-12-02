@@ -73,8 +73,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         colours.Links = Links;
         rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
         stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
-        hotReload = ToolButtons.Of(IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty));
-        ((PathIcon)hotReload.Content!).Bind(PathIcon.ForegroundProperty, hotReload.GetResourceObservable(TokenKeys.HotReload));
+        hotReload = ToolButtons.Coloured(IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty));
         hotReload.IsVisible = false;
         Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);

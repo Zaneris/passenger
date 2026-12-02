@@ -64,6 +64,18 @@ internal abstract class LanguageAssist
         }
     }
 
+    /// <summary>The list opened where a key typed one of the language's own triggers (<paramref name="trigger"/>) or a name's
+    /// first character at the caret; the last character typed.</summary>
+    protected static char OpenOnName(AssistContext context, CodeCompletion completion, string text, bool trigger)
+    {
+        char last = text[^1];
+        if (trigger || context.StartsName(last, context.Caret))
+        {
+            IdeErrors.Observe(completion.Start(null));
+        }
+        return last;
+    }
+
     /// <summary>What the card beside the list says of one of the language's own items; null for none.</summary>
     public virtual Words? Describe(CompletionItem item) => null;
 

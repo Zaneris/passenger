@@ -86,10 +86,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         bool foundOnly = initial?.Found is not null;
         Closed += (_, _) => closing.Cancel();
         this[ShownWords.TitleProperty] = initial is null ? DatabaseWords.AddConnectionTitle : foundOnly ? DatabaseWords.ConnectionSettingsTitle : DatabaseWords.EditConnectionTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
         StackPanel fields = new() { Spacing = FormRows.Between };
         FormRows.Scope(fields);
         List<Grid> own = [];

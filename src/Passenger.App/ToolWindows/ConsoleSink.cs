@@ -124,6 +124,9 @@ public sealed class ConsoleSink
     /// <summary>Adds what a stream wrote; from any thread.</summary>
     public void Write(ReadOnlySpan<char> text, ConsoleStream stream = ConsoleStream.Output) => Write(text, stream, streams[(int)stream]);
 
+    /// <summary>Adds what a stream wrote, read through its codes, unless let go of. Kept apart from the Writes of text read
+    /// already and of a merged log's lines, which add theirs under the gate alike: every chunk a program writes comes this
+    /// way as a span, which no reader a delegate holds could take.</summary>
     private void Write(ReadOnlySpan<char> text, ConsoleStream stream, ControlCodes codes, CancellationToken letGo = default)
     {
         bool post;
@@ -144,7 +147,8 @@ public sealed class ConsoleSink
         }
     }
 
-    /// <summary>Text read already, with its runs (a masked stream's), added as it is.</summary>
+    /// <summary>Text read already, with its runs (a masked stream's), added as it is. Kept apart from the span's Write, whose
+    /// text no reader a delegate holds could take.</summary>
     private void Write(Styled text, ConsoleStream stream, CancellationToken letGo)
     {
         bool post;
@@ -165,7 +169,8 @@ public sealed class ConsoleSink
     }
 
     /// <summary>A merged log's whole lines (<see cref="Prefixed"/>), each under its source's name in plain text, read
-    /// through the source's own state, so one source's colours never reach another's lines or a name.</summary>
+    /// through the source's own state, so one source's colours never reach another's lines or a name. Kept apart from the
+    /// span's Write, whose text no reader a delegate holds could take.</summary>
     private void Write(Prefixed lines, ConsoleStream stream, ControlCodes codes, CancellationToken letGo)
     {
         bool post;

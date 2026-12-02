@@ -31,10 +31,7 @@ public sealed partial class CloneDialog : IdeWindow
     {
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = VcsWords.CloneTitle;
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
 
         url = new TextBox { [ShownWords.PlaceholderTextProperty] = VcsWords.CloneUrlHint };
         parent = new TextBox { Text = folder };

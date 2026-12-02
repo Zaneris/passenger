@@ -173,15 +173,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     private static (IReadOnlyList<RunConfiguration> Profiles, IReadOnlyList<Words> Problems) Read(string solution, IEnumerable<string> taken)
     {
         (IReadOnlyList<SolutionLaunchProfile> read, IReadOnlyList<Words> problems) = SolutionLaunch.Read(solution);
-        HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
-        List<RunConfiguration> profiles = [];
-        foreach (SolutionLaunchProfile profile in read)
-        {
-            string name = RunConfiguration.UniqueName(profile.Name, names);
-            names.Add(name);
-            profiles.Add(OfProfile(profile) with { Name = name });
-        }
-        return (profiles, problems);
+        return (Named(read.Select(OfProfile), taken), problems);
     }
 
     /// <summary>The folder's runs of several parts as configurations, each named as its file names it unless another
@@ -189,15 +181,22 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     private static (IReadOnlyList<RunConfiguration> Runs, Words? Problem) ReadRuns(string folder, IEnumerable<string> taken)
     {
         (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder);
+        return (Named(read.Select(OfRun), taken), problem);
+    }
+
+    /// <summary>Configurations read from a file, each named as the file names it unless another configuration is
+    /// (<paramref name="taken"/>) or one read before it, which the file's name for it stays.</summary>
+    private static IReadOnlyList<RunConfiguration> Named(IEnumerable<RunConfiguration> read, IEnumerable<string> taken)
+    {
         HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
-        List<RunConfiguration> runs = [];
-        foreach (RunsFileRun run in read)
+        List<RunConfiguration> named = [];
+        foreach (RunConfiguration configuration in read)
         {
-            string name = RunConfiguration.UniqueName(run.Name, names);
+            string name = RunConfiguration.UniqueName(configuration.Name, names);
             names.Add(name);
-            runs.Add(OfRun(run) with { Name = name });
+            named.Add(configuration with { Name = name });
         }
-        return (runs, problem);
+        return named;
     }
 
     /// <summary>A run of the folder's file as the configuration that starts its parts.</summary>

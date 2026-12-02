@@ -1732,24 +1732,38 @@ public sealed partial class BuildRunController
             session.RunPlan = each;
             session.InTerminal = null;
         }
-        ProcessStartInfo start = StartOf(each, heldStart);
         tab.StartedBy = Mcp.AgentCall.Current?.Connection;
-        if (await tab.StartAsync(start, null) is { } refused)
+        Words? refused = await StartInTabAsync(tab, each, heldStart, work, edits, () =>
+        {
+            tab.Set(PartState.Running);
+            EndWith(game, tab.Ended);
+            RunningChanged?.Invoke(this, EventArgs.Empty);
+        });
+        if (refused is not null)
         {
             game?.Dispose();
+        }
+        return refused;
+    }
+
+    /// <summary>Starts a plan's program in its tab of the Run window, <paramref name="started"/> told once it runs; with
+    /// <paramref name="held"/>, held at its runtime's start and attached to quietly for Hot Reload with <paramref name="edits"/>,
+    /// which it takes. Null once it runs, else why not.</summary>
+    private async Task<Words?> StartInTabAsync(PartRun tab, LaunchPlan plan, bool held, Working work, BuiltEdits? edits, Action started)
+    {
+        if (await tab.StartAsync(StartOf(plan, held), null) is { } refused)
+        {
             edits?.Dispose();
             return refused;
         }
-        tab.Set(PartState.Running);
-        EndWith(game, tab.Ended);
-        RunningChanged?.Invoke(this, EventArgs.Empty);
-        if (!heldStart || tab.ProcessId is not { } process)
+        started();
+        if (!held || tab.ProcessId is not { } process)
         {
             edits?.Dispose();
             return null;
         }
-        await AttachForHotReloadAsync(each.Name, process, tab.Console, work, edits, LaunchWords.RunningReloaded(each.Name),
-            started: each);
+        await AttachForHotReloadAsync(plan.Name, process, tab.Console, work, edits, LaunchWords.RunningReloaded(plan.Name),
+            started: plan);
         return null;
     }
 

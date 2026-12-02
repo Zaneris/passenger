@@ -147,11 +147,7 @@ public static class HistoryRows
                     then[kept.Path!] = null;
                     break;
                 case HistoryKind.Moved:
-                    foreach (KeyValuePair<string, string?> moved in then.Where(k => PathNames.Within(k.Key, kept.To!)).ToList())
-                    {
-                        then.Remove(moved.Key);
-                        then[PathNames.Moved(moved.Key, kept.To!, kept.Path!)] = moved.Value;
-                    }
+                    PathNames.MoveKeys(then, kept.To!, kept.Path!);
                     break;
             }
         }

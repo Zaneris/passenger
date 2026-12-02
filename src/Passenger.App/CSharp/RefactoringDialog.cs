@@ -22,10 +22,7 @@ public abstract class RefactoringDialog : IdeWindow
     {
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = title;
-        Width = width;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, width);
 
         NextButton = DialogFooter.Default(AssistWords.Next);
         NextButton.Click += (_, _) => IdeErrors.Observe(Next());

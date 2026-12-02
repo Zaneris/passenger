@@ -23,6 +23,10 @@ public static class ToolButtons
     /// turned, a change's own arrow), at the size an icon is.</summary>
     public static Button Of(Control mark, Words tip, Action? run = null) => Clicks(Made(new Button(), mark, tip), run);
 
+    /// <summary>A toolbar button whose icon is drawn in a colour of its own (<paramref name="colour"/>, a token's key): a
+    /// run's, Hot Reload's.</summary>
+    public static Button Coloured(string icon, string colour, Words tip, Action? run = null) => Of(Painted(icon, colour), tip, run);
+
     /// <summary>A toolbar button whose mark is a glyph, a step smaller than an icon: a × that closes or removes what it
     /// stands beside (a row's, the find bar's), a tool window header's own Options and Hide.</summary>
     public static Button Glyph(string glyph, Words tip, Action? run = null) => Clicks(Made(new Button(), GlyphOf(glyph), tip), run);
@@ -77,8 +81,7 @@ public static class ToolButtons
     /// colour and how many rows are of it, pressed while the kind is chosen; <paramref name="count"/> is the count's words.</summary>
     public static ToggleButton Counted(string icon, string brush, Words tip, out TextBlock count)
     {
-        PathIcon mark = Icon(icon);
-        mark.Bind(PathIcon.ForegroundProperty, mark.GetResourceObservable(brush));
+        PathIcon mark = Painted(icon, brush);
         count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { StyleClasses.Count } };
         ToggleButton button = new()
         {
@@ -87,6 +90,14 @@ public static class ToolButtons
             Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, Children = { mark, count } },
         };
         return Tip(button, tip);
+    }
+
+    /// <summary>An icon drawn in a token's colour.</summary>
+    private static PathIcon Painted(string icon, string colour)
+    {
+        PathIcon mark = Icon(icon);
+        mark.Bind(PathIcon.ForegroundProperty, mark.GetResourceObservable(colour));
+        return mark;
     }
 
     /// <summary>A toolbar's button that stays pressed while what it turns on is on (Mute Breakpoints, Select Element).</summary>

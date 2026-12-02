@@ -62,10 +62,7 @@ public sealed class DatabaseImportDialog : IdeWindow
         this.tables = tables;
         this.columnsOf = columnsOf;
         this[ShownWords.TitleProperty] = DatabaseWords.ImportDataTitle;
-        Width = DialogWidths.Wide;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Wide);
         FormRows.Scope(this);
         problem.Classes.Add(StyleClasses.Error);
         into.ItemsSource = (object[])[.. DatabaseExportDialog.Choices([DatabaseWords.NewTableChoice]), .. tables.Select(t => t.ToString())];

@@ -105,10 +105,8 @@ public sealed class XamlPreviewPane : DockPanel
         marks = new Canvas { IsHitTestVisible = false, Children = { outline } };
         Panel framed = new() { Children = { image, marks } };
         framed.PointerPressed += OnFramePressed;
-        // An edge, so a frame of the editor's own colour still shows where the design ends.
         scaled = new LayoutTransformControl { Child = framed };
-        edge = new Border { Child = scaled, BorderThickness = Hairlines.Round, Margin = new Thickness(Gaps.Group), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        edge.Bind(Border.BorderBrushProperty, edge.GetResourceObservable(TokenKeys.Divider));
+        edge = new DesignEdge(scaled);
         waiting = new ToolWindows.EmptyState { MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Center };
         waiting.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         view = new Panel { ClipToBounds = true, Children = { edge, waiting } };

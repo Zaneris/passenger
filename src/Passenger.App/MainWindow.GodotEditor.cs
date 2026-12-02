@@ -196,6 +196,22 @@ public partial class MainWindow
         work.Tell(succeeded, said);
     }
 
+    /// <summary>An action's work (<paramref name="run"/>) held from its first stage until what it came to is told
+    /// (<see cref="Told"/>); nothing where it is under way already.</summary>
+    private async Task RunToldAsync(string id, Words stage, Func<Working, Task<(bool Done, Words Said)>> run)
+    {
+        UiThread.Check();
+        if (work.Begin(id, stage, stoppable: false) is not { } working)
+        {
+            return;
+        }
+        using (working)
+        {
+            (bool done, Words said) = await run(working);
+            Told(working, done, said);
+        }
+    }
+
     /// <summary>Lines a person can select and copy, under a question.</summary>
     private static TextBox Copyable(string text) => new()
     {

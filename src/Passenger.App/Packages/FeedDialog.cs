@@ -31,10 +31,7 @@ public sealed class FeedDialog : IdeWindow
         this.file = file;
         this.feed = feed;
         ShownWords.Set(this, TitleProperty, feed is null ? PackagesWords.NewFeed : PackagesWords.EditingFeed(Words.Verbatim(feed.Name)));
-        Width = DialogWidths.Form;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogWidths.Fix(this, DialogWidths.Form);
 
         name = new TextBox { [ShownWords.TextProperty] = feed?.Name is { } named ? Words.Verbatim(named) : PackagesWords.NewFeed };
         url = new TextBox { Text = feed?.Value ?? string.Empty, [ShownWords.PlaceholderTextProperty] = PackagesWords.FeedUrlHint };
