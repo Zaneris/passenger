@@ -160,8 +160,9 @@ public partial class ManagedDebugger
             return;
         }
         HashSet<ulong> nested = [resumed.Link];
-        // Runs of the completing run's own state machine begun inside the continuation (an iterator's next item), each ended first.
+        // Its own state machine run again inside the continuation (an iterator's next item): it handed an item, completing nothing.
         int again = 0;
+        bool ranAgain = false;
         for (int i = at + 1; i < records.Count; i++)
         {
             RingRecord next = records[i];
@@ -172,6 +173,7 @@ public partial class ManagedDebugger
             if (next.Kind == RecorderLayout.RecordKind.Resumed && next.Link == open.Machine)
             {
                 again++;
+                ranAgain = true;
                 continue;
             }
             if (next.Kind == RecorderLayout.RecordKind.Suspended && next.Link == open.Machine && again > 0)
@@ -182,7 +184,7 @@ public partial class ManagedDebugger
             if (next.Kind == RecorderLayout.RecordKind.Suspended && next.Link == open.Machine)
             {
                 IReadOnlyList<RingValue> values = next.Values(region);
-                if (values is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is (_, -2))
+                if (!ranAgain && values is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is (_, -2))
                 {
                     Complete(open, resumed, values.Count > 1 ? values[1] : null, kept, clock, next.Collections == collections);
                 }
@@ -202,7 +204,7 @@ public partial class ManagedDebugger
                 return;
             }
         }
-        if (_process is ICorDebugProcess5 heap && Read(heap, open.Machine, 2 * (int)region.Read32(RecorderLayout.Header.ObjectBytes)) is { Length: >= 8 } now
+        if (!ranAgain && _process is ICorDebugProcess5 heap && Read(heap, open.Machine, 2 * (int)region.Read32(RecorderLayout.Header.ObjectBytes)) is { Length: >= 8 } now
             && StateOf(now) is ({ } layout, -2))
         {
             RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderField) is { } builder && builder.Offset + 8 <= now.Length
