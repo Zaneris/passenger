@@ -1012,7 +1012,21 @@ internal static partial class DatabaseClient
             }
             rows.Add(values);
         }
-        return new DatabaseRows(columns, [.. rows], more, reader.RecordsAffected) { Types = types, Into = into };
+        return new DatabaseRows(columns, [.. rows], more, reader.RecordsAffected) { Types = Typed(types, rows), Into = into };
+    }
+
+    /// <summary>Each column's type as its reader names it, a vector's with its dimensions and base type as its values hold
+    /// them (vector(3, float32)), where the reader names only vector.</summary>
+    private static string[] Typed(string[] types, List<object?[]> rows)
+    {
+        for (int column = 0; column < types.Length; column++)
+        {
+            if (rows.Select(r => r[column]).OfType<DatabaseVector>().FirstOrDefault() is { } vector)
+            {
+                types[column] = vector.Type;
+            }
+        }
+        return types;
     }
 
     /// <summary>A value as a row's cell holds it: a SQL Server vector as its values (<see cref="DatabaseVector"/>), any other

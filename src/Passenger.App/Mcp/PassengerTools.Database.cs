@@ -154,6 +154,8 @@ public sealed partial class PassengerTools
             byte[] bytes => $"0x{Convert.ToHexString(bytes, 0, Math.Min(bytes.Length, 64))}{(bytes.Length > 64 ? "…" : string.Empty)}",
             DateTime at => at.ToString("O", CultureInfo.InvariantCulture),
             DateTimeOffset at => at.ToString("O", CultureInfo.InvariantCulture),
+            // A vector cut short keeps its type first, which says how many values it holds.
+            DatabaseVector { Json.Length: > AgentAnswers.ValueLength } cut => $"{cut.Type} {AgentAnswers.Cut(cut.Json, AgentAnswers.ValueLength - cut.Type.Length - 1)}",
             _ => Convert.ToString(value, CultureInfo.InvariantCulture) is { } text && text.Length > AgentAnswers.ValueLength ? AgentAnswers.Cut(text, AgentAnswers.ValueLength)
                 : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
         });

@@ -715,15 +715,21 @@ public sealed class CellGrid : Control, IOwnKeys
         Point(-1);
     }
 
-    /// <summary>The title the pointer is over, whose arrow then shows.</summary>
+    /// <summary>The title the pointer is over, whose arrow then shows and whose tip says its column's type where its table
+    /// names one.</summary>
     private void Point(int column)
     {
         if (column != pointed)
         {
             pointed = column;
+            ShownWords.Set(this, ToolTip.TipProperty, HeaderTip(column));
             InvalidateVisual();
         }
     }
+
+    /// <summary>What a column's header tip says: its name and its type as its database names it; null for none.</summary>
+    private Words? HeaderTip(int column) => column >= 0 && table is { } shown && column < shown.ColumnCount && shown.TypeOf(column) is { Length: > 0 } type
+        ? TableWords.HeaderTip(shown.Header(column), type) : null;
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {

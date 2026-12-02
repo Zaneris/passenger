@@ -277,9 +277,9 @@ public sealed class SqlTextTests
             Assert.Equal(row.Laid, SqlFormatter.Format(row.Sql, DatabaseKind.Postgres, row.Options));
             Assert.Equal(row.Laid, SqlFormatter.Format(row.Laid, DatabaseKind.Postgres, row.Options));
         }, row => row.Holds);
-        // A vector is shown as its type and its values, a float16's as exactly as it holds them, and inserted as their array.
+        // A vector is shown as its values, a float16's as exactly as it holds them, its type its column's, and inserted as their array.
         DatabaseVector vector = DatabaseVector.Of([(Half)0.1, (Half)1.25, (Half)(-2)]);
-        Assert.Equal("vector(3, float16) [0.099975586,1.25,-2]", vector.ToString());
+        Assert.Equal(("[0.099975586,1.25,-2]", "vector(3, float16)"), (vector.ToString(), vector.Type));
         object?[] values = [null, true, "it's a \\ path", new byte[] { 10, 255 }, new DateTime(2024, 5, 1, 13, 45, 0), 2.5m, vector];
         Passenger.App.Tables.RowColumn[] columns = [new("id"), new("ok"), new("note"), new("data"), new("at"), new("price"), new("v", "vector")];
         Cases.Each(new (string Holds, DatabaseKind Kind, string Table, string Inserts)[]

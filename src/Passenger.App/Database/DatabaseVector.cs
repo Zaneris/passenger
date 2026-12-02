@@ -5,9 +5,9 @@ using Passenger.App.Tables;
 namespace Passenger.App.Database;
 
 /// <summary>A value of SQL Server's vector type: its base type as SQL Server names it, how many values it holds, and those
-/// values as the JSON array SQL Server reads as a vector. A cell shows it as its type then its values, as in
-/// vector(3, float16) [0.5,1.25,-2]; a file of rows, or rows copied as CSV, JSON or inserts, holds the array alone
-/// (<see cref="IJsonValue"/>), which SQL Server converts when it is inserted as text.</summary>
+/// values as the JSON array SQL Server reads as a vector, which a cell shows and copies and a file of rows holds
+/// (<see cref="IJsonValue"/>), and SQL Server converts when it is inserted as text. Its type, the same in every cell of its
+/// column, is its column's (<see cref="Type"/>).</summary>
 public sealed record DatabaseVector(string BaseType, int Dimensions, string Json) : IJsonValue
 {
     private const string Float32 = "float32";
@@ -35,7 +35,13 @@ public sealed record DatabaseVector(string BaseType, int Dimensions, string Json
         return new DatabaseVector(Float16, values.Length, json.Append(']').ToString());
     }
 
-    public override string ToString() => $"vector({Dimensions.ToString(CultureInfo.InvariantCulture)}, {BaseType}) {Json}";
+    /// <summary>Its type as SQL Server declares a column of it, as in vector(3, float32).</summary>
+    public string Type => TypeOf(Dimensions, BaseType);
+
+    /// <summary>A vector type as SQL Server declares a column of it, its base type written, float32's too.</summary>
+    public static string TypeOf(int dimensions, string baseType) => $"vector({dimensions.ToString(CultureInfo.InvariantCulture)}, {baseType})";
+
+    public override string ToString() => Json;
 
     private static StringBuilder Begun(int count) => new StringBuilder(2 + count * 12).Append('[');
 

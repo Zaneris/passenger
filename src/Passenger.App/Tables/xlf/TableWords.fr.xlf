@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} n’a pas de partie {part}</target>
         <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</note>
       </trans-unit>
+      <trans-unit id="HeaderTip">
+        <source>{column}: {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} : {type}</target>
+        <note>A table's column header's tip: {column} the column's name, {type} its type as its database names it (vector(3, float32), integer[]).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
