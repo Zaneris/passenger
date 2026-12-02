@@ -1145,20 +1145,17 @@ public sealed class DebugSession
     public async Task<IReadOnlyList<DapThread>> ThreadsAsync() =>
         (await connection.RequestAsync<ThreadsResponse>(DapCommands.Threads, new DapEmpty())).Threads;
 
-    /// <summary>A thread's frames, each source on this disk named as the IDE names its files: a PDB records a file as the
-    /// build was given it (another letter case, an 8.3 name, a container's path the session's map names back), and its
-    /// stops would otherwise miss the open file. Named off the caller's thread: a stop asks the disk twice for each frame
-    /// with a source, a hundred and more of them in an app's stack. A source a PDB names on a share or a device has no
-    /// path, so nothing shown from the frame asks for it; a library's is named by its file kept (<see cref="LibraryCode"/>).</summary>
+    /// <summary>A thread's frames, each source on this disk named as the IDE names its files, or a stop misses the open file
+    /// (a PDB records another letter case, an 8.3 name, a container's path), off the caller's thread: a stop asks the disk
+    /// of a hundred and more frames. A source on a share or a device has no path; a frame in a MAUI page's generated code is
+    /// shown at its XAML, and a library's document, or such code no XAML place holds, is named by its file kept
+    /// (<see cref="LibraryCode"/>).</summary>
     public async Task<IReadOnlyList<DapStackFrame>> StackTraceAsync(int threadId)
     {
         IReadOnlyList<DapStackFrame> read = (await connection.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(threadId)).ConfigureAwait(false)).StackFrames;
-        List<DapStackFrame> frames = new(read.Count);
-        foreach (DapStackFrame frame in read)
-        {
-            frames.Add(await NamedOrKeptAsync(frame).ConfigureAwait(false));
-        }
-        // A frame in the code MAUI's source generator wrote of a page is shown at the page's XAML.
+        List<DapStackFrame> frames = [.. read.Select(Named)];
+        bool[] atXaml = new bool[frames.Count];
+        // A frame in a MAUI page's generated code is shown at its XAML, found by the PDB's name before a kept file renames it.
         if (MauiXaml is { } generated && (await generated.Code) is var code
             && frames.Select((f, i) => (Frame: f, At: i)).Where(f => f.Frame.Source?.Path is { } document && code.OfDocument(document) is not null).ToList() is { Count: > 0 } placed)
         {
@@ -1176,10 +1173,18 @@ public sealed class DebugSession
                     if (page.Place(text, frame.Source.Path!, frame.Line, frame.Column, p => BuiltPlace(page.Xaml, p)) is { } place)
                     {
                         frames[at] = frame with { Source = new DapSource { Path = page.Xaml, Name = Path.GetFileName(page.Xaml) }, Line = place.Line + 1, Column = place.Column + 1 };
+                        atXaml[at] = true;
                     }
                 }
                 return true;
             });
+        }
+        for (int i = 0; i < frames.Count; i++)
+        {
+            if (!atXaml[i])
+            {
+                frames[i] = await KeptAsync(read[i], frames[i]).ConfigureAwait(false);
+            }
         }
         // A stop at a breakpoint in WPF XAML is shown at its XAML, in place of the inspector's call it stopped in.
         if (XamlStop is { } xaml && threadId == StoppedThread && frames is [var call, ..] && call.Name.Contains(XamlCall, StringComparison.Ordinal))
@@ -1199,11 +1204,10 @@ public sealed class DebugSession
     /// <summary>How the debugger names the inspector's call a WPF XAML breakpoint stops in, as its frame's name holds it.</summary>
     private static readonly string XamlCall = Inspector.Wire.Loaded[(Inspector.Wire.Loaded.LastIndexOf('.', Inspector.Wire.Loaded.LastIndexOf('.') - 1) + 1)..];
 
-    /// <summary>A frame named as <see cref="Named"/> names it, but a library's document on no disk read here, named by its file
-    /// kept, written first from the text the debugger holds where it holds that.</summary>
-    private async Task<DapStackFrame> NamedOrKeptAsync(DapStackFrame frame)
+    /// <summary>A frame as <see cref="Named"/> named it (<paramref name="named"/>), but a library's document on no disk read
+    /// here, named by its file kept, written first from the text the debugger holds where it holds that.</summary>
+    private async Task<DapStackFrame> KeptAsync(DapStackFrame frame, DapStackFrame named)
     {
-        DapStackFrame named = Named(frame);
         if (frame.Source is not { Path: not null } source || source is not ({ SourceReference: > 0 } or { SourceLink: not null })
             || (!ReferenceEquals(named, frame) && named.Source?.Path is not null))
         {
@@ -1326,9 +1330,11 @@ public sealed class DebugSession
         (await connection.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(reference)).ConfigureAwait(false)).Content;
 
     /// <summary>A frame its debugger gave no source given its assembly's decompiled one, which may take a while.</summary>
-    public async Task<DapStackFrame> ResolveStackFrameAsync(int frameId) =>
-        await NamedOrKeptAsync((await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame)
-            .ConfigureAwait(false);
+    public async Task<DapStackFrame> ResolveStackFrameAsync(int frameId)
+    {
+        DapStackFrame resolved = (await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame;
+        return await KeptAsync(resolved, Named(resolved)).ConfigureAwait(false);
+    }
 
     /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go: all of them, or
     /// those <paramref name="window"/> asks for (its thread the one given).</summary>
