@@ -61,7 +61,7 @@ public partial class ManagedDebugger
             // A call before the stop has run already: the one the stop is right after (a step out's) included.
             bool toCome = call.Offset > ip || (call.Offset == ip && mapping.HasFlag(CorDebugMappingResult.MAPPING_EXACT));
             if (call.Kind != ModuleMetadataReader.CallKind.Call || !toCome || module.MetadataReader.DescribeCall(call.Token) is not { ReturnType: not "void" } called
-                || IsCompilersOwn(called))
+                || IsCompilersOwn(called) || IsCompilersAccessor(module, called, call.Token))
             {
                 continue;
             }
@@ -403,6 +403,11 @@ public partial class ManagedDebugger
         return called.Name == "GetAwaiter" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
             || type.EndsWith("MethodBuilder", StringComparison.Ordinal) || type is "DefaultInterpolatedStringHandler" or "AsyncHelpers";
     }
+
+    /// <summary>A call of a property's getter the compiler wrote (an auto-property's, a record's), whose value is its field's,
+    /// which the value's own row shows: no one asked for it, as a recording leaves it out.</summary>
+    private bool IsCompilersAccessor(ModuleInfo module, ModuleMetadataReader.CalledMethod called, int token) =>
+        called.Name.StartsWith("get_", StringComparison.Ordinal) && ResolveCalledMethod(module, token) is var (owner, method) && owner.MetadataReader.IsCompilerGenerated(method);
 
     /// <summary>The method a call names as its row names it: a property's accessor by the property, a local function by its
     /// own name, anything else by its name and "()".</summary>

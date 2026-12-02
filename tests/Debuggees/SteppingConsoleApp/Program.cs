@@ -73,6 +73,8 @@ internal static class Returns
         double ratio = Ratio(3, 4);
         Spot spot = Locate(2, 3);
         Console.WriteLine($"{described} {ratio} {spot}");
+        int across = spot.X + Count();
+        Console.WriteLine(across);
     }
 
     private static int Count() => 42;

@@ -77,6 +77,13 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
         {
             Assert.DoesNotContain(locals, v => v.Name.EndsWith(" returned", StringComparison.Ordinal));
         }
+
+        // What a property the compiler wrote returned is its field's, which the value's row shows: only the call's is listed.
+        stop = await host.StepOverAsync(stop.ThreadId!.Value).WaitForStoppedEvent();
+        stop = await host.StepOverAsync(stop.ThreadId!.Value).WaitForStoppedEvent();
+        Assert.Equal(Line("Console.WriteLine(across);"), stop.ReadStopInfo().line);
+        string[] listed = [.. (await host.LocalsAsync(stop)).Select(v => v.Name).Where(name => name.EndsWith(" returned", StringComparison.Ordinal))];
+        Assert.True(listed is ["Count() returned"], $"The step over spot.X + Count() listed [{string.Join(", ", listed)}], where Count's call alone is the person's");
     }
 
     private async Task A_step_out_lists_what_the_method_stepped_out_of_returned()

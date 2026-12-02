@@ -294,6 +294,11 @@ public partial class ModuleMetadataReader : IDisposable
         }
     }
 
+    /// <summary>Whether a method of the module is one the compiler wrote and marked so (an auto-property's or a record's
+    /// accessor), by its token.</summary>
+    internal bool IsCompilerGenerated(int methodToken) => MetadataTokens.EntityHandle(methodToken) is { Kind: HandleKind.MethodDefinition } handle
+        && HasAttribute(_peMetadataReader, _peMetadataReader.GetMethodDefinition((MethodDefinitionHandle)handle).GetCustomAttributes(), CompilerGenerated);
+
     internal static bool HasAttribute(MetadataReader reader, CustomAttributeHandleCollection attributes, string[] names)
     {
         foreach (CustomAttributeHandle handle in attributes)
