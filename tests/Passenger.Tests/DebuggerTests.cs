@@ -2837,7 +2837,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>At a stop in a comparer List.Sort calls, under an async Main: the frames between the comparer and Main, and
     /// those below Main, each one muted row of .NET's, closed; a click opens a run in place, Show All Frames lists every
-    /// frame a row, and Copy Stack copies every frame whatever is folded.</summary>
+    /// frame a row, and Copy Stack copies every frame whatever is folded. An agent's answer at the stop folds them as the
+    /// rows do, a run one line of its indexes and the row's words.</summary>
     private static void FramesFolded(MainWindow window)
     {
         window.ShowToolWindow(ToolWindowIds.Debug);
@@ -2860,6 +2861,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => !debug.ShowsAllFrames && debug.FrameRows.Count(r => r.Frame is null) == 2, () => $"the runs folded again, where the list shows {Rows()}");
         Ui.ChooseFromMenu(frames, "Copy Stack");
         Ui.WaitFor(() => Ui.Clipboard(window)?.Split('\n').Length == debug.Frames.Count, () => $"every frame on the clipboard, where it holds {Ui.Clipboard(window)}");
+        List<string> rows = [];
+        int at = 0;
+        foreach (FrameRow row in FrameRow.Of(debug.Frames, null, all: false))
+        {
+            rows.Add(row.Frame is { } own ? $"{at}: {own.Name}" : $"{at}-{at + row.Folded.Count - 1}: {row.Said(debug.Frames).English}");
+            at += row.Frame is null ? row.Folded.Count : 1;
+        }
+        Passenger.App.Mcp.DebugSnapshot answer = Assert.IsType<Passenger.App.Mcp.DebugSnapshot>(
+            Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "an agent's answer at the stop", TimeSpan.FromMinutes(1)));
+        Assert.True(answer.Frames.Count == rows.Count && answer.Frames.Zip(rows).All(pair => pair.First.StartsWith(pair.Second, StringComparison.Ordinal)),
+            $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as\n{string.Join('\n', rows)}");
     }
 
     private void Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again()
