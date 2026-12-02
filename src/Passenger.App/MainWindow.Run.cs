@@ -648,9 +648,13 @@ public partial class MainWindow
     public Words? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
 
     /// <summary>A configuration's name as the toolbar and Edit Configurations show it: "(running)" after it while a run of it
-    /// is up.</summary>
+    /// is up, "(paused)" while the debugger holds every program of it at a stop.</summary>
     public Words Shown(RunConfiguration configuration)
     {
+        if (session.Debug.CopiesOf(configuration.Name) is { Count: > 0 } debugged && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused))
+        {
+            return LaunchWords.PausedRow(Words.Verbatim(configuration.Name));
+        }
         int running = session.Aspire.Apps.Count(app => !app.IsTest && app.Runner.IsRunning
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));

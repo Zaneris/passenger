@@ -2992,6 +2992,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} (चल रहा)</target>
         <note>Edit Configurations: a configuration's row while a run of it is up.</note>
       </trans-unit>
+      <trans-unit id="PausedRow">
+        <source>{name} (paused)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (रुका)</target>
+        <note>The toolbar's run configuration: its name while the debugger holds its program at a stop.</note>
+      </trans-unit>
       <trans-unit id="AppsRunningRow">
         <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ({count, plural, one {# ऐप चल रहा} other {# ऐप चल रहे}})</target>

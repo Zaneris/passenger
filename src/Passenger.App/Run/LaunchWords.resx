@@ -2404,6 +2404,10 @@
     <value>{name} (running)</value>
     <comment>Edit Configurations: a configuration's row while a run of it is up.</comment>
   </data>
+  <data name="PausedRow" xml:space="preserve">
+    <value>{name} (paused)</value>
+    <comment>The toolbar's run configuration: its name while the debugger holds its program at a stop.</comment>
+  </data>
   <data name="AppsRunningRow" xml:space="preserve">
     <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
     <comment>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</comment>
