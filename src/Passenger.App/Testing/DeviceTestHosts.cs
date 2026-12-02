@@ -76,7 +76,8 @@ public sealed class DeviceTestHosts(Func<ProjectModel, KeptTarget?> targets, Fun
             {
                 return (null, LaunchWords.CannotRunHere(project.Name, Refusals.MacCatalystOnMacAlone));
             }
-            (LaunchPlan? opened, Words? unopened) = await MacCatalystApps.ReadyAsync(plan with { MacCatalyst = new MacCatalystLaunch(assembly.Framework) }, properties, cancel);
+            (LaunchPlan? opened, Words? unopened) = await MacCatalystApps.ReadyAsync(plan with { MacCatalyst = new MacCatalystLaunch(assembly.Framework) }, properties,
+                stage, cancel);
             return opened?.MacCatalyst?.App is not null ? (new DeviceTestApp(opened, unseen), null) : (null, unopened);
         }
         if (target is not { Kind: not TargetKind.ThisMachine } chosen || chosen.Platform != platform)

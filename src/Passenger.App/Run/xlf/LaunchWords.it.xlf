@@ -607,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Avvio del dashboard di Aspire per i log e le tracce di {name}…</target>
         <note>A start's stage: Aspire's dashboard started to show a program's logs and traces.</note>
       </trans-unit>
-      <trans-unit id="ReadingCatalystApp">
-        <source>Reading where {name}'s Mac Catalyst app is…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lettura di dove si trova l’app Mac Catalyst di {name}…</target>
-        <note>A start's stage once its build is done: where its Mac Catalyst app was built and what the app's bundle says of itself.</note>
-      </trans-unit>
       <trans-unit id="WorkingOut">
         <source>{verb, select, debug {Working out how to debug {name}…} other {Working out how to run {name}…}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {Determinazione di come eseguire il debug di {name}…} other {Determinazione di come eseguire {name}…}}</target>
