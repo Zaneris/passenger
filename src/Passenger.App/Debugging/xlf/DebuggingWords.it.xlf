@@ -833,14 +833,14 @@
         <note>The status bar: a debugged program running.</note>
       </trans-unit>
       <trans-unit id="RunningRecorded">
-        <source>{name}: running, its calls recorded, each holding it while it is read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}: in esecuzione, con le chiamate registrate, ciascuna delle quali lo trattiene mentre viene letta</target>
-        <note>The status bar: a debugged program running while Record Calls records its calls, which slows it.</note>
+        <source>{name}: running, its calls recorded without stopping it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: in esecuzione, con le chiamate registrate senza fermarlo</target>
+        <note>The status bar: a debugged program running while its calls are recorded, each copied inside the program as it is made, which never stops it.</note>
       </trans-unit>
       <trans-unit id="DebuggingRecorded">
-        <source>Debugging {name}, its calls recorded, each holding it while it is read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug di {name}, con le chiamate registrate, ciascuna delle quali lo trattiene mentre viene letta</target>
-        <note>The status bar: a program the debugger starts while Record Calls records its calls, which slows it.</note>
+        <source>Debugging {name}, its calls recorded without stopping it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Debug di {name}, con le chiamate registrate senza fermarlo</target>
+        <note>The status bar: a program the debugger starts recording its calls, each copied inside the program as it is made, which never stops it.</note>
       </trans-unit>
       <trans-unit id="DetachedRunsOn">
         <source>Detached from {name}, which runs on</source>

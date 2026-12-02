@@ -677,12 +677,12 @@
     <comment>The status bar: a debugged program running.</comment>
   </data>
   <data name="RunningRecorded" xml:space="preserve">
-    <value>{name}: running, its calls recorded, each holding it while it is read</value>
-    <comment>The status bar: a debugged program running while Record Calls records its calls, which slows it.</comment>
+    <value>{name}: running, its calls recorded without stopping it</value>
+    <comment>The status bar: a debugged program running while its calls are recorded, each copied inside the program as it is made, which never stops it.</comment>
   </data>
   <data name="DebuggingRecorded" xml:space="preserve">
-    <value>Debugging {name}, its calls recorded, each holding it while it is read</value>
-    <comment>The status bar: a program the debugger starts while Record Calls records its calls, which slows it.</comment>
+    <value>Debugging {name}, its calls recorded without stopping it</value>
+    <comment>The status bar: a program the debugger starts recording its calls, each copied inside the program as it is made, which never stops it.</comment>
   </data>
   <data name="DetachedRunsOn" xml:space="preserve">
     <value>Detached from {name}, which runs on</value>
