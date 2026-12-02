@@ -125,7 +125,7 @@
                 </div>
                 <div class="card">
                     <h3>Assez rapide pour un jeu</h3>
-                    <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’un jeu Godot de 100 objets en mouvement garde sa fréquence d’images et qu’une requête web passant par cinq méthodes enregistrées prend 0,07&nbsp;ms. Il est activé dès votre première session de débogage ; les Paramètres le désactivent là où même cela compte.</p>
+                    <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’un jeu Godot de 100 objets en mouvement garde sa fréquence d’images et qu’une requête web passant par cinq méthodes enregistrées prend 0,07&nbsp;ms. Le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement : une API web a répondu à sa première requête au bout de 0,84&nbsp;s au lieu de 0,52&nbsp;s. Les Paramètres désactivent l’enregistrement là où même cela compte.</p>
                 </div>
                 <div class="card">
                     <h3>Dans des limites</h3>
@@ -249,7 +249,7 @@
             <h2>Bon à savoir</h2>
             <ul class="limits">
                 <li><strong>Le .NET moderne.</strong> Passenger débogue les programmes sur le runtime CoreCLR de .NET, .NET 8 ou ultérieur, et Blazor WebAssembly. .NET Framework et Mono ne relèvent pas de Passenger.</li>
-                <li><strong>L’enregistrement</strong> garde les appels de votre propre code, tel qu’Uniquement mon code le compte, pas chaque appel que le framework fait en interne, dans un programme que Passenger démarre sur cette machine. Un programme auquel on s’est attaché en cours d’exécution, exécuté dans un conteneur, sur un appareil, dans un simulateur ou comme app Mac Catalyst, ou qui charge son propre profileur .NET n’enregistre rien, et la Chronologie dit pourquoi.</li>
+                <li><strong>L’enregistrement</strong> garde les appels de votre propre code, tel qu’Uniquement mon code le compte, pas chaque appel que le framework fait en interne, dans un programme que Passenger démarre sur cette machine. Un programme auquel on s’est attaché en cours d’exécution, exécuté dans un conteneur, sur un appareil, dans un simulateur ou comme app Mac Catalyst, un worker Azure Functions, ou un programme qui charge son propre profileur .NET n’enregistre rien, et la Chronologie dit pourquoi.</li>
                 <li><strong>Le code à venir</strong> se lit à partir du début d’une instruction dans la méthode arrêtée, et ne va pas plus loin que le premier appel dont il ne peut pas lire le résultat.</li>
                 <li><strong>Le débogueur 32 bits</strong> se télécharge une fois, environ 33&nbsp;Mo, la première fois que vous déboguez un programme 32 bits, vérifié par rapport aux sommes de contrôle de la version.</li>
             </ul>

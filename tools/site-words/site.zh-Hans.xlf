@@ -2947,9 +2947,9 @@
         <target state="translated" state-qualifier="leveraged-mt">快到足以用于游戏</target>
         <note>debugging: h3 5</note>
       </trans-unit>
-      <trans-unit id="1d14d4baf065">
-        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. It is on from your first debug session; Settings turns it off for work where even that counts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">录制在你的程序内部进行，从不让它停下：它保留的每次代码调用只增加约四分之一微秒，因此一个有 100 个移动对象的 Godot 游戏能保持帧率，一次经过五个被录制方法的 Web 请求只需 0.07&amp;nbsp;ms。从你的第一次调试会话起它就已开启；在连这点开销都重要的地方，可以在“设置”中将其关闭。</target>
+      <trans-unit id="f10b17b517d8">
+        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. A program's start takes longer, as .NET runs none of its precompiled code while calls are recorded: a web API answered its first request after 0.84 s where it took 0.52 s. Settings turns recording off for work where even that counts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">录制在你的程序内部进行，从不让它停下：它保留的每次代码调用只增加约四分之一微秒，因此一个有 100 个移动对象的 Godot 游戏能保持帧率，一次经过五个被录制方法的 Web 请求只需 0.07&amp;nbsp;ms。程序的启动会慢一些，因为录制期间 .NET 不运行它的任何预编译代码：一个 Web API 在 0.84&amp;nbsp;s 后才响应第一个请求，不录制时为 0.52&amp;nbsp;s。在连这点开销都重要的地方，可以在“设置”中关闭录制。</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -3162,9 +3162,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;现代 .NET。&lt;/strong&gt;Passenger 调试运行在 .NET CoreCLR 运行时（.NET 8 或更高版本）上的程序，以及 Blazor WebAssembly。.NET Framework 和 Mono 不在 Passenger 的范围之内。</target>
         <note>debugging: li 1</note>
       </trans-unit>
-      <trans-unit id="1b8db01e500e">
-        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, or loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;录制&lt;/strong&gt;会保留你自己代码的调用（以“仅我的代码”的标准计算），而不是框架内部的每一次调用，且仅限 Passenger 在本机启动的程序。运行中附加到的程序、在容器中、设备上、模拟器中或作为 Mac Catalyst 应用运行的程序，以及加载了自己的 .NET 探查器的程序都不会录制，“时间线”会说明原因。</target>
+      <trans-unit id="266f651d38e7">
+        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;录制&lt;/strong&gt;会保留你自己代码的调用（以“仅我的代码”的标准计算），而不是框架内部的每一次调用，且仅限 Passenger 在本机启动的程序。运行中附加到的程序、在容器中、设备上、模拟器中或作为 Mac Catalyst 应用运行的程序、Azure Functions 的工作进程，以及加载了自己的 .NET 探查器的程序都不会录制，“时间线”会说明原因。</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">

@@ -125,7 +125,7 @@
                 </div>
                 <div class="card">
                     <h3>Schnell genug für ein Spiel</h3>
-                    <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Sie ist ab Ihrer ersten Debugsitzung eingeschaltet; die Einstellungen schalten sie ab, wo selbst das zählt.</p>
+                    <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Der Start eines Programms dauert länger, weil .NET während der Aufzeichnung keinen seiner vorkompilierten Codes ausführt: Eine Web-API beantwortete ihre erste Anfrage nach 0,84&nbsp;s statt nach 0,52&nbsp;s. Die Einstellungen schalten die Aufzeichnung ab, wo selbst das zählt.</p>
                 </div>
                 <div class="card">
                     <h3>In Grenzen</h3>
@@ -249,7 +249,7 @@
             <h2>Gut zu wissen</h2>
             <ul class="limits">
                 <li><strong>Modernes .NET.</strong> Passenger debuggt Programme auf der CoreCLR-Runtime von .NET, ab .NET 8, und Blazor WebAssembly. .NET Framework und Mono sind nicht Sache von Passenger.</li>
-                <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe Ihres eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht, und zwar in einem Programm, das Passenger auf diesem Rechner startet. Ein Programm, an das Sie sich im laufenden Betrieb angehängt haben, eines in einem Container, auf einem Gerät, in einem Simulator oder als Mac Catalyst-App, oder eines, das einen eigenen .NET-Profiler lädt, zeichnet nichts auf, und die Zeitachse sagt, warum.</li>
+                <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe Ihres eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht, und zwar in einem Programm, das Passenger auf diesem Rechner startet. Ein Programm, an das Sie sich im laufenden Betrieb angehängt haben, eines in einem Container, auf einem Gerät, in einem Simulator oder als Mac Catalyst-App, ein Azure Functions-Worker oder eines, das einen eigenen .NET-Profiler lädt, zeichnet nichts auf, und die Zeitachse sagt, warum.</li>
                 <li><strong>Der kommende Code</strong> wird ab dem Beginn einer Anweisung in der angehaltenen Methode gelesen und geht nicht weiter als bis zum ersten Aufruf, dessen Ergebnis sich nicht lesen lässt.</li>
                 <li><strong>Der 32-Bit-Debugger</strong> wird einmalig heruntergeladen, etwa 33&nbsp;MB, wenn Sie zum ersten Mal ein 32-Bit-Programm debuggen, und gegen die Prüfsummen des Releases geprüft.</li>
             </ul>
