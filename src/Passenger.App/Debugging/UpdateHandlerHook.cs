@@ -78,6 +78,24 @@ public sealed class UpdateHandlerHook : IDisposable
         return (hook, plan with { Environment = environment });
     }
 
+    /// <summary>A recorded program's environment with the hook first among its startup hooks, given no socket, where nothing
+    /// else gives it the hook: there it only makes the entry each thread starts through where a debugger can trace it, as
+    /// recording moves where that entry falls. As given where the hook does not load in a program on <paramref name="framework"/>
+    /// or the environment names it already.</summary>
+    public static IReadOnlyDictionary<string, string> Placing(string? framework, IReadOnlyDictionary<string, string> environment)
+    {
+        if (framework is null || !Loads(framework)
+            || environment.TryGetValue(RuntimeVariables.StartupHooks, out string? hooks) && hooks.Split(Path.PathSeparator).Contains(HookPath, StringComparer.Ordinal))
+        {
+            return environment;
+        }
+        return new Dictionary<string, string>(environment) { [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, HookPath) };
+    }
+
+    /// <summary><see cref="Placing"/> for the test host a test assembly runs in, on the .NET its runtimeconfig.json names.</summary>
+    public static IReadOnlyDictionary<string, string> PlacingInTestHost(string assembly, IReadOnlyDictionary<string, string> environment) =>
+        Placing(RuntimeConfig.Read(assembly)?.TargetFramework, environment);
+
     /// <summary>The hook for the test host a test assembly runs in, debugged with Hot Reload, and the variables its host is
     /// started with for both (its runtime's modifiable assemblies, the hook and its socket), over <paramref name="environment"/>;
     /// null where it cannot be loaded: the assembly on a .NET older than the hook's, as its runtimeconfig.json says.</summary>

@@ -1111,6 +1111,11 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 {
                     (resource.Handlers, inspected) = (hook, hooked);
                 }
+                // Recorded without it, the hook only places the entry each thread starts through, which recording moves.
+                else if (resource.Recorder is not null)
+                {
+                    inspected = inspected with { Environment = UpdateHandlerHook.Placing(inspected.RunsOn, inspected.Environment) };
+                }
                 // A web service's pages kept up with its static files and its updates, through the SDK's own browser refresh.
                 if (reloaded)
                 {

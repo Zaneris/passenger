@@ -269,6 +269,11 @@ public sealed class VsTestRunner : ITestRunner
                 {
                     given![name] = value;
                 }
+                // Recorded without Hot Reload's hook, the hook only places the entry each thread starts through, which recording moves.
+                if (reload is null && recorded is not null && cases.Count > 0)
+                {
+                    given = new(Debugging.UpdateHandlerHook.PlacingInTestHost(cases[0].Source, given!));
+                }
                 string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured), cancel);
                 RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
                 summary = summary is null ? part : summary.And(part);

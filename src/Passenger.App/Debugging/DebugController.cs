@@ -992,6 +992,11 @@ public sealed partial class DebugController : IDisposable
         {
             (hook, plan) = (made, hooked);
         }
+        // Recorded without it, the hook only places the entry each thread starts through, which recording moves.
+        else if (!elsewhere && place is null && RecordsStarts)
+        {
+            plan = plan with { Environment = UpdateHandlerHook.Placing(plan.RunsOn, plan.Environment) };
+        }
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,

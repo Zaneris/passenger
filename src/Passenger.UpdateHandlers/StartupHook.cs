@@ -3,13 +3,13 @@ using Passenger.Core;
 using Passenger.UpdateHandlers;
 
 /// <summary>Run before the program's Main, as DOTNET_STARTUP_HOOKS names this assembly, only in a program Passenger debugs
-/// with Hot Reload: it takes itself and its variables out of what the program's children inherit, connects to Passenger's
-/// socket (saying its token, where it has one), starts a thread of its own to read it and answer, and returns once that
-/// thread has made every call of its own and is about to wait in its first read. A stop between updates then finds the
-/// thread in the system's receive, partway through nothing an evaluation there could need; the program's handlers still
-/// run for the first time at the first update, as under the runtime's own agent. It never waits on Passenger: connecting
-/// waits for nothing of Passenger's, the thread waits only to start, and a socket that cannot be reached leaves the program
-/// as it would run without the hook.</summary>
+/// with Hot Reload or records (there with no socket): it first makes the entry each thread starts through where a debugger
+/// can trace it (<see cref="ThreadStartEntry"/>), takes itself and its variables out of what the program's children inherit,
+/// connects to Passenger's socket (saying its token, where it has one), starts a thread of its own to read it and answer,
+/// and returns once that thread is about to wait in its first read. A stop between updates then finds the thread in the
+/// system's receive, partway through nothing an evaluation there could need; the program's handlers run for the first time
+/// at the first update, as under the runtime's own agent. It never waits on Passenger, and a socket that cannot be reached
+/// leaves the program as it would run without the hook.</summary>
 internal static class StartupHook
 {
     /// <summary>The longest Main waits for the thread to reach its first read, the time a debugger holds the program counted
@@ -25,6 +25,7 @@ internal static class StartupHook
 
     public static void Initialize()
     {
+        ThreadStartEntry.Place();
         string? socket = Environment.GetEnvironmentVariable(Wire.SocketVariable);
         string? token = Environment.GetEnvironmentVariable(Wire.TokenVariable);
         OwnEnvironment.Set(Wire.SocketVariable, null);
