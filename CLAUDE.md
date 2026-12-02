@@ -42,6 +42,7 @@ just notices               # fail naming any carried package the notices miss
 just mcp [FOLDER]          # Passenger as an MCP server over a folder, from a clone of the last build
 just mcp-call FOLDER TOOL [JSON]  # one MCP tool over a folder (a worktree) from the shell, its server kept
 just site-shots [SCENE...] # site/images/<scene>-<dark|light>.webp retaken (macOS, cwebp)
+just site [--check]        # passenger-ide.net's pages built into site/ from site-src (Astro, Svelte); --check writes nothing
 just words [--check]       # translations brought in step (DesktopWords.resx into tools/linux and tools/mac too); --check, a release's gate, fails on any unfinished,
                            # and on a unit an agent's commit marked as a person's review (tools/words.py's AGENT)
 just xlf status|export|import|check  # a translator's units by area (docs/translating/)
@@ -461,7 +462,7 @@ while it is the stand-in, and before any build while a word under `src/` is unfi
 `just words --check`) call `test.yml`: the gate on every system in two shards, and for CI the report lane too.
 A published release is told to Homebrew, WinGet and the AUR by `release.yml`'s last job, their files written only by
 `tools/package-managers.sh` from the release's sums (#1457).
-`site/` is passenger-ide.net, plain HTML and CSS loading only its own files (CSP 'self') and carrying no font for a language's script (each page's `lang` picks the system's own), deployed by the owner by hand:
+`site/` is passenger-ide.net, plain HTML and CSS loading only its own files (CSP 'self') and carrying no font for a language's script (each page's `lang` picks the system's own); its pages are built by `just site` from `site-src` (Astro, each page written once as a Svelte component, its words from the `.xlf` files by the rules in `tools/site-words/reading.json`, its one script `site-src/src/scripts/site.js`, no hydration, no inline code), never `site/*.html` edited by hand, a page's sitemap date its component's `modified`, deployed by the owner by hand:
 each page has its own title, description, canonical, Open Graph tags and `sitemap.xml` entry, a changed share card takes
 a new name, and `just site-shots` retakes its images.
 
