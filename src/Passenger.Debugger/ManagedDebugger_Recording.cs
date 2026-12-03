@@ -667,17 +667,74 @@ public partial class ManagedDebugger
         return other.Top + by;
     }
 
-    /// <summary>The newest recorded call open on a thread now and its moment, as its recorder's slot holds it; null for none.</summary>
-    private (RecorderSlots.OpenCall Call, KeptMoment? Moment)? NewestOpen(int threadId)
+    /// <summary>The recorded call open on a thread now that <paramref name="frame"/> stands in or below, as its recorder's
+    /// slot holds it, and its moment; whether it is the frame's own call; null for none. The calls open above the frame (those
+    /// an exception caught there passes through, before its unwind closes them) are passed over, each matched to a frame
+    /// above it on the thread's stack.</summary>
+    private ((RecorderSlots.OpenCall Call, KeptMoment? Moment) Open, bool Own)? OpenAt(ICorDebugThread thread, ICorDebugILFrame frame)
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
             return null;
         }
         ReadRecorded();
-        return RecorderSlots.Open(region, (uint)threadId).LastOrDefault(call => call.Recorded) is { Recorded: true } newest
-            ? (newest, _callMoments.TryGetValue(newest.Position, out int moment) ? Find(moment) : null)
-            : null;
+        IReadOnlyList<RecorderSlots.OpenCall> open = RecorderSlots.Open(region, (uint)thread.Id);
+        int standing = open.Count - OpenAbove(region, open, thread, frame);
+        bool own = standing > 0 && FunctionOf(region, open[standing - 1].Function) is { } method && method.Module == FindModule(frame.Function.Module)
+            && method.Token == frame.Function.Token;
+        int newest = own && open[standing - 1].Recorded ? standing - 1 : open.Take(standing - (own ? 1 : 0)).ToList().FindLastIndex(call => call.Recorded);
+        return newest < 0 ? null
+            : ((open[newest], _callMoments.TryGetValue(open[newest].Position, out int moment) ? Find(moment) : null), own && newest == standing - 1);
+    }
+
+    /// <summary>How many of a thread's open calls, the newest first, are of frames above <paramref name="frame"/> on its stack:
+    /// each matched to the next such frame of its method, frames of methods the recording does not hook passed over.</summary>
+    private int OpenAbove(RecorderRegion region, IReadOnlyList<RecorderSlots.OpenCall> open, ICorDebugThread thread, ICorDebugILFrame frame)
+    {
+        List<(ModuleInfo? Module, int Token)> above = [];
+        try
+        {
+            if (RangeOf(frame) is not { } at)
+            {
+                return 0;
+            }
+            bool reached = false;
+            foreach (ICorDebugFrame on in FramesOnStack(thread))
+            {
+                reached = RangeOf(on) == at;
+                if (reached)
+                {
+                    break;
+                }
+                if (on is ICorDebugILFrame il)
+                {
+                    above.Add((FindModule(il.Function.Module), il.Function.Token));
+                }
+            }
+            if (!reached)
+            {
+                return 0;
+            }
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke($"Recording: the frames above a moment's on thread {thread.Id} were not read: {error.Message}");
+            return 0;
+        }
+        int matched = 0;
+        int next = 0;
+        for (int i = open.Count - 1; i >= 0; i--)
+        {
+            RecordedMethod? method = FunctionOf(region, open[i].Function);
+            int found = method is null ? -1 : above.FindIndex(next, frameOf => frameOf.Module == method.Module && frameOf.Token == method.Token);
+            if (found < 0)
+            {
+                break;
+            }
+            next = found + 1;
+            matched++;
+        }
+        return matched;
     }
 
     /// <summary>Lets go of the recorder's region as the session ends.</summary>

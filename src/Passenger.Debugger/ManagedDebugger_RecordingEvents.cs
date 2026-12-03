@@ -118,13 +118,14 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Keeps a moment that stands in a frame, not a call, after the calls recorded before it: in the recorded call
-    /// the frame is (its callers and the call it ran in), else one deeper than the newest recorded call open on the thread,
-    /// its rows those <paramref name="read"/> adds to the capture it is given, by their reference there.</summary>
+    /// the frame is (its callers and the call it ran in), else one deeper than the newest recorded call open below the frame
+    /// on the thread (a catch's, under the calls its exception passes through), its rows those <paramref name="read"/> adds
+    /// to the capture it is given, by their reference there.</summary>
     private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read)
     {
-        (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = NewestOpen(thread.Id);
-        bool inside = newest is { } open && _recorder is { } region && FunctionOf(region, open.Call.Function) is { } method && FindModule(frame.Function.Module) == method.Module
-            && frame.Function.Token == method.Token;
+        ((Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment) Open, bool Own)? at = OpenAt(thread, frame);
+        (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = at?.Open;
+        bool inside = at?.Own is true;
         StackFrameInfo place = DescribeFrame(0, frame);
         Capture capture = NewRecordingCapture(null);
         int top = await read(capture);
