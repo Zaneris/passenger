@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: step back debugging for .NET, free";
     export const description = "Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.";
-    export const modified = "2026-12-02";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -68,14 +68,17 @@
                 </Card>
                 <Card title="Fast enough for a game">
                     <p>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to
-                        each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request
-                        through five recorded methods takes 0.07 ms. A program's start takes longer, as .NET runs none of its
-                        precompiled code while calls are recorded: a web API answered its first request after 0.84 s where it
-                        took 0.52 s. Settings turns recording off for work where even that counts.</p>
+                        each call of your code it keeps, so a web app answers as fast recorded as not, and a Godot game
+                        making 6,000 calls a frame takes about a third of a millisecond more a frame. A hot loop of tiny
+                        calls runs about 13 times slower, where .NET's own hooks alone make it 7, and a program's start
+                        takes longer, as .NET runs none of its precompiled code while calls are recorded. Settings turns
+                        recording off where that counts.</p>
                 </Card>
                 <Card title="Within bounds">
-                    <p>A recording keeps the newest 10,000 moments and 64&nbsp;MB of calls, and a method called more than
-                        10,000 times a second records no more until the next, so a long session never fills the machine.</p>
+                    <p>A recording keeps 10,000 moments and 64&nbsp;MB of calls, shared by method: past them, the method
+                        holding the most lets its oldest go first, so a busy loop leaves your rarer calls within
+                        reach. A method called more than 10,000 times a second records no more until the next, and a
+                        recording follows 262,144 methods, saying when a program has more.</p>
                 </Card>
             </div>
         </section>
@@ -202,8 +205,9 @@
                     Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</li>
                 <li><strong>Recording</strong> keeps the calls of your own code, as Just My Code counts it, not every call
                     the framework makes inside itself, in a program Passenger starts on this machine. One attached to as
-                    it ran, run in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or
-                    one loading a .NET profiler of its own records nothing, and the Timeline says why.</li>
+                    it ran, run with Hot Reload or in a container, on a device, a simulator or as Mac Catalyst, an Azure
+                    Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says
+                    why, as it does where the recorder didn't load.</li>
                 <li><strong>The code ahead</strong> is read from a statement's start in the stopped method, and goes no
                     further than the first call whose result it can't read.</li>
                 <li><strong>The 32-bit debugger</strong> downloads once, about 33&nbsp;MB, the first time you debug a 32-bit

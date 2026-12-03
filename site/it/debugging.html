@@ -153,13 +153,13 @@
 
                 <div class="card">
     <h3>Abbastanza veloce per un gioco</h3>
-                    <p>La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&nbsp;ms. L’avvio di un programma richiede più tempo, perché durante la registrazione .NET non esegue nulla del suo codice precompilato: un’API web ha risposto alla prima richiesta dopo 0,84&nbsp;s anziché 0,52&nbsp;s. Le Impostazioni disattivano la registrazione dove anche questo conta.</p>
+                    <p>La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un’app web risponde altrettanto veloce, registrata o no, e un gioco Godot che fa 6.000 chiamate per fotogramma impiega circa un terzo di millisecondo in più a fotogramma. Un ciclo intenso di chiamate minuscole gira circa 13 volte più lento, dove i soli hook di .NET lo rendono 7 volte più lento, e l’avvio di un programma richiede più tempo, perché durante la registrazione .NET non esegue nulla del suo codice precompilato. Le Impostazioni disattivano la registrazione dove questo conta.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Entro i limiti</h3>
-                    <p>Una registrazione conserva i 10.000 momenti più recenti e 64&nbsp;MB di chiamate, e un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, così una sessione lunga non riempie mai il computer.</p>
+                    <p>Una registrazione conserva 10.000 momenti e 64&nbsp;MB di chiamate, ripartiti per metodo: oltre, il metodo che ne tiene di più lascia andare per primi i più vecchi, così un ciclo molto attivo lascia a portata di mano le chiamate più rare. Un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, e una registrazione segue 262.144 metodi, dicendo quando un programma ne ha di più.</p>
                 
 </div>
 
@@ -315,7 +315,7 @@
             <h2>Buono a sapersi</h2>
             <ul class="limits">
                 <li><strong>.NET moderno.</strong> Passenger esegue il debug di programmi sul runtime CoreCLR di .NET, .NET 8 o successivo, e di Blazor WebAssembly. .NET Framework e Mono non sono di competenza di Passenger.</li>
-                <li><strong>La registrazione</strong> conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché.</li>
+                <li><strong>La registrazione</strong> conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito con Ricaricamento rapido o in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché, come fa anche dove il registratore non è stato caricato.</li>
                 <li><strong>Il codice successivo</strong> si legge dall’inizio di un’istruzione nel metodo fermo, e non va oltre la prima chiamata di cui non può leggere il risultato.</li>
                 <li><strong>Il debugger a 32 bit</strong> si scarica una volta, circa 33&nbsp;MB, la prima volta che si esegue il debug di un programma a 32 bit, verificato rispetto ai checksum della versione.</li>
             </ul>

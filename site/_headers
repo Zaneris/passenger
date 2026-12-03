@@ -7,6 +7,10 @@
 /images/*
   Cache-Control: public, max-age=604800
 
+# Named by their content's hash, so a changed file comes under a new name.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # The policy is the pages'; on these it only stops a browser's own viewer from drawing them.
 /sitemap.xml
   ! Content-Security-Policy

@@ -153,13 +153,13 @@
 
                 <div class="card">
     <h3>Rápido o bastante para um jogo</h3>
-                    <p>Gravar roda dentro do seu programa e nunca o para: acrescenta cerca de um quarto de microssegundo a cada chamada do seu código que guarda, então um jogo Godot com 100 objetos em movimento mantém sua taxa de quadros e uma requisição web que passa por cinco métodos gravados leva 0,07&nbsp;ms. O início de um programa demora mais, porque o .NET não executa nada do código pré-compilado dele durante a gravação: uma API web respondeu à primeira requisição depois de 0,84&nbsp;s em vez de 0,52&nbsp;s. As Configurações desativam a gravação onde até isso importa.</p>
+                    <p>A gravação roda dentro do seu programa e nunca o para: acrescenta cerca de um quarto de microssegundo a cada chamada do seu código que guarda, então um aplicativo web responde tão rápido gravado quanto sem gravar, e um jogo Godot que faz 6.000 chamadas por quadro leva cerca de um terço de milissegundo a mais por quadro. Um loop intenso de chamadas minúsculas roda cerca de 13 vezes mais devagar, sendo que os próprios hooks do .NET sozinhos o deixam 7 vezes mais lento, e o início de um programa demora mais, porque o .NET não executa nada do código pré-compilado dele durante a gravação. As Configurações desativam a gravação onde isso importa.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Dentro dos limites</h3>
-                    <p>Uma gravação guarda os 10.000 momentos mais recentes e 64&nbsp;MB de chamadas, e um método chamado mais de 10.000 vezes por segundo para de gravar até o segundo seguinte, então uma sessão longa nunca enche a máquina.</p>
+                    <p>Uma gravação guarda 10.000 momentos e 64&nbsp;MB de chamadas, divididos por método: passado esse limite, o método que mais guarda solta primeiro os mais antigos, então um loop muito ativo deixa ao seu alcance as chamadas mais raras. Um método chamado mais de 10.000 vezes por segundo para de gravar até o segundo seguinte, e uma gravação acompanha 262.144 métodos e avisa quando um programa tem mais.</p>
                 
 </div>
 
@@ -315,7 +315,7 @@
             <h2>Bom saber</h2>
             <ul class="limits">
                 <li><strong>.NET moderno.</strong> O Passenger depura programas no runtime CoreCLR do .NET, .NET 8 ou posterior, e o Blazor WebAssembly. .NET Framework e Mono não são com o Passenger.</li>
-                <li><strong>A gravação</strong> guarda as chamadas do seu próprio código, como o Apenas Meu Código o conta, não cada chamada que o framework faz internamente, em um programa que o Passenger inicia nesta máquina. Um programa ao qual você se anexou enquanto rodava, executado em um contêiner, em um dispositivo, em um simulador ou como app Mac Catalyst, um worker do Azure Functions, ou um que carrega um profiler .NET próprio não grava nada, e a Linha do Tempo diz por quê.</li>
+                <li><strong>A gravação</strong> guarda as chamadas do seu próprio código, como o Apenas Meu Código o conta, não cada chamada que o framework faz internamente, em um programa que o Passenger inicia nesta máquina. Um programa ao qual você se anexou enquanto rodava, executado com Recarga Dinâmica ou em um contêiner, em um dispositivo, em um simulador ou como app Mac Catalyst, um worker do Azure Functions, ou um que carrega um profiler .NET próprio não grava nada, e a Linha do Tempo diz por quê, como também diz onde o gravador não foi carregado.</li>
                 <li><strong>O código que vem</strong> é lido a partir do início de uma instrução no método parado, e não vai além da primeira chamada cujo resultado ele não consegue ler.</li>
                 <li><strong>O depurador de 32 bits</strong> é baixado uma vez, cerca de 33&nbsp;MB, na primeira vez que você depura um programa de 32 bits, verificado em relação às somas de verificação da versão.</li>
             </ul>

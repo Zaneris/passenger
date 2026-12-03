@@ -2947,9 +2947,9 @@
         <target state="translated" state-qualifier="leveraged-mt">गेम के लिए भी काफ़ी तेज़</target>
         <note>debugging: h3 5</note>
       </trans-unit>
-      <trans-unit id="f10b17b517d8">
-        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. A program's start takes longer, as .NET runs none of its precompiled code while calls are recorded: a web API answered its first request after 0.84 s where it took 0.52 s. Settings turns recording off for work where even that counts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग आपके प्रोग्राम के भीतर चलती है और उसे कभी नहीं रोकती: यह आपके कोड की हर रखी गई कॉल में लगभग एक चौथाई माइक्रोसेकंड जोड़ती है, इसलिए 100 चलती चीज़ों वाला Godot गेम अपनी फ़्रेम रेट बनाए रखता है और पाँच रिकॉर्ड किए गए मेथड से गुज़रती वेब रिक्वेस्ट 0.07&amp;nbsp;ms लेती है। प्रोग्राम का स्टार्ट ज़्यादा समय लेता है, क्योंकि रिकॉर्डिंग के दौरान .NET उसका कोई भी पहले से कंपाइल किया कोड नहीं चलाता: एक वेब API ने अपनी पहली रिक्वेस्ट का जवाब 0.52&amp;nbsp;s की जगह 0.84&amp;nbsp;s में दिया। जहाँ इतना भी मायने रखे, वहाँ सेटिंग्स रिकॉर्डिंग बंद करती हैं।</target>
+      <trans-unit id="75ee2347afbc">
+        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a web app answers as fast recorded as not, and a Godot game making 6,000 calls a frame takes about a third of a millisecond more a frame. A hot loop of tiny calls runs about 13 times slower, where .NET's own hooks alone make it 7, and a program's start takes longer, as .NET runs none of its precompiled code while calls are recorded. Settings turns recording off where that counts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग आपके प्रोग्राम के भीतर चलती है और उसे कभी नहीं रोकती: यह आपके कोड की हर रखी गई कॉल में लगभग एक चौथाई माइक्रोसेकंड जोड़ती है, इसलिए वेब ऐप रिकॉर्ड होते हुए भी उतनी ही तेज़ी से जवाब देता है, और हर फ़्रेम में 6,000 कॉल करने वाला Godot गेम हर फ़्रेम में लगभग एक तिहाई मिलीसेकंड ज़्यादा लेता है। छोटी-छोटी कॉल वाला हॉट लूप लगभग 13 गुना धीमा चलता है, जबकि अकेले .NET के अपने हुक ही उसे 7 गुना धीमा कर देते हैं, और प्रोग्राम का स्टार्ट ज़्यादा समय लेता है, क्योंकि रिकॉर्डिंग के दौरान .NET उसका कोई भी पहले से कंपाइल किया कोड नहीं चलाता। जहाँ यह मायने रखे, वहाँ सेटिंग्स रिकॉर्डिंग बंद करती हैं।</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -2957,9 +2957,9 @@
         <target state="translated" state-qualifier="leveraged-mt">सीमा के भीतर</target>
         <note>debugging: h3 6</note>
       </trans-unit>
-      <trans-unit id="291409a6cffd">
-        <source>A recording keeps the newest 10,000 moments and 64&amp;nbsp;MB of calls, and a method called more than 10,000 times a second records no more until the next, so a long session never fills the machine.</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक रिकॉर्डिंग सबसे नए 10,000 पल और 64&amp;nbsp;MB कॉल रखती है, और सेकंड में 10,000 से ज़्यादा बार कॉल होने वाला मेथड अगले सेकंड तक और रिकॉर्ड नहीं करता, ताकि लंबा सेशन भी मशीन को कभी न भरे।</target>
+      <trans-unit id="27928a12fcd4">
+        <source>A recording keeps 10,000 moments and 64&amp;nbsp;MB of calls, shared by method: past them, the method holding the most lets its oldest go first, so a busy loop leaves your rarer calls within reach. A method called more than 10,000 times a second records no more until the next, and a recording follows 262,144 methods, saying when a program has more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक रिकॉर्डिंग 10,000 पल और 64&amp;nbsp;MB कॉल रखती है, जो मेथड के हिसाब से बँटते हैं: इससे आगे, सबसे ज़्यादा पल रखने वाला मेथड पहले अपने सबसे पुराने पल छोड़ता है, ताकि व्यस्त लूप के बावजूद आपकी कम होने वाली कॉल पहुँच में रहें। सेकंड में 10,000 से ज़्यादा बार कॉल होने वाला मेथड अगले सेकंड तक और रिकॉर्ड नहीं करता, और एक रिकॉर्डिंग 2,62,144 मेथड तक फ़ॉलो करती है, और बताती है जब किसी प्रोग्राम में इससे ज़्यादा हों।</target>
         <note>debugging: p 9</note>
       </trans-unit>
       <trans-unit id="ebbc2d60296c">
@@ -3162,9 +3162,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;मॉडर्न .NET।&lt;/strong&gt; Passenger .NET के CoreCLR रनटाइम, .NET 8 या बाद वाले, पर चलने वाले प्रोग्राम और Blazor का WebAssembly डीबग करता है। .NET Framework और Mono, Passenger के दायरे में नहीं हैं।</target>
         <note>debugging: li 1</note>
       </trans-unit>
-      <trans-unit id="266f651d38e7">
-        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;रिकॉर्डिंग&lt;/strong&gt; आपके अपने कोड की कॉल रखती है, जैसा Just My Code उसे गिनता है, फ़्रेमवर्क के अंदर की हर कॉल नहीं, और उस प्रोग्राम में जिसे Passenger इसी मशीन पर शुरू करता है। चलते हुए जिससे अटैच किया गया हो, जो कंटेनर में, किसी डिवाइस पर, सिम्युलेटर में या Mac Catalyst ऐप के रूप में चले, Azure Functions का वर्कर, या जो अपना .NET प्रोफ़ाइलर लोड करे, वह प्रोग्राम कुछ रिकॉर्ड नहीं करता, और टाइमलाइन बताती है क्यों।</target>
+      <trans-unit id="9b84da195c69">
+        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run with Hot Reload or in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why, as it does where the recorder didn't load.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;रिकॉर्डिंग&lt;/strong&gt; आपके अपने कोड की कॉल रखती है, जैसा Just My Code उसे गिनता है, फ़्रेमवर्क के अंदर की हर कॉल नहीं, और उस प्रोग्राम में जिसे Passenger इसी मशीन पर शुरू करता है। चलते हुए जिससे अटैच किया गया हो, जो Hot Reload के साथ या कंटेनर में, किसी डिवाइस पर, सिम्युलेटर में या Mac Catalyst ऐप के रूप में चले, Azure Functions का वर्कर, या जो अपना .NET प्रोफ़ाइलर लोड करे, वह प्रोग्राम कुछ रिकॉर्ड नहीं करता, और टाइमलाइन बताती है क्यों, जैसे वह तब भी बताती है जब रिकॉर्डर लोड नहीं हुआ।</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">

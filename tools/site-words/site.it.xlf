@@ -2947,9 +2947,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Abbastanza veloce per un gioco</target>
         <note>debugging: h3 5</note>
       </trans-unit>
-      <trans-unit id="f10b17b517d8">
-        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. A program's start takes longer, as .NET runs none of its precompiled code while calls are recorded: a web API answered its first request after 0.84 s where it took 0.52 s. Settings turns recording off for work where even that counts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&amp;nbsp;ms. L’avvio di un programma richiede più tempo, perché durante la registrazione .NET non esegue nulla del suo codice precompilato: un’API web ha risposto alla prima richiesta dopo 0,84&amp;nbsp;s anziché 0,52&amp;nbsp;s. Le Impostazioni disattivano la registrazione dove anche questo conta.</target>
+      <trans-unit id="75ee2347afbc">
+        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a web app answers as fast recorded as not, and a Godot game making 6,000 calls a frame takes about a third of a millisecond more a frame. A hot loop of tiny calls runs about 13 times slower, where .NET's own hooks alone make it 7, and a program's start takes longer, as .NET runs none of its precompiled code while calls are recorded. Settings turns recording off where that counts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un’app web risponde altrettanto veloce, registrata o no, e un gioco Godot che fa 6.000 chiamate per fotogramma impiega circa un terzo di millisecondo in più a fotogramma. Un ciclo intenso di chiamate minuscole gira circa 13 volte più lento, dove i soli hook di .NET lo rendono 7 volte più lento, e l’avvio di un programma richiede più tempo, perché durante la registrazione .NET non esegue nulla del suo codice precompilato. Le Impostazioni disattivano la registrazione dove questo conta.</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -2957,9 +2957,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Entro i limiti</target>
         <note>debugging: h3 6</note>
       </trans-unit>
-      <trans-unit id="291409a6cffd">
-        <source>A recording keeps the newest 10,000 moments and 64&amp;nbsp;MB of calls, and a method called more than 10,000 times a second records no more until the next, so a long session never fills the machine.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una registrazione conserva i 10.000 momenti più recenti e 64&amp;nbsp;MB di chiamate, e un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, così una sessione lunga non riempie mai il computer.</target>
+      <trans-unit id="27928a12fcd4">
+        <source>A recording keeps 10,000 moments and 64&amp;nbsp;MB of calls, shared by method: past them, the method holding the most lets its oldest go first, so a busy loop leaves your rarer calls within reach. A method called more than 10,000 times a second records no more until the next, and a recording follows 262,144 methods, saying when a program has more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una registrazione conserva 10.000 momenti e 64&amp;nbsp;MB di chiamate, ripartiti per metodo: oltre, il metodo che ne tiene di più lascia andare per primi i più vecchi, così un ciclo molto attivo lascia a portata di mano le chiamate più rare. Un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, e una registrazione segue 262.144 metodi, dicendo quando un programma ne ha di più.</target>
         <note>debugging: p 9</note>
       </trans-unit>
       <trans-unit id="ebbc2d60296c">
@@ -3162,9 +3162,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET moderno.&lt;/strong&gt; Passenger esegue il debug di programmi sul runtime CoreCLR di .NET, .NET 8 o successivo, e di Blazor WebAssembly. .NET Framework e Mono non sono di competenza di Passenger.</target>
         <note>debugging: li 1</note>
       </trans-unit>
-      <trans-unit id="266f651d38e7">
-        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché.</target>
+      <trans-unit id="9b84da195c69">
+        <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run with Hot Reload or in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why, as it does where the recorder didn't load.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del codice proprio, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ci si è connessi mentre era in esecuzione, eseguito con Ricaricamento rapido o in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché, come fa anche dove il registratore non è stato caricato.</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">
