@@ -64,7 +64,7 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(StopReasons.Entry, stoppedEvent.Reason);
         Assert.NotNull(stoppedEvent.ThreadId);
         DapStackFrame topFrame = await host.TopFrameAsync(stoppedEvent.ThreadId!.Value);
-        Assert.Contains("Main", topFrame.Name);
+        Assert.Contains("Program (top-level statements)", topFrame.Name);
         Assert.EndsWith("Program.cs", topFrame.Source?.Path);
         Assert.Equal(Debuggees.Line("TopLevelStatementsConsoleApp", "int test = 4;"), topFrame.Line);
         ScopesResponse? scopesResponse = await host.ScopesAsync(topFrame.Id);
@@ -110,7 +110,7 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(StopReasons.Entry, stoppedEvent.Reason);
         Assert.NotNull(stoppedEvent.ThreadId);
         DapStackFrame topFrame = await host.TopFrameAsync(stoppedEvent.ThreadId!.Value);
-        Assert.Contains("Main", topFrame.Name);
+        Assert.Contains("Program (top-level statements)", topFrame.Name);
         Assert.EndsWith("Program.cs", topFrame.Source?.Path);
         Assert.Equal(Debuggees.Line("AsyncTopLevelStatementsConsoleApp", "int test = 4;"), topFrame.Line);
         ScopesResponse? scopesResponse = await host.ScopesAsync(topFrame.Id);
@@ -190,7 +190,7 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
 
         StoppedEvent stop = await host.WaitForStoppedEvent();
         Assert.NotEmpty((await host.RequestAsync<ThreadsResponse>(DapCommands.Threads)).Threads);
-        Assert.Contains("Main", (await host.TopFrameAsync(stop.ThreadId!.Value)).Name);
+        Assert.Contains("Program (top-level statements)", (await host.TopFrameAsync(stop.ThreadId!.Value)).Name);
         await host.ContinueAsync();
         (string output, int? exitCode) = await host.WaitForEnd();
         Assert.True(output.Length == 1024 * 64 && exitCode == 42,
@@ -216,7 +216,7 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
             StoppedEvent stopped = await host.WaitForStoppedEvent();
             Assert.True((stopped.Reason, stopped.Line) == (StopReasons.Breakpoint, first),
                 $"Launch {launch} in the terminal stopped for {stopped.Reason} at line {stopped.Line}, not at the breakpoint on Main's first line ({first})");
-            Assert.True(terminal.Program is { } program && DotnetProcesses.Runs(program) && (await host.TopFrameAsync(stopped.ThreadId!.Value)).Name.Contains("Main", StringComparison.Ordinal),
+            Assert.True(terminal.Program is { } program && DotnetProcesses.Runs(program) && (await host.TopFrameAsync(stopped.ThreadId!.Value)).Name.Contains("Program (top-level statements)", StringComparison.Ordinal),
                 $"Launch {launch} stopped somewhere other than in the program the terminal started");
         }
     }
