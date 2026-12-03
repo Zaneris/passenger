@@ -435,8 +435,8 @@ public sealed class FormProperties : DockPanel
             grid.Label.Classes.Set(StyleClasses.Strong, row.Property?.Set == true || row.Event?.Handler is not null);
             string text = row.Property?.Text ?? row.Event?.Handler ?? string.Empty;
             grid.Value.Text = text;
-            ToolTip.SetTip(grid.Label, row.Property?.Description ?? row.Event?.Description);
-            ToolTip.SetTip(grid.Value, text.Length > 0 ? text : null);
+            ShownWords.Set(grid.Label, ToolTip.TipProperty, (row.Property?.Description ?? row.Event?.Description) is { } described ? Words.Verbatim(described) : null);
+            ShownWords.Set(grid.Value, ToolTip.TipProperty, text.Length > 0 ? Words.Verbatim(text) : null);
             grid.Source.Text = row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category;
             bool typed = typing == row.Name;
             bool editable = !typed && row.Property is { ReadOnly: false };

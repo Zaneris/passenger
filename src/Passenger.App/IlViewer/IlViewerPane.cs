@@ -116,7 +116,7 @@ internal sealed class IlViewerPane : UserControl
         bool hasCode = compiled is not null;
         source.Text = caption;
         source.IsVisible = caption is not null;
-        ToolTip.SetTip(source, hasCode ? captionTip ?? caption : null);
+        ShownWords.Set(source, ToolTip.TipProperty, hasCode && (captionTip ?? caption) is { } tip ? Words.Verbatim(tip) : null);
         empty.Say(message);
         empty.Offer(result?.Unbuilt == true ? AppActions.Build : null, ActionTitles.Build);
         empty.IsVisible = !hasCode;

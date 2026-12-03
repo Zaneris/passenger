@@ -284,6 +284,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{component}, {type}, in {x}, {y}, {width} per {height}</target>
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
       </trans-unit>
+      <trans-unit id="ToolboxTip">
+        <source>{name}: {description}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {description}</target>
+        <note>A Toolbox item's tip: its name, then what its control says it is for ({description}, the control's own words).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

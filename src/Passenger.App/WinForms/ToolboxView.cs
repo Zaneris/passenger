@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.WinForms;
 
@@ -276,7 +277,8 @@ public sealed class ToolboxView : DockPanel
             name.Text = shown.Entry?.Name ?? shown.Group;
             picture.Source = shown.Picture;
             picture.IsVisible = shown.Entry is not null;
-            ToolTip.SetTip(row, shown.Entry is { } entry ? entry.Description is { } said ? $"{entry.Name}: {said}" : entry.Name : null);
+            ShownWords.Set(row, ToolTip.TipProperty, shown.Entry is { } entry
+                ? entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : null);
         });
     }
 }

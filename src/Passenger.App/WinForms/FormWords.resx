@@ -237,4 +237,8 @@
     <value>{component}, {type}, at {x}, {y}, {width} by {height}</value>
     <comment>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</comment>
   </data>
+  <data name="ToolboxTip" xml:space="preserve">
+    <value>{name}: {description}</value>
+    <comment>A Toolbox item's tip: its name, then what its control says it is for ({description}, the control's own words).</comment>
+  </data>
 </root>
