@@ -160,7 +160,16 @@ public sealed class SettingsTests : IDisposable
             string[] greyed = [.. choices.Zip(LanguageSetting.Values).Where(c => c.First.IsEnabled != (LanguageSetting.WhyNot(c.Second) is null)
                 || ToolTip.GetTip(c.First) as string != LanguageSetting.WhyNot(c.Second)?.Shown || (!OperatingSystem.IsLinux() && !c.First.IsEnabled)).Select(c => c.Second ?? "System")];
             Assert.True(greyed.Length == 0, $"The Language row greys [{string.Join(", ", greyed)}] otherwise than an installed face draws them, or without saying why");
+            // A number box writes its number as the language in force writes numbers, as its note does ("10,000 at first").
+            dialog.Page = SettingsDialog.DebuggerPage;
+            Ui.Settle();
+            TextBox calls = Editor<NumericUpDown>(dialog, "Calls recorded per method").GetVisualDescendants().OfType<TextBox>().First();
+            Assert.True(calls.Text == "10,000", $"Calls recorded per method's box reads \"{calls.Text}\" in English, where its note says 10,000");
             UiLanguage.Put(LanguageSetting.InForce("de"));
+            Ui.Settle();
+            Assert.True(calls.Text == "10.000", $"Calls recorded per method's box reads \"{calls.Text}\" once German is in force, where German writes 10.000");
+            dialog.Page = SettingsDialog.GeneralPage;
+            Ui.Settle();
             string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
             Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
                 $"In German the Language row names English, German and French [{string.Join(", ", inGerman)}], not in themselves and in German");

@@ -452,6 +452,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "        OptionRow row = new(StyleClasses.OptionRow);");
     }
 
+    /// <summary>A number box is NumberBoxes' (Counting, a port's Naming), so each writes and reads its number as the language
+    /// in force writes numbers, as its note does: a NumericUpDown made anywhere else, or a format given one by hand, fails
+    /// here, naming its line.</summary>
+    [Fact]
+    public void Every_number_box_writes_its_number_as_the_language_in_force_through_NumberBoxes()
+    {
+        Regex byHand = new(@"(?<!NumberBoxes\.(?:Counting|Naming)\()\bnew NumericUpDown\b|\bNumericUpDown\s+\w+\s*=\s*new\s*\(|\bFormatString\s*=|<NumericUpDown\b");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/NumberBoxes.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} number boxes are made by hand, so each writes 10000 where its note and the language say "
+            + $"10,000: make each through NumberBoxes.Counting, a port's NumberBoxes.Naming:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "    private readonly NumericUpDown port = new() { Name = \"DatabasePort\", Minimum = 1, Maximum = 65535 };");
+        Assert.Matches(byHand, "        Timeout = new NumericUpDown { Minimum = 1, Maximum = 600, FormatString = \"0\" };");
+        Assert.DoesNotMatch(byHand, "        CopiesBox = NumberBoxes.Counting(new NumericUpDown { Minimum = 1, Name = \"CopiesBox\" });");
+    }
+
     /// <summary>The rest of the member a place in a C# file stands in, to its closing brace at a member's indent.</summary>
     private static string MemberAfter(string text, int at)
     {

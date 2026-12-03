@@ -142,11 +142,11 @@ public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSetting
     /// <summary>The spin box alone, for a row the dialog builds round it.</summary>
     public NumericUpDown Box(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        NumericUpDown number = new()
+        NumericUpDown number = NumberBoxes.Counting(new NumericUpDown
         {
             Value = (decimal)get(now), Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, MaxWidth = OptionRow.NumberWidth,
-            HorizontalAlignment = HorizontalAlignment.Stretch, FormatString = step < 1 ? "0.0" : "0",
-        };
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        }, places: step < 1 ? 1 : 0);
         number.ValueChanged += (_, e) =>
         {
             if (e.NewValue is { } next)

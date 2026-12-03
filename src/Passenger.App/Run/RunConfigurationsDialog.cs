@@ -138,7 +138,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         });
         GodotBox = new FormDropDown { ItemsSource = godotStartItems, Name = "GodotBox" };
         SceneBox = new FormDropDown { ItemsSource = Choices(SceneStarts), Name = "SceneBox" };
-        CopiesBox = new NumericUpDown { Minimum = 1, Maximum = GameCopies.Most, Increment = 1, FormatString = "0", Width = 140, Name = "CopiesBox" };
+        CopiesBox = NumberBoxes.Counting(new NumericUpDown { Minimum = 1, Maximum = GameCopies.Most, Increment = 1, Width = 140, Name = "CopiesBox" });
         ShownWords.Set(CopiesBox, ToolTip.TipProperty, LaunchWords.CopiesTip);
         CopyArgumentsBox = new TextBox
         {

@@ -50,7 +50,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         Body[ShownWords.PlaceholderTextProperty] = EndpointWords.BodyPlaceholder;
         Criteria = Mono(string.Join("\n", request.Expectations.Select(e => e.ToString())), multiline: true);
         Criteria.PlaceholderText = CriteriaExamples;
-        Timeout = new NumericUpDown { Minimum = 1, Maximum = 600, Value = 30, Increment = 5, FormatString = "0", Width = 120 };
+        Timeout = NumberBoxes.Counting(new NumericUpDown { Minimum = 1, Maximum = 600, Value = 30, Increment = 5, Width = 120 });
         FollowRedirects = new CheckBox { [ShownWords.ContentProperty] = EndpointWords.FollowRedirects, IsChecked = true };
         AcceptAnyCertificate = new CheckBox { [ShownWords.ContentProperty] = EndpointWords.AcceptAnyCertificate, [ShownWords.TipProperty] = EndpointWords.AcceptAnyTip };
 

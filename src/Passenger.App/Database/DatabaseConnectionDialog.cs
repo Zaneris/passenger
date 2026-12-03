@@ -23,7 +23,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly FormDropDown provider = new() { Name = "DatabaseProvider", ItemsSource = DatabaseKinds.Offered, SelectedIndex = 1 };
     private readonly TextBox name = new() { Name = "DatabaseConnectionName", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ConnectionNamePlaceholder };
     private readonly TextBox host = new() { Name = "DatabaseHost", Text = Localhost };
-    private readonly NumericUpDown port = new() { Name = "DatabasePort", Minimum = 1, Maximum = 65535, Value = 5432, FormatString = "0" };
+    private readonly NumericUpDown port = NumberBoxes.Naming(new NumericUpDown { Name = "DatabasePort", Minimum = 1, Maximum = 65535, Value = 5432 });
     private readonly TextBox database = new() { Name = "DatabaseName" };
     private readonly TextBox user = new() { Name = "DatabaseUser" };
     private readonly TextBox password = new() { Name = "DatabasePassword", PasswordChar = '•', RevealPassword = false };
@@ -39,7 +39,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly TextBox clientKeyPassword = new() { Name = "DatabaseSslKeyPassword", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.WhereKeyEncrypted };
     private readonly CheckBox tunnel = new() { Name = "DatabaseSshTunnel", [ShownWords.ContentProperty] = DatabaseWords.ThroughSshTunnel };
     private readonly TextBox sshHost = new() { Name = "DatabaseSshHost", [ShownWords.PlaceholderTextProperty] = DatabaseWords.SshHostPlaceholder };
-    private readonly NumericUpDown sshPort = new() { Name = "DatabaseSshPort", Minimum = 1, Maximum = 65535, Value = null, FormatString = "0" };
+    private readonly NumericUpDown sshPort = NumberBoxes.Naming(new NumericUpDown { Name = "DatabaseSshPort", Minimum = 1, Maximum = 65535, Value = null });
     private readonly TextBox sshUser = new() { Name = "DatabaseSshUser" };
     private readonly TextBox sshKey = new() { Name = "DatabaseSshKey", [ShownWords.PlaceholderTextProperty] = DatabaseWords.Optional };
     private readonly TextBox sshSecret = new() { Name = "DatabaseSshPassword", PasswordChar = '•', RevealPassword = false };
