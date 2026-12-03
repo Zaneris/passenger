@@ -13,27 +13,32 @@ public class PrimitiveTextTests
         ("a char and whole numbers read as a local of their type", () =>
         {
             Assert.Equal("90 'Z'", ManagedDebugger.PrimitiveText(CorElementType.CHAR, BitConverter.GetBytes('Z')));
+            Assert.Equal("40845 '龍'", ManagedDebugger.PrimitiveText(CorElementType.CHAR, BitConverter.GetBytes('龍')));
             Assert.Equal("-7", ManagedDebugger.PrimitiveText(CorElementType.I1, [unchecked((byte)-7)]));
             Assert.Equal("4000000000", ManagedDebugger.PrimitiveText(CorElementType.U4, BitConverter.GetBytes(4000000000u)));
-        }),
-        ("a real number is written as C# writes its literal, whatever the culture", () =>
-        {
-            CultureInfo was = CultureInfo.CurrentCulture;
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-            try
-            {
-                Assert.Equal("0.75", ManagedDebugger.PrimitiveText(CorElementType.R8, BitConverter.GetBytes(0.75)));
-                Assert.Equal("0.5", ManagedDebugger.PrimitiveText(CorElementType.R4, BitConverter.GetBytes(0.5f)));
-            }
-            finally
-            {
-                CultureInfo.CurrentCulture = was;
-            }
         }),
         ("a native integer is as wide as the bytes the program holds it in", () =>
         {
             Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I, BitConverter.GetBytes(-42)));
             Assert.Equal("4000000000", ManagedDebugger.PrimitiveText(CorElementType.U, BitConverter.GetBytes(4000000000UL)));
+        }),
+        ("a number is written as C# writes its literal, whatever the culture's decimal separator and minus sign", () =>
+        {
+            CultureInfo was = CultureInfo.CurrentCulture;
+            // A decimal comma, and U+2212 for its minus sign.
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+            try
+            {
+                Assert.Equal("0.75", ManagedDebugger.PrimitiveText(CorElementType.R8, BitConverter.GetBytes(0.75)));
+                Assert.Equal("0.5", ManagedDebugger.PrimitiveText(CorElementType.R4, BitConverter.GetBytes(0.5f)));
+                Assert.Equal("-7", ManagedDebugger.PrimitiveText(CorElementType.I1, [unchecked((byte)-7)]));
+                Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I4, BitConverter.GetBytes(-42)));
+                Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I, BitConverter.GetBytes(-42L)));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = was;
+            }
         }),
         ("bytes short of the type's width read the rest as zero", () => Assert.Equal("0", ManagedDebugger.PrimitiveText(CorElementType.U8, []))));
 }
