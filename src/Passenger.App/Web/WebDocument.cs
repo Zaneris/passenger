@@ -63,17 +63,21 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Whether the server has pushed its diagnostics for the file since it connected.</summary>
     private bool spoken;
 
-    /// <param name="beside">The marks of Passenger's own reading the file's last server had beside its own, which this one
-    /// shows beside its own from the start (<see cref="ShowBeside"/>), as nothing reads the file again for them.</param>
-    internal WebDocument(OpenDocument document, WebServerKind kind, string languageId, IReadOnlyList<Marker> beside)
+    /// <param name="before">The marks of Passenger's own reading the file's last server had (<see cref="Carried"/>), which
+    /// this one shows as that one did from the start, as nothing reads the file again for them.</param>
+    internal WebDocument(OpenDocument document, WebServerKind kind, string languageId, CarriedMarks before)
     {
         this.document = document;
         Kind = kind;
         LanguageId = languageId;
         diagnostics = new ServerDiagnostics(document, Checker);
         // What a server before this one marked moves with the text until this one says otherwise.
-        diagnostics.Adopt(beside.Count == 0 ? document.Markers : [.. document.Markers.Where(m => !beside.Contains(m))]);
-        this.beside.Set(document.Text, beside);
+        diagnostics.Adopt(before.Beside.Count + before.Passengers.Count == 0 ? document.Markers
+            : [.. document.Markers.Where(m => !before.Beside.Contains(m) && !before.Passengers.Contains(m))]);
+        beside.Set(document.Text, before.Beside);
+        passengers.Set(document.Text, before.Passengers);
+        // Its marks adopted stand for what the last server said until this one speaks.
+        spoken = before.Spoken;
         document.Text.Changed += OnChanged;
         document.Saved += OnSaved;
         document.PropertyChanged += OnDocumentChanged;
@@ -167,6 +171,9 @@ public sealed class WebDocument : IServerDocument, IDisposable
 
     /// <summary>The marks of Passenger's own reading shown beside the server's, as the text has carried them.</summary>
     public IReadOnlyList<Marker> Beside => beside.Items;
+
+    /// <summary>The marks of Passenger's own reading as they stand now, for a server after this one to show as this one does.</summary>
+    internal CarriedMarks Carried => new(beside.Items, passengers.Items, spoken);
 
     /// <summary>Marks of Passenger's own reading the server never gives, in the order of their starts, shown beside the server's.</summary>
     public void ShowBeside(IReadOnlyList<Marker> markers)
@@ -536,4 +543,13 @@ public sealed class WebDocument : IServerDocument, IDisposable
             .Select(c => new ColourMark(c.Line, Avalonia.Media.Color.FromArgb(Byte(c.Color.Alpha), Byte(c.Color.Red), Byte(c.Color.Green), Byte(c.Color.Blue))))];
 
     private static byte Byte(double component) => (byte)Math.Clamp(Math.Round(component * 255), 0, 255);
+}
+
+/// <summary>A file's marks of Passenger's own reading as its last server had them: those beside the server's
+/// (<see cref="WebDocument.ShowBeside"/>), a GDScript's shown until the server speaks (<see cref="WebDocument.ShowPassengers"/>),
+/// and whether it had spoken of the file.</summary>
+internal sealed record CarriedMarks(IReadOnlyList<Marker> Beside, IReadOnlyList<Marker> Passengers, bool Spoken)
+{
+    /// <summary>A file's first server's: none.</summary>
+    public static readonly CarriedMarks None = new([], [], false);
 }

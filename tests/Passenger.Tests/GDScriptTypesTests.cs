@@ -44,8 +44,8 @@ public sealed class GDScriptTypesTests
         Flow.StepApart<GDScriptTypesTests>(nameof(A_nodes_csharp_scripts_members_complete_hover_and_go_to_their_declaration_from_a_gdscript),
             test => test.A_nodes_csharp_scripts_members_complete_hover_and_go_to_their_declaration_from_a_gdscript());
         OpenWindows.CloseAll();
-        Flow.StepApart<GDScriptTypesTests>(nameof(Godots_warnings_and_errors_are_marked_before_its_server_starts_and_each_fix_is_one_command),
-            test => test.Godots_warnings_and_errors_are_marked_before_its_server_starts_and_each_fix_is_one_command());
+        Flow.StepApart<GDScriptTypesTests>(nameof(Godots_warnings_and_errors_are_marked_before_its_server_starts_stand_as_it_starts_again_and_each_fix_is_one_command),
+            test => test.Godots_warnings_and_errors_are_marked_before_its_server_starts_stand_as_it_starts_again_and_each_fix_is_one_command());
         OpenWindows.CloseAll();
         Flow.StepApart<GDScriptTypesTests>(nameof(Reformat_code_lays_a_gdscript_out_by_godots_style_guide_as_one_command_a_selection_only_its_lines),
             test => test.Reformat_code_lays_a_gdscript_out_by_godots_style_guide_as_one_command_a_selection_only_its_lines());
@@ -169,12 +169,13 @@ public sealed class GDScriptTypesTests
     private const string Warned = "extends Node\n\n\nfunc coroutine() -> int:\n\tawait get_tree().process_frame\n\tprint(\"waited\")\n\n\n"
         + "func _ready() -> void:\n\tvar unused := 1\n\tcoroutine()\n";
 
-    private void Godots_warnings_and_errors_are_marked_before_its_server_starts_and_each_fix_is_one_command()
+    private void Godots_warnings_and_errors_are_marked_before_its_server_starts_stand_as_it_starts_again_and_each_fix_is_one_command()
     {
         TestFolders.Write(folder, "project.godot", "; Engine configuration file.\nconfig_version=5\n\n[application]\n\nconfig/name=\"Types\"\n\n[debug]\n\n"
             + "gdscript/warnings/inferred_declaration=1\ngdscript/warnings/missing_await=1\n");
         TestFolders.Write(folder, "warned.gd", Warned);
         (MainWindow window, OpenDocument document, TaskCompletionSource release) = Open("warned.gd");
+        TaskCompletionSource again = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -190,9 +191,21 @@ public sealed class GDScriptTypesTests
             Assert.Equal(MarkerKind.Error, document.Markers.First(m => m.Message == marked[0]).Kind);
             Assert.True(window.Session.Web?.For(document) is not { Serving: true }, "Godot's server answered: the test's hold of its start did not hold");
 
+            // The servers started again (another runtime chosen), Godot's held at its start again: the marks stand, each once.
+            Task<int>? heldAgain = godot is { Exists: true } ? window.Session.Web!.HoldNextConfigure(again.Task) : null;
+            window.Session.Web!.UseRuntime(Passenger.App.Settings.RuntimeChoice.Bun, null);
+            if (heldAgain is not null)
+            {
+                Ui.AwaitPumped(heldAgain, "Godot's GDScript server held at its start again", TimeSpan.FromMinutes(1));
+            }
+            Assert.True(marked.All(m => document.Markers.Count(k => k.Message == m) == 1),
+                $"Passenger's marks did not stand each once as the servers started again: {string.Join(" | ", document.Markers.Select(m => m.Message))}");
+
             Fix(window, editor, "var unu", "Prefix 'unused' with an underscore");
             Ui.PumpUntil(() => document.Text.Snapshot.ToString().Contains("\tvar _unused := 1\n", StringComparison.Ordinal) && !document.Markers.Any(m => m.Message == marked[2]),
                 "the variable prefixed and its warning gone", TimeSpan.FromSeconds(30));
+            Assert.True(document.Markers.Count == 3 && document.Markers.DistinctBy(m => m.Message).Count() == 3,
+                $"The script read again did not mark each of its three findings once: {string.Join(" | ", document.Markers.Select(m => m.Message))}");
             Ui.Run(window, EditorActions.Undo, settle: false);
             Ui.PumpUntil(() => document.Text.Snapshot.ToString() == Warned && document.Markers.Any(m => m.Message == marked[2]),
                 "Undo to take the fix back whole, and the warning marked again", TimeSpan.FromSeconds(30));
@@ -210,6 +223,7 @@ public sealed class GDScriptTypesTests
         {
             window.Close();
             release.SetResult();
+            again.SetResult();
         }
     }
 
