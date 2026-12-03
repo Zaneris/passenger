@@ -16,7 +16,7 @@ internal sealed class TestsCache(string path)
 {
     /// <summary>The reading of tests the entries hold: raised whenever <see cref="TestsAtCaret"/> reads a file otherwise, or
     /// the entries are written otherwise.</summary>
-    public const int Schema = 2;
+    public const int Schema = 3;
 
     private const string Magic = "passenger-tests";
 
@@ -200,7 +200,8 @@ internal sealed class TestsCache(string path)
             {
                 cases[c] = strings.Next();
             }
-            tests[i] = new DeclaredTest(type, method, line, traits, inherited) { Cases = cases, Code = reader.ReadUInt64() };
+            bool marked = reader.ReadBoolean();
+            tests[i] = new DeclaredTest(type, method, line, traits, inherited) { Cases = cases, Explicit = marked, Code = reader.ReadUInt64() };
         }
         HashSet<string> methods = Set(strings);
         return new FileTests(types, tests, methods) { Attributes = Set(strings) };
@@ -299,6 +300,7 @@ internal sealed class TestsCache(string path)
             {
                 writer.Write7BitEncodedInt(number(name));
             }
+            writer.Write(test.Explicit);
             writer.Write(test.Code);
         }
         WriteSet(writer, read.Methods, number);

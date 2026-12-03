@@ -75,6 +75,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     public async Task An_agents_test_runs_answer_what_each_came_to_held_to_what_an_answer_carries()
     {
         await Flow.StepApartAsync("an agents run of a passing test after a failure answers no failure of a test it did not run", () => new McpTests(restored), t => t.An_agents_run_of_a_passing_test_after_a_failure_answers_no_failure_of_a_test_it_did_not_run());
+        await Flow.StepApartAsync("an agents run of two projects says not run and why of an explicit test asked beside others and of the project that gave no result", () => new McpTests(restored), t => t.An_agents_run_of_two_projects_says_not_run_and_why_of_an_explicit_test_and_of_the_project_that_gave_no_result());
         await Flow.StepApartAsync("an agents run with coverage answers what its tests ran of the code and each files lines never run", () => new McpTests(restored), t => t.An_agents_run_with_coverage_answers_what_its_tests_ran_of_the_code_and_each_files_lines_never_run());
         await Flow.StepApartAsync("an agent makes a fake of a dependency through a code action and fills a calls arguments with its mocking librarys doubles and tests using them run green", () => new McpTests(restored), t => t.An_agent_makes_a_fake_of_a_dependency_and_fills_a_calls_arguments_with_its_mocking_librarys_doubles_and_tests_using_them_run_green());
         await Flow.StepApartAsync("an agents unit test actions answer what the run came to", () => new McpTests(restored), t => t.An_agents_unit_test_actions_answer_what_the_run_came_to());
@@ -556,6 +557,28 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(four.GetProperty("failures").GetArrayLength() == 0, $"A run of one passing test answered failures of tests it did not run, as if they had failed in it: {four}");
         JsonElement failed = Assert.Single((await Call(client, McpTools.TestsList, new() { ["state"] = "failed" })).EnumerateArray());
         Assert.Equal("Sums.Tests.SumTests.Two_and_two_make_five", failed.GetProperty("test").GetString());
+    }
+
+    /// <summary>tests_run of an xUnit v3 project holding an explicit test beside a fact, and of one whose theory's rows are of
+    /// the process that looks for them, answers the tally the Unit Tests window says: the explicit test and the project that
+    /// gave no result each said not run and why; tests_list names them not run.</summary>
+    private async Task An_agents_run_of_two_projects_says_not_run_and_why_of_an_explicit_test_and_of_the_project_that_gave_no_result()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-unanswered-"));
+        DeleteAtEnd(folder);
+        await TestFolders.PrepareAsync(async () =>
+        {
+            TestingPlatformFolders.WriteUnanswered(folder);
+            await Restore.RunAsync(Path.Combine(folder, "Suite.slnx"));
+        }, folder);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        JsonElement run = await Call(client, McpTools.TestsRun);
+        string summary = Regex.Replace(run.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern};", ";");
+        Assert.True(summary == $"Tests passed: 1, failed: 0, not run: 3 of 4; Rolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it; " +
+            "Only_when_asked is explicit: it runs only when asked for alone or with other explicit tests",
+            $"tests_run did not account for the explicit test and the project that gave no result: {run}");
+        string[] notRun = [.. (await Call(client, McpTools.TestsList, new() { ["state"] = "notRun" })).EnumerateArray().Select(t => t.GetProperty("test").GetString()!).Order(StringComparer.Ordinal)];
+        Assert.True(notRun is ["Rolls.Tests.RollTests.Rolls", "Sums.Tests.SumTests.Only_when_asked"], $"tests_list named these not run: {string.Join(", ", notRun)}");
     }
 
     /// <summary>tests_run with coverage answers what the tests ran of the code they test: the share of its lines and branches,

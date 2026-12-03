@@ -127,6 +127,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{skipped, plural, =0 {Testes aprovados: {passed, number}, com falha: {failed, number} de {total, number} em {elapsed}} other {Testes aprovados: {passed, number}, com falha: {failed, number}, ignorados: # de {total, number} em {elapsed}}}</target>
         <note>A run's tally: how many tests passed, failed and were skipped, of how many, and how long it took.</note>
       </trans-unit>
+      <trans-unit id="TallyNotRun">
+        <source>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number}, not run: {notRun, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: #, not run: {notRun, number} of {total, number} in {elapsed}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{skipped, plural, =0 {Testes aprovados: {passed, number}, com falha: {failed, number}, não executados: {notRun, number} de {total, number} em {elapsed}} other {Testes aprovados: {passed, number}, com falha: {failed, number}, ignorados: #, não executados: {notRun, number} de {total, number} em {elapsed}}}</target>
+        <note>A run's tally where tests it asked for gave no result: how many passed, failed, were skipped and were not run, of how many, and how long it took.</note>
+      </trans-unit>
       <trans-unit id="TallyStopped">
         <source>{tally}, stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">{tally}, interrompido</target>
@@ -145,12 +150,47 @@
       <trans-unit id="NoTestRan">
         <source>No test ran: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum teste foi executado: {why}</target>
-        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} names each test project that gave none (RanNone), apart by semicolons.</note>
+        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} says why, apart by semicolons: each test project that gave none (RanNone, RanNoneOf), and the explicit tests asked (ExplicitAsked).</note>
       </trans-unit>
       <trans-unit id="RanNone">
         <source>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} não deu resultado para {tests, plural, one {o teste pedido} many {nenhum dos # de testes pedidos} other {nenhum dos # testes pedidos}}</target>
         <note>Why a run said no test ran: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") whose test host was asked to run its tests and told no result for any.</note>
+      </trans-unit>
+      <trans-unit id="RanNoneOf">
+        <source>{project} gave no result for {tests, plural, one {# test} other {# tests}} of the {asked, number} asked of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} não deu resultado para {tests, plural, one {# teste} many {# de testes} other {# testes}} dos {asked, number} pedidos</target>
+        <note>Why a run's tally counts tests not run: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") that gave results for some of the {asked} tests asked of it and none for {tests} of them.</note>
+      </trans-unit>
+      <trans-unit id="NoResultForIt">
+        <source>{project} gave no result for this test</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} não deu resultado para este teste</target>
+        <note>Why a test in the Unit Tests window was not run: its test project as built for a framework ({project}, as "Calc.Tests (net10.0)") gave results for other tests asked of it and none for this one.</note>
+      </trans-unit>
+      <trans-unit id="ExplicitAsked">
+        <source>{tests, plural, one {{name} is explicit: it runs only when asked for alone or with other explicit tests} other {# tests are explicit: they run only when asked for alone or with other explicit tests}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} é explícito: só é executado quando pedido sozinho ou com outros testes explícitos} many {# de testes são explícitos: só são executados quando pedidos sozinhos ou com outros testes explícitos} other {# testes são explícitos: só são executados quando pedidos sozinhos ou com outros testes explícitos}}</target>
+        <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's [Explicit]), asked beside tests that are not, which their framework does not run then; {name} is the one test's name.</note>
+      </trans-unit>
+      <trans-unit id="ExplicitNotRun">
+        <source>The test is explicit: it runs only when asked for alone or with other explicit tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">O teste é explícito: só é executado quando pedido sozinho ou com outros testes explícitos</target>
+        <note>Why a test in the Unit Tests window was not run: its code marks it explicit (xUnit's Explicit = true, NUnit's [Explicit]), and it was asked beside tests that are not.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeIt">
+        <source>The run was stopped before this test gave a result</source>
+        <target state="translated" state-qualifier="leveraged-mt">A execução foi interrompida antes de este teste dar um resultado</target>
+        <note>Why a test in the Unit Tests window was not run: Stop ended the run first.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOffBeforeIt">
+        <source>The run broke off before this test gave a result</source>
+        <target state="translated" state-qualifier="leveraged-mt">A execução foi interrompida abruptamente antes de este teste dar um resultado</target>
+        <note>Why a test in the Unit Tests window was not run: the run broke off first, as where its test host ended early.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOffBeforeItWhy">
+        <source>The run broke off before this test gave a result: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">A execução foi interrompida abruptamente antes de este teste dar um resultado: {why}</target>
+        <note>Why a test in the Unit Tests window was not run: the run broke off first, and the runner's words why.</note>
       </trans-unit>
       <trans-unit id="NoneFailed">
         <source>No test failed</source>

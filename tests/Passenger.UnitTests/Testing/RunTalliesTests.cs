@@ -1,35 +1,96 @@
 using Passenger.App.Testing;
 using Passenger.Core;
+using Passenger.Languages.CSharp;
 
 namespace Passenger.UnitTests.Testing;
 
-/// <summary>What a run of tests says it came to (<see cref="RunSummary.Tally"/>): one that ended with no result for any test
-/// asked never says "0 of 0" alone but that no test ran, naming each test project that gave none; one with results, or
-/// stopped or broken off, says its tally.</summary>
+/// <summary>What a run of tests says it came to (<see cref="RunSummary.Accounted"/>, <see cref="RunSummary.Tally"/>): every
+/// test asked that told no result is counted not run and says why, the project that gave none named, an explicit test asked
+/// beside others said to be explicit, a stopped or broken off run said so; one that ended with no result at all says no test
+/// ran; and a runner naming its results otherwise than the tests asked has its tests left as told, never said not run.</summary>
 public class RunTalliesTests
 {
+    private const string Calc = "/src/Calc.Tests/Calc.Tests.csproj";
+
     private static readonly TestItem[] Asked =
     [
-        new("/src/Calc.Tests/Calc.Tests.csproj", "Calc.Tests.InterestTests.Compounds", "Compounds") { Framework = "net11.0" },
-        new("/src/Calc.Tests/Calc.Tests.csproj", "Calc.Tests.InterestTests.Grades", "Grades") { Framework = "net11.0" },
+        new(Calc, "Calc.Tests.InterestTests.Compounds", "Compounds") { Framework = "net11.0" },
+        new(Calc, "Calc.Tests.InterestTests.Grades", "Grades") { Framework = "net11.0" },
         new("/src/Shapes.Tests/Shapes.Tests.csproj", "Shapes.Tests.MeasureTests.Doubles", "Doubles") { Framework = "net10.0" },
-        new("/src/Calc.Tests/Calc.Tests.csproj", "Calc.Tests.InterestTests.Rounds", "Rounds") { Framework = "net11.0" },
+        new(Calc, "Calc.Tests.InterestTests.Rounds", "Rounds") { Framework = "net11.0" },
     ];
 
     private static readonly TimeSpan Took = TimeSpan.FromMilliseconds(450);
 
+    private static string In => Durations.Words(Took).English;
+
+    private static RunSummary Ran(params TestItem[] passed) => new(Took, false, false, null) { Outcomes = [.. passed.Select(t => new TestOutcome(t, TestState.Passed, Took))] };
+
+    /// <summary>What a run said of a test it asked for that told no result: its outcome's words; null where it told it none.</summary>
+    private static string? Said(RunSummary run, TestItem test) =>
+        run.Outcomes.SingleOrDefault(o => o.State == TestState.NotRun && TestItem.ById.Equals(o.Test, test))?.Said?.English;
+
+    /// <summary>The tests read as explicit from a file of xUnit's and NUnit's tests, marked on a test or its class or not.</summary>
+    private static string[] Marked()
+    {
+        FileTests read = TestsAtCaret.Read(
+            "public class Sums\n{\n    [Fact]\n    public void Adds() { }\n\n    [Fact(Explicit = true)]\n    public void Waits() { }\n\n" +
+            "    [Theory(Explicit = false)]\n    public void Rounds(int n) { }\n}\n\n" +
+            "public class Cases\n{\n    [Test, Explicit(\"slow\")]\n    public void Counts() { }\n}\n\n" +
+            "[Explicit]\npublic class Slow\n{\n    [Test]\n    public void Sleeps() { }\n}\n", CSharpParsing.Default);
+        return [.. read.Tests.Where(t => t.Explicit).Select(t => t.Method)];
+    }
+
     [Fact]
-    public void A_run_with_no_result_says_no_test_ran_and_which_projects_gave_none() => Cases.All(
+    public void Every_test_asked_is_run_or_said_not_run_and_why() => Cases.All(
         ("a run that ended with no result for any test asked says no test ran naming each project as built that gave none", () =>
-            Assert.Equal("No test ran: Calc.Tests (net11.0) gave no result for any of the 3 tests asked of it; Shapes.Tests (net10.0) gave no result for the test asked of it",
-                new RunSummary(Took, false, false, null).Tally(Asked).English)),
-        ("a run with a result says its tally though other tests asked gave none", () =>
-            Assert.Equal($"Tests passed: 1, failed: 0 of 1 in {Durations.Words(Took).English}",
-                new RunSummary(Took, false, false, null) { Outcomes = [new TestOutcome(Asked[2], TestState.Passed, Took)] }.Tally(Asked).English)),
-        ("a run stopped or broken off with no result says so in its tally", () =>
         {
-            string none = $"Tests passed: 0, failed: 0 of 0 in {Durations.Words(Took).English}";
-            Assert.Equal($"{none}, stopped", new RunSummary(Took, true, false, null).Tally(Asked).English);
-            Assert.Equal($"{none}, broken off: the host ended", new RunSummary(Took, false, true, "the host ended").Tally(Asked).English);
+            RunSummary run = new RunSummary(Took, false, false, null).Accounted(Asked, _ => false);
+            Assert.Equal("No test ran: Calc.Tests (net11.0) gave no result for any of the 3 tests asked of it; Shapes.Tests (net10.0) gave no result for the test asked of it",
+                run.Tally().English);
+            Assert.Equal("Shapes.Tests (net10.0) gave no result for the test asked of it", Said(run, Asked[2]));
+        }),
+        ("a run with results counts as not run each test of a project that gave none, and names it", () =>
+        {
+            RunSummary run = Ran(Asked[2]).Accounted(Asked, _ => false);
+            Assert.Equal($"Tests passed: 1, failed: 0, not run: 3 of 4 in {In}; Calc.Tests (net11.0) gave no result for any of the 3 tests asked of it", run.Tally().English);
+            Assert.Equal("Calc.Tests (net11.0) gave no result for any of the 3 tests asked of it", Said(run, Asked[3]));
+        }),
+        ("a project that gave results for some tests asked of it and none for others names how many", () =>
+        {
+            RunSummary run = Ran(Asked[0], Asked[2]).Accounted(Asked, _ => false);
+            Assert.Equal($"Tests passed: 2, failed: 0, not run: 2 of 4 in {In}; Calc.Tests (net11.0) gave no result for 2 tests of the 3 asked of it", run.Tally().English);
+            Assert.Equal("Calc.Tests (net11.0) gave no result for this test", Said(run, Asked[1]));
+            Assert.Null(Said(run, Asked[0]));
+        }),
+        ("an explicit test asked beside others of its project is said explicit, one asked alone is not", () =>
+        {
+            TestItem waits = new(Calc, "Calc.Tests.InterestTests.Waits", "Waits") { Framework = "net11.0" };
+            RunSummary run = Ran(Asked).Accounted([.. Asked, waits], t => t == waits);
+            Assert.Equal($"Tests passed: 4, failed: 0, not run: 1 of 5 in {In}; Waits is explicit: it runs only when asked for alone or with other explicit tests", run.Tally().English);
+            Assert.Equal("The test is explicit: it runs only when asked for alone or with other explicit tests", Said(run, waits));
+            RunSummary alone = Ran(Asked[2]).Accounted([Asked[2], waits], t => t == waits);
+            Assert.Equal("Calc.Tests (net11.0) gave no result for the test asked of it", Said(alone, waits));
+        }),
+        ("a runner naming its results otherwise than the tests asked leaves that project's tests as told", () =>
+        {
+            TestItem besideIt = new(Calc, "Calc.Tests.InterestTests+Inner.Grades", "Grades") { Framework = "net11.0" };
+            RunSummary run = Ran(Asked[0], besideIt, Asked[2]).Accounted(Asked, _ => false);
+            Assert.Equal($"Tests passed: 3, failed: 0 of 3 in {In}", run.Tally().English);
+            Assert.Null(Said(run, Asked[1]));
+        }),
+        ("a run stopped or broken off counts the tests it gave no result for and says why of each", () =>
+        {
+            RunSummary stopped = new RunSummary(Took, true, false, null) { Outcomes = [new TestOutcome(Asked[0], TestState.Failed, Took)] }.Accounted(Asked, _ => false);
+            Assert.Equal($"Tests passed: 0, failed: 1, not run: 3 of 4 in {In}, stopped", stopped.Tally().English);
+            Assert.Equal("The run was stopped before this test gave a result", Said(stopped, Asked[2]));
+            RunSummary broken = new RunSummary(Took, false, true, "the host ended").Accounted(Asked, _ => false);
+            Assert.Equal($"Tests passed: 0, failed: 0, not run: 4 of 4 in {In}, broken off: the host ended", broken.Tally().English);
+            Assert.Equal("The run broke off before this test gave a result: the host ended", Said(broken, Asked[1]));
+        }),
+        ("a test the code marks explicit is read so, by xUnit's argument and NUnit's attribute on it or its class", () =>
+        {
+            string[] marked = Marked();
+            Assert.True(marked is ["Waits", "Counts", "Sleeps"], $"The tests read as explicit were {string.Join(", ", marked)}");
         }));
 }

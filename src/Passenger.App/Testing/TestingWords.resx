@@ -112,6 +112,10 @@
     <value>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</value>
     <comment>A run's tally: how many tests passed, failed and were skipped, of how many, and how long it took.</comment>
   </data>
+  <data name="TallyNotRun" xml:space="preserve">
+    <value>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number}, not run: {notRun, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: #, not run: {notRun, number} of {total, number} in {elapsed}}}</value>
+    <comment>A run's tally where tests it asked for gave no result: how many passed, failed, were skipped and were not run, of how many, and how long it took.</comment>
+  </data>
   <data name="TallyStopped" xml:space="preserve">
     <value>{tally}, stopped</value>
     <comment>A run's tally where Stop ended it.</comment>
@@ -126,11 +130,39 @@
   </data>
   <data name="NoTestRan" xml:space="preserve">
     <value>No test ran: {why}</value>
-    <comment>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} names each test project that gave none (RanNone), apart by semicolons.</comment>
+    <comment>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} says why, apart by semicolons: each test project that gave none (RanNone, RanNoneOf), and the explicit tests asked (ExplicitAsked).</comment>
   </data>
   <data name="RanNone" xml:space="preserve">
     <value>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</value>
     <comment>Why a run said no test ran: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") whose test host was asked to run its tests and told no result for any.</comment>
+  </data>
+  <data name="RanNoneOf" xml:space="preserve">
+    <value>{project} gave no result for {tests, plural, one {# test} other {# tests}} of the {asked, number} asked of it</value>
+    <comment>Why a run's tally counts tests not run: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") that gave results for some of the {asked} tests asked of it and none for {tests} of them.</comment>
+  </data>
+  <data name="NoResultForIt" xml:space="preserve">
+    <value>{project} gave no result for this test</value>
+    <comment>Why a test in the Unit Tests window was not run: its test project as built for a framework ({project}, as "Calc.Tests (net10.0)") gave results for other tests asked of it and none for this one.</comment>
+  </data>
+  <data name="ExplicitAsked" xml:space="preserve">
+    <value>{tests, plural, one {{name} is explicit: it runs only when asked for alone or with other explicit tests} other {# tests are explicit: they run only when asked for alone or with other explicit tests}}</value>
+    <comment>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's [Explicit]), asked beside tests that are not, which their framework does not run then; {name} is the one test's name.</comment>
+  </data>
+  <data name="ExplicitNotRun" xml:space="preserve">
+    <value>The test is explicit: it runs only when asked for alone or with other explicit tests</value>
+    <comment>Why a test in the Unit Tests window was not run: its code marks it explicit (xUnit's Explicit = true, NUnit's [Explicit]), and it was asked beside tests that are not.</comment>
+  </data>
+  <data name="StoppedBeforeIt" xml:space="preserve">
+    <value>The run was stopped before this test gave a result</value>
+    <comment>Why a test in the Unit Tests window was not run: Stop ended the run first.</comment>
+  </data>
+  <data name="BrokeOffBeforeIt" xml:space="preserve">
+    <value>The run broke off before this test gave a result</value>
+    <comment>Why a test in the Unit Tests window was not run: the run broke off first, as where its test host ended early.</comment>
+  </data>
+  <data name="BrokeOffBeforeItWhy" xml:space="preserve">
+    <value>The run broke off before this test gave a result: {why}</value>
+    <comment>Why a test in the Unit Tests window was not run: the run broke off first, and the runner's words why.</comment>
   </data>
   <data name="NoneFailed" xml:space="preserve">
     <value>No test failed</value>

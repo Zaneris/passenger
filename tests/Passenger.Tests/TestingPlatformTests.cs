@@ -40,7 +40,8 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
 
     /// <summary>A project on the platform alone shows its tests from code and Run All reports each outcome; a project's run
     /// settings reach its tests on MSTest's runner and on one that reads none; a run with coverage measures a VSTest
-    /// project's and two platform projects' tests over one library as one, xUnit v3's among them.</summary>
+    /// project's and two platform projects' tests over one library as one, xUnit v3's among them; a run says why of each
+    /// test asked that gave no result.</summary>
     [AvaloniaFact]
     public void A_project_on_the_platform_is_shown_from_code_run_whole_and_given_its_run_settings()
     {
@@ -52,6 +53,41 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
             () => new TestingPlatformTests(restored), t => t.An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times());
         Flow.StepApart("a project's run settings reach its tests on MSTest's runner and their variables those of a runner that reads none",
             () => new TestingPlatformSettingsTests(restored), t => t.A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none());
+        Flow.StepApart("a run says not run and why of an explicit test asked beside others and of the tests of a project that gave no result, and the explicit test runs alone",
+            () => new TestingPlatformTests(restored), t => t.A_run_says_not_run_and_why_of_an_explicit_test_asked_beside_others_and_of_a_project_that_gave_no_result());
+    }
+
+    /// <summary>Run All over an xUnit v3 project holding an explicit test and one whose theory's rows are of the process that
+    /// looks for them, so its run finds none of those found: the tally counts and says why of each test asked that gave no
+    /// result, each such row says why, and the explicit test asked alone runs.</summary>
+    private void A_run_says_not_run_and_why_of_an_explicit_test_asked_beside_others_and_of_a_project_that_gave_no_result()
+    {
+        string solution = NewFolder();
+        WriteUnanswered(solution);
+        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+        MainWindow window = Ui.OpenFolder(solution, languageServer: false);
+        Tree(window);
+        Ui.WaitFor(() => Method(window, "Adds") is not null && Method(window, "Rolls") is not null, "both projects' tests read from the code");
+
+        Assert.True(window.Perform(AppActions.RunAllTests));
+        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Adds")?.State is TestState.Passed or TestState.Failed, "the run of every test", TimeSpan.FromSeconds(240));
+        string tally = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";");
+        Assert.True(tally == $"Tests passed: 1, failed: 0, not run: 3 of 4; Rolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it; " +
+            "Only_when_asked is explicit: it runs only when asked for alone or with other explicit tests",
+            $"The run did not account for the explicit test and the project that gave no result: '{window.BottomPanel.Tests.Status}'");
+        Assert.Equal(window.Tests.Summary.English, window.BottomPanel.Tests.Status);
+        TestNode explicitly = Method(window, "Only_when_asked")!;
+        Assert.True(explicitly.State == TestState.NotRun && explicitly.Details == "Not run\nThe test is explicit: it runs only when asked for alone or with other explicit tests",
+            $"The explicit test asked beside others did not say why it was not run ({explicitly.State}):\n{explicitly.Details}");
+        TestNode rolls = Method(window, "Rolls")!;
+        Assert.Equal(2, rolls.Children.Count);
+        Assert.All(rolls.Children, row => Assert.True(row.State == TestState.NotRun
+            && row.Details == $"Not run\nRolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it",
+            $"{row.Name}, a row its run never found, did not say why it was not run ({row.State}):\n{row.Details}"));
+
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [explicitly]), "the explicit test's run alone", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "Only_when_asked")!.State == TestState.Passed, $"The explicit test asked alone did not run: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
+        window.Close();
     }
 
     private void An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times()
@@ -619,7 +655,7 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
             Assert.Equal(TestState.NotRun, four.State);
             Assert.DoesNotContain(editor.TestMarks, m => m.Kind == TestMarkKind.Running);
             string? why = window.BottomPanel.Tests.Status;
-            Assert.True(why is not null && System.Text.RegularExpressions.Regex.IsMatch(why, $@"^Tests passed: 0, failed: 0 of 0 in {SaidWhile.Pattern}, stopped$"),
+            Assert.True(why is not null && System.Text.RegularExpressions.Regex.IsMatch(why, $@"^Tests passed: 0, failed: 0, not run: 1 of 1 in {SaidWhile.Pattern}, stopped$"),
                 $"A debugged run Stop ended as its test host started did not say it was stopped, but '{why}' (the status bar '{window.Status}')");
             Assert.True(window.Status == why, $"The status bar's last word on the stopped run is '{window.Status}', where the Unit Tests window says '{why}'");
             string debugged = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
@@ -687,6 +723,20 @@ public abstract class TestingPlatformFolders : IDisposable
         Tree(window);
         Ui.WaitFor(() => Method(window, "Two_and_two_make_four") is not null, "the tests read from the code");
         return window;
+    }
+
+    /// <summary>A solution of two xUnit v3 projects on the platform alone: Sums.Tests, a fact and an explicit one beside it, and
+    /// Rolls.Tests, a theory whose rows are of the process that looks for them, so a run in another finds none of them.</summary>
+    internal static void WriteUnanswered(string solution)
+    {
+        Write(solution, "Sums.Tests/Sums.Tests.csproj", XunitProject);
+        Write(solution, "Sums.Tests/SumTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds() => Assert.Equal(4, 2 + 2);\n\n" +
+            "    [Fact(Explicit = true)]\n    public void Only_when_asked() => Assert.Equal(1, 1);\n}\n");
+        Write(solution, "Rolls.Tests/Rolls.Tests.csproj", XunitProject);
+        Write(solution, "Rolls.Tests/RollTests.cs", "using Xunit;\n\nnamespace Rolls.Tests;\n\npublic class RollTests\n{\n" +
+            "    public static TheoryData<int> Seeds => [Environment.ProcessId, Environment.ProcessId + 1];\n\n" +
+            "    [Theory]\n    [MemberData(nameof(Seeds))]\n    public void Rolls(int seed) => Assert.True(seed > 0);\n}\n");
+        Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Sums.Tests/Sums.Tests.csproj\" />\n  <Project Path=\"Rolls.Tests/Rolls.Tests.csproj\" />\n</Solution>\n");
     }
 
     protected string NewFolder()

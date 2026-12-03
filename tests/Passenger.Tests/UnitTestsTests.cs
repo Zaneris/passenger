@@ -990,6 +990,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             $"A run whose test host crashed as Sums.Tests.ExitingTests.Exits ran did not say so: '{said}'");
         Assert.Equal(said, window.BottomPanel.Tests.Status);
         Assert.Equal(said, window.Status);
+        TestNode exits = Method(window, "Exits")!;
+        Assert.True(exits.State == TestState.NotRun && exits.Details.StartsWith("Not run\nThe run broke off before this test gave a result: ", StringComparison.Ordinal)
+            && exits.Details.Contains("Test host process crashed", StringComparison.Ordinal),
+            $"The test running as its host crashed did not say why it gave no result ({exits.State}):\n{exits.Details}");
         window.Close();
     }
 

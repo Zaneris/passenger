@@ -8,6 +8,9 @@ public sealed record DeclaredTest(string Type, string Method, int Line, IReadOnl
     /// <summary>The names its cases are given as string literals (NUnit's TestCase TestName), each a runner's test name.</summary>
     public IReadOnlyList<string> Cases { get; init; } = [];
 
+    /// <summary>Whether its attributes, or its type's, mark it explicit (<see cref="TestItem.Explicit"/>).</summary>
+    public bool Explicit { get; init; }
+
     /// <summary>Its code, attributes to body, as a number that changes with what it says (<see cref="TestCode"/>): whether a
     /// result is of the code there now. A read that differs in it alone is the same (<see cref="SameAs"/>).</summary>
     public ulong Code { get; init; }
@@ -25,7 +28,7 @@ public sealed record DeclaredTest(string Type, string Method, int Line, IReadOnl
 
     /// <summary>The same test, on whatever line.</summary>
     public bool SameTest(DeclaredTest other) =>
-        Type == other.Type && Method == other.Method && Abstract == other.Abstract && DeclaredIn == other.DeclaredIn && Traits.SequenceEqual(other.Traits) && Cases.SequenceEqual(other.Cases);
+        Type == other.Type && Method == other.Method && Abstract == other.Abstract && Explicit == other.Explicit && DeclaredIn == other.DeclaredIn && Traits.SequenceEqual(other.Traits) && Cases.SequenceEqual(other.Cases);
 }
 
 /// <summary>What a file declares for testing: the types that hold tests and the tests, with the lines their names are on,

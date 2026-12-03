@@ -587,6 +587,7 @@ public sealed class TestFinder
                     Line = (t.Written?.Line ?? t.Line) + 1,
                     Traits = t.Traits,
                     Cases = t.Cases,
+                    Explicit = t.Explicit,
                 }));
             }
             // A file told from before and gone since declares no method: a runner's tests found there leave with it.

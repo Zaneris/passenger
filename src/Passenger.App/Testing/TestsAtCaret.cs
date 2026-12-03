@@ -115,6 +115,7 @@ public static class TestsAtCaret
                 attributes.Add(Unsuffixed(type.Identifier.ValueText));
             }
             IReadOnlyList<KeyValuePair<string, string>>? typeTraits = null;
+            bool? typeExplicit = null;
             foreach (MethodDeclarationSyntax method in type.Members.OfType<MethodDeclarationSyntax>())
             {
                 methods.Add(method.Identifier.ValueText);
@@ -124,10 +125,12 @@ public static class TestsAtCaret
                 }
                 any = true;
                 typeTraits ??= Traits(type.AttributeLists);
+                typeExplicit ??= type.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().Any(t => Explicit(t.AttributeLists));
                 tests.Add(new DeclaredTest(name, method.Identifier.ValueText, syntax.Text.GetLineFromOffset(method.Identifier.SpanStart),
                     [.. typeTraits, .. Traits(method.AttributeLists)], inherited)
                 {
                     Cases = Cases(method.AttributeLists),
+                    Explicit = typeExplicit.Value || Explicit(method.AttributeLists),
                     Code = TestCode.Of(method),
                     Written = syntax.Root.ContainsDirectives ? WrittenAt(method) : null,
                 });
@@ -211,6 +214,12 @@ public static class TestsAtCaret
         }
         return traits;
     }
+
+    /// <summary>Whether attributes mark what they sit on explicit: xUnit's test attribute with Explicit = true, or NUnit's and
+    /// TUnit's [Explicit].</summary>
+    private static bool Explicit(SyntaxList<AttributeListSyntax> lists) =>
+        lists.SelectMany(l => l.Attributes).Any(a => Name(a) == "Explicit" || (a.ArgumentList?.Arguments ?? []).Any(argument =>
+            argument.NameEquals?.Name.Identifier.ValueText == "Explicit" && argument.Expression.IsKind(SyntaxKind.TrueLiteralExpression)));
 
     /// <summary>The names TestCase attributes give their cases as string literals (TestName = "Adds"), but those NUnit makes
     /// from a pattern ("{m}({a})").</summary>

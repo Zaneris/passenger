@@ -512,6 +512,9 @@ public sealed class TestController : IAsyncDisposable
                 }
                 // A runner may tell an outcome on another thread behind the run's end: every one is in before the end is.
                 Apply(summary!.Outcomes);
+                // Each test asked that told no result is shown not run, saying why.
+                summary = summary.Accounted(tests, IsExplicit);
+                Apply(summary.Outcomes);
             }
             finally
             {
@@ -521,7 +524,7 @@ public sealed class TestController : IAsyncDisposable
                 await Task.WhenAll(aspireRuns.Select(aspire => aspire.DisposeAsync().AsTask()));
             }
             RunOutcomes = summary.Outcomes;
-            Words tally = summary.Tally(tests);
+            Words tally = summary.Tally();
             if (coverage is not null)
             {
                 working?.Say(Counted(TestingWords.ReadingCoverage));
@@ -765,6 +768,10 @@ public sealed class TestController : IAsyncDisposable
         }
         return tests;
     }
+
+    /// <summary>Whether a runner's test is one its code marks explicit, as the tree's method of it was read from the code.</summary>
+    private bool IsExplicit(TestItem test) =>
+        Tree.Node(test) is { } node && (node.Kind == TestNodeKind.Row ? node.Parent : node)?.FromCode?.Explicit == true;
 
     /// <summary>A row as the tree has it now: itself while it is in the tree; once gone, a method's or data row's test under
     /// the tree's methods of the same project and full name (its own framework's alone when it had one and that is there).</summary>
