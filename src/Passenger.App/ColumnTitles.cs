@@ -60,8 +60,7 @@ public sealed class ColumnTitles : Border
     /// <param name="titles">The columns' titles in order, empty for none; columns past them have none.</param>
     /// <param name="inset">Where the rows' grid starts from each side of the table: <see cref="OverList"/> over a tree list.</param>
     /// <param name="cell">Where words start inside a column, as the rows' cells have them.</param>
-    /// <param name="numbers">Whether every column after the first holds numbers, its title at its right.</param>
-    /// <param name="numbersAt">Which columns hold numbers, each title at its right, where they are not those after the first.</param>
+    /// <param name="numbers">Whether every column after the first holds numbers, its title at its right.</param> <param name="numbersAt">Which columns hold numbers, where others do.</param>
     public static ColumnTitles Of(string columns, IReadOnlyList<Words> titles, double inset = 0, double cell = Gaps.Normal, bool numbers = false,
         Func<int, bool>? numbersAt = null) =>
         new(columns, titles, inset, cell, numbersAt ?? (at => numbers && at > 0));
