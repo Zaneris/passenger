@@ -678,10 +678,46 @@ public sealed partial class Vim
         return Said(VimWords.GlobalTakes(command));
     }
 
-    /// <summary>:d and :y over lines, into the register named after them; :y leaves the caret where it stands.</summary>
+    /// <summary>:d and :y over lines, into the register named after them, a count after that taking as many lines from
+    /// the range's last (a closed fold's last for one it ends in) and :d's print flags (l, # and p) passed over; :y leaves
+    /// the caret where it stands.</summary>
     private VimResult LinesCommand(string op, string args, int first, int end, int caret, TextSnapshot text, IVimView view)
     {
-        char? register = args.Length > 0 && VimRegisters.Names(args[0]) && !char.IsAsciiDigit(args[0]) ? args[0] : null;
+        // :d's # flag may come straight after its name, before the register.
+        int read = 0;
+        while (op == "d" && read < args.Length && args[read] is '#' or ' ' or '\t')
+        {
+            read++;
+        }
+        char? register = read < args.Length && VimRegisters.Names(args[read]) && !char.IsAsciiDigit(args[read]) ? args[read] : null;
+        read += register is null ? 0 : 1;
+        while (read < args.Length && args[read] is ' ' or '\t')
+        {
+            read++;
+        }
+        int digits = read;
+        long count = 0;
+        while (read < args.Length && char.IsAsciiDigit(args[read]))
+        {
+            count = Math.Min(count * 10 + (args[read] - '0'), int.MaxValue);
+            read++;
+        }
+        while (read < args.Length && (args[read] is ' ' or '\t' || (op == "d" && args[read] is 'l' or '#' or 'p')))
+        {
+            read++;
+        }
+        if (read < args.Length)
+        {
+            return Said(VimWords.TrailingCharacters(args[read..]));
+        }
+        if (read > digits && count < 1 && char.IsAsciiDigit(args[digits]))
+        {
+            return Said(VimWords.PositiveCount);
+        }
+        if (count > 0)
+        {
+            (first, end) = (end, (int)Math.Min(end + count - 1, VimMotions.LastLine(text, breakEnds)));
+        }
         ChangeMade? keep = lastChange;
         int at = op == "y" ? caret : text.GetLineStart(first);
         VimResult result = Act(new Command([], 0, register, op, "line", null), op, [Whole(text, first, end, at) with { Landing = at }], text, SelectionSet.Single(at), view);

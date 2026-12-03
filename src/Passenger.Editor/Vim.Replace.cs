@@ -26,9 +26,10 @@ public sealed partial class Vim
     /// <summary>The register keys are being recorded into, for the status bar; null while nothing records.</summary>
     public char? Recording => recording?.Register;
 
-    private VimResult EnterReplace(Command command, SelectionSet selections)
+    private VimResult EnterReplace(Command command, TextSnapshot text, SelectionSet selections, IVimView view)
     {
         Mode = VimMode.Replace;
+        OpenAtCarets(text, selections, view);
         replaced = [.. selections.Items.Select(_ => new List<string>())];
         replacing = (command, new StringBuilder());
         return new VimResult(true, selections);

@@ -170,6 +170,19 @@ public sealed partial class VimTests
         Folding(Methods, [(7, 11)], 2, 1, ":$d<CR>"),
         Folding(Methods, [(7, 11)], 7, 5, "w"),
         Folding(Methods, [(1, 4)], 2, 1, "b"),
+        // Lines deleted to the text's end below a fold leave the cursor on its first line.
+        Folding(Methods[..7], [(3, 6)], 7, 3, "dd"),
+        Folding(Methods[..7], [(3, 6)], 7, 3, ":d<CR>"),
+        .. new (int Line, int Column, string Keys)[]
+        {
+            // Insert and replace mode open the fold they type in, an insert made again by . too; r, ~, o and O leave it closed.
+            (3, 5, "iq<Esc>j"), (3, 5, "i<Esc>j"), (3, 5, "A<Esc>k"), (3, 5, "Rq<Esc>j"), (3, 5, "<C-v>Iq<Esc>j"), (2, 1, "iq<Esc>j.j"), (3, 5, "rqj"),
+            (3, 5, "~j"), (3, 5, "o<Esc>k"), (3, 5, "O<Esc>j"), (3, 5, ":3,4normal Az<CR>"),
+            // A count after :d and :y goes on from the range's last line, a fold's last, but takes no fold whole at its own end.
+            (2, 1, ":d 3<CR>"), (3, 5, ":d 2<CR>j"), (7, 5, ":d 5<CR>"), (2, 1, ":y 3<CR>p"),
+            // An operator forced characterwise, linewise or blockwise takes a fold it begins in whole.
+            (3, 5, "dvj"), (3, 5, "dVw"), (3, 5, "d<C-v>j"), (7, 5, "dvk"), (7, 5, "d<C-v>k"),
+        }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
         .. new (int Line, int Column, string Keys)[]
         {
@@ -326,17 +339,17 @@ public sealed partial class VimTests
             + "on to the \"{\"; from the blank ending \".H \" after an empty line it goes back to the \"H\", from the \"o\" of \".P o\" "
             + "back to the line's start, and from the blank under \".H\" back to its \"H\", a block's becoming characterwise",
             (vimCase, _, passenger) => vimCase.Uses(SentenceObject) && passenger.Seen.Contains(VisualSentenceNearMacro)),
-        ("A block's A, C or c whose edge cuts a character of several columns in two (a control character's mark, a wide one, "
+        ("A block's A, C or c (an operator's forced by CTRL-V too) whose edge cuts a character of several columns in two (a control character's mark, a wide one, "
             + "a tab) types as Vim's does by no rule found: A appends after it on the line the block began on and puts that "
             + "character before the typed text on the others (for a wide one U+FFFD), as the block was made top down or bottom "
             + "up, and C and c type before the part they leave, where Vim mode makes the character the spaces it shows first",
-            (vimCase, _, passenger) => vimCase.Commands.Any(command => command.Keys[0] == VimKeys.CtrlV && (command.Keys.Contains("A") || command.Keys.Contains("C")
+            (vimCase, _, passenger) => vimCase.Commands.Any(command => command.Keys.Contains(VimKeys.CtrlV) && (command.Keys.Contains("A") || command.Keys.Contains("C")
                 || command.Keys.Contains("c"))) && passenger.Seen.Contains(HoldsControl)),
-        ("A block's > or < over a control character's mark at its left edge shifts as Vim's does by no rule found: > before "
+        ("A block's > or < (an operator's forced by CTRL-V too) over a control character's mark at its left edge shifts as Vim's does by no rule found: > before "
             + "the character where the block's column came by k onto it, after it where it came by b, and after it where the edge "
             + "cuts its second column, where Vim shifts a wide character cut so from before it; after < that makes the mark a "
             + "space, Vim's cursor stands on that space, Vim mode's on the character after it",
-            (vimCase, _, passenger) => vimCase.Commands.Any(command => command.Keys[0] == VimKeys.CtrlV && (command.Keys.Contains(">") || command.Keys.Contains("<")))
+            (vimCase, _, passenger) => vimCase.Commands.Any(command => command.Keys.Contains(VimKeys.CtrlV) && (command.Keys.Contains(">") || command.Keys.Contains("<")))
                 && passenger.Seen.Contains(HoldsControl)),
         ("A visual A over a line whose first character is several columns wide (a tab, a control character's mark) goes in "
             + "Vim's ways of their own: carried up from a later line in linewise mode Vim's puts its text after that character, as "
@@ -349,10 +362,10 @@ public sealed partial class VimTests
             + "\"\\f (\" below an empty line as takes that empty line, and ) goes back to the form feed",
             (vimCase, _, passenger) => (vimCase.Uses(SentenceObject) || vimCase.Keys.Contains(")") || vimCase.Keys.Contains("("))
                 && passenger.Seen.Contains(FormFeedAlone)),
-        ("A block's < leaves Vim's cursor at the block's top left even past the end of a top line nothing shifted, where no "
+        ("A block's < (an operator's forced by CTRL-V too) leaves Vim's cursor at the block's top left even past the end of a top line nothing shifted, where no "
             + "normal-mode cursor of Vim mode stands: Passenger's settles on that line's last character, so a ~ pressed next, which "
             + "from past the end Vim's takes on to the next line toggling nothing, toggles that character",
-            (vimCase, vim, _) => vimCase.Commands.Select((command, at) => (command, at)).Any(made => made.command.Keys[0] == VimKeys.CtrlV
+            (vimCase, vim, _) => vimCase.Commands.Select((command, at) => (command, at)).Any(made => made.command.Keys.Contains(VimKeys.CtrlV)
                 && made.command.Keys.Contains("<") && (vim.Cursor.Column > Math.Max(1, vim.Lines[vim.Cursor.Line - 1].Length)
                     || vimCase.Commands.Skip(made.at).SelectMany(command => command.Keys).SkipWhile(key => key != "<").Contains("~")))),
     ];
@@ -388,7 +401,36 @@ public sealed partial class VimTests
         Sentences(["a. o. b.", "1", "", " oo"], 4, 2, "v08is"),
         // From an empty line, a step to another alone and the white owed undo each other: is takes the blank ending "a. b " as a step.
         Sentences(["a. b ", "", "o.", "", "1 2", "o. p q"], 6, 3, "vkk4is"),
+        // Carried back from a white's second blank or one ending its line, as reaches an empty line alone, not the blanks ending the line above it.
+        Sentences([" q. r.", "x  ", "", "a.  ", "a. b ", "o.  pp"], 6, 5, "vh4as"),
+        Sentences(["e! f", "  ", "a. b ", "", "o.", "a.  ", "  zz"], 7, 3, "v05as"),
+        Sentences(["  he b_c", "he b_c  a1.  x.  ", "", "he.  ", ""], 5, 1, "vk$h3as"),
+        Sentences(["", "  he.) ", "", "he b_c! a1 x?\"  ", ""], 5, 1, "vk$h3as"),
+        // A count after :d and :y, its register before it and :d's flags around it, and none at 0.
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d a2<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d# 2 p<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d 0<CR>"),
+        // Forced motions: an inclusive end toggled at a line's end and on an empty line, an inner block over lines, a block to the lines' ends after $, and . moving again from its caret.
+        Pressing(["one two six", "seven"], 1, 9, "dvw"),
+        Pressing(["one two six", "seven"], 1, 1, "$dvl"),
+        Pressing(["one two", "  four", "seven", "", "ten"], 2, 3, "dv}"),
+        Pressing(["a (b", "  cd e", "  ) f"], 2, 4, "dvi("),
+        Pressing(["alpha beta gamma delta epsilon", "ab cd. ef", "alpha beta gamma delta epsilon"], 2, 4, "jmak$d<C-v>'a"),
+        Pressing(["one two three", "  four five six", "seven", "", "  eight nine", "ten"], 2, 5, "dvjj."),
+        Pressing(["one two three", "  four five six", "seven", "", "  eight nine", "ten"], 2, 5, "d<C-v>jj."),
+        // Seeds 61051, 61082 and 61086: ( at the text's end and ]] taking nothing end on the caret's character, cw's end on an empty line takes it.
+        Pressing(["."], 1, 1, "cv(bX<Esc>"),
+        Pressing(["} "], 1, 2, "cv]] bXb<Esc>"),
+        Pressing(["{", ""], 1, 1, "2cVWXba<Esc>"),
+        // Seed 71074: a forced block leaves the columns A over lines places itself by, as a selected block does.
+        Pressing(["abc def", "ghi jkl", "mno"], 1, 3, "d<C-v>lVjAX<Esc>"),
+        // Seed 81005: ]] from a } line's start takes its character forced characterwise, and from past it a block back to that start.
+        Pressing(["}1"], 1, 1, "yv]]"),
+        Pressing(["}ab"], 1, 3, "y<C-v>]]"),
     ];
+
+    private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
 
     private static VimCase Sentences(string[] lines, int line, int column, string keys) =>
         new(lines, line, column, [new VimCommand([.. Each(keys)], [SentenceObject])]);
@@ -532,6 +574,8 @@ public sealed partial class VimTests
                 keys.AddRange(Each(register + count + op));
                 if (random.Next(2) == 0)
                 {
+                    // Now and then v, V or CTRL-V forcing the motion characterwise, linewise or blockwise.
+                    keys.AddRange(random.Next(3) == 0 ? [Pick(random, ["v", "V", VimKeys.CtrlV])] : []);
                     keys.AddRange(Motion(random, text));
                 }
                 else
@@ -621,7 +665,7 @@ public sealed partial class VimTests
                 }
                 break;
             case 12:
-                string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d"]);
+                string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d", "d 2", "y 3"]);
                 keys.AddRange(Each(":" + command));
                 keys.Add(VimKeys.Enter);
                 break;

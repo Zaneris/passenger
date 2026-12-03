@@ -179,6 +179,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>A key in any mode but the command line's.</summary>
     private VimResult Take([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView view)
     {
+        if (Mode is VimMode.Insert or VimMode.Replace)
+        {
+            OpenAtCarets(text, selections, view);
+        }
         if (Mode == VimMode.Replace)
         {
             return PressReplace(key, text, selections, view);
@@ -394,17 +398,40 @@ public sealed partial class Vim(VimRegisters registers)
         return count;
     }
 
-    private VimResult Insert(TextSnapshot text, SelectionSet carets, Command command, string how)
+    private VimResult Insert(TextSnapshot text, SelectionSet carets, Command command, string how, IVimView view)
     {
         Mode = VimMode.Insert;
+        OpenAtCarets(text, carets, view);
         Begin(command, how, carets, text.Length);
         RememberBlock(text, carets);
         return new VimResult(true, carets);
     }
 
-    /// <summary>An edit that ends in insert mode, the insert session beginning where it leaves the carets.</summary>
-    private VimResult InsertAfter(TextSnapshot text, EditPlan plan, Command command, string how)
+    /// <summary>Opens each closed fold a caret stands in, as insert and replace mode never type into a closed fold.</summary>
+    private void OpenAtCarets(TextSnapshot text, SelectionSet carets, IVimView view)
     {
+        if (folded.Count == 0)
+        {
+            return;
+        }
+        foreach (Selection caret in carets.Items)
+        {
+            if (Shown(text.GetLineFromOffset(Math.Min(caret.Caret, text.Length))) is var (first, last) && last > first)
+            {
+                view.OpenFold(text, first);
+            }
+        }
+        folded = view.Folded(text);
+    }
+
+    /// <summary>An edit that ends in insert mode, the insert session beginning where it leaves the carets (a closed fold
+    /// they stand in opened where the edit moves no line).</summary>
+    private VimResult InsertAfter(TextSnapshot text, EditPlan plan, Command command, string how, IVimView? view = null)
+    {
+        if (view is not null && plan.Edits.All(e => !e.Text.Contains('\n', StringComparison.Ordinal) && text.GetLineFromOffset(e.Start) == text.GetLineFromOffset(e.End)))
+        {
+            OpenAtCarets(text, plan.Selections, view);
+        }
         Mode = VimMode.Insert;
         Begin(command, how, plan.Selections, text.Length + plan.Edits.Sum(e => e.Text.Length - e.Length));
         RememberBlock(text.Apply(plan.Edits), plan.Selections);
@@ -789,7 +816,7 @@ public sealed partial class Vim(VimRegisters registers)
             if (change.Visual is { Again: not InsertAgain.None } again)
             {
                 // I or A over characters or lines types again from the carets, taking no stretch.
-                Follow(InsertedAgain(text, carets, again, new Command(keys, 0, null, null, "visual", null)));
+                Follow(InsertedAgain(text, carets, again, new Command(keys, 0, null, null, "visual", null), view));
                 keys = [];
                 times = 0;
             }

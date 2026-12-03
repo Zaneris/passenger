@@ -150,7 +150,10 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// line it was joined to (<see cref="VimMarks.Rebased"/>), in <paramref name="after"/>, the text the edits made.</summary>
     public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after)
     {
-        folds = [.. folds.Select(f => (TextEditing.MapOffset(f.Start, edits, afterInsertions: true), TextEditing.MapOffset(f.End, edits, afterInsertions: false)))];
+        // A fold whose last lines a change took ends at the end of the line before them, as a region ends at a line's end.
+        folds = [.. folds.Select(f => (TextEditing.MapOffset(f.Start, edits, afterInsertions: true), TextEditing.MapOffset(f.End, edits, afterInsertions: false)))
+            .Select(f => f.Item2 > f.Item1 && f.Item2 <= after.Length && VimMotions.LineOf(after, f.Item2) is { Line: > 0 } line && line.Start == f.Item2
+                ? (f.Item1, after.GetLine(line.Line - 1).End) : f)];
         foreach (char name in marks.Keys.ToList())
         {
             (int at, int lineStart, int column) = marks[name];

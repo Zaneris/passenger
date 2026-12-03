@@ -1369,8 +1369,9 @@ public sealed partial class Vim
             runLast++;
         }
         bool endsText = fromStart && runLast == VimMotions.LastLine(text, breakEnds);
-        // A walk begun inside a sentence or the white after one's mark, short of its line's end.
-        bool begunInside = SentenceUnit(text, at) is var begunIn && (begunIn.Start < at || begunIn.White) && at < VimMotions.LineOf(text, at).End;
+        // A walk begun inside a sentence, or on the first blank of a white after one's mark that ends short of its line's end.
+        bool begunInside = SentenceUnit(text, at) is var begunIn && at < VimMotions.LineOf(text, at).End
+            && (begunIn.White ? begunIn.Start == at && !OnlyBlanksFrom(text, at) : begunIn.Start < at);
         // A line break alone between two sentences is no white: each is a step of its own.
         for (; left > 0 && at > 0; left--)
         {

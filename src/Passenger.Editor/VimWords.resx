@@ -172,6 +172,10 @@
     <value>E488: Trailing characters: {text}</value>
     <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command followed by what it does not take; {text} what followed, as typed.</comment>
   </data>
+  <data name="PositiveCount" xml:space="preserve">
+    <value>E939: Positive count required</value>
+    <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command's count of lines (:d 0, :y 0) that is no more than 0.</comment>
+  </data>
   <data name="PatternInEveryLine" xml:space="preserve">
     <value>E538: Pattern found in every line</value>
     <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :v (:g!) whose pattern matches every line, so it runs on none.</comment>
