@@ -87,7 +87,7 @@ pub fn entry(region: Region, index: u32) -> usize {
 }
 
 /// Takes the next function entry for a hooked function; None where the table is full.
-pub fn take_function(region: Region, function_id: u64, token: u32, planned: Planned, class_id: u64, value_size: u32) -> Option<u32> {
+pub fn take_function(region: Region, function_id: u64, token: u32, planned: Planned, value_size: u32) -> Option<u32> {
     let used = region.atomic32(header::FUNCTIONS_USED)?;
     let index = used.fetch_add(1, Ordering::Relaxed);
     if index >= region.u32(header::FUNCTIONS_CAPACITY) {
@@ -99,14 +99,17 @@ pub fn take_function(region: Region, function_id: u64, token: u32, planned: Plan
     region.set_u32(at + function::MODULE, planned.module);
     region.set_u32(at + function::TOKEN, token);
     region.set_u32(at + function::PLAN, (planned.plan - region.u64(header::PLANS_OFFSET) as usize) as u32);
-    region.set_u64(at + function::CLASS_ID, class_id);
     region.set_u32(at + function::VALUE_SIZE, value_size);
     region.set_u32(at + function::FLAGS, region.u8(planned.plan + plan::FLAGS) as u32);
     Some(index)
 }
 
-/// The functions the recorder hooked, by the runtime's id, each with its entry: what tells a frame an unwind passes of a
-/// call the recorder followed from one it never heard of.
+/// What `Functions` keeps of a function the table had no room for.
+const REFUSED: u32 = u32::MAX;
+
+/// The functions the recorder hooked, by the runtime's id, each with its entry, and those the table had no room for: what
+/// keeps a function compiled again on its entry, and tells a frame an unwind passes of a call the recorder followed from
+/// one it never heard of.
 pub struct Functions {
     ids: RwLock<HashMap<u64, u32>>,
 }
@@ -116,25 +119,40 @@ impl Functions {
         Functions { ids: RwLock::new(HashMap::new()) }
     }
 
-    /// Takes an entry for function `function_id` as `take_function` does, keeping its id.
-    pub fn take(&self, region: Region, function_id: u64, token: u32, planned: Planned, class_id: u64, value_size: u32) -> Option<u32> {
-        let index = take_function(region, function_id, token, planned, class_id, value_size)?;
-        if let Ok(mut ids) = self.ids.write() {
-            ids.insert(function_id, index);
+    /// The entry of function `function_id`, of method `token` that `planned` plans: the one it took where it was compiled
+    /// before (a Hot Reload update compiles a method again as the same function), else the table's next; None where the
+    /// table is full, the function counted once among those the recorder left unhooked (`header::UNHOOKED`).
+    pub fn take(&self, region: Region, function_id: u64, token: u32, planned: Planned, value_size: u32) -> Option<u32> {
+        let mut ids = self.ids.write().ok()?;
+        match ids.get(&function_id) {
+            Some(&REFUSED) => return None,
+            Some(&index) if region.u32(entry(region, index) + function::MODULE) == planned.module && region.u32(entry(region, index) + function::TOKEN) == token => {
+                return Some(index);
+            }
+            _ => {}
         }
-        Some(index)
+        let taken = take_function(region, function_id, token, planned, value_size);
+        ids.insert(function_id, taken.unwrap_or(REFUSED));
+        if taken.is_none()
+            && let Some(unhooked) = region.atomic32(header::UNHOOKED)
+        {
+            unhooked.fetch_add(1, Ordering::Relaxed);
+        }
+        taken
     }
 
     /// Whether the recorder hooked the function `function_id`.
     pub fn hooks(&self, function_id: u64) -> bool {
-        self.ids.read().is_ok_and(|ids| ids.contains_key(&function_id))
+        self.ids.read().is_ok_and(|ids| ids.get(&function_id).is_some_and(|&index| index != REFUSED))
     }
 
-    /// The runtime's module `module_id` unloading: its functions' ids are let go, as the runtime may give them to others.
+    /// The runtime's module `module_id` unloading: its functions' ids are let go, as the runtime may give them to others,
+    /// and those the table had no room for, whose module is not kept.
     pub fn unloaded(&self, region: Region, module_id: u64) {
         let modules = region.u64(header::MODULES_OFFSET) as usize;
+        let of = |index: u32| region.u64(modules + region.u32(entry(region, index) + function::MODULE) as usize * module::SIZE + module::MODULE_ID);
         if let Ok(mut ids) = self.ids.write() {
-            ids.retain(|_, index| region.u64(modules + region.u32(entry(region, *index) + function::MODULE) as usize * module::SIZE + module::MODULE_ID) != module_id);
+            ids.retain(|_, index| *index != REFUSED && of(*index) != module_id);
         }
     }
 }
@@ -195,14 +213,25 @@ mod tests {
     }
 
     #[test]
-    fn a_full_function_table_hooks_no_more() {
+    fn a_function_compiled_again_keeps_its_entry_and_one_a_full_table_refuses_is_counted_once() {
         let test = region(1 << 14, 4096);
-        plan_module(test.region, 0x7000, 3, value_kind::BYTES);
-        let planned = plan_of(test.region, 0xA, 0x7000, 0x0600_0002).expect("planned");
-        for i in 0..16 {
-            assert_eq!(take_function(test.region, i, 0x0600_0002, planned, 0, 0), Some(i as u32));
+        let r = test.region;
+        plan_module(r, 0x7000, 3, value_kind::BYTES);
+        let planned = plan_of(r, 0xA, 0x7000, 0x0600_0002).expect("planned");
+        let functions = Functions::new();
+        assert_eq!(functions.take(r, 0xF00, 0x0600_0002, planned, 0), Some(0));
+        assert_eq!(functions.take(r, 0xF00, 0x0600_0002, planned, 0), Some(0), "a method compiled again (a Hot Reload update) took another entry");
+        // Each instantiation of a generic method over a value type is a function of its own.
+        for i in 1..16 {
+            assert_eq!(functions.take(r, 0xF00 + i, 0x0600_0002, planned, 8), Some(i as u32));
         }
-        assert_eq!(take_function(test.region, 99, 0x0600_0002, planned, 0, 0), None);
-        assert_eq!(test.region.u32(header::FUNCTIONS_USED), 16);
+        assert_eq!((functions.take(r, 0x1000, 0x0600_0002, planned, 0), functions.take(r, 0x1000, 0x0600_0002, planned, 0)), (None, None));
+        assert_eq!(functions.take(r, 0x1001, 0x0600_0002, planned, 0), None);
+        assert_eq!((r.u32(header::FUNCTIONS_USED), r.u32(header::UNHOOKED)), (16, 2), "the functions left unhooked, counted once each");
+        assert!(functions.hooks(0xF05) && !functions.hooks(0x1000) && !functions.hooks(0x2000));
+        // Its module unloaded, a function's id may be another's.
+        plan_of(r, 0xA, 0x7000, 0x0600_0002).expect("planned");
+        functions.unloaded(r, 0xA);
+        assert!(!functions.hooks(0xF05), "an unloaded module's function was still taken for hooked");
     }
 }

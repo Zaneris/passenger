@@ -194,6 +194,8 @@ public sealed class DebugAdapter
                 LeftOutMost = timeline.LeftOut.Most,
                 LeftOutDeep = timeline.LeftOut.Deeper,
                 DeepestFollowed = timeline.LeftOut.Depth,
+                Unhooked = timeline.LeftOut.Unhooked,
+                MostMethods = timeline.LeftOut.MostMethods,
                 Unrecorded = timeline.Unrecorded,
             };
         });

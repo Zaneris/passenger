@@ -668,6 +668,10 @@
     <value>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</value>
     <comment>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</comment>
   </data>
+  <data name="TimelineUnhooked" xml:space="preserve">
+    <value>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</value>
+    <comment>What the Debug window's Timeline says over its moments ({said}), then the methods none of whose calls the recording kept, compiled after it was following as many methods as it can ({most}).</comment>
+  </data>
   <data name="EarlierMoments" xml:space="preserve">
     <value>{count, plural, one {# earlier moment} other {# earlier moments}}</value>
     <comment>A row at the top of the Debug window's Timeline standing for the moments recorded before those it lists, which choosing it lists.</comment>

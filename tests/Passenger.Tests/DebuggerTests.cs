@@ -328,6 +328,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a program compiling more methods than a recording follows records those it follows and says how many it left out", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_program_compiling_more_methods_than_a_recording_follows_records_those_it_follows_and_says_how_many_it_left_out();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("this method at a lambda in top-level statements lists the lambda's own calls", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls();
@@ -995,6 +1001,39 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, was);
+            window.Close();
+        }
+    }
+
+    /// <summary>A program compiling more of its methods than a recording follows, as a solution of hundreds of thousands
+    /// would (the test's hold has it follow two): the Timeline keeps the calls of those it follows and says how many methods'
+    /// calls it left out, where it once left them out unsaid.</summary>
+    private void A_program_compiling_more_methods_than_a_recording_follows_records_those_it_follows_and_says_how_many_it_left_out()
+    {
+        Write("Program.cs", "int total = First() + Second() + Third();\nConsole.WriteLine(total);\nint First() => 1;\nint Second() => 2;\nint Third() => 3;\n");
+        string? was = Environment.GetEnvironmentVariable(AdapterEnvironment.RecordedMethodsVariable);
+        Environment.SetEnvironmentVariable(AdapterEnvironment.RecordedMethodsVariable, "2");
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 1);
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 2, "the stop after the three calls");
+            DebugView view = window.DebugWindow;
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            Ui.WaitFor(() => view.TimelineWords is { } said && System.Text.RegularExpressions.Regex.IsMatch(said, @" Calls of [1-9]\d* methods? weren't recorded: a recording follows at most 2 methods\.$")
+                && debug.Moments.Any(m => m.Kind == DapMomentKinds.Call),
+                () => $"the Timeline to say how many methods' calls went unrecorded past the two it follows, where it says {view.TimelineWords}");
+            string[] calls = [.. debug.Moments.Where(m => m.Kind == DapMomentKinds.Call).Select(m => m.Said.Format)];
+            Assert.True(calls.Length > 0 && !calls.Any(call => call.StartsWith("Third(", StringComparison.Ordinal)),
+                $"The Timeline lists the calls {string.Join(", ", calls)}, where it keeps those of the methods compiled first and none of Third, compiled past the two it follows");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => !window.Debugger.IsDebugging, "the program to run to its end");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AdapterEnvironment.RecordedMethodsVariable, was);
             window.Close();
         }
     }

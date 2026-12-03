@@ -970,6 +970,10 @@ public partial class ManagedDebugger
     /// and the thread's exception held by no object.</summary>
     public static bool UnplacesCatches { get; set; }
 
+    /// <summary>How many methods a recording of the engine's own launch follows: the default, or fewer as a test's hold, so a
+    /// program compiles more than it follows.</summary>
+    public static int RecordedMethods { get; set; } = RecorderLayout.DefaultFunctions;
+
     /// <summary>A test's hold: the handling of each event of this kind (its callback's name, as Breakpoint) fails as it
     /// begins, as an error inside its handler would. A name that is no kind of event is refused.</summary>
     public static string? FailsHandling

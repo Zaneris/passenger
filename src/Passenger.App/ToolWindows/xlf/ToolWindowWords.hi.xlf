@@ -825,6 +825,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# कॉल छोड़ दी गई} other {# कॉल छोड़ दी गईं}}, जो एक थ्रेड पर {depth, number} रिकॉर्ड की गई कॉल से ज़्यादा गहरी थीं।</target>
         <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</note>
       </trans-unit>
+      <trans-unit id="TimelineUnhooked">
+        <source>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# मेथड} other {# मेथड}} की कॉल रिकॉर्ड नहीं हुईं: एक रिकॉर्डिंग ज़्यादा से ज़्यादा {most, number} मेथड फ़ॉलो करती है।</target>
+        <note>What the Debug window's Timeline says over its moments ({said}), then the methods none of whose calls the recording kept, compiled after it was following as many methods as it can ({most}).</note>
+      </trans-unit>
       <trans-unit id="EarlierMoments">
         <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# पहले का पल} other {# पहले के पल}}</target>

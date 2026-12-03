@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 5;
+    public const uint Version = 6;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -76,6 +76,9 @@ public static class RecorderLayout
         public const int Openers = 192;
         /// <summary>u32: how many have opened it by its name so far.</summary>
         public const int Opened = 196;
+        /// <summary>u32: the functions the program compiled of its planned methods that the recorder hooked none of, its
+        /// function table full, each counted once: their calls are not recorded.</summary>
+        public const int Unhooked = 200;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>
@@ -146,23 +149,22 @@ public static class RecorderLayout
         ThisValue = 4,
     }
 
-    /// <summary>A function the recorder hooked, an entry of 64 bytes: the runtime's id for it, its module's entry (u32), its token,
-    /// its plan's offset, its class's id, a struct's size, the limit's window and count, its <see cref="PlanFlags"/>, the calls the
-    /// limit left out and those recorded.</summary>
+    /// <summary>A function the recorder hooked, an entry of 48 bytes, one for each the runtime compiles (a generic method's
+    /// for each instantiation over a value type, a method compiled again by a Hot Reload update keeping its own): the
+    /// runtime's id for it (u64), its module's entry (u32), its token (u32), its plan's offset (u32), a struct's size (u32),
+    /// the limit's window and count (u32 each), its <see cref="PlanFlags"/> (u32), and the calls the limit left out (u64 at 40).</summary>
     public static class Function
     {
-        public const int Size = 64;
+        public const int Size = 48;
         public const int FunctionId = 0;
         public const int Module = 8;
-        public const int Token = 16;
-        public const int Plan = 20;
-        public const int ClassId = 24;
-        public const int ValueSize = 32;
-        public const int Window = 36;
-        public const int InWindow = 40;
-        public const int Flags = 44;
-        public const int LeftOut = 48;
-        public const int Recorded = 56;
+        public const int Token = 12;
+        public const int Plan = 16;
+        public const int ValueSize = 20;
+        public const int Window = 24;
+        public const int InWindow = 28;
+        public const int Flags = 32;
+        public const int LeftOut = 40;
     }
 
     /// <summary>A thread's slot: its OS thread id (u32), whether it is taken (u32), how many open calls it holds (u32), how
@@ -279,11 +281,11 @@ public static class RecorderLayout
         Unread = 2,
     }
 
-    /// <summary>The region's parts' default sizes: a 64 MB ring of 64 KB chunks, 65,536 functions, 256 threads of 512 open
-    /// calls each, 1,024 modules, 8 MB of plans.</summary>
+    /// <summary>The region's parts' default sizes: a 64 MB ring of 64 KB chunks, 262,144 functions (a solution's own code of
+    /// 150,000 methods with its generics' instantiations), 256 threads of 512 open calls each, 1,024 modules, 8 MB of plans.</summary>
     public const long DefaultRingSize = 64L * 1024 * 1024;
     public const int DefaultChunkSize = 64 * 1024;
-    public const int DefaultFunctions = 65_536;
+    public const int DefaultFunctions = 262_144;
     public const int DefaultThreads = 256;
     public const int DefaultFramesPerThread = 512;
     public const int DefaultModules = 1_024;

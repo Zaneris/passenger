@@ -118,7 +118,6 @@ impl Calls {
             r.set_u64(entry + function::LEFT_OUT, r.u64(entry + function::LEFT_OUT).wrapping_add(1));
             return false;
         }
-        r.set_u64(entry + function::RECORDED, r.u64(entry + function::RECORDED).wrapping_add(1));
         true
     }
 
@@ -468,7 +467,7 @@ mod tests {
         r.set_u32(header::MODULES_USED, 1);
         for token in [0x0600_0001u32, 0x0600_0002] {
             let planned = plans::plan_of(r, 0xA, 0x7000, token).expect("planned");
-            plans::take_function(r, token as u64, token, planned, 0, 0).expect("hooked");
+            plans::take_function(r, token as u64, token, planned, 0).expect("hooked");
         }
         r.set_u32(header::STATE, state::RECORDING);
         test
@@ -591,7 +590,7 @@ mod tests {
         r.set_u32(plans + 8 + 8, third as u32);
         let planned = plans::plan_of(r, 0xA, 0x7000, 0x0600_0003).expect("planned");
         assert_eq!(plans::builder_token(r, planned.plan), 0x0400_0002);
-        let index = plans::take_function(r, 3, 0x0600_0003, planned, 0, 16).expect("hooked");
+        let index = plans::take_function(r, 3, 0x0600_0003, planned, 16).expect("hooked");
         (test, index)
     }
 

@@ -781,7 +781,11 @@ public sealed class DebugModel
         {
             said = ToolWindowWords.TimelineLeftOut(said, read.CallsASecond, read.LeftOut, Words.Verbatim(read.LeftOutMost ?? "?"));
         }
-        return read.LeftOutDeep > 0 ? ToolWindowWords.TimelineLeftOutDeep(said, read.LeftOutDeep, read.DeepestFollowed) : said;
+        if (read.LeftOutDeep > 0)
+        {
+            said = ToolWindowWords.TimelineLeftOutDeep(said, read.LeftOutDeep, read.DeepestFollowed);
+        }
+        return read.Unhooked > 0 ? ToolWindowWords.TimelineUnhooked(said, read.Unhooked, read.MostMethods) : said;
     }
 
     /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs, with what

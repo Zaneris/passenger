@@ -22,6 +22,14 @@ public static class EnvironmentValues
                 : throw new FormatException($"{variable} takes a whole number of milliseconds above 0, not '{given}'")
             : otherwise;
 
+    /// <summary>The count <paramref name="variable"/> gives as a whole number above 0, or null while it is unset or empty; any
+    /// other value throws a <see cref="FormatException"/> saying what the variable takes.</summary>
+    public static int? Count(string variable) => Environment.GetEnvironmentVariable(variable) is { Length: > 0 } given
+        ? int.TryParse(given, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count > 0
+            ? count
+            : throw new FormatException($"{variable} takes a whole number above 0, not '{given}'")
+        : null;
+
     /// <summary>The address <paramref name="variable"/> names in place of a host Passenger asks (a stand-in's), or null while
     /// it is unset or empty: https, or http to this machine alone (<see cref="WebAddress.Secure"/>), as what comes from it is
     /// taken as the host's own. Any other value throws a <see cref="FormatException"/> saying the variable takes the address

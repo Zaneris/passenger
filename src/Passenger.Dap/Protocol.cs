@@ -825,6 +825,12 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
     /// <summary>How many recorded calls a thread's are followed to.</summary>
     public int DeepestFollowed { get; init; }
 
+    /// <summary>The methods none of whose calls were recorded, compiled past the <see cref="MostMethods"/> a recording follows.</summary>
+    public long Unhooked { get; init; }
+
+    /// <summary>How many methods a recording follows.</summary>
+    public int MostMethods { get; init; }
+
     /// <summary>Where <see cref="Moments"/> begin among those the run keeps, from the oldest (0).</summary>
     public int First { get; init; }
 

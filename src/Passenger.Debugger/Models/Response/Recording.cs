@@ -23,7 +23,8 @@ public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, Da
 /// have.</summary>
 public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth)
 {
-    /// <summary>What the program left unrecorded since it started: calls past each method's limit, and deeper calls.</summary>
+    /// <summary>What the program left unrecorded since it started: calls past each method's limit, deeper calls, and the calls
+    /// of methods the recorder had no room to follow.</summary>
     public RecordedLeftOut LeftOut { get; init; } = new(0, 0, null, 0, 0);
 
     /// <summary>Why a program started to record records none of its calls; null where it records, or was not started to.</summary>
@@ -31,6 +32,6 @@ public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMome
 }
 
 /// <summary>The calls a recording left out: <see cref="PastLimit"/> past the limit of <see cref="CallsASecond"/> a method records
-/// a second (0 for none), most of them <see cref="Most"/>'s, and <see cref="Deeper"/> deeper than the <see cref="Depth"/> recorded
-/// calls a thread's are followed to.</summary>
-public sealed record RecordedLeftOut(long PastLimit, int CallsASecond, string? Most, long Deeper, int Depth);
+/// a second (0 for none), most of them <see cref="Most"/>'s, <see cref="Deeper"/> deeper than the <see cref="Depth"/> recorded
+/// calls a thread's are followed to, and every call of <see cref="Unhooked"/> methods past the <see cref="MostMethods"/> it follows.</summary>
+public sealed record RecordedLeftOut(long PastLimit, int CallsASecond, string? Most, long Deeper, int Depth, long Unhooked = 0, int MostMethods = 0);

@@ -135,7 +135,7 @@ public partial class ManagedDebugger
             return null;
         }
         _recorder?.Dispose();
-        _recorder = RecorderRegion.Make();
+        _recorder = RecorderRegion.Make(functions: RecordedMethods);
         if (_recorder is null)
         {
             _logger?.Invoke("No region for the recorder could be made, so the program records nothing");
@@ -587,7 +587,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>What the program left unrecorded since it started, as its recorder counted: each method's calls past its limit,
-    /// summed, naming the method that left out the most, and the calls deeper than a thread's slot holds.</summary>
+    /// summed, naming the method that left out the most, the calls deeper than a thread's slot holds, and the methods it
+    /// hooked none of, its function table full.</summary>
     private RecordedLeftOut LeftOut()
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
@@ -604,7 +605,7 @@ public partial class ManagedDebugger
         }
         string? mostLabel = most.Count > 0 && FunctionOf(region, most.Index) is { } method ? method.Label.English : null;
         return new(pastLimit, (int)region.Read32(RecorderLayout.Header.Limit), mostLabel, (long)Math.Min(region.Read64(RecorderLayout.Header.LeftOutDeep), long.MaxValue),
-            (int)region.Read32(RecorderLayout.Header.FramesPerThread));
+            (int)region.Read32(RecorderLayout.Header.FramesPerThread), region.Read32(RecorderLayout.Header.Unhooked), (int)region.Read32(RecorderLayout.Header.FunctionsCapacity));
     }
 
     /// <summary>A moment as a past stop: its method's frame where it stood, its values as they were, then the frames of the

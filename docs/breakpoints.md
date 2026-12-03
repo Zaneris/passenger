@@ -144,7 +144,10 @@ thrown in the user's code (or reaches it) and where the user's code catches it, 
 breakpoints that went on (its condition false, its hit count not reached, a tracepoint's message logged, a snapshot
 taken) with its frame's values. A method called more than Settings' Calls recorded per method a second (10,000 at
 first) records no more until the next second, and a thread's calls past 512 recorded ones deep are not followed: the
-Timeline says how many calls each left out. A recording keeps 10,000 moments and the newest 64 MB of calls the program
+Timeline says how many calls each left out. A recording follows 262,144 of the program's methods as they are compiled
+(each instantiation of a generic method over a value type one of them, a method a Hot Reload update compiles again still
+the one), room for a solution's own 150,000 methods; the calls of any compiled past them are not recorded, which the
+Timeline says. A recording keeps 10,000 moments and the newest 64 MB of calls the program
 wrote; past them the methods holding the most moments let their oldest go first, the room shared alike, so a query's
 lambda called thousands of times leaves every call of a method called a few times (the service method that ran the
 query, the request before) within reach, which its timeline says.

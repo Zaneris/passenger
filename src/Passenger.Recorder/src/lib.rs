@@ -378,7 +378,7 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
             value_size = offsets.iter().take(count as usize).find(|at| at.field == builder).map_or(0, |at| at.offset);
         }
     }
-    let Some(index) = calls.functions.take(region, function_id as u64, token, planned, class_id as u64, value_size) else {
+    let Some(index) = calls.functions.take(region, function_id as u64, token, planned, value_size) else {
         return function_id;
     };
     unsafe { *hook = 1 };

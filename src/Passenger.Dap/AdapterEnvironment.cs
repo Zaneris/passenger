@@ -79,6 +79,11 @@ public static class AdapterEnvironment
     [IdentifierHome]
     public const string RecorderVariable = "PASSENGER_ENGINE_RECORDER";
 
+    /// <summary>The variable giving how many methods a recording the engine makes follows, the calls of any compiled past
+    /// them unrecorded, as a solution of more methods than a recording follows leaves them: a test's hold.</summary>
+    [IdentifierHome]
+    public const string RecordedMethodsVariable = "PASSENGER_ENGINE_RECORDED_METHODS";
+
     /// <summary>How long an evaluation runs when nothing says otherwise.</summary>
     public static readonly TimeSpan DefaultEvaluationTimeout = TimeSpan.FromSeconds(5);
 
@@ -114,6 +119,10 @@ public static class AdapterEnvironment
     /// <summary>Whether <see cref="UnplaceCatchesVariable"/> holds the engine so; a value other than 1 is fatal, as a
     /// malformed flag is.</summary>
     public static bool UnplaceCatches => Flag(UnplaceCatchesVariable);
+
+    /// <summary>How many methods <see cref="RecordedMethodsVariable"/> has a recording follow, or null for its default; a
+    /// value that is no whole number above 0 is fatal, as a malformed flag is.</summary>
+    public static int? RecordedMethods => EnvironmentValues.Count(RecordedMethodsVariable);
 
     /// <summary>The kind of event <see cref="FailHandlingVariable"/> names, or null for none; the engine refuses, as fatal,
     /// a name that is no kind of its events.</summary>

@@ -825,6 +825,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# appel a été omis} many {# d’appels ont été omis} other {# appels ont été omis}}, au-delà de {depth, number} appels enregistrés en profondeur sur un même thread.</target>
         <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</note>
       </trans-unit>
+      <trans-unit id="TimelineUnhooked">
+        <source>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Les appels de {count, plural, one {# méthode} many {# de méthodes} other {# méthodes}} n’ont pas été enregistrés : un enregistrement suit au plus {most, number} méthodes.</target>
+        <note>What the Debug window's Timeline says over its moments ({said}), then the methods none of whose calls the recording kept, compiled after it was following as many methods as it can ({most}).</note>
+      </trans-unit>
       <trans-unit id="EarlierMoments">
         <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# moment antérieur} many {# de moments antérieurs} other {# moments antérieurs}}</target>

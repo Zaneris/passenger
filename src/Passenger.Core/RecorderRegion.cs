@@ -69,27 +69,29 @@ public sealed unsafe partial class RecorderRegion : IDisposable
     public const long SmallestRingSize = 1L << 20;
 
     /// <summary>The smallest region made, its ring <see cref="SmallestRingSize"/>.</summary>
-    public static long SmallestSize => Parts().Ring + SmallestRingSize;
+    public static long SmallestSize => Parts(RecorderLayout.DefaultFunctions).Ring + SmallestRingSize;
 
-    /// <summary>Where each of a region's parts begins, its ring last, at the default sizes.</summary>
-    private static (long Modules, long Plans, long Functions, long Threads, long Ring) Parts()
+    /// <summary>Where each of a region's parts begins, its ring last, at the default sizes and <paramref name="functionCount"/>
+    /// functions.</summary>
+    private static (long Modules, long Plans, long Functions, long Threads, long Ring) Parts(int functionCount)
     {
         long modules = RecorderLayout.HeaderSize;
         long plans = modules + RecorderLayout.DefaultModules * RecorderLayout.Module.Size;
         long functions = plans + RecorderLayout.DefaultPlansSize;
-        long threads = functions + (long)RecorderLayout.DefaultFunctions * RecorderLayout.Function.Size;
+        long threads = functions + (long)functionCount * RecorderLayout.Function.Size;
         return (modules, plans, functions, threads, Aligned(threads + (long)RecorderLayout.DefaultThreads * RecorderLayout.ThreadSize(RecorderLayout.DefaultFramesPerThread), RecorderLayout.DefaultChunkSize));
     }
 
     /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
-    /// (the recorder alone, or the debugger too where it attaches to the program later): where shared memory is short (a
-    /// container's /dev/shm), with the biggest ring down to <see cref="SmallestRingSize"/> it holds whole; null where the
-    /// system gives none, or no room for that (<see cref="SharedMemoryFree"/> says how much it has).</summary>
-    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize)
+    /// (the recorder alone, or the debugger too where it attaches to the program later), following
+    /// <paramref name="functions"/> functions: where shared memory is short (a container's /dev/shm), with the biggest ring
+    /// down to <see cref="SmallestRingSize"/> it holds whole; null where the system gives none, or no room for that
+    /// (<see cref="SharedMemoryFree"/> says how much it has).</summary>
+    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize, int functions = RecorderLayout.DefaultFunctions)
     {
         for (long ring = ringSize; ; ring /= 2)
         {
-            RecorderRegion? made = Make(openers, ring, out bool roomless);
+            RecorderRegion? made = Make(openers, ring, functions, out bool roomless);
             if (made is not null || !roomless || ring / 2 < Math.Min(ringSize, SmallestRingSize))
             {
                 return made;
@@ -118,10 +120,10 @@ public sealed unsafe partial class RecorderRegion : IDisposable
     /// <summary>Where Linux's C library makes shared memory: a file system of its own, which a container sizes.</summary>
     private const string SharedMemoryFolder = "/dev/shm";
 
-    private static RecorderRegion? Make(int openers, long ringSize, out bool roomless)
+    private static RecorderRegion? Make(int openers, long ringSize, int functionCount, out bool roomless)
     {
         roomless = false;
-        (long modules, long plans, long functions, long threads, long ring) = Parts();
+        (long modules, long plans, long functions, long threads, long ring) = Parts(functionCount);
         long size = ring + ringSize;
         string unique = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
         RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/psr-{unique}", size, out roomless);
@@ -140,7 +142,7 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         // A plan's offset 0 says a method has none.
         region.Write64(RecorderLayout.Header.PlansUsed, 8);
         region.Write64(RecorderLayout.Header.FunctionsOffset, (ulong)functions);
-        region.Write32(RecorderLayout.Header.FunctionsCapacity, RecorderLayout.DefaultFunctions);
+        region.Write32(RecorderLayout.Header.FunctionsCapacity, (uint)functionCount);
         region.Write64(RecorderLayout.Header.ThreadsOffset, (ulong)threads);
         region.Write32(RecorderLayout.Header.ThreadsCapacity, RecorderLayout.DefaultThreads);
         region.Write32(RecorderLayout.Header.FramesPerThread, RecorderLayout.DefaultFramesPerThread);
