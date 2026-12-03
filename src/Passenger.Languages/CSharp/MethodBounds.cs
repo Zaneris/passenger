@@ -6,10 +6,11 @@ using Passenger.Text;
 namespace Passenger.Languages.CSharp;
 
 /// <summary>Where the method a debugger's frame stopped in is written in a C# file, read from its parse: the lambda or local
-/// function holding the place it stopped at, the compiler's method of its own; else the member holding it, with its lambdas
-/// and local functions; an accessor apart from its property's others; an expression-bodied property's body or a property's
-/// initializer alone; a field's declaration, its initializer; a primary constructor's parameters and base call; and every
-/// top-level statement of the file, which are one method. Only there does a name mean what an evaluation in that frame reads.</summary>
+/// function holding the place it stopped at, or a query clause's expression the compiler makes a lambda of, each a method of
+/// its own; else the member holding it, with its lambdas and local functions; an accessor apart from its property's others; an
+/// expression-bodied property's body or a property's initializer alone; a field's declaration, its initializer; a primary
+/// constructor's parameters and base call; and every top-level statement of the file, which are one method. Only there does a
+/// name mean what an evaluation in that frame reads.</summary>
 public static class MethodBounds
 {
     /// <summary>The method holding a place (line and column from zero, the editor's) of the file's text; null where the place
@@ -29,6 +30,8 @@ public static class MethodBounds
             {
                 case AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax:
                     return Of(node.Span);
+                case ExpressionSyntax body when IsQueryLambda(body):
+                    return Of(node.Span);
                 case AccessorDeclarationSyntax or BaseMethodDeclarationSyntax or BaseFieldDeclarationSyntax
                     or ArrowExpressionClauseSyntax { Parent: BasePropertyDeclarationSyntax } or EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax }:
                     return Of(node.Span);
@@ -43,6 +46,47 @@ public static class MethodBounds
         }
         return null;
     }
+
+    /// <summary>Where the expression begins that the query clause a line (from zero) begins with gives the compiler as a
+    /// lambda's body, on that line: a breakpoint on the line stops there each time the clause runs, as one inside a lambda
+    /// does; null where the line begins no such clause.</summary>
+    public static int? QueryClauseOn(ParsedText parsed, int line)
+    {
+        if (line < 0 || line >= parsed.Text.LineCount)
+        {
+            return null;
+        }
+        LineSpan held = parsed.Text.GetLine(line);
+        int code = TextNavigation.IndentEnd(parsed.Text, held);
+        if (code >= held.End)
+        {
+            return null;
+        }
+        SyntaxToken first = parsed.Root.FindToken(code);
+        ExpressionSyntax? body = first.SpanStart != code ? null : first.Parent switch
+        {
+            WhereClauseSyntax where => where.Condition,
+            SelectClauseSyntax select => select.Expression,
+            OrderByClauseSyntax order => order.Orderings.FirstOrDefault()?.Expression,
+            LetClauseSyntax let => let.Expression,
+            GroupClauseSyntax group => group.ByExpression,
+            JoinClauseSyntax join => join.LeftExpression,
+            FromClauseSyntax from => from.Expression,
+            _ => null,
+        };
+        return body is not null && IsQueryLambda(body) && body.SpanStart < held.End ? body.SpanStart : null;
+    }
+
+    /// <summary>Whether an expression is one a query clause gives the compiler as a lambda's body: a where's condition, a
+    /// select's, an ordering's, a let's, a group's element and key, a join's two keys, and the sequence of every from but the
+    /// query's first, whose sequence, as a join's, the code around the query reads.</summary>
+    private static bool IsQueryLambda(ExpressionSyntax expression) => expression.Parent switch
+    {
+        WhereClauseSyntax or SelectClauseSyntax or OrderingSyntax or LetClauseSyntax or GroupClauseSyntax => true,
+        JoinClauseSyntax join => expression != join.InExpression,
+        FromClauseSyntax { Parent: QueryBodySyntax } => true,
+        _ => false,
+    };
 
     /// <summary>From the first top-level statement beside one to the last: the file's Main.</summary>
     private static TextRange TopLevel(GlobalStatementSyntax global)

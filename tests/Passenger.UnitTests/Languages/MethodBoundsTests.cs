@@ -4,9 +4,10 @@ using Passenger.Text;
 namespace Passenger.UnitTests.Languages;
 
 /// <summary>A frame stopped at a place of a C# file sees the method holding it, with that method's lambdas and local
-/// functions, and nothing else of the file: a hover evaluates a name there and nowhere else. A frame stopped in a lambda or
-/// a local function sees only its own body, top-level statements are one method, a property's accessors are each their
-/// own, and a primary constructor's parameters and base call are its own text.</summary>
+/// functions, and nothing else of the file: a hover evaluates a name there and nowhere else. A frame stopped in a lambda, a
+/// local function or a query clause the compiler makes a lambda of sees only its own body, top-level statements are one
+/// method, a property's accessors are each their own, and a primary constructor's parameters and base call are its own text;
+/// a breakpoint on a line beginning a query clause stops in that clause.</summary>
 public sealed class MethodBoundsTests
 {
     private const string Code = """
@@ -45,6 +46,12 @@ public sealed class MethodBoundsTests
             }
 
             public void Other(int more) => count -= more;
+
+            public int[] Big(int[] numbers, int limit) =>
+                (from x in numbers
+                 join y in numbers on x equals y + limit
+                 where x > limit
+                 select x * 2).ToArray();
         }
 
         class Base(int first);
@@ -52,7 +59,7 @@ public sealed class MethodBoundsTests
 
     [Fact]
     public void A_frame_sees_the_method_it_stopped_in_and_nothing_else_and_a_place_in_no_code_that_runs_is_in_none() => Cases.All(
-        ("a frame sees the method it stopped in, its lambdas and local functions, and nothing else", () => Cases.Each(
+        ("a frame sees the method it stopped in, its lambdas, local functions and query clauses, and nothing else", () => Cases.Each(
         [
             ("var total", "x * total", true),
             ("x * total", "Local(total)", false),
@@ -63,6 +70,10 @@ public sealed class MethodBoundsTests
             ("count += more", "Again()", false),
             ("count += more", "count -= more;", false),
             ("Base(start)", "int start", true),
+            ("x > limit", "x * 2", false),
+            ("x * 2", "in numbers", false),
+            ("y + limit", "x equals", false),
+            ("in numbers", "x > limit", true),
         ], row =>
         {
             (string stopped, string hovered, bool sees) = row;
@@ -72,6 +83,20 @@ public sealed class MethodBoundsTests
             TextRange? method = MethodBounds.At(parsed, stop.Line, stop.Column);
             Assert.True(method is { } seen && (seen.Start <= at && at <= seen.End) == sees,
                 $"A frame stopped at {stopped} would {(sees ? "not " : "")}evaluate {hovered} hovered, its method read as {(method is { } read ? Code[read.Start..read.End] : "none")}");
+        })),
+        ("a breakpoint on a line beginning a query clause stops in the expression the compiler makes a lambda of, one on a line beginning a statement in none", () => Cases.Each(
+        [
+            ("where x > limit", (string?)"x > limit"),
+            ("join y in numbers", "x equals"),
+            ("select x * 2", "x * 2"),
+            ("(from x in numbers", (string?)null),
+        ], row =>
+        {
+            (string line, string? body) = row;
+            ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
+            int? bound = MethodBounds.QueryClauseOn(parsed, parsed.Text.GetLineFromOffset(Code.IndexOf(line, StringComparison.Ordinal)));
+            Assert.True(bound == (body is null ? null : Code.IndexOf(body, StringComparison.Ordinal)),
+                $"A breakpoint on the line beginning {line} binds at {(bound is int at ? Code[at..Math.Min(Code.Length, at + 12)] : "the line's statement")}, where it binds at {body ?? "the line's statement"}");
         })),
         ("a place in no code that runs is in no method", () =>
         {

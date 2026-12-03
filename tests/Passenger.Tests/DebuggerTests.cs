@@ -134,9 +134,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a stop in a lambda shows values within its own body and lists what it captured never its closure as this", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("a stop in a lambda or a query clause shows values within its own body and lists what it captured never its closure as this", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
-            t.A_stop_in_a_lambda_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this();
+            t.A_stop_in_a_lambda_or_a_query_clause_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -3019,23 +3019,32 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>Async lambdas written a line each in top-level statements, each taking an n of its own, stopped in: the values
-    /// are shown within the stopped lambda's own body alone, never after the other lambda's n or the statements around it, and
-    /// Variables lists what a lambda captured, never the closure the compiler keeps it in as this, which one capturing
-    /// nothing has none of.</summary>
-    private void A_stop_in_a_lambda_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this()
+    /// <summary>Async lambdas written a line each in top-level statements, each taking an n of its own, and a query's where
+    /// clause on a line of its own, stopped in: the values are shown within the stopped lambda's or clause's own body alone,
+    /// never after the other lambda's n, the query's from or the statements around them, and Variables lists what a lambda
+    /// captured, never the closure the compiler keeps it in as this, which one capturing nothing has none of.</summary>
+    private void A_stop_in_a_lambda_or_a_query_clause_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this()
     {
         const string First = "Func<int, Task<int>> first = async (int n) => { await Task.Yield(); return n + 1; };";
         const string Second = "Func<int, Task<int>> second = async (int n) => n > limit ? await first(n) : n;";
-        Write("Program.cs", $"int limit = 2;\n{First}\n{Second}\nConsole.WriteLine(await first(1));\nConsole.WriteLine(await second(5));\n");
+        Write("Program.cs", $"int limit = 2;\n{First}\n{Second}\nint[] big = (from x in new[] {{ 3 }}\n    where x > limit\n    select x * 2).ToArray();\n"
+            + "Console.WriteLine(await first(1));\nConsole.WriteLine(await second(5) + big[0]);\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(1, First.IndexOf("return", StringComparison.Ordinal)));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         editor.GoTo(new TextPosition(2, Second.IndexOf("n > limit", StringComparison.Ordinal) + 1));
         Ui.Run(window, AppActions.ToggleBreakpoint);
+        editor.GoTo(new TextPosition(4, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         DebugSession session = window.Debugger.Session!;
+        WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "x") == "3", "the stop in the query's where clause, a breakpoint on its line");
+        Ui.WaitFor(() => editor.LineAnnotations.Any(a => a.Line == 4 && a.Text.English.Contains("x: 3", StringComparison.Ordinal)),
+            () => $"x's value after the where clause's line, where it shows {Shown()}");
+        Assert.True(editor.LineAnnotations.Where(a => a.Look != LineAnnotationLook.Chip).All(a => a.Line == 4),
+            $"Stopped in the query's where clause, the lines show {Shown()}, where its values are shown on its own line alone, none after the query's from or the statements above it");
+        Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "n") == "1", "the stop in the first lambda, which captures nothing");
         Assert.True(Row(window, "this") is null, $"Stopped in a lambda capturing nothing, Variables lists {Listed()}, where it lists no closure as this");
         Ui.Run(window, AppActions.Resume);

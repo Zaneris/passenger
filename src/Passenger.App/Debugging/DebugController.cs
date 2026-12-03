@@ -1010,9 +1010,9 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>The column (from one) a line (from zero) asks the debugger for, in the file's text (an open file's as it is
     /// now, else as saved): in Avalonia XAML, its attribute's (the one at <paramref name="place"/>, from zero) or its line's
-    /// first name's; in C#, a lambda's body's for a breakpoint inside it (at <paramref name="place"/>), else where the line's
-    /// code begins, so a lambda written after a statement's start is not taken for its line; none elsewhere, or on a blank
-    /// line.</summary>
+    /// first name's; in C#, a lambda's body's for a breakpoint inside it (at <paramref name="place"/>), a query clause's
+    /// expression where the line begins one, else where the line's code begins, so a lambda written after a statement's
+    /// start is not taken for its line; none elsewhere, or on a blank line.</summary>
     private int? ColumnOf(string path, int line, string? attribute, int? place)
     {
         bool xaml = XamlBreakpoints.Compiled(path);
@@ -1037,7 +1037,28 @@ public sealed partial class DebugController : IDisposable
         }
         LineSpan span = text.GetLine(line);
         int code = TextNavigation.IndentEnd(text, span);
+        // A query clause the line begins with stops inside it, the compiler's lambda, each time it runs.
+        if (code < span.End && QueryParse(path, text, code) is { } query && MethodBounds.QueryClauseOn(query, line) is int body)
+        {
+            return body - query.Text.GetLineStart(line) + 1;
+        }
         return code < span.End ? code - span.Start + 1 : null;
+    }
+
+    /// <summary>A C# file's parse where a line's code beginning at <paramref name="code"/> begins with a word of a query: an
+    /// open file's own, else its text parsed as its project compiles it; null for any other line.</summary>
+    private ParsedText? QueryParse(string path, TextSnapshot text, int code)
+    {
+        int end = code;
+        while (end < text.Length && SyntaxFacts.IsIdentifierPartCharacter(text[end]))
+        {
+            end++;
+        }
+        if (!SyntaxFacts.IsQueryContextualKeyword(SyntaxFacts.GetContextualKeywordKind(text.GetText(code, end - code))))
+        {
+            return null;
+        }
+        return editors.Find(path) is { } open ? open.Syntax?.Current : new ParsedText(CSharpParsing.Parse(text.ToString(), editors.ParseOptions(path)), text);
     }
 
     /// <summary>Attaches the debugger to a running .NET process beside any other program debugged, a 32-bit one once its host
