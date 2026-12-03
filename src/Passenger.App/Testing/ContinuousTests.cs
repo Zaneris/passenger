@@ -510,6 +510,8 @@ public sealed class ContinuousTests : IDisposable
     private async Task<(Words Said, bool Kept)> RunAsync(List<TestAssembly> copies, List<TestItem> chosen, Dictionary<string, uint[]> now, Working? work, CancellationToken cancel)
     {
         Words? brokeOff = null;
+        // What the round's runs came to as one run, its tally said as every run's is.
+        RunSummary round = new(TimeSpan.Zero, false, false, null);
         // Each test's lines, told on the run's own threads as each test ends.
         Dictionary<string, (Dictionary<string, HashSet<int>> Lines, string? File)> ran = new(StringComparer.Ordinal);
         List<TestOutcome> outcomes = [];
@@ -562,6 +564,7 @@ public sealed class ContinuousTests : IDisposable
                 // A runner may tell an outcome on another thread behind the run's end: every one is in before the end is.
                 Apply(summary.Outcomes);
                 outcomes.AddRange(summary.Outcomes);
+                round = round.And(summary);
                 if (summary.Aborted)
                 {
                     brokeOff = TestingWords.ContinuousBrokeOff(summary.Error ?? Words.Verbatim(string.Empty));
@@ -591,7 +594,7 @@ public sealed class ContinuousTests : IDisposable
             tests.EndContinuous(chosen, began);
             LastRan = chosen;
         }
-        return (TestingWords.ContinuousRan(chosen.Count, outcomes.Count(o => o.State == TestState.Passed), outcomes.Count(o => o.State == TestState.Failed)), true);
+        return (TestingWords.ContinuousRan(round.Tally()), true);
     }
 
     /// <summary>The tests run so far taken into the map, each with its worst outcome, and the files they ran or could run and

@@ -110,17 +110,27 @@
       <trans-unit id="NoCoverage">
         <source>no coverage was measured</source>
         <target state="translated" state-qualifier="leveraged-mt">no se midió ninguna cobertura</target>
-        <note>Said after a run's tally where it measured no coverage.</note>
+        <note>What a run with coverage measured where it measured nothing, said after its tally and, begun with a capital, in the Coverage window.</note>
       </trans-unit>
-      <trans-unit id="Covered">
-        <source>{lines} covered</source>
-        <target state="translated" state-qualifier="leveraged-mt">{lines} cubiertas</target>
-        <note>Said after a run's tally: the share of lines its tests ran ({lines}, as "82% of lines (41 of 50)").</note>
+      <trans-unit id="CoverageRan">
+        <source>{lines}, {branches} run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lines}, {branches} ejecutadas</target>
+        <note>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4) or no branches).</note>
       </trans-unit>
       <trans-unit id="Lines">
         <source>{percent} of lines ({run, number} of {lines, number})</source>
         <target state="translated" state-qualifier="leveraged-mt">{percent} de las líneas ({run, number} de {lines, number})</target>
         <note>Coverage of lines: the share run ({percent}, as 82%), the lines run and the lines measured.</note>
+      </trans-unit>
+      <trans-unit id="Branches">
+        <source>{percent} of branches ({taken, number} of {branches, number})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{percent} de las ramas ({taken, number} de {branches, number})</target>
+        <note>Coverage of branches: the share taken ({percent}, as 75%), the branches taken and the branches measured.</note>
+      </trans-unit>
+      <trans-unit id="NoBranches">
+        <source>no branches</source>
+        <target state="translated" state-qualifier="leveraged-mt">sin ramas</target>
+        <note>Where code has no branches, in place of the share of branches taken.</note>
       </trans-unit>
       <trans-unit id="Tally">
         <source>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</source>
@@ -328,9 +338,9 @@
         <note>A continuous testing round's stage: how many of its tests have run.</note>
       </trans-unit>
       <trans-unit id="ContinuousRan">
-        <source>Testing continuously: ran {tests, plural, one {# test} other {# tests}}, {passed, number} passed, {failed, number} failed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pruebas continuas: {tests, plural, one {# prueba ejecutada} many {# de pruebas ejecutadas} other {# pruebas ejecutadas}}, {passed, number} superadas, {failed, number} con errores</target>
-        <note>What a continuous testing round came to.</note>
+        <source>Testing continuously: {tally}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pruebas continuas: {tally}</target>
+        <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
       </trans-unit>
       <trans-unit id="TestsRunning">
         <source>the tests are running</source>

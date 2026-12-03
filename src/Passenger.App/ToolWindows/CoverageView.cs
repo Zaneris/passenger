@@ -130,11 +130,9 @@ public sealed class CoverageView : DockPanel
         UiThread.Check();
         report = measured;
         unmeasured = leftOut;
-        Words? said = measured is null ? null
-            : measured.Files.Count == 0 ? ToolWindowWords.NoCoverage
-            : ToolWindowWords.CoverageRan(LinesSaid(measured.Counts), BranchesSaid(measured.Counts));
-        ShownWords.Set(summary, TextBlock.TextProperty, said is null || leftOut.Count == 0 ? said
-            : ToolWindowWords.NotMeasured(said, Plural.Listed(Words.Names(leftOut))));
+        Words? said = measured?.Said;
+        ShownWords.Set(summary, TextBlock.TextProperty, said is null ? null
+            : (leftOut.Count == 0 ? said : Clauses.Then(said, ToolWindowWords.NotMeasured(Plural.Listed(Words.Names(leftOut))))).Capitalized());
         summary.IsVisible = said is not null;
         List();
     }
@@ -243,13 +241,6 @@ public sealed class CoverageView : DockPanel
         list.SelectedItem = rows.FirstOrDefault(r => ReferenceEquals(r.Node, chosen));
     }
 
-    /// <summary>The lines run in words: "82% of lines (41 of 50)".</summary>
-    private static Words LinesSaid(CoverageCounts counts) => ToolWindowWords.LinesShare(CoverageCounts.Shown(counts.LineRate), counts.LinesRun, counts.Lines);
-
-    /// <summary>The branches taken in words, or that there are none.</summary>
-    private static Words BranchesSaid(CoverageCounts counts) => counts.Branches == 0 ? ToolWindowWords.NoBranches
-        : ToolWindowWords.BranchesShare(CoverageCounts.Shown(counts.BranchRate), counts.BranchesTaken, counts.Branches);
-
     private static IEnumerable<CoverageRow> All(IEnumerable<CoverageRow> level) => level.SelectMany(r => All(r.Below).Prepend(r));
 
     /// <summary>A row for whichever node the list hands its container: its chevron and name, cut short where the window is
@@ -273,8 +264,8 @@ public sealed class CoverageView : DockPanel
             badge.Show(KindBadges.Of(node.Kind));
             CoverageCounts counts = node.Counts;
             ShownWords.Set(row, ToolTip.TipProperty, node.Path is { } path
-                ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), LinesSaid(counts), BranchesSaid(counts))
-                : ToolWindowWords.CoveredTip(node.FullName, LinesSaid(counts), BranchesSaid(counts)));
+                ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), counts.LinesShown, counts.BranchesShown)
+                : ToolWindowWords.CoveredTip(node.FullName, counts.LinesShown, counts.BranchesShown));
             named.Margin = ListRow.Indent(shown.Depth);
             Put(numbers[0], CoverageCounts.Shown(counts.LineRate), counts.LinesRun == 0);
             Put(numbers[1], CoverageCounts.Shown(counts.BranchRate), counts.Branches == 0);

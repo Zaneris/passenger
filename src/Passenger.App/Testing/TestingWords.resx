@@ -98,15 +98,23 @@
   </data>
   <data name="NoCoverage" xml:space="preserve">
     <value>no coverage was measured</value>
-    <comment>Said after a run's tally where it measured no coverage.</comment>
+    <comment>What a run with coverage measured where it measured nothing, said after its tally and, begun with a capital, in the Coverage window.</comment>
   </data>
-  <data name="Covered" xml:space="preserve">
-    <value>{lines} covered</value>
-    <comment>Said after a run's tally: the share of lines its tests ran ({lines}, as "82% of lines (41 of 50)").</comment>
+  <data name="CoverageRan" xml:space="preserve">
+    <value>{lines}, {branches} run</value>
+    <comment>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4) or no branches).</comment>
   </data>
   <data name="Lines" xml:space="preserve">
     <value>{percent} of lines ({run, number} of {lines, number})</value>
     <comment>Coverage of lines: the share run ({percent}, as 82%), the lines run and the lines measured.</comment>
+  </data>
+  <data name="Branches" xml:space="preserve">
+    <value>{percent} of branches ({taken, number} of {branches, number})</value>
+    <comment>Coverage of branches: the share taken ({percent}, as 75%), the branches taken and the branches measured.</comment>
+  </data>
+  <data name="NoBranches" xml:space="preserve">
+    <value>no branches</value>
+    <comment>Where code has no branches, in place of the share of branches taken.</comment>
   </data>
   <data name="Tally" xml:space="preserve">
     <value>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</value>
@@ -273,8 +281,8 @@
     <comment>A continuous testing round's stage: how many of its tests have run.</comment>
   </data>
   <data name="ContinuousRan" xml:space="preserve">
-    <value>Testing continuously: ran {tests, plural, one {# test} other {# tests}}, {passed, number} passed, {failed, number} failed</value>
-    <comment>What a continuous testing round came to.</comment>
+    <value>Testing continuously: {tally}</value>
+    <comment>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</comment>
   </data>
   <data name="TestsRunning" xml:space="preserve">
     <value>the tests are running</value>

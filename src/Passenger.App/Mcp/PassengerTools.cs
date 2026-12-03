@@ -2190,7 +2190,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             });
         }
         files = [.. files.OrderBy(f => f.Rate).ThenBy(f => f.Path, StringComparer.Ordinal)];
-        CoverageInfo info = new(measured.Files.Count == 0 ? "No coverage was measured" : $"{measured.Counts.LinesSaid} and {measured.Counts.BranchesSaid} run", [])
+        CoverageInfo info = new(measured.Said.Capitalized().English, [])
         {
             Unmeasured = unmeasured.Count == 0 ? null : unmeasured,
         };

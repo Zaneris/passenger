@@ -617,7 +617,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement run = await Call(client, McpTools.TestsRun, new() { ["coverage"] = true });
         Assert.StartsWith("Tests passed: 2, failed: 0 of 2", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
         JsonElement coverage = run.GetProperty("coverage");
-        Assert.True(coverage.GetProperty("summary").GetString() == "33% of lines (2 of 6) and 50% of branches (1 of 2) run",
+        Assert.True(coverage.GetProperty("summary").GetString() == "33% of lines (2 of 6), 50% of branches (1 of 2) run",
             $"tests_run with coverage did not say what the tests ran of Sum's six lines of code: {run}");
         JsonElement file = Assert.Single(coverage.GetProperty("files").EnumerateArray());
         Assert.Equal(Path.Combine("Sums", "Sum.cs"), file.GetProperty("path").GetString());

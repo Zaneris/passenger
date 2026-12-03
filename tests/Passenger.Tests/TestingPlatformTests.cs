@@ -360,7 +360,8 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.Equal(["Doubles", "Doubles_too", "Signs_a_negative", "Signs_a_positive"], window.Continuous.LastRan.Select(t => t.Method[(t.Method.LastIndexOf('.') + 1)..]).Order());
         // The Unit Tests window's toggle stands pressed while it is on, its tip what the round came to.
         Avalonia.Controls.Primitives.ToggleButton toggle = window.BottomPanel.Tests.ContinuousToggle;
-        Assert.True(toggle.IsChecked == true && ActionTips.Of(toggle) is { } after && after.StartsWith("Testing continuously: ran 4 tests", StringComparison.Ordinal),
+        // What the round came to is a run's tally, as a run of the person's says it.
+        Assert.True(toggle.IsChecked == true && ActionTips.Of(toggle) is { } after && after.StartsWith("Testing continuously: Tests passed: 4, failed: 0 of 4 in ", StringComparison.Ordinal),
             $"Continuous Testing's toggle stood {(toggle.IsChecked == true ? "pressed" : "unpressed")}, its tip {ActionTips.Of(toggle)}, after its first round");
 
         // Each line of the library shows how the tests that run it ended; a press on one lists them.
@@ -462,7 +463,7 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.True(window.Perform(AppActions.CoverAllTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Coverage is not null, () => $"the run with coverage: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(300));
         // The xUnit v3 project's fact and theory rows ran under Coverlet too, where its copy ids them otherwise than the build.
-        Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";") == "Tests passed: 7, failed: 0 of 7; 72% of lines (8 of 11) covered",
+        Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";") == "Tests passed: 7, failed: 0 of 7; 72% of lines (8 of 11), 75% of branches (3 of 4) run",
             $"The run with coverage did not say it ran the three projects' seven tests and what they ran of the library's eleven lines of code: {window.BottomPanel.Tests.Status}\n{string.Join("\n", window.Tests.Unmeasured)}");
         Assert.True(Method(window, "Triples")!.State == TestState.Passed && Method(window, "Triples_each")!.Children is { Count: 2 } rows && rows.All(r => r.State == TestState.Passed),
             $"The xUnit v3 project's tests did not run under Coverlet: Triples {Method(window, "Triples")!.State}, Triples_each's rows [{string.Join(", ", Method(window, "Triples_each")!.Children.Select(r => $"{r.Name} {r.State}"))}]");
@@ -481,7 +482,9 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         // The Coverage window came forward with the run's figures, the library alone measured.
         Ui.WaitFor(() => window.DockHost.IsShown(ToolWindowIds.Coverage), "the Coverage window brought forward by the run");
         CoverageView view = window.CoverageWindow;
-        Assert.Equal("72% of lines (8 of 11), 75% of branches (3 of 4) run.", view.Summary);
+        // The window says what the run measured as the run's tally said it.
+        Assert.True(view.Summary == "72% of lines (8 of 11), 75% of branches (3 of 4) run" && window.BottomPanel.Tests.Status.EndsWith($"; {view.Summary}", StringComparison.Ordinal),
+            $"The Coverage window said \"{view.Summary}\" of the run whose tally said \"{window.BottomPanel.Tests.Status}\"");
         // A person reading French reads each share as French writes a percentage.
         UiLanguage.Put(UiLanguage.Of("fr", LanguageSetting.Carried)!);
         try
@@ -499,7 +502,7 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Ui.Settle();
         Assert.Equal(["Shapes 72% 8 of 11 75%", "  Shapes 72% 8 of 11 75%", "    Measure 72% 8 of 11 75%", "      Never 0% 0 of 3 —", "      Sign 100% 6 of 6 75%",
                 "      Thrice 100% 1 of 1 —", "      Twice 100% 1 of 1 —"],
-            view.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {CoverageCounts.Percent(r.Node.Counts.LineRate)} {r.Node.Counts.LinesRun} of {r.Node.Counts.Lines} {CoverageCounts.Percent(r.Node.Counts.BranchRate)}"));
+            view.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {CoverageCounts.Shown(r.Node.Counts.LineRate).English} {r.Node.Counts.LinesRun} of {r.Node.Counts.Lines} {CoverageCounts.Shown(r.Node.Counts.BranchRate).English}"));
         view.Sort(1);
         Assert.Equal("Never", view.Rows[3].Node.Name);
         view.Filter = "Twice";

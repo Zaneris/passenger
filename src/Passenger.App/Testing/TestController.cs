@@ -559,7 +559,7 @@ public sealed class TestController : IAsyncDisposable
                 Action<Words> said = UiThread.Marshal(log);
                 CoverageReport report = await BackgroundWork.Run(() => coverage.Read(said));
                 Measured(report, coverage.Unmeasured);
-                tally = Clauses.Then(tally, report.Files.Count == 0 ? TestingWords.NoCoverage : TestingWords.Covered(LinesOf(report.Counts)));
+                tally = Clauses.Then(tally, report.Said);
             }
             Summary = Counted(UnfoundIn(chosen) is { } unseen ? Clauses.Then(tally, unseen) : tally);
             Message?.Invoke(this, Summary);
@@ -1017,8 +1017,6 @@ public sealed class TestController : IAsyncDisposable
         return said.Count == 0 ? null : Joined(said.Select(u => Refusals.TestsNotFound(Path.GetFileName(u.Assembly.Path), u.Assembly.Framework, u.Why)));
     }
 
-    /// <summary>The share of lines a run's tests ran, as words: "82% of lines (41 of 50)".</summary>
-    private static Words LinesOf(CoverageCounts counts) => TestingWords.Lines(CoverageCounts.Shown(counts.LineRate), counts.LinesRun, counts.Lines);
 
     /// <summary>Clauses said one after the other, apart by semicolons; null for none.</summary>
     private static Words? Joined(IEnumerable<Words> clauses) => clauses.Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Then(said, next));

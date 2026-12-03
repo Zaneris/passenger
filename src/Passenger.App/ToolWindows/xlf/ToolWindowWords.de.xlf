@@ -432,20 +432,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Verzweigungen</target>
         <note>The title of the Coverage window's column of the share of branches taken.</note>
       </trans-unit>
-      <trans-unit id="NoCoverage">
-        <source>No coverage was measured.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wurde keine Abdeckung gemessen.</target>
-        <note>The Coverage window's summary when a run with coverage measured nothing.</note>
-      </trans-unit>
-      <trans-unit id="CoverageRan">
-        <source>{lines}, {branches} run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{lines}, {branches} ausgeführt.</target>
-        <note>The Coverage window's summary: the lines and the branches the tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</note>
-      </trans-unit>
       <trans-unit id="NotMeasured">
-        <source>{summary} Not measured: {projects}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{summary} Nicht gemessen: {projects}.</target>
-        <note>The Coverage window's summary, then the projects a run with coverage could not measure, listed as a sentence lists them.</note>
+        <source>not measured: {projects}</source>
+        <target state="translated" state-qualifier="leveraged-mt">nicht gemessen: {projects}</target>
+        <note>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
       <trans-unit id="CoverageShownHere">
         <source>{runWithCoverage} shows here which lines and branches the tests ran</source>
@@ -477,21 +467,6 @@
 {place}
 {lines}, {branches}</target>
         <note>The tip of a row of the Coverage window: its full name, its file and line, then its lines and branches run.</note>
-      </trans-unit>
-      <trans-unit id="LinesShare">
-        <source>{percent} of lines ({run, number} of {lines, number})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{percent} der Zeilen ({run, number} von {lines, number})</target>
-        <note>How many lines tests ran: the share as a percentage (82%), then how many of how many.</note>
-      </trans-unit>
-      <trans-unit id="BranchesShare">
-        <source>{percent} of branches ({taken, number} of {branches, number})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{percent} der Verzweigungen ({taken, number} von {branches, number})</target>
-        <note>How many branches tests took: the share as a percentage (75%), then how many of how many.</note>
-      </trans-unit>
-      <trans-unit id="NoBranches">
-        <source>no branches</source>
-        <target state="translated" state-qualifier="leveraged-mt">keine Verzweigungen</target>
-        <note>Where code has no branches, in place of the share of branches taken.</note>
       </trans-unit>
       <trans-unit id="DeclarationGroup">
         <source>Declaration</source>

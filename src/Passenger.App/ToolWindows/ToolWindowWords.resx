@@ -356,17 +356,9 @@
     <value>Branches</value>
     <comment>The title of the Coverage window's column of the share of branches taken.</comment>
   </data>
-  <data name="NoCoverage" xml:space="preserve">
-    <value>No coverage was measured.</value>
-    <comment>The Coverage window's summary when a run with coverage measured nothing.</comment>
-  </data>
-  <data name="CoverageRan" xml:space="preserve">
-    <value>{lines}, {branches} run.</value>
-    <comment>The Coverage window's summary: the lines and the branches the tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</comment>
-  </data>
   <data name="NotMeasured" xml:space="preserve">
-    <value>{summary} Not measured: {projects}.</value>
-    <comment>The Coverage window's summary, then the projects a run with coverage could not measure, listed as a sentence lists them.</comment>
+    <value>not measured: {projects}</value>
+    <comment>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</comment>
   </data>
   <data name="CoverageShownHere" xml:space="preserve">
     <value>{runWithCoverage} shows here which lines and branches the tests ran</value>
@@ -390,18 +382,6 @@
 {place}
 {lines}, {branches}</value>
     <comment>The tip of a row of the Coverage window: its full name, its file and line, then its lines and branches run.</comment>
-  </data>
-  <data name="LinesShare" xml:space="preserve">
-    <value>{percent} of lines ({run, number} of {lines, number})</value>
-    <comment>How many lines tests ran: the share as a percentage (82%), then how many of how many.</comment>
-  </data>
-  <data name="BranchesShare" xml:space="preserve">
-    <value>{percent} of branches ({taken, number} of {branches, number})</value>
-    <comment>How many branches tests took: the share as a percentage (75%), then how many of how many.</comment>
-  </data>
-  <data name="NoBranches" xml:space="preserve">
-    <value>no branches</value>
-    <comment>Where code has no branches, in place of the share of branches taken.</comment>
   </data>
   <data name="DeclarationGroup" xml:space="preserve">
     <value>Declaration</value>

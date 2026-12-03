@@ -37,11 +37,6 @@ public readonly record struct CoverageCounts(int Lines, int LinesRun, int Branch
 
     public double? BranchRate => Branches == 0 ? null : (double)BranchesTaken / Branches;
 
-    /// <summary>A share as an agent reads it, a whole percentage but for less than one short of whole: "—" for none.</summary>
-    [EnglishOnly("CoverageCounts.Shown")]
-    public static string Percent(double? rate) => rate is not { } value ? "—"
-        : value is > 0.99 and < 1 ? "99%" : value is > 0 and < 0.01 ? "<1%" : $"{Whole(value).ToString(CultureInfo.InvariantCulture)}%";
-
     /// <summary>A share as a person reads it, a whole percentage in their language's form but for less than one short of
     /// whole: "—" for none.</summary>
     public static Words Shown(double? rate) => rate is not { } value ? Words.Verbatim("—")
@@ -50,10 +45,17 @@ public readonly record struct CoverageCounts(int Lines, int LinesRun, int Branch
     /// <summary>A share as a whole percentage, a part of one cut off, so none reads as all.</summary>
     private static double Whole(double rate) => Math.Round(rate * 100, MidpointRounding.ToZero);
 
-    /// <summary>The lines in words: "82% of lines (41 of 50)".</summary>
-    public string LinesSaid => $"{Percent(LineRate)} of lines ({Numbers.Said(LinesRun)} of {Numbers.Said(Lines)})";
+    /// <summary>The lines run as a person reads them, in their language: "82% of lines (41 of 50)".</summary>
+    public Words LinesShown => TestingWords.Lines(Shown(LineRate), LinesRun, Lines);
 
-    public string BranchesSaid => Branches == 0 ? "no branches" : $"{Percent(BranchRate)} of branches ({Numbers.Said(BranchesTaken)} of {Numbers.Said(Branches)})";
+    /// <summary>The branches taken as a person reads them, in their language, or that there are none.</summary>
+    public Words BranchesShown => Branches == 0 ? TestingWords.NoBranches : TestingWords.Branches(Shown(BranchRate), BranchesTaken, Branches);
+
+    /// <summary>The lines run as an agent reads them, the English a person reads: "82% of lines (41 of 50)".</summary>
+    public string LinesSaid => LinesShown.English;
+
+    /// <summary>The branches taken as an agent reads them, the English a person reads.</summary>
+    public string BranchesSaid => BranchesShown.English;
 }
 
 /// <summary>A method of a type as Coverlet names it: its name, its parameters' types, and its lines.</summary>
@@ -119,6 +121,10 @@ public sealed class CoverageReport
 
     /// <summary>When the run ended.</summary>
     public DateTimeOffset Taken { get; }
+
+    /// <summary>What the run measured as a person reads it, said one way wherever it is said (after the run's tally, and in
+    /// the Coverage window begun with a capital): the lines and the branches its tests ran, or that it measured none.</summary>
+    public Words Said => Files.Count == 0 ? TestingWords.NoCoverage : TestingWords.CoverageRan(Counts.LinesShown, Counts.BranchesShown);
 
     /// <summary>A file's lines, none for a file no report named.</summary>
     public IReadOnlyList<CoveredLine> In(string path) => Files.TryGetValue(path, out IReadOnlyList<CoveredLine>? lines) ? lines : [];
