@@ -891,7 +891,8 @@ public sealed class CommandHistory
         return refused.Count == 0 ? null : Apart(refused);
     }
 
-    /// <summary>A file a command made, deleted, its tab closed if it was opened since.</summary>
+    /// <summary>A file a command made, deleted with the folders made for it it leaves empty, its tab closed if it was
+    /// opened since.</summary>
     private Words? Unmake(Creation made)
     {
         try
@@ -902,11 +903,33 @@ public sealed class CommandHistory
         {
             return EditorWords.CouldNotBeDeleted(Path.GetFileName(made.Path), RefusedException.Of(error));
         }
+        TakeAwayEmpty(made.Folders);
         foreach (OpenDocument document in editors.Documents.Where(d => d.Path == made.Path).ToList())
         {
             editors.CloseDeleted(document);
         }
         return null;
+    }
+
+    /// <summary>The folders a command made for a file it made, the highest first, taken away from the deepest up while each is
+    /// empty: one something else was put in since, and those over it, stay.</summary>
+    private static void TakeAwayEmpty(IReadOnlyList<string> folders)
+    {
+        for (int i = folders.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                if (Directory.Exists(folders[i]) && Directory.EnumerateFileSystemEntries(folders[i]).Any())
+                {
+                    return;
+                }
+                Directory.Delete(folders[i]);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
+        }
     }
 
     private bool IsOpen(OpenDocument? document) => document is not null && editors.Documents.Contains(document);
@@ -966,6 +989,10 @@ public sealed class CommandHistory
     /// <summary>A file a command made, with the text it wrote there.</summary>
     public sealed record Creation(string Path, TextSnapshot Text)
     {
+        /// <summary>The folders over it the command made for it, the highest first: its Undo takes away each it leaves empty
+        /// (<see cref="TakeAwayEmpty"/>), and its Redo's write makes them again as the command's did.</summary>
+        public IReadOnlyList<string> Folders { get; init; } = [];
+
         /// <summary>How the file was stored as its Undo took it away (its text left out), which its Redo writes it in
         /// again; null before.</summary>
         public FileText? Stored { get; set; }
@@ -1037,6 +1064,9 @@ public sealed class CommandHistory
         /// made) and its text after, when the command gave it (<see cref="Wrote"/>) or made it (<see cref="Change"/>), else
         /// read once it ends.</summary>
         private readonly Dictionary<string, (TextSnapshot? Before, TextSnapshot? After)> closed = [];
+        /// <summary>The folders not there over each file not open it was about to make, by the file's path as the command
+        /// began, the highest first: the folders it makes for it (<see cref="Creation.Folders"/>).</summary>
+        private readonly Dictionary<string, IReadOnlyList<string>> folders = [];
         /// <summary>The changes of files not open it has yet to make (<see cref="Change"/>), in order, each by the file's path
         /// as the command began.</summary>
         private readonly List<(string Began, Func<string, string> Change)> queued = [];
@@ -1117,6 +1147,26 @@ public sealed class CommandHistory
             if (!closed.ContainsKey(began))
             {
                 closed[began] = (File.Exists(path) && FileText.Load(path) is { } file ? TextSnapshot.From(file.Text) : null, null);
+                Unmade(began, path);
+            }
+        }
+
+        /// <summary>Notes the folders not there over a file not there yet that the command is about to make
+        /// (<see cref="folders"/>).</summary>
+        private void Unmade(string began, string path)
+        {
+            if (File.Exists(path))
+            {
+                return;
+            }
+            List<string> missing = [];
+            for (string? folder = Path.GetDirectoryName(Path.GetFullPath(path)); folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
+            {
+                missing.Insert(0, folder);
+            }
+            if (missing.Count > 0)
+            {
+                folders.TryAdd(began, missing);
             }
         }
 
@@ -1198,7 +1248,14 @@ public sealed class CommandHistory
 
         /// <summary>A file not open that the command, or its language server a moment before, made empty for the command to
         /// fill (TypeScript's Move to a new file): one the command made, which its Undo takes away.</summary>
-        public void Made(string path) => closed.TryAdd(Began(path), (null, null));
+        public void Made(string path)
+        {
+            string began = Began(path);
+            if (closed.TryAdd(began, (null, null)))
+            {
+                Unmade(began, path);
+            }
+        }
 
         /// <summary>A file not open the command wrote, at its path now, with its text before and after as the command had
         /// them, kept as they are: neither is read again. One it watched before keeps the text it had then.</summary>
@@ -1390,8 +1447,10 @@ public sealed class CommandHistory
                     left.Add(unput);
                 }
             }
-            List<(string At, TextSnapshot? Before, TextSnapshot? After)> files = [.. closed.Select(c => (Now(c.Key), c.Value.Before, c.Value.After))];
+            List<(string At, TextSnapshot? Before, TextSnapshot? After, IReadOnlyList<string> Folders)> files =
+                [.. closed.Select(c => (Now(c.Key), c.Value.Before, c.Value.After, folders.GetValueOrDefault(c.Key) ?? []))];
             closed.Clear();
+            folders.Clear();
             madeAt.Clear();
             deletions.Clear();
             if (files.Count > 0)
@@ -1482,7 +1541,7 @@ public sealed class CommandHistory
                 {
                     if (before is null)
                     {
-                        created.Add(new Creation(at, given));
+                        created.Add(new Creation(at, given) { Folders = FoldersFor(path, at) });
                     }
                     else
                     {
@@ -1493,7 +1552,7 @@ public sealed class CommandHistory
                 {
                     if (File.Exists(at) && FileText.Load(at)?.Text is { } written)
                     {
-                        created.Add(new Creation(at, TextSnapshot.From(written)));
+                        created.Add(new Creation(at, TextSnapshot.From(written)) { Folders = FoldersFor(path, at) });
                     }
                 }
                 else if (File.Exists(at) && FileText.Load(at)?.Text is { } after && after != before.ToString())
@@ -1508,6 +1567,10 @@ public sealed class CommandHistory
             }
         }
 
+
+        /// <summary>The folders it made for a file it made, by its path as the command began, those over it where it ended.</summary>
+        private IReadOnlyList<string> FoldersFor(string began, string at) =>
+            folders.TryGetValue(began, out IReadOnlyList<string>? made) ? [.. made.Where(f => PathNames.IsUnder(at, f))] : [];
 
         /// <summary>Where a file was as the command began, before the moves it made since.</summary>
         private string Began(string path) => Enumerable.Reverse(moves).Aggregate(path, (at, move) => PathNames.Moved(at, move.To, move.From));
@@ -1570,11 +1633,11 @@ public sealed class CommandHistory
 
         /// <summary>Puts files not open as they were before a command taken back, on the calling thread, <paramref name="wrote"/>
         /// told of each: one it wrote given its text before while it holds the text written (any, for one only watched), and
-        /// one it made deleted. Why each that could not be was not.</summary>
-        private static List<Words> PutBack(IReadOnlyList<(string At, TextSnapshot? Before, TextSnapshot? After)> files, Action<string> wrote)
+        /// one it made deleted with the folders made for it it leaves empty. Why each that could not be was not.</summary>
+        private static List<Words> PutBack(IReadOnlyList<(string At, TextSnapshot? Before, TextSnapshot? After, IReadOnlyList<string> Folders)> files, Action<string> wrote)
         {
             List<Words> left = [];
-            foreach ((string at, TextSnapshot? before, TextSnapshot? after) in files)
+            foreach ((string at, TextSnapshot? before, TextSnapshot? after, IReadOnlyList<string> made) in files)
             {
                 string name = Path.GetFileName(at);
                 try
@@ -1590,6 +1653,7 @@ public sealed class CommandHistory
                     if (before is null)
                     {
                         File.Delete(at);
+                        TakeAwayEmpty(made);
                         wrote(at);
                         continue;
                     }

@@ -161,7 +161,6 @@ internal sealed partial class CSharpAssist
             {
                 return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), problem!));
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             changes.Add(new XamlFileChange(path, null, created));
         }
         else

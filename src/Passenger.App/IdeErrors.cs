@@ -109,6 +109,8 @@ public static class IdeErrors
         Core.UnawaitedWork.Install(Report);
         // No program's secret reaches the log or a console's echo of its command line, whoever started it.
         Core.ChildProcesses.Shown = Containers.ContainerSecrets.CommandLine;
+        // Nor is a secret a tool keeps written for another user to read, whatever writes it.
+        Passenger.Text.FileText.Secret = Workspace.SecretStores.Holds;
         // Every program at debug level; otherwise those worth a person's look.
         Core.ChildProcesses.Started += (_, start) =>
         {

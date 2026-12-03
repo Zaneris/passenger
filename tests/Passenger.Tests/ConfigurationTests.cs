@@ -168,10 +168,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     }
 
     /// <summary>A read of a key nothing the app runs with gives is warned of where the key is written; one with a default, one
-    /// checked for null, a value type's and one a launch profile gives are not. Its fix asks the value and sets it in
-    /// appsettings.json, or for a secret's name (masked as typed) in user secrets, giving the project a UserSecretsId first,
-    /// each one undo step; the warning goes once the key is given. An agent's code_actions lists the same fix first and
-    /// apply_code_action makes it with the value given as name.</summary>
+    /// checked for null, a value type's and one a launch profile gives are not. Its fix sets it in appsettings.json, or for a
+    /// secret's name (masked as typed) in user secrets (on macOS and Linux the person's alone), giving the project a UserSecretsId
+    /// first, each one undo step leaving no folder it made; the warning goes once the key is given. An agent's code_actions
+    /// lists the same fix first and apply_code_action makes it with the value given as name.</summary>
     private void A_key_nothing_gives_is_warned_of_and_its_fixes_set_it_in_appsettings_or_user_secrets()
     {
         string settings = project.PathOf("Shop/appsettings.json");
@@ -201,6 +201,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             string secrets = Path.Combine(TestRun.UserSecrets, secretsId, "secrets.json");
             Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets).Contains("\"Payments:ApiKey\": \"s3cret-value\"", StringComparison.Ordinal),
                 "the secret to be kept in the project's user secrets, in the run's own folder");
+            TestRun.OnlyThePersons(secrets, folderToo: true);
             // Shop:Banner's, which undo brought back, stays.
             Ui.WaitFor(() => Missing(window).SetEquals(["Shop:Banner"]), $"the secret's warning to go once user secrets give it: {string.Join(", ", Missing(window))}");
             Assert.DoesNotContain("s3cret-value", window.Status ?? string.Empty, StringComparison.Ordinal);
@@ -210,6 +211,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
             Ui.WaitFor(() => File.ReadAllText(projectFile) == writtenProject && !File.Exists(secrets), "undo to take back the UserSecretsId and the secrets it made");
+            Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), "Undo left the folder it made for the user secrets");
 
             Ui.WaitFor(() => Missing(window).Contains("Shop:Banner"), "the warning to come back once undo took the key away");
             Passenger.App.Mcp.PassengerTools agent = new(window);
@@ -400,8 +402,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     }
 
     /// <summary>Manage User Secrets on the project's row gives a project with none a UserSecretsId and opens its secrets.json,
-    /// made in the run's own user secrets folder, never the person's; its keys complete there as appsettings.json's do, and
-    /// asked again it opens the same file, the project left as it is.</summary>
+    /// made in the run's own user secrets folder, never the person's, on macOS and Linux theirs alone; its keys complete there
+    /// as appsettings.json's do; a key dotnet user-secrets keeps in a terminal takes its read's warning away and the open file
+    /// takes its text; a save leaves the file the person's alone however it was left; and asked again it opens the same file,
+    /// the project left as it is.</summary>
     private void Manage_User_Secrets_gives_the_project_its_secrets_and_opens_them()
     {
         string projectFile = project.PathOf("Shop/Shop.csproj");
@@ -429,6 +433,28 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                 Assert.Contains(wanted, window.Assist.CompletionLabels);
             }
             Ui.Press(window, "ESCAPE");
+            TestRun.OnlyThePersons(secrets, folderToo: true);
+
+            // dotnet user-secrets in a terminal keeps a key the code reads: its warning goes and the open file takes its text.
+            window.OpenFile(project.PathOf("Shop/Program.cs"));
+            Ui.WaitFor(() => Missing(window).Contains("Payments:ApiKey"), () => $"Payments:ApiKey, which nothing gives yet, to be warned of: {Marked(window)}");
+            Ui.WaitFor(() => window.Session.Secrets.Files.Contains(secrets), () => $"the project's new secrets to be watched: {string.Join(", ", window.Session.Secrets.Files)}");
+            TestRun.SetUserSecret(secretsId!, "Payments:ApiKey", "fr0m-the-cli");
+            Ui.WaitFor(() => !Missing(window).Contains("Payments:ApiKey"), () => $"the key's warning to go once dotnet user-secrets set it: {Marked(window)}");
+            Ui.WaitFor(() => window.EditorArea.Find(secrets)?.Text.Snapshot.ToString().Contains("fr0m-the-cli", StringComparison.Ordinal) == true,
+                "the open secrets.json to take the text dotnet user-secrets wrote");
+            TestRun.OnlyThePersons(secrets, folderToo: true);
+            // One an earlier Passenger left for any user to read is the person's alone again once saved.
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(secrets, File.GetUnixFileMode(secrets) | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+            }
+            window.OpenFile(secrets);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "{");
+            window.KeyTextInput(" ");
+            Ui.Run(window, AppActions.SaveAll);
+            Ui.WaitFor(() => File.ReadAllText(secrets).StartsWith("{ ", StringComparison.Ordinal), () => $"the secrets saved: {File.ReadAllText(secrets)}");
+            TestRun.OnlyThePersons(secrets, folderToo: true);
 
             string given = File.ReadAllText(projectFile);
             window.OpenFile(project.PathOf("Shop/Program.cs"));

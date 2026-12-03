@@ -82,20 +82,9 @@ public partial class MainWindow
         {
             changes.Add(new XamlFileChange(secrets.File, null, "{\n}\n"));
         }
-        if (changes.Count > 0)
+        if (changes.Count > 0 && await Assist.ApplyFileChangesAsync(ActionTitles.ManageUserSecrets, changes) is { } refused)
         {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(secrets.File)!);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                return SecretsSaid(WindowWords.SecretsUnmade(name, RefusedException.Of(error)));
-            }
-            if (await Assist.ApplyFileChangesAsync(ActionTitles.ManageUserSecrets, changes) is { } refused)
-            {
-                return SecretsSaid(WindowWords.SecretsUnmade(name, refused));
-            }
+            return SecretsSaid(WindowWords.SecretsUnmade(name, refused));
         }
         OpenFile(secrets.File);
         return SecretsSaid(null, secrets.Given is not null ? WindowWords.SecretsGiven(name, secrets.Id) : WindowWords.SecretsOpen(name));

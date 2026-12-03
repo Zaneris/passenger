@@ -260,6 +260,11 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// thread, for a test of what hears the temporary file while a slow disk keeps it there.</summary>
     public static event Action<string>? Placing;
 
+    /// <summary>Whether a path lies in a store of secrets a tool keeps (.NET's user secrets, Aspire's), as the App names them:
+    /// on macOS and Linux each folder a write makes there is only its owner's to enter, and each file written there, new or
+    /// not, only its owner's to read, as those tools make each. None where unset.</summary>
+    public static Func<string, bool>? Secret { get; set; }
+
     /// <summary>How large a file's content Local History keeps, and so reads before a save writes over it.</summary>
     public const int KeptLimit = 20 * 1024 * 1024;
 
@@ -279,7 +284,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>Writes through a temporary file beside the target, so a failed write never leaves a half-written one; a
     /// symlink is written through to its target, the file keeps what it was (<see cref="Over"/>), one new or deleted since
-    /// it was opened is made (<see cref="MadeIn"/>), a read-only one refused. A text the encoding cannot hold is written as
+    /// it was opened is made (<see cref="ModeOf"/>), a read-only one refused. A text the encoding cannot hold is written as
     /// UTF-8, the result saying so; a CR file (<paramref name="crBreaks"/>) has each break written as '\r'.</summary>
     /// <param name="makeFolder">Whether a gone folder is made again for it (<see cref="FolderGoneException"/>).</param>
     public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true)
@@ -316,10 +321,11 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         string? unheld = Unheld(charset.Encoding, conventional);
         FileText written = unheld is null ? new FileText(conventional, charset.Encoding, charset.Bom, crBreaks) : new FileText(conventional, new UTF8Encoding(false), false, crBreaks);
         byte[] bytes = Encoded(conventional, written.Encoding, written.HasBom, crBreaks);
-        string folder = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!).FullName;
+        string full = Path.GetFullPath(path);
+        MadeFolder(Path.GetDirectoryName(full)!);
         bool placed = false;
         Writing?.Invoke(path);
-        AtomicFile.Write(path, bytes, MadeIn(folder), SaveSuffix, (temporary, at) => placed = AtomicFile.MoveNew(temporary, at));
+        AtomicFile.Write(path, bytes, ModeOf(full), SaveSuffix, (temporary, at) => placed = AtomicFile.MoveNew(temporary, at));
         if (!placed)
         {
             return null;
@@ -385,12 +391,44 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         File.SetAttributes(target, File.GetAttributes(target) & ~FileAttributes.ReadOnly);
     }
 
-    /// <summary>The mode a new file is made with in a folder on macOS and Linux: only its owner's to read and write where the
-    /// folder is only its owner's to enter, so a file made there (a secret's) is as private as its folder from its making;
-    /// else none, the system's default, as on Windows.</summary>
-    private static UnixFileMode? MadeIn(string folder) =>
-        !OperatingSystem.IsWindows() && (File.GetUnixFileMode(folder) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
-            | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) == 0 ? UnixFileMode.UserRead | UnixFileMode.UserWrite : null;
+    private const UnixFileMode OwnersFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+
+    private const UnixFileMode OwnersFolder = OwnersFile | UnixFileMode.UserExecute;
+
+    private const UnixFileMode Others = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+        | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+
+    /// <summary>The mode a write gives a file (a full path) on macOS and Linux: only its owner's to read and write where it lies
+    /// in a store of secrets (<see cref="Secret"/>), or is new in a folder only its owner may enter, so it is as private as its
+    /// folder from its making; else the mode it had, or none, the system's default, for a new one. None on Windows, where a
+    /// file takes its folder's access.</summary>
+    private static UnixFileMode? ModeOf(string target)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+        if (Secret?.Invoke(target) == true)
+        {
+            return OwnersFile;
+        }
+        return File.Exists(target) ? File.GetUnixFileMode(target)
+            : (File.GetUnixFileMode(Path.GetDirectoryName(target)!) & Others) == 0 ? OwnersFile : null;
+    }
+
+    /// <summary>Makes the folder a new file goes in, with each above it not there: in a store of secrets (<see cref="Secret"/>)
+    /// only its owner's to enter on macOS and Linux, as the tools that keep them make theirs.</summary>
+    private static void MadeFolder(string folder)
+    {
+        if (!OperatingSystem.IsWindows() && Secret?.Invoke(folder) == true)
+        {
+            Directory.CreateDirectory(folder, OwnersFolder);
+        }
+        else
+        {
+            Directory.CreateDirectory(folder);
+        }
+    }
 
     /// <param name="encoding">What the text was written in; null for bytes put back as a file had them.</param>
     private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder)
@@ -404,7 +442,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             {
                 throw new FolderGoneException(folder);
             }
-            Directory.CreateDirectory(folder);
+            MadeFolder(folder);
         }
         else if (new FileInfo(target) is { Exists: true, IsReadOnly: true })
         {
@@ -412,7 +450,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             throw new ReadOnlyFileException(path);
         }
         target = Path.GetFullPath(target);
-        UnixFileMode? mode = OperatingSystem.IsWindows() ? null : File.Exists(target) ? File.GetUnixFileMode(target) : MadeIn(Path.GetDirectoryName(target)!);
+        UnixFileMode? mode = ModeOf(target);
         lock (Landing)
         {
             if (Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) earlier))

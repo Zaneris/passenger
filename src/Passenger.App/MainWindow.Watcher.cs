@@ -106,9 +106,13 @@ public partial class MainWindow
     /// <summary>The open folder's watcher, those of Git's folders outside it and the language server's own look again, off the
     /// window's thread, for what the system dropped without a word (macOS's watcher passes over its word that it did): each
     /// folder they recorded whose stamp moved is listed again, and what came or went there is handed over as heard, which
-    /// the task waits for.</summary>
-    private Task LookAgainAsync() => Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
-        session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask);
+    /// the task waits for; the secrets files its configuration reads are looked at again too.</summary>
+    private Task LookAgainAsync()
+    {
+        session.Secrets.LookAgain();
+        return Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
+            session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask);
+    }
 
     /// <summary>How the folders opened from now on are watched: the system's way, unless another is chosen.</summary>
     public FolderWatching Watching { get; set; } = FolderWatching.Platform;

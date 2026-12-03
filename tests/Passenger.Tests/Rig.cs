@@ -74,8 +74,36 @@ public sealed class TestRun : IAsyncDisposable
     public static string Settings => Path.Combine(Root, "settings");
 
     /// <summary>Where the run's IDE finds user secrets in place of the person's own: a project's folder there, by its id, is
-    /// what a container run mounts.</summary>
-    public static string UserSecrets => Path.Combine(Root, "usersecrets");
+    /// what a container run mounts. Laid out as .NET keeps them under APPDATA, so <c>dotnet user-secrets</c> given the run's
+    /// (<see cref="AppData"/>) keeps them there too, on every system.</summary>
+    public static string UserSecrets => Path.Combine(AppData, "Microsoft", "UserSecrets");
+
+    /// <summary>On macOS and Linux, a secrets file only the person may read and write, as the tools that keep them make each,
+    /// and its folder, where asked, only theirs to enter.</summary>
+    public static void OnlyThePersons(string file, bool folderToo)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        Assert.True(File.GetUnixFileMode(file) == (UnixFileMode.UserRead | UnixFileMode.UserWrite), $"The secrets file {file} is {File.GetUnixFileMode(file)}, not the person's alone");
+        string folder = Path.GetDirectoryName(file)!;
+        Assert.True(!folderToo || File.GetUnixFileMode(folder) == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
+            $"The secrets folder {folder} is {File.GetUnixFileMode(folder)}, not the person's alone to enter");
+    }
+
+    /// <summary>The APPDATA a program of the test's own is given for it to keep user secrets where the run's IDE finds them.</summary>
+    public static string AppData => Path.Combine(Root, "appdata");
+
+    /// <summary>A user secret kept by <c>dotnet user-secrets set</c> in a terminal, in the run's own folder, as a person keeps one
+    /// outside Passenger: once it has ended.</summary>
+    public static void SetUserSecret(string id, string key, string value)
+    {
+        System.Diagnostics.ProcessStartInfo start = ChildProcesses.DotnetCommand(["user-secrets", "set", key, value, "--id", id], Root);
+        start.Environment["APPDATA"] = AppData;
+        ChildResult set = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(1).Scaled())), $"dotnet user-secrets to set {key}");
+        Assert.True(set.Succeeded, $"dotnet user-secrets set {key} failed: {set.Output}{set.Error}");
+    }
 
     /// <summary>Where the run's IDE finds Aspire's secrets of each environment (what <c>aspire secret set</c> writes) in place
     /// of the person's own, an AppHost's folder there by its UserSecretsId.</summary>

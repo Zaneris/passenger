@@ -24,8 +24,13 @@ public static partial class AspireSecrets
 
     /// <summary>The file the aspire CLI keeps an AppHost of another language's secrets of an environment in, there or not:
     /// one there under any letter case, else the environment's name as given.</summary>
-    public static string FileOf(string appHost, string environment) =>
-        FilesOf(IdOf(appHost), [environment]).FirstOrDefault() ?? Path.Combine(Root, IdOf(appHost), environment + ".json");
+    public static string FileOf(string appHost, string environment) => FileIn(IdOf(appHost), environment)!;
+
+    /// <summary>The file Aspire keeps the secrets of an id (a C# AppHost's UserSecretsId, another's <see cref="IdOf"/>) for an
+    /// environment in, there or not: one there under any letter case, else the environment's name as given; null for an id
+    /// that names no folder.</summary>
+    public static string? FileIn(string id, string environment) => !UserSecrets.NamesFolder(id) ? null
+        : FilesOf(id, [environment]).FirstOrDefault() ?? Path.Combine(Root, id, environment + ".json");
 
     /// <summary>A file of an AppHost of another language's secrets with a parameter's value set, or why it cannot be (<see
     /// cref="AspireParameters.Setting"/>, as a secret); a new one, or one holding nothing, as <c>aspire secret set</c> writes

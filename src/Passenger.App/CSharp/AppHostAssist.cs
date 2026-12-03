@@ -144,18 +144,6 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
             return RefactorOutcome.Refused(problem ?? AssistWords.WasNotSet(Words.Verbatim(name)));
         }
         bool made = !File.Exists(path) && text(path) is null;
-        if (made)
-        {
-            try
-            {
-                // Only the person's to enter, so the secrets file made in it is only theirs to read.
-                Containers.OwnFiles.Made(Path.GetDirectoryName(path)!);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(name), RefusedException.Of(error)));
-            }
-        }
         Passenger.Xaml.Features.XamlFileChange change = made ? new(path, null, changed) : new(path, now =>
             AspireSecrets.Setting(path, now, name, value) is { Text: { } then } ? [TextEdit.Between(now, then)] : []);
         if (await actions.ApplyFileChangesAsync(AssistWords.SetName(Words.Verbatim(name)), [change]) is { } refused)

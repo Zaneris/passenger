@@ -186,10 +186,11 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Assert.True(told.StartsWith($"Renamed {old} to {name}", StringComparison.Ordinal), $"The rename of {old} to {name} was not made: {told}");
     }
 
-    /// <summary>A parameter the AppHost declares with no value of its own is marked on its name until its configuration has
-    /// one; its fix asks for the value (masked for a secret) and sets it in the AppHost's user secrets for a secret (the run's
-    /// own, never the person's) or in its appsettings.json, the file's other values kept, its mark going, the value never
-    /// said; global undo takes each back. A parameter appsettings.json gives a value, or one with a value of its own, is not marked.</summary>
+    /// <summary>A parameter with no value of its own is marked until its configuration has one; its fix asks for the value
+    /// (masked for a secret) and sets it in the AppHost's user secrets (the run's own; on macOS and Linux the person's alone) or
+    /// appsettings.json, other values kept, the mark going, the value never said; global undo takes each back, and dotnet
+    /// user-secrets in a terminal takes the mark away again. A parameter appsettings.json gives a value, or one with a value
+    /// of its own, is not marked.</summary>
     private void A_parameter_with_no_value_is_marked_and_its_fix_sets_it_in_user_secrets_or_appsettings_and_undo_takes_it_back()
     {
         string secrets = Path.Combine(TestRun.UserSecrets, Project.SecretsId, "secrets.json");
@@ -210,6 +211,8 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             SetParameter(window, "AddParameter(\"pass", "Set password in the AppHost's user secrets…", secret: true, "s3cret-value");
             Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets).Contains("\"Parameters:password\": \"s3cret-value\"", StringComparison.Ordinal),
                 "the secret to be set in the AppHost's user secrets");
+            // Made in a folder others may enter, as dotnet user-secrets leaves its own, the file is still the person's alone.
+            TestRun.OnlyThePersons(secrets, folderToo: false);
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
             Assert.True(window.Status == "Set password in the AppHost's user secrets", $"Setting the secret said: {window.Status}");
 
@@ -225,6 +228,12 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             Ui.Run(window, EditorActions.Undo);
             Ui.Settle();
             Assert.False(File.Exists(secrets), $"Undo did not take back the user secrets it made: {window.Status}");
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["password", "mode"]), () => $"both marks to come back once Undo took their values away: {string.Join(", ", UnsetParameters(window))}");
+
+            // dotnet user-secrets in a terminal, outside Passenger: the mark goes as it keeps the value, the file as private as Passenger's.
+            TestRun.SetUserSecret(Project.SecretsId, "Parameters:password", "fr0m-the-cli");
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), () => $"the secret's mark to go once dotnet user-secrets set it: {string.Join(", ", UnsetParameters(window))}");
+            TestRun.OnlyThePersons(secrets, folderToo: false);
         }
         finally
         {
@@ -498,11 +507,11 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             window.EditorArea.Documents.First(d => d.Name == "apphost.mts").Markers.Where(m => m.Kind == MarkerKind.Warning && m.Code is null).Select(m => m.Message);
     }
 
-    /// <summary>A TypeScript AppHost's parameter with no value is marked until its Aspire secrets give it one (the run's folder
-    /// in place of ~/.aspire): its fix asks the value, masked for a secret, and keeps it as <c>aspire secret set</c> writes it
-    /// (on macOS and Linux the person's alone, in a folder only they enter), Undo and Redo taking it back and making it again;
-    /// set in a file as the CLI left it, it keeps its other secrets and form, Undo putting it back byte for byte. A resource
-    /// renamed where the AppHost adds it is renamed where its C# service reads it too, one command Undo takes back.</summary>
+    /// <summary>A TypeScript AppHost's parameter with no value is marked until its Aspire secrets (the run's) give it one: its fix
+    /// keeps the value as <c>aspire secret set</c> writes it (on macOS and Linux the person's alone, in a folder only they enter),
+    /// Undo and Redo taking it back, folder too, and making it again; in a file the CLI left it keeps its other secrets and form,
+    /// Undo putting it back byte for byte, and aspire secret set in a terminal takes the mark away. A resource renamed where
+    /// the AppHost adds it is renamed where its C# service reads it too, one command Undo takes back.</summary>
     private void A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo()
     {
         string appHost = PathNames.Canonical(project.PathOf("TsHost/apphost.mts"));
@@ -520,25 +529,26 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             const string Made = "{\n  \"Parameters:key\": \"s3cret-value\"\n}";
             Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets) == Made, () => $"the secret to be kept where the aspire CLI keeps the AppHost's secrets, "
                 + $"as it writes a new file: {(File.Exists(secrets) ? File.ReadAllText(secrets) : "none")}");
-            OnlyThePersons(secrets, folderToo: true);
+            TestRun.OnlyThePersons(secrets, folderToo: true);
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
             Assert.True(window.Status == "Set key in the AppHost's Aspire secrets (Development)", $"Setting the secret said: {window.Status}");
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
             Ui.Settle();
             Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets it made: {window.Status}");
+            Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), $"Undo left the folder it made for the Aspire secrets: {window.Status}");
             Ui.Run(window, EditorActions.Redo);
             Ui.Settle();
             Assert.True(File.Exists(secrets) && File.ReadAllText(secrets) == Made, $"Redo did not make the Aspire secrets again as they were: {window.Status}");
-            OnlyThePersons(secrets, folderToo: false);
+            TestRun.OnlyThePersons(secrets, folderToo: true);
             Ui.Run(window, EditorActions.Undo);
             Ui.Settle();
             Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets Redo made: {window.Status}");
+            Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), $"Undo left the folder Redo made for the Aspire secrets: {window.Status}");
 
             // The file as the aspire CLI leaves it after setting two other secrets: its entries and its form are the person's.
             byte[] cli = System.Text.Encoding.UTF8.GetBytes("{\n  \"Parameters:other\": \"k\u00e9pt+&'\",\n  \"Azure:Location\": \"eastus\"\n}");
-            Directory.CreateDirectory(Path.GetDirectoryName(secrets)!);
-            File.WriteAllBytes(secrets, cli);
+            CliWrites(secrets, cli);
             if (!OperatingSystem.IsWindows())
             {
                 File.SetUnixFileMode(secrets, UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -546,12 +556,17 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             SetParameter(window, "addParameter(\"mo", "Set mode in the AppHost's Aspire secrets…", secret: false, "fast");
             string kept = System.Text.Encoding.UTF8.GetString(cli)[..^2] + ",\n  \"Parameters:mode\": \"fast\"\n}";
             Ui.WaitFor(() => File.ReadAllText(secrets) == kept, () => $"the value to be added to the Aspire secrets the CLI wrote, their other entries and form kept: {File.ReadAllText(secrets)}");
-            OnlyThePersons(secrets, folderToo: false);
+            TestRun.OnlyThePersons(secrets, folderToo: false);
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
             Ui.Settle();
             Assert.True(File.ReadAllBytes(secrets).AsSpan().SequenceEqual(cli), $"Undo did not put the Aspire secrets back as the CLI left them: {File.ReadAllText(secrets)}");
-            OnlyThePersons(secrets, folderToo: false);
+            TestRun.OnlyThePersons(secrets, folderToo: false);
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key", "mode"]), () => $"mode's mark to come back once Undo took its value away: {string.Join(", ", UnsetParameters(window))}");
+            // aspire secret set in a terminal, outside Passenger: the mark goes as the CLI writes the file.
+            CliWrites(secrets, System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(cli)[..^2] + ",\n  \"Parameters:mode\": \"slow\"\n}"));
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key"]), () => $"mode's mark to go once aspire secret set gave it a value: {string.Join(", ", UnsetParameters(window))}");
+            CliWrites(secrets, cli);
 
             window.OpenFile(project.PathOf("Orders/Program.cs"));
             window.OpenFile(appHost);
@@ -573,18 +588,24 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
     }
 
-    /// <summary>On macOS and Linux, a secrets file only the person may read and write, and its folder, where asked, only
-    /// theirs to enter, as the aspire CLI makes them.</summary>
-    private static void OnlyThePersons(string file, bool folderToo)
+    /// <summary>A secrets file written as <c>aspire secret set</c> writes one, outside Passenger: its folder made only the
+    /// person's to enter where it is not there, the file written beside it only theirs to read and moved into its place.</summary>
+    private static void CliWrites(string file, byte[] bytes)
     {
+        string folder = Path.GetDirectoryName(file)!;
+        string written = Path.Combine(folder, $".{Path.GetFileName(file)}.{Guid.NewGuid():N}.tmp");
         if (OperatingSystem.IsWindows())
         {
-            return;
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(written, bytes);
         }
-        Assert.True(File.GetUnixFileMode(file) == (UnixFileMode.UserRead | UnixFileMode.UserWrite), $"The secrets file is {File.GetUnixFileMode(file)}, not the person's alone");
-        string folder = Path.GetDirectoryName(file)!;
-        Assert.True(!folderToo || File.GetUnixFileMode(folder) == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
-            $"The secrets folder is {File.GetUnixFileMode(folder)}, not the person's alone to enter");
+        else
+        {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.WriteAllBytes(written, bytes);
+            File.SetUnixFileMode(written, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        AtomicFile.Move(written, file);
     }
 
     /// <summary>A parameter's fix chosen at the caret placed after some text, its value typed into the box it asks with

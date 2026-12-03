@@ -121,7 +121,14 @@ public sealed class ProjectSession : IAsyncDisposable
             {
                 appHostsChecked = Configurations.SingleFileAppHosts;
                 AppHostChecks.Changed();
+                FollowSecrets();
             }
+        };
+        // A secrets file written by another program (dotnet user-secrets set, aspire secret set): what reads its keys is looked at again.
+        Secrets.Changed += _ =>
+        {
+            CSharp?.ConfigurationChanged();
+            AppHostChecks.Changed();
         };
         Aspire = new AspireController(this, setup.StateFolder);
         Aspire.Inspected = app => Reloaded(app);
@@ -759,6 +766,38 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>What another program changes in the folder, seen at once; null with no folder.</summary>
     public FolderWatcher? Watcher { get; private set; }
+
+    /// <summary>The secrets files outside the folder its configuration reads, watched for what another program writes there.</summary>
+    public SecretsWatch Secrets { get; } = new();
+
+    /// <summary>The last read of which secrets files to watch, of those begun: only its answer is taken.</summary>
+    private int secretsRead;
+
+    /// <summary>Has the secrets files the folder's projects and AppHosts read now watched (<see cref="SecretsWatch.ReadBy"/>),
+    /// read off the window's thread, as projects are read and evaluated and the AppHosts of another language come or go.</summary>
+    private void FollowSecrets()
+    {
+        if (closing || Folder is null)
+        {
+            return;
+        }
+        // Only a program, or what owns a configuration, reads its user secrets.
+        (string Project, string? Id, bool AppHost)[] projects = [.. Projects.Where(p => p.OwnsConfiguration || p.IsAspireHost).Select(p => (p.Path,
+            p.Property(Passenger.Host.CarriedProperties.UserSecretsId) is { Length: > 0 } id ? id : null, p.IsAspireHost))];
+        string[] scripts = [.. Configurations.SingleFileAppHosts.Where(AspireAppHosts.RunsThroughCli)];
+        Func<string, string?> text = setup.Editors.Texts().Text;
+        int read = ++secretsRead;
+        IdeErrors.Observe(FollowAsync());
+
+        async Task FollowAsync()
+        {
+            IReadOnlyList<string> files = await BackgroundWork.Run(() => SecretsWatch.ReadBy(projects, scripts, text));
+            if (!closing && read == secretsRead)
+            {
+                Secrets.Follow(files);
+            }
+        }
+    }
 
     /// <summary>The folder's Local History; null with no folder.</summary>
     public LocalHistory? LocalHistory { get; private set; }
@@ -1872,6 +1911,7 @@ public sealed class ProjectSession : IAsyncDisposable
         if (!before.Projects.Select(ConfiguresAs).SequenceEqual(Workspace.Projects.Select(ConfiguresAs)))
         {
             CSharp?.ConfigurationChanged();
+            FollowSecrets();
         }
         MSBuild.ProjectsEvaluated();
         TimeSolutionView();
@@ -2180,6 +2220,7 @@ public sealed class ProjectSession : IAsyncDisposable
         TakeFilter(read);
         Workspace = Models.Apply(read);
         Configurations.Configure(Projects);
+        FollowSecrets();
         Xaml.ProjectsListed();
         // Programs found beside what it loaded are loaded beside them, where a server fed its projects can take them.
         if (!loaded && !(programs is not null && CSharp?.Load(Workspace, programs) == true))
@@ -2360,6 +2401,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Models.Close();
         DesignTimeBuilds.Close();
         Watcher?.Dispose();
+        Secrets.Dispose();
         LocalHistory?.Release();
         // Files left open are the next session's to follow; what each store kept of them stays where it was carried.
         Bookmarks.DetachAll();

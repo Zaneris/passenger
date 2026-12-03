@@ -212,10 +212,6 @@ internal sealed partial class CSharpAssist
         bool made = !File.Exists(path) && text(path) is null;
         changes.Add(made ? new(path, null, changed) : new(path, now =>
             AspireParameters.Setting(path, now, name, secret, value) is { Text: { } then } ? [TextEdit.Between(now, then)] : []));
-        if (made)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        }
         if (await actions.ApplyFileChangesAsync(AssistWords.SetName(Words.Verbatim(name)), changes) is { } refused)
         {
             return RefactorOutcome.Refused(refused);

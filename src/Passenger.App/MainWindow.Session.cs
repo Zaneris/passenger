@@ -465,6 +465,8 @@ public partial class MainWindow
         {
             watcher.Changed += (_, changes) => WhileBound(next, () => OnFolderChanged(changes));
         }
+        // A secrets file outside the folder written by another program: open, it takes the disk's text as one inside does.
+        next.Secrets.Changed += path => WhileBound(next, () => FollowWritten([path]));
         ShowChosenConfiguration(next.Configurations);
         // A workspace read ahead of the window (an agent's head start) has its engines' editors taken from now on too.
         if (next.Workspace is not null)
