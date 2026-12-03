@@ -1751,45 +1751,70 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
+    /// <summary>Go to Declaration reaches the theme's own XAML from Source Link for a control, a template part and a theme
+    /// resource; that XAML, read as the gallery references the theme, says what a name in it is and leads to its declaration
+    /// as the gallery's own XAML does.</summary>
     private void Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
-        // Fluent's sources as its Source Link gives them, stood in: FluentControls.xaml merges Button.xaml in.
-        ThemeSources sources = new(TestFolders.Create("xaml-theme-"));
-        window.XamlService.LibraryFiles = sources;
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        Ui.PlaceAfter(editor, "<Butt");
-        Ui.Run(window, AppActions.GoToDeclaration);
-        Ui.WaitFor(() => window.Assist.Offered.Count == 2, "the class and its control theme to choose from");
-        Assert.Equal(["Avalonia.Controls.Button", "Button's control theme"], window.Assist.Offered);
-        Ui.Press(window, "DOWN");
-        Ui.Press(window, "ENTER");
-        Ui.Settle();
-        OpenDocument theme = window.EditorArea.Active!;
-        Assert.Equal("Button.xaml", theme.Name);
-        Assert.True(theme.IsReadOnly, "the theme's XAML opened editable");
-        Assert.Contains("<|ControlTheme x:Key=\"{x:Type Button}\" TargetType=\"Button\">", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        Assert.Equal([("Avalonia.Themes.Fluent", "/FluentTheme.xaml"), ("Avalonia.Themes.Fluent", "/Controls/FluentControls.xaml"), ("Avalonia.Themes.Fluent", "/Controls/Button.xaml")],
-            sources.Asked);
+        try
+        {
+            // Fluent's sources as its Source Link gives them, stood in: FluentControls.xaml merges Button.xaml in.
+            ThemeSources sources = new();
+            window.XamlService.LibraryFiles = sources;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "<Butt");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.Assist.Offered.Count == 2, "the class and its control theme to choose from");
+            Assert.Equal(["Avalonia.Controls.Button", "Button's control theme"], window.Assist.Offered);
+            Ui.Press(window, "DOWN");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            OpenDocument theme = window.EditorArea.Active!;
+            Assert.Equal("Button.xaml", theme.Name);
+            Assert.True(theme.IsReadOnly, "the theme's XAML opened editable");
+            Assert.Contains("<|ControlTheme x:Key=\"{x:Type Button}\" TargetType=\"Button\">", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+            Assert.Equal([("Avalonia.Themes.Fluent", "/FluentTheme.xaml"), ("Avalonia.Themes.Fluent", "/Controls/FluentControls.xaml"), ("Avalonia.Themes.Fluent", "/Controls/Button.xaml")],
+                sources.Asked);
 
-        window.OpenFile(app.PathOf("App.axaml"));
-        Ui.Settle();
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "<FluentTheme />");
-        window.KeyTextInput("\n        <Style Selector=\"Button /template/ ContentPresenter#PART_ContentPresenter\">\n            <Setter Property=\"Background\" Value=\"{DynamicResource ButtonBackground}\" />\n        </Style>");
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "#PART_Con");
-        Ui.Run(window, AppActions.GoToDeclaration);
-        Ui.Settle();
-        Assert.Equal("Button.xaml", window.EditorArea.Active?.Name);
-        Assert.Contains("<ContentPresenter x:Name=\"|PART_ContentPresenter\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+            // The theme's own XAML read as the gallery references Fluent: what a name there is, and its declaration where the gallery's XAML finds it.
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "TargetType=\"Butt");
+            Ui.Run(window, AppActions.QuickDocumentation);
+            Ui.WaitFor(() => window.Assist.HoverText is not null, "the card describing the type the theme is for");
+            Assert.Equal("class Avalonia.Controls.Button : ContentControl", window.Assist.HoverText);
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the language server to load the gallery");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Button.cs",
+                () => $"Go to Declaration on the theme's TargetType to open Button's code, where the window shows {window.EditorArea.Active?.Path}, saying {window.Status}");
+            Assert.True(!PathNames.IsUnder(window.EditorArea.Active!.Path, PathNames.Canonical(Passenger.App.Xaml.LibrarySources.Folder)),
+                $"Go to Declaration from the theme's XAML opened {window.EditorArea.Active.Path}, not the language server's code of Button, as from the gallery's XAML");
+            Assert.Contains("class |Button", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
 
-        window.OpenFile(app.PathOf("App.axaml"));
-        Ui.Settle();
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "{DynamicResource ButtonBack");
-        Ui.Run(window, AppActions.GoToDeclaration);
-        Ui.Settle();
-        Assert.Equal("FluentControlResources.xaml", window.EditorArea.Active?.Name);
-        Assert.Contains("x:Key=\"|ButtonBackground\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        window.Close();
+            window.OpenFile(app.PathOf("App.axaml"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "<FluentTheme />");
+            window.KeyTextInput("\n        <Style Selector=\"Button /template/ ContentPresenter#PART_ContentPresenter\">\n            <Setter Property=\"Background\" Value=\"{DynamicResource ButtonBackground}\" />\n        </Style>");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "#PART_Con");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.Settle();
+            Assert.Equal("Button.xaml", window.EditorArea.Active?.Name);
+            Assert.Contains("<ContentPresenter x:Name=\"|PART_ContentPresenter\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+
+            window.OpenFile(app.PathOf("App.axaml"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "{DynamicResource ButtonBack");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.Settle();
+            Assert.Equal("FluentControlResources.xaml", window.EditorArea.Active?.Name);
+            Assert.Contains("x:Key=\"|ButtonBackground\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+            window.Close();
+        }
+        finally
+        {
+            // The run's other tests ask Source Link for Fluent's files afresh.
+            TestFolders.Delete(Path.Combine(Passenger.App.Xaml.LibrarySources.Folder, "SourceLink", "Avalonia.Themes.Fluent"));
+        }
     }
 
     private void A_themes_include_that_climbs_out_of_its_sources_folder_is_refused_and_nothing_is_written_outside_it()
@@ -1834,11 +1859,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         }
     }
 
-    /// <summary>A theme library's files as its Source Link would give them, laid out as Fluent 12.2's are, written into a
-    /// folder of the test's, each as <paramref name="written"/> rewrites it where given; what was asked for, in order. The
+    /// <summary>A theme library's files as its Source Link would give them, laid out as Fluent 12.2's are, kept where Source
+    /// Link keeps them, each as <paramref name="written"/> rewrites it where given; what was asked for, in order. The
     /// theme's root merges in the resources its controls share (by theme variant, as Fluent keeps a control's colours) and
     /// the control list, which merges in each control's file, and is compiled into the root rather than on its own.</summary>
-    private sealed class ThemeSources(string folder, Func<string, string>? written = null) : Passenger.App.Xaml.ILibraryFiles
+    private sealed class ThemeSources(Func<string, string>? written = null) : Passenger.App.Xaml.ILibraryFiles
     {
         private const string Namespaces = "xmlns=\"https://github.com/avaloniaui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
 
@@ -1879,8 +1904,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                 why?.Report($"{path} is not in the stand-in");
                 return Task.FromResult<string?>(null);
             }
-            // Kept as Source Link's files are, under a MetadataAsSource folder, which the editor shows read-only.
-            string local = Path.Combine(folder, "MetadataAsSource", "SourceLink", assemblyName, path.TrimStart('/'));
+            // Kept in its library's version's folder, as Source Link's files are, which the editor shows read-only.
+            string local = Passenger.App.Xaml.LibrarySources.Inside(Passenger.App.Xaml.LibrarySources.Entry("SourceLink", assemblyName, assembly)!,
+                path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar))!;
             Directory.CreateDirectory(Path.GetDirectoryName(local)!);
             File.WriteAllText(local, written?.Invoke(text) ?? text);
             return Task.FromResult<string?>(local);

@@ -70,10 +70,43 @@ public sealed record ProjectInputs(
     /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.WindowsDesktop.App.WPF</c>).</summary>
     public IReadOnlyList<string> FrameworkReferences { get; init; } = [];
 
+    /// <summary>The project a library's own XAML is read for (<see cref="Library"/>), whose restore resolved the library;
+    /// null for a project's own XAML.</summary>
+    public string? ReadFor { get; init; }
+
+    /// <summary>A library's own XAML (<paramref name="assembly"/>'s, its files kept in <paramref name="folder"/>: a theme's,
+    /// from its Source Link), read as this project references it: against this project's assemblies, the library's among
+    /// them, with no project file, C# or projects of its own; null where this project references no assembly of that name.</summary>
+    public ProjectInputs? Library(string assembly, string folder) => References.Any(r => Names(r, assembly))
+        ? this with
+        {
+            ProjectPath = Path.Combine(folder, assembly + ".csproj"),
+            AssemblyName = assembly,
+            ProjectReferences = [],
+            SourceFiles = [],
+            ImplicitUsings = [],
+            TargetPath = null,
+            Parsing = null,
+            ReadFor = ProjectPath,
+        }
+        : null;
+
+    /// <summary>The library's own assembly among the references a library's XAML is read against (<see cref="Library"/>);
+    /// null for a project's own XAML.</summary>
+    public string? LibraryAssembly => ReadFor is null ? null : References.FirstOrDefault(r => Names(r, AssemblyName));
+
+    /// <summary>Whether a reference is an assembly of a name, by its file's.</summary>
+    private static bool Names(string reference, string assembly) => string.Equals(Path.GetFileNameWithoutExtension(reference), assembly, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A property as the project sets it: its own file's, else the nearest Directory.Build.props' above it in the
-    /// person's folders (<see cref="FoldersUp"/>); null when neither sets it plainly (without other properties in it).</summary>
+    /// person's folders (<see cref="FoldersUp"/>); null when neither sets it plainly (without other properties in it), and
+    /// for a library's own XAML, which has no project file here.</summary>
     public string? PropertyValue([IdentifierOf(typeof(MSBuildNames))] string name)
     {
+        if (ReadFor is not null)
+        {
+            return null;
+        }
         if (Property(Load(ProjectPath), name) is { } own)
         {
             return own;

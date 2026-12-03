@@ -66,6 +66,10 @@ public sealed class XamlDocument : IDisposable
     /// <summary>The project's first read; its answer null for a project whose XAML Passenger does not read.</summary>
     public Task<XamlProject?> Loaded => Loading.Loaded;
 
+    /// <summary>Whether it is a library's own XAML (a theme's, from its Source Link), read for a project referencing the library:
+    /// for navigation and its cards, with no problem of its own marked and no preview.</summary>
+    public bool IsLibrary => Loading.IsLibrary;
+
     /// <summary>Whether the project's types have been read and are XAML Passenger reads.</summary>
     public bool IsLoaded => Loading.Loaded is { IsCompletedSuccessfully: true } loaded && loaded.Result is not null;
 
@@ -193,7 +197,8 @@ public sealed class XamlDocument : IDisposable
             service.Summarised(this);
         }
         Func<string, TextSnapshot?> open = service.OpenSnapshots();
-        (IReadOnlyList<XamlDiagnostic> found, bool localizes) = await BackgroundWork.Run(() =>
+        bool library = IsLibrary;
+        (IReadOnlyList<XamlDiagnostic> found, bool localizes) = library ? ([], false) : await BackgroundWork.Run(() =>
         {
             IReadOnlyList<LocalizedStatic> reads = XamlLocalization.Reads(file);
             return ((IReadOnlyList<XamlDiagnostic>)[.. XamlDiagnostics.Of(file), .. XamlLocalization.Findings(reads, open)], reads.Count > 0);
@@ -213,7 +218,10 @@ public sealed class XamlDocument : IDisposable
         })]);
         Show();
         Checked?.Invoke(this, EventArgs.Empty);
-        await GeneratorCheckAsync(file, version);
+        if (!library)
+        {
+            await GeneratorCheckAsync(file, version);
+        }
         IReadOnlyList<ColourUse> colours = await BackgroundWork.Run(() => Colours.InXaml(file, file.Variant));
         if (!disposed && Document.Text.Version == version)
         {

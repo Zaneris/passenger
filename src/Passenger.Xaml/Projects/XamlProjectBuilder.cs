@@ -81,6 +81,31 @@ public sealed class XamlProjectBuilder
         return DialectOf(inputs) is { } dialect ? new XamlProjectBuilder(inputs, dialect, dotnet, unevaluated, failed, evaluations) : null;
     }
 
+    /// <summary>A builder for a library's own XAML (<paramref name="assembly"/>'s, its files kept in <paramref name="folder"/>:
+    /// a theme's, from its Source Link), read in the dialect of the project <paramref name="readFor"/> and against its
+    /// assemblies (<see cref="ProjectInputs.Library"/>); null where that project references no such assembly, or its XAML
+    /// is none Passenger reads.</summary>
+    public static XamlProjectBuilder? ForLibrary(string readFor, string assembly, string folder, WorkloadFolders? dotnet, CSharpParseOptions unevaluated,
+        Action<Exception>? failed = null, Func<string, ProjectEvaluation?>? evaluations = null)
+    {
+        ProjectInputs project = ProjectInputs.Read(readFor, dotnet, evaluations?.Invoke(readFor));
+        return DialectOf(project) is { } dialect && project.Library(assembly, folder) is { } inputs
+            ? new XamlProjectBuilder(inputs, dialect, dotnet, unevaluated, failed, evaluations) : null;
+    }
+
+    /// <summary>The library's own assembly a library's XAML is read against (<see cref="ProjectInputs.LibraryAssembly"/>);
+    /// null for a project's own XAML.</summary>
+    public string? LibraryAssembly
+    {
+        get
+        {
+            lock (gate)
+            {
+                return inputs.LibraryAssembly;
+            }
+        }
+    }
+
     /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for a project that says
     /// <c>UseMaui</c> or references MAUI's controls (whose Avalonia handlers bring Avalonia's package too, and whose Windows
     /// head the Windows App SDK's), Avalonia's for one that references its package, WinUI's for one that references the
@@ -116,8 +141,12 @@ public sealed class XamlProjectBuilder
     {
         lock (gate)
         {
-            inputs = ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
-            assemblies = [.. inputs.References.AsParallel().AsOrdered().Select(AssemblyTypes.Get).OfType<AssemblyTypes>()];
+            inputs = inputs.ReadFor is { } readFor
+                ? ProjectInputs.Read(readFor, dotnet, evaluations?.Invoke(readFor)).Library(inputs.AssemblyName, inputs.Folder) ?? inputs
+                : ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
+            // A library's XAML reads its own assembly's internal types, as its compiler did.
+            string? library = inputs.LibraryAssembly;
+            assemblies = [.. inputs.References.AsParallel().AsOrdered().Select(r => r == library ? AssemblyTypes.Own(r) : AssemblyTypes.Get(r)).OfType<AssemblyTypes>()];
             themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });

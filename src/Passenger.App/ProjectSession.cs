@@ -178,6 +178,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Xaml.Evaluations = path => evaluations.GetValueOrDefault(path);
         Xaml.Server = () => CSharp?.Session;
         Xaml.Listed = path => ProjectOf(path)?.Path;
+        Xaml.Projects = () => [.. Projects.Select(p => p.Path).Where(p => p.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))];
         Xaml.LibraryFiles = new Xaml.SourceLink(() => setup.Settings().SymbolServersInForce());
         Frameworks.Changed += (_, project) => FollowFramework(project);
         BuildChoices.Changed += (_, _) => FollowBuildChoice();

@@ -41,6 +41,10 @@ public sealed class XamlService : IDisposable
     }
 
     private readonly Dictionary<string, XamlLoading> projects = new(PathNames.Comparer);
+
+    /// <summary>Each library's own XAML being read (a theme's, from its Source Link), by the folder its files are kept in
+    /// (<see cref="LibrarySources.EntryOf"/>).</summary>
+    private readonly Dictionary<string, XamlLoading> libraries = new(PathNames.Comparer);
     private readonly Dictionary<OpenDocument, XamlDocument> documents = [];
 
     /// <summary>The open XAML files no project was found for yet, looked for again as the window lists its projects
@@ -93,6 +97,9 @@ public sealed class XamlService : IDisposable
     /// file the walk up from it finds none for: one the person opened, in a folder the walk passes over as another account's.
     /// UI thread.</summary>
     public Func<string, string?>? Listed { get; set; }
+
+    /// <summary>The C# projects the window lists, by their files, one of which a library's own XAML is read for. UI thread.</summary>
+    public Func<IReadOnlyList<string>>? Projects { get; set; }
 
     /// <summary>What MSBuild's evaluation says of a project, by its path, asked from any thread: where its assets file,
     /// packages and build are, which a project's XAML and preview take before what its folders suggest.</summary>
@@ -209,9 +216,11 @@ public sealed class XamlService : IDisposable
         {
             return;
         }
-        if (IsXaml(document.Path) && !PathNames.Within(document.Path, LibrarySources.Folder))
+        // A library's own XAML Passenger keeps (a theme's, from its Source Link) is read for a project referencing it.
+        (string Folder, string Name)? entry = IsXaml(document.Path) ? LibrarySources.EntryOf(document.Path) : null;
+        if (IsXaml(document.Path) && (entry is not null || !PathNames.Within(document.Path, LibrarySources.Folder)))
         {
-            if (ProjectOf(document.Path) is { } loading)
+            if ((entry is { } library ? LibraryOf(library) : ProjectOf(document.Path)) is { } loading)
             {
                 unplaced.Remove(document);
                 XamlDocument xaml = new(this, document, loading);
@@ -244,13 +253,27 @@ public sealed class XamlService : IDisposable
         }
     }
 
-    /// <summary>The window has read its projects, first or again: each open XAML file no project was found for looks again.</summary>
+    /// <summary>The window has read its projects, first or again: each open XAML file no project was found for looks again,
+    /// as does each library's no project was found to read it for.</summary>
     public void ProjectsListed()
     {
         UiThread.Check();
         foreach (OpenDocument document in unplaced.ToList())
         {
             Attach(document);
+        }
+        foreach ((string folder, XamlLoading unread) in libraries.ToList())
+        {
+            if (!(unread.Builder.IsCompletedSuccessfully && unread.Builder.Result is null))
+            {
+                continue;
+            }
+            libraries.Remove(folder);
+            XamlLoading again = LibraryOf((folder, unread.AssemblyName));
+            foreach (XamlDocument document in documents.Values.Where(d => d.Loading == unread))
+            {
+                document.Follow(again);
+            }
         }
     }
 
@@ -420,6 +443,56 @@ public sealed class XamlService : IDisposable
         (ProjectFile(path) ?? (Listed?.Invoke(path) is { } listed && listed.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ? listed : null)) is { } project
             ? LoadingOf(project)
             : null;
+
+    /// <summary>The load of a library's own XAML (<see cref="XamlProjectBuilder.ForLibrary"/>), by the entry its files are
+    /// kept in, begun if it has not been: read for the project its version was had for, else for the first project the window
+    /// lists that references its assembly, a project whose XAML is read first.</summary>
+    private XamlLoading LibraryOf((string Folder, string Name) entry)
+    {
+        if (libraries.TryGetValue(entry.Folder, out XamlLoading? loading))
+        {
+            return loading;
+        }
+        IReadOnlyList<string> candidates = [.. projects.Values.Where(l => l.Loaded.IsCompletedSuccessfully && l.Loaded.Result is not null).Select(l => l.ProjectPath)
+            .Concat(Projects?.Invoke() ?? []).Distinct(PathNames.Comparer)];
+        Task<XamlProjectBuilder?> builder = LibraryBuilderAsync(entry, candidates, Evaluations);
+        loading = new XamlLoading(Path.Combine(entry.Folder, entry.Name + ".csproj"), builder, LoadAsync(builder, OpenTexts())) { IsLibrary = true };
+        libraries[entry.Folder] = loading;
+        IdeErrors.Observe(AnnounceAsync(loading));
+        return loading;
+    }
+
+    /// <summary>A library's XAML's builder, read for the first of <paramref name="candidates"/> that references its assembly
+    /// at the version its files were had for (a Source Link entry's stamp), else the first that references it; none where no
+    /// project does, or the session ended meanwhile.</summary>
+    private async Task<XamlProjectBuilder?> LibraryBuilderAsync((string Folder, string Name) entry, IReadOnlyList<string> candidates,
+        Func<string, ProjectEvaluation?>? evaluations)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        if (disposed)
+        {
+            return null;
+        }
+        string stamp = Path.GetFileName(entry.Folder);
+        return await BackgroundWork.Run(async () =>
+        {
+            XamlProjectBuilder? first = null;
+            foreach (string project in candidates)
+            {
+                if (XamlProjectBuilder.ForLibrary(project, entry.Name, entry.Folder, await DotnetAsync(project), CSharpParsing.Default, IdeErrors.Report, evaluations) is not { } builder)
+                {
+                    continue;
+                }
+                if (builder.LibraryAssembly is { } assembly && LibrarySources.Stamp(LibrarySources.Implementation(assembly)) == stamp)
+                {
+                    return builder;
+                }
+                first ??= builder;
+            }
+            return first;
+        });
+    }
 
     /// <summary>The load of a project by its file, begun if it has not been.</summary>
     private XamlLoading LoadingOf(string project)
@@ -1066,6 +1139,7 @@ public sealed class XamlService : IDisposable
         }
         unplaced.Clear();
         projects.Clear();
+        libraries.Clear();
     }
 
     /// <summary>Holds the checks of the open XAML files of the projects a change of their C# reaches, those opened meanwhile
@@ -1143,4 +1217,11 @@ public sealed class XamlService : IDisposable
 public sealed record XamlLoading(string ProjectPath, Task<XamlProjectBuilder?> Builder, Task<XamlProject?> Loaded)
 {
     public string Folder => Path.GetDirectoryName(ProjectPath)!;
+
+    /// <summary>Whether it is a library's own XAML (<see cref="XamlProjectBuilder.ForLibrary"/>), its project file named
+    /// after the library's assembly in the folder its files are kept in.</summary>
+    public bool IsLibrary { get; init; }
+
+    /// <summary>The assembly a library's XAML is of, as its project file is named.</summary>
+    public string AssemblyName => Path.GetFileNameWithoutExtension(ProjectPath);
 }

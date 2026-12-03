@@ -37,18 +37,18 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.XamlPreview, ActionTitles.XamlPreview, ActionGroups.Editor, _ => TogglePreview())
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is null ? WindowWords.XamlPreviewOnly : null,
+                : session.Xaml.For(context.File) is not { IsLibrary: false } ? WindowWords.XamlPreviewOnly : null,
             IsChecked = _ => previewing,
             Menus = [new MenuPlace("View", 4, 0)],
         });
         actions.Add(new IdeAction(A.BuildForPreview, ActionTitles.BuildForPreview, ActionGroups.Editor, context => IdeErrors.Observe(BuildForPreviewAsync(context.File!)))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is null || ProjectModel.Owning(session.Projects, context.File.Path) is null ? WindowWords.XamlPreviewOnly
+                : session.Xaml.For(context.File) is not { IsLibrary: false } || ProjectModel.Owning(session.Projects, context.File.Path) is null ? WindowWords.XamlPreviewOnly
                 : null,
             Words = ["preview", "build", "framework"],
         });
-        Editors.HasXamlPreview = document => session.Xaml.For(document) is not null;
+        Editors.HasXamlPreview = document => session.Xaml.For(document) is { IsLibrary: false };
         Editors.ActionAsked += (_, action) => Request(action);
         Editors.ActiveChanged += (_, _) => FollowPreviews();
         Editors.Closed += (_, document) => EndPreview(document);
@@ -115,7 +115,7 @@ public partial class MainWindow
         foreach (EditorGroup group in Editors.Groups)
         {
             group.FollowPreviewToggle();
-            if (previewing && group.Active is { } shown && session.Xaml.For(shown) is { } document)
+            if (previewing && group.Active is { } shown && session.Xaml.For(shown) is { IsLibrary: false } document)
             {
                 group.Side = PaneFor(shown, document);
             }

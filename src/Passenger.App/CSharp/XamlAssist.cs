@@ -585,7 +585,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         };
         try
         {
-            IReadOnlyList<LspLocation> places = await session.LibraryDeclarationAsync(file.Path, type.FullName, kind is null ? null : member!.Name, kind);
+            // A library's own XAML is asked of the project it is read for.
+            IReadOnlyList<LspLocation> places = await session.LibraryDeclarationAsync(file.Project.Inputs.ReadFor ?? file.Path, type.FullName, kind is null ? null : member!.Name, kind);
             if (places.Count == 0)
             {
                 return null;
