@@ -818,26 +818,41 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>Price and Cost do the same, eight times in turn, Price's every call held by its breakpoint's condition until the
-    /// eighth stops: each of Price's calls took the program less than the debugger held it, as only the breakpoint's own trap
-    /// and resume stay in, marked held; Cost's, unheld, are none; and the moments before the stop were that long before it as
-    /// the program ran, the holds left out, the newest as the step back's banner says it.</summary>
+    /// <summary>Price and Cost do the same eight times, each asking Is, Price held by its breakpoint's condition, which asks Is
+    /// too, until the eighth stops: Price's calls took the program less than its holds, marked held, Cost's none; Is lists the
+    /// program's own fifteen calls, none of the condition's; the moments before the stop were that long before it as the program
+    /// ran, as the step back's banner says; and the stop's line says how long the program ran of its own, the holds left out.</summary>
     private void A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own()
     {
         Write("Program.cs", "for (int i = 1; i <= 8; i++)\n{\n    Order order = new(i, i * 2);\n    Cost(order);\n    Price(order);\n}\n"
-            + "decimal Price(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30)\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
-            + "decimal Cost(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30)\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
-            + "record Order(int Id, int Quantity);\n");
+            + "decimal Price(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
+            + "decimal Cost(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
+            + "record Order(int Id, int Quantity)\n{\n    public bool Is(int id) => Id == id;\n}\n");
         MainWindow window = Open();
-        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.Id == 8", null);
+        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.Is(8)", null);
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 10
             && Value(window, "order")?.Contains("Id = 8", StringComparison.Ordinal) == true, "the stop in Price's eighth call");
         DebugView view = window.DebugWindow;
         CodeEditor code = window.EditorArea.CodeEditor;
+        // The stop's line says how long the program ran of its own, the debugger's holds for the condition left out.
+        Ui.WaitFor(() => code.LineAnnotations.Any(a => a.Line == 9 && a.Look == LineAnnotationLook.Chip), "the stop's line to say how long the program ran");
+        LineAnnotation chip = code.LineAnnotations.First(a => a.Line == 9 && a.Look == LineAnnotationLook.Chip);
+        Assert.True(window.Debugger.Session!.Ran is { Own: true, SinceStart: true, Held: { } condition } run && condition > TimeSpan.Zero
+            && chip.Text.English == DebugController.Elapsed(run).English && chip.Text.English.StartsWith("ran ", StringComparison.Ordinal)
+            && chip.Text.English.Contains(" since debugging began", StringComparison.Ordinal),
+            $"The stop's line says {chip.Text.English} of {window.Debugger.Session.Ran}, where it says how long the program ran of its own since debugging began, "
+            + "the time the debugger held it for the condition left out");
         List<CallRow> Rows() => [.. view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null)];
         Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        // Is lists the program's own calls, Cost's eight and Price's seven, none the condition made while the debugger held it.
+        code.GoTo(new TextPosition(26, 32));
+        Ui.WaitFor(() => Rows().Count > 0 && view.TimelineWords?.EndsWith("Is", StringComparison.Ordinal) == true,
+            () => $"This Method at Is to list its calls, where it lists {Rows().Count} under {view.TimelineWords}");
+        Assert.True(Rows().Count == 15 && Rows().All(r => r.Call!.Held == 0),
+            $"Is lists {Rows().Count} calls held {string.Join(", ", Rows().Select(r => r.Call!.Held))} ms under {view.TimelineWords}, where the program called it 15 times "
+            + "itself, never held, and the condition's calls while the debugger held the program are none of the program's");
         code.GoTo(new TextPosition(17, 8));
         Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Cost", () => $"This Method at Cost to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
         List<DapCall> costs = [.. Rows().Select(r => r.Call!)];

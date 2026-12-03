@@ -188,6 +188,7 @@ public partial class ManagedDebugger
         ConfigureExceptionCallbacks();
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Successfully attached to process: {processId}"));
+        SetGoing();
         OnProcessStarted?.Invoke(processId, launchInfo.Program);
         SendAllBreakpointEvents();
         return;

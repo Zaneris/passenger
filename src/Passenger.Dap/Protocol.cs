@@ -700,6 +700,13 @@ public sealed record StoppedEvent
 
     public int? Line { get; init; }
     public int? Column { get; init; }
+
+    /// <summary>This debugger's own: how long the program ran of its own since it was last set going (its start, a continue,
+    /// a step), the time the debugger held it meanwhile left out; null where the debugger did not time its holds.</summary>
+    public double? RanMilliseconds { get; init; }
+
+    /// <summary>This debugger's own: how long the debugger held the program meanwhile, beside <see cref="RanMilliseconds"/>.</summary>
+    public double? HeldMilliseconds { get; init; }
 }
 
 public sealed record ExitedEvent(int ExitCode);

@@ -27,6 +27,14 @@ public enum DebugEngine
     WebAssembly,
 }
 
+/// <summary>How long a program ran to a stop, from its session's start (<see cref="SinceStart"/>) or the stop before: its own
+/// time where its debugger timed what it held it for meanwhile (<see cref="Held"/>), else the clock's (Held null).</summary>
+public readonly record struct StopRan(TimeSpan Time, bool SinceStart, TimeSpan? Held)
+{
+    /// <summary>Whether the time is the program's own, the debugger's holds left out.</summary>
+    public bool Own => Held is not null;
+}
+
 /// <summary>One program under the debugger: the adapter's process (debugger/ beside the app), the
 /// conversation with it, and what the program is doing. A UI-thread object: every event and state change
 /// lands on the UI thread. A file's breakpoints go to the adapter whenever what they ask of it changes, while it
@@ -137,9 +145,10 @@ public sealed class DebugSession
     /// until the stop it comes to.</summary>
     private long? setGoing;
 
-    /// <summary>How long the program ran to the stop paused at now, from what last set it going to the stop being heard, and
-    /// whether that was the session's start; null while it runs, and at a stop nothing set going before (Set Next Statement's).</summary>
-    public (TimeSpan Time, bool SinceStart)? Ran { get; private set; }
+    /// <summary>How long the program ran to the stop paused at now, from what last set it going (the session's start, a
+    /// continue or a step): its own where the debugger timed its holds, else the clock's to the stop being heard; null while
+    /// it runs, and at a stop nothing set going before (Set Next Statement's).</summary>
+    public StopRan? Ran { get; private set; }
     private volatile bool killed;
 
     /// <summary>The adapter said the program ended: with its exit code, or (attached, where none can be known) without.</summary>
@@ -1484,7 +1493,7 @@ public sealed class DebugSession
             return;
         }
         int stop = stops;
-        (TimeSpan, bool)? ran = Ran;
+        StopRan? ran = Ran;
         AgentDrives = AgentsFlow;
         SetState(DebugState.Running);
         // Sent with the request, never awaited before it: the adapter takes the two in turn, ahead of the stop's reads.
@@ -2062,9 +2071,13 @@ public sealed class DebugSession
 
     /// <summary>Pauses at a stop, heard at <paramref name="heard"/> on the IDE's clock, or shown again (null) with the time
     /// it was first shown with.</summary>
-    private void TakeStop(StoppedEvent stopped, long? heard, (TimeSpan, bool)? ranBefore = null)
+    private void TakeStop(StoppedEvent stopped, long? heard, StopRan? ranBefore = null)
     {
-        Ran = heard is long at && setGoing is long from ? (Stopwatch.GetElapsedTime(from, at), stops == 0) : ranBefore;
+        Ran = heard is long at && setGoing is long from
+            ? stopped.RanMilliseconds is double own
+                ? new StopRan(TimeSpan.FromMilliseconds(own), stops == 0, TimeSpan.FromMilliseconds(stopped.HeldMilliseconds ?? 0))
+                : new StopRan(Stopwatch.GetElapsedTime(from, at), stops == 0, null)
+            : ranBefore;
         setGoing = null;
         stops++;
         stoppedAt = stopped;

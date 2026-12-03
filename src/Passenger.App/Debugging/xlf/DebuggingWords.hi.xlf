@@ -1929,14 +1929,29 @@
         <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
       </trans-unit>
       <trans-unit id="RanSinceStart">
-        <source>{time} since debugging began</source>
-        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग शुरू होने से {time}</target>
-        <note>The chip after a stop's line: how long the program ran from its start to its first stop.</note>
+        <source>ran {time} since debugging began</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग शुरू होने से {time} चला</target>
+        <note>The chip after a stop's line: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</note>
       </trans-unit>
       <trans-unit id="RanSinceStop">
-        <source>{time} since the last stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">पिछले ठहराव से {time}</target>
-        <note>The chip after a stop's line: how long the program ran from the stop before to this one.</note>
+        <source>ran {time} since the last stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले ठहराव से {time} चला</target>
+        <note>The chip after a stop's line: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</note>
+      </trans-unit>
+      <trans-unit id="HeldByDebugger">
+        <source>held {time} by the debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ने {time} रोका</target>
+        <note>A clause after the chip that says how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</note>
+      </trans-unit>
+      <trans-unit id="ClockSinceStart">
+        <source>{time} on the clock since debugging began</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग शुरू होने से घड़ी के अनुसार {time}</target>
+        <note>The chip after a stop's line: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</note>
+      </trans-unit>
+      <trans-unit id="ClockSinceStop">
+        <source>{time} on the clock since the last stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले ठहराव से घड़ी के अनुसार {time}</target>
+        <note>The chip after a stop's line: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</note>
       </trans-unit>
       <trans-unit id="UpdateHandlerFailed">
         <source>Hot Reload: the program's update handler {failure}</source>

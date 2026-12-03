@@ -307,7 +307,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         // Started recording nothing, for this start alone: its stop tells of no recording, and a step back says why.
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["record"] = false });
         Assert.Equal(("Program.cs:4:5", "1"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
-        Assert.EndsWith(" since debugging began", stop.GetProperty("elapsed").GetString(), StringComparison.Ordinal);
+        Assert.True(stop.GetProperty("elapsed").GetString() is { } began && began.StartsWith("ran ", StringComparison.Ordinal) && began.Contains(" since debugging began", StringComparison.Ordinal),
+            $"The first stop said the program ran \"{stop.GetProperty("elapsed").GetString()}\", where it says how long the program ran of its own since debugging began");
         CallToolResult unrecorded = await Result(client, McpTools.DebugStep, new() { ["kind"] = "back" });
         Assert.True(!stop.TryGetProperty("recording", out _) && unrecorded.IsError == true && Text(unrecorded).Contains(Refusals.StartedUnrecorded.English, StringComparison.Ordinal),
             $"debug_start with record false answered {stop} and a step back {Text(unrecorded)}, where the program records nothing and the step back says so");
@@ -328,7 +329,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(("1", "9"), ((await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "picked.Count" })).GetProperty("value").GetString(),
             (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "$2[0]" })).GetProperty("value").GetString()));
         string? elapsed = stop.GetProperty("elapsed").GetString();
-        Assert.True(elapsed is not null && System.Text.RegularExpressions.Regex.Match(elapsed, @"^([\d.,]+) (ms|s) since the last stop$") is { Success: true } said
+        Assert.True(elapsed is not null && System.Text.RegularExpressions.Regex.Match(elapsed, @"^ran ([\d.,]+) (ms|s) since the last stop(, held .+ by the debugger)?$") is { Success: true } said
             && double.Parse(said.Groups[1].Value.Replace(",", "", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture) * (said.Groups[2].Value == "s" ? 1000 : 1) >= 300,
             $"The stop after two turns' sleeps of 150 ms said the program ran \"{elapsed}\", where it ran at least 300 ms since the last stop");
         Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());

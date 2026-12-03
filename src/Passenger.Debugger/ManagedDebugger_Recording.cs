@@ -265,9 +265,11 @@ public partial class ManagedDebugger
             // The ring let go of records never read: the depths heard since stand until calls at them are heard again.
             _momentsDropped += (int)Math.Min(int.MaxValue, lost);
         }
+        RecorderClock clock = RecorderClock.Of(region, _holds);
+        // A call made while the debugger held the program is its own evaluation's (a condition's, a watch's, a hover's).
+        records.RemoveAll(record => clock.Held(record.Time));
         bool[]? shared = records.Count > MostMoments ? RecordedShares.Kept([.. records.Select(record => (long)record.Function)], MostMoments) : null;
         _momentsDropped += shared?.Count(kept => !kept) ?? 0;
-        RecorderClock clock = RecorderClock.Of(region, _holds);
         uint collections = (uint)region.Read64(RecorderLayout.Header.Collections);
         for (int i = 0; i < records.Count; i++)
         {

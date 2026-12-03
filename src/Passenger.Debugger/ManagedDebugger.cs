@@ -755,6 +755,7 @@ public partial class ManagedDebugger
         ConfigureExceptionCallbacks();
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attached to process: {processId}"));
+        SetGoing();
         OnAttached?.Invoke(processId);
         SendAllBreakpointEvents();
 
@@ -833,6 +834,10 @@ public partial class ManagedDebugger
         ArgumentNullException.ThrowIfNull(_process);
         if (clearVariables)
         {
+            if (_stopShown)
+            {
+                SetGoing();
+            }
             _stopShown = false;
             _pauseRequested = false;
             EvalStatus.ImplicitOff = null;
@@ -881,7 +886,9 @@ public partial class ManagedDebugger
         _stoppedInDispatch = reason is StopReasons.Pause or StopReasons.Exception ? null : threadId;
         _stoppedAt = _stoppedInDispatch is int stopped && _process is { } held ? PlaceOf(held, stopped) : null;
         _stoppedByEvent = reason is StopReasons.Pause ? null : threadId;
-        OnStopped?.Invoke(new StopInfo(threadId, reason, filePath, line, column, hitBreakpointIds, text));
+        (TimeSpan Ran, TimeSpan Held)? ran = RanToStop();
+        _setGoing = null;
+        OnStopped?.Invoke(new StopInfo(threadId, reason, filePath, line, column, hitBreakpointIds, text) { Ran = ran?.Ran, Held = ran?.Held });
     }
 
     /// <summary>Hands the first event put off during an evaluation to the event loop in place of a continue, the process
@@ -2093,7 +2100,15 @@ public partial class ManagedDebugger
 
 /// <summary>A stop as the client is told it, with where it is when the debugger can say, so the client need not ask before
 /// showing it; <see cref="Text"/> says more of it in words (a data breakpoint's change, a failed event's why).</summary>
-public sealed record StopInfo(int ThreadId, string Reason, string? FilePath, int Line, int Column, IReadOnlyList<int>? HitBreakpointIds, Core.Words? Text = null);
+public sealed record StopInfo(int ThreadId, string Reason, string? FilePath, int Line, int Column, IReadOnlyList<int>? HitBreakpointIds, Core.Words? Text = null)
+{
+    /// <summary>How long the program ran of its own since it was last set going (its start, a continue or a step), the
+    /// debugger's holds meanwhile left out; null where the debugger did not time them.</summary>
+    public TimeSpan? Ran { get; init; }
+
+    /// <summary>How long the debugger held the program meanwhile, beside <see cref="Ran"/>.</summary>
+    public TimeSpan? Held { get; init; }
+}
 
 internal sealed class EvalStatus
 {

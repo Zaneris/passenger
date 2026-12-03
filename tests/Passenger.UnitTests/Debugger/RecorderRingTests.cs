@@ -73,6 +73,14 @@ public sealed class RecorderRingTests
             holds.Went(240);
             Assert.True(holds.Since == 250, $"A continue asked at 240 ended the hold begun at 250, which it never let go: it stands since {holds.Since}");
         }),
+        ("a record written within a hold, ended or under way, is the debugger's own evaluation's, one between holds the program's", () =>
+        {
+            ProgramHolds holds = Held((100, 300), (500, 600));
+            holds.Stopped(900);
+            bool[] held = [.. new long[] { 50, 100, 200, 300, 400, 550, 700, 900, 1000 }.Select(holds.HeldAt)];
+            Assert.True(held.SequenceEqual([false, true, true, false, false, true, false, true, true]),
+                $"Held at 50, 100, 200, 300, 400, 550, 700, 900 and 1000: {string.Join(", ", held)}, where holds ran from 100 to 300 and 500 to 600 and one from 900 is under way");
+        }),
         ("holds folded still count before every time after them", () =>
         {
             ProgramHolds holds = Held((100, 300), (500, 600));

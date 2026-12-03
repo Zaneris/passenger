@@ -359,6 +359,8 @@ public sealed class DebugAdapter
                 Source = stop.FilePath is { } path ? new DapSource { Path = path } : null,
                 Line = stop.FilePath is null ? null : LineOut(stop.Line),
                 Column = stop.FilePath is null ? null : ColumnOut(stop.Column),
+                RanMilliseconds = stop.Ran?.TotalMilliseconds,
+                HeldMilliseconds = stop.Held?.TotalMilliseconds,
             });
         };
         debugger.OnBreakpointChanged += breakpoint => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Changed, Breakpoint = ToProtocol(breakpoint, isEvent: true) });

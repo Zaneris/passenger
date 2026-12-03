@@ -1552,12 +1552,24 @@
     <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
   </data>
   <data name="RanSinceStart" xml:space="preserve">
-    <value>{time} since debugging began</value>
-    <comment>The chip after a stop's line: how long the program ran from its start to its first stop.</comment>
+    <value>ran {time} since debugging began</value>
+    <comment>The chip after a stop's line: how long the program ran of its own from its start to its first stop, the time the debugger held it meanwhile left out.</comment>
   </data>
   <data name="RanSinceStop" xml:space="preserve">
-    <value>{time} since the last stop</value>
-    <comment>The chip after a stop's line: how long the program ran from the stop before to this one.</comment>
+    <value>ran {time} since the last stop</value>
+    <comment>The chip after a stop's line: how long the program ran of its own from the stop before to this one, the time the debugger held it meanwhile left out.</comment>
+  </data>
+  <data name="HeldByDebugger" xml:space="preserve">
+    <value>held {time} by the debugger</value>
+    <comment>A clause after the chip that says how long the program ran to a stop: how long the debugger held the program meanwhile (evaluating a breakpoint's condition, handling a module's load), said where that was longer than the program ran.</comment>
+  </data>
+  <data name="ClockSinceStart" xml:space="preserve">
+    <value>{time} on the clock since debugging began</value>
+    <comment>The chip after a stop's line: how long passed on the clock from the program's start to its first stop, the time the debugger held it included, where the debugger could not tell the program's own time.</comment>
+  </data>
+  <data name="ClockSinceStop" xml:space="preserve">
+    <value>{time} on the clock since the last stop</value>
+    <comment>The chip after a stop's line: how long passed on the clock from the stop before to this one, the time the debugger held the program included, where the debugger could not tell the program's own time.</comment>
   </data>
   <data name="UpdateHandlerFailed" xml:space="preserve">
     <value>Hot Reload: the program's update handler {failure}</value>

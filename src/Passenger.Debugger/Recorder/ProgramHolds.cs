@@ -83,6 +83,17 @@ internal sealed class ProgramHolds
         }
     }
 
+    /// <summary>Whether the program stood held at <paramref name="at"/>, within a hold ended since the last <see cref="Fold"/>
+    /// or the one under way: none of its own code runs then, only what the debugger's evaluations call.</summary>
+    public bool HeldAt(long at)
+    {
+        lock (gate)
+        {
+            int after = Sorted.FirstAfter(ended, hold => hold.End, at);
+            return (after < ended.Count ? ended[after].Start : open) is long start && start <= at;
+        }
+    }
+
     /// <summary>Folds the holds ended into one sum, once the times asked of later are past them all: a recording read at a
     /// stop asks next of what the program runs from it.</summary>
     public void Fold()

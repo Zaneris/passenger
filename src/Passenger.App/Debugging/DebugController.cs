@@ -3876,9 +3876,18 @@ public sealed partial class DebugController : IDisposable
         ExceptionShown?.Invoke(this, at);
     }
 
-    /// <summary>How long a program ran to its stop, as the stop's line and an agent's answer say it.</summary>
-    public static Words Elapsed((TimeSpan Time, bool SinceStart) ran) =>
-        ran.SinceStart ? DebuggingWords.RanSinceStart(Durations.Words(ran.Time)) : DebuggingWords.RanSinceStop(Durations.Words(ran.Time));
+    /// <summary>How long a program ran to its stop, as the stop's line and an agent's answer say it: the program's own time,
+    /// with how long the debugger held it beside where that was longer, else the clock's, each said so.</summary>
+    public static Words Elapsed(StopRan ran)
+    {
+        Words time = Durations.Words(ran.Time);
+        if (ran.Held is not { } held)
+        {
+            return ran.SinceStart ? DebuggingWords.ClockSinceStart(time) : DebuggingWords.ClockSinceStop(time);
+        }
+        Words own = ran.SinceStart ? DebuggingWords.RanSinceStart(time) : DebuggingWords.RanSinceStop(time);
+        return held > ran.Time ? Clauses.Beside(own, DebuggingWords.HeldByDebugger(Durations.Words(held))) : own;
+    }
 
     /// <summary>Each pin's value as last read, whole, or what went wrong reading it, at the stop shown; none while it runs.</summary>
     private readonly Dictionary<PinnedValue, (string Value, bool Failed)> pinsRead = [];
