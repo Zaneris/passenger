@@ -614,13 +614,14 @@
         <Setter Property="Margin" Value="16" />
     </Style>
     <!-- A sideways scrollbar takes a row of its own under what it scrolls while it shows, so the last row is never under it;
-         a text box's upright one a column of its own, so its lines wrap before it rather than running under it. Elsewhere
-         an upright bar lies over what it scrolls (ControlThemes.axaml). Each matches AllowAutoHide as Fluent's own spans
-         do, since a style with no such trigger ranks below theirs. -->
+         a text box's upright one, and a card's as it gives way in height (PopupFrame.Scrolled), a column of its own, so
+         their lines wrap before it rather than running under it. Elsewhere an upright bar lies over what it scrolls
+         (ControlThemes.axaml). Each matches AllowAutoHide as Fluent's own spans do, since a style with no such trigger
+         ranks below theirs. -->
     <Style Selector="ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
         <Setter Property="Grid.RowSpan" Value="1" />
     </Style>
-    <Style Selector="TextBox /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
+    <Style Selector="TextBox /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter, ScrollViewer.clearOfBar[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
         <Setter Property="Grid.ColumnSpan" Value="1" />
     </Style>
     <!-- Words in a row that gives way when narrow (a list's row, the toolbar) end in an ellipsis, never cut mid-letter. -->

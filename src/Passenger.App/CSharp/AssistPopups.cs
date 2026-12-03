@@ -402,7 +402,7 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
 
-    private readonly ScrollViewer scroller = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+    private readonly ScrollViewer scroller = PopupFrame.Scrolled();
 
     /// <summary>The parts added from here on lie under the signature, scrolled where the card gives way, from their top.</summary>
     public void Below()

@@ -1127,8 +1127,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Parameter Info typed mid-editor at a call documented at length stands over or under the line typed, never
     /// on it (#2543): under its signature, the parameter's own words where it has them, else the method's first paragraph
-    /// alone; a parameter's own words longer than the room either side scrolled under a signature kept whole. The parameter
-    /// the caret's argument fills is strong at each argument: of a call of one overload, by its name, and in a params list.</summary>
+    /// alone; a parameter's own words longer than the room either side scrolled under a signature kept whole, wrapping
+    /// clear of the bar (#2548). The parameter the caret's argument fills is strong at each argument: of a call of one
+    /// overload, by its name, and in a params list.</summary>
     private void Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong()
     {
         MainWindow window = project.Open("Scenes.cs", height: 600);
@@ -1162,6 +1163,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         ScrollViewer below = Assert.Single(window.Assist.SignatureCard!.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
         Assert.True(below.Extent.Height > below.Viewport.Height + 1,
             $"The list's words, taller than the room over or under the line, show whole ({below.Extent.Height:0.#} in {below.Viewport.Height:0.#}), so the room was not short");
+        Avalonia.Controls.Primitives.ScrollBar bar = below.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ScrollBar>()
+            .Single(b => b.Orientation == Avalonia.Layout.Orientation.Vertical && b.IsEffectivelyVisible);
+        Control words = below.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First(p => p.TemplatedParent == below);
+        double wordsEnd = words.TranslatePoint(new Point(words.Bounds.Width, 0), window)!.Value.X;
+        double barStart = bar.TranslatePoint(default, window)!.Value.X;
+        Assert.True(wordsEnd <= barStart + 0.5, $"The list's words, scrolled, run under the card's scroll bar, to {wordsEnd:0.#} past its edge at {barStart:0.#}, where they wrap before it");
         window.Close();
 
         // The stretch of each signature drawn strong.

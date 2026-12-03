@@ -866,7 +866,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Every_popup_made_apart_takes_its_room_and_width_from_PopupFrame_and_a_width_of_the_scale() => Cases.All(
         ("Every popup made apart from the searches takes a width of the scale and the frames room", Every_popup_made_apart_from_the_searches_takes_a_width_of_the_scale_and_the_frames_room),
-        ("Every popups frame takes its room and width from PopupFrame", Every_popups_frame_takes_its_room_and_width_from_PopupFrame));
+        ("Every popups frame takes its room and width from PopupFrame", Every_popups_frame_takes_its_room_and_width_from_PopupFrame),
+        ("Every card that gives way in height scrolls through PopupFrame", Every_card_that_gives_way_in_height_scrolls_through_PopupFrame));
 
     /// <summary>The popups made apart from the searches hold to the popups' rules as the searches do (HoldsToPopupRules):
     /// Rename's box, a list of fixes, a change's lines, the colour picker, and Godot's resource picker, items form and keep
@@ -935,6 +936,46 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
         public void Say(Passenger.Core.Words words)
         {
+        }
+    }
+
+    /// <summary>A card that gives way in height (IGivesWayInHeight) scrolls what gives way through PopupFrame.Scrolled, whose
+    /// words wrap clear of its bar: a ScrollViewer such a card makes of its own fails here, naming its line, as does the
+    /// scroller's class given anywhere else.</summary>
+    private void Every_card_that_gives_way_in_height_scrolls_through_PopupFrame()
+    {
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal)).SelectMany(f => OwnScrollers(f.Path, f.Text))];
+        Assert.True(found.Length == 0, $"{found.Length} cards that give way in height scroll by a ScrollViewer of their own, so their words may run under "
+            + $"its bar: take PopupFrame.Scrolled:\n{string.Join("\n", found)}");
+        Assert.Single(OwnScrollers("a.cs", "internal sealed class Card(Words called) : InfoCard(called), IGivesWayInHeight\n{\n    private readonly ScrollViewer scroller = new() { Content = parts };\n}"));
+        Assert.Single(OwnScrollers("a.cs", "internal sealed class Card : Border, IGivesWayInHeight\n{\n    public Card()\n    {\n        Child = new ScrollViewer { Content = parts };\n    }\n}"));
+        Assert.Single(OwnScrollers("a.cs", "Child = new ScrollViewer { Classes = { StyleClasses.ClearOfBar } };"));
+        Assert.Empty(OwnScrollers("a.cs", "internal sealed class Card : Border, IGivesWayInHeight\n{\n    private readonly ScrollViewer scroller = PopupFrame.Scrolled();\n}\nChild = new ScrollViewer();"));
+
+        static IEnumerable<string> OwnScrollers(string path, string text)
+        {
+            Regex made = new(@"\bnew\s+ScrollViewer\b|\bScrollViewer\s+\w+\s*=\s*new\s*\(");
+            foreach (Match card in Regex.Matches(text, @"\bclass\s+\w+[^{;]*\bIGivesWayInHeight\b[^{;]*\{"))
+            {
+                int start = card.Index + card.Length - 1;
+                int end = start;
+                for (int depth = 0; end < text.Length; end++)
+                {
+                    depth += text[end] == '{' ? 1 : text[end] == '}' ? -1 : 0;
+                    if (depth == 0)
+                    {
+                        break;
+                    }
+                }
+                foreach (Match own in made.Matches(text[start..end]))
+                {
+                    yield return $"{path}:{LineOf(text, start + own.Index)}: {text.Split('\n')[LineOf(text, start + own.Index) - 1].Trim()}";
+                }
+            }
+            foreach (Match byHand in Regex.Matches(text, @"\bStyleClasses\.ClearOfBar\b|Classes=""[^""]*\bclearOfBar\b"))
+            {
+                yield return $"{path}:{LineOf(text, byHand.Index)}: the scroller's class given by hand";
+            }
         }
     }
 

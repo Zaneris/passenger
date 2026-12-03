@@ -98,7 +98,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
             };
             DetachedFromVisualTree += (_, _) => links.Changed -= OnLinksChanged;
         }
-        scroller = new ScrollViewer { Content = parts, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        scroller = PopupFrame.Scrolled(parts);
         Child = scroller;
     }
 
