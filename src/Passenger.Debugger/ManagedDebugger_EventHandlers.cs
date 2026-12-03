@@ -920,10 +920,16 @@ public partial class ManagedDebugger
         }
 
         ThreadId threadId = new ThreadId(corThread.Id);
-        string exceptionType = GetCurrentExceptionType(corThread);
+        // Where the runtime gives no frame or exception, a catch is found on the stack and the type kept from an earlier event.
+        bool unplaced = UnplacesCatches && exceptionEventArgs.DwEventType == CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND;
+        ICorDebugFrame? eventFrame = unplaced ? null : exceptionEventArgs.Frame;
+        string? typeRead = unplaced ? null : ExceptionTypeOf(corThread);
+        string exceptionType = typeRead ?? _exceptionStates.GetValueOrDefault(threadId)?.Type ?? UnknownException;
+        ICorDebugFrame? placed = eventFrame
+            ?? (exceptionEventArgs.DwEventType == CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND ? HandlerFrame(corThread, exceptionEventArgs.NOffset) : null);
         if (RecordsMoments && !EvalStatus.IsRunning && !_stopShown)
         {
-            await RecordExceptionAsync(corThread, exceptionEventArgs, exceptionType);
+            await RecordExceptionAsync(corThread, exceptionEventArgs.DwEventType, placed, exceptionEventArgs.NOffset, exceptionType);
         }
         bool shouldStop = false;
         ExceptionBreakMode breakMode = ExceptionBreakMode.Unknown;
@@ -939,12 +945,13 @@ public partial class ManagedDebugger
         {
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_FIRST_CHANCE:
                 {
-                    bool inUserCode = IsUserCodeFrame(exceptionEventArgs.Frame);
+                    bool inUserCode = IsUserCodeFrame(placed);
                     ExceptionPropagationState state = new ExceptionPropagationState
                     {
                         HasReachedUserCode = inUserCode,
                         AlwaysStopReported = false,
                         ThrownInUserCode = !_justMyCode || inUserCode || PassedOnFromUserCode(corThread),
+                        Type = typeRead,
                     };
                     _exceptionStates[threadId] = state;
                     shouldStop = MatchesExceptionBreakpoint(ExceptionBreakpointFilter.All, exceptionType);
@@ -965,6 +972,7 @@ public partial class ManagedDebugger
                         };
                         _exceptionStates[threadId] = state;
                     }
+                    state.Type ??= typeRead;
                     state.HasReachedUserCode = true;
                     shouldStop = state.AlwaysStopReported is false && MatchesExceptionBreakpoint(ExceptionBreakpointFilter.All, exceptionType);
                     state.AlwaysStopReported |= shouldStop;
@@ -973,13 +981,18 @@ public partial class ManagedDebugger
                 }
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND:
                 {
-                    bool handlerIsUserCode = IsUserCodeFrame(exceptionEventArgs.Frame);
-                    if (exceptionEventArgs.Frame is { } caughtIn)
+                    if (placed is null)
                     {
-                        _asyncStepper?.CaughtOn(corThread, caughtIn);
+                        // Neither the person's code nor another's is known to take it, so it decides no stop.
+                        _logger?.Invoke($"A catch found on thread {corThread.Id} at offset {exceptionEventArgs.NOffset} lies in no frame on its stack: it stops nothing");
+                        _exceptionStates.Remove(threadId);
+                        TakenOn(corThread);
+                        break;
                     }
+                    bool handlerIsUserCode = IsUserCodeFrame(placed);
+                    _asyncStepper?.CaughtOn(corThread, placed);
                     bool seen = _exceptionStates.TryGetValue(threadId, out ExceptionPropagationState? state);
-                    if (UnhandledThroughAwaits(corThread, exceptionEventArgs.Frame, exceptionEventArgs.NOffset) is { } goesOn)
+                    if (UnhandledThroughAwaits(corThread, placed, exceptionEventArgs.NOffset) is { } goesOn)
                     {
                         // Caught only to fault a task nothing awaiting it catches: told once, where it was thrown, its frames still there.
                         _exceptionStates.Remove(threadId);
@@ -991,7 +1004,7 @@ public partial class ManagedDebugger
                         breakMode = unhandled ? ExceptionBreakMode.Unhandled : ExceptionBreakMode.UserUnhandled;
                         break;
                     }
-                    if ((handlerIsUserCode || !_justMyCode) && IsCompilersCatch(exceptionEventArgs.Frame, exceptionEventArgs.NOffset))
+                    if ((handlerIsUserCode || !_justMyCode) && IsCompilersCatch(placed, exceptionEventArgs.NOffset))
                     {
                         // No handler of the person's: what it takes is thrown again past its awaits, or where its task is awaited, and settled there.
                         _exceptionStates.Remove(threadId);
@@ -1011,8 +1024,8 @@ public partial class ManagedDebugger
                     breakMode = shouldStop || !handledInUserCode ? ExceptionBreakMode.UserUnhandled : ExceptionBreakMode.Always;
                     if (_justMyCode && !handlerIsUserCode)
                     {
-                        handler = RangeOf(exceptionEventArgs.Frame);
-                        stepPast = shouldStop || EvalStatus.IsRunning ? null : exceptionEventArgs.Frame;
+                        handler = RangeOf(placed);
+                        stepPast = shouldStop || EvalStatus.IsRunning ? null : placed;
                     }
                     if (stepPast is not null && rules.Count == 0)
                     {
@@ -1021,7 +1034,7 @@ public partial class ManagedDebugger
                     }
                     if (shouldStop || rules.Count > 0)
                     {
-                        caught = CaughtAt(exceptionEventArgs.Frame, exceptionEventArgs.NOffset);
+                        caught = CaughtAt(placed, exceptionEventArgs.NOffset);
                     }
                     break;
                 }
@@ -1033,7 +1046,7 @@ public partial class ManagedDebugger
                     bool told = EndsUnhandledAlready(corThread);
                     // A client that gives no exception breakpoints has every unhandled exception stop; one that does, where they say.
                     shouldStop = !told && _exceptionRules is null;
-                    rules = told ? [] : MatchingRules(exceptionType, seen ? state!.ThrownInUserCode : !_justMyCode || IsUserCodeFrame(exceptionEventArgs.Frame),
+                    rules = told ? [] : MatchingRules(exceptionType, seen ? state!.ThrownInUserCode : !_justMyCode || IsUserCodeFrame(placed),
                         Passenger.Dap.ExceptionScenarios.Unhandled);
                     breakMode = ExceptionBreakMode.Unhandled;
                     break;
@@ -1114,11 +1127,39 @@ public partial class ManagedDebugger
         return stopping;
     }
 
-    private static string GetCurrentExceptionType(ICorDebugThread thread)
+    /// <summary>An exception's type where nothing read it.</summary>
+    private const string UnknownException = "<unknown exception>";
+
+    /// <summary>The type of the exception passing through a thread, as said; null where the runtime gives it as no object it
+    /// can read, as it does at times for an exception's later events (the thread's exception then held by no object).</summary>
+    private static string? ExceptionTypeOf(ICorDebugThread thread)
     {
-        return thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK
-            ? GetCorDebugTypeFriendlyName(exception.ExactType)
-            : "<unknown exception>";
+        try
+        {
+            return thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is ICorDebugValue2 typed
+                && typed.TryGetExactType(out ICorDebugType? type) is Cor.S_OK && type is not null ? GetCorDebugTypeFriendlyName(type) : null;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The frame of a catch the runtime found but placed in no frame: the newest on the thread's stack whose
+    /// method's catch or filter beginning at <paramref name="handlerOffset"/> guards where the frame stands; null for none.</summary>
+    private ICorDebugFrame? HandlerFrame(ICorDebugThread thread, uint handlerOffset)
+    {
+        try
+        {
+            return FramesOnStack(thread).FirstOrDefault(frame => frame is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module
+                && il.TryGetIP(out uint at, out _) is Cor.S_OK
+                && module.MetadataReader.GuardsAt(il.Function.Token, (int)at, (int)handlerOffset, module.MetadataReader.VersionOf(il)));
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke($"The frame of a catch found on thread {thread.Id} was not read: {error.Message}");
+            return null;
+        }
     }
 
     private bool IsUserCodeFrame(ICorDebugFrame? frame)

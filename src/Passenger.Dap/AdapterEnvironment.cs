@@ -69,6 +69,11 @@ public static class AdapterEnvironment
     [IdentifierHome]
     public const string HoldLetGoVariable = "PASSENGER_ENGINE_HOLD_LET_GO";
 
+    /// <summary>The variable that, set to 1, has the engine take each catch the runtime finds of an exception as it gives
+    /// some under load, in no frame and the thread's exception held by no object: a test's hold.</summary>
+    [IdentifierHome]
+    public const string UnplaceCatchesVariable = "PASSENGER_ENGINE_UNPLACE_CATCHES";
+
     /// <summary>How long an evaluation runs when nothing says otherwise.</summary>
     public static readonly TimeSpan DefaultEvaluationTimeout = TimeSpan.FromSeconds(5);
 
@@ -100,6 +105,10 @@ public static class AdapterEnvironment
     /// <summary>Whether <see cref="HoldLetGoVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
     /// flag is.</summary>
     public static bool HoldLetGo => Flag(HoldLetGoVariable);
+
+    /// <summary>Whether <see cref="UnplaceCatchesVariable"/> holds the engine so; a value other than 1 is fatal, as a
+    /// malformed flag is.</summary>
+    public static bool UnplaceCatches => Flag(UnplaceCatchesVariable);
 
     /// <summary>The kind of event <see cref="FailHandlingVariable"/> names, or null for none; the engine refuses, as fatal,
     /// a name that is no kind of its events.</summary>

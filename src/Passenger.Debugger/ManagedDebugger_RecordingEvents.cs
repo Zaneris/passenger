@@ -25,13 +25,14 @@ public partial class ManagedDebugger
     /// <summary>Keeps an exception's moment: thrown where it is first seen in the user's code, caught where a catch the
     /// person wrote takes it; none for one that ends its thread, which stops, nor where the catch is the compiler's
     /// (<see cref="ModuleMetadataReader.IsCompilersCatch"/>): an async method's own only faults its task, its exception
-    /// thrown again, and kept so, where an await takes it. <paramref name="type"/> is the exception's type as said.</summary>
-    private async Task RecordExceptionAsync(ICorDebugThread thread, Exception2CorDebugManagedCallbackEventArgs seen, string type)
+    /// thrown again, and kept so, where an await takes it. The event is <paramref name="seen"/> at <paramref name="offset"/>
+    /// of <paramref name="at"/> (none where it is in no frame), of an exception of <paramref name="type"/> as said.</summary>
+    private async Task RecordExceptionAsync(ICorDebugThread thread, CorDebugExceptionCallbackType seen, ICorDebugFrame? at, uint offset, string type)
     {
         MomentKind kind;
-        switch (seen.DwEventType)
+        switch (seen)
         {
-            case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_FIRST_CHANCE when IsUserCodeFrame(seen.Frame):
+            case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_FIRST_CHANCE when IsUserCodeFrame(at):
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_USER_FIRST_CHANCE:
                 if (!_throwsRecorded.Add(thread.Id))
                 {
@@ -41,7 +42,7 @@ public partial class ManagedDebugger
                 break;
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND:
                 _throwsRecorded.Remove(thread.Id);
-                if (!IsUserCodeFrame(seen.Frame))
+                if (!IsUserCodeFrame(at))
                 {
                     return;
                 }
@@ -51,12 +52,12 @@ public partial class ManagedDebugger
                 _throwsRecorded.Remove(thread.Id);
                 return;
         }
-        if (seen.Frame is not ICorDebugILFrame frame)
+        if (at is not ICorDebugILFrame frame)
         {
             return;
         }
         if (kind == MomentKind.Caught && FindModule(frame.Function.Module) is { } module
-            && module.MetadataReader.IsCompilersCatch(frame.Function.Token, (int)seen.NOffset, module.MetadataReader.VersionOf(frame)))
+            && module.MetadataReader.IsCompilersCatch(frame.Function.Token, (int)offset, module.MetadataReader.VersionOf(frame)))
         {
             _logger?.Invoke($"Recording: an exception the compiler's catch takes on thread {thread.Id} is kept as no moment, the person's code catching nothing there");
             return;
@@ -76,10 +77,16 @@ public partial class ManagedDebugger
     /// <summary>How many bytes of an exception a moment copies: past them its fields are said not copied.</summary>
     private const int ExceptionBytes = 512;
 
-    /// <summary>An object's bytes as they are now, as the recorder copies a call's object: null for none, or one unread.</summary>
+    /// <summary>An object's bytes as they are now, as the recorder copies a call's object: null for none, or one unread (a
+    /// reference the runtime cannot follow).</summary>
     private RingValue? BytesOf(ICorDebugValue value)
     {
-        if (value.UnwrapDebugValue() is not ICorDebugObjectValue held || held.TryGetAddress(out CORDB_ADDRESS address) is not Cor.S_OK
+        ICorDebugValue? referred = value;
+        if (value is ICorDebugReferenceValue reference && (reference.TryIsNull(out bool none) is not Cor.S_OK || none || reference.TryDereference(out referred) is not Cor.S_OK))
+        {
+            return null;
+        }
+        if (referred is not ICorDebugObjectValue held || held.TryGetAddress(out CORDB_ADDRESS address) is not Cor.S_OK
             || held.TryGetSize(out uint size) is not Cor.S_OK || _process is not ICorDebugProcess5 heap)
         {
             return null;

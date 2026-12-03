@@ -322,6 +322,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a catch the runtime gives in no frame with no exception is found in the user's code kept with its type and stops nothing", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("this method at a lambda in top-level statements lists the lambda's own calls", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls();
@@ -949,6 +955,42 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();
+    }
+
+    /// <summary>Under load the runtime gives some of an exception's catches in no frame, the thread's exception held by no
+    /// object; the test's hold gives every catch so. A program catching its own exceptions, as it runs and past an await,
+    /// stops only at its breakpoint, each catch found in its own code, and the Timeline keeps the catches before the stop
+    /// with the type read where each was thrown.</summary>
+    private void A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing()
+    {
+        Write("Program.cs", "int caught = 0;\nfor (int i = 0; i < 3; i++)\n{\n    try { Fail(i); } catch (InvalidOperationException) { caught++; }\n}\n"
+            + "try { await FailLaterAsync(); } catch (InvalidOperationException) { caught++; }\nConsole.WriteLine($\"caught {caught}\");\n"
+            + "void Fail(int i) => throw new InvalidOperationException($\"no {i}\");\nasync Task FailLaterAsync() { await Task.Yield(); Fail(9); }\n");
+        string? was = Environment.GetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable);
+        Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, "1");
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 5);
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0, "the program's first stop");
+            Assert.True(debug.Frames[0].Line == 6, $"The program first stopped at line {debug.Frames[0].Line}, {Debugged(window)}, where each catch is its own code's and it stops only at line 6");
+            DebugView view = window.DebugWindow;
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            string caught = DebuggerWords.MomentCaught("System.InvalidOperationException").English;
+            Ui.WaitFor(() => debug.TimelineRead?.Moments.Count(m => m.Kind == DapMomentKinds.Caught && m.Said.Format == caught) == 3,
+                () => $"the Timeline to keep the three catches as \"{caught}\", where it reads {string.Join(", ", debug.TimelineRead?.Moments.Where(m => m.Kind == DapMomentKinds.Caught).Select(m => m.Said.Format) ?? [])}");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => !window.Debugger.IsDebugging, "the program to run to its end");
+            string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
+            Assert.True(console.Contains("caught 4", StringComparison.Ordinal), $"The program past its await did not run to its end catching all four, its console says:\n{console}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, was);
+            window.Close();
+        }
     }
 
     /// <summary>EdgeThread on .NET 10 makes the entry each thread starts through first in a fresh page of its precodes, the

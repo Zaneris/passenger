@@ -120,7 +120,7 @@ public partial interface ICorDebugManagedCallback2
     /// <para>A pointer to an ICorDebugThread object that represents the thread on which the exception was thrown.</para>
     /// </param>
     /// <param name="pFrame">
-    /// <para>A pointer to an ICorDebugFrame object that represents a frame, as determined by the <c>dwEventType</c> parameter. For more information, see the table in the Remarks section.</para>
+    /// <para>A pointer to an ICorDebugFrame object that represents a frame, as determined by the <c>dwEventType</c> parameter. For more information, see the table in the Remarks section. Null where the runtime places the event in no frame it can give, at any <c>dwEventType</c>.</para>
     /// </param>
     /// <param name="nOffset">
     /// <para>An integer that specifies an offset, as determined by the <c>dwEventType</c> parameter. For more information, see the table in the Remarks section.</para>
@@ -145,7 +145,7 @@ public partial interface ICorDebugManagedCallback2
     /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugmanagedcallback2-exception-method">Microsoft Learn</see>.</para>
     /// </remarks>
     [PreserveSig]
-    int TryException(ICorDebugAppDomain pAppDomain, ICorDebugThread pThread, ICorDebugFrame pFrame, uint nOffset, CorDebugExceptionCallbackType dwEventType, uint dwFlags);
+    int TryException(ICorDebugAppDomain pAppDomain, ICorDebugThread pThread, ICorDebugFrame? pFrame, uint nOffset, CorDebugExceptionCallbackType dwEventType, uint dwFlags);
 
     /// <summary>
     /// <para>Provides a status notification during the exception unwinding process.</para>

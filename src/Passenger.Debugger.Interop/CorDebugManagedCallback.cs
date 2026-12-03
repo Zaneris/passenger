@@ -267,7 +267,7 @@ public partial class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDeb
         return HandleEvent(OnDestroyConnection, new DestroyConnectionCorDebugManagedCallbackEventArgs(pProcess, dwConnectionId));
     }
 
-    int ICorDebugManagedCallback2.TryException(ICorDebugAppDomain pAppDomain, ICorDebugThread pThread, ICorDebugFrame pFrame, uint nOffset, CorDebugExceptionCallbackType dwEventType, uint dwFlags)
+    int ICorDebugManagedCallback2.TryException(ICorDebugAppDomain pAppDomain, ICorDebugThread pThread, ICorDebugFrame? pFrame, uint nOffset, CorDebugExceptionCallbackType dwEventType, uint dwFlags)
     {
         return HandleEvent(OnException2, new Exception2CorDebugManagedCallbackEventArgs(pAppDomain, pThread, pFrame, nOffset, dwEventType, dwFlags));
     }

@@ -966,6 +966,10 @@ public partial class ManagedDebugger
     /// before it holds the program, so that end lies queued unread as the let-go begins, as one once came.</summary>
     public static bool HoldsLetGo { get; set; }
 
+    /// <summary>A test's hold: each catch the runtime finds of an exception comes as it gives some under load, in no frame
+    /// and the thread's exception held by no object.</summary>
+    public static bool UnplacesCatches { get; set; }
+
     /// <summary>A test's hold: the handling of each event of this kind (its callback's name, as Breakpoint) fails as it
     /// begins, as an error inside its handler would. A name that is no kind of event is refused.</summary>
     public static string? FailsHandling
@@ -2073,6 +2077,9 @@ public partial class ManagedDebugger
 
         // Where it was thrown, for the exception breakpoints' "Exception thrown in": every frame is the user's without Just My Code.
         public required bool ThrownInUserCode { get; init; }
+
+        // Its type as read at the first of its events that could, for those at which the runtime holds it by no object.
+        public string? Type { get; set; }
     }
 }
 

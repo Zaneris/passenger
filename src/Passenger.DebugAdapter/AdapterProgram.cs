@@ -77,6 +77,7 @@ public static class AdapterProgram
             Passenger.Debugger.ManagedDebugger.HoldsFirstLambda = AdapterEnvironment.HoldLambda;
             Passenger.Debugger.ManagedDebugger.HoldsLetGo = AdapterEnvironment.HoldLetGo;
             Passenger.Debugger.ManagedDebugger.FailsHandling = AdapterEnvironment.FailHandling;
+            Passenger.Debugger.ManagedDebugger.UnplacesCatches = AdapterEnvironment.UnplaceCatches;
             Passenger.Debugger.ManagedDebugger.HoldsStartOf = AdapterEnvironment.HoldStart;
             Passenger.Debugger.Decompilation.SymbolCache.Held = AdapterEnvironment.HoldDecompile;
             _ = Passenger.Core.Waits.Scale;
