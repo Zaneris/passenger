@@ -38,10 +38,10 @@ public sealed partial class Vim
 
     /// <summary>The commands that change the text, or begin insert or replace mode, without an operator: refused alone where the
     /// text refuses changes (x and its kind are operators' and refused by the operator).</summary>
-    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
+    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
 
     /// <summary>The commands g begins that are neither motions nor operators.</summary>
-    private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I"];
+    private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I", "i"];
 
     /// <summary>The command the keys make, null where they make none; <paramref name="incomplete"/> while more keys may
     /// still make one.</summary>
@@ -328,6 +328,9 @@ public sealed partial class Vim
                 return Insert(text, selections.With(s => Selection.At(TextNavigation.IndentEnd(text, VimMotions.LineOf(text, s.Caret)))), command, "I", view);
             case "gI":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)), command, "gI", view);
+            case "gi":
+                // Where insert mode last stopped (the mark ^), else at the caret; . types again at its caret, as i.
+                return Insert(text, view.Mark('^', text) is { } stopped ? SelectionSet.Single(stopped) : selections, command with { Keys = ["i"] }, "i", view);
             case "A":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A", view);
             case "o" or "O":

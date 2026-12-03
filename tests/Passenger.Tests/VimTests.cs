@@ -188,6 +188,8 @@ public sealed partial class VimTests
             (3, 10, "diw"), (3, 10, "yiw"), (3, 10, "d2iw"), (3, 5, "ya("), (3, 10, "di("), (3, 10, "gUiw"), (3, 5, "ciwz<Esc>"), (3, 5, "yv2iw"),
             // :3normal runs on line 3 alone and :3,3normal on the fold; keys :normal presses open no fold, j aiming on at the column it aimed at.
             (3, 5, ":3normal Az<CR>"), (3, 5, ":3,3normal Az<CR>"), (3, 5, ":.normal Az<CR>"), (2, 1, ":4normal 0<CR>j"), (7, 5, ":2normal j<CR>"),
+            // Where insert mode stopped is where gi inserts, opening the fold there.
+            (3, 5, "iq<Esc>zcjgiz<Esc>"),
         }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
         // A paragraph's lines take a fold at either end; a sentence's at its start and at an end within a line.
         Folding(Paragraphs, [(2, 5)], 2, 1, "dip"),
@@ -452,6 +454,11 @@ public sealed partial class VimTests
         // Seeds 61075 and 91038: lines put over a block cutting a control character's mark go below the line its cursor stands on.
         Pressing([" !", "\u0001 ", ""], 2, 1, "V3_2(y<C-v>]]f(p"),
         Pressing(["        ", "    b_c \u001b", ""], 1, 6, "Sa<Esc><C-v>Gp"),
+        // gi inserts where insert mode last stopped, a count typing it again and . typing at the caret; with none, at the caret.
+        Pressing(["one two", "three four", "five"], 1, 5, "iab<Esc>0xjgiX<Esc>"),
+        Pressing(["one two", "three four", "five"], 1, 5, "3iab<Esc>jgiX<Esc>0."),
+        Pressing(["one two", "three four", "five"], 1, 5, "<C-v>jAab<Esc>jgiX<Esc>"),
+        Pressing(["one two", "three four", "five"], 2, 1, "giX<Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -724,7 +731,7 @@ public sealed partial class VimTests
               silent %delete _
               call setline(1, c.lines)
               call cursor(c.line, c.col)
-              delmarks a-z
+              delmarks!
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor
@@ -813,7 +820,7 @@ public sealed partial class VimTests
                 execute f[0] . ',' . f[1] . 'fold'
               endfor
               call cursor(c.line, c.col)
-              delmarks a-z
+              delmarks!
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor

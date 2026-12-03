@@ -128,6 +128,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// types nothing.</summary>
     private bool typingIntoEmptied;
 
+    /// <summary>Where insert or replace mode last stopped: its line and column in the text the edits that ended it made,
+    /// which the next key sets as the mark ^ once those edits are the text's (<see cref="LandStop"/>).</summary>
+    private (int Line, int Column)? insertStopped;
+
     public Vim()
         : this(new VimRegisters())
     {
@@ -150,6 +154,7 @@ public sealed partial class Vim(VimRegisters registers)
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
+        LandStop(text, view);
         if (!replaying && !Playing && Recorded(key))
         {
             return VimResult.Held;
@@ -344,6 +349,7 @@ public sealed partial class Vim(VimRegisters registers)
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
+        LandStop(text, view);
         return Put(VimRegisters.FromClipboard(clipboard), put.Before, put.Count, text, selections, view, put.CursorAfter);
     }
 
@@ -672,6 +678,7 @@ public sealed partial class Vim(VimRegisters registers)
                 : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent);
         }
         changeExtent = null;
+        Stopped(text, selections);
         SelectionSet stepped = selections.With(c =>
         {
             // A caret after a closed fold (the end of the last line it hides) steps back from the end of the line it shows on.
@@ -698,6 +705,26 @@ public sealed partial class Vim(VimRegisters registers)
         }
         plans[^1] = plans[^1] with { Selections = back };
         return new VimResult(true, Edits: [.. plans.Select(p => p with { Kind = EditKind.Joined })]);
+    }
+
+    /// <summary>Where insert or replace mode stops: its first caret, in the text the edits that end it make.</summary>
+    private void Stopped(TextSnapshot text, SelectionSet carets)
+    {
+        int at = carets.Items.Min(c => c.Caret);
+        int line = text.GetLineFromOffset(at);
+        insertStopped = (line, at - text.GetLineStart(line));
+    }
+
+    /// <summary>The mark ^ set where insert or replace mode last stopped, now that the edits that ended it are the text's.</summary>
+    private void LandStop(TextSnapshot text, IVimView view)
+    {
+        if (insertStopped is not { } stop)
+        {
+            return;
+        }
+        insertStopped = null;
+        LineSpan line = text.GetLine(Math.Min(stop.Line, text.LineCount - 1));
+        view.SetMark('^', Math.Min(line.Start + stop.Column, line.End), text);
     }
 
     /// <summary>The blanks of each line a caret ends on at its end, where the line holds nothing else; null with none.</summary>
