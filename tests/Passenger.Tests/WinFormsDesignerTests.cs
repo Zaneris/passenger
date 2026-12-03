@@ -569,13 +569,15 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
             FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
             Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
-            // Said in the design's place, the Toolbox's and the Properties window's, where nothing is drawn.
+            // Said once, in the design's place where nothing is drawn; the Toolbox and the Properties window point to it.
             Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(elsewhere));
-            Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(window.ToolboxWindow));
+            Assert.Equal(FormWords.DesignSaysWhy.English, Said(window.ToolboxWindow));
             Passenger.App.Docking.DockHost dock = window.DockHost;
             Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties),
                 $"The design showed the first time without its Toolbox and Properties beside it: {string.Join(", ", dock.Windows.Where(w => w.IsShown).Select(w => w.Id))} shown");
-            Assert.Equal(Refusals.FormsDrawOnWindows.English, window.FormProperties?.Said);
+            Assert.Equal(FormWords.DesignSaysWhy.English, window.FormProperties?.Said);
+            int said = window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text == Refusals.FormsDrawOnWindows.English);
+            Assert.True(said == 1, $"Why no design is drawn shows {said} times at once, where the design's place alone says it");
             // Closed by the person, the Properties window stays closed as a design shows again.
             dock.Close(ToolWindowIds.Properties);
             Ui.Click(Layout(group, AppActions.FormCodeOnly));

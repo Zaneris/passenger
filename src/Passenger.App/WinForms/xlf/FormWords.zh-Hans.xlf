@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{designer} 不再为 {type} 提供 InitializeComponent</target>
         <note>A form's design whose designer file has lost its InitializeComponent; {type} is the form's class.</note>
       </trans-unit>
+      <trans-unit id="DesignSaysWhy">
+        <source>No design is drawn: the design says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">未绘制设计：设计会说明原因</target>
+        <note>The Toolbox's and the Properties window's empty state while the form's design beside them draws nothing (its designer does not run here, or not yet), which says why in its own place.</note>
+      </trans-unit>
       <trans-unit id="Rests">
         <source>The designer rests while the design is hidden</source>
         <target state="translated" state-qualifier="leveraged-mt">设计隐藏时，设计器处于休眠状态</target>

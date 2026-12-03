@@ -44,6 +44,10 @@
     <value>{designer} no longer gives {type} an InitializeComponent</value>
     <comment>A form's design whose designer file has lost its InitializeComponent; {type} is the form's class.</comment>
   </data>
+  <data name="DesignSaysWhy" xml:space="preserve">
+    <value>No design is drawn: the design says why</value>
+    <comment>The Toolbox's and the Properties window's empty state while the form's design beside them draws nothing (its designer does not run here, or not yet), which says why in its own place.</comment>
+  </data>
   <data name="Rests" xml:space="preserve">
     <value>The designer rests while the design is hidden</value>
     <comment>A form's design while it is hidden.</comment>

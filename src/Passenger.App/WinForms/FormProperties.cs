@@ -295,10 +295,10 @@ public sealed class FormProperties : DockPanel
         {
             list.SelectedItem = again;
         }
-        // A design whose designer does not run (elsewhere than Windows) says why in place of a choice.
+        // A design whose designer does not run (elsewhere than Windows) says why itself, once, in its own place.
         placeholder.Say(design is null ? Refusals.NoComponentChosen
-            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : design.Status)
-            : Rows.Count == 0 ? (design.Running ? FormWords.ReadingProperties : design.Status) : null);
+            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
+            : Rows.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null);
         placeholder.IsVisible = placeholder.Text is not null;
         list.IsVisible = !placeholder.IsVisible;
 

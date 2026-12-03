@@ -480,8 +480,9 @@ public sealed class FormDesignPane : DockPanel
 
     private void Show()
     {
-        ShownWords.Set(status, TextBlock.TextProperty, design.Status);
         Bitmap? frame = design.Frame;
+        // Said once: over the drawing while there is one, else in its place alone.
+        ShownWords.Set(status, TextBlock.TextProperty, frame is null ? null : design.Status);
         image.Source = frame;
         image.Width = frame?.PixelSize.Width ?? 0;
         image.Height = frame?.PixelSize.Height ?? 0;
