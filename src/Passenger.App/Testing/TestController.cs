@@ -422,10 +422,13 @@ public sealed class TestController : IAsyncDisposable
                     : missed is null ? TestingWords.NoneOfTheseFound : TestingWords.NoneOfTheseFoundWhy(missed)));
             }
             List<TestNode> methods = [.. tests.Select(Tree.Node).OfType<TestNode>().Select(n => n.Kind == TestNodeKind.Row ? n.Parent! : n).Distinct()];
-            // An explicit test runs only where the choice names it: one a group takes in is left out, and said so.
+            // A group's explicit test is left out where its project's explicit option is off, a test not explicit where it is only.
+            IReadOnlyDictionary<(string, string?), ExplicitTests> options = await ExplicitOptionsAsync(tests, stop.Token);
+            ExplicitTests OptionOf(TestItem test) => options.GetValueOrDefault((test.Project, test.Framework));
             HashSet<TestItem> named = new(chosen is null ? [] : Chosen(chosen.Where(choice.Named)), TestItem.ById);
-            List<TestItem> leftOut = [.. tests.Where(t => IsExplicit(t) && !named.Contains(t))];
-            List<TestItem> asked = leftOut.Count == 0 ? tests : [.. tests.Except(leftOut, TestItem.ById)];
+            List<TestItem> leftOut = [.. tests.Where(t => IsExplicit(t) && !named.Contains(t) && OptionOf(t) == ExplicitTests.Off)];
+            List<TestItem> unexplicit = [.. tests.Where(t => !IsExplicit(t) && OptionOf(t) == ExplicitTests.Only)];
+            List<TestItem> asked = leftOut.Count + unexplicit.Count == 0 ? tests : [.. tests.Except([.. leftOut, .. unexplicit], TestItem.ById)];
             // A GoDotTest game none of whose scenes runs its tests is said before Godot starts, its start read as it stands.
             foreach (string game in tests.Select(t => t.Project).Distinct(StringComparer.Ordinal).Where(p => projects().Any(m => PathNames.Same(m.Path, p) && GoDotTests.Carried(m))))
             {
@@ -482,7 +485,7 @@ public sealed class TestController : IAsyncDisposable
                 Message?.Invoke(this, Counted(TestingWords.RunningTests(tests.Count)));
                 HashSet<TestOutcome> applied = new(ReferenceEqualityComparer.Instance);
                 void Apply(IReadOnlyList<TestOutcome> outcomes) => Tree.Apply(outcomes.Where(applied.Add));
-                IReadOnlyList<TestOutcome> leftOutcomes = RunSummary.LeftOut(leftOut);
+                IReadOnlyList<TestOutcome> leftOutcomes = RunSummary.LeftOut(leftOut, unexplicit);
                 Apply(leftOutcomes);
                 // Each test project's tests run with its launch profile's environment, so projects whose differ run apart.
                 Dictionary<string, IReadOnlyDictionary<string, string>> environments = tests.Select(t => t.Project).Distinct(StringComparer.Ordinal)
@@ -514,7 +517,7 @@ public sealed class TestController : IAsyncDisposable
                     .Select(t => (Test: t, Environment: environments[t.Project]))
                     .GroupBy(t => string.Join('\n', t.Environment.Select(v => $"{v.Key}={v.Value}")), StringComparer.Ordinal))
                 {
-                    foreach (List<TestItem> its in Requests([.. group.Select(t => t.Test)]))
+                    foreach (List<TestItem> its in Requests([.. group.Select(t => t.Test)], OptionOf))
                     {
                         if (summary is { Canceled: true })
                         {
@@ -795,12 +798,23 @@ public sealed class TestController : IAsyncDisposable
     }
 
     /// <summary>The requests a runner is asked these tests in: those explicit apart from the rest where a test of their
-    /// project, as built for its framework, is not, as their framework runs an explicit test only beside other explicit tests.</summary>
-    private List<List<TestItem>> Requests(List<TestItem> tests)
+    /// project, as built for its framework, is not, as their framework runs an explicit test only beside other explicit tests,
+    /// unless the project's explicit option (<paramref name="option"/>) runs them beside the rest.</summary>
+    private List<List<TestItem>> Requests(List<TestItem> tests, Func<TestItem, ExplicitTests> option)
     {
         HashSet<(string, string?)> mixed = [.. tests.Where(t => !IsExplicit(t)).Select(t => (t.Project, t.Framework))];
-        List<TestItem> apart = [.. tests.Where(t => IsExplicit(t) && mixed.Contains((t.Project, t.Framework)))];
+        List<TestItem> apart = [.. tests.Where(t => IsExplicit(t) && option(t) == ExplicitTests.Off && mixed.Contains((t.Project, t.Framework)))];
         return apart.Count == 0 ? [tests] : [[.. tests.Except(apart, TestItem.ById)], apart];
+    }
+
+    /// <summary>The explicit option of each project among these tests, as built for their framework (<see cref="TestAssemblies.ExplicitOf"/>),
+    /// read off the window's thread from the assemblies last found.</summary>
+    private Task<IReadOnlyDictionary<(string, string?), ExplicitTests>> ExplicitOptionsAsync(IReadOnlyList<TestItem> tests, CancellationToken cancel)
+    {
+        List<((string, string?) Key, TestAssembly Assembly)> built = [.. tests.Select(t => (t.Project, t.Framework)).Distinct()
+            .Select(key => (Key: key, Assembly: ResolvedOf(key.Project).FirstOrDefault(a => key.Framework is null || a.Framework == key.Framework)))
+            .Where(b => b.Assembly is not null).Select(b => (b.Key, b.Assembly!))];
+        return BackgroundWork.Run(() => (IReadOnlyDictionary<(string, string?), ExplicitTests>)built.ToDictionary(b => b.Key, b => TestAssemblies.ExplicitOf(b.Assembly)), cancel);
     }
 
     /// <summary>Whether a runner's test is one its code marks explicit, as the tree's method of it was read from the code.</summary>

@@ -5,13 +5,14 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Passenger.Analyzers;
 
-/// <summary>PSG0001: a string literal equal to an identifier of a home ([IdentifierHome]) outside it. One with a letter and a
-/// '.', '_', '/', '-', '=' or ':' ("app.open", "Passenger.Accent", "PASSENGER_SETTINGS") is flagged wherever it is
-/// written, being no ordinary word; a plain word ("run") only where it is given to, or compared with, a parameter,
-/// property or field marked [IdentifierOf] its home's type. Homes are read from this compilation and the Passenger
-/// assemblies it references, where it may see them. Passed over: the homes' own constants and generated code, the only
-/// places that cannot name the member (an attribute's argument takes the constant like any other), and a parameter's
-/// default that a call leaves out, which is written at the parameter, not the call.</summary>
+/// <summary>PSG0001: a string literal equal to an identifier of a home ([IdentifierHome]) outside it, an interpolated
+/// string's text alike, however the string is built. One with a letter and a '.', '_', '/', '-', '=' or ':' ("app.open",
+/// "Passenger.Accent", "PASSENGER_SETTINGS") is flagged wherever it is written, being no ordinary word; a plain word ("run")
+/// only where it is given to, or compared with, a parameter, property or field marked [IdentifierOf] its home's type. Homes
+/// are read from this compilation and the Passenger assemblies it references, where it may see them. Passed over: the
+/// homes' own constants and generated code, the only places that cannot name the member (an attribute's argument takes the
+/// constant like any other), and a parameter's default that a call leaves out, which is written at the parameter, not the
+/// call.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class IdentifierLiterals : DiagnosticAnalyzer
 {
@@ -41,7 +42,9 @@ public sealed class IdentifierLiterals : DiagnosticAnalyzer
 
     private static void Check(OperationAnalysisContext context, Homes homes)
     {
-        if (context.Operation.ConstantValue is not { HasValue: true, Value: string text } || !homes.Holds(text) || context.Operation.IsImplicit
+        // An interpolated string's text is an implicit literal however it is built, its own words all the same.
+        if (context.Operation.ConstantValue is not { HasValue: true, Value: string text } || !homes.Holds(text)
+            || context.Operation.IsImplicit && context.Operation.Parent is not IInterpolatedStringTextOperation
             || homes.Contains(context.ContainingSymbol))
         {
             return;

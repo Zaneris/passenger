@@ -120,7 +120,7 @@ public class GodotEditorSettingsTests
 
         (string? reads, string writes) = GodotEditorSettings.Files(folder, 4, minor, there.Contains);
 
-        Assert.True(reads == (read is null ? null : Path.Combine(folder, read)) && writes == Path.Combine(folder, $"editor_settings-4.{minor}.tres"),
+        Assert.True(reads == (read is null ? null : Path.Combine(folder, read)) && writes == Path.Combine(folder, $"editor_settings-4.{minor}{GodotFileKinds.TextResource}"),
             $"Godot 4.{minor} with [{string.Join(", ", present)}] reads {read ?? "none"} and writes its own; Passenger would read {reads ?? "none"} and write {writes}");
     }
 

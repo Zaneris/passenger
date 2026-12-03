@@ -62,7 +62,8 @@ public static partial class McpHost
         "default the one paused, else the only one); resource, an Aspire resource (name or AppHostPath::name), a compose " +
         "service of the run, or a part of a run of several parts by its Run window tab's name, as workspace lists them, which run " +
         "and profile start alone, its configuration started if no run has it, and debug_start restarts; terminal, true to start it in a Terminal tab from now on (false: the Run " +
-        "and Debug windows), as Edit Configurations' Use external console; symbol, in place of path, line and column, a C# symbol of the solution's " +
+        "and Debug windows), as Edit Configurations' Use external console; project, a project by its file's name, its name as " +
+        "workspace lists it, or its path; symbol, in place of path, line and column, a C# symbol of the solution's " +
         "own code by name: Name, Type.Member or Namespace.Type, an overload as Member(string, int), or its documentation id " +
         "(M:Namespace.Type.Member(System.String)); app, an app_ tool's app: run, debug, profile, a debugged program's or an AppHost " +
         "service's name, or ide for Passenger's own windows, by default the one running; window, its window: @N, type or \"title\", by " +

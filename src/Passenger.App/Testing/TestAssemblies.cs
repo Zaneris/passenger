@@ -145,6 +145,32 @@ public static class TestAssemblies
         }
     }
 
+    /// <summary>The explicit option an xUnit v3 project's tests run under, as xUnit reads the person's configuration of it
+    /// (<see cref="XunitExplicit"/>) for the runner that runs the assembly: a Testing Platform application's from its
+    /// testconfig.json beside its program, VSTest's from the project's run settings; off for another framework's project, or
+    /// where nothing says otherwise. A worker's: it reads files.</summary>
+    public static ExplicitTests ExplicitOf(TestAssembly assembly)
+    {
+        if (!assembly.Project.Packages.Any(p => p.Name.StartsWith("xunit.v3", StringComparison.OrdinalIgnoreCase)))
+        {
+            return ExplicitTests.Off;
+        }
+        if (!TestingPlatformRunner.IsApplication(assembly.Path))
+        {
+            return assembly.RunSettings is { } file && ReadRunSettings(file, null) is { } settings ? XunitExplicit.FromRunSettings(settings) : ExplicitTests.Off;
+        }
+        string configuration = System.IO.Path.ChangeExtension(assembly.Path, ".testconfig.json");
+        try
+        {
+            return File.Exists(configuration) ? XunitExplicit.FromConfiguration(File.ReadAllText(configuration)) : ExplicitTests.Off;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            // One that cannot be read cannot start the program either, which its run says.
+            return ExplicitTests.Off;
+        }
+    }
+
     /// <summary>The run settings file an evaluation names, a relative one from its project's folder; null for none.</summary>
     private static string? SettingsOf(ProjectModel project, PropertiesAnswer answer) =>
         answer.Values.GetValueOrDefault(MSBuildNames.RunSettingsFilePath) is { Length: > 0 } named

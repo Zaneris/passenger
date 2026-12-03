@@ -98,7 +98,7 @@ public sealed partial class GodotDifferentialTests
                 make.Append(CultureInfo.InvariantCulture, $"\tDirAccess.make_dir_recursive_absolute(\"res://c{i}\")\n\tvar root{i} := Node3D.new()\n");
                 for (int j = 0; j < counts[i]; j++)
                 {
-                    string mesh = $"res://c{i}/m{j}.tres";
+                    string mesh = $"res://c{i}/m{j}{GodotFileKinds.TextResource}";
                     make.Append(CultureInfo.InvariantCulture, $"\tResourceSaver.save({meshes[random.Next(meshes.Length)]}.new(), \"{mesh}\")\n"
                         + $"\tvar shown{i}_{j} := MeshInstance3D.new()\n\tshown{i}_{j}.mesh = load(\"{mesh}\")\n\troot{i}.add_child(shown{i}_{j})\n\tshown{i}_{j}.owner = root{i}\n");
                 }
@@ -128,7 +128,7 @@ public sealed partial class GodotDifferentialTests
                 Directory.CreateDirectory(Path.Combine(project, $"c{i}", "moved"));
                 for (int j = 0; j < counts[i]; j++)
                 {
-                    File.Move(Path.Combine(project, $"c{i}", $"m{j}.tres"), Path.Combine(project, $"c{i}", "moved", $"m{j}.tres"));
+                    File.Move(Path.Combine(project, $"c{i}", $"m{j}{GodotFileKinds.TextResource}"), Path.Combine(project, $"c{i}", "moved", $"m{j}{GodotFileKinds.TextResource}"));
                 }
                 File.WriteAllBytes(Path.Combine(project, $"c{i}", "scene.scn"), read.With(null, to));
                 moved[i] = [.. to.Select(e => e.Path).Order(StringComparer.Ordinal)];

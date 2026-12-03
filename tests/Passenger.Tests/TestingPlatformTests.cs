@@ -60,7 +60,7 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
     /// <summary>Run All over an xUnit v3 project holding an explicit test and one whose theory's rows are of the process that
     /// looks for them, so its run finds none of those found: the tally counts and says why of each test asked that gave no
     /// result, each such row says why; the explicit test chosen by name beside another runs with it, and its project's run
-    /// leaves it out again, saying why.</summary>
+    /// leaves it out again, saying why, until the project's testconfig.json turns xUnit's explicit option on.</summary>
     private void A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result()
     {
         string solution = NewFolder();
@@ -98,6 +98,14 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         Assert.True(project == "Tests passed: 1, failed: 0, not run: 1 of 2; Only_when_asked is explicit: it runs only when chosen by name"
             && Method(window, "Only_when_asked")!.State == TestState.NotRun,
             $"Its project's run did not leave the explicit test out, saying why: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
+
+        // The project's own testconfig.json, which its build puts beside its program, turns xUnit's explicit option on (#2582).
+        Write(solution, "Sums.Tests/testconfig.json", "{\n  // the person's own\n  \"xUnit\": { \"explicit\": \"on\" }\n}\n");
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!), "Run All with xUnit's explicit option on", TimeSpan.FromSeconds(240));
+        string on = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";");
+        Assert.True(on == $"Tests passed: 2, failed: 0, not run: 2 of 4; Rolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it"
+            && Method(window, "Only_when_asked")!.State == TestState.Passed,
+            $"Run All with the project's explicit option on did not run its explicit test: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
         window.Close();
     }
 
