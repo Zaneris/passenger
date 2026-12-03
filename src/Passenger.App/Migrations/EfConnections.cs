@@ -54,12 +54,16 @@ public static class EfConnections
 
     /// <summary>The connection string a context's registration or the context itself writes whole, given to its provider
     /// (<c>options.UseSqlite("Data Source=shop.db")</c>); null where none is written.</summary>
-    public static string? WrittenOf(string context, IEnumerable<(string Path, string Text)> code, CSharpParseOptions options)
+    public static string? WrittenOf(string context, IEnumerable<(string Path, string Text)> code, CSharpParseOptions options) => WrittenIn(context, code, options)?.Value;
+
+    /// <summary><see cref="WrittenOf"/>'s connection string, with the path of the code that writes it.</summary>
+    public static (string Value, string File)? WrittenIn(string context, IEnumerable<(string Path, string Text)> code, CSharpParseOptions options)
     {
         List<SyntaxNode> roots = [.. code.Select(c => CSharpParsing.Parse(c.Text, options, c.Path).GetRoot())];
         IEnumerable<SyntaxNode> places = Factory(context, roots) is { } factory ? [factory] : roots.SelectMany(root => root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => Registers(i, context)).Cast<SyntaxNode>())
             .Concat(roots.SelectMany(root => root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == context)));
-        return places.SelectMany(place => place.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>()).Select(Written).FirstOrDefault(s => s is not null);
+        return places.SelectMany(place => place.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+            .Select(call => Written(call) is { } value ? (value, call.SyntaxTree.FilePath) : ((string, string)?)null).FirstOrDefault(found => found is not null);
     }
 
     /// <summary>The name of the code's design-time factory of a context, which dotnet ef makes the context by; null where it

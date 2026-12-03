@@ -739,6 +739,10 @@
     <value>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</value>
     <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</comment>
   </data>
+  <data name="AgentWroteConnection" xml:space="preserve">
+    <value>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</value>
+    <comment>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</comment>
+  </data>
   <data name="NotSql" xml:space="preserve">
     <value>{kind} is read in its own queries, in a console of it, not as SQL's tables</value>
     <comment>SQL's own reading of a database that speaks no SQL (its DDL, a plan, an import of rows, a whole table's export): a document database's documents and Redis's keys are read through their own clients, in their own queries.</comment>

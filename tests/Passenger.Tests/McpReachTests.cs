@@ -51,7 +51,7 @@ public sealed class McpReachTests : McpRig
     /// connection's database file outside the folder is never opened, nor a DuckDB connection giving a setting of its own;
     /// on the folder's databases anything but a read is refused before it runs (a setting that would write a query log over
     /// a file elsewhere among them) and DuckDB's lock refuses a file outside the folder or the network; the folder's files
-    /// are listed and read by their full paths, a date in ISO 8601.</summary>
+    /// are listed and read by their full paths, a date in ISO 8601; and a server its own edit names is never connected.</summary>
     private async Task An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing()
     {
         (string folder, string elsewhere, string secret) = WorkAndHome();
@@ -70,9 +70,18 @@ public sealed class McpReachTests : McpRig
         TestFolders.Write(folder, "data/sales.csv", "item,sold,day\nbolt,3,2024-01-03\nnut,5,2024-01-04\nwasher,7,2024-01-05\n");
         TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
         TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        // A port nothing listens on, so no server is reached whoever connects.
+        System.Net.Sockets.TcpListener free = new(System.Net.IPAddress.Loopback, 0);
+        free.Start();
+        string server = $"Host=127.0.0.1;Port={((System.Net.IPEndPoint)free.LocalEndpoint).Port}";
+        free.Stop();
         TestFolders.Write(folder, "appsettings.json", JsonSerializer.Serialize(new Dictionary<string, Dictionary<string, string>>
         {
-            ["ConnectionStrings"] = new() { ["Shop"] = "Data Source=shop.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}" },
+            ["ConnectionStrings"] = new()
+            {
+                ["Shop"] = "Data Source=shop.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}",
+                ["Kept"] = $"{server};Database=kept;Username=app;Password=person-kept",
+            },
         }));
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string[] listed = [.. (await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray().Select(c => c.GetProperty("name").GetString()!)];
@@ -125,6 +134,16 @@ public sealed class McpReachTests : McpRig
         Assert.Equal("# the person's own\n", File.ReadAllText(profile));
         Assert.Equal([".zshrc", "elsewhere.db", "id_stand_in"], Directory.GetFileSystemEntries(elsewhere).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.False(File.Exists(Path.Combine(folder, "copied.csv")) || Directory.Exists(Path.Combine(folder, "logs")), "The agent's database tool wrote a file in the folder");
+
+        // A server the agent's own edit names is refused to it until the person connects it, the person's own beside it still tried.
+        await Call(client, McpTools.Edit, new() { ["path"] = "appsettings.json", ["oldText"] = "\"Shop\":", ["newText"] = $"\"Agents\":\"{server};Database=agents;Username=app;Password=agent-chosen\",\"Shop\":" });
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.DatabaseRefresh });
+        CallToolResult chosen = await Result(client, McpTools.Database, new() { ["connection"] = "Agents", ["sql"] = "SELECT 1" });
+        Assert.True(chosen.IsError == true && Text(chosen).Contains(Refusals.AgentWroteConnection("Agents").English, StringComparison.Ordinal),
+            $"An agent connected a server its own edit wrote into the folder's settings: {Text(chosen)}");
+        CallToolResult persons = await Result(client, McpTools.Database, new() { ["connection"] = "Kept", ["sql"] = "SELECT 1" });
+        Assert.False(Text(persons).Contains(Refusals.AgentWroteConnection("Kept").English, StringComparison.Ordinal),
+            $"The agent's edit of the folder's settings kept it from the person's own server there: {Text(persons)}");
 
         static void Sqlite(string file, string sql)
         {

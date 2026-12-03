@@ -22,6 +22,11 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     /// <summary>Where it was found in English, as what is kept of it is keyed (<see cref="FoundKey"/>); null for one made by hand.</summary>
     public string? Found => FoundWhere?.English;
 
+    /// <summary>Its connection string as the files it was found in gave it, with those files; null for one made by hand or a
+    /// database file of the folder. One an agent's call wrote there anew an agent connects only once the person has
+    /// (<see cref="Mcp.AgentReach.WroteAnew"/>).</summary>
+    internal FoundString? FoundAs { get; init; }
+
     /// <summary>Whether it is the DuckDB in memory that reads the open folder's Parquet and CSV files, named
     /// <see cref="DuckDbFiles.Schema"/> in English, as agents and what is kept name it.</summary>
     public bool IsFolderFiles => Kind == DatabaseKind.DuckDb && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
@@ -94,6 +99,11 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     public bool OpensAs(DatabaseSource other) => Id == other.Id && Kind == other.Kind && ConnectionString == other.ConnectionString && Over == other.Over
         && Tunnel == other.Tunnel && SignIn == other.SignIn && Mark == other.Mark;
 
+    /// <summary>Whether a session opened on it goes where one opened on <paramref name="other"/> would, signed in as it
+    /// would: of one kind, string, settings laid over it, tunnel and sign-in, whatever its name, mark or where it was found.</summary>
+    public bool GoesAs(DatabaseSource other) => Kind == other.Kind && ConnectionString == other.ConnectionString && Over == other.Over
+        && Tunnel == other.Tunnel && SignIn == other.SignIn;
+
     /// <summary>The same connection opening another database of its server.</summary>
     public DatabaseSource In(string database) => database == Database || DatabaseKinds.IsFile(Kind) ? this : this with
     {
@@ -110,6 +120,16 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     };
 
     public override string ToString() => ContainerSecrets.InSaid($"{Name} · {DatabaseKinds.Title(Kind).Shown}");
+}
+
+/// <summary>A found connection's string as written where it was read, before Passenger read it into its own, and the files
+/// it was read from by canonical path, a folder for every file in it: a project's settings file, launch profiles' file or
+/// code, a running compose application's files, an AppHost's own. Equal where both are, as a connection found again is.</summary>
+internal sealed record FoundString(string Value, IReadOnlyList<string> Files)
+{
+    public bool Equals(FoundString? other) => other is not null && Value == other.Value && Files.SequenceEqual(other.Files, PathNames.Comparer);
+
+    public override int GetHashCode() => Value.GetHashCode(StringComparison.Ordinal);
 }
 
 /// <summary>How a connection holds what runs on it: any change, none (every statement or edit that would change data or

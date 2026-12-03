@@ -44,6 +44,10 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(why.English);
         }
+        if (window.WhyNotAgentsConnection(named) is { } written)
+        {
+            throw new RefusedException(written);
+        }
         // A database file as its engine opens it, a relative path from Passenger's own working folder.
         if (DatabaseKinds.IsFile(named.Kind) && DatabaseKinds.FileOf(named.Kind, named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
             && Path.GetFullPath(file) is var full && !(FoundPaths.Askable(full, Session.Folder is { } open ? [open] : []) && Reaches(PathNames.Canonical(full), changes: false)))

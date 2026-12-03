@@ -9,7 +9,11 @@ namespace Passenger.App.Migrations;
 /// <summary>The database a run of the startup project uses, as this machine reaches it: the connection strings to give
 /// dotnet ef as the environment the app's configuration reads (never on its command line, which any process can read), and
 /// where it is, in words.</summary>
-public sealed record EfRunDatabase(IReadOnlyDictionary<string, string> Environment, Words Where);
+public sealed record EfRunDatabase(IReadOnlyDictionary<string, string> Environment, Words Where)
+{
+    /// <summary>The files the run's connection strings were read from (<see cref="EfDatabases.FilesOf(ContainerRun)"/>).</summary>
+    public IReadOnlyList<string> Files { get; init; } = [];
+}
 
 /// <summary>Finds the database a compose run or an AppHost gives the startup project, as this machine reaches it. A
 /// compose connection string names its database by a service only the containers reach, so it is given again at the port
@@ -60,7 +64,7 @@ public static class EfDatabases
                 where ??= MigrationsWords.AsPublished(Words.Verbatim(reached.Where), Words.Verbatim(run.Name));
             }
         }
-        return environment.Count == 0 ? null : new EfRunDatabase(environment, new[] { where }.Concat(kept).OfType<Words>().Aggregate(Clauses.Then));
+        return environment.Count == 0 ? null : new EfRunDatabase(environment, new[] { where }.Concat(kept).OfType<Words>().Aggregate(Clauses.Then)) { Files = FilesOf(run) };
     }
 
     /// <summary>The key every Cosmos DB emulator signs in with, the same for each, as its documentation gives it.</summary>
@@ -148,12 +152,44 @@ public static class EfDatabases
                     .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
                 if (environment.Count > 0)
                 {
-                    return new EfRunDatabase(environment, MigrationsWords.ResourceDatabase(Words.Verbatim(resource.ResourceName ?? startup.Name), Words.Verbatim(app.Name)));
+                    return new EfRunDatabase(environment, MigrationsWords.ResourceDatabase(Words.Verbatim(resource.ResourceName ?? startup.Name), Words.Verbatim(app.Name)))
+                    {
+                        Files = FilesOf(app),
+                    };
                 }
             }
         }
         return null;
     }
+
+    /// <summary>The files a compose run's services are configured in, canonical: each Compose file and env file its words
+    /// name, and the .env Compose reads beside them.</summary>
+    public static IReadOnlyList<string> FilesOf(ContainerRun run)
+    {
+        IReadOnlyList<string> words = run.Plan.Compose;
+        List<string> files = [];
+        for (int at = 0; at + 1 < words.Count; at++)
+        {
+            if (words[at] is "-f" or "--env-file")
+            {
+                files.Add(words[at + 1]);
+            }
+            else if (words[at] == "--project-directory")
+            {
+                files.Add(Path.Combine(words[at + 1], ".env"));
+            }
+        }
+        return [.. files.Select(PathNames.Canonical).Distinct(PathNames.Comparer)];
+    }
+
+    /// <summary>The files an AppHost's run is configured in, canonical, its linked AppHosts' with its own: a project's folder
+    /// whole (its code and settings), else its file, the settings beside it it runs with and its launch profiles' file.</summary>
+    public static IReadOnlyList<string> FilesOf(AspireAppRun app) =>
+        [.. app.Configuration.LinkedAppHosts.Prepend(app.Configuration.Project).Where(host => host.Length > 0).SelectMany(host =>
+            Path.GetExtension(host).EndsWith("proj", StringComparison.OrdinalIgnoreCase) ? [Path.GetDirectoryName(host)!]
+            : (IEnumerable<string>)[host, .. AppSettingsFiles.Read(["Development"]).Select(file => Path.Combine(Path.GetDirectoryName(host)!, file)),
+                Run.LaunchProfile.FileSettingsPath(host)])
+            .Select(PathNames.Canonical).Distinct(PathNames.Comparer)];
 
     /// <summary>A connection string the containers read given again as this machine reaches its database: the host a
     /// service of the run (<see cref="ConnectionServer"/>), at the port Compose published its port on, with where that is;

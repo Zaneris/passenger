@@ -16,7 +16,7 @@ public partial class MainWindow
 
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said);
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said) { ByAgent = () => AgentActs };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, id => RowMenuItem(id, DatabaseContext),
@@ -324,8 +324,22 @@ public partial class MainWindow
     private void FollowSqlConsoles() => assist.SqlLive = document => database?.ConsoleOf(document.Path) is { Connection: { } id } && database.Find(id) is { } source
         ? (source.Kind, database.CatalogOf(source)) : null;
 
-    /// <summary>Why a connection may not be opened: one the folder's own files name waits for the folder to be trusted.</summary>
-    internal Words? WhyNotOpened(DatabaseSource source) => source.Found is not null && session.Folder is not null && !session.Trusted ? Refusals.Untrusted : null;
+    /// <summary>Why a connection may not be opened: one the folder's own files name waits for the folder to be trusted, and
+    /// an agent connects one only where <see cref="WhyNotAgentsConnection"/> lets it.</summary>
+    internal Words? WhyNotOpened(DatabaseSource source) => source.Found is not null && session.Folder is not null && !session.Trusted ? Refusals.Untrusted
+        : AgentActs ? WhyNotAgentsConnection(source) : null;
+
+    /// <summary>Why an agent may not connect a connection: one an agent's call wrote into the file it was found in
+    /// (<see cref="Mcp.AgentReach.WroteAnew"/>) may reach a server the agent chose with the person's credentials, so it waits
+    /// for the person to have connected it (<see cref="DatabaseController.PersonConnected"/>); a database file Passenger opens
+    /// itself reaches no server.</summary>
+    internal Words? WhyNotAgentsConnection(DatabaseSource source) =>
+        !DatabaseKinds.IsFile(source.Kind) && source.FoundAs is { } found && Mcp.AgentReach.WroteAnew(found.Value, found.Files) && !Database.PersonConnected(source)
+            ? Refusals.AgentWroteConnection(source.Named) : null;
+
+    /// <summary>Whether the work in this flow is an agent's: in its own Passenger, its tool call, an action it runs or its input
+    /// into the window.</summary>
+    private bool AgentActs => AgentsOwn || Mcp.AgentCall.Current is not null || AgentAsks.Beside || AgentAsks.Inputting;
 
     /// <summary>Opens the chosen row's connection in the explorer, reading its databases, as its chevron does.</summary>
     private async Task OpenChosenConnectionAsync()

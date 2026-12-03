@@ -8,7 +8,6 @@ using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Text;
-using Passenger.Workspace;
 
 namespace Passenger.App.Mcp;
 
@@ -20,30 +19,55 @@ namespace Passenger.App.Mcp;
 /// path is canonical (<see cref="PathNames.Canonical"/>), so one through a link out of the folder is where it leads.</summary>
 public static class AgentReach
 {
-    /// <summary>The solutions, filters and C# files (an AppHost's sources among them) Passenger wrote for an agent's call, by
-    /// canonical path, until written again outside one (the person's save) or opened by the person: what each names beside
-    /// the folder reaches no further than before (<see cref="ProjectSession.Reached"/>).</summary>
-    private static readonly ConcurrentDictionary<string, byte> Written = new(PathNames.Comparer);
+    /// <summary>The files Passenger wrote for an agent's call, by canonical path, each with the text it held before the first
+    /// of them (empty where it held none, or more than <see cref="MostHeld"/>), until written again outside one (the person's
+    /// save) or opened by the person: what a solution or an AppHost's source names beside the folder reaches no further than
+    /// before (<see cref="ProjectSession.Reached"/>), nor does an agent connect what it wrote into a file DB Deck finds
+    /// connections in (<see cref="WroteAnew"/>).</summary>
+    private static readonly ConcurrentDictionary<string, string> Written = new(PathNames.Comparer);
+
+    /// <summary>The longest file whose text before an agent's first write is kept, a settings file's many times over.</summary>
+    private const long MostHeld = 1024 * 1024;
 
     static AgentReach() => FileText.Writing += path =>
     {
-        if (WorkspaceModel.IsSolution(path) || PathNames.HasExtension(path, [".cs"]))
+        if (AgentCall.Current is null && Written.IsEmpty)
         {
-            string canonical = PathNames.Canonical(path);
-            if (AgentCall.Current is not null)
-            {
-                Written[canonical] = 0;
-            }
-            else
-            {
-                Written.TryRemove(canonical, out _);
-            }
+            return;
+        }
+        string canonical = PathNames.Canonical(path);
+        if (AgentCall.Current is not null)
+        {
+            Written.GetOrAdd(canonical, Held);
+        }
+        else
+        {
+            Written.TryRemove(canonical, out _);
         }
     };
 
-    /// <summary>Whether an agent's call wrote a solution, filter or C# file (a canonical path) since the person last wrote or
-    /// opened it.</summary>
+    /// <summary>A file's text as it is before an agent's call writes it; empty where there is none or too much.</summary>
+    private static string Held(string path)
+    {
+        try
+        {
+            return FileKinds.Of(path) is null or FileKind.File && new FileInfo(path) is { Exists: true, Length: <= MostHeld } && FileText.Load(path) is { } held ? held.Text : string.Empty;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>Whether an agent's call wrote a file (a canonical path) since the person last wrote or opened it.</summary>
     public static bool WroteFor(string path) => Written.ContainsKey(path);
+
+    /// <summary>Whether an agent's call wrote <paramref name="value"/> anew into any of <paramref name="places"/> (canonical
+    /// paths), or a file in one that is a folder, since the person last wrote it: the file holds it no longer as it held it
+    /// before, as written or as JSON writes it.</summary>
+    public static bool WroteAnew(string value, IReadOnlyList<string> places) => places.Count > 0
+        && Written.Any(written => places.Any(place => PathNames.Within(written.Key, place)) && !(value.Length > 0 && (written.Value.Contains(value, StringComparison.Ordinal)
+            || written.Value.Contains(System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(value), StringComparison.Ordinal))));
 
     /// <summary>A solution or filter the person opened (a canonical path): what it names is theirs to reach from now on, as
     /// it would be in a Passenger started anew.</summary>

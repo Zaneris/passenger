@@ -43,6 +43,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     private readonly List<DatabaseSource> asked = [];
     private Task? under;
     private readonly HashSet<Guid> connected = [];
+
+    /// <summary>The connections the person asked to open since the folder opened, each as it goes (<see cref="DatabaseSource.GoesAs"/>).</summary>
+    private readonly List<DatabaseSource> persons = [];
     private readonly Dictionary<string, SqlConsole> consoles = new(PathNames.Comparer);
     private readonly Dictionary<Guid, Task<SqlCatalog?>> catalogs = [];
 
@@ -65,6 +68,23 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
 
     /// <summary>Whether a connection has been opened this session, its explorer read.</summary>
     public bool IsConnected(DatabaseSource source) => connected.Contains(source.Id);
+
+    /// <summary>Whether the work in this flow is an agent's (its tool, its action, its input into the window), whose opening of
+    /// a connection is no person's (<see cref="PersonConnected"/>); none by default.</summary>
+    public Func<bool> ByAgent { get; init; } = () => false;
+
+    /// <summary>Whether the person asked to open a connection going where <paramref name="source"/> goes, signed in as it is,
+    /// since the folder opened: their explorer's read, console or comparison, whether or not it answered.</summary>
+    public bool PersonConnected(DatabaseSource source) => persons.Any(source.GoesAs);
+
+    /// <summary>Takes a connection the work in this flow opens as the person's own, where it is no agent's.</summary>
+    private void Opening(DatabaseSource source)
+    {
+        if (!ByAgent() && !PersonConnected(source))
+        {
+            persons.Add(source);
+        }
+    }
 
     public DatabaseSource? Find(Guid id) => Sources.FirstOrDefault(s => s.Id == id);
 
@@ -102,6 +122,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         found = [];
         asked.Clear();
         connected.Clear();
+        persons.Clear();
         foreach (SqlConsole console in consoles.Values)
         {
             console.Stop();
@@ -350,6 +371,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         console.Run(working);
+        Opening(source);
         Words said;
         try
         {
@@ -877,6 +899,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         T? result = null;
         await (RunAsync(AppActions.DatabaseConnect, stage, async cancel =>
         {
+            Opening(source);
             result = await BackgroundWork.Run(() => read(cancel), cancel);
             cancel.ThrowIfCancellationRequested();
             connected.Add(source.Id);
@@ -916,6 +939,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         IReadOnlyList<SchemaDifference>? found = null;
         await (RunAsync(AppActions.DatabaseCompare, DatabaseWords.Comparing(source.Named, target.Named), async cancel =>
         {
+            Opening(source);
+            Opening(target);
             SchemaShape from = await BackgroundWork.Run(() => SchemaReads.ReadAsync(source, sourceSchema, cancel), cancel);
             SchemaShape to = await BackgroundWork.Run(() => SchemaReads.ReadAsync(target, targetSchema, cancel), cancel);
             cancel.ThrowIfCancellationRequested();

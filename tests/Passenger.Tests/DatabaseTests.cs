@@ -1144,6 +1144,54 @@ public sealed class DatabaseTests
                 Run(window, $"COPY (SELECT 1 AS a) TO '{Path.Combine(inside, "copied.csv")}'");
                 Assert.True(duck.Results is [{ Error: null }] && File.Exists(Path.Combine(inside, "copied.csv")), $"DuckDB's console wrote no file inside the open folder: {duck.Said.English}");
             });
+            Flow.Step("a server connection an agent's edit wrote is connected by an agent only once the person has connected it, the folder's others still read", () =>
+            {
+                // A port nothing listens on, so no server is reached whoever connects.
+                System.Net.Sockets.TcpListener free = new(System.Net.IPAddress.Loopback, 0);
+                free.Start();
+                int port = ((System.Net.IPEndPoint)free.LocalEndpoint).Port;
+                free.Stop();
+                string server = $"Host=127.0.0.1;Port={port}";
+                // The person's own server in the folder's settings, then the agent's edit beside it.
+                string settings = File.ReadAllText(Path.Combine(folder, "appsettings.json"));
+                TestFolders.Write(folder, "appsettings.json", settings.Replace("\"Shop\":", $"\"Kept\":\"{server};Database=kept;Username=app;Password=person-kept\",\n\"Shop\":", StringComparison.Ordinal));
+                Passenger.App.Mcp.PassengerTools tools = new(window);
+                // The agent's edit, in a call of its own, adds a server beside the person's connections.
+                ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
+                {
+                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.Edit, "Edit", "a test's agent", "the test", traced: false);
+                    try
+                    {
+                        Ui.Await(tools.Edit("appsettings.json", "\"Shop\":\"Data Source=shop.db\",",
+                            $"\"Shop\":\"Data Source=shop.db\",\n\"Agents\":\"{server};Database=agents;Username=app;Password=agent-chosen\","), "the agent's edit of appsettings.json");
+                    }
+                    finally
+                    {
+                        Ui.Await(call.DisposeAsync().AsTask().ContinueWith(_ => true, TaskScheduler.Default), "the agent's call to end");
+                    }
+                }, null);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseRefresh), $"Refresh Database Connections did not run: {window.Status}");
+                Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Agents") && window.Database.Sources.Any(s => s.Name == "Kept"), () => window.Database.Said.English);
+                DatabaseSource agents = window.Database.Sources.Single(s => s.Name == "Agents");
+                string written = Refusals.AgentWroteConnection(agents.Named).English;
+                // What the agent's read was answered: its failure's words, as the agent hears them.
+                string Read(string connection)
+                {
+                    Task<object> reading = tools.Database(connection: connection, sql: "SELECT 1");
+                    Ui.WaitFor(() => reading.IsCompleted, $"the agent's read of {connection}");
+                    return reading.Exception?.InnerException?.Message ?? "it answered";
+                }
+                Assert.True(Read("Agents") is var refused && refused == written, $"An agent connected a server its own edit wrote, which the person never connected: {refused}");
+                // The person's server in the same file stays theirs to the agent, which tries it, though nothing listens there.
+                Assert.True(Read("Kept") is var kept && kept != Refusals.AgentWroteConnection("Kept").English && kept != "it answered",
+                    $"The agent's edit of appsettings.json kept it from the person's own server there: {kept}");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == agents.Id));
+                Assert.True(window.Perform(AppActions.DatabaseConnect), $"Connect did not run: {window.Status}");
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(Read("Agents") is var connected && connected != written && connected != "it answered",
+                    $"Once the person connected Agents, the agent's read of it was still refused, or answered where nothing listens: {connected}");
+            });
         }
         finally
         {

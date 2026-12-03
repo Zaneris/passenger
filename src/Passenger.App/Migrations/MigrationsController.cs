@@ -71,6 +71,9 @@ public sealed record EfConnection(string Name, string Value, Words Used, string 
 {
     /// <summary>Whether a compose run or an AppHost gave it, so it goes with the run.</summary>
     public bool Running { get; init; }
+
+    /// <summary>The files its value was read from, canonical (<see cref="Database.DatabaseSource.FoundAs"/>).</summary>
+    public IReadOnlyList<string> FoundIn { get; init; } = [];
 }
 
 /// <summary>The Migrations window's model and commands over each session it binds: the folder's EF Core projects, the
@@ -952,10 +955,17 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             ProjectModel[] reading = [.. new[] { startup, project }.Distinct()];
             (EfConnection? found, Words? why) = await BackgroundWork.Run(() =>
             {
-                Dictionary<string, string> values = DatabaseDiscovery.Configured(startup, named);
-                foreach ((string key, string given) in environment.Concat(database?.Environment ?? new Dictionary<string, string>()))
+                Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> values = DatabaseDiscovery.Configured(startup, named, readFrom);
+                // The run's variables may be its launch profile's, else the person's own configuration's.
+                string[] profiles = [PathNames.Canonical(LaunchProfile.SettingsPath(startup))];
+                foreach ((string key, string given) in environment)
                 {
-                    DatabaseDiscovery.Take(values, key, given);
+                    DatabaseDiscovery.Take(values, key, given, readFrom, profiles);
+                }
+                foreach ((string key, string given) in database?.Environment ?? new Dictionary<string, string>())
+                {
+                    DatabaseDiscovery.Take(values, key, given, readFrom, database!.Files);
                 }
                 (string Path, string Text)[] code = [.. reading.SelectMany(p => FolderWalk.ProjectFiles(p, ".cs")).Distinct(PathNames.Comparer).Select(f => (f, Code(f)))];
                 // The provider's package may be the context's project's alone, which the startup project only references.
@@ -963,10 +973,14 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 if (EfConnections.NameOf(context, code, options, [.. values.Keys]) is { } told && values.TryGetValue(told.Name, out string? value))
                 {
                     return ((EfConnection?)new EfConnection(told.Name, value, database is null ? MigrationsWords.UsedBy(context) : MigrationsWords.UsedThrough(context, database.Where),
-                        folder, packages) { Running = database is not null && database.Environment.ContainsKey($"ConnectionStrings__{told.Name}") }, (Words?)null);
+                        folder, packages)
+                    {
+                        Running = database is not null && database.Environment.ContainsKey($"ConnectionStrings__{told.Name}"),
+                        FoundIn = readFrom.GetValueOrDefault(told.Name) ?? [],
+                    }, (Words?)null);
                 }
-                return EfConnections.WrittenOf(context, code, options) is { } written
-                    ? (new EfConnection(EfConnections.Assumed(context), written, MigrationsWords.UsedBy(context), folder, packages), null)
+                return EfConnections.WrittenIn(context, code, options) is { } written
+                    ? (new EfConnection(EfConnections.Assumed(context), written.Value, MigrationsWords.UsedBy(context), folder, packages) { FoundIn = [PathNames.Canonical(written.File)] }, null)
                     : (null, EfConnections.FactoryOf(context, code, options) is { } factory ? Refusals.NoEfFactoryConnection(context, factory) : Refusals.NoEfConnection(context, named));
             }, work.Stopping);
             if (found is null)

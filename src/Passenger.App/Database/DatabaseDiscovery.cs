@@ -27,16 +27,19 @@ internal static class DatabaseDiscovery
             }
             EfRunDatabase? live = session.ContainerRun is { IsStopped: false } containers ? await EfDatabases.OfComposeAsync(containers, project, cancel) : null;
             live ??= EfDatabases.OfAspire(session.Aspire, project);
+            string profiles = await BackgroundWork.Run(() => PathNames.Canonical(LaunchProfile.SettingsPath(project)), cancel);
             foreach (RunConfiguration? run in runs)
             {
                 Dictionary<string, string> environment = run?.Environment ?? [];
                 string kind = AspNetCoreVariables.EnvironmentOf(environment.GetValueOrDefault, "Production");
-                Dictionary<string, string> values = await BackgroundWork.Run(() => Configured(project, kind), cancel);
+                Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> values = await BackgroundWork.Run(() => Configured(project, kind, readFrom), cancel);
                 foreach ((string key, string value) in environment)
                 {
-                    Take(values, key, value);
+                    // A launch profile's variables are its file's; a configuration of the person's own is kept with their state.
+                    Take(values, key, value, readFrom, run is { LaunchProfile.Length: > 0 } ? [profiles] : []);
                 }
-                Add(values, DatabaseWords.FoundIn(run?.Name ?? project.Name));
+                Add(values, DatabaseWords.FoundIn(run?.Name ?? project.Name), name => readFrom.GetValueOrDefault(name) ?? []);
             }
             if (live is not null)
             {
@@ -45,17 +48,17 @@ internal static class DatabaseDiscovery
                 {
                     Take(values, key, value);
                 }
-                Add(values, DatabaseWords.FoundInRunningService(project.Name));
+                Add(values, DatabaseWords.FoundInRunningService(project.Name), _ => live.Files);
             }
 
-            void Add(Dictionary<string, string> values, Words from)
+            void Add(Dictionary<string, string> values, Words from, Func<string, IReadOnlyList<string>> files)
             {
                 foreach ((string name, string value) in values)
                 {
                     if (Source(name, from, value, project.Folder, project.Packages.Select(p => p.Name)) is { } source
                         && !found.Any(s => s.Kind == source.Kind && s.ConnectionString == source.ConnectionString))
                     {
-                        found.Add(source);
+                        found.Add(source with { FoundAs = new FoundString(value, files(name)) });
                     }
                 }
             }
@@ -63,9 +66,10 @@ internal static class DatabaseDiscovery
         // Each database a compose run or an AppHost runs, whoever uses it, as this machine reaches it.
         if (session.ContainerRun is { IsStopped: false } composed)
         {
+            IReadOnlyList<string> files = EfDatabases.FilesOf(composed);
             foreach ((string service, string value, string[] packages, _) in await EfDatabases.OfServicesAsync(composed, cancel))
             {
-                Running(service, DatabaseWords.FoundInComposeService(composed.Name, service), value, packages);
+                Running(service, DatabaseWords.FoundInComposeService(composed.Name, service), value, packages, files);
             }
         }
         foreach (Aspire.AspireAppRun app in session.Aspire.Apps.Where(a => !a.Stopping))
@@ -75,13 +79,13 @@ internal static class DatabaseDiscovery
                 // A resource's connection string says its kind, but for Redis's own, which its image says.
                 if (app.Interactions?.ConnectionStrings.GetValueOrDefault(resource) is { } value)
                 {
-                    Running(shown, DatabaseWords.FoundInAspireResource(app.Name, shown), value, RedisImage(image) ? ["StackExchange.Redis"] : []);
+                    Running(shown, DatabaseWords.FoundInAspireResource(app.Name, shown), value, RedisImage(image) ? ["StackExchange.Redis"] : [], EfDatabases.FilesOf(app));
                 }
             }
         }
 
         // A running database a service's connection string names already is listed once, as that service names it.
-        void Running(string name, Words from, string value, string[] packages)
+        void Running(string name, Words from, string value, string[] packages, IReadOnlyList<string> files)
         {
             DatabaseSource? source;
             try
@@ -95,7 +99,7 @@ internal static class DatabaseDiscovery
             }
             if (source is not null && !found.Any(s => Reaches(s, source)))
             {
-                found.Add(source);
+                found.Add(source with { FoundAs = new FoundString(value, files) });
             }
         }
 
@@ -125,46 +129,56 @@ internal static class DatabaseDiscovery
             && DatabaseKinds.SameHost(at.Host, there.Host) && at.Port == there.Port && one.Database.Equals(other.Database, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The connection strings a project reads running in an environment, by name: its appsettings.json's, then the
-    /// environment's, then its user secrets' in Development.</summary>
-    internal static Dictionary<string, string> Configured(ProjectModel project, string environment)
+    /// environment's, then its user secrets' in Development; the file each was read from, canonical, put in
+    /// <paramref name="readFrom"/> by its name where given.</summary>
+    internal static Dictionary<string, string> Configured(ProjectModel project, string environment, Dictionary<string, IReadOnlyList<string>>? readFrom = null)
     {
         Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string file in (string[])["appsettings.json", $"appsettings.{environment}.json"])
+        foreach (string file in AppSettingsFiles.Read([environment]))
         {
+            string read = PathNames.Canonical(Path.Combine(project.Folder, file));
             foreach ((string name, string value) in BackingService.ConnectionStrings(project.Folder, file))
             {
                 values[name] = value;
+                readFrom?[name] = [read];
             }
         }
         if (environment == "Development" && UserSecrets.FileOf(UserSecrets.Of(project.Path, project.Property(CarriedProperties.UserSecretsId),
                 file => FileText.Load(file)?.Text)) is { } secrets && FileText.Load(secrets) is { } text)
         {
+            string read = PathNames.Canonical(secrets);
             using JsonDocument json = JsonDocument.Parse(text.Text, LenientJson.Document);
             foreach (JsonProperty property in JsonMembers.Properties(json.RootElement, "ConnectionStrings"))
             {
                 if (property.Value.ValueKind == JsonValueKind.String)
                 {
                     values[property.Name] = property.Value.GetString()!;
+                    readFrom?[property.Name] = [read];
                 }
             }
             foreach (JsonProperty property in json.RootElement.EnumerateObject())
             {
                 if (property.Value.ValueKind == JsonValueKind.String)
                 {
-                    Take(values, property.Name, property.Value.GetString()!);
+                    Take(values, property.Name, property.Value.GetString()!, readFrom, [read]);
                 }
             }
         }
         return values;
     }
 
-    /// <summary>A variable taken as the configuration reads it, where it names a connection string (ConnectionStrings__NAME).</summary>
-    internal static void Take(Dictionary<string, string> values, string key, string value)
+    /// <summary>A variable taken as the configuration reads it, where it names a connection string (ConnectionStrings__NAME);
+    /// the <paramref name="files"/> it was read from kept in <paramref name="readFrom"/> by its name where given (none for the
+    /// person's own state).</summary>
+    internal static void Take(Dictionary<string, string> values, string key, string value, Dictionary<string, IReadOnlyList<string>>? readFrom = null,
+        IReadOnlyList<string>? files = null)
     {
         string normalized = key.Replace("__", ":", StringComparison.Ordinal);
         if (normalized.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
         {
-            values[normalized[18..]] = value;
+            string name = normalized[18..];
+            values[name] = value;
+            readFrom?[name] = files ?? [];
         }
     }
 

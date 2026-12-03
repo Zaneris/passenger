@@ -166,7 +166,7 @@ public partial class MainWindow
             Refuse(Refusals.NoDatabaseOf(connection.Name));
             return new EfDone(false, Refusals.NoDatabaseOf(connection.Name));
         }
-        (Passenger.App.Database.DatabaseSource? used, Words? why) = await ShowDatabaseOfAsync(wanted, lasting: !connection.Running);
+        (Passenger.App.Database.DatabaseSource? used, Words? why) = await ShowDatabaseOfAsync(wanted with { FoundAs = new Passenger.App.Database.FoundString(connection.Value, connection.FoundIn) }, lasting: !connection.Running);
         return used is null ? new EfDone(false, why!)
             : new EfDone(true, MigrationsWords.DatabaseShown(Migrations.Context ?? Migrations.Contexts.FirstOrDefault()?.Name ?? string.Empty, connection.Name, used.Name));
     }
