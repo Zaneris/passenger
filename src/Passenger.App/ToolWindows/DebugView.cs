@@ -242,8 +242,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Banner moved = new();
         moved.Link(ReadAgain, model.ReadAgain);
         moved.Say(model.Moved);
-        // Over the values of a snapshot shown as a past stop: which it is, its values as they were then.
-        Banner past = Banner.Wrapping();
+        // Over the values of a snapshot shown as a past stop: which it is, its values as they were then, as a moment's says.
+        Banner past = Banner.Past();
         past.Link(BackToSnapshots, model.ShowSnapshots);
         past.Say(PastSaid());
         // Over the values of a recorded moment shown as a past stop: which it is, the live stop a link away, heard as it changes.

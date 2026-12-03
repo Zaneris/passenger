@@ -53,8 +53,8 @@ public sealed class Banner : Border
         return banner;
     }
 
-    /// <summary>A banner over what a past stop shows (a recorded moment), on a ground of its own with the history's mark at
-    /// its start, so it reads as the past and as no other notice.</summary>
+    /// <summary>A banner over what a past stop shows (a recorded moment, a snapshot), on a ground of its own with the
+    /// history's mark at its start, so it reads as the past and as no other notice.</summary>
     public static Banner Past()
     {
         Banner banner = new(wraps: false);
