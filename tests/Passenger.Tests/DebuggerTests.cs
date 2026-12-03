@@ -3423,8 +3423,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.KeyTextInput("$exception.Message");
         Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
         Watched(view, "$exception.Message", "\"Index was outside the bounds of the array.\"", "the watch of the exception's message");
+        // Stopped while a moment before the stop is shown, the moment goes with the session: its mark, frames and values.
+        Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown is not null && editor.LineMarks.Any(m => m.Kind == LineMarkKind.PastPoint), "a moment before the stop shown");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        Ui.WaitFor(() => window.Debugger.ShownPast is null && window.Debugger.MomentShown is null && view.Frames.Count == 0 && view.Tree.Rows.Count == 0
+            && !editor.LineMarks.Any(m => m.Kind is LineMarkKind.PastPoint or LineMarkKind.ExecutionPoint) && editor.LineAnnotations.Count == 0,
+            () => $"the moment shown to go with the session, where {window.Debugger.ShownPast?.Said.English ?? "no past stop"} is shown, its frames "
+                + $"{string.Join(", ", view.Frames.Select(f => f.Name))}, values {string.Join(", ", view.Tree.Rows.Select(r => r.Name))}, marks "
+                + $"{string.Join(", ", editor.LineMarks.Select(m => $"{m.Kind} at {m.Line + 1}"))} and line words {string.Join(", ", editor.LineAnnotations.Select(a => a.Text.English))}");
         window.Close();
     }
 

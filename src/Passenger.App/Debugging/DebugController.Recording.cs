@@ -475,4 +475,16 @@ public sealed partial class DebugController
         MomentShown = null;
         view.ShowMoment(null);
     }
+
+    /// <summary>A recorded moment shown as a past stop goes with the stop it led to, once the program runs on or ends: the
+    /// frames, values and mark it showed with it. A snapshot shown stays.</summary>
+    private void LeavePastMoment()
+    {
+        if (view.ShownSnapshot is { Moment: not null })
+        {
+            view.ShowSnapshot(null);
+            LeaveMoment();
+            UpdateAllMarks();
+        }
+    }
 }

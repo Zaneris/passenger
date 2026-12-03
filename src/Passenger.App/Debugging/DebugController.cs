@@ -3148,6 +3148,7 @@ public sealed partial class DebugController : IDisposable
         if (session.State != DebugState.Paused)
         {
             FollowTimeline(session);
+            LeavePastMoment();
         }
         view.SetState(session.State);
         view.ShowDetachable(session.Attached && session.State is DebugState.Running or DebugState.Paused);
@@ -3203,7 +3204,7 @@ public sealed partial class DebugController : IDisposable
                 UpdateAllMarks();
                 ClearInlineValues();
                 IdeErrors.Observe(ShowPinsAsync());
-                // A snapshot shown stays: it is of a past moment, its session's end no matter.
+                // A snapshot shown stays: it was taken as the program ran, its session's end no matter.
                 if (view.ShownSnapshot is null)
                 {
                     ListFrames([], null, [], null);
