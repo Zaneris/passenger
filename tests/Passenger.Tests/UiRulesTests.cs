@@ -4974,8 +4974,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>Every tool window's filter is the one piece: given its keys over its list by ListFilter (Down into the list,
     /// Enter acting there, Escape emptying it, typing on the list going on in it) and placed in its bar by ToolBars, held to
-    /// its room in a bar at the bar's inset. A filter of Find's keys not given to ListFilter, or one given keys, a margin or a
-    /// place of its own, and text typed on a list handed to a field by hand, each fails here, naming its line.</summary>
+    /// its room in a bar at the bar's inset, named anew only by SearchBox.Rename. A filter of Find's keys not given to ListFilter,
+    /// or one given keys, a margin, a place, a placeholder or a name of its own, and text typed on a list handed to a field by
+    /// hand, each fails here, naming its line.</summary>
     [Fact]
     public void Every_tool_windows_filter_is_the_one_ListFilter_in_the_one_bar()
     {
@@ -4995,8 +4996,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
             foreach (string filter in given.Concat(finding.Matches(text).Select(m => m.Groups[1].Value)).Distinct())
             {
-                Regex own = new($@"\b{filter}\.(?:Margin\s*=|KeyDown\s*\+=|AddHandler\()|\bToolBars\.Top\(\s*{filter}\s*\)|\b{filter}\[Grid\.");
-                found.AddRange(own.Matches(text).Select(m => $"{path}:{LineOf(text, m.Index)}: {m.Value}"));
+                found.AddRange(Own(filter).Matches(text).Select(m => $"{path}:{LineOf(text, m.Index)}: {m.Value}"));
                 if (!text.Contains($"ToolBars.Filter({filter})", StringComparison.Ordinal) && !text.Contains("ToolBars.Flow(", StringComparison.Ordinal))
                 {
                     found.Add($"{path}: {filter} stands in a bar not made by ToolBars.Filter or ToolBars.Flow");
@@ -5004,9 +5004,15 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
             found.AddRange(typedOn.Matches(text).Select(m => $"{path}:{LineOf(text, m.Index)}: {m.Value}"));
         }
-        Assert.True(found.Count == 0, $"{found.Count} tool windows' filters are their own, so their room, their keys and what typing on their list does "
-            + $"drift from the others': give each its keys by ListFilter.Over and its place by ToolBars.Filter or ToolBars.Flow:\n{string.Join("\n", found)}");
+        Assert.True(found.Count == 0, $"{found.Count} tool windows' filters are their own, so their room, their keys, their placeholder and what typing on "
+            + $"their list does drift from the others': give each its keys by ListFilter.Over, its place by ToolBars.Filter or ToolBars.Flow and a new name by "
+            + $"SearchBox.Rename:\n{string.Join("\n", found)}");
         Assert.Matches(typedOn, "                search.Text += e.Text;");
+        Assert.Matches(Own("momentsFilter"), "        momentsFilter[ShownWords.PlaceholderTextProperty] = filtering;");
+
+        // What a filter is given by hand: keys, a margin, a place, a placeholder or a name.
+        static Regex Own(string filter) => new($@"\b{filter}\.(?:Margin\s*=|KeyDown\s*\+=|AddHandler\(|PlaceholderText\s*=)|\bToolBars\.Top\(\s*{filter}\s*\)"
+            + $@"|\b{filter}\[(?:Grid\.|ShownWords\.(?:PlaceholderText|Name)Property\])|\bActionTips\.SetWords\(\s*{filter}\b");
     }
 
     /// <summary>Every tree indents its rows one way, ListRow.Indent's step a level from where a list's rows start, with no

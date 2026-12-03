@@ -138,9 +138,7 @@ public sealed partial class DebugView
         bool listsCalls = model.TimelineShows == TimelineShows.Calls;
         callsTable.IsVisible = listsCalls;
         moments.IsVisible = !listsCalls;
-        Words filtering = listsCalls ? ToolWindowWords.FilterCalls : ToolWindowWords.FilterMoments;
-        momentsFilter[ShownWords.PlaceholderTextProperty] = filtering;
-        momentsFilter[ShownWords.NameProperty] = filtering;
+        SearchBox.Rename(momentsFilter, listsCalls ? ToolWindowWords.FilterCalls : ToolWindowWords.FilterMoments);
         ShownWords.Set(calls, AutomationProperties.NameProperty, model.Subject is { } subject ? ToolWindowWords.CallsOf(subject.Said) : ToolWindowWords.TimelineTab);
         // Rows made again only for a new read or plot, so a moment shown moves the overview's mark and nothing else.
         if (!ReferenceEquals(callsShown, model.CallsRead) || plottedShown != model.Plotted)

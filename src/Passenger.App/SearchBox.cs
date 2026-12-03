@@ -36,8 +36,16 @@ public static class SearchBox
     public static TextBox Finding(Words name)
     {
         TextBox box = Of(name);
-        ActionTips.SetWords(box, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys));
+        Rename(box, name);
         return box;
+    }
+
+    /// <summary>A filter of Find's keys (<see cref="Finding"/>) named anew where it filters another list (the Timeline's
+    /// calls or moments): its name and, while no key runs Find, its placeholder; the one writer of both.</summary>
+    public static void Rename(TextBox filter, Words name)
+    {
+        filter[ShownWords.NameProperty] = name;
+        ActionTips.SetWords(filter, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys));
     }
 
     /// <summary>The field of a popup that is a search, named <paramref name="name"/> (its title), its placeholder saying
