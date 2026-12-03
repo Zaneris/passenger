@@ -55,12 +55,14 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
     }
 
     /// <summary>A choice of language as Settings lists it: its name in itself, then in the language in force where that
-    /// names it otherwise ("Deutsch — German"), so a person who reads neither can find their own.</summary>
+    /// names it otherwise ("Deutsch — German"), so a person who reads neither can find their own; in the language in force
+    /// alone where no installed face draws its own name (<see cref="ScriptFonts.Lacking"/>), which would draw as boxes.</summary>
     public static Words ListedAs(UiLanguage language)
     {
         Words own = NameOf(language);
         Words shown = SettingsWords.LanguageName(KeyOf(language));
-        return shown.Shown is { Length: > 0 } yours && yours != own.Shown ? SettingsWords.LanguageNamedInBoth(own, shown) : own;
+        bool yoursAlone = ScriptFonts.Lacking(language) is not null;
+        return shown.Shown is { Length: > 0 } yours && yours != own.Shown ? yoursAlone ? shown : SettingsWords.LanguageNamedInBoth(own, shown) : own;
     }
 
     /// <summary>A language's case of <see cref="SettingsWords.LanguageName"/>: its tag, a script's after an underscore.</summary>

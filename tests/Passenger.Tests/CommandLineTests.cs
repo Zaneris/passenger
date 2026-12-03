@@ -538,8 +538,8 @@ public sealed class CommandLineTests : IDisposable
     /// <summary>With fontconfig listing the carried Inter alone, --language refuses Chinese, Hindi and Punjabi as a malformed
     /// flag is refused, saying why and naming the package of the system's distribution (on Debian and Ubuntu fonts-noto-cjk for
     /// Chinese, fonts-noto-core for Hindi's Devanagari and Punjabi's Gurmukhi). A Chinese kept in settings.json gives way to
-    /// English, said once in the log; Settings' Language row greys 中文 and the others, each tip saying why, and an agent's
-    /// change to Hindi is refused in the same words.</summary>
+    /// English, said once in the log; Settings' Language row greys Simplified Chinese and the others, each named in English
+    /// alone, its tip saying why, and an agent's change to Hindi is refused in the same words.</summary>
     private async Task A_language_no_installed_font_draws_is_greyed_in_Settings_and_refused_on_the_command_line_and_to_an_agent_and_one_kept_gives_way()
     {
         string fonts = TestFolders.Create("latin-fonts-");
@@ -612,10 +612,11 @@ public sealed class CommandLineTests : IDisposable
             string[] choices = said.TryGetValue(2, out (string Text, bool Error) tree) ? tree.Text.Split('\n') : [];
             foreach ((string tag, string name, _) in undrawn)
             {
-                string? choice = choices.FirstOrDefault(c => c.Contains($" — {name}\"", StringComparison.Ordinal));
+                // Named in the window's language alone, as its own name would draw as boxes.
+                string? choice = choices.FirstOrDefault(c => c.Contains($"\"{name}\"", StringComparison.Ordinal));
                 Assert.True(choice is not null && choice.Contains("[disabled]", StringComparison.Ordinal)
                     && choice.Contains($"{{ToolTip.Tip=\"No installed font draws {name}: install one", StringComparison.Ordinal),
-                    $"Settings' Language row was to grey {name} ({tag}), its tip saying why; its choices are:\n{string.Join('\n', choices)}");
+                    $"Settings' Language row was to grey {name} ({tag}), named in English alone, its tip saying why; its choices are:\n{string.Join('\n', choices)}");
             }
             Assert.True(choices.Any(c => c.Contains("\"Deutsch — German\"", StringComparison.Ordinal) && !c.Contains("[disabled]", StringComparison.Ordinal)),
                 $"Settings' Language row, in English, was to offer German, which Inter draws; its choices are:\n{string.Join('\n', choices)}");
