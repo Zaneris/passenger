@@ -2125,7 +2125,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string folder = Session.Folder ?? throw new RefusedException(Refusals.NoFolder);
         if (coverage && debug)
         {
-            throw new ArgumentException(Refusals.CoverageDebugged.English);
+            throw new RefusedException(Refusals.CoverageDebugged);
         }
         Testing.TestController tests = Session.Tests;
         AgentCall.Say(filter is null ? "Building and running every test" : $"Building and running the tests whose names contain '{filter}'");

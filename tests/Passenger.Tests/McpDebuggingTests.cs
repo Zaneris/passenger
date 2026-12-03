@@ -40,6 +40,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Contains("(#Panel/Button)", client.ServerInstructions, StringComparison.Ordinal);
         Assert.DoesNotContain(tools, t => SaysNothing(t.ProtocolTool.InputSchema));
         Assert.DoesNotContain(tools, t => t.ProtocolTool.Annotations?.Title is not null);
+        string[] untitled = [.. tools.Where(t => string.IsNullOrWhiteSpace(t.ProtocolTool.Title)).Select(t => t.Name)];
+        Assert.True(untitled.Length == 0, $"An agent's client shows these tools by their bare names, as they have no title: {string.Join(", ", untitled)}");
         int listed = tools.Sum(t => JsonSerializer.Serialize(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions).Length);
         Assert.True(listed < 62_000, $"The tools an agent reads as each session starts take {listed} bytes");
 

@@ -4645,14 +4645,16 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every list's rows, a drop-down's choices and a strip's tabs are made once by ReusedRows and handed each item
-    /// shown there, so scrolling builds no row again: rows from an item template (ItemTemplate, a data template of any
-    /// kind) or a container's template of its own fail here, naming the line.</summary>
+    /// shown there, so scrolling builds no row again, each hearing its item through Showing: rows from an item template
+    /// (ItemTemplate, a data template of any kind), a container's template of its own, or a row hearing its DataContext
+    /// change by hand (OnDataContextChanged) fail here, naming the line.</summary>
     [Gate]
     [Fact]
     public void Every_lists_rows_are_made_once_by_ReusedRows_never_by_an_item_template()
     {
         Regex made = new(@"\b(?:FuncDataTemplate|FuncTreeDataTemplate|IDataTemplate|IRecyclingDataTemplate|ITreeDataTemplate|DataTemplates)\b(?:<(?:[^<>]|<[^<>]*>)+>)?|<(?:DataTemplate|TreeDataTemplate)\b|\bFuncControlTemplate<(?:ListBoxItem|ComboBoxItem|TreeViewItem)>");
         Regex given = new(@"\b(?:SelectionBox)?ItemTemplate\s*=\s*""?[\w.{} ]*(?:<(?:[^<>]|<[^<>]*>)+>)?|<\w+\.(?:SelectionBox)?ItemTemplate>");
+        Regex heard = new(@"\boverride\s+void\s+OnDataContextChanged\b");
         // The theme's own row template with its chosen mark (ChosenMark.Rows) shows the item as the theme's does.
         Regex container = new(@"<Style Selector=""[^""]*(?:ListBoxItem|ComboBoxItem)""[^>]*>(?:(?!</Style>).)*?Property=""(?:Content)?Template""(?!\s+Value=""\{x:Static app:ChosenMark\.)", RegexOptions.Singleline);
         List<string> found = [];
@@ -4666,7 +4668,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 {
                     continue;
                 }
-                Match template = made.Match(lines[i]) is { Success: true } kind ? kind : given.Match(lines[i]);
+                Match template = made.Match(lines[i]) is { Success: true } kind ? kind : given.Match(lines[i]) is { Success: true } set ? set : heard.Match(lines[i]);
                 if (template.Success)
                 {
                     found.Add($"{path}:{i + 1}: {template.Value.Trim()}");

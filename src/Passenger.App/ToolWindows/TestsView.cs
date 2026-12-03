@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -555,9 +554,9 @@ public sealed class TestsView : DockPanel
     }
 
     /// <summary>A row of the tree for whichever node the list gives its container, handed another as the list scrolls: it
-    /// follows its node's changes only while it is shown, and lets go of them when the list takes it away or gives it
-    /// another node. Narrowed, an earlier run's words give way first, then the name, each ending in an ellipsis with its
-    /// whole words in its tip, the count and how long it took kept whole.</summary>
+    /// shows its node, and follows its changes only while it is shown (<see cref="ReusedRows.Showing{T}"/>). Narrowed, an
+    /// earlier run's words give way first, then the name, each ending in an ellipsis with its whole words in its tip, the
+    /// count and how long it took kept whole.</summary>
     private sealed class TestRow : Decorator
     {
         private readonly RowExpander chevron;
@@ -566,8 +565,6 @@ public sealed class TestsView : DockPanel
         private readonly TextBlock count;
         private readonly TextBlock duration;
         private readonly TextBlock earlier;
-        private TestNode? followed;
-        private bool attached;
 
         public TestRow(TestTree model)
         {
@@ -584,80 +581,17 @@ public sealed class TestsView : DockPanel
             ShrinkingRow.SetKeepsWidth(count, true);
             ShrinkingRow.SetKeepsWidth(duration, true);
             Child = new ShrinkingRow { Children = { chevron, state, label, count, duration, earlier } };
+            this.Showing<TestNode>(Show);
         }
 
-        protected override void OnDataContextChanged(EventArgs e)
+        private void Show(TestNode node)
         {
-            base.OnDataContextChanged(e);
-            Follow();
-        }
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            attached = true;
-            Follow();
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            attached = false;
-            Follow();
-        }
-
-        private void Follow()
-        {
-            TestNode? node = DataContext as TestNode;
-            TestNode? following = attached ? node : null;
-            if (following != followed)
-            {
-                if (followed is not null)
-                {
-                    followed.PropertyChanged -= OnChanged;
-                }
-                followed = following;
-                if (following is not null)
-                {
-                    following.PropertyChanged += OnChanged;
-                }
-            }
-            if (node is null)
-            {
-                return;
-            }
             Margin = node.Indent;
             ShownWords.Set(label, TextBlock.TextProperty, node.Said);
             chevron.Expands = node.HasChildren;
             ShowExpanded(node);
             ShowState(node);
             ShowCount(node);
-        }
-
-        private void OnChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (sender is not TestNode node)
-            {
-                return;
-            }
-            switch (e.PropertyName)
-            {
-                case nameof(TestNode.State) or nameof(TestNode.Duration) or nameof(TestNode.CodeChanged):
-                    ShowState(node);
-                    break;
-                case nameof(TestNode.IsExpanded):
-                    ShowExpanded(node);
-                    break;
-                case nameof(TestNode.HasChildren):
-                    chevron.Expands = node.HasChildren;
-                    break;
-                case nameof(TestNode.Depth):
-                    Margin = node.Indent;
-                    break;
-                case nameof(TestNode.ShownTests):
-                    ShowCount(node);
-                    break;
-            }
         }
 
         private void ShowExpanded(TestNode node) => chevron.IsOpen = node.IsExpanded;

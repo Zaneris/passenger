@@ -48,11 +48,11 @@ public sealed class McpReachTests : McpRig
         await Flow.StepApartAsync("an agents database reads only what the open folders connections hold and writes nothing", () => new McpReachTests(), t => t.An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing());
     }
 
-    /// <summary>An agent's database tool reads only what the open folder's connections hold and writes nothing: a
-    /// connection's database file outside the folder is never opened, nor a DuckDB connection giving a setting of its own;
-    /// on the folder's databases anything but a read is refused before it runs (a setting that would write a query log over
-    /// a file elsewhere among them) and DuckDB's lock refuses a file outside the folder or the network; the folder's files
-    /// are listed and read by their full paths, a date in ISO 8601; and a server its own edit names is never connected.</summary>
+    /// <summary>An agent's database tool reads only what the open folder's connections hold and writes nothing: a database
+    /// file outside the folder is never opened, nor a DuckDB connection giving a setting of its own; on the folder's
+    /// databases anything but a read is refused before it runs and DuckDB's lock refuses a file outside the folder or the
+    /// network; the folder's files are listed and read by full path, a date in ISO 8601; an overview past an answer's length
+    /// is cut, saying what it left out; and a server its own edit names is never connected.</summary>
     private async Task An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing()
     {
         (string folder, string elsewhere, string secret) = WorkAndHome();
@@ -61,6 +61,8 @@ public sealed class McpReachTests : McpRig
         string log = Path.Combine(elsewhere, "queries.log");
         Sqlite(kept, "CREATE TABLE kept (secret TEXT); INSERT INTO kept VALUES ('outside')");
         Sqlite(Path.Combine(folder, "shop.db"), "CREATE TABLE Products (Id INTEGER PRIMARY KEY, Name TEXT)");
+        const int Ledgers = 3000;
+        Sqlite(Path.Combine(folder, "ledger.db"), string.Concat(Enumerable.Range(0, Ledgers).Select(i => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CREATE TABLE ledger_entries_{i:D4} (Id INTEGER);"))));
         using (DuckDB.NET.Data.DuckDBConnection duck = new($"Data Source={Path.Combine(folder, "stock.duckdb")}"))
         {
             duck.Open();
@@ -80,7 +82,7 @@ public sealed class McpReachTests : McpRig
         {
             ["ConnectionStrings"] = new()
             {
-                ["Shop"] = "Data Source=shop.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}",
+                ["Shop"] = "Data Source=shop.db", ["Ledger"] = "Data Source=ledger.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}",
                 ["Kept"] = $"{server};Database=kept;Username=app;Password=person-kept",
             },
         }));
@@ -132,6 +134,13 @@ public sealed class McpReachTests : McpRig
         }
         JsonElement columns = (await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = "PRAGMA table_info(Products)" }))[0];
         Assert.Contains("Name", columns.GetProperty("sets")[0].GetProperty("rows").EnumerateArray().Select(r => r[1].GetString()));
+        // A database of more tables than an answer holds is answered cut, its first tables listed and its more saying how many it left out.
+        JsonElement ledger = await Call(client, McpTools.Database, new() { ["connection"] = "Ledger" });
+        string[] tables = [.. ledger.GetProperty("schemas")[0].GetProperty("tables").EnumerateArray().Select(t => t.GetString()!)];
+        string more = ledger.TryGetProperty("more", out JsonElement left) ? left.GetString()! : string.Empty;
+        Assert.True(ledger.GetRawText().Length <= AgentAnswers.MostCharacters && tables.Length > 0 && tables[0] == "ledger_entries_0000"
+            && more.Contains(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Ledgers - tables.Length:N0} more tables"), StringComparison.Ordinal),
+            $"The overview of a database of {Ledgers} tables took {ledger.GetRawText().Length} characters, listing {tables.Length} tables, its more saying: {more}");
         Assert.Equal("# the person's own\n", File.ReadAllText(profile));
         Assert.Equal([".zshrc", "elsewhere.db", "id_stand_in"], Directory.GetFileSystemEntries(elsewhere).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.False(File.Exists(Path.Combine(folder, "copied.csv")) || Directory.Exists(Path.Combine(folder, "logs")), "The agent's database tool wrote a file in the folder");
