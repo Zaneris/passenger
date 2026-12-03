@@ -23,7 +23,7 @@ namespace Passenger.Tests;
 /// it is opened, a table's data among the editors, an object's DDL and scripts, a console's parameters, history, files run
 /// whole and SQL laid out, rows copied, exported (a million of them streamed) and imported, and a connection made by hand
 /// kept with its password in the system's credential store (the test run's own, in memory).</summary>
-public sealed class DatabaseTests
+public sealed partial class DatabaseTests
 {
     [AvaloniaFact]
     public void The_database_window_finds_explores_and_opens_a_folders_databases()
@@ -1051,7 +1051,7 @@ public sealed class DatabaseTests
                     DuckDbNative.Given = null;
                 }
             });
-            Flow.Step("a console's in-process database reaches files only inside the open folder, a relative path read there: outside it, through a link, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
+            Flow.Step("a console's in-process database reaches files only inside the open folder, a relative path read there: outside it, through a link, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does, and its read leaves the person's console writing", () =>
             {
                 // An agent opens what the person's double click opens, a table's data, as nothing there asks; a console stays the person's.
                 DatabaseSource stock = window.Database.Sources.Single(s => s.Kind == DatabaseKind.DuckDb);
@@ -1118,6 +1118,33 @@ public sealed class DatabaseTests
                 Run(window, "SELECT sum(sold) AS sold FROM 'data/sales.csv'");
                 Assert.True(duck.Results is [{ Error: null, Sets: [var sold] }] && sold.Cell(0, 0) == "15",
                     $"DuckDB's console read no data/sales.csv in the open folder by its relative path: {duck.Said.English}");
+                if (!OperatingSystem.IsWindows())
+                {
+                    // An agent's read held open (on a pipe it waits for) opens the file as the person's console does, so the console still writes.
+                    string held = Path.Combine(inside, "held.fifo");
+                    Assert.True(MakeFifo(held, Convert.ToUInt32("600", 8)) == 0, $"No FIFO could be made at {held}: error {System.Runtime.InteropServices.Marshal.GetLastPInvokeError()}");
+                    Task<object> reading = new Passenger.App.Mcp.PassengerTools(window).Database(connection: "stock.duckdb", sql: "SELECT length(content) AS held FROM read_text('held.fifo')");
+                    Task<FileStream> opened = Waiting.Apart(() => new FileStream(held, FileMode.Open, FileAccess.Write));
+                    Ui.WaitFor(() => opened.IsCompleted || reading.IsCompleted, "the agent's read to open the pipe it waits on");
+                    if (!opened.IsCompleted)
+                    {
+                        // The read ended without opening the pipe: its writer is let go before saying why.
+                        using (new FileStream(held, FileMode.Open, FileAccess.Read))
+                        {
+                            Ui.Await(opened, "the pipe's writing end let go").Dispose();
+                        }
+                        Assert.Fail($"The agent's read ended without opening the pipe in the folder: {reading.Exception?.InnerException?.Message ?? "it answered without reading it"}");
+                    }
+                    using (FileStream writer = Ui.Await(opened, "the pipe's writing end"))
+                    {
+                        Run(window, "INSERT INTO stock VALUES (4, 'pin', 1)");
+                        Assert.True(duck.Results is [{ Error: null }], $"The person's DuckDB console, run while an agent read its file, could not write: {duck.Said.English}");
+                        writer.Write("held"u8);
+                    }
+                    Assert.True(Ui.Await(reading, "the agent's read of the pipe") is Passenger.App.Mcp.DatabaseQueryResult[] and [{ Error: null, Sets: [{ Rows: [["4"]] }] }],
+                        "The agent's read of the pipe in the folder, by its relative path, did not read what was written to it");
+                    File.Delete(held);
+                }
 
                 // SQLite's console attaches, and vacuums into, a database inside the folder alone.
                 string elsewhere = Path.Combine(outside, "elsewhere.db");
@@ -1224,6 +1251,9 @@ public sealed class DatabaseTests
     }
 
     private static DatabaseExplorer Explorer(MainWindow window) => window.DatabaseExplorer;
+
+    [System.Runtime.InteropServices.LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf8)]
+    private static partial int MakeFifo(string path, uint mode);
 
     /// <summary>The item headed <paramref name="header"/> of the explorer's chosen row's menu as it shows while open: whether
     /// it runs, why not, whether it is ticked and the key beside it.</summary>
