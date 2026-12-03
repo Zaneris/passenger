@@ -2895,8 +2895,8 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <note>A Details tab's heading over the properties of what it shows (an Aspire resource's, a syntax item's).</note>
       </trans-unit>
       <trans-unit id="SelectSyntaxItem">
-        <source>Select a syntax item to see its details.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sélectionnez un élément de syntaxe pour en voir les détails.</target>
+        <source>Select a syntax item to see its details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sélectionnez un élément de syntaxe pour en voir les détails</target>
         <note>The Syntax Tree window's details while no syntax item is chosen.</note>
       </trans-unit>
       <trans-unit id="SyntaxKindRow">

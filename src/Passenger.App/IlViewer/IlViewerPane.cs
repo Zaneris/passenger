@@ -12,8 +12,8 @@ using Passenger.Text;
 namespace Passenger.App.IlViewer;
 
 /// <summary>The last build's IL and low-level C# of the file shown, saying over them where the file changed since that
-/// build and offering Build where there is none; an opcode's help shows at the pointer, and at the caret on Quick
-/// Documentation, told a screen reader too.</summary>
+/// build and offering Build where there is none; an opcode's help shows in the documentation card every editor's
+/// documentation shows in, under the pointer's line, and the caret's on Quick Documentation, told a screen reader too.</summary>
 internal sealed class IlViewerPane : UserControl
 {
     private readonly CodeEditor output = new()
@@ -34,17 +34,20 @@ internal sealed class IlViewerPane : UserControl
         VerticalAlignment = VerticalAlignment.Center,
     };
     private readonly Banner stale = Banner.Wrapping();
+
+    /// <summary>The layer the documentation card is placed on over the code, as a diff window's is.</summary>
+    private readonly Canvas cards = new() { ClipToBounds = false };
+    private readonly CSharp.CodeAssist assist;
     private CompiledSource? compiled;
     private TextRange? highlighted;
 
-    public IlViewerPane(Action changeMode, Action<string> request, Action<CompiledSymbol> navigate)
+    public IlViewerPane(CSharp.CodeAssist assist, Action changeMode, Action<string> request, Action<CompiledSymbol> navigate)
     {
+        this.assist = assist;
         ShownWords.Set(output, AutomationProperties.NameProperty, IlWords.CompiledCode);
-        ToolTip.SetPlacement(output, PlacementMode.Pointer);
-        output.Hovered += (_, hover) => ShowOpcodeTip(hover.Offset, atCaret: false);
-        output.HoverEnded += (_, _) => CloseOpcodeTip();
-        output.ScrollChanged += (_, _) => CloseOpcodeTip();
-        output.DetachedFromVisualTree += (_, _) => CloseOpcodeTip();
+        assist.CardsIn(output, cards, Opcode);
+        output.HoverEnded += (_, _) => output.SetUsageHighlights([]);
+        output.ScrollChanged += (_, _) => output.SetUsageHighlights([]);
         output.LinkClicked += (_, link) =>
         {
             if (link.Target is CompiledSymbol symbol)
@@ -69,7 +72,7 @@ internal sealed class IlViewerPane : UserControl
         ToolFlow.SetFills(source, new ToolLayout.Fills(60));
         Content = new DockPanel
         {
-            Children = { ToolBars.OverEditor(bar), stale, new Grid { Children = { output, empty } } },
+            Children = { ToolBars.OverEditor(bar), stale, new Grid { Children = { output, empty, cards } } },
         };
     }
 
@@ -82,7 +85,7 @@ internal sealed class IlViewerPane : UserControl
         {
             return false;
         }
-        ShowOpcodeTip(output.Document.Snapshot.GetOffset(output.CaretPosition), atCaret: true);
+        assist.CardAtCaret(output, cards, Opcode);
         return true;
     }
 
@@ -110,7 +113,7 @@ internal sealed class IlViewerPane : UserControl
 
     private void Render(string? caption, Words? message, CompiledSource? result = null, string? captionTip = null)
     {
-        CloseOpcodeTip();
+        output.SetUsageHighlights([]);
         highlighted = null;
         compiled = message is null ? result : null;
         bool hasCode = compiled is not null;
@@ -151,8 +154,9 @@ internal sealed class IlViewerPane : UserControl
         }
     }
 
-    /// <summary>An instruction's opcode's help in a tip, at the pointer or under the caret's line, a screen reader told it there.</summary>
-    private void ShowOpcodeTip(int offset, bool atCaret)
+    /// <summary>An instruction's opcode's help on the documentation card: its name as code, what it does and what it takes from
+    /// the stack and gives it, the instruction marked in the code; nothing for an offset in no instruction.</summary>
+    private void Opcode(int offset, CSharp.IHoverCard card)
     {
         if (output.Highlighter is not InstructionColours colours || colours.At(offset) is not { } instruction)
         {
@@ -160,47 +164,11 @@ internal sealed class IlViewerPane : UserControl
         }
         OpcodeHelp opcode = instruction.Opcode;
         output.SetUsageHighlights([new UsageHighlight(instruction.Range, IsWrite: false)]);
-        StackPanel tip = new()
+        card.AddCode(Words.Code(opcode.Name));
+        if (!opcode.Description.IsEmpty)
         {
-            MaxWidth = PopupFrame.Narrow,
-            Spacing = Gaps.Small,
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.Code, StyleClasses.Strong }, Text = opcode.Name },
-                new WrappingWords
-                {
-                    [ShownWords.TextProperty] = opcode.Description,
-                    IsVisible = !opcode.Description.IsEmpty,
-                },
-                new WrappingWords { Classes = { StyleClasses.Caption, StyleClasses.Muted }, [ShownWords.TextProperty] = opcode.Detail },
-            },
-        };
-        ToolTip.SetTip(output, tip);
-        if (atCaret)
-        {
-            Point under = output.PointOf(offset);
-            ToolTip.SetPlacement(output, PlacementMode.BottomEdgeAlignedLeft);
-            ToolTip.SetHorizontalOffset(output, under.X);
-            ToolTip.SetVerticalOffset(output, under.Y + output.LineHeight - output.Bounds.Height);
-            Words said = opcode.Description.IsEmpty ? IlWords.OpcodeDetail(opcode.Name, opcode.Detail) : IlWords.OpcodeSaid(opcode.Name, opcode.Description, opcode.Detail);
-            Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, Urgency.Polite, this);
+            card.AddText(opcode.Description);
         }
-        else
-        {
-            ToolTip.SetPlacement(output, PlacementMode.Pointer);
-            output.ClearValue(ToolTip.HorizontalOffsetProperty);
-            output.ClearValue(ToolTip.VerticalOffsetProperty);
-        }
-        ToolTip.SetIsOpen(output, true);
-    }
-
-    private void CloseOpcodeTip()
-    {
-        if (ToolTip.GetTip(output) is not null)
-        {
-            output.SetUsageHighlights([]);
-            ToolTip.SetIsOpen(output, false);
-            ToolTip.SetTip(output, null);
-        }
+        card.AddText(opcode.Detail);
     }
 }

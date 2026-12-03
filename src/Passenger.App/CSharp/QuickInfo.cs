@@ -204,6 +204,29 @@ internal sealed class QuickInfo
         }
     }
 
+    /// <summary>The card of words the window gives for an offset of an editor of its own that no language server reads
+    /// (Compiled Code's opcode's help), filled by <paramref name="fill"/> and hung at a point's left on
+    /// <paramref name="layer"/>, over that editor's own place; told to a screen reader where a key asked for it.</summary>
+    public void ShowOwn(CodeEditor editor, Avalonia.Controls.Canvas layer, int offset, Point point, Action<IHoverCard> fill, bool byKey)
+    {
+        hovering?.Cancel();
+        hovering = new CancellationTokenSource();
+        ForgetValues();
+        hoverCard.Clear();
+        fill(hoverCard);
+        if (hoverCard.IsEmpty || completing())
+        {
+            hoverCard.IsVisible = false;
+            return;
+        }
+        side = new DiffSide(editor, null, layer);
+        Place(offset, point, null, null, side);
+        if (byKey)
+        {
+            Said();
+        }
+    }
+
     private async Task ShowCore(int offset, Point point, bool byKey, DiffSide? over)
     {
         hovering?.Cancel();
@@ -238,7 +261,7 @@ internal sealed class QuickInfo
         {
             try
             {
-                if ((over?.File ?? context.Editors.Active) is { } shown)
+                if ((over is null ? context.Editors.Active : over.File) is { } shown)
                 {
                     if (over is null && shown.Language == Languages.Language.CSharp)
                     {
@@ -549,9 +572,9 @@ internal sealed class QuickInfo
         }
     }
 
-    /// <summary>A diff's side that is an open file's own text, the card shown over it: the side, its file, and the layer
-    /// over the diff's own window (null for a diff among the editors).</summary>
-    private sealed record DiffSide(CodeEditor Editor, Workspace.OpenDocument File, Avalonia.Controls.Canvas? Layer);
+    /// <summary>An editor no group shows, the card shown over it: a diff's side that is an open file's own text, with its file,
+    /// or an editor of the window's own (no file); and the layer over its own place (null for a diff among the editors).</summary>
+    private sealed record DiffSide(CodeEditor Editor, Workspace.OpenDocument? File, Avalonia.Controls.Canvas? Layer);
 
     /// <summary>The card for what a language server says of an offset (its symbol's description), added to the card;
     /// none where the server fails, the card then saying what the markers there say.</summary>

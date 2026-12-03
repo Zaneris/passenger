@@ -23,23 +23,23 @@
         <note>The Compiled Code window's button reading the build's output again.</note>
       </trans-unit>
       <trans-unit id="NeedsBuild">
-        <source>Build the project to see the compiled code for {file}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compile o projeto para ver o código compilado de {file}.</target>
+        <source>Build the project to see the compiled code for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compile o projeto para ver o código compilado de {file}</target>
         <note>The window's words where the project has no build output yet.</note>
       </trans-unit>
       <trans-unit id="NoPdb">
-        <source>This build has no matching portable PDB. Build with portable or embedded debug information.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Este build não tem um PDB portátil correspondente. Compile com informações de depuração portáteis ou incorporadas.</target>
+        <source>This build has no matching portable PDB: build with portable or embedded debug information</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este build não tem um PDB portátil correspondente: compile com informações de depuração portáteis ou incorporadas</target>
         <note>The window's words where the build's PDB is missing or another kind.</note>
       </trans-unit>
       <trans-unit id="Unread">
-        <source>Could not read the compiled code. {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler o código compilado. {why}</target>
+        <source>Could not read the compiled code: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler o código compilado: {why}</target>
         <note>A failed read; {why} is the reader's own words.</note>
       </trans-unit>
       <trans-unit id="NoMethods">
-        <source>No compiled methods map to {file} in this build.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhum método compilado corresponde a {file} neste build.</target>
+        <source>No compiled methods map to {file} in this build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum método compilado corresponde a {file} neste build</target>
         <note>The window's words where no method of the build is written in the file.</note>
       </trans-unit>
       <trans-unit id="Reading">
@@ -53,18 +53,18 @@
         <note>A link to a symbol that no longer opens.</note>
       </trans-unit>
       <trans-unit id="NotCSharp">
-        <source>Open a C# file to see its compiled code.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo C# para ver o código compilado dele.</target>
+        <source>Open a C# file to see its compiled code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo C# para ver o código compilado dele</target>
         <note>The window's words where the editor shows no C# file.</note>
       </trans-unit>
       <trans-unit id="NoProject">
-        <source>Open a C# file that belongs to a loaded project.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo C# que pertença a um projeto carregado.</target>
+        <source>Open a C# file that belongs to a loaded project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo C# que pertença a um projeto carregado</target>
         <note>The window's words where the C# file is in no loaded project.</note>
       </trans-unit>
       <trans-unit id="NoOutputPath">
-        <source>Waiting for the project to provide its build output path.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aguardando o projeto informar o caminho de saída do build.</target>
+        <source>Waiting for the project to provide its build output path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando o projeto informar o caminho de saída do build</target>
         <note>The window's words while the project's evaluation is not in.</note>
       </trans-unit>
       <trans-unit id="Stack">
@@ -211,16 +211,6 @@
         <source>This is the code of a build before the file's last change: build to see it as the file is now.</source>
         <target state="translated" state-qualifier="leveraged-mt">Este é o código de um build anterior à última alteração do arquivo: compile para vê-lo como o arquivo está agora.</target>
         <note>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</note>
-      </trans-unit>
-      <trans-unit id="OpcodeSaid">
-        <source>{name}: {description} {detail}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}: {description} {detail}</target>
-        <note>An IL opcode's help as a screen reader hears it on Quick Documentation's keys: its name, what it does, and its stack effect.</note>
-      </trans-unit>
-      <trans-unit id="OpcodeDetail">
-        <source>{name}: {detail}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}: {detail}</target>
-        <note>An IL opcode's help as a screen reader hears it, where it has no description: its name and its stack effect.</note>
       </trans-unit>
     </body>
   </file>

@@ -23,23 +23,23 @@
         <note>The Compiled Code window's button reading the build's output again.</note>
       </trans-unit>
       <trans-unit id="NeedsBuild">
-        <source>Build the project to see the compiled code for {file}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">生成项目以查看 {file} 的已编译代码。</target>
+        <source>Build the project to see the compiled code for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成项目以查看 {file} 的已编译代码</target>
         <note>The window's words where the project has no build output yet.</note>
       </trans-unit>
       <trans-unit id="NoPdb">
-        <source>This build has no matching portable PDB. Build with portable or embedded debug information.</source>
-        <target state="translated" state-qualifier="leveraged-mt">此生成没有匹配的可移植 PDB。请使用可移植或嵌入式调试信息进行生成。</target>
+        <source>This build has no matching portable PDB: build with portable or embedded debug information</source>
+        <target state="translated" state-qualifier="leveraged-mt">此生成没有匹配的可移植 PDB：请使用可移植或嵌入式调试信息进行生成</target>
         <note>The window's words where the build's PDB is missing or another kind.</note>
       </trans-unit>
       <trans-unit id="Unread">
-        <source>Could not read the compiled code. {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">无法读取已编译的代码。{why}</target>
+        <source>Could not read the compiled code: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取已编译的代码：{why}</target>
         <note>A failed read; {why} is the reader's own words.</note>
       </trans-unit>
       <trans-unit id="NoMethods">
-        <source>No compiled methods map to {file} in this build.</source>
-        <target state="translated" state-qualifier="leveraged-mt">此生成中没有映射到 {file} 的已编译方法。</target>
+        <source>No compiled methods map to {file} in this build</source>
+        <target state="translated" state-qualifier="leveraged-mt">此生成中没有映射到 {file} 的已编译方法</target>
         <note>The window's words where no method of the build is written in the file.</note>
       </trans-unit>
       <trans-unit id="Reading">
@@ -53,18 +53,18 @@
         <note>A link to a symbol that no longer opens.</note>
       </trans-unit>
       <trans-unit id="NotCSharp">
-        <source>Open a C# file to see its compiled code.</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开 C# 文件以查看其已编译代码。</target>
+        <source>Open a C# file to see its compiled code</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开 C# 文件以查看其已编译代码</target>
         <note>The window's words where the editor shows no C# file.</note>
       </trans-unit>
       <trans-unit id="NoProject">
-        <source>Open a C# file that belongs to a loaded project.</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开属于已加载项目的 C# 文件。</target>
+        <source>Open a C# file that belongs to a loaded project</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开属于已加载项目的 C# 文件</target>
         <note>The window's words where the C# file is in no loaded project.</note>
       </trans-unit>
       <trans-unit id="NoOutputPath">
-        <source>Waiting for the project to provide its build output path.</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在等待项目提供其生成输出路径。</target>
+        <source>Waiting for the project to provide its build output path</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待项目提供其生成输出路径</target>
         <note>The window's words while the project's evaluation is not in.</note>
       </trans-unit>
       <trans-unit id="Stack">
@@ -211,16 +211,6 @@
         <source>This is the code of a build before the file's last change: build to see it as the file is now.</source>
         <target state="translated" state-qualifier="leveraged-mt">这是文件上次更改之前的生成中的代码：请生成以查看文件当前的代码。</target>
         <note>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</note>
-      </trans-unit>
-      <trans-unit id="OpcodeSaid">
-        <source>{name}: {description} {detail}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}：{description} {detail}</target>
-        <note>An IL opcode's help as a screen reader hears it on Quick Documentation's keys: its name, what it does, and its stack effect.</note>
-      </trans-unit>
-      <trans-unit id="OpcodeDetail">
-        <source>{name}: {detail}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}：{detail}</target>
-        <note>An IL opcode's help as a screen reader hears it, where it has no description: its name and its stack effect.</note>
       </trans-unit>
     </body>
   </file>

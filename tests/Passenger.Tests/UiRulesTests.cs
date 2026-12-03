@@ -1913,8 +1913,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>Every empty state reads in one form: words with no full stop, a second clause after a colon, never two
     /// sentences. Its words are those an EmptyState is given where it is made or told them (its constructor, Say, SayWithKeys),
-    /// read from the resources the code names there (a words class's member), every branch of a message alike; an empty
-    /// state is known by its declaration's type, in its file.</summary>
+    /// read from the resources the code names there (a words class's member), every branch of a message alike, and followed
+    /// where they pass through a variable (<see cref="WordsGiven"/>); an empty state is known by its declaration's type, in its file.</summary>
     [Fact]
     public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon()
     {
@@ -1932,10 +1932,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Regex stop = new(@"\.(?=\s|\}|$)");
         HashSet<string> read = [];
         List<string> found = [];
-        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)))
+        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(TestContext.Current.CancellationToken);
+        WordsGiven given = new(files);
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in files)
         {
-            Microsoft.CodeAnalysis.SyntaxNode root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text, cancellationToken: TestContext.Current.CancellationToken)
-                .GetRoot(TestContext.Current.CancellationToken);
             HashSet<string> states = [.. root.DescendantNodes().OfType<Syntax.VariableDeclarationSyntax>().Where(v => Last(v.Type) == "EmptyState")
                 .SelectMany(v => v.Variables.Select(d => d.Identifier.ValueText))];
             foreach (Microsoft.CodeAnalysis.SyntaxNode told in root.DescendantNodes().Where(n => n switch
@@ -1951,13 +1951,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 _ => false,
             }))
             {
-                Syntax.ArgumentListSyntax? given = told switch
+                Syntax.ArgumentListSyntax? arguments = told switch
                 {
                     Syntax.BaseObjectCreationExpressionSyntax made => made.ArgumentList,
                     Syntax.InvocationExpressionSyntax call => call.ArgumentList,
                     _ => null,
                 };
-                foreach (Syntax.MemberAccessExpressionSyntax named in given?.DescendantNodes().OfType<Syntax.MemberAccessExpressionSyntax>() ?? [])
+                foreach (Syntax.MemberAccessExpressionSyntax named in (arguments?.Arguments.Select(a => a.Expression) ?? []).SelectMany(given.Sources)
+                    .SelectMany(e => e.DescendantNodesAndSelf().OfType<Syntax.MemberAccessExpressionSyntax>()))
                 {
                     string key = $"{Last(named.Expression)}.{named.Name.Identifier.ValueText}";
                     if (words.TryGetValue(key, out string? said) && read.Add(key) && stop.IsMatch(said))
@@ -1978,6 +1979,230 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Syntax.SimpleNameSyntax name => name.Identifier.ValueText,
             Syntax.NullableTypeSyntax nullable => Last(nullable.ElementType),
             _ => node.ToString(),
+        };
+    }
+
+    /// <summary>Where words given as a value come from, read from the code alone: the value itself, and, where it is a
+    /// variable, what it was given (a local's value, a parameter's argument at each call of its method, by its own type or
+    /// through a variable, field or property of that type, a deconstructed local's element of each tuple its method returns),
+    /// and where it is a member read off a variable, what each made object of the variable's type was given for it (a named
+    /// argument, an initializer's), followed a few steps deep.</summary>
+    private sealed class WordsGiven
+    {
+        private readonly Dictionary<(string Type, string Name), List<Syntax.BaseMethodDeclarationSyntax>> methods = [];
+        private readonly Dictionary<(string Type, string Name), Syntax.TypeSyntax> members = [];
+        private readonly List<Syntax.InvocationExpressionSyntax> calls = [];
+        private readonly List<Syntax.BaseObjectCreationExpressionSyntax> made = [];
+
+        public WordsGiven(IEnumerable<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files)
+        {
+            foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+            {
+                foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>())
+                {
+                    string name = type.Identifier.ValueText;
+                    foreach (Syntax.MethodDeclarationSyntax method in type.Members.OfType<Syntax.MethodDeclarationSyntax>())
+                    {
+                        (string, string) key = (name, method.Identifier.ValueText);
+                        methods[key] = [.. methods.GetValueOrDefault(key) ?? [], method];
+                    }
+                    foreach (Syntax.FieldDeclarationSyntax field in type.Members.OfType<Syntax.FieldDeclarationSyntax>())
+                    {
+                        foreach (Syntax.VariableDeclaratorSyntax variable in field.Declaration.Variables)
+                        {
+                            members[(name, variable.Identifier.ValueText)] = field.Declaration.Type;
+                        }
+                    }
+                    foreach (Syntax.PropertyDeclarationSyntax property in type.Members.OfType<Syntax.PropertyDeclarationSyntax>())
+                    {
+                        members[(name, property.Identifier.ValueText)] = property.Type;
+                    }
+                }
+                calls.AddRange(root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>());
+                made.AddRange(root.DescendantNodes().OfType<Syntax.BaseObjectCreationExpressionSyntax>());
+            }
+        }
+
+        /// <summary>The value and every expression it was given from.</summary>
+        public IEnumerable<Syntax.ExpressionSyntax> Sources(Syntax.ExpressionSyntax value)
+        {
+            HashSet<Syntax.ExpressionSyntax> seen = [];
+            Queue<(Syntax.ExpressionSyntax Value, int Depth)> next = new([(value, 0)]);
+            while (next.TryDequeue(out (Syntax.ExpressionSyntax Value, int Depth) at))
+            {
+                if (!seen.Add(at.Value))
+                {
+                    continue;
+                }
+                yield return at.Value;
+                if (at.Depth < 5)
+                {
+                    foreach (Syntax.ExpressionSyntax from in From(at.Value))
+                    {
+                        next.Enqueue((from, at.Depth + 1));
+                    }
+                }
+            }
+        }
+
+        private IEnumerable<Syntax.ExpressionSyntax> From(Syntax.ExpressionSyntax value) => value switch
+        {
+            Syntax.ParenthesizedExpressionSyntax inner => [inner.Expression],
+            Syntax.ConditionalExpressionSyntax chosen => [chosen.WhenTrue, chosen.WhenFalse],
+            Syntax.BinaryExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.CoalesceExpression } coalesced => [coalesced.Left, coalesced.Right],
+            Syntax.PostfixUnaryExpressionSyntax forgiven => [forgiven.Operand],
+            Syntax.IdentifierNameSyntax named => Variable(named),
+            Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax owner } read when TypeOf(owner) is { } type => Given(type, read.Name.Identifier.ValueText),
+            _ => [],
+        };
+
+        /// <summary>What a variable was given: a parameter its argument at each call, a local its value and what it is assigned.</summary>
+        private IEnumerable<Syntax.ExpressionSyntax> Variable(Syntax.IdentifierNameSyntax named)
+        {
+            string name = named.Identifier.ValueText;
+            if (named.Ancestors().OfType<Syntax.BaseMethodDeclarationSyntax>().FirstOrDefault() is not { } member)
+            {
+                yield break;
+            }
+            if (member.ParameterList.Parameters.Select((p, i) => (p, i)).FirstOrDefault(p => p.p.Identifier.ValueText == name) is { p: not null } parameter
+                && member is Syntax.MethodDeclarationSyntax method && method.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault() is { } type)
+            {
+                foreach (Syntax.InvocationExpressionSyntax call in Calls(type.Identifier.ValueText, method.Identifier.ValueText))
+                {
+                    Syntax.ArgumentSyntax? argument = call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == name)
+                        ?? (call.ArgumentList.Arguments.ElementAtOrDefault(parameter.i) is { NameColon: null } positional ? positional : null);
+                    if (argument is not null)
+                    {
+                        yield return argument.Expression;
+                    }
+                }
+                yield break;
+            }
+            foreach (Syntax.VariableDeclaratorSyntax local in member.DescendantNodes().OfType<Syntax.VariableDeclaratorSyntax>().Where(v => v.Identifier.ValueText == name && v.Initializer is not null))
+            {
+                yield return local.Initializer!.Value;
+            }
+            foreach (Syntax.AssignmentExpressionSyntax assigned in member.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>())
+            {
+                if (assigned.Left is Syntax.IdentifierNameSyntax { Identifier.ValueText: var to } && to == name)
+                {
+                    yield return assigned.Right;
+                }
+                else if (Element(assigned.Left, name) is int place && assigned.Right is Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax called }
+                    && member.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault() is { } holder)
+                {
+                    foreach (Syntax.ExpressionSyntax returned in Returns(holder.Identifier.ValueText, called.Identifier.ValueText).SelectMany(Branches))
+                    {
+                        if (returned is Syntax.TupleExpressionSyntax tuple && tuple.Arguments.ElementAtOrDefault(place) is { } element)
+                        {
+                            yield return element.Expression;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The place of a local among those a deconstruction declares; null where it declares no such local.</summary>
+        private static int? Element(Syntax.ExpressionSyntax left, string name)
+        {
+            IReadOnlyList<string?> names = left switch
+            {
+                Syntax.DeclarationExpressionSyntax { Designation: Syntax.ParenthesizedVariableDesignationSyntax designated } =>
+                    [.. designated.Variables.Select(v => (v as Syntax.SingleVariableDesignationSyntax)?.Identifier.ValueText)],
+                Syntax.TupleExpressionSyntax tuple => [.. tuple.Arguments.Select(a => a.Expression switch
+                {
+                    Syntax.DeclarationExpressionSyntax { Designation: Syntax.SingleVariableDesignationSyntax single } => single.Identifier.ValueText,
+                    Syntax.IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+                    _ => null,
+                })],
+                _ => [],
+            };
+            int at = names.ToList().IndexOf(name);
+            return at < 0 ? null : at;
+        }
+
+        /// <summary>The calls of a type's method: by its name alone in the type, or through a variable, field or property of the type.</summary>
+        private IEnumerable<Syntax.InvocationExpressionSyntax> Calls(string type, string method) => calls.Where(call => call.Expression switch
+        {
+            Syntax.IdentifierNameSyntax { Identifier.ValueText: var name } => name == method && call.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText == type,
+            Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name, Expression: var on } => name == method
+                && (on is Syntax.ThisExpressionSyntax ? call.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText == type
+                    : on is Syntax.IdentifierNameSyntax owner && TypeOf(owner) == type),
+            _ => false,
+        });
+
+        /// <summary>The values an expression may be: each branch of a choice (?:), else itself.</summary>
+        private static IEnumerable<Syntax.ExpressionSyntax> Branches(Syntax.ExpressionSyntax value) => value switch
+        {
+            Syntax.ParenthesizedExpressionSyntax inner => Branches(inner.Expression),
+            Syntax.ConditionalExpressionSyntax chosen => Branches(chosen.WhenTrue).Concat(Branches(chosen.WhenFalse)),
+            _ => [value],
+        };
+
+        /// <summary>What a type's method returns: its body's expression and each return's.</summary>
+        private IEnumerable<Syntax.ExpressionSyntax> Returns(string type, string method) => (methods.GetValueOrDefault((type, method)) ?? []).SelectMany(Returned);
+
+        private static IEnumerable<Syntax.ExpressionSyntax> Returned(Syntax.BaseMethodDeclarationSyntax method) => method.ExpressionBody is { } body ? [body.Expression]
+            : method.Body?.DescendantNodes().OfType<Syntax.ReturnStatementSyntax>().Select(r => r.Expression).OfType<Syntax.ExpressionSyntax>() ?? [];
+
+        /// <summary>What each object of a type made was given for a member of it: a named argument, an initializer's value.</summary>
+        private IEnumerable<Syntax.ExpressionSyntax> Given(string type, string member) => made.Where(m => MadeOf(m) == type).SelectMany(m =>
+            (m.ArgumentList?.Arguments.Where(a => a.NameColon?.Name.Identifier.ValueText == member).Select(a => a.Expression) ?? [])
+                .Concat(m.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>()
+                    .Where(a => a.Left is Syntax.IdentifierNameSyntax { Identifier.ValueText: var set } && set == member).Select(a => a.Right) ?? []));
+
+        /// <summary>The type an object is made of: written, or a target-typed new()'s, by what it is returned as or declared as.</summary>
+        private static string? MadeOf(Syntax.BaseObjectCreationExpressionSyntax made) => made switch
+        {
+            Syntax.ObjectCreationExpressionSyntax written => Named(written.Type),
+            _ => made.Parent switch
+            {
+                Syntax.ArrowExpressionClauseSyntax { Parent: Syntax.MethodDeclarationSyntax method } => Named(method.ReturnType),
+                Syntax.ReturnStatementSyntax returned when returned.Ancestors().OfType<Syntax.MethodDeclarationSyntax>().FirstOrDefault() is { } method => Named(method.ReturnType),
+                Syntax.EqualsValueClauseSyntax { Parent: Syntax.VariableDeclaratorSyntax { Parent: Syntax.VariableDeclarationSyntax declared } } => Named(declared.Type),
+                _ => null,
+            },
+        };
+
+        /// <summary>A variable's type by its declaration where it is read: a local, a parameter, a pattern's (by what it tests), or
+        /// its type's field or property.</summary>
+        private string? TypeOf(Syntax.IdentifierNameSyntax named)
+        {
+            string name = named.Identifier.ValueText;
+            Microsoft.CodeAnalysis.SyntaxNode? member = named.Ancestors().OfType<Syntax.BaseMethodDeclarationSyntax>().FirstOrDefault()
+                ?? (Microsoft.CodeAnalysis.SyntaxNode?)named.Ancestors().OfType<Syntax.BasePropertyDeclarationSyntax>().FirstOrDefault();
+            if (member is not null)
+            {
+                if (member is Syntax.BaseMethodDeclarationSyntax method && method.ParameterList.Parameters.FirstOrDefault(p => p.Identifier.ValueText == name) is { Type: { } parameter })
+                {
+                    return Named(parameter);
+                }
+                if (member.DescendantNodes().OfType<Syntax.VariableDeclarationSyntax>().FirstOrDefault(d => d.Variables.Any(v => v.Identifier.ValueText == name)) is { } local)
+                {
+                    return Named(local.Type);
+                }
+                foreach (Syntax.SingleVariableDesignationSyntax designated in member.DescendantNodes().OfType<Syntax.SingleVariableDesignationSyntax>().Where(d => d.Identifier.ValueText == name))
+                {
+                    if (designated.Parent is Syntax.DeclarationPatternSyntax { Type: var declared })
+                    {
+                        return Named(declared);
+                    }
+                    if (designated.Parent is Syntax.RecursivePatternSyntax { Type: null } && designated.Ancestors().OfType<Syntax.IsPatternExpressionSyntax>().FirstOrDefault() is { Expression: Syntax.IdentifierNameSyntax tested })
+                    {
+                        return TypeOf(tested);
+                    }
+                }
+            }
+            return named.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault() is { } type && members.GetValueOrDefault((type.Identifier.ValueText, name)) is { } kept
+                ? Named(kept) : null;
+        }
+
+        private static string? Named(Syntax.TypeSyntax type) => type switch
+        {
+            Syntax.NullableTypeSyntax nullable => Named(nullable.ElementType),
+            Syntax.QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+            Syntax.SimpleNameSyntax simple => simple.Identifier.ValueText,
+            _ => null,
         };
     }
 

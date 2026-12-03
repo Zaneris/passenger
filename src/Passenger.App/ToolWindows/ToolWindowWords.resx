@@ -2323,7 +2323,7 @@ Hold {key} to select multiple filters</value>
     <comment>A Details tab's heading over the properties of what it shows (an Aspire resource's, a syntax item's).</comment>
   </data>
   <data name="SelectSyntaxItem" xml:space="preserve">
-    <value>Select a syntax item to see its details.</value>
+    <value>Select a syntax item to see its details</value>
     <comment>The Syntax Tree window's details while no syntax item is chosen.</comment>
   </data>
   <data name="SyntaxKindRow" xml:space="preserve">

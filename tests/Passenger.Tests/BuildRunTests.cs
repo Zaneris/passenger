@@ -419,7 +419,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             ToolWindow tool = window.DockHost[ToolWindowIds.IlViewer];
             Assert.Equal(ToolAnchor.RightTop, tool.Anchor);
             Ui.WaitFor(() => tool.Content.GetVisualDescendants().OfType<TextBlock>().Any(text =>
-                text.Text == "Build the project to see the compiled code for Counter.cs."), "the prompt to build first");
+                text.Text == "Build the project to see the compiled code for Counter.cs"), "the prompt to build first");
             Assert.StartsWith(ActionTitles.Build.Shown, tool.Content.GetVisualDescendants().OfType<EmptyState>().Single().Offered, StringComparison.Ordinal);
 
             BuildOutcome built = Ui.Await(window.BuildAsync(), "the C# project build", Restore.Limit);
@@ -442,20 +442,22 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
                 span is { Kind: TokenKind.Keyword } && span.Start == opcode && span.Length == "ldc.i4.1".Length);
             Assert.Contains(output.Highlighter.GetSpans(output.Document.Snapshot, opcode - 9, 17), span =>
                 span is { Kind: TokenKind.Constant } && span.Start < opcode);
+            // An opcode's help shows on the documentation card every editor's documentation shows on, placed over the code.
             Ui.RestOn(output, opcode + 1);
             Ui.Settle();
-            Ui.WaitFor(() => ToolTip.GetIsOpen(output), "the opcode tooltip");
-            StackPanel tip = Assert.IsType<StackPanel>(ToolTip.GetTip(output));
-            Assert.Contains(tip.Children.OfType<TextBlock>(), text => text.Text == "ldc.i4.1");
-            Assert.Contains(tip.Children.OfType<TextBlock>(), text => text.Text?.Contains("pop 0 · push 1", StringComparison.Ordinal) == true);
+            Ui.WaitFor(() => window.Assist.HoverText?.Contains("ldc.i4.1", StringComparison.Ordinal) == true, () => $"the opcode's help on the documentation card, not \"{window.Assist.HoverText}\"");
+            Assert.Contains("pop 0 · push 1", window.Assist.HoverText!, StringComparison.Ordinal);
+            Assert.True(window.Assist.HoverCard is { } card && tool.Content.GetVisualDescendants().Contains(card),
+                "The opcode's help is shown on no card over Compiled Code's own code");
+            Assert.Null(ToolTip.GetTip(output));
             Ui.RestOn(output, opcode - 5);
             Ui.Settle();
-            Ui.WaitFor(() => !ToolTip.GetIsOpen(output), "the tooltip dismissing over the IL offset");
+            Ui.WaitFor(() => window.Assist.HoverText is null, "the card going over the IL offset");
             // Quick Documentation's keys show the caret's opcode's help, as the pointer's rest does.
             output.GoTo(output.Document.Snapshot.GetPosition(opcode));
             output.Focus();
             Ui.Press(window, AppActions.Keymap().ShortcutsFor(AppActions.QuickDocumentation).First().Notation());
-            Ui.WaitFor(() => ToolTip.GetIsOpen(output) && ToolTip.GetTip(output) is StackPanel { Children: [TextBlock { Text: "ldc.i4.1" }, ..] }, "the caret's opcode's help");
+            Ui.WaitFor(() => window.Assist.HoverText?.StartsWith("ldc.i4.1", StringComparison.Ordinal) == true, () => $"the caret's opcode's help, not \"{window.Assist.HoverText}\"");
 
             // A change to the file since the build says over its code that it is of the build before.
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "return 1");

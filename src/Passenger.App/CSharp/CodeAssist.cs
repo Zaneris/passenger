@@ -211,6 +211,30 @@ public sealed class CodeAssist
         side.DetachedFromVisualTree += (_, _) => quickInfo.LetGo(side, layer);
     }
 
+    /// <summary>An editor of the window's own that no language server reads (Compiled Code's) answers the pointer resting on
+    /// it with the card <paramref name="words"/> fills for the offset, none where it fills nothing, placed on
+    /// <paramref name="layer"/>, over the editor's own place, as every card is (<see cref="CardAtCaret"/> by a key).</summary>
+    internal void CardsIn(CodeEditor editor, Canvas layer, Action<int, IHoverCard> words)
+    {
+        editor.Hovered += (_, e) =>
+        {
+            if (!quickInfo.InUse && e.Annotation is null && e.Hint is null)
+            {
+                quickInfo.ShowOwn(editor, layer, e.Offset, e.Point, card => words(e.Offset, card), byKey: false);
+            }
+        };
+        editor.HoverEnded += (_, _) => quickInfo.PointerLeft();
+        editor.ScrollChanged += (_, _) => quickInfo.LetGo(editor, null);
+        editor.DetachedFromVisualTree += (_, _) => quickInfo.LetGo(editor, layer);
+    }
+
+    /// <summary>The card of <see cref="CardsIn"/> for the caret of that editor, told to a screen reader: its Quick Documentation.</summary>
+    internal void CardAtCaret(CodeEditor editor, Canvas layer, Action<int, IHoverCard> words)
+    {
+        int offset = editor.Document.Snapshot.GetOffset(editor.CaretPosition);
+        quickInfo.ShowOwn(editor, layer, offset, editor.PointOf(offset), card => words(offset, card), byKey: true);
+    }
+
     /// <summary>A place to go: a file and a line and column (from zero).</summary>
     public event EventHandler<(string Path, TextPosition Position)>? Navigate
     {
