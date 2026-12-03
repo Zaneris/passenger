@@ -205,7 +205,8 @@ internal sealed class CodedCompletionItem : LspCompletionItem
 /// <summary><see cref="ExtensionMethods.SignatureHelp"/>: textDocument/signatureHelp by the server's own, asked as for a
 /// client with Visual Studio's extensions so each label comes classified, answered as for one without them with each
 /// label's parts, whether the signature still fits the call's arguments and the parameter the caret's fills there
-/// (<see cref="SignatureFits"/>), and its documentation and each parameter's as Markdown where the client reads it.</summary>
+/// (<see cref="SignatureFits"/>), the overload chosen one they still fit where any is, and its documentation and each
+/// parameter's as Markdown where the client reads it.</summary>
 [Method(ExtensionMethods.SignatureHelp)]
 internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures) : ILspServiceDocumentRequestHandler<TextDocumentPositionParams, LspSignatureHelp?>
 {
@@ -237,9 +238,15 @@ internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures)
         {
             items = null;
         }
-        (bool Fits, int Parameter)[]? fits = items is not null
+        (bool Fits, int Parameter, bool Bound)[]? fits = items is not null
             ? await SignatureFits.OfAsync(document, position, items, cancellationToken).ConfigureAwait(false)
             : null;
+        // Where the arguments no longer fit the server's choice: the overload the call binds to, else the first they fit.
+        if (fits is not null && help.ActiveSignature is int active && active >= 0 && active < fits.Length && !fits[active].Fits
+            && (Array.FindIndex(fits, fit => fit.Fits && fit.Bound) is >= 0 and int bound ? bound : Array.FindIndex(fits, fit => fit.Fits)) is >= 0 and int fitting)
+        {
+            help.ActiveSignature = fitting;
+        }
         help.Signatures = [.. help.Signatures.Select((s, i) => new CodedSignatureInformation
         {
             Label = s.Label,

@@ -26,13 +26,20 @@ namespace Passenger.App.CSharp;
 /// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it. A paused
 /// program's value with members is its row of the stop's values (<see cref="AddValues"/>), up to the popups' Wide. A
 /// screen reader meets it as a tooltip called by what it is for (Parameter Info).</summary>
-internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
+internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 {
     /// <summary>The most rows of a value the card shows before it scrolls.</summary>
     private const int MostRows = 16;
 
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
     private readonly MarkdownPage documentationPage;
+
+    /// <summary>The card's own parts, which <see cref="Clear"/> empties.</summary>
+    private protected StackPanel Parts => parts;
+
+    /// <summary>Where the parts added go: the card's own, or a panel among them (<see cref="SignatureCard.Below"/>) until
+    /// the card is cleared.</summary>
+    private protected StackPanel Into { get; set; }
 
     /// <summary>The width a card of values has taken: it only grows while it shows them, so a row closed never narrows it
     /// under the pointer.</summary>
@@ -46,6 +53,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Padding = PopupFrame.CardInset;
         MaxWidth = PopupFrame.Medium;
         Child = parts;
+        Into = parts;
     }
 
     /// <summary>The most the card is wide: a value's rows the widest of the popups, words and code a width they read at.</summary>
@@ -85,11 +93,15 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
     public Debugging.VariablesList? Values { get; private set; }
 
     /// <summary>What the card says, a line a part, a value's rows a line each, indented as they are.</summary>
-    public string Text => string.Join('\n', parts.Children.Select(part => part switch
+    public string Text => Said(parts.Children);
+
+    /// <summary>What parts say, a line a part, those a scrolled panel holds as its own.</summary>
+    private static string Said(Avalonia.Controls.Controls shown) => string.Join('\n', shown.Select(part => part switch
     {
         MarkdownText markdown => markdown.Shown.Replace('\u00A0', ' '),
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
+        ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
         Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
         Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Name} = {r.TypeLabel}{r.Shown}")),
@@ -99,6 +111,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
     public void Clear()
     {
         parts.Children.Clear();
+        Into = parts;
         foreach (Avalonia.Media.Imaging.Bitmap picture in pictures)
         {
             picture.Dispose();
@@ -127,7 +140,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         double rows = Math.Max(ListRow.Height * 4, Math.Min(ListRow.Height * MostRows, room - Padding.Top - Padding.Bottom));
         double holds = whole - Padding.Top - Padding.Bottom - BorderThickness.Top - BorderThickness.Bottom - values.Padding.Top - values.Padding.Bottom;
         values.MaxHeight = Math.Max(ListRow.Height, Math.Min(rows, holds)) + values.Padding.Top + values.Padding.Bottom;
-        parts.Children.Add(values);
+        Into.Children.Add(values);
         values.Tree.Rows.CollectionChanged += (_, _) =>
         {
             if (Values == values)
@@ -153,7 +166,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 
     /// <summary>Code in a language, coloured as its highlighter colours it (<see cref="ColouredCode"/>); plain for none. A
     /// signature too long for the card is laid out a parameter a line.</summary>
-    public void AddCode(string code, Languages.Language? language = null) => parts.Children.Add(Signed(ColouredCode.Of(code, language)));
+    public void AddCode(string code, Languages.Language? language = null) => Into.Children.Add(Signed(ColouredCode.Of(code, language)));
 
     /// <summary>Code a language server shows of a file in <paramref name="language"/>: in the colours of the parts it gives
     /// where they spell it (C#'s, through Passenger's extension), else as the language's highlighter colours it, but plain
@@ -163,7 +176,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Dictionary<int, string>? declarations = OpenDeclaration is not null && given?.Any(part => part.Declaration is not null) == true ? [] : null;
         if (given is not null && Languages.CSharp.ServerCode.Of(given, declarations) is var (shown, spans) && Languages.CSharp.ServerCode.SameCode(shown, code))
         {
-            parts.Children.Add(Signed(ColouredCode.Of(shown, spans, language, declarations, OpenDeclaration)));
+            Into.Children.Add(Signed(ColouredCode.Of(shown, spans, language, declarations, OpenDeclaration)));
             return;
         }
         AddCode(code, language == Languages.Language.CSharp || language == Languages.Language.Razor ? null : language);
@@ -176,7 +189,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         bool? chosen = null)
     {
         AddServed(code, given, language);
-        ColouredCode shown = (ColouredCode)parts.Children[^1];
+        ColouredCode shown = (ColouredCode)Into.Children[^1];
         if (parameter >= 0 && Languages.SignatureLines.Parameters(shown.Code) is { } places && parameter < places.Count)
         {
             shown.Marked = places[parameter];
@@ -188,11 +201,11 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         if (chosen is { } isChosen)
         {
             // A list stepped through: each a row, the one chosen marked as a chosen row is.
-            parts.Children.RemoveAt(parts.Children.Count - 1);
+            Into.Children.RemoveAt(Into.Children.Count - 1);
             Border row = new();
             ChosenMark.Hold(row, shown);
             row.Classes.Set(StyleClasses.Chosen, isChosen);
-            parts.Children.Add(row);
+            Into.Children.Add(row);
         }
     }
 
@@ -222,7 +235,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         return code;
     }
 
-    public void AddText(string text, IBrush? colour = null) => parts.Children.Add(new SelectableWords
+    public void AddText(string text, IBrush? colour = null) => Into.Children.Add(new SelectableWords
     {
         Text = text,
         TextWrapping = TextWrapping.Wrap,
@@ -234,7 +247,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 
     void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
-    public void AddChart(Control chart) => parts.Children.Add(chart);
+    public void AddChart(Control chart) => Into.Children.Add(chart);
 
     /// <summary>A file's preview: a picture drawn small (decoded off the window's thread), a sound with a button that plays
     /// it, a scene's top nodes in the code's font, each over its words.</summary>
@@ -244,13 +257,13 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         {
             case PreviewKind.Picture:
                 Image picture = new() { MaxWidth = PictureSize, MaxHeight = PictureSize, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left };
-                parts.Children.Add(picture);
+                Into.Children.Add(picture);
                 IdeErrors.Observe(ShowPictureAsync(picture, preview.File));
                 AddText(preview.Named);
                 break;
             case PreviewKind.Sound:
                 Button play = ToolButtons.Of(IconKeys.Run, AssistWords.Play, () => Play?.Invoke(preview.File));
-                parts.Children.Add(new StackPanel
+                Into.Children.Add(new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = Gaps.Small,
@@ -276,7 +289,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         {
             return;
         }
-        if (picture.Parent != parts)
+        if (picture.Parent is null)
         {
             // Cleared while it decoded: another card's words stand there now.
             made.Dispose();
@@ -342,7 +355,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
                 int at = unused.FindIndex(p => Languages.CSharp.ServerCode.SameCode(Languages.CSharp.ServerCode.Of(p).Text, text));
                 if (at < 0 && rich && info == "text")
                 {
-                    parts.Children.Add(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null));
+                    Into.Children.Add(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null));
                     continue;
                 }
                 AddServed(text, at < 0 ? null : unused[at], ColouredCode.LanguageOf(info));
@@ -357,7 +370,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
                 if (words.Shown.Length > 0)
                 {
                     words.Foreground = Brush(TokenKeys.TextMuted);
-                    parts.Children.Add(words);
+                    Into.Children.Add(words);
                 }
             }
             else
@@ -379,6 +392,43 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 
     internal static IBrush Brush(string key) =>
         Application.Current is { } app ? Tokens.Brush(app, key) : Brushes.Transparent;
+}
+
+/// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
+/// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
+/// the card never stands over the line typed (<see cref="PopupPlacement"/>).</summary>
+internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse), IGivesWayInHeight
+{
+    /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
+    private const double LeastBelow = ListRow.Height * 2;
+
+    private readonly ScrollViewer scroller = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+
+    /// <summary>The parts added from here on lie under the signature, scrolled where the card gives way, from their top.</summary>
+    public void Below()
+    {
+        if (scroller.Parent is not null)
+        {
+            return;
+        }
+        StackPanel below = new() { Spacing = Gaps.Small };
+        scroller.Content = below;
+        scroller.Offset = default;
+        Parts.Children.Add(scroller);
+        Into = below;
+    }
+
+    /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
+    /// <see cref="LeastBelow"/>; as tall as it is of itself in a taller one.</summary>
+    public void WithinHeight(double room)
+    {
+        scroller.MaxHeight = double.PositiveInfinity;
+        if (double.IsFinite(room) && scroller.Parent is not null)
+        {
+            Measure(Size.Infinity);
+            scroller.MaxHeight = Math.Max(LeastBelow, Math.Floor(room - (DesiredSize.Height - scroller.DesiredSize.Height)));
+        }
+    }
 }
 
 /// <summary>One completion row: the badge for its kind (a coloured letter, its colour the theme's resource of that key,

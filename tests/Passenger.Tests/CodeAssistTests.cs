@@ -103,7 +103,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File
     /// Structure, once the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated
-    /// declarations; parameter info's overloads, those the arguments no longer fit set back; documentation as its tags
+    /// declarations; parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
     /// write it in every card; a hover's signature with the attributes declared on what it names; and the peeks at the
     /// caret.</summary>
     [AvaloniaFact]
@@ -118,6 +118,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", () => new CodeAssistTests(project), t => t.The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code());
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
+        Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
         Flow.StepApart("paste from history pastes a line copied before the one the clipboard holds now", () => new CodeAssistTests(project), t => t.Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now());
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
@@ -1124,9 +1125,136 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 .Select(c => (c.Code, !c.Classes.Contains(StyleClasses.Unfit), c.Marked is { } m ? c.Code.Substring(m.Start, m.Length) : null)).ToList() ?? [];
     }
 
+    /// <summary>Parameter Info typed mid-editor at a call documented at length stands over or under the line typed, never
+    /// on it (#2543): under its signature, the parameter's own words where it has them, else the method's first paragraph
+    /// alone; a parameter's own words longer than the room either side scrolled under a signature kept whole. The parameter
+    /// the caret's argument fills is strong at each argument: of a call of one overload, by its name, and in a params list.</summary>
+    private void Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong()
+    {
+        MainWindow window = project.Open("Scenes.cs", height: 600);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "// Typed here.");
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("child.AddChild(");
+        Ui.WaitFor(() => Strong() is ["Node node"], () => $"AddChild's node strong as its bracket is typed, not {string.Join(", ", Strong())}: {window.Assist.SignatureText}");
+        string said = window.Assist.SignatureText!;
+        Assert.True(said.Contains("Adds a child node.", StringComparison.Ordinal) && !said.Contains("readability", StringComparison.Ordinal)
+            && !said.Contains("GetChild(0)", StringComparison.Ordinal), $"Parameter Info shows more of the method's documentation than its first paragraph:\n{said}");
+        AssertOffTheLine("AddChild's card at its node");
+
+        window.KeyTextInput("other,");
+        Ui.WaitFor(() => Strong() is ["bool forceReadableName = false"], () => $"forceReadableName strong after a comma, not {string.Join(", ", Strong())}");
+        window.KeyTextInput(" @internal: ");
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => Strong() is ["InternalMode @internal = InternalMode.Disabled"], () => $"internal strong as its name is typed, not {string.Join(", ", Strong())}");
+        AssertOffTheLine("AddChild's card at a named argument");
+        window.KeyTextInput("InternalMode.Front);");
+        Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once AddChild's call closed, not {window.Assist.SignatureText}");
+
+        Ui.Press(window, "END");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("Out.Print(\"a\", 1,");
+        Ui.WaitFor(() => Strong() is ["params object[] what"] && window.Assist.SignatureText?.Contains("in the order they were added", StringComparison.Ordinal) == true,
+            () => $"the params list strong at its third value, its own words under it, not {string.Join(", ", Strong())}: {window.Assist.SignatureText}");
+        AssertOffTheLine("Print's card at a value of its params list");
+        ScrollViewer below = Assert.Single(window.Assist.SignatureCard!.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+        Assert.True(below.Extent.Height > below.Viewport.Height + 1,
+            $"The list's words, taller than the room over or under the line, show whole ({below.Extent.Height:0.#} in {below.Viewport.Height:0.#}), so the room was not short");
+        window.Close();
+
+        // The stretch of each signature drawn strong.
+        string[] Strong() => [.. window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.Marked is not null)
+            .Select(c => c.Code.Substring(c.Marked!.Value.Start, c.Marked.Value.Length)) ?? []];
+
+        // The card clear of the caret's line, its signatures whole and none of them scrolled.
+        void AssertOffTheLine(string what)
+        {
+            Ui.Settle();
+            Border card = window.Assist.SignatureCard!;
+            double top = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+            Rect at = new(card.TranslatePoint(default, window) ?? default, card.Bounds.Size);
+            Assert.True(at.Bottom <= top + 0.5 || at.Top >= top + editor.LineHeight - 0.5,
+                $"{what} at {at} stands over the line typed, from {top:0.#} to {top + editor.LineHeight:0.#}, hiding what is typed");
+            foreach (ColouredCode signature in card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.Marked is not null))
+            {
+                Rect shown = new(signature.TranslatePoint(default, window) ?? default, signature.Bounds.Size);
+                Assert.True(at.Inflate(0.5).Contains(shown) && !card.GetVisualDescendants().OfType<ScrollViewer>().Any(s => s.IsVisualAncestorOf(signature)),
+                    $"{what}: its signature at {shown} is cut short or scrolled in the card at {at}");
+            }
+        }
+    }
+
     /// <summary>The keys an action runs from where it is pressed, as the keymap in force has them.</summary>
     private static string Keys(string action) =>
         AppActions.Keymap().ShortcutsFor(AppActions.KeysIn(action)).First(s => s.Second is null).Notation();
+
+    /// <summary>A call documented as Godot documents its own: a summary of many paragraphs, a note and an example, its
+    /// parameters named in it rather than given words of their own; and a print of a string or of a params list, the
+    /// list's words long. The call is typed among lines enough for the caret to stand mid-editor.</summary>
+    private static readonly string ScenesCode = $$"""
+        namespace Scenes;
+
+        public enum InternalMode
+        {
+            Disabled,
+            Front,
+            Back,
+        }
+
+        public class Node
+        {
+            /// <summary>
+            /// <para>Adds a child <paramref name="node"/>. Nodes can have any number of children, but every child must have a unique name. Child nodes are automatically deleted when the parent node is deleted, so an entire scene can be removed by deleting its topmost node.</para>
+            /// <para>If <paramref name="forceReadableName"/> is <see langword="true"/>, improves the readability of the added <paramref name="node"/>. If not named, the <paramref name="node"/> is renamed to its type, and if it shares a name with a sibling, a number is suffixed more appropriately. This operation is very slow.</para>
+            /// <para>If <paramref name="internal"/> is different than <see cref="InternalMode.Disabled"/>, the child will be added as internal node. These nodes are ignored by methods that list children, unless asked for them. It also prevents these nodes being duplicated with their parent.</para>
+            /// <para><b>Note:</b> If <paramref name="node"/> already has a parent, this method will fail. Remove it from its current parent first. For example:</para>
+            /// <para><code>
+            /// Node childNode = GetChild(0);
+            /// if (childNode.GetParent() != null)
+            /// {
+            ///     childNode.GetParent().RemoveChild(childNode);
+            /// }
+            /// AddChild(childNode);
+            /// </code></para>
+            /// <para>If you need the child node to be added below a specific node in the list of children, add it as a sibling instead of this method.</para>
+            /// </summary>
+            public void AddChild(Node node, bool forceReadableName = false, InternalMode @internal = InternalMode.Disabled)
+            {
+            }
+        }
+
+        public static class Out
+        {
+            /// <summary>Prints the words as they are.</summary>
+            /// <param name="what">The words.</param>
+            public static void Print(string what)
+            {
+            }
+
+            /// <summary>Prints each value in turn.</summary>
+            /// <param name="what">
+            /// <para>The values printed one after another on one line, with no space between them, each as it reads as text.</para>
+            /// <para>A node reads as its name and its kind, a vector as its parts in brackets, and a colour as its four channels.</para>
+            /// <para>A value that is null reads as the word null, never as nothing, so a line still says how many values it printed.</para>
+            /// <para>A list reads as its items in square brackets, each as it reads alone, a comma and a space between them.</para>
+            /// <para>A dictionary reads as its pairs in braces, each key and value with a colon between them, in the order they were added.</para>
+            /// <para>A value of a type of the program's own reads as its text, which the type may give, else as its kind in angle brackets.</para>
+            /// </param>
+            public static void Print(params object[] what)
+            {
+            }
+        }
+
+        static class Scene
+        {
+            static void Build(Node child, Node other)
+            {
+        {{string.Concat(Enumerable.Range(1, 30).Select(i => $"        int before{i} = {i};\n"))}}        // Typed here.
+        {{string.Concat(Enumerable.Range(1, 30).Select(i => $"        int after{i} = {i};\n"))}}    }
+        }
+        """;
 
     private const string FitsCode = "static class Fits\n{\n    public static bool Check()\n    {\n        int abc = 1;\n        bool aef = true;\n"
         + "        int count = 2;\n        string caption = \"\";\n        if ()\n        {\n        }\n        Name();\n        return ;\n    }\n\n"
@@ -4798,6 +4926,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             File.WriteAllText(PathOf("Wide.cs"), "static class Wide\n{\n    public static int Four()\n    {\n        return Area.Of(2, 2);\n    }\n}\n", Encoding.Unicode);
             File.WriteAllText(PathOf("Actions.cs"), "static class Actions\n{\n    public static int Go()\n    {\n        int half = Half(4);\n"
                 + "        Missing gone = null;\n        return half;\n    }\n\n    private static int Half(int value) => value / 2;\n}\n");
+            File.WriteAllText(PathOf("Scenes.cs"), ScenesCode);
             // Documented as .NET documents String.Join(String, IEnumerable<String>): no space between the full stop and the paramref.
             File.WriteAllText(PathOf("Joins.cs"), "using System.Collections.Generic;\n\nstatic class Joins\n{\n"
                 + "    /// <summary>Joins the values.</summary>\n"

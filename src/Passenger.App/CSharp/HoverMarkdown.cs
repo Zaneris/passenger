@@ -61,6 +61,26 @@ internal static partial class HoverMarkdown
         yield return (block, code, info);
     }
 
+    /// <summary>Documentation's first paragraph, plain text's or Markdown's: its lines up to the first blank line or fenced
+    /// code, the blank lines before it left out; empty where it begins with code.</summary>
+    public static string FirstParagraph(string text)
+    {
+        List<string> kept = [];
+        foreach (string line in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        {
+            bool blank = string.IsNullOrWhiteSpace(line);
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal) || (blank && kept.Count > 0))
+            {
+                break;
+            }
+            if (!blank)
+            {
+                kept.Add(line);
+            }
+        }
+        return string.Join('\n', kept).TrimEnd();
+    }
+
     /// <summary>A line of prose as the card shows it: a link as its words, emphasis and a code span's backticks taken out.</summary>
     public static string Words(string line) => Read(line, words: true);
 

@@ -11,13 +11,13 @@ namespace Passenger.Roslyn.Extension;
 /// last parameter. An argument fits a parameter it converts to implicitly as written (a constant to a smaller number, an
 /// interpolated string to its handler), a <c>params</c> list's parameter also where it converts to the list's element; one
 /// whose type is not known yet (empty, typed partway, a lambda, <c>null</c>) or a parameter of a type still to be inferred
-/// is no evidence either way, so the signature still fits. Read from the signatures Roslyn's signature help gives, in its
-/// order, each keeping its symbol's key.</summary>
+/// is no evidence either way, so the signature still fits, as is what a call whose bracket is still open reads past the
+/// caret. Read from the signatures Roslyn's signature help gives, in its order, each keeping its symbol's key.</summary>
 internal static class SignatureFits
 {
-    /// <summary>Each signature's fit and the parameter the caret's argument fills there (-1 for none), in the order the
-    /// server lists them; null where the call or a signature's parameters can't be read.</summary>
-    public static async Task<(bool Fits, int Parameter)[]?> OfAsync(Document document, int position, SignatureHelpItems items, CancellationToken cancellationToken)
+    /// <summary>Each signature's fit, the parameter the caret's argument fills there (-1 for none) and whether the call as
+    /// written binds to it, in the order the server lists them; null where the call or a signature's parameters can't be read.</summary>
+    public static async Task<(bool Fits, int Parameter, bool Bound)[]?> OfAsync(Document document, int position, SignatureHelpItems items, CancellationToken cancellationToken)
     {
         if (await SyntaxReads.BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model) || position > root.FullSpan.End
             || root.FindToken(position).Parent?.AncestorsAndSelf().OfType<BaseArgumentListSyntax>()
@@ -25,21 +25,23 @@ internal static class SignatureFits
         {
             return null;
         }
-        Argument[] arguments = Arguments(model, list, cancellationToken);
         // The place the caret's argument stands at, past the arguments written where it follows the last comma.
         int at = list.Arguments.GetSeparators().Count(comma => comma.SpanStart < position);
+        Argument[] arguments = Arguments(model, list, (at, position), cancellationToken);
         if (arguments.Length <= at)
         {
             arguments = [.. arguments, .. Enumerable.Repeat(new Argument(null, null, null), at + 1 - arguments.Length)];
         }
-        (bool, int)[] fits = new (bool, int)[items.Items.Count];
+        ISymbol? bound = list.Parent is { } call ? model.GetSymbolInfo(call, cancellationToken).Symbol?.OriginalDefinition : null;
+        (bool, int, bool)[] fits = new (bool, int, bool)[items.Items.Count];
         for (int i = 0; i < fits.Length; i++)
         {
-            if (Parameters(items.Items[i], model.Compilation, cancellationToken) is not { } parameters)
+            if (Parameters(items.Items[i], model.Compilation, cancellationToken) is not ({ } symbol, { } parameters))
             {
                 return null;
             }
-            fits[i] = Fit(model, parameters, arguments, at, items.ArgumentName);
+            (bool fit, int filled) = Fit(model, parameters, arguments, at, items.ArgumentName);
+            fits[i] = (fit, filled, SymbolEqualityComparer.Default.Equals(symbol.OriginalDefinition, bound));
         }
         return fits;
     }
@@ -64,7 +66,7 @@ internal static class SignatureFits
         {
             return fits;
         }
-        Argument[] arguments = Arguments(model, call.ArgumentList, cancellationToken);
+        Argument[] arguments = Arguments(model, call.ArgumentList, null, cancellationToken);
         for (int i = 0; i < fits.Length; i++)
         {
             fits[i] = Fit(model, [.. overloads[i].Parameters], arguments, -1, null).Fits;
@@ -76,23 +78,43 @@ internal static class SignatureFits
     /// one passed by reference, whose type must match), and its type where one is known.</summary>
     private sealed record Argument(string? Name, ExpressionSyntax? Value, ITypeSymbol? Type);
 
-    private static Argument[] Arguments(SemanticModel model, BaseArgumentListSyntax list, CancellationToken cancellationToken) =>
-        [.. list.Arguments.Select(a => new Argument(a.NameColon?.Name.Identifier.ValueText, a.RefKindKeyword.IsKind(SyntaxKind.None) ? a.Expression : null,
-            a.Expression.IsMissing ? null : model.GetTypeInfo(a.Expression, cancellationToken).Type))];
-
-    /// <summary>A signature's parameters, from the symbol its key names, as many as it shows; null where it keeps none.</summary>
-    private static IParameterSymbol[]? Parameters(SignatureHelpItem item, Compilation compilation, CancellationToken cancellationToken)
+    /// <summary>A call's arguments, read as far as the caret where one is given (the place of its argument and its offset):
+    /// what the caret's argument holds past the caret is no evidence of its type, nor are the arguments after it where the
+    /// call's bracket is still open, since they are the code that follows the call, read as its arguments.</summary>
+    private static Argument[] Arguments(SemanticModel model, BaseArgumentListSyntax list, (int At, int Offset)? caret, CancellationToken cancellationToken)
     {
-        ImmutableArray<IParameterSymbol>? parameters = item is AbstractSignatureHelpProvider.SymbolKeySignatureHelpItem { SymbolKey: { } key }
-            ? key.Resolve(compilation, cancellationToken: cancellationToken).Symbol switch
-            {
-                IMethodSymbol method => method.Parameters,
-                IPropertySymbol indexer => indexer.Parameters,
-                INamedTypeSymbol { DelegateInvokeMethod: { } invoke } => invoke.Parameters,
-                _ => null,
-            }
+        bool open = list switch
+        {
+            ArgumentListSyntax call => call.CloseParenToken.IsMissing,
+            BracketedArgumentListSyntax index => index.CloseBracketToken.IsMissing,
+            _ => false,
+        };
+        List<Argument> read = [];
+        for (int k = 0; k < list.Arguments.Count && !(open && caret is { } after && k > after.At); k++)
+        {
+            ArgumentSyntax argument = list.Arguments[k];
+            bool unread = argument.Expression.IsMissing || (caret is { } at && k == at.At && argument.Expression.Span.End > at.Offset);
+            read.Add(new Argument(argument.NameColon?.Name.Identifier.ValueText,
+                unread || !argument.RefKindKeyword.IsKind(SyntaxKind.None) ? null : argument.Expression,
+                unread ? null : model.GetTypeInfo(argument.Expression, cancellationToken).Type));
+        }
+        return [.. read];
+    }
+
+    /// <summary>A signature's symbol, which its key names, and its parameters, as many as it shows; null where it keeps none.</summary>
+    private static (ISymbol Symbol, IParameterSymbol[] Parameters)? Parameters(SignatureHelpItem item, Compilation compilation, CancellationToken cancellationToken)
+    {
+        ISymbol? symbol = item is AbstractSignatureHelpProvider.SymbolKeySignatureHelpItem { SymbolKey: { } key }
+            ? key.Resolve(compilation, cancellationToken: cancellationToken).Symbol
             : null;
-        return parameters is { } known && known.Length == item.Parameters.Length ? [.. known] : null;
+        ImmutableArray<IParameterSymbol>? parameters = symbol switch
+        {
+            IMethodSymbol method => method.Parameters,
+            IPropertySymbol indexer => indexer.Parameters,
+            INamedTypeSymbol { DelegateInvokeMethod: { } invoke } => invoke.Parameters,
+            _ => null,
+        };
+        return symbol is not null && parameters is { } known && known.Length == item.Parameters.Length ? (symbol, [.. known]) : null;
     }
 
     private static (bool Fits, int Parameter) Fit(SemanticModel model, IParameterSymbol[] parameters, Argument[] arguments, int at, string? named)

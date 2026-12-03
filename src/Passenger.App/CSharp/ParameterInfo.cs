@@ -25,17 +25,18 @@ internal interface IServedSignatures
     Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel);
 }
 
-/// <summary>Parameter Info: the card over the caret of the signature of the call it is in, its parameter there's
-/// documentation (else the signature's), shown after an opening bracket or a comma, following the caret moved through the
+/// <summary>Parameter Info: the card over or under the caret's line, never on it (<see cref="SignatureCard"/>), of the
+/// signature of the call it is in, a server's with the parameter the caret's argument fills strong, and that parameter's
+/// documentation (else the signature's first paragraph), shown after an opening bracket or a comma, following the caret moved through the
 /// call or out of a call closed inside it, and gone after the closing bracket or once the caret leaves it; a language's own (<see cref="Own"/>) first where
 /// it has one, and C# a server answers in another language's file (<see cref="Served"/>) before that file's own server. Where the server says which overloads the arguments so far still fit (C#'s), every overload shows, the
-/// parameter the caret's argument fills strong in each that fits, the rest set back. A screen reader is told the
+/// parameter strong in each that fits, the rest set back. A screen reader is told the
 /// signature as it shows, then the parameter the caret is at as it moves to another.</summary>
 internal sealed class ParameterInfo
 {
     private readonly AssistContext context;
     private readonly PopupPlacement popups;
-    private readonly InfoCard card;
+    private readonly SignatureCard card;
     private CancellationTokenSource? signing;
 
     /// <summary>The signature and the parameter a screen reader was last told, until the card goes; a language's own card's
@@ -52,7 +53,7 @@ internal sealed class ParameterInfo
     {
         this.context = context;
         this.popups = popups;
-        card = new InfoCard(ActionTitles.ParameterInfo, context.Browse);
+        card = new SignatureCard(ActionTitles.ParameterInfo, context.Browse);
         popups.Add(card, () => Hide(cancel: false));
         following = new Debounce(TimeSpan.FromMilliseconds(100), () => card.IsVisible ? Show() : Task.CompletedTask);
     }
@@ -229,7 +230,8 @@ internal sealed class ParameterInfo
 
     /// <summary>The card of an answer, <paramref name="overload"/> chosen: of a call of several overloads, every one as a
     /// row, those the arguments so far still fit with the parameter the caret's fills, at most <see cref="InfoCard.MostOverloads"/>
-    /// round the chosen one and how many there are; else the signature alone; then the chosen one's documentation.</summary>
+    /// round the chosen one and how many there are; else the signature alone, the caret's parameter strong; then the
+    /// parameter's documentation, else the chosen one's first paragraph, under the signature.</summary>
     private void Draw(int overload, Languages.Language? language)
     {
         SignatureHelp help = answer!;
@@ -238,6 +240,7 @@ internal sealed class ParameterInfo
         SignatureInformation signature = help.Signatures[overload];
         card.Clear();
         int count = help.Signatures.Count;
+        int active = signature.ActiveParameter ?? help.ActiveParameter ?? -1;
         if (count > 1 && help.Signatures.Any(s => s.Fits is not null))
         {
             int top = Math.Clamp(overload - (InfoCard.MostOverloads / 2), 0, Math.Max(0, count - InfoCard.MostOverloads));
@@ -251,14 +254,16 @@ internal sealed class ParameterInfo
         }
         else
         {
-            card.AddServed(signature.Label, signature.Code, language);
+            card.AddOverload(signature.Label, signature.Code, language, fits: true, active);
         }
-        int active = signature.ActiveParameter ?? help.ActiveParameter ?? -1;
         List<string> names = [.. ParameterNames(signature)];
-        JsonElement? documentation = signature.Parameters is { } parameters && active >= 0 && active < parameters.Count
-            && Shapes.Text(parameters[active].Documentation).Length > 0 ? parameters[active].Documentation : signature.Documentation;
-        if (Shapes.Text(documentation) is { Length: > 0 } about)
+        JsonElement? own = signature.Parameters is { } parameters && active >= 0 && active < parameters.Count
+            && Shapes.Text(parameters[active].Documentation).Length > 0 ? parameters[active].Documentation : null;
+        JsonElement? documentation = own ?? signature.Documentation;
+        // The parameter's own words, else the call's first paragraph: a glance while typing, the rest Quick Documentation's.
+        if ((own is not null ? Shapes.Text(own) : HoverMarkdown.FirstParagraph(Shapes.Text(signature.Documentation))) is { Length: > 0 } about)
         {
+            card.Below();
             string text = SentencesApart(about, names);
             if (language == Languages.Language.CSharp && documentation is { ValueKind: JsonValueKind.Object } markup && !HoverMarkdown.IsPlain(markup))
             {
@@ -312,23 +317,28 @@ internal sealed class ParameterInfo
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 
-    /// <summary>A card's parts as a language gives them, kept until the answer is known to be the one to show.</summary>
+    /// <summary>A card's parts as a language gives them, kept until the answer is known to be the one to show; the code
+    /// it begins with its signature, what follows under it (<see cref="SignatureCard.Below"/>).</summary>
     private sealed class Gathered : IHoverCard
     {
-        private readonly List<Action<InfoCard>> parts = [];
+        private readonly List<(Action<InfoCard> Part, bool Code)> parts = [];
 
         public int Count => parts.Count;
 
-        public void AddCode(Words code, Languages.Language? language = null) => parts.Add(card => ((IHoverCard)card).AddCode(code, language));
+        public void AddCode(Words code, Languages.Language? language = null) => parts.Add((card => ((IHoverCard)card).AddCode(code, language), true));
 
-        public void AddText(Words text) => parts.Add(card => ((IHoverCard)card).AddText(text));
+        public void AddText(Words text) => parts.Add((card => ((IHoverCard)card).AddText(text), false));
 
-        public void AddHover(Hover hover, bool csharp = false) => parts.Add(card => card.AddHover(hover, csharp));
+        public void AddHover(Hover hover, bool csharp = false) => parts.Add((card => card.AddHover(hover, csharp), false));
 
-        public void Into(InfoCard card)
+        public void Into(SignatureCard card)
         {
-            foreach (Action<InfoCard> part in parts)
+            foreach ((Action<InfoCard> part, bool code) in parts)
             {
+                if (!code)
+                {
+                    card.Below();
+                }
                 part(card);
             }
         }
