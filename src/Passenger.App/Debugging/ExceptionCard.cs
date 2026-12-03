@@ -187,28 +187,30 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     /// <summary>The link to the catch's place, once the console has found it.</summary>
     public Button? CatchLink => thrownRow.Children.OfType<WrapPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault();
 
-    /// <summary>The stack trace's lines, in the code's font, each frame's file and line a link where the console finds one.</summary>
+    /// <summary>The stack trace's lines as every stack trace is shown (<see cref="ShownStack"/>), in the code's font: each
+    /// frame's file named from the open folder, its file and line a link where the console finds one, the place as written
+    /// whole in its tip, and the lines of no code of the person's dimmed.</summary>
     private void ShowStack()
     {
         stack.Children.Clear();
-        foreach (string line in Frames)
+        foreach (string written in Frames)
         {
+            string line = ShownStack.Named(written, folder);
             FoundLink[] found = links.In(line);
             if (found.FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
             {
-                stack.Children.Add(Code(line));
+                TextBlock words = Code(line);
+                ListRow.Dim(words, ShownStack.IsStackLine(line));
+                stack.Children.Add(words);
                 continue;
             }
-            // Its file from the open folder, the place as written whole in its tip.
-            string written = line.Substring(place.Start, place.Length);
-            int at = written.LastIndexOf(":line ", StringComparison.Ordinal);
             Button link = new()
             {
                 Classes = { StyleClasses.Link, StyleClasses.Code },
-                Content = new WrappingWords { Text = at < 0 ? written : $"{PathNames.Shown(file.Path, folder)}{written[at..]}" },
+                Content = new WrappingWords { Text = line.Substring(place.Start, place.Length) },
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
-            ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(written));
+            ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(ConsoleLinks.FramePath(written) is (int at, int length) ? written[at..] : written.Trim()));
             link.Click += (_, e) =>
             {
                 e.Handled = true;

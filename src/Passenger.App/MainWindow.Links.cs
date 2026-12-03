@@ -43,6 +43,7 @@ public partial class MainWindow
         Bottom.Debug.Console.Links.Folders = () => LinkFolders(buildRun.DebugProject);
         Bottom.Build.Links.Folders = () => LinkFolders(null);
         Bottom.Tests.Links.Folders = () => LinkFolders(null);
+        Bottom.Tests.OpenFolder = () => Folder;
     }
 
     /// <summary>What the terminal's lines link, found as they are drawn; none until the Terminal window is first made.</summary>

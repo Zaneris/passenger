@@ -295,9 +295,18 @@ public sealed class TestsView : DockPanel
         };
         OutputView.FollowSize(details);
         details.LinkClicked += (_, link) => LinkClicked?.Invoke(this, (LinkTarget)link.Target);
+        // A frame's file found or gone on the disk makes it the person's code or none of it.
+        Links.Changed += (_, _) => UiThread.Post(ShowDimmed);
         result.Children.Add(details);
+        ShowDimmed();
         return details;
     }
+
+    /// <summary>The details' stack traces' lines of no code of the person's dimmed (<see cref="ShownStack"/>).</summary>
+    private void ShowDimmed() => details?.Decorations.SetFaded(ShownStack.Dimmed(detailsText.Snapshot, Links));
+
+    /// <summary>The open folder, from which a frame's file in the details is named (<see cref="ShownStack"/>); given by the window.</summary>
+    public Func<string?> OpenFolder { get; set; } = () => null;
 
     /// <summary>The pictures the chosen row's results carry, above its details: a failing headless test's windows.</summary>
     public TestFramesStrip Frames { get; } = new();
@@ -400,9 +409,11 @@ public sealed class TestsView : DockPanel
         return (ToolWindowWords.TestTitle(node.Said, outcome), details.Length == 0 ? first : $"{first}\n\n{details}");
     }
 
-    /// <summary>The details' text, written only when it changed, from its top.</summary>
+    /// <summary>The details' text, its stack traces as every stack trace is shown (<see cref="ShownStack"/>), written only
+    /// when it changed, from its top.</summary>
     private void Show(string text)
     {
+        text = ShownStack.Named(text, OpenFolder());
         TextDocument document = detailsText;
         if (document.Snapshot.Length == text.Length && document.Snapshot.ToString() == text)
         {
@@ -413,6 +424,7 @@ public sealed class TestsView : DockPanel
         {
             details.Selections = SelectionSet.Single(0);
             details.ScrollTo(default);
+            ShowDimmed();
         }
     }
 

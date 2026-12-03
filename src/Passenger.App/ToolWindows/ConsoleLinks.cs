@@ -653,6 +653,11 @@ public sealed partial class ConsoleLinks : IHighlighter
         }
     }
 
+    /// <summary>Where a .NET stack frame's line names its file (<see cref="Frame"/>): the path's start and length in the
+    /// line; null for any other line.</summary>
+    public static (int Start, int Length)? FramePath(string line) =>
+        line.Length <= LongestLine && Frame().Match(line) is { Success: true } frame ? (frame.Groups["path"].Index, frame.Groups["path"].Length) : null;
+
     /// <summary>A .NET stack frame, a line beginning "at": "at Type.Method(args) in /path/File.cs:line 12", the path after
     /// the method's closing parenthesis, so one with spaces (or " in ") is whole.</summary>
     [GeneratedRegex(@"^\s*at\s[^\r\n]*?\) in (?<path>[^\r\n]+?):line (?<line>\d{1,9})\b")]

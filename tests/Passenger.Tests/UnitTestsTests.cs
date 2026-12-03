@@ -111,6 +111,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         CodeEditor details = Details(window);
         string shown = Text(details);
         Assert.True(shown.Contains("SumTests.cs:line 17", StringComparison.Ordinal), $"The failed test's details have no frame at its line:\n{shown}");
+        // Its stack shown as the exception card's: its file named from the open folder, the trace's other lines dimmed.
+        Assert.True(shown.Contains("Two_and_two_make_five() in SumTests.cs:line 17", StringComparison.Ordinal) && !shown.Contains(PathNames.Canonical(Folder), StringComparison.Ordinal),
+            $"The failed test's frame names its file otherwise than from the open folder:\n{shown}");
+        string[] runners = [.. shown.Split('\n').Select(l => l.Trim()).Where(l => (l.StartsWith("at ", StringComparison.Ordinal) && !l.Contains("SumTests.cs", StringComparison.Ordinal))
+            || (l.StartsWith("---", StringComparison.Ordinal) && l.EndsWith("---", StringComparison.Ordinal)))];
+        string[] Dimmed() => [.. details.Faded.Select(r => details.Document.Snapshot.GetText(r).Trim())];
+        Ui.WaitFor(() => Dimmed().SequenceEqual(runners), () => $"the trace's lines but the test's frame dimmed, where [{string.Join(" | ", Dimmed())}] are, of:\n{shown}");
         // The path's start, which the pane shows however long the path is.
         int frame = shown.IndexOf("Two_and_two_make_five() in ", StringComparison.Ordinal) + "Two_and_two_make_five() in ".Length + 1;
         // Away from the file's line first, so the click is what brings it back there.
