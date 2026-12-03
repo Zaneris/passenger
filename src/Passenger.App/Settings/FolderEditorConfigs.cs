@@ -7,14 +7,24 @@ namespace Passenger.App.Settings;
 
 /// <summary>What the open folder's .editorconfig files set over Settings' rows (<see cref="EditorConfigOver"/>): read off
 /// the window's thread only once asked (Settings open, an agent's settings), from the .editorconfig files the index's walk
-/// lists, never a walk of its own, and asked again once the watcher hears one written, made or deleted, or the walk lands
-/// anew, which <see cref="Changed"/> tells. A UI-thread object of its <see cref="ProjectSession"/>.</summary>
+/// lists, never a walk of its own, and those above the folder; asked again once one it read, or a place its read looked for
+/// one, moves (<see cref="Moved"/>, told by the window's <see cref="Workspace.ConventionsWatch"/>, which follows them as it
+/// follows an open file's), or the walk lands anew, which <see cref="Changed"/> tells. A UI-thread object of its
+/// <see cref="ProjectSession"/>.</summary>
 public sealed class FolderEditorConfigs(ProjectSession session)
 {
     private Task<EditorConfigLines>? read;
+    private int reads;
 
     /// <summary>What was read may have changed, so what shows it asks again.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>A read landed: the places above the folder it looked are <see cref="Above"/> now.</summary>
+    public event EventHandler? Landed;
+
+    /// <summary>Each place above the folder the last read that landed looked for an .editorconfig, as it read them
+    /// (<see cref="EditorConfigFolder.Above"/>); none before one has.</summary>
+    public IReadOnlyList<EditorConfig.Place> Above { get; private set; } = [];
 
     /// <summary>What the folder's .editorconfig files set, as last read, or read now where nothing has changed since.</summary>
     public Task<EditorConfigLines> ReadAsync()
@@ -24,35 +34,26 @@ public sealed class FolderEditorConfigs(ProjectSession session)
         {
             string? folder = session.Folder;
             IReadOnlyList<string> files = session.Index.Files;
-            read = folder is null ? Task.FromResult(EditorConfigLines.None) : BackgroundWork.Run(() => EditorConfigLines.Read(folder, files));
+            read = folder is null ? Task.FromResult(EditorConfigLines.None) : LandedAsync(++reads, BackgroundWork.Run(() => EditorConfigLines.Read(folder, files)));
         }
         return read;
     }
 
     /// <summary>The index's walk landed: its files are those an .editorconfig's sections are matched against.</summary>
-    public void Walked() => Again();
+    public void Walked() => Moved();
 
     /// <summary>Files the index put in and took out: an .editorconfig among them is read, or no longer.</summary>
     public void CameAndWent(IReadOnlyList<string> came, IReadOnlyList<string> gone)
     {
         if (came.Concat(gone).Any(IsEditorConfig))
         {
-            Again();
+            Moved();
         }
     }
 
-    /// <summary>Files the folder watcher saw written, made or deleted; <paramref name="every"/> where it lost what changed.</summary>
-    public void FilesChanged(IEnumerable<string> paths, bool every)
-    {
-        if (every || paths.Any(IsEditorConfig))
-        {
-            Again();
-        }
-    }
-
-    private static bool IsEditorConfig(string path) => Path.GetFileName(path) == EditorConfig.FileName;
-
-    private void Again()
+    /// <summary>An .editorconfig it read, or one where its read looked for one, was written, made or deleted, or what was
+    /// heard of them lost: what shows it asks again.</summary>
+    public void Moved()
     {
         UiThread.Check();
         if (read is not null)
@@ -60,6 +61,20 @@ public sealed class FolderEditorConfigs(ProjectSession session)
             read = null;
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private static bool IsEditorConfig(string path) => Path.GetFileName(path) == EditorConfig.FileName;
+
+    /// <summary>A read, on the window's thread once it lands, its places kept and told where it is still the last.</summary>
+    private async Task<EditorConfigLines> LandedAsync(int asked, Task<EditorConfigLines> reading)
+    {
+        EditorConfigLines lines = await reading;
+        if (asked == reads)
+        {
+            Above = lines.Above;
+            Landed?.Invoke(this, EventArgs.Empty);
+        }
+        return lines;
     }
 }
 
@@ -71,11 +86,18 @@ public sealed class EditorConfigLines
     /// <summary>The most lines said of a row, the last of them saying how many more there are where there are more.</summary>
     public const int Most = 4;
 
-    public static readonly EditorConfigLines None = new(new Dictionary<EditorConfigOver, IReadOnlyList<string>>());
+    public static readonly EditorConfigLines None = new(new Dictionary<EditorConfigOver, IReadOnlyList<string>>(), []);
 
     private readonly IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said;
 
-    private EditorConfigLines(IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said) => this.said = said;
+    private EditorConfigLines(IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said, IReadOnlyList<EditorConfig.Place> above)
+    {
+        this.said = said;
+        Above = above;
+    }
+
+    /// <summary>Each place above the folder the read looked for an .editorconfig (<see cref="EditorConfigFolder.Above"/>).</summary>
+    public IReadOnlyList<EditorConfig.Place> Above { get; }
 
     /// <summary>Reads what the .editorconfig files among the folder's <paramref name="files"/> (by their paths from it) and
     /// those above it set over every declared row. A worker's.</summary>
@@ -97,7 +119,7 @@ public sealed class EditorConfigLines
             }
             said[over] = lines;
         }
-        return new EditorConfigLines(said);
+        return new EditorConfigLines(said, read.Above);
 
         string[] FilesOf(Language language)
         {

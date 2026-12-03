@@ -89,13 +89,18 @@ public sealed class EditorConfig
     /// <summary>Those of <paramref name="read"/> whose places stand otherwise now than as they were read: an .editorconfig
     /// written, made, deleted or put in another's place there. Each place is looked at once, however many read it. Reads
     /// the disk.</summary>
-    public static IReadOnlySet<EditorConfig> Moved(IEnumerable<EditorConfig> read)
+    public static IReadOnlySet<EditorConfig> Moved(IEnumerable<EditorConfig> read) => Moved(read, config => config.Places);
+
+    /// <summary>As <see cref="Moved(IEnumerable{EditorConfig})"/>, of reads that each keep their places
+    /// (<paramref name="places"/>): a folder's too (<see cref="EditorConfigFolder.Above"/>).</summary>
+    public static IReadOnlySet<T> Moved<T>(IEnumerable<T> read, Func<T, IReadOnlyList<Place>> places)
+        where T : class
     {
         Dictionary<string, FileStamp?> now = new(PathNames.Comparer);
-        HashSet<EditorConfig> moved = new(ReferenceEqualityComparer.Instance);
-        foreach (EditorConfig config in read)
+        HashSet<T> moved = new(ReferenceEqualityComparer.Instance);
+        foreach (T config in read)
         {
-            foreach (Place place in config.Places)
+            foreach (Place place in places(config))
             {
                 if (!now.TryGetValue(place.File, out FileStamp? stamp))
                 {

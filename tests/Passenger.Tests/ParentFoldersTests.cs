@@ -9,9 +9,9 @@ namespace Passenger.Tests;
 /// <summary>What Passenger looks for above a folder it opens (an .editorconfig, a project's own TypeScript in a
 /// node_modules) is read from the person's own parent folders, whatever their mode, every one from their home to its disk's
 /// root among them, and passed over in a parent another user owns, or where another user put it in the person's own: the
-/// log says where and why; an .editorconfig there changed on disk is followed by the open files as it changes; an exFAT
-/// volume's folders are the person's; and a XAML file of the open folder's own project is read as that project's whoever
-/// owns its folder. Another user's folder or file is the walk's stand-in for one (<see cref="FoldersUp.HeldByAnother"/>),
+/// log says where and why; an .editorconfig there changed on disk is followed by the open files and Settings' lines as it
+/// changes; an exFAT volume's folders are the person's; and a XAML file of the open folder's own project is read as that
+/// project's whoever owns its folder. Another user's folder or file is the walk's stand-in for one (<see cref="FoldersUp.HeldByAnother"/>),
 /// as a test makes none of its own.</summary>
 [AboutMacOS]
 public sealed class ParentFoldersTests : IDisposable
@@ -40,6 +40,7 @@ public sealed class ParentFoldersTests : IDisposable
         Flow.StepApart<ParentFoldersTests>("a walk up from the person's home reads every folder to the root of its disk", t => t.A_walk_up_from_the_persons_home_reads_every_folder_to_the_root_of_its_disk());
         Flow.StepApart<ParentFoldersTests>("an editorconfig in the person's own parent folder decides the indent whatever the folder's mode", t => t.An_editorconfig_in_the_persons_own_parent_folder_decides_the_indent_whatever_the_folders_mode());
         Flow.StepApart<ParentFoldersTests>("an editorconfig in the parent changed on disk is followed by the indent widget, Enter and a C# reformat without reopening the file", t => t.An_editorconfig_in_the_parent_changed_on_disk_is_followed_by_the_indent_widget_enter_and_a_csharp_reformat_without_reopening_the_file());
+        Flow.StepApart<ParentFoldersTests>("an editorconfig in the parent changed on disk is followed by settings line under its row and an agents settings", t => t.An_editorconfig_in_the_parent_changed_on_disk_is_followed_by_settings_line_under_its_row_and_an_agents_settings());
         Flow.StepApart<ParentFoldersTests>("an editorconfig in a parent folder another user owns is passed over and the log says where the walk ended", t => t.An_editorconfig_in_a_parent_folder_another_user_owns_is_passed_over_and_the_log_says_where_the_walk_ended());
         Flow.StepApart<ParentFoldersTests>("an editorconfig another user put in the person's own parent is passed over", t => t.An_editorconfig_another_user_put_in_the_persons_own_parent_is_passed_over());
         Flow.StepApart<ParentFoldersTests>("a XAML file of the open folder's project another user owns is read as that project's, one made after the file opened too", t => t.A_xaml_file_of_the_open_folders_project_another_user_owns_is_read_as_that_projects());
@@ -123,6 +124,59 @@ public sealed class ParentFoldersTests : IDisposable
             Ui.WaitFor(() => window.Status is "Reformatted" or "Already formatted", () => $"Reformat Code {what} ({window.Status})");
             string text = Text(window.EditorArea.CodeEditor);
             Assert.True(text == expected, $"Reformat Code laid the file out otherwise than {what} ({window.Status}):\n{text}");
+        }
+    }
+
+    /// <summary>The parent's .editorconfig rewritten while Settings shows the row it sets over: the line under the row and an
+    /// agent's settings say what it sets now as its watcher hears it, and, rewritten while no watcher hears it, once the
+    /// window comes in front and once an agent's call begins a while after its last. Where only the open folder's watcher
+    /// was heard, both said what it set as the folder was first read.</summary>
+    private void An_editorconfig_in_the_parent_changed_on_disk_is_followed_by_settings_line_under_its_row_and_an_agents_settings()
+    {
+        const string FinalLineBreak = "Ensure a final line break on save";
+        string app = App();
+        string config = Path.Combine(parent, ".editorconfig");
+        File.WriteAllText(config, "root = true\n\n[*]\ninsert_final_newline = true\n");
+        MainWindow window = Ui.OpenFolder(app, languageServer: false, autosaves: false);
+        Passenger.App.Settings.SettingsDialog settings = window.ShowSettings();
+        try
+        {
+            settings.Page = Passenger.App.Settings.SettingsDialog.SavingPage;
+            Ui.Settle();
+            Ui.WaitFor(() => settings.SaidOver(FinalLineBreak) == Sets("true"), () => $"Settings to name what the parent's .editorconfig sets ({settings.SaidOver(FinalLineBreak)})");
+
+            File.WriteAllText(config, "root = true\n\n[*]\ninsert_final_newline = false\n");
+            Ui.WaitFor(() => settings.SaidOver(FinalLineBreak) == Sets("false"),
+                () => $"Settings' line to follow the parent's .editorconfig as rewritten on disk (it says {settings.SaidOver(FinalLineBreak)})");
+            Assert.Equal([Sets("false")], AgentSays(window));
+
+            using (window.ConventionsWatch.Deaf())
+            {
+                File.WriteAllText(config, "root = true\n\n[*]\ninsert_final_newline = true\n");
+                window.Activate();
+                Ui.WaitFor(() => settings.SaidOver(FinalLineBreak) == Sets("true"),
+                    () => $"the window come in front to find the parent's .editorconfig rewritten unheard (Settings says {settings.SaidOver(FinalLineBreak)})");
+
+                File.WriteAllText(config, "root = true\n\n[*]\ninsert_final_newline = false\n");
+                Ui.Hold(MainWindow.AgentAway, "an agent's next call to come a while after its last, as one does after working in its own shell");
+                IReadOnlyList<string> unheard = AgentSays(window);
+                Assert.True(unheard is [var said] && said == Sets("false"),
+                    $"An agent's settings, asked once the parent's .editorconfig was rewritten unheard, say {string.Join("; ", unheard)}");
+            }
+        }
+        finally
+        {
+            settings.Close();
+            window.Close();
+        }
+
+        static string Sets(string value) => $"../.editorconfig sets insert_final_newline = {value} for *";
+
+        // As an agent's call comes to the window: the look again its coming asks for, then the tool.
+        static IReadOnlyList<string> AgentSays(MainWindow window)
+        {
+            Ui.Await(window.AgentCalling(), "the look again an agent's call asks for");
+            return Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetSettings(), "an agent's settings").Settings.Single(s => s.Name == "ensureFinalLineBreak").EditorConfig ?? [];
         }
     }
 

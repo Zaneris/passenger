@@ -9,18 +9,24 @@ namespace Passenger.Text;
 public sealed class EditorConfigFolder
 {
     /// <summary>Nothing set: no folder, or no .editorconfig over it.</summary>
-    public static readonly EditorConfigFolder None = new(string.Empty, []);
+    public static readonly EditorConfigFolder None = new(string.Empty, [], []);
 
-    private EditorConfigFolder(string folder, IReadOnlyList<SetKey> keys)
+    private EditorConfigFolder(string folder, IReadOnlyList<SetKey> keys, IReadOnlyList<EditorConfig.Place> above)
     {
         Folder = folder;
         Keys = keys;
+        Above = above;
     }
 
     /// <summary>The folder, canonical.</summary>
     public string Folder { get; }
 
     public IReadOnlyList<SetKey> Keys { get; }
+
+    /// <summary>Each place above the folder the read looked for an .editorconfig, nearest first, to the one marked
+    /// <c>root = true</c> or the walk's end (none where the folder's own is), with what it found there stamped as read, as an
+    /// open file's read keeps them (<see cref="EditorConfig.Places"/>).</summary>
+    public IReadOnlyList<EditorConfig.Place> Above { get; }
 
     /// <summary>Reads the .editorconfig files at the canonical paths <paramref name="under"/> the folder lists, then those
     /// above it.</summary>
@@ -36,9 +42,13 @@ public sealed class EditorConfigFolder
                 rooted |= written.Root && PathNames.Same(Path.GetDirectoryName(file) ?? file, folder);
             }
         }
+        List<EditorConfig.Place> places = [];
         foreach (string above in !rooted && Path.GetDirectoryName(folder) is { } parent ? FoldersUp.From(parent) : [])
         {
-            if (FoldersUp.Found(above, EditorConfig.FileName) is { } file && EditorConfig.WrittenIn(file) is { } written)
+            string? found = FoldersUp.Found(above, EditorConfig.FileName);
+            // Stamped before it is read, so a write between is found moved.
+            places.Add(new EditorConfig.Place(Path.Combine(above, EditorConfig.FileName), found is null ? null : FileStamp.Of(found)));
+            if (found is { } file && EditorConfig.WrittenIn(file) is { } written)
             {
                 keys.AddRange(written.Pairs.Select(p => new SetKey(file, p.Glob, p.Line, p.Key, p.Value)));
                 if (written.Root)
@@ -47,7 +57,7 @@ public sealed class EditorConfigFolder
                 }
             }
         }
-        return new EditorConfigFolder(folder, keys);
+        return new EditorConfigFolder(folder, keys, places);
     }
 }
 

@@ -22,7 +22,7 @@ public partial class MainWindow
     private readonly HashSet<OpenDocument> conflicted = [];
     private readonly HashSet<OpenDocument> gone = [];
 
-    /// <summary>The .editorconfig files the open files' conventions were read from, followed as they change.</summary>
+    /// <summary>The .editorconfig files the open files' conventions and Settings' lines were read from, followed as they change.</summary>
     private readonly ConventionsWatch conventions = new();
 
     /// <summary>The watch of the .editorconfig files the open files' conventions were read from, for a test.</summary>
@@ -209,8 +209,7 @@ public partial class MainWindow
         {
             session.Index.Apply(folder, changes.ComeOrGone);
         }
-        session.EditorConfigs.FilesChanged(changes.Paths, every: changes.Lost);
-        // An .editorconfig written, made or deleted: each open file it stands over follows what they say now.
+        // An .editorconfig written, made or deleted: each open file it stands over follows what they say now, as do Settings' lines.
         conventions.Heard(changes.Paths, every: changes.Lost || changes.Overflowed);
         if (changes.Paths.Any(p => Path.GetFileName(p) == EditorConfig.FileName))
         {
