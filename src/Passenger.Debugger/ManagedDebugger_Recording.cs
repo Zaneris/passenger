@@ -37,7 +37,8 @@ public partial class ManagedDebugger
     /// <summary>The region the program's recorder writes, where it was started to record.</summary>
     private RecorderRegion? _recorder;
 
-    /// <summary>Why the program, started to record, records nothing: no region could be made for it.</summary>
+    /// <summary>Why the program, started to record, records nothing: this adapter carries no recorder, no region could be
+    /// made for it, or its runtime did not load it.</summary>
     private Core.Words? _unrecorded;
 
     /// <summary>The ring's position read up to.</summary>
@@ -81,11 +82,16 @@ public partial class ManagedDebugger
     }
 
     /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
-    /// processor; null where it carries none, built where no cargo was.</summary>
+    /// processor; null where it carries none, built where no cargo was. A test's stand-in comes first
+    /// (<see cref="AdapterEnvironment.Recorder"/>).</summary>
     private static string? CarriedRecorder
     {
         get
         {
+            if (AdapterEnvironment.Recorder is { } standIn)
+            {
+                return standIn;
+            }
             string file = OperatingSystem.IsWindows() ? "passenger_recorder.dll" : OperatingSystem.IsMacOS() ? "libpassenger_recorder.dylib" : "libpassenger_recorder.so";
             string beside = Path.Combine(AppContext.BaseDirectory, "recorder", file);
             string resources = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "Resources", "debugger", "recorder", file));
@@ -95,10 +101,21 @@ public partial class ManagedDebugger
 
     /// <summary>Loads the recorder into a program about to start with <paramref name="environment"/>, where recording is on
     /// before it starts: the variables that load it added, its region made; nothing where this adapter carries no recorder
-    /// (<see cref="CarriedRecorder"/>), the program loads a profiler of its own, or no region can be made.</summary>
+    /// (<see cref="CarriedRecorder"/>), which the Timeline says, the program loads a profiler of its own, or no region can
+    /// be made.</summary>
     public void RecordFromStart(Dictionary<string, string> environment)
     {
-        if (_records && CarriedRecorder is { } library && RecorderFor(library, environment) is { } loading)
+        if (!_records)
+        {
+            return;
+        }
+        if (CarriedRecorder is not { } library)
+        {
+            _logger?.Invoke("This adapter carries no recorder, so the program records nothing");
+            _unrecorded = DebuggerWords.RecorderNotCarried;
+            return;
+        }
+        if (RecorderFor(library, environment) is { } loading)
         {
             foreach ((string name, string value) in loading)
             {
@@ -122,7 +139,7 @@ public partial class ManagedDebugger
         if (_recorder is null)
         {
             _logger?.Invoke("No region for the recorder could be made, so the program records nothing");
-            _unrecorded = RecorderRoom.Short();
+            _unrecorded = RecorderRoom.Short() ?? DebuggerWords.RecorderNotLoaded;
             return null;
         }
         _recorder.Set(RecorderLayout.States.Recording, _records);
@@ -150,6 +167,19 @@ public partial class ManagedDebugger
         }
         _recorder.Set(RecorderLayout.States.Recording, _records);
         _recorder.Write32(RecorderLayout.Header.Limit, _callsASecond);
+    }
+
+    /// <summary>At CoreLib's load, which the runtime begins only once it has loaded the profiler it was given: a region the
+    /// recorder never took (the system refused its library, or anything else kept the runtime from it) records nothing,
+    /// which the Timeline says, and is let go.</summary>
+    private void RecorderLoaded()
+    {
+        if (_recorder is { } region && (region.State & RecorderLayout.States.Loaded) == 0)
+        {
+            _logger?.Invoke("The program's runtime did not load the recorder, so the program records nothing");
+            _unrecorded = DebuggerWords.RecorderNotLoaded;
+            LetGoOfRecorder();
+        }
     }
 
     /// <summary>The program the region is for, written before it runs.</summary>

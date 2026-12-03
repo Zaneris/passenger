@@ -1508,6 +1508,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Sem gravar: a memória compartilhada do sistema (/dev/shm) tem {free} livres, menos que os {needed} de que uma gravação precisa. Um contêiner recebe mais com o --shm-size do docker run</target>
         <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
       </trans-unit>
+      <trans-unit id="RecorderNotLoaded">
+        <source>Not recording: the program's runtime did not load Passenger's recorder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem gravar: o runtime do programa não carregou o gravador do Passenger</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but its .NET runtime never loaded the recorder Passenger gave it (the system refused the library, or something else kept the runtime from it), so it records nothing.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNotCarried">
+        <source>Not recording: this Passenger carries no recorder for this system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem gravar: este Passenger não inclui nenhum gravador para este sistema</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but this build of Passenger has no recorder library for the computer's system and processor (built without Rust's cargo), so it records nothing.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">Não lido: faz referência a memória que não pôde ser lida</target>

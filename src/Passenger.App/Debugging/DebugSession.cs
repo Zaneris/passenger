@@ -1256,9 +1256,22 @@ public sealed class DebugSession
     /// records its calls.</summary>
     public bool RecordsFromStart { get; private set; }
 
-    /// <summary>Why a program held for the debugger, started to record, records nothing: shared memory had no room for the
-    /// region Passenger makes it (<see cref="RecorderRoom"/>); null otherwise.</summary>
+    /// <summary>Why a program started to record records nothing: shared memory had no room for the region Passenger makes one
+    /// held for the debugger (<see cref="RecorderRoom"/>), or as its debugger said once it read the recording (its runtime
+    /// did not load the recorder, this Passenger carries none); null otherwise.</summary>
     public Words? Unrecorded { get; private set; }
+
+    /// <summary>Why this session's program records none of its calls: why it can record none (<see cref="Recordable"/>), else
+    /// why, started to record, it records nothing (<see cref="Unrecorded"/>); null for one that records or may.</summary>
+    public Words? RecordsNothing => Recordable ?? Unrecorded;
+
+    /// <summary>Takes what the debugger said of the recording as it read it: why the program records nothing, which holds
+    /// for the session's life.</summary>
+    public void HeardRecording(TimelineResponse read)
+    {
+        UiThread.Check();
+        Unrecorded ??= read.Unrecorded?.Said;
+    }
 
     /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
     /// app reached through the relay (whose runtime loads the relay where the recorder would load), a Functions app's worker

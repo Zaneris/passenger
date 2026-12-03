@@ -176,9 +176,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's stops and breakpoints as one flow, each step one test's check in an instance of its own: a
     /// million-character local answered by its first characters and length, a debugged test run's tally as it ends, an
-    /// async program's unhandled exception stopping once at its throw, a Release build's step out and over, a
-    /// breakpoint at a lambda's column or line and one in a lambda written away from its closed file, one outside a
-    /// file's lines or in no file refused, a temporary breakpoint and one waiting for another, and a recorded run stepped back.</summary>
+    /// async program's unhandled exception stopping once at its throw, a Release build's step out and over, a breakpoint at
+    /// a lambda's column or line and one in a lambda written away from its closed file, one outside a file's lines or in no
+    /// file refused, a temporary breakpoint and one waiting for another, a recorded run stepped back, an unloaded recorder.</summary>
     [Fact]
     public async Task An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written()
     {
@@ -191,6 +191,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents breakpoint outside a files lines or in no file is refused and none is kept", () => new McpDebuggingTests(restored), t => t.An_agents_breakpoint_outside_a_files_lines_or_in_no_file_is_refused_and_none_is_kept());
         await Flow.StepApartAsync("an agents temporary breakpoint and one waiting for a tracepoint stop as they say and are listed so", () => new McpDebuggingTests(restored), t => t.An_agents_temporary_breakpoint_and_one_waiting_for_a_tracepoint_stop_as_they_say_and_are_listed_so());
         await Flow.StepApartAsync("an agents recorded run steps back into a call it ran past and reads its argument and return", () => new McpDebuggingTests(restored), t => t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return());
+        await Flow.StepApartAsync("an agents run whose recorder did not load says so at its stop and a step back", () => new McpDebuggingTests(restored), t => t.An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back());
     }
 
     /// <summary>An agent's debug_start, recording by default, runs Twice(1) and stops before Twice(2), saying it records and
@@ -255,6 +256,30 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
         static string? Valued(JsonElement moment, string name) => moment.GetProperty("values").EnumerateArray()
             .FirstOrDefault(v => v.GetProperty("name").GetString() == name) is { ValueKind: JsonValueKind.Object } found ? found.GetProperty("value").GetString() : null;
+    }
+
+    /// <summary>An agent's debug_start of a program whose runtime does not load the recorder, a file no system loads given in
+    /// its place, stops as it would: its answer and debug_state's say the recorder did not load, where a run that recorded
+    /// nothing yet counts its moments, and a step back is refused saying so.</summary>
+    private async Task An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back()
+    {
+        await TakeFolderAsync();
+        string folder = TestFolders.Create("recorder-");
+        TestFolders.Write(folder, "not-a-library", "a recorder no system loads\n");
+        await using McpClient client = await Start(["--mcp", Folder],
+            environment: new() { [global::Passenger.Dap.AdapterEnvironment.RecorderVariable] = Path.Combine(folder, "not-a-library") }, languageServer: false);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        JsonElement stop = await Call(client, McpTools.DebugStart);
+        Assert.True((stop.GetProperty("location").GetString(), Recording(stop)) == ("Program.cs:4:5", DebuggerWords.RecorderNotLoaded.English),
+            $"debug_start of a program whose runtime did not load the recorder answered {stop}, where it stops at Program.cs:4 saying the recorder did not load");
+        JsonElement state = await Call(client, McpTools.DebugState);
+        Assert.True(Recording(state) == DebuggerWords.RecorderNotLoaded.English, $"debug_state at the stop answered {state}, where it says the recorder did not load");
+        CallToolResult back = await Result(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+        Assert.True(back.IsError == true && Text(back).Contains(DebuggerWords.RecorderNotLoaded.English, StringComparison.Ordinal),
+            $"debug_step back where the recorder did not load answered {Text(back)}, where it is refused saying so");
+        await Call(client, McpTools.Stop);
+
+        static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;
     }
 
     /// <summary>An agent's temporary breakpoint and one waiting for a tracepoint that holds at the loop's third turn are listed

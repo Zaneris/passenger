@@ -1215,6 +1215,14 @@
     <value>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</value>
     <comment>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</comment>
   </data>
+  <data name="RecorderNotLoaded" xml:space="preserve">
+    <value>Not recording: the program's runtime did not load Passenger's recorder</value>
+    <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but its .NET runtime never loaded the recorder Passenger gave it (the system refused the library, or something else kept the runtime from it), so it records nothing.</comment>
+  </data>
+  <data name="RecorderNotCarried" xml:space="preserve">
+    <value>Not recording: this Passenger carries no recorder for this system</value>
+    <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but this build of Passenger has no recorder library for the computer's system and processor (built without Rust's cargo), so it records nothing.</comment>
+  </data>
   <data name="RecordedUnreadable" xml:space="preserve">
     <value>Not read: it refers to memory that could not be read</value>
     <comment>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</comment>

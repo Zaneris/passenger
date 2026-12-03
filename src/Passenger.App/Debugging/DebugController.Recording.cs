@@ -80,9 +80,10 @@ public sealed partial class DebugController
     /// <summary>The past stop the frames and values show: a snapshot or a recorded moment; null for none.</summary>
     public TakenSnapshot? ShownPast => view.ShownSnapshot;
 
-    /// <summary>What a timeline keeps, let go and left out, as the Timeline pane says it, after whether the program records now,
-    /// for an agent.</summary>
-    public string TimelineWords(TimelineResponse read) => $"{(read.Recording ? "Recording" : "Not recording now")}: {DebugModel.Said(read).English}";
+    /// <summary>What a session's timeline keeps, let go and left out, as the Timeline pane says it, after whether the program
+    /// records now, for an agent; why it records nothing where it does (<see cref="DebugSession.RecordsNothing"/>).</summary>
+    public static string TimelineWords(DebugSession session, TimelineResponse read) => session.RecordsNothing is { } why ? why.English
+        : $"{(read.Recording ? "Recording" : "Not recording now")}: {DebugModel.Said(read).English}";
 
     /// <summary>Turns recording on or off for every program debugged now and those started after, as the setting changes.</summary>
     public void SetRecording(bool on)
@@ -107,7 +108,7 @@ public sealed partial class DebugController
     /// <summary>Why Restart to Record goes nowhere: nothing debugged, a program that cannot record (another debugger's, one
     /// attached to as it ran or elsewhere), one recording already (every run started while Settings records), or one only
     /// what started it starts again (a test run's host, a game Godot's editor plays); null where restarting it records.</summary>
-    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready
+    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.RecordsNothing ?? (Session.RecordsFromStart ? Refusals.RecordsAlready
         : TabOf(Session) is { StartedElsewhere: true } ? Refusals.RecordsFromItsStart : null);
 
     /// <summary>The recorder made ready for a program another program starts held for the debugger to attach to, where it
@@ -163,7 +164,7 @@ public sealed partial class DebugController
             return read.Timeline;
         }
         int stop = session.Stops;
-        TimelineResponse now = await session.TimelineAsync(session.StoppedThread);
+        TimelineResponse now = await ReadAsync(session, null);
         timeline = (session, stop, now);
         return now;
     }
@@ -189,7 +190,16 @@ public sealed partial class DebugController
         {
             return read;
         }
-        return await session.TimelineAsync(session.StoppedThread, new TimelineArguments(Count: 0));
+        return await ReadAsync(session, new TimelineArguments(Count: 0));
+    }
+
+    /// <summary>The stopped thread's timeline, all of it or <paramref name="window"/>, what the debugger says of the recording
+    /// taken by the session (<see cref="DebugSession.HeardRecording"/>).</summary>
+    private static async Task<TimelineResponse> ReadAsync(DebugSession session, TimelineArguments? window)
+    {
+        TimelineResponse read = await session.TimelineAsync(session.StoppedThread, window);
+        session.HeardRecording(read);
+        return read;
     }
 
     /// <summary>The Timeline pane follows the chosen session: at a stop of a program that records or recorded, its newest
@@ -232,7 +242,7 @@ public sealed partial class DebugController
         TimelineResponse read;
         try
         {
-            read = window.Count is null ? await TimelineAsync(session) : await session.TimelineAsync(session.StoppedThread, window);
+            read = window.Count is null ? await TimelineAsync(session) : await ReadAsync(session, window);
         }
         catch (DapException refused)
         {
@@ -262,7 +272,7 @@ public sealed partial class DebugController
     /// <summary>Why a step back to the throw of the exception stopped on (or to the call it was thrown in) goes nowhere: no
     /// stop on an exception, a program that records nothing, or none of its throw recorded once read; null where it goes.</summary>
     private Words? WhyNotStepBackToThrow(bool call) => NotPaused() ?? (Session!.StopReason != StopReasons.Exception ? Refusals.NotOnException
-        : Session.Recordable ?? (!Session.RecordsFromStart ? Refusals.StartedUnrecorded
+        : Session.RecordsNothing ?? (!Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : ReadAtStop is { } read && MomentSteps.Throw(read.Moments) is null ? Refusals.ThrowUnrecorded
         : call && ReadAtStop is { } whole && MomentSteps.Throw(whole.Moments) is (_, null) ? Refusals.NoCallHolding
         : null));
@@ -309,7 +319,7 @@ public sealed partial class DebugController
 
     /// <summary>Why a step back goes nowhere now (a program started recording nothing has recorded nothing; once the
     /// timeline is read, nothing it keeps is one the step goes to); null where it goes.</summary>
-    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Recordable is { } unrecordable ? unrecordable
+    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
         : !Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null

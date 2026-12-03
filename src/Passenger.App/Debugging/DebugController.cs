@@ -3266,7 +3266,7 @@ public sealed partial class DebugController : IDisposable
     /// recording holds.</summary>
     private Words SaidStopped(DebugSession session, string name, bool read) => session.State switch
     {
-        DebugState.Starting when session.Records && session.Recordable is null => DebuggingWords.DebuggingRecorded(name),
+        DebugState.Starting when session.Records && session.RecordsNothing is null => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
         DebugState.Paused when !read => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Said),

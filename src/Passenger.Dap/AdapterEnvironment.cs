@@ -74,6 +74,11 @@ public static class AdapterEnvironment
     [IdentifierHome]
     public const string UnplaceCatchesVariable = "PASSENGER_ENGINE_UNPLACE_CATCHES";
 
+    /// <summary>The variable naming a file the engine gives a program's runtime to load as its recorder in place of the one
+    /// it carries, one the runtime refuses, as dyld once refused the recorder: a test's hold.</summary>
+    [IdentifierHome]
+    public const string RecorderVariable = "PASSENGER_ENGINE_RECORDER";
+
     /// <summary>How long an evaluation runs when nothing says otherwise.</summary>
     public static readonly TimeSpan DefaultEvaluationTimeout = TimeSpan.FromSeconds(5);
 
@@ -120,6 +125,9 @@ public static class AdapterEnvironment
 
     /// <summary>The thread's name <see cref="HoldStartVariable"/> gives, or null for none.</summary>
     public static string? HoldStart => Environment.GetEnvironmentVariable(HoldStartVariable) is { Length: > 0 } thread ? thread : null;
+
+    /// <summary>The file <see cref="RecorderVariable"/> names, or null for none.</summary>
+    public static string? Recorder => Environment.GetEnvironmentVariable(RecorderVariable) is { Length: > 0 } file ? file : null;
 
     /// <summary>The module's file name <see cref="FailAtModuleVariable"/> gives, or null for none.</summary>
     public static string? FailAtModule => Environment.GetEnvironmentVariable(FailAtModuleVariable) is { Length: > 0 } module ? module : null;

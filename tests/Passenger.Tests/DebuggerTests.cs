@@ -222,7 +222,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
     /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's
     /// captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread started
-    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded and boxed values, recorded.</summary>
+    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed values, an unloaded recorder.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -361,6 +361,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a ref past a buffer's end and a library loaded where an unloaded one lay record as they run alone", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a recorder the program's runtime did not load is said where its Timeline and a step back look", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1095,6 +1101,38 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
+            window.Close();
+        }
+    }
+
+    /// <summary>A program started to record whose runtime does not load the recorder, a file no system loads given in its place
+    /// as dyld once refused it, runs and stops as it would: its Timeline and a step back say the recorder did not load,
+    /// not that nothing is recorded yet.</summary>
+    private void A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look()
+    {
+        Write("Program.cs", "int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nint Add(int a, int b) => a + b;\n");
+        string folder = TestFolders.Create("recorder-");
+        TestFolders.Write(folder, "not-a-library", "a recorder no system loads\n");
+        Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.RecorderVariable, Path.Combine(folder, "not-a-library"));
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 1);
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line == 2,
+                "the stop after Add's call, its recorder not loaded");
+            Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+            EmptyState noMoments = ((Panel)window.DebugWindow.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
+            Ui.WaitFor(() => noMoments.IsEffectivelyVisible && noMoments.Text == DebuggerWords.RecorderNotLoaded.Shown && noMoments.Offered is null,
+                () => $"the Timeline to say the program's runtime did not load the recorder, offering nothing, where it says {noMoments.Text} offering {noMoments.Offered}");
+            Assert.Equal(DebuggerWords.RecorderNotLoaded.Shown, window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.Shown);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program whose recorder did not load to end");
+            Assert.Contains("sum 5", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.RecorderVariable, null);
             window.Close();
         }
     }

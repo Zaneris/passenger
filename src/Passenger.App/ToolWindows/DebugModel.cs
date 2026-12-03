@@ -763,14 +763,13 @@ public sealed class DebugModel
     internal void Want(TimelineArguments window) => TimelineWanted?.Invoke(this, window);
 
     /// <summary>Why the Timeline lists no moment, as every action of a stop says it, the debugger's kind known once it
-    /// has started: a program no run of which records, one started recording nothing, else that nothing is recorded before
-    /// the stop.</summary>
+    /// has started: a program no run of which records, one started to record whose recorder did not load or had no room
+    /// (<see cref="DebugSession.Unrecorded"/>), one started recording nothing, else that nothing is recorded before the stop.</summary>
     public Words TimelineEmpty() => NotLive()
         ?? (Chosen!.Session is { State: not DebugState.Starting, Recordable: { } unrecordable } ? unrecordable : null)
         ?? NotPaused()
         ?? Chosen.Session?.Unrecorded
         ?? (Chosen.Session is { RecordsFromStart: false } ? Refusals.StartedUnrecorded : null)
-        ?? TimelineRead?.Unrecorded?.Said
         ?? Refusals.NothingRecorded;
 
     /// <summary>What a timeline keeps and let go, plainly: how many moments led to the stop of how many recorded.</summary>

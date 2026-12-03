@@ -3209,7 +3209,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         IReadOnlyList<DapMoment> moments = (await debugger.TimelineAsync(paused)).Moments;
         DapMoment chosen = moments.FirstOrDefault(m => m.Index == number) ?? throw new ModelContextProtocol.McpException(moments.Count == 0
-            ? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
+            ? paused.RecordsNothing?.English ?? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
             : $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)");
         await debugger.ShowMomentAsync(paused, chosen);
         return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)
@@ -3262,7 +3262,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
         return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
             m.Place.Source?.Path is { } path ? $"{Relative(path)}:{m.Place.Line}" : m.Place.Name, m.Depth))], "moment", "the newest are listed first",
-            note: Session.Debug.TimelineWords(read));
+            note: DebugController.TimelineWords(paused, read));
     });
 
     [McpServerTool(Name = McpTools.DebugPause, Title = "Pause", Destructive = false), Description("Pauses the running program wherever it is.")]
@@ -3843,18 +3843,20 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline pane says it, and how
-    /// an agent goes through it, its moments counted, none listed; why it records nothing where it can record none
-    /// (<see cref="DebugSession.Recordable"/>), and why not where the debugger did not answer (the program went on meanwhile).</summary>
+    /// an agent goes through it, its moments counted, none listed; why it records nothing where it records none (it can't,
+    /// or its recorder did not load: <see cref="DebugSession.RecordsNothing"/>), and why not where the debugger did not
+    /// answer (the program went on meanwhile).</summary>
     private async Task<string> RecordingSaidAsync(DebugSession session)
     {
-        if (session.Recordable is { } unrecordable)
+        if (session.RecordsNothing is { } unrecordable)
         {
             return unrecordable.English;
         }
         try
         {
             TimelineResponse read = await Session.Debug.TimelineCountAsync(session);
-            return $"{Session.Debug.TimelineWords(read)} {McpTools.DebugStep} back steps through them, {McpTools.DebugState} of timeline lists them.";
+            return session.RecordsNothing is { } heard ? heard.English
+                : $"{DebugController.TimelineWords(session, read)} {McpTools.DebugStep} back steps through them, {McpTools.DebugState} of timeline lists them.";
         }
         catch (DapException error)
         {
