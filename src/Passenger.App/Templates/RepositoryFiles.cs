@@ -151,7 +151,7 @@ public static class RepositoryFiles
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return ((IReadOnlyList<string>)written, TemplateWords.FileNotWritten(NameOf(file), Words.Verbatim(error.Message)));
+                    return ((IReadOnlyList<string>)written, TemplateWords.FileNotWritten(NameOf(file), RefusedException.Of(error)));
                 }
             }
             return ((IReadOnlyList<string>)written, (Words?)null);
@@ -251,7 +251,7 @@ public static class RepositoryFiles
         }
         catch (IOException refused)
         {
-            return (null, Words.Verbatim(refused.Message));
+            return (null, RefusedException.Of(refused));
         }
         try
         {

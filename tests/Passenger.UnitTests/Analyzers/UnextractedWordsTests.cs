@@ -12,8 +12,8 @@ namespace Passenger.UnitTests.Analyzers;
 /// <summary>The words rules over code compiled in memory, turned on as .editorconfig turns them on. PSG0012 (<see cref="UnextractedWords"/>):
 /// words written in the code, English for agents and logs ([EnglishOnly]) or an enum's name made Words, a control's words or a
 /// listed item, Words made a string or said in one language and made Words again, are flagged; a name, words with no letter,
-/// Words given whole and code marked [VerbatimWords] pass, but where a sweep asks. PSG0014 (<see cref="AgentsWords"/>), where
-/// agents read: Words made a string, given as an object or read as Shown. PSG0013 (<see cref="WordsComparisons"/>): Words
+/// Words given whole and code marked [VerbatimWords] pass, but where a sweep asks (an exception's message, given to
+/// Words.Verbatim too). PSG0014 (<see cref="AgentsWords"/>), where agents read: Words made a string, given as an object or read as Shown. PSG0013 (<see cref="WordsComparisons"/>): Words
 /// compared with a string. PSG0015 (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object. PSG0016
 /// (<see cref="UnwordedFailures"/>): a failure made from a message written in the code; an argument's exception, one only a
 /// bug reaches and one made where [VerbatimWords] marks an agent's words pass. PSG0017 (<see cref="WordsThroughStrings"/>): such words kept first in a string, a list or what a delegate
@@ -50,6 +50,10 @@ public class UnextractedWordsTests
         ("Assert.Equal(Words.Verbatim(name), Words.Verbatim(name));", null, null),
         ("Words w = new System.Exception().Message;", "new System.Exception().Message, an exception's message, is made Words", "messages"),
         ("Words w = new System.Exception().Message;", null, "verbatim"),
+        ("Words w = Words.Verbatim(new System.Exception().Message);", "new System.Exception().Message, an exception's message, is made Words as written", "messages"),
+        ("System.Exception? e = null; Words w = Words.Verbatim(e?.InnerException?.Message ?? name);", "e?.InnerException?.Message ?? name, an exception's message, is made Words as written", "messages"),
+        ("Words w = Words.Verbatim(new System.Exception().Message);", null, "verbatim"),
+        ("Words w = Words.Verbatim(new Parsed(name, 3).Message);", null, "messages"),
         ("Words w = name.Trim();", "name.Trim() is made Words as it is", "messages, verbatim"),
         ("Words w = name;", null, "messages, verbatim"),
         ("Words w = Words.Verbatim(name);", null, "messages, verbatim"),
@@ -158,6 +162,7 @@ public class UnextractedWordsTests
             {
                 public static Passenger.Core.Words Said() => "The file is gone";
                 public static System.Exception Refused() => new System.InvalidOperationException("The file is gone");
+                public static Passenger.Core.Words Failed(System.Exception failure) => Passenger.Core.Words.Verbatim(failure.Message);
             }
             [Passenger.VerbatimWords("a parser's own words, said as written")]
             public sealed record Parsed(string Message, int Start);

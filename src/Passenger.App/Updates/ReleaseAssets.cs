@@ -107,7 +107,7 @@ public static class ReleaseAssets
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            throw new ReleaseAssetException(UpdatesWords.AssetNotUnpacked(what, Words.Verbatim(failed.Message)));
+            throw new ReleaseAssetException(UpdatesWords.AssetNotUnpacked(what, RefusedException.Of(failed)));
         }
         finally
         {

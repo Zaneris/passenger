@@ -157,7 +157,7 @@ internal static class Rules
             + "Numbers.Said, Plural.Of) or an enum's value named, made Words or a control's words, read alike in every "
             + "language. Turned on for src/ in .editorconfig; code whose words are English by design (an agent's answer) is "
             + "marked [VerbatimWords] where it is. A sweep's passenger_words_sweep there (messages, verbatim) asks for an "
-            + "exception's message made Words and any other string made Words as it is.");
+            + "exception's message made Words, given to Words.Verbatim too, and any other string made Words as it is.");
 
     public static readonly DiagnosticDescriptor WordsComparedWithString = new(
         "PSG0013",

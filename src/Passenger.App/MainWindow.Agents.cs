@@ -136,7 +136,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or SocketException or ArgumentException or UnauthorizedAccessException)
             {
-                Say(McpWords.CannotReachWindow(Words.Verbatim(error.Message)));
+                Say(McpWords.CannotReachWindow(RefusedException.Of(error)));
                 // Logged too: an agent waiting for the window learns why only from the log (a socket folder another user made first).
                 IdeErrors.Write($"Agents: the window on {Folder ?? "no folder"} cannot listen for agents: {error.Message}");
             }

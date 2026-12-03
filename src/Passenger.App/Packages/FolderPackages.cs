@@ -495,7 +495,7 @@ public sealed partial class FolderPackages
             return Words.Verbatim(failed);
         }
         return await EditorArea.LandedAsync(writes.Texts.Keys, null) is [(string path, Exception unlanded), ..]
-            ? PackagesWords.CouldNotWrite(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(unlanded.Message))
+            ? PackagesWords.CouldNotWrite(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unlanded))
             : null;
     }
 
@@ -728,14 +728,14 @@ public sealed partial class FolderPackages
                 }
                 catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
                 {
-                    return PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(failed.Message));
+                    return PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(failed));
                 }
             }
             return null;
         });
         if (refused is null && await EditorArea.LandedAsync(back.Select(b => b.Path), null) is [(string path, Exception unlanded), ..])
         {
-            refused = PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(unlanded.Message));
+            refused = PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unlanded));
         }
         Line?.Invoke(this, refused ?? PackagesWords.FailedPutBack(PackageOutcome.Named(back.Select(b => b.Path).ToList())));
         return refused is null;

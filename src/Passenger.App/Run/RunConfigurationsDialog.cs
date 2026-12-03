@@ -481,7 +481,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 if (!aspireClosed && generation == aspireReading)
                 {
-                    AspireTable.Say(error is Lsp.LanguageServerFailed failed ? failed.Why : Words.Verbatim(error.Message));
+                    AspireTable.Say(error is Lsp.LanguageServerFailed failed ? failed.Why : RefusedException.Of(error));
                 }
             }
         }

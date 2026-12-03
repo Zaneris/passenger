@@ -89,7 +89,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Forget(shadow);
-            say(XamlWords.CopyFailed(Words.Verbatim(error.Message)));
+            say(XamlWords.CopyFailed(RefusedException.Of(error)));
             return null;
         }
     }

@@ -1248,7 +1248,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         catch (FileNotFoundException missing)
         {
-            return Words.Verbatim(missing.Message);
+            return RefusedException.Of(missing);
         }
         parts.Views.Build.Append($"{ChildProcesses.Shown(start)}\n");
         Task<EfOutcome> running = EfRun.RunAsync(start, parts.Views.Build.Sink, work.Stopping);
@@ -1287,7 +1287,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed) && !work.IsStopped)
         {
-            return MigrationsWords.FeedsUnread(Words.Verbatim(failed.Message));
+            return MigrationsWords.FeedsUnread(RefusedException.Of(failed));
         }
         if (alignment is null)
         {

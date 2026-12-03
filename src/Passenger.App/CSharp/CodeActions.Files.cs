@@ -227,7 +227,7 @@ internal sealed partial class CodeActions
             foreach ((string unsaved, Exception refused) in await recording.LandedAsync(null))
             {
                 changed.RemoveAll(c => PathNames.Same(c.Path, unsaved));
-                left.Add(new FileLeft(unsaved, PassedOver.Unsaved, AssistWords.FileWhy(Words.Verbatim(relative(unsaved)), AssistWords.NotSaved(Words.Verbatim(refused.Message)))));
+                left.Add(new FileLeft(unsaved, PassedOver.Unsaved, AssistWords.FileWhy(Words.Verbatim(relative(unsaved)), AssistWords.NotSaved(RefusedException.Of(refused)))));
             }
         }
         return failed is null ? new FilesTidied(files.Count, changed, left, stopped) : throw new RefusedException(Refusals.NotApplied(name, failed));
@@ -355,7 +355,7 @@ internal sealed partial class CodeActions
         }
         if (await EditorArea.LandedAsync(files, null) is [(string path, Exception refused), ..])
         {
-            return (AssistWords.FileWhy(Words.Verbatim(Path.GetFileName(path)), AssistWords.NotSaved(Words.Verbatim(refused.Message))), []);
+            return (AssistWords.FileWhy(Words.Verbatim(Path.GetFileName(path)), AssistWords.NotSaved(RefusedException.Of(refused))), []);
         }
         Dictionary<string, string> breaks = files.ToDictionary(f => f, f => context.Editors.Find(f)?.Text.LineEnding ?? FileText.Load(f)?.Break ?? "\n", PathNames.Comparer);
         Dictionary<OpenDocument, long> places = files.Select(context.Editors.Find).OfType<OpenDocument>().ToDictionary(d => d, d => d.Text.UndoPlace);

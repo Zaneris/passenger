@@ -509,7 +509,7 @@ public sealed class ProjectModels
             // A folder deleted under the window, a host that would not start or ended: the projects stand as they were.
             if (mine == generation)
             {
-                Problem = error is ProjectHostFailed failed ? failed.Why : Words.Verbatim(error.Message);
+                Problem = error is ProjectHostFailed failed ? failed.Why : RefusedException.Of(error);
                 IdeErrors.Write($"The project host could not evaluate the projects of {following}: {Problem.English}");
                 if (error is ProjectHostFailed { MissingSdk: { } missing })
                 {

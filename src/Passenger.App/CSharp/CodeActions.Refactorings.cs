@@ -357,13 +357,13 @@ internal sealed partial class CodeActions
                 recording.Wrote(doomed.Path, doomed.Text, after);
                 if (await recording.LandedAsync(said => context.Say(said)) is [(_, Exception refused), ..])
                 {
-                    return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, Words.Verbatim(refused.Message)));
+                    return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, RefusedException.Of(refused)));
                 }
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, Words.Verbatim(error.Message)));
+            return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, RefusedException.Of(error)));
         }
         Words deleted = doomed.Uses.Count == 0 ? AssistWords.Deleted(Declared(removal)) : AssistWords.DeletedLeaving(Declared(removal), doomed.Uses.Count);
         return new RefactorOutcome(deleted, null,

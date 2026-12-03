@@ -25,9 +25,9 @@ public sealed class FeedUnanswered(Words why, HttpStatusCode? status = null) : H
 {
     public Words Why => why;
 
-    /// <summary>Why a feed failed, said in each reader's language: Passenger's own words where it said why, else the
-    /// failure's own message as written.</summary>
-    public static Words Of(Exception failed) => failed is IWordedFailure worded ? worded.Why : Words.Verbatim(failed.Message);
+    /// <summary>Why a feed failed, said in each reader's language: Passenger's own words where it said why or has them for a
+    /// common failure of .NET's (<see cref="SystemFailures"/>), else the failure's own message as written.</summary>
+    public static Words Of(Exception failed) => SystemFailures.Of(failed);
 
     /// <summary>Several feeds' failures said together, each after its feed's name.</summary>
     public static Words Joined(IEnumerable<(string Feed, Words Problem)> failed) =>

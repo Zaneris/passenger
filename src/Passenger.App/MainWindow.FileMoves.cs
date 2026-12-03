@@ -449,7 +449,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return Words.Verbatim(error.Message);
+            return RefusedException.Of(error);
         }
     }
 

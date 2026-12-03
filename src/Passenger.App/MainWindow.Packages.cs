@@ -141,7 +141,7 @@ public partial class MainWindow
                 }
                 catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
                 {
-                    return CSharp.RefactorOutcome.Refused(PackagesWords.FixVersionsUnread(Words.Verbatim(e.Id), Words.Verbatim(failed.Message)));
+                    return CSharp.RefactorOutcome.Refused(PackagesWords.FixVersionsUnread(Words.Verbatim(e.Id), RefusedException.Of(failed)));
                 }
                 if (fix is null)
                 {

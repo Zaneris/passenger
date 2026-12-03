@@ -281,11 +281,11 @@ public static class EndpointClient
         }
         catch (HttpRequestException error)
         {
-            return new EndpointResponse { Error = Words.Verbatim(error.InnerException?.Message ?? error.Message), Elapsed = clock.Elapsed };
+            return new EndpointResponse { Error = SystemFailures.Of(error.InnerException ?? error), Elapsed = clock.Elapsed };
         }
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException or FormatException or IOException)
         {
-            return new EndpointResponse { Error = Words.Verbatim(error.Message), Elapsed = clock.Elapsed };
+            return new EndpointResponse { Error = SystemFailures.Of(error), Elapsed = clock.Elapsed };
         }
     }
 
@@ -358,7 +358,7 @@ public static class EndpointClient
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            return (null, Words.Verbatim(error.Message));
+            return (null, SystemFailures.Of(error));
         }
     }
 

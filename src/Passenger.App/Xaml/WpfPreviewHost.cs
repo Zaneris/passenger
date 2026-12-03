@@ -52,7 +52,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         catch (Exception error) when (ChildFailures.Of(error))
         {
             started.Dispose();
-            preview.Say(XamlWords.CouldNotStart(Words.Verbatim(error.Message)));
+            preview.Say(XamlWords.CouldNotStart(RefusedException.Of(error)));
             return null;
         }
     }

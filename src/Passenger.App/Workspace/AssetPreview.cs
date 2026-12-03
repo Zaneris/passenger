@@ -118,7 +118,7 @@ public sealed class AssetPreview : IDisposable
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException)
         {
-            throw new FileRefusedException(font ? WorkspaceWords.FontUndecodedBecause(Words.Verbatim(error.Message)) : WorkspaceWords.ImageUndecodedBecause(Words.Verbatim(error.Message)), error);
+            throw new FileRefusedException(font ? WorkspaceWords.FontUndecodedBecause(RefusedException.Of(error)) : WorkspaceWords.ImageUndecodedBecause(RefusedException.Of(error)), error);
         }
         asset.read = SHA256.HashData(bytes);
         return asset;

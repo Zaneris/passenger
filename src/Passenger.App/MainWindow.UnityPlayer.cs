@@ -74,7 +74,7 @@ public partial class MainWindow
         }
         catch (Exception unstarted) when (unstarted is System.ComponentModel.Win32Exception or IOException)
         {
-            return (null, BuildWords.UnityPlayerUnbuilt(name, Words.Verbatim(unstarted.Message)));
+            return (null, BuildWords.UnityPlayerUnbuilt(name, RefusedException.Of(unstarted)));
         }
     }
 }

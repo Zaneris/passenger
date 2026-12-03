@@ -849,7 +849,7 @@ public sealed class ContainersView : DockPanel
                 }
                 catch (Exception failed) when (ChildFailures.Of(failed))
                 {
-                    return Words.Verbatim(failed.Message);
+                    return RefusedException.Of(failed);
                 }
             });
             parts.Say(problem is null ? ContainerWords.CommandDone(ContainerEngine.Words(words)) : ContainerWords.CommandFailed(ContainerEngine.Words(words), problem));

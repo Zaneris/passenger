@@ -2058,7 +2058,7 @@ public sealed class VcsController : IDisposable
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {
-                return Report(false, VcsWords.WorktreeNotTrashed(Words.Verbatim(worktree.Name), Words.Verbatim(refused.Message)));
+                return Report(false, VcsWords.WorktreeNotTrashed(Words.Verbatim(worktree.Name), RefusedException.Of(refused)));
             }
         }
         GitResult forgot = await repository.ForgetWorktreeAsync(worktree.Folder);
@@ -2607,12 +2607,12 @@ public sealed class VcsController : IDisposable
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {
-                return Report(false, Words.Verbatim(refused.Message));
+                return Report(false, RefusedException.Of(refused));
             }
             // Marked resolved only once it holds the result: git stages what the disk has.
             if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, waiting)) is [(_, Exception unlanded), ..])
             {
-                return Report(false, Words.Verbatim(unlanded.Message));
+                return Report(false, RefusedException.Of(unlanded));
             }
             GitResult marked = await repository.MarkResolvedAsync(path);
             ReloadOpenFiles();

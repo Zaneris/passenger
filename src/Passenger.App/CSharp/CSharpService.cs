@@ -1865,7 +1865,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         catch (Exception error)
         {
-            Words why = error is LanguageServerFailed failed ? failed.Why : Words.Verbatim(error.Message);
+            Words why = error is LanguageServerFailed failed ? failed.Why : RefusedException.Of(error);
             IdeErrors.Write($"The C# language server could not start for {opening.Folder}: {error}");
             Progress = null;
             Unavailable = why;

@@ -713,7 +713,7 @@ public sealed class VsTestRunner : ITestRunner
             RunSummary summary;
             lock (all)
             {
-                Words? why = testRunCompleteArgs.IsAborted && !testRunCompleteArgs.IsCanceled ? BrokenOff(testRunCompleteArgs.Error) : testRunCompleteArgs.Error?.Message;
+                Words? why = testRunCompleteArgs.IsAborted && !testRunCompleteArgs.IsCanceled ? BrokenOff(testRunCompleteArgs.Error) : testRunCompleteArgs.Error is { } failure ? RefusedException.Of(failure) : null;
                 summary = new RunSummary(testRunCompleteArgs.ElapsedTimeInRunningTests, testRunCompleteArgs.IsCanceled, testRunCompleteArgs.IsAborted, why)
                 {
                     Outcomes = [.. all],

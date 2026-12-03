@@ -801,7 +801,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or TimeoutException)
         {
-            await FailedAsync(TemplateWords.NotCreated(NameGiven, Words.Verbatim(error.Message)), writes);
+            await FailedAsync(TemplateWords.NotCreated(NameGiven, RefusedException.Of(error)), writes);
         }
         finally
         {

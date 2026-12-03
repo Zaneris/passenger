@@ -146,7 +146,7 @@ public sealed class CoverageReport
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
             {
-                unread?.Invoke(TestingWords.CoverageUnread(Words.Verbatim(name), Words.Verbatim(failed.Message)));
+                unread?.Invoke(TestingWords.CoverageUnread(Words.Verbatim(name), SystemFailures.Of(failed)));
             }
         }
         List<CoverageClass> classes = [];

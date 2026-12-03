@@ -96,7 +96,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (Words.Verbatim(error.Message), false);
+            return (RefusedException.Of(error), false);
         }
         try
         {
@@ -108,7 +108,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
             try
             {
                 Rename(aside, Installed);
-                return (Words.Verbatim(error.Message), false);
+                return (RefusedException.Of(error), false);
             }
             catch (Exception back) when (back is IOException or UnauthorizedAccessException)
             {

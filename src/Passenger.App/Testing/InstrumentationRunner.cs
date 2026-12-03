@@ -201,7 +201,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            log?.Invoke(TestingWords.ResultsUnread(Words.Verbatim(PathNames.Shown(local, null)), Words.Verbatim(unread.Message)));
+            log?.Invoke(TestingWords.ResultsUnread(Words.Verbatim(PathNames.Shown(local, null)), RefusedException.Of(unread)));
             return null;
         }
     }

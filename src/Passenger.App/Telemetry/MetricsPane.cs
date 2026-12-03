@@ -246,10 +246,10 @@ public sealed class MetricsPane : DockPanel
                     bool askAgain = place is null ? SessionStarts.AskAgain(error, Stopwatch.GetElapsedTime(first), HeldStart.PortLimit) : attempt < ContainerAttempts;
                     if (!askAgain)
                     {
-                        Say(TelemetryWords.Failed(Words.Verbatim(name), Words.Verbatim(error.Message)));
+                        Say(TelemetryWords.Failed(Words.Verbatim(name), RefusedException.Of(error)));
                         return;
                     }
-                    Say(place is null ? TelemetryWords.WaitingForPort(Words.Verbatim(name)) : TelemetryWords.AskingAgain(Words.Verbatim(name), Words.Verbatim(error.Message)));
+                    Say(place is null ? TelemetryWords.WaitingForPort(Words.Verbatim(name)) : TelemetryWords.AskingAgain(Words.Verbatim(name), RefusedException.Of(error)));
                     await Task.Delay(TimeSpan.FromMilliseconds(200), asked.Token);
                 }
             }

@@ -53,7 +53,7 @@ public sealed class JsonRpcPeer : IDisposable
         }
         catch (RemoteInvocationException refused)
         {
-            throw new JsonRpcFailed(Words.Verbatim(refused.Message), refused: true, refused);
+            throw new JsonRpcFailed(SystemFailures.Of(refused), refused: true, refused);
         }
         catch (Exception error) when (error is RemoteRpcException or ObjectDisposedException or IOException)
         {

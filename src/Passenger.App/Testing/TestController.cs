@@ -293,7 +293,7 @@ public sealed class TestController : IAsyncDisposable
         }
         catch (Exception error) when (error is IOException or InvalidOperationException)
         {
-            return TestingWords.NotFoundBecause(Words.Verbatim(error.Message));
+            return TestingWords.NotFoundBecause(RefusedException.Of(error));
         }
         finally
         {
@@ -576,7 +576,7 @@ public sealed class TestController : IAsyncDisposable
         }
         catch (Exception error) when (error is IOException or InvalidOperationException)
         {
-            return Came(TestingWords.CouldNotRun(Words.Verbatim(error.Message)));
+            return Came(TestingWords.CouldNotRun(RefusedException.Of(error)));
         }
         finally
         {

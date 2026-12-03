@@ -411,7 +411,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, string.Empty, Words.Verbatim(error.Message));
+            return (null, string.Empty, RefusedException.Of(error));
         }
     }
 

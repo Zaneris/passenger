@@ -134,7 +134,7 @@ internal sealed partial class CodeActions
         }
         catch (WorkspaceEditFailed failed)
         {
-            return Words.Verbatim(failed.Message);
+            return RefusedException.Of(failed);
         }
         return dropped.Count > 0 ? Refusals.NotAppliedEditedMeanwhile(name, dropped) : null;
     }

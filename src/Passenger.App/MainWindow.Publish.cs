@@ -221,7 +221,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ([], Words.Verbatim(error.Message));
+            return ([], RefusedException.Of(error));
         }
         List<string> written = [.. files.Select(file => file.To)];
         if (files.Count == 0)
@@ -243,7 +243,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ([], Words.Verbatim(error.Message));
+            return ([], RefusedException.Of(error));
         }
     }
 

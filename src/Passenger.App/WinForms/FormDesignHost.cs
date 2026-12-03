@@ -58,7 +58,7 @@ internal sealed class FormDesignHost : IDisposable
         catch (Exception error) when (ChildFailures.Of(error))
         {
             host.Dispose();
-            say(FormWords.CouldNotStart(Words.Verbatim(error.Message)));
+            say(FormWords.CouldNotStart(RefusedException.Of(error)));
             return null;
         }
     }

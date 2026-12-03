@@ -33,7 +33,7 @@ public sealed class LandedFiles(string kept)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return error is IWordedFailure worded ? worded.Why : Words.Verbatim(error.Message);
+                return error is IWordedFailure worded ? worded.Why : SystemFailures.Of(error);
             }
         }
         return null;

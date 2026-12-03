@@ -259,7 +259,7 @@ public sealed class OpenDocument : Observable
         {
             // A fault of the IDE's rather than the file's: reported, and the tab never left loading for good.
             IdeErrors.Report(error);
-            failed = WorkspaceWords.PassengerFailed(error.GetType().Name, Words.Verbatim(error.Message));
+            failed = WorkspaceWords.PassengerFailed(error.GetType().Name, RefusedException.Of(error));
         }
         // Moved meanwhile, it is read again where it is now.
         if (closed || decodeAgain || path != Path)

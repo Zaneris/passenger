@@ -76,7 +76,7 @@ public sealed class DocumentTree : DockPanel
             }
             catch (JsonException unread)
             {
-                top.Add(new DocumentRow("document", Words.Verbatim(unread.Message), "error", 0));
+                top.Add(new DocumentRow("document", RefusedException.Of(unread), "error", 0));
             }
         }
         rows.Show([.. TreeRows<DocumentRow>.Shown(top, r => r.IsExpanded ? r.Children : null)]);

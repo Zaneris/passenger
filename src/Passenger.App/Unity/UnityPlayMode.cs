@@ -225,7 +225,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         }
         catch (JsonException misread)
         {
-            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim(misread.Message)));
+            throw new LiveAppException(UnityWording.SceneMisread(Name, RefusedException.Of(misread)));
         }
     }
 
@@ -350,7 +350,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         }
         catch (FormatException misread)
         {
-            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim(misread.Message)));
+            throw new LiveAppException(UnityWording.SceneMisread(Name, RefusedException.Of(misread)));
         }
         if (width <= 0 || height <= 0 || rgba.Length != (long)width * height * 4)
         {

@@ -12,14 +12,16 @@ namespace Passenger.Analyzers;
 /// language and breaks the sentence a translation keeps whole; Words said in one language (Shown, English) made Words
 /// again; and Words said in the language of the moment given to a control's words, which stay in it as the language
 /// changes. On for src/ in .editorconfig, but in code marked [VerbatimWords] (an agent's English). A sweep asks for more
-/// (<see cref="SweepOption"/>): an exception's message made Words, and any other string made Words as it is.</summary>
+/// (<see cref="SweepOption"/>): an exception's message made Words, given to Words.Verbatim too, and any other string made
+/// Words as it is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Passenger.Core.Words", OperationKind.Conversion,
     OperationKind.SimpleAssignment, OperationKind.Invocation, OperationKind.Interpolation, OperationKind.Binary)
 {
     /// <summary>The .editorconfig option naming what a sweep of a folder's words asks for besides, apart by commas:
-    /// <c>messages</c>, an exception's message made Words, which keeps a refusal's words in one language where
-    /// RefusedException.Of keeps them whole; <c>verbatim</c>, any other string but a literal or a name made Words as it
+    /// <c>messages</c>, an exception's message made Words (Words.Verbatim's too), which keeps a failure's words in .NET's
+    /// English where SystemFailures.Of says the common ones in the person's language and RefusedException.Of keeps a
+    /// refusal's whole; <c>verbatim</c>, any other string but a literal or a name made Words as it
     /// is, so words a helper wrote in English show where they become Words.</summary>
     public const string SweepOption = "passenger_words_sweep";
 
@@ -69,6 +71,12 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
         }
         return (operation, options) =>
         {
+            if (operation is IInvocationOperation { TargetMethod: { Name: "Verbatim", ContainingType: { } home }, Arguments.Length: 1 } verbatim
+                && SymbolEqualityComparer.Default.Equals(home, words) && Message(Unconverted(verbatim.Arguments[0].Value), exception)
+                && options.TryGetValue(SweepOption, out string? swept) && swept.Split(',').Any(s => s.Trim() == "messages"))
+            {
+                return [$"{Shortened(verbatim.Arguments[0].Value.Syntax.ToString())}, an exception's message, is made Words as written", MessageAdvice];
+            }
             if (operation is not IConversionOperation { OperatorMethod.ContainingType: { } type, Operand: { Type.SpecialType: SpecialType.System_String } operand }
                 || !SymbolEqualityComparer.Default.Equals(type, words) || Unconverted(operand) is ILiteralOperation or IPropertyReferenceOperation { Property.Name: "Shown" or "English" }
                 || !options.TryGetValue(SweepOption, out string? asked))
@@ -76,17 +84,35 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                 return null;
             }
             string[] sweeps = [.. asked.Split(',').Select(a => a.Trim())];
-            bool message = Unconverted(operand) is IPropertyReferenceOperation { Property.Name: "Message", Instance.Type: { } of } && Derives(of as INamedTypeSymbol, exception);
+            bool message = Message(Unconverted(operand), exception);
             if (!message && (Named(Unconverted(operand)) || Unconverted(operand) is IFieldReferenceOperation { Field: { Name: "Empty", ContainingType.SpecialType: SpecialType.System_String } }))
             {
                 return null;
             }
-            string written = operand.Syntax.ToString() is { Length: > 60 } text ? text.Substring(0, 60) + "…" : operand.Syntax.ToString();
-            return message && sweeps.Contains("messages") ? [$"{written}, an exception's message, is made Words", ", or say the failure through SystemFailures.Of (RefusedException.Of in the App)"]
+            string written = Shortened(operand.Syntax.ToString());
+            return message && sweeps.Contains("messages") ? [$"{written}, an exception's message, is made Words", MessageAdvice]
                 : !message && sweeps.Contains("verbatim") ? [$"{written} is made Words as it is", ", or Words.Verbatim where it is a name, said as written in every language"]
                 : null;
         };
     }
+
+    /// <summary>What an exception's message made Words is told to become.</summary>
+    private const string MessageAdvice = ", or say the failure through SystemFailures.Of (RefusedException.Of in the App)";
+
+    private static string Shortened(string written) => written.Length > 60 ? written.Substring(0, 60) + "…" : written;
+
+    /// <summary>Whether a value is an exception's message as it was written (its Message, read through ?. too, trimmed or its
+    /// lines joined), or a choice (?:, ??) one of whose values is: .NET's words, or a program's, in one language.</summary>
+    private static bool Message(IOperation operation, INamedTypeSymbol exception) => operation switch
+    {
+        IPropertyReferenceOperation { Property.Name: "Message", Instance.Type: { } of } => Derives(of as INamedTypeSymbol, exception),
+        IConditionalAccessOperation access => Message(Unconverted(access.WhenNotNull), exception),
+        IInvocationOperation { TargetMethod: { Name: "Trim" or "TrimEnd" or "TrimStart" or "ReplaceLineEndings", ContainingType.SpecialType: SpecialType.System_String }, Instance: { } trimmed } =>
+            Message(Unconverted(trimmed), exception),
+        ICoalesceOperation coalesced => Message(Unconverted(coalesced.Value), exception) || Message(Unconverted(coalesced.WhenNull), exception),
+        IConditionalOperation chosen => Message(Unconverted(chosen.WhenTrue), exception) || (chosen.WhenFalse is { } otherwise && Message(Unconverted(otherwise), exception)),
+        _ => false,
+    };
 
     /// <summary>Where a value becomes a person's words: made Words (converted, or given to Words.Verbatim, where a literal is
     /// said as written), or given to a control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its

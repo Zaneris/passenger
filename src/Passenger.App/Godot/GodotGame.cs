@@ -825,7 +825,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         }
         catch (Exception lost) when (lost is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
         {
-            throw new LiveAppException(GodotWording.CouldNotBeTold(Name, Words.Verbatim(lost.Message)));
+            throw new LiveAppException(GodotWording.CouldNotBeTold(Name, RefusedException.Of(lost)));
         }
         finally
         {
@@ -1080,7 +1080,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
             {
-                throw new LiveAppException(GodotWording.PictureUnread(Name, path, Words.Verbatim(unread.Message)));
+                throw new LiveAppException(GodotWording.PictureUnread(Name, path, RefusedException.Of(unread)));
             }
             finally
             {
@@ -1166,7 +1166,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
             catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
             {
                 bringing = null;
-                throw new LiveAppException(GodotWording.HelperUnwritten(Name, Words.Verbatim(unwritten.Message)));
+                throw new LiveAppException(GodotWording.HelperUnwritten(Name, RefusedException.Of(unwritten)));
             }
         }
         long ask = ++asks;

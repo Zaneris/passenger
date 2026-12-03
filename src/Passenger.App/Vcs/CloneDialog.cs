@@ -153,7 +153,7 @@ public sealed partial class CloneDialog : IdeWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // The folder to clone into could not be made.
-            Fail(VcsWords.CouldNotClone(Words.Verbatim(error.Message)));
+            Fail(VcsWords.CouldNotClone(RefusedException.Of(error)));
         }
         finally
         {

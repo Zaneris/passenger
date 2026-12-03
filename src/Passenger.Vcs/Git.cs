@@ -3252,14 +3252,14 @@ public sealed partial class Git
     private const int Withheld = -2;
 
     /// <summary>Why a call has no answer from git where what it wrote could not be read, in the system's words.</summary>
-    internal static GitResult ReadFailure(IOException failed) => GitResult.Refusal(GitWords.OutputUnread(Words.Verbatim(failed.Message)), Unread);
+    internal static GitResult ReadFailure(IOException failed) => GitResult.Refusal(GitWords.OutputUnread(SystemFailures.Of(failed)), Unread);
 
     /// <summary>Why git did not start, in the system's words: as git not installed only where the system found no file to
     /// run (ENOENT, or on Windows no such file or path), else as git that could not be started.</summary>
     internal static GitResult StartFailure(System.ComponentModel.Win32Exception failed) =>
         failed.NativeErrorCode == 2 || (OperatingSystem.IsWindows() && failed.NativeErrorCode == 3)
-            ? GitResult.Refusal(GitWords.NotInstalledWhy(Words.Verbatim(failed.Message)), Absent)
-            : GitResult.Refusal(GitWords.CouldNotStart(Words.Verbatim(failed.Message)), Unstarted);
+            ? GitResult.Refusal(GitWords.NotInstalledWhy(SystemFailures.Of(failed)), Absent)
+            : GitResult.Refusal(GitWords.CouldNotStart(SystemFailures.Of(failed)), Unstarted);
 
     /// <summary>Why a call has no answer from git where the folder it was asked of is not there: git was not run, never
     /// that git is not installed, though a start there fails on macOS and Linux as one of a program not found does.</summary>

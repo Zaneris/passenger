@@ -156,7 +156,7 @@ public sealed class PackageManager
             }
             catch (FileNotFoundException missing)
             {
-                Line?.Invoke(this, Words.Verbatim(missing.Message));
+                Line?.Invoke(this, RefusedException.Of(missing));
                 return false;
             }
             start.RedirectStandardOutput = true;
@@ -183,7 +183,7 @@ public sealed class PackageManager
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            Line?.Invoke(this, PackagesWords.CouldNotStartDotnet(Words.Verbatim(failed.Message)));
+            Line?.Invoke(this, PackagesWords.CouldNotStartDotnet(RefusedException.Of(failed)));
             return (false, false);
         }
         running = process;

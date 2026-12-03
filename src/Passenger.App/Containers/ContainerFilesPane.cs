@@ -128,7 +128,7 @@ public sealed class ContainerFilesPane : DockPanel
             }
             catch (Exception failed) when (ChildFailures.Of(failed))
             {
-                return (null, Words.Verbatim(failed.Message));
+                return (null, RefusedException.Of(failed));
             }
         });
         if (container?.Id != listing.Id)
@@ -238,7 +238,7 @@ public sealed class ContainerFilesPane : DockPanel
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return Words.Verbatim(failed.Message);
+            return RefusedException.Of(failed);
         }
         using (process)
         {

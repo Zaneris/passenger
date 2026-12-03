@@ -68,7 +68,7 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
         catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or BadImageFormatException or JsonException
             or TaskCanceledException && !cancel.IsCancellationRequested)
         {
-            why?.Report(XamlWords.NotDownloaded(Words.Verbatim(assemblyName), Words.Verbatim(error.Message)));
+            why?.Report(XamlWords.NotDownloaded(Words.Verbatim(assemblyName), RefusedException.Of(error)));
             return null;
         }
     }
@@ -122,7 +122,7 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
         catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException
             or TaskCanceledException && !cancel.IsCancellationRequested)
         {
-            return XamlWords.NotDownloaded(Words.Verbatim(file), Words.Verbatim(error.Message));
+            return XamlWords.NotDownloaded(Words.Verbatim(file), RefusedException.Of(error));
         }
     }
 

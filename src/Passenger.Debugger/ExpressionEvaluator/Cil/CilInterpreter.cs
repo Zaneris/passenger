@@ -509,7 +509,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             // A refusal of the debugger's own says itself, never as a failure of the instruction it came at.
             catch (Exception ex) when (ex is not NotSupportedException and not ManagedDebugger.EvalException and not IWordedFailure)
             {
-                throw new DebuggerException(DebuggerWords.InstructionFailed(instruction.Offset.ToString("X4", CultureInfo.InvariantCulture), OpName(instruction), ex.GetType().Name, Words.Verbatim(ex.Message)), ex);
+                throw new DebuggerException(DebuggerWords.InstructionFailed(instruction.Offset.ToString("X4", CultureInfo.InvariantCulture), OpName(instruction), ex.GetType().Name, SystemFailures.Of(ex)), ex);
             }
         }
 
@@ -530,7 +530,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
 
     /// <summary>What the program would throw running an instruction itself, told as code run in the program throws.</summary>
     private static ManagedDebugger.EvalException ThrownAsInTheProgram(Exception thrown) =>
-        new ManagedDebugger.EvalException(DebuggerWords.EvaluationThrew(thrown.GetType().FullName ?? thrown.GetType().Name, Words.Verbatim(thrown.Message)));
+        new ManagedDebugger.EvalException(DebuggerWords.EvaluationThrew(thrown.GetType().FullName ?? thrown.GetType().Name, SystemFailures.Of(thrown)));
 
     /// <summary>The position an index names in a vector, an int's or a native integer's: outside the vector, ldelem, stelem
     /// and ldelema throw the IndexOutOfRangeException the program's would.</summary>

@@ -128,6 +128,6 @@ public static class ClrDebugExtensions
     private static Core.Words Described(int hr) => hr switch
     {
         unchecked((int)0x80070005) => DebuggerWords.AccessDenied,
-        _ => Core.Words.Verbatim(Marshal.GetExceptionForHR(hr)?.Message ?? $"0x{hr:X8}"),
+        _ => Marshal.GetExceptionForHR(hr) is { } failure ? Core.SystemFailures.Of(failure) : Core.Words.Verbatim($"0x{hr:X8}"),
     };
 }

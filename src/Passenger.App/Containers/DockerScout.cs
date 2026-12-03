@@ -63,7 +63,7 @@ public static class DockerScout
         }
         catch (JsonException error)
         {
-            return new ScoutReport([], null, ContainerWords.ScoutReportUnread(Words.Verbatim(image), Words.Verbatim(error.Message)));
+            return new ScoutReport([], null, ContainerWords.ScoutReportUnread(Words.Verbatim(image), RefusedException.Of(error)));
         }
         string? recommended = null;
         try

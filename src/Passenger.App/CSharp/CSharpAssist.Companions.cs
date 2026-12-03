@@ -123,7 +123,7 @@ internal sealed partial class CSharpAssist
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(companion)), Words.Verbatim(Path.GetFileNameWithoutExtension(companion)), Words.Verbatim(error.Message));
+                return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(companion)), Words.Verbatim(Path.GetFileNameWithoutExtension(companion)), RefusedException.Of(error));
             }
         }
         return null;

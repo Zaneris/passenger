@@ -323,7 +323,7 @@ public sealed class ContinuousTests : IDisposable
         }
         catch (Exception failed) when (failed is IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
-            Said = TestingWords.ContinuousCouldNotRun(Words.Verbatim(failed.Message));
+            Said = TestingWords.ContinuousCouldNotRun(RefusedException.Of(failed));
             log(Said);
         }
         finally

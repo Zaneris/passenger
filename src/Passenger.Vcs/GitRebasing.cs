@@ -147,7 +147,7 @@ public sealed partial class Git
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
-            return GitResult.Refusal(GitWords.RebaseStepsUnwritten(Words.Verbatim(unwritten.Message)));
+            return GitResult.Refusal(GitWords.RebaseStepsUnwritten(SystemFailures.Of(unwritten)));
         }
         using (todo)
         {

@@ -697,7 +697,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, AssistWords.CouldNotRead(Words.Verbatim(Path.GetFileName(declared.Path)), Words.Verbatim(unread.Message))));
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, AssistWords.CouldNotRead(Words.Verbatim(Path.GetFileName(declared.Path)), RefusedException.Of(unread))));
         }
         try
         {

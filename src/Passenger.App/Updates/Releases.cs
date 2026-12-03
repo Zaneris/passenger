@@ -140,11 +140,11 @@ public static partial class Releases
         }
         catch (NotSupportedException error)
         {
-            return Failed(feed, Words.Verbatim(error.Message));
+            return Failed(feed, RefusedException.Of(error));
         }
         catch (JsonException error)
         {
-            return Failed(feed, UpdatesWords.NotReleases(Words.Verbatim(error.Message)));
+            return Failed(feed, UpdatesWords.NotReleases(RefusedException.Of(error)));
         }
     }
 

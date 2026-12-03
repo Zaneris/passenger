@@ -12,7 +12,12 @@ public static partial class SystemFailures
     /// <summary>What a failure says to the person: a worded failure's own words (<see cref="IWordedFailure"/>), a common
     /// failure of .NET's in Passenger's words, else its message as written.</summary>
     public static Words Of(Exception failure) => failure is IWordedFailure worded ? worded.Why
-        : Worded(failure) is { } said ? said.InEnglishAs(failure.Message) : Words.Verbatim(failure.Message);
+        : Worded(failure) is { } said ? said.InEnglishAs(failure.Message) : AsWritten(failure);
+
+    /// <summary>A failure's message as .NET or the program that failed wrote it, said so where Passenger has no words of
+    /// its own for the failure.</summary>
+    [VerbatimWords("a failure's own message, .NET's or a program's, said as written where Passenger has none of its own")]
+    private static Words AsWritten(Exception failure) => Words.Verbatim(failure.Message);
 
     /// <summary>Passenger's words for a common failure of .NET's, or null for one it has none for.</summary>
     private static Words? Worded(Exception failure)

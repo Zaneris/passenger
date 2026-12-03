@@ -99,7 +99,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         catch (Exception error) when (error is SocketException || ChildFailures.Of(error))
         {
             started.Dispose();
-            preview.Say(XamlWords.CouldNotStart(Words.Verbatim(error.Message)));
+            preview.Say(XamlWords.CouldNotStart(RefusedException.Of(error)));
             return null;
         }
     }
@@ -188,7 +188,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         {
             if (!ended && !disposed)
             {
-                preview.Say(XamlWords.ConnectionFailed(Words.Verbatim(error.Message)));
+                preview.Say(XamlWords.ConnectionFailed(RefusedException.Of(error)));
             }
         });
         opened.Start();

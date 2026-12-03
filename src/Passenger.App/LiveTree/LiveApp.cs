@@ -235,7 +235,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             catch (Exception error) when (error is IOException or BadImageFormatException or TypeLoadException or MissingMethodException or TargetInvocationException)
             {
                 app.Dispose();
-                throw new LiveAppException(LiveTreeWords.OwnInspectorUnstarted(Words.Verbatim(error.GetBaseException().Message)));
+                throw new LiveAppException(LiveTreeWords.OwnInspectorUnstarted(RefusedException.Of(error.GetBaseException())));
             }
             own = app;
             return app;
@@ -513,7 +513,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             listener.Dispose();
             IdeErrors.Write($"The Live Visual Tree could not listen for {name.English} at {socket}, so it runs uninspected: {error.Message}");
-            return (socket, null, LiveTreeWords.CouldNotListen(name, socket, Words.Verbatim(error.Message)));
+            return (socket, null, LiveTreeWords.CouldNotListen(name, socket, RefusedException.Of(error)));
         }
         return (socket, listener, null);
     }

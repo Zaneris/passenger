@@ -171,7 +171,7 @@ public sealed class MSBuildDocument : IDisposable
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed) && !cancel.IsCancellationRequested)
         {
-            service.Say(MSBuildWords.DidNotAnswer(feed is null ? MSBuildWords.FolderFeeds : Words.Verbatim(feed.Name), Words.Verbatim(failed.Message)));
+            service.Say(MSBuildWords.DidNotAnswer(feed is null ? MSBuildWords.FolderFeeds : Words.Verbatim(feed.Name), RefusedException.Of(failed)));
             return null;
         }
     }

@@ -223,7 +223,7 @@ public partial class MainWindow
         }
         catch (IOException unread)
         {
-            return (null, Words.Verbatim(unread.Message));
+            return (null, RefusedException.Of(unread));
         }
         IReadOnlyList<RunConfiguration> ownBefore = [.. configurations.Own.Where(c => c.IsMultiple)];
         bool ownChanging = own.Count > 0 || ownBefore.Count > 0;

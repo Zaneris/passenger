@@ -441,7 +441,7 @@ public partial class MainWindow
             }
             catch (Exception failed) when (ChildFailures.Of(failed))
             {
-                return Words.Verbatim(failed.Message);
+                return RefusedException.Of(failed);
             }
         });
         if (problem is not null)

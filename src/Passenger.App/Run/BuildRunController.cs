@@ -3215,7 +3215,7 @@ public sealed partial class BuildRunController
             }
             catch (LiveAppException lost)
             {
-                parts.Say(LaunchWords.ScriptNotReached(Path.GetFileName(path), game.Name, Words.Verbatim(lost.Message)));
+                parts.Say(LaunchWords.ScriptNotReached(Path.GetFileName(path), game.Name, RefusedException.Of(lost)));
                 continue;
             }
             reloaded.Add(game.Name);

@@ -362,7 +362,7 @@ public sealed class TableFile
             if (read == reads)
             {
                 Table = null;
-                Problem = TableWords.Unread(Named, Words.Verbatim(error.Message));
+                Problem = TableWords.Unread(Named, RefusedException.Of(error));
             }
         }
         finally

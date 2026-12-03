@@ -45,7 +45,7 @@ public static class ThemeJson
         }
         catch (FormatException e)
         {
-            return new ThemeRead<T>(null, ThemeWords.FileRefused(file, e is IWordedFailure worded ? worded.Why : Words.Verbatim(e.Message)), []);
+            return new ThemeRead<T>(null, ThemeWords.FileRefused(file, SystemFailures.Of(e)), []);
         }
     }
 

@@ -129,7 +129,7 @@ public static partial class TextSearch
         }
         catch (ArgumentException error)
         {
-            return new SearchResult([], false, Words.Verbatim(error.Message));
+            return new SearchResult([], false, SystemFailures.Of(error));
         }
         return FindAll(snapshot, pattern, limit);
     }

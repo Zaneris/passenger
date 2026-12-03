@@ -1416,7 +1416,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                 }
                 catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
                 {
-                    console.Say(ContainerWords.OverrideUnwritten(Words.Verbatim(unwritten.Message)), error: true);
+                    console.Say(ContainerWords.OverrideUnwritten(RefusedException.Of(unwritten)), error: true);
                     return up;
                 }
             }
@@ -1474,7 +1474,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            console.Say(ContainerWords.WatchUnstarted(Words.Verbatim(failed.Message)), error: true);
+            console.Say(ContainerWords.WatchUnstarted(RefusedException.Of(failed)), error: true);
         }
     }
 

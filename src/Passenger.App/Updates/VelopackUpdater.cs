@@ -122,7 +122,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         }
         catch (Exception error) when (error is IOException or Win32Exception or InvalidOperationException)
         {
-            NotInstalled = UpdatesWords.UpdateExeNotStarted(Words.Verbatim(error.Message));
+            NotInstalled = UpdatesWords.UpdateExeNotStarted(RefusedException.Of(error));
             IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
         }
         IdeErrors.Flush();

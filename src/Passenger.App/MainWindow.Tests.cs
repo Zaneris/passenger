@@ -177,7 +177,7 @@ public partial class MainWindow
             {
                 // Nobody awaits the run: a failure no runner foresaw is an IDE error, said now rather than at a collection.
                 IdeErrors.Report(error);
-                problem = Testing.TestingWords.CouldNotRun(Words.Verbatim(error.Message));
+                problem = Testing.TestingWords.CouldNotRun(RefusedException.Of(error));
             }
             if (session == running && !running.IsEnded && problem is not null)
             {

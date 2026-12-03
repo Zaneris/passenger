@@ -190,7 +190,7 @@ public static class VimPatterns
         }
         catch (ArgumentException error)
         {
-            return Problem(Words.Verbatim(error.Message));
+            return Problem(SystemFailures.Of(error));
         }
         return new VimPattern(regex, matchCase);
     }

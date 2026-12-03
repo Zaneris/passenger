@@ -97,7 +97,7 @@ public static partial class Releases
         }
         catch (HttpRequestException error)
         {
-            throw new UpdateFailedException(UpdatesWords.FileFailed(Words.Verbatim(file.Name), Words.Verbatim(error.Message)), error);
+            throw new UpdateFailedException(UpdatesWords.FileFailed(Words.Verbatim(file.Name), RefusedException.Of(error)), error);
         }
         catch (IOException error)
         {

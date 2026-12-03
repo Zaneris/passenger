@@ -108,7 +108,7 @@ internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException
             or InvalidOperationException or MetadataFileNotSupportedException or DecompilerException)
         {
-            return Say(IlWords.Unread(Words.Verbatim(error.Message)));
+            return Say(IlWords.Unread(RefusedException.Of(error)));
         }
     }
 

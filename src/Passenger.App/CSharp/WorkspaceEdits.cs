@@ -250,7 +250,7 @@ public static class WorkspaceEdits
     }
 
     /// <summary>What a change says of a file the disk would not take.</summary>
-    internal static Words Unwritten(string path, Exception error) => AssistWords.NotWritten(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(error.Message));
+    internal static Words Unwritten(string path, Exception error) => AssistWords.NotWritten(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(error));
 
     /// <summary>The edit applied within a command its caller records, which writes the files not open off the window's thread
     /// and waits for them (<see cref="LandedAsync(CommandHistory.Recording, Action{Words}?)"/>): the open files edited and
@@ -280,7 +280,7 @@ public static class WorkspaceEdits
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    throw new WorkspaceEditFailed(Words.Verbatim(error.Message));
+                    throw new WorkspaceEditFailed(RefusedException.Of(error));
                 }
                 files++;
                 continue;

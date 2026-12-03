@@ -27,7 +27,7 @@ public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, b
         }
         catch (ArgumentException error)
         {
-            return new TableSearch([], false, Words.Verbatim(error.Message));
+            return new TableSearch([], false, RefusedException.Of(error));
         }
         List<(int Row, int Column)> matches = [];
         try

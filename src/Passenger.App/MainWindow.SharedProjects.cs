@@ -84,7 +84,7 @@ public partial class MainWindow
         }
         if (await UnlandedAsync(recording) is { } unlanded)
         {
-            return status.Text = (await recording.TakenBackAsync(Words.Verbatim(unlanded.Message)));
+            return status.Text = (await recording.TakenBackAsync(RefusedException.Of(unlanded)));
         }
         // At once, rather than once the watcher hears the items file written.
         Explorer.UpdateProjects(session.Workspace!, [.. Solution?.Projects.Where(p => items.Any(i => PathNames.Same(SharedProjects.ItemsFileOf(p.Path), i))) ?? []]);
