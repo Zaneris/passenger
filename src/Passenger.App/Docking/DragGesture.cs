@@ -9,14 +9,22 @@ namespace Passenger.App.Docking;
 /// window's editors lights up that window's).</summary>
 public readonly record struct DropZone(Rect Place, Words? Name = null, DropOverlay? Overlay = null);
 
+/// <summary>How far a press goes before it is a drag rather than a click, wherever something is dragged: a tool window, an
+/// editor tab, the Explorer's rows, a Toolbox item, a form's component, a diagram's box or its view.</summary>
+public static class DragGesture
+{
+    public const double Threshold = 6;
+
+    /// <summary>Whether a pointer this far from its press has gone far enough to be a drag.</summary>
+    public static bool Drags(Vector moved) => moved.Length >= Threshold;
+}
+
 /// <summary>Something pressed on to be dragged to a drop place (a tool window by its stripe button or header, an editor
-/// tab): it is a drag, and no click, once the pointer has gone <see cref="Threshold"/> from the press; meanwhile the
+/// tab): it is a drag, and no click, once the pointer has gone <see cref="DragGesture.Threshold"/> from the press; meanwhile the
 /// overlay lights up the place under the pointer that <paramref name="placeAt"/> gives, and the release hands the point
 /// to <paramref name="drop"/>. Points are in <paramref name="surface"/>'s coordinates, the overlay's own.</summary>
 public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, Point, DropZone?> placeAt, Action<T, Point> drop)
 {
-    public const double Threshold = 6;
-
     private (T Item, Point Start, IInputElement? Handle, bool Dragging)? pressed;
     private DropOverlay? lit;
 
@@ -44,7 +52,7 @@ public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, 
         }
         Point at = e.GetPosition(surface);
         Vector moved = at - current.Start;
-        if (!current.Dragging && moved.Length < Threshold)
+        if (!current.Dragging && !DragGesture.Drags(moved))
         {
             return false;
         }

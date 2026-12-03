@@ -26,9 +26,6 @@ public sealed class FormDesignPane : DockPanel
     /// <summary>A grab handle's side.</summary>
     public const double HandleSize = 7;
 
-    /// <summary>How far a press moves before it is a drag.</summary>
-    private const double DragThreshold = 4;
-
     /// <summary>The handles' places on a box, as fractions of its width and height: the corners and the middles of its sides.</summary>
     private static readonly (double X, double Y)[] Places = [(0, 0), (0.5, 0), (1, 0), (1, 0.5), (1, 1), (0.5, 1), (0, 1), (0, 0.5)];
 
@@ -245,8 +242,7 @@ public sealed class FormDesignPane : DockPanel
             return;
         }
         Point at = e.GetPosition(image);
-        Vector moved = at - press.Start;
-        if (!press.Dragging && (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold || press.Handle < 0 && press.Box.Parent is null))
+        if (!press.Dragging && (!Docking.DragGesture.Drags(at - press.Start) || press.Handle < 0 && press.Box.Parent is null))
         {
             return;
         }

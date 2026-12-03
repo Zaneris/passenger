@@ -253,7 +253,7 @@ public sealed class MapPicture : Control
         if (pressed is { } from)
         {
             Vector moved = at - from;
-            dragged |= Math.Abs(moved.X) + Math.Abs(moved.Y) > 4;
+            dragged |= Docking.DragGesture.Drags(moved);
             if (dragged)
             {
                 view.Offset = pressedOffset + moved;

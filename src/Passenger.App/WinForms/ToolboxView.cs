@@ -55,9 +55,6 @@ public sealed class ToolboxRow(string group, ToolboxEntry? entry) : Observable, 
 /// a drag of one onto the design adds it where it is dropped (<see cref="Dragging"/>, <see cref="Dropped"/>).</summary>
 public sealed class ToolboxView : DockPanel
 {
-    /// <summary>How far a press on an item moves before it is a drag.</summary>
-    private const double DragThreshold = 4;
-
     private readonly TextBox filter = SearchBox.Finding(FormWords.FilterToolbox);
     private readonly TreeRows<ToolboxRow> rows = [];
     private readonly TreeList list;
@@ -231,8 +228,7 @@ public sealed class ToolboxView : DockPanel
         {
             return;
         }
-        Vector moved = e.GetPosition(list) - press.Start;
-        if (press.Dragging || Math.Abs(moved.X) >= DragThreshold || Math.Abs(moved.Y) >= DragThreshold)
+        if (press.Dragging || Docking.DragGesture.Drags(e.GetPosition(list) - press.Start))
         {
             pressed = press with { Dragging = true };
             Dragging?.Invoke(this, (press.Entry, e));

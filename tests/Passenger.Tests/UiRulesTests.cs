@@ -5655,6 +5655,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"dragged shut: give each through PaneSplit.FirstLeastHigh and SecondLeastHigh:\n{string.Join("\n", least)}");
     }
 
+    /// <summary>A press becomes a drag at one distance wherever something is dragged (DragGesture.Drags), so a Toolbox item, a
+    /// form's component and a diagram's box start moving as a tab or a tool window does: a distance of a drag's own, or a
+    /// press's move measured against a number by hand, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_drag_begins_at_DragGestures_one_distance()
+    {
+        Regex byHand = new(@"\bconst\s+double\s+\w*(?:Drag|Threshold)\w*\s*=|Math\.Abs\(\w+\.[XY]\)(?:\s*\+\s*Math\.Abs\(\w+\.[XY]\))?\s*[<>]=?\s*\w");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/Docking/DragGesture.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} drags begin at a distance of their own, so one moves at a press another takes for a click: "
+            + $"ask DragGesture.Drags of each:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        if (press.Dragging || Math.Abs(moved.X) >= DragThreshold || Math.Abs(moved.Y) >= DragThreshold)");
+        Assert.Matches(byHand, "        dragged |= Math.Abs(by.X) + Math.Abs(by.Y) > 4;");
+    }
+
     /// <summary>Every tool window's bars are the shared pieces, ToolBars.Top along its top and ToolBars.Side down its left,
     /// so each is one height, one width and one rule, and a banner over what it speaks of is Banner: a bar built by hand (a
     /// fixed height over a rule or docked at the top, a strip down the left beside one, a ToolColumn of its own) fails here,

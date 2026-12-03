@@ -239,7 +239,7 @@ public sealed class DiagramCanvas : Control
             return;
         }
         Vector by = e.GetPosition(this) - from;
-        dragged |= Math.Abs(by.X) + Math.Abs(by.Y) > 4;
+        dragged |= Docking.DragGesture.Drags(by);
         if (!dragged)
         {
             return;

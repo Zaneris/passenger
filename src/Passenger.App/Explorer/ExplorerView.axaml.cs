@@ -733,7 +733,7 @@ public partial class ExplorerView : UserControl
             return;
         }
         copyHeld = CopyHeld(e.KeyModifiers);
-        if (clicked is { } press && ((Vector)(e.GetPosition(Rows) - press.At)).Length >= DragGesture<IReadOnlyList<ExplorerNode>>.Threshold)
+        if (clicked is { } press && DragGesture.Drags(e.GetPosition(Rows) - press.At))
         {
             clicked = null;
         }
