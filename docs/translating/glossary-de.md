@@ -44,6 +44,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
 | solution | Projektmappe |  | a .sln or .slnx and the projects it lists |
+| Solution (the Explorer's view) | Projekte |  | the view switch naming the view of the solution's projects, beside Dateien: Projektmappe runs past its room |
 | project | Projekt |  | a .csproj or other project file |
 | solution folder | Projektmappenordner |  | a folder inside a solution |
 | open folder | geöffneter Ordner |  | the folder the window has open |

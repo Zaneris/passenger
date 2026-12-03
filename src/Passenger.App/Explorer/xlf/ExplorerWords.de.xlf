@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="SolutionView">
         <source>Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projekte</target>
         <note>The Explorer's view switch while it shows the solution's projects.</note>
       </trans-unit>
       <trans-unit id="FilesView">
