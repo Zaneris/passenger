@@ -220,9 +220,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
     /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
-    /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot
-    /// point's captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread
-    /// started where .NET's trace of its start reads first, and a ref past a buffer's end and libraries unloaded, recorded.</summary>
+    /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's
+    /// captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread started
+    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded and boxed values, recorded.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -1032,10 +1032,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
-    /// <summary>RecordedEdges gives a method a ref just past a buffer whose next page cannot be read, then calls Go of two
-    /// libraries in turn, each in a collectible load context unloaded before the next, Words' taking a string where Numbers'
-    /// takes a long, the system mapping one where the other lay. Debugged recording to its last line it runs as it does alone:
-    /// the ref's call says it was not read, and each Go's calls hold their own values.</summary>
+    /// <summary>RecordedEdges gives a method a ref just past a buffer whose next page cannot be read, another a struct as an
+    /// object, then calls Go of two libraries in turn, each in a collectible load context unloaded before the next, Words'
+    /// taking a string where Numbers' takes a long, given as an object, the system mapping one where the other lay. Debugged
+    /// recording to its last line it runs as it does alone: the ref's call says it was not read, each Go's calls hold their
+    /// own values, and each boxed value reads as Variables reads it.</summary>
     private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
     {
         string folder = TestFolders.Create("edges-");
@@ -1070,6 +1071,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Peek(", StringComparison.Ordinal) == true && Row(window, "at") is not null, "Peek's call shown as a past stop");
             Assert.True(Value(window, "at") == DebuggerWords.RecordedUnreadable.Shown,
                 $"Peek's ref reads {Value(window, "at")}, where it referred to memory just past a buffer's end that could not be read");
+            // A value given as an object reads as Variables reads it: a boxed long its number, a boxed struct its members.
+            string[] loaded = [.. debug.Moments.Where(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Loaded(", StringComparison.Ordinal)).Select(m => m.Said.Format)];
+            Assert.True(loaded.Count(said => said.Contains(", 123456789, ", StringComparison.Ordinal)) == 2,
+                $"Loaded's calls read {string.Join(" | ", loaded)}, where Numbers' two were given the long 123456789 boxed: a box's value read from its type's pointer");
+            Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.Contains(", 123456789, ", StringComparison.Ordinal) == true)));
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Loaded(", StringComparison.Ordinal) == true && Row(window, "argument") is not null, "Loaded's call given a long shown as a past stop");
+            Assert.True((Value(window, "argument"), Row(window, "argument")!.Type, Row(window, "argument")!.Reference) == ("123456789", "long", 0),
+                $"Loaded's boxed argument reads {Value(window, "argument")} as {Row(window, "argument")!.Type}, where Variables reads a boxed long as its number, a long with no members");
+            Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith("Told(", StringComparison.Ordinal) == true)));
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Told(", StringComparison.Ordinal) == true && Row(window, "value") is not null, "Told's call shown as a past stop");
+            VariableNode spot = Row(window, "value")!;
+            Ui.Await(debug.Tree.Expand(spot), "the boxed struct's members to open");
+            string members = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == spot).Select(r => $"{r.Name} = {r.Value}"));
+            Assert.True((spot.Value, spot.Type, members) == ("{Spot}", "Spot", "X = 3, Y = -4"),
+                $"Told's boxed struct reads {spot.Value} as {spot.Type} with {members}, where it was given a Spot of X 3 and Y -4");
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program debugged recording to end");
             string said = debug.Console.Document.Snapshot.ToString();

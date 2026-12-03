@@ -132,7 +132,8 @@ code.
 Each call of a method the program's symbols place (a lambda's and a local function's too, none the compiler wrote, as an
 auto-property's accessor) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
-object's type as a snapshot reads it, running none of the program's code, a record as it prints), and again as it returns with the value it
+object's type as a snapshot reads it, running none of the program's code, a record as it prints, a value given as an
+object, boxed, as the value itself, an enum by its names), and again as it returns with the value it
 returned; one that returns nothing is kept as it begins. An async method's call is kept where it begins and where it
 completes, with the value it completes with, on whichever thread it went on on after an await; an async iterator's too,
 and each item it yields at its `yield return`. A runtime-async method (.NET 11), which has no state machine, is kept the

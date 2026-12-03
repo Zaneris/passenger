@@ -20,7 +20,15 @@ public partial class ManagedDebugger
     /// <summary>A type as recorded values read it: its name, kind, own and base fields (each its name, offset, kind and type),
     /// for an array its elements' kind and size, and for a record its printing's members (<see cref="PrintedMembers"/>).</summary>
     private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0,
-        IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null);
+        IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null)
+    {
+        /// <summary>For a value type, where its value lies in a box of it, past the box's type pointer; null for a reference
+        /// type. Its fields' offsets are from the value's start.</summary>
+        public int? Boxed { get; init; }
+
+        /// <summary>For an enum, the metadata its members' names are read from, by which its value is shown.</summary>
+        public (IMetaDataImport Metadata, mdTypeDef Token)? Enum { get; init; }
+    }
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
     /// row shows it (none of the compiler's own), its name as declared and its token.</summary>
@@ -107,22 +115,58 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A struct's value from its bytes, its members as they were: one of the method's own module, laid out by the
-    /// runtime; an enum as its number, a decimal as its digits.</summary>
+    /// runtime; a decimal as its digits.</summary>
     private VariableInfo StructRow(Capture capture, string name, RecordedType declared, byte[] bytes, bool fresh)
     {
         if (declared.Name == "decimal" || declared.Name == "Decimal" && bytes.Length >= 16)
         {
             return Row(name, DecimalOf(bytes).ToString(CultureInfo.InvariantCulture), "decimal");
         }
-        if (StructLayout(declared) is not { } layout)
+        return StructLayout(declared) is { } layout ? ValueRow(capture, name, layout, bytes, fresh) : Row(name, $"{{{declared.Name}}}", declared.Name);
+    }
+
+    /// <summary>A value type's value from its own bytes (a box's past its type pointer), as Variables shows it with no code
+    /// run: its text where a row shows one (<see cref="ValueText"/>), else its members as they were.</summary>
+    private VariableInfo ValueRow(Capture capture, string name, ObjectLayout layout, byte[] bytes, bool fresh) =>
+        ValueText(layout, bytes, 0) is { } text ? Row(name, text, layout.Name) : Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
+
+    /// <summary>The text of a value type's value lying at <paramref name="at"/> in <paramref name="bytes"/>, as a row shows
+    /// it: a primitive's (one boxed is a struct of its one field), a decimal's digits, an enum's names, a nullable's value or
+    /// null; null for any other struct, shown by its members or its type's name, or one not copied whole.</summary>
+    private string? ValueText(ObjectLayout layout, byte[] bytes, int at)
+    {
+        if (layout.Name == "decimal")
         {
-            return Row(name, $"{{{declared.Name}}}", declared.Name);
+            return at + 16 <= bytes.Length ? DecimalOf(bytes[at..]).ToString(CultureInfo.InvariantCulture) : null;
         }
-        if (layout.Fields is [{ Name: "value__" } underlying] && PrimitiveSize(underlying.Kind) is int size && bytes.Length >= underlying.Offset + size)
+        bool primitive = PrimitiveTypes.OfKeyword(layout.Name) is { IsPrimitiveValue: true };
+        // A primitive's one field is its value, an enum's its underlying number.
+        if (layout.Fields is [{ } only] && (primitive || only.Declared == "value__"))
         {
-            return Row(name, PrimitiveText(underlying.Kind, bytes.AsSpan((int)underlying.Offset, size)), layout.Name);
+            string? number = PrimitiveFieldText(only, bytes, at + (int)only.Offset);
+            return number is not null && layout.Enum is { } named ? GetEnumDisplayValue(named.Metadata, named.Token, number) : number;
         }
-        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
+        if (layout.Name.EndsWith('?') && layout.Fields.Count == 2 && FieldNamed(layout, "hasValue") is { Kind: CorElementType.BOOLEAN } has && FieldNamed(layout, "value") is { } held)
+        {
+            return at + has.Offset >= bytes.Length ? null : bytes[at + (int)has.Offset] == 0 ? "null"
+                : PrimitiveFieldText(held, bytes, at + (int)held.Offset)
+                    ?? (held.Kind == CorElementType.VALUETYPE && LayoutOf(held.Type.token1) is { } inner ? ValueText(inner, bytes, at + (int)held.Offset) : null);
+        }
+        return primitive && PrimitiveSize(layout.Element) is int width && at + width <= bytes.Length ? PrimitiveText(layout.Element, bytes.AsSpan(at, width)) : null;
+    }
+
+    /// <summary>The text of a field of a primitive kind whose value lies at <paramref name="at"/>, an enum's by its names (the
+    /// runtime gives an enum's field its underlying kind, its type the enum); null for another kind or one not copied whole.</summary>
+    private string? PrimitiveFieldText(RecordedField field, byte[] bytes, int at)
+    {
+        // nint's own field is a pointer.
+        CorElementType kind = field.Kind is CorElementType.PTR ? CorElementType.I : field.Kind;
+        if (PrimitiveSize(kind) is not int size || at + size > bytes.Length)
+        {
+            return null;
+        }
+        string text = PrimitiveText(kind, bytes.AsSpan(at, size));
+        return field.Type.token1 != 0 && LayoutOf(field.Type.token1) is { Enum: { } named } ? GetEnumDisplayValue(named.Metadata, named.Token, text) : text;
     }
 
     private static decimal DecimalOf(byte[] bytes)
@@ -134,7 +178,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A reference's value from the object's first bytes: null, a string's text, an array's length and first
-    /// elements, an object's fields as they were.</summary>
+    /// elements, an object's fields as they were, a boxed value as the value itself.</summary>
     private VariableInfo ObjectRow(Capture capture, string name, RecordedType declared, RingValue value, bool fresh)
     {
         if (value.Address is 0 or null || value.Bytes.Length < 8)
@@ -145,6 +189,10 @@ public partial class ManagedDebugger
         if (LayoutOf(table) is not { } layout)
         {
             return Row(name, $"{{{declared.Name}}}", declared.Name);
+        }
+        if (layout.Boxed is int boxed)
+        {
+            return ValueRow(capture, name, layout, value.Bytes.Length > boxed ? value.Bytes[boxed..] : [], fresh);
         }
         if (layout.Element == CorElementType.STRING)
         {
@@ -242,28 +290,19 @@ public partial class ManagedDebugger
     /// the stop where <paramref name="fresh"/>, a struct by its type's name.</summary>
     private VariableInfo FieldRow(string name, RecordedField field, byte[] bytes, bool fresh)
     {
-        if (PrimitiveSize(field.Kind) is int size)
+        if (PrimitiveSize(field.Kind) is not null)
         {
-            return field.Offset + size <= bytes.Length
-                ? Row(name, field.Kind == CorElementType.BOOLEAN ? (bytes[field.Offset] != 0 ? "true" : "false") : PrimitiveText(field.Kind, bytes.AsSpan((int)field.Offset, size)), FieldTypeName(field))
-                : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
+            return PrimitiveFieldText(field, bytes, (int)field.Offset) is { } number ? Row(name, number, FieldTypeName(field)) : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
         }
         if (field.Kind is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST)
         {
             return field.Offset + 8 <= bytes.Length ? ReferenceAtStop(name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset)), fresh)
                 : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
         }
-        // A struct's: a decimal's digits, an enum's number, any other by its type's name.
-        if (field.Kind == CorElementType.VALUETYPE && LayoutOf(field.Type.token1) is { } held)
+        // A struct's: a decimal's digits, a nullable's value, any other by its type's name.
+        if (field.Kind == CorElementType.VALUETYPE && LayoutOf(field.Type.token1) is { } held && ValueText(held, bytes, (int)field.Offset) is { } text)
         {
-            if (held.Name is "decimal" && field.Offset + 16 <= bytes.Length)
-            {
-                return Row(name, DecimalOf(bytes[(int)field.Offset..]).ToString(CultureInfo.InvariantCulture), "decimal");
-            }
-            if (held.Fields is [{ Name: "value__" } underlying] && PrimitiveSize(underlying.Kind) is int width && field.Offset + width <= bytes.Length)
-            {
-                return Row(name, PrimitiveText(underlying.Kind, bytes.AsSpan((int)field.Offset, width)), held.Name);
-            }
+            return Row(name, text, held.Name);
         }
         return Row(name, $"{{{FieldTypeName(field)}}}", FieldTypeName(field));
     }
@@ -374,8 +413,9 @@ public partial class ManagedDebugger
         if (_process is ICorDebugProcess5 heap && heap.TryGetTypeForTypeID(new COR_TYPEID { token1 = table }, out ICorDebugType? type) is Cor.S_OK && type is not null
             && type.TryGetType(out CorElementType element) is Cor.S_OK)
         {
-            // The runtime's own layout tells a string, which a type read by its table names a class.
-            if (heap.TryGetTypeLayout(new COR_TYPEID { token1 = table }, out COR_TYPE_LAYOUT laidOut) is Cor.S_OK && laidOut.type is CorElementType.STRING)
+            // The runtime's own layout tells a string, which a type read by its table names a class, and where a box holds a value.
+            bool own = heap.TryGetTypeLayout(new COR_TYPEID { token1 = table }, out COR_TYPE_LAYOUT laidOut) is Cor.S_OK;
+            if (own && laidOut.type is CorElementType.STRING)
             {
                 element = CorElementType.STRING;
             }
@@ -398,11 +438,29 @@ public partial class ManagedDebugger
                     }
                     id = laid.parentID;
                 }
-                layout = new ObjectLayout(name, element, fields, Printed: element == CorElementType.CLASS ? PrintedFields(type, fields) : null);
+                bool value = element is not (CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT);
+                layout = new ObjectLayout(name, element, fields, Printed: element == CorElementType.CLASS ? PrintedFields(type, fields) : null)
+                {
+                    Boxed = value && own && laidOut.boxOffset > 0 ? (int)laidOut.boxOffset : null,
+                    Enum = value && fields is [{ Declared: "value__" }] ? EnumOf(type) : null,
+                };
             }
         }
         _layouts[table] = layout;
         return layout;
+    }
+
+    /// <summary>The metadata an enum's members' names are read from, its module's and its token; null where it is not read.</summary>
+    private static (IMetaDataImport Metadata, mdTypeDef Token)? EnumOf(ICorDebugType type)
+    {
+        try
+        {
+            return type.TryGetClass(out ICorDebugClass owner) is Cor.S_OK ? (owner.Module.GetMetaDataInterface<IMetaDataImport>(), owner.Token) : null;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return null;
+        }
     }
 
     /// <summary>A record's printing's members (<see cref="PrintedMembers"/>) among its fields, none for one no field holds;

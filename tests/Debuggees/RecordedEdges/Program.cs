@@ -3,13 +3,15 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 
-// A ref to an int just past a buffer whose next page cannot be read, given to a method that never reads it; then two
-// libraries, each loaded into a collectible load context unloaded before the next, so the system may map one where the
-// other lay. Recorded, the program runs as it does alone.
+// A ref to an int just past a buffer whose next page cannot be read, given to a method that never reads it; a struct
+// given as an object; then two libraries, each loaded into a collectible load context unloaded before the next, so the
+// system may map one where the other lay, each given its argument as an object (a long boxed). Recorded, the program runs
+// as it does alone.
 unsafe
 {
     Console.WriteLine($"peeked {Peek(ref *PastEnd())}");
 }
+Console.WriteLine($"told {Told(new Spot { X = 3, Y = -4 })}");
 List<nint> lay = [];
 for (int round = 0; round < 4; round++)
 {
@@ -30,6 +32,8 @@ for (int round = 0; round < 4; round++)
 Console.WriteLine("done");
 
 static int Peek(ref int at) => 1;
+
+static string Told(object value) => value.ToString() ?? string.Empty;
 
 // Where a page that can be read ends, the page after it reserved and unreadable.
 static unsafe int* PastEnd()
@@ -71,3 +75,9 @@ static extern int Protect(nint address, nint length, int protection);
 
 [DllImport("kernel32")]
 static extern nint VirtualAlloc(nint address, nint length, int kind, int protection);
+
+struct Spot
+{
+    public int X;
+    public int Y;
+}
