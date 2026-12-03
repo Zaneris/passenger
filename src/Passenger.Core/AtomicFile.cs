@@ -7,9 +7,9 @@ namespace Passenger.Core;
 /// <summary>A file written whole or not at all: its bytes go to a temporary file beside it, made new under a name of its
 /// own (on macOS and Linux with its mode from the moment it is made, so a secret is never another user's to read), flushed
 /// to disk and renamed over it, so a crash, a full disk or a write cut short leaves the file as it was and no reader finds
-/// half of the new one. On macOS and Linux the file it replaces gives it first what it keeps (<see cref="UnixFileMetadata"/>),
-/// and one another hard link also names is written in place once the temporary file holds its bytes, so the link goes on
-/// naming it.</summary>
+/// half of the new one. The file it replaces gives it first what it keeps: on macOS and Linux its owner, attributes and ACL
+/// (<see cref="UnixFileMetadata"/>), one another hard link also names written in place once the temporary file holds its
+/// bytes, so the link goes on naming it; on Windows its own access control list, owner and label (<see cref="WindowsFileAccess"/>).</summary>
 public static partial class AtomicFile
 {
     /// <summary>What a temporary file's name ends with unless its writer names its own: one left behind is a write that
@@ -58,7 +58,7 @@ public static partial class AtomicFile
     /// and the file as it was.</summary>
     public static async Task WriteAsync(string path, Func<Stream, Task> fill, UnixFileMode? mode, string suffix, Action<string, string> put)
     {
-        (string full, string temporary, UnixFile? replaced) = Beside(path, suffix);
+        (string full, string temporary, Replaced replaced) = Beside(path, suffix);
         bool made = false;
         try
         {
@@ -84,18 +84,23 @@ public static partial class AtomicFile
 
     private delegate void Filling<TState>(FileStream stream, TState state) where TState : allows ref struct;
 
+    /// <summary>What the file a write replaces keeps, read before the write: on macOS and Linux its owner, group and names
+    /// (<see cref="UnixFile"/>), on Windows its own access (<see cref="WindowsFileAccess"/>); null where nothing is there.</summary>
+    private readonly record struct Replaced(UnixFile? Unix, System.Security.AccessControl.RawSecurityDescriptor? Windows);
+
     /// <summary>A file's full path, a temporary one of a name of its own made new beside it (one already there by a known
     /// name, a link a cloned repository holds, would take the write wherever it led), and the metadata of the file it replaces.</summary>
-    private static (string Full, string Temporary, UnixFile? Replaced) Beside(string path, string suffix)
+    private static (string Full, string Temporary, Replaced Replaced) Beside(string path, string suffix)
     {
         string full = Path.GetFullPath(path);
-        return (full, Path.Combine(Path.GetDirectoryName(full)!, Guid.NewGuid().ToString("N") + suffix), OperatingSystem.IsWindows() ? null : UnixFileMetadata.Of(full));
+        Replaced replaced = OperatingSystem.IsWindows() ? new Replaced(null, WindowsFileAccess.Of(full)) : new Replaced(UnixFileMetadata.Of(full), null);
+        return (full, Path.Combine(Path.GetDirectoryName(full)!, Guid.NewGuid().ToString("N") + suffix), replaced);
     }
 
     private static void Write<TState>(string path, TState state, Filling<TState> fill, UnixFileMode? mode, string suffix, Action<string, string> put)
         where TState : allows ref struct
     {
-        (string full, string temporary, UnixFile? replaced) = Beside(path, suffix);
+        (string full, string temporary, Replaced replaced) = Beside(path, suffix);
         bool made = false;
         try
         {
@@ -130,11 +135,15 @@ public static partial class AtomicFile
     }
 
     /// <summary>A temporary file just made given what the file it replaces keeps, and its mode exactly, before any byte is in.</summary>
-    private static void Prepare(FileStream stream, string full, string temporary, UnixFile? replaced, UnixFileMode? mode)
+    private static void Prepare(FileStream stream, string full, string temporary, Replaced replaced, UnixFileMode? mode)
     {
-        if (replaced is { Links: 1 } kept)
+        if (replaced.Unix is { Links: 1 } kept)
         {
             UnixFileMetadata.Give(full, kept, stream.SafeFileHandle, temporary);
+        }
+        if (OperatingSystem.IsWindows() && replaced.Windows is { } access)
+        {
+            WindowsFileAccess.Give(access, temporary);
         }
         if (mode is { } exact && !OperatingSystem.IsWindows())
         {
@@ -144,9 +153,9 @@ public static partial class AtomicFile
     }
 
     /// <summary>A temporary file written whole put in its file's place, or written into it where another hard link names it.</summary>
-    private static void Place(string temporary, string path, string full, UnixFile? replaced, UnixFileMode? mode, Action<string, string> put)
+    private static void Place(string temporary, string path, string full, Replaced replaced, UnixFileMode? mode, Action<string, string> put)
     {
-        if (replaced is { Links: > 1 })
+        if (replaced.Unix is { Links: > 1 })
         {
             InPlace(temporary, full, mode);
             Delete(temporary);

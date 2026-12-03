@@ -53,9 +53,9 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
     }
 
     /// <summary>The Sources tab and the chooser list the folder's two feeds; a search of one feed finds only its packages and
-    /// All Feeds both feeds'; a feed disabled leaves search until enabled again; and a feed added is written into the
-    /// folder's nuget.config, the rest of the file kept, Local History keeping the file as it was before. One window, the
-    /// feed added last, since nothing answers at its address.</summary>
+    /// All Feeds both feeds'; a feed disabled leaves search until enabled again, the file holding the private feed's password
+    /// left as private as NuGet leaves it; and a feed added is written into the folder's nuget.config, the rest of the file
+    /// kept, Local History keeping the file as it was before. One window, the feed added last, since nothing answers at its address.</summary>
     private void The_folders_feeds_are_listed_searched_one_or_all_disabled_and_enabled_and_a_new_one_written_into_its_nuget_config()
     {
         MainWindow window = Open();
@@ -99,9 +99,19 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Assert.True(nuget.Rows.Single(r => r.Id == "Passenger.Private").Feeds.SequenceEqual(["private"]), "The private package is not said to come from the private feed");
 
         ShowSources(nuget);
+        UnixFileMode? nugets = null;
+        if (!OperatingSystem.IsWindows())
+        {
+            nugets = ModeNuGetLeaves("local");
+        }
         Toggle(nuget, "local").IsChecked = false;
         Ui.Landed(() => !nuget.FeedChoices.Contains("local"), "the folder feed gone from the chooser");
         Assert.Contains("<add key=\"local\" value=\"true\" />", File.ReadAllText(config), StringComparison.Ordinal);
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.True(File.GetUnixFileMode(config) == nugets,
+                $"Passenger's write left the nuget.config holding the private feed's password {File.GetUnixFileMode(config)}, where NuGet leaves it {nugets} as it writes it: another user of the machine may read the password");
+        }
         Assert.True(Toggle(nuget, "local").IsChecked == false, "The disabled feed is shown enabled");
 
         nuget.ShowPackages();
@@ -137,6 +147,31 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.WaitFor(() => window.LocalHistory!.Snapshot().Events.Any(e => e.Path == path && e.Before is { } hash && window.LocalHistory.Content(hash) is { } kept && kept.AsSpan().SequenceEqual(bytes)),
             "Local History to keep the nuget.config as it was before the feed went in");
         window.Close();
+    }
+
+    /// <summary>The mode NuGet itself leaves the folder's nuget.config in as it disables a feed there: the file made any user's
+    /// to read first, as a repository's is checked out, then a copy of it in a folder of its own changed by
+    /// <c>dotnet nuget disable source</c>.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private UnixFileMode ModeNuGetLeaves(string name)
+    {
+        File.SetUnixFileMode(config, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        string apart = TestFolders.Create("nuget-mode-");
+        try
+        {
+            string copy = Path.Combine(apart, "nuget.config");
+            File.Copy(config, copy);
+            File.SetUnixFileMode(copy, File.GetUnixFileMode(config));
+            System.Diagnostics.ProcessStartInfo start = Core.ChildProcesses.DotnetCommand(["nuget", "disable", "source", name, "--configfile", copy], apart);
+            Core.ChildResult disabled = Ui.Await(Waiting.Apart(() => Core.ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(1).Scaled())), $"dotnet nuget to disable {name}");
+            Assert.True(disabled.Succeeded && File.ReadAllText(copy).Contains($"<add key=\"{name}\" value=\"true\" />", StringComparison.Ordinal),
+                $"dotnet nuget disable source {name} did not write the copy of the nuget.config:\n{disabled.Output}{disabled.Error}");
+            return File.GetUnixFileMode(copy);
+        }
+        finally
+        {
+            TestFolders.Delete(apart);
+        }
     }
 
     /// <summary>A window on the project's folder, its nuget.config the one above it, where the folder's watcher does not reach,

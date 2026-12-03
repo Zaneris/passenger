@@ -283,16 +283,17 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static bool IsSaving(ReadOnlySpan<char> path) => path.EndsWith(SaveSuffix, StringComparison.Ordinal);
 
     /// <summary>Writes through a temporary file beside the target, so a failed write never leaves a half-written one; a
-    /// symlink is written through to its target, the file keeps what it was (<see cref="Over"/>), one new or deleted since
-    /// it was opened is made (<see cref="ModeOf"/>), a read-only one refused. A text the encoding cannot hold is written as
-    /// UTF-8, the result saying so; a CR file (<paramref name="crBreaks"/>) has each break written as '\r'.</summary>
-    /// <param name="makeFolder">Whether a gone folder is made again for it (<see cref="FolderGoneException"/>).</param>
-    public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true)
+    /// symlink is written through to its target, the file keeps what it was (<see cref="Over"/>) or is made only its owner's
+    /// (<paramref name="ownersAlone"/>, <see cref="ModeOf"/>), one new or deleted since it was opened is made, a read-only one
+    /// refused. A text the encoding cannot hold is written as UTF-8, the result saying so; a CR file (<paramref name="crBreaks"/>)
+    /// has each break written as '\r'. A folder gone is made again only given <paramref name="makeFolder"/> (<see cref="FolderGoneException"/>).</summary>
+    public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true,
+        bool ownersAlone = false)
     {
         string? unheld = Unheld(encoding, text);
         FileText written = unheld is null ? new FileText(text, encoding, bom, crBreaks) : new FileText(text, new UTF8Encoding(false), false, crBreaks);
         Writing?.Invoke(path);
-        Write(path, Encoded(text, written.Encoding, written.HasBom, crBreaks), written.Encoding, makeFolder);
+        Write(path, Encoded(text, written.Encoding, written.HasBom, crBreaks), written.Encoding, makeFolder, ownersAlone);
         return (written, Converted(path, encoding, bom, unheld));
     }
 
@@ -302,10 +303,11 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>Writes a file the IDE makes as its .editorconfig asks, as <see cref="Save"/> writes: each of the text's breaks
     /// as <c>end_of_line</c> says (else '\n'), in the encoding <c>charset</c> names (else UTF-8 without a BOM).</summary>
-    public static (FileText Written, Words? Converted) SaveNew(string path, string text)
+    /// <param name="ownersAlone">As <see cref="Save"/>'s.</param>
+    public static (FileText Written, Words? Converted) SaveNew(string path, string text, bool ownersAlone = false)
     {
         (string conventional, FileEncoding charset, bool crBreaks) = Conventional(path, text);
-        return Save(path, conventional, charset.Encoding, charset.Bom, crBreaks);
+        return Save(path, conventional, charset.Encoding, charset.Bom, crBreaks, ownersAlone: ownersAlone);
     }
 
     /// <summary>Writes a file the IDE makes, as <see cref="SaveNew"/> does, only where no file is there yet: one there
@@ -345,8 +347,9 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>Writes a file's new text as the file was stored (<paramref name="had"/>), as <see cref="Save"/> writes: its
     /// encoding and byte order mark, and a CR file's breaks as '\r'.</summary>
-    public static (FileText Written, Words? Converted) SaveOver(string path, FileText had, string text) =>
-        Save(path, text, had.Encoding, had.HasBom, had.CrBreaks);
+    /// <param name="ownersAlone">As <see cref="Save"/>'s.</param>
+    public static (FileText Written, Words? Converted) SaveOver(string path, FileText had, string text, bool ownersAlone = false) =>
+        Save(path, text, had.Encoding, had.HasBom, had.CrBreaks, ownersAlone: ownersAlone);
 
     /// <summary>The line break its text holds, which what is added to it takes: "\r\n" where its first line ends so, else
     /// '\n' (a CR file's, held so).</summary>
@@ -365,7 +368,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static void Restore(string path, byte[] bytes)
     {
         Writing?.Invoke(path);
-        Write(path, bytes, null, makeFolder: true);
+        Write(path, bytes, null, makeFolder: true, ownersAlone: false);
     }
 
     /// <summary>Whether a file (through a symlink, its target) is there and marked read-only, as Perforce and TFVC mark a
@@ -399,16 +402,16 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 
     /// <summary>The mode a write gives a file (a full path) on macOS and Linux: only its owner's to read and write where it lies
-    /// in a store of secrets (<see cref="Secret"/>), or is new in a folder only its owner may enter, so it is as private as its
-    /// folder from its making; else the mode it had, or none, the system's default, for a new one. None on Windows, where a
-    /// file takes its folder's access.</summary>
-    private static UnixFileMode? ModeOf(string target)
+    /// in a store of secrets (<see cref="Secret"/>), its writer asks so (<paramref name="ownersAlone"/>), or it is new in a
+    /// folder only its owner may enter, so it is as private as its folder from its making; else the mode it had, or none, the
+    /// system's default, for a new one. None on Windows, where a new file takes its folder's access and one written over keeps its own.</summary>
+    private static UnixFileMode? ModeOf(string target, bool ownersAlone = false)
     {
         if (OperatingSystem.IsWindows())
         {
             return null;
         }
-        if (Secret?.Invoke(target) == true)
+        if (ownersAlone || Secret?.Invoke(target) == true)
         {
             return OwnersFile;
         }
@@ -431,7 +434,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     }
 
     /// <param name="encoding">What the text was written in; null for bytes put back as a file had them.</param>
-    private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder)
+    private static void Write(string path, byte[] bytes, Encoding? encoding, bool makeFolder, bool ownersAlone)
     {
         bool there = File.Exists(path) || new FileInfo(path).LinkTarget is not null;
         string target = AtomicFile.Target(path);
@@ -450,7 +453,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             throw new ReadOnlyFileException(path);
         }
         target = Path.GetFullPath(target);
-        UnixFileMode? mode = ModeOf(target);
+        UnixFileMode? mode = ModeOf(target, ownersAlone);
         lock (Landing)
         {
             if (Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) earlier))
@@ -594,8 +597,8 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     }
 
     /// <summary>Puts the written file in the target's place: a move (<see cref="AtomicFile.Move"/>), but on Windows over a
-    /// target with what a move would lose (<see cref="WindowsFileMetadata.MoveKeeps"/>: its attributes, its own ACL, its
-    /// streams, Zone.Identifier's too), where ReplaceFile keeps them. The old file it sets aside meanwhile is named as a
+    /// target with what a move would lose (<see cref="WindowsFileMetadata.MoveKeeps"/>: its attributes, its streams,
+    /// Zone.Identifier's too, an owner or ACL of its own the written file could not be given), where ReplaceFile keeps them. The old file it sets aside meanwhile is named as a
     /// save's own (<see cref="IsSaving(string)"/>), never as a file come and gone, and deleted once the new one has its place.</summary>
     private static void Over(string temporary, string target)
     {

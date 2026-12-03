@@ -18,8 +18,9 @@ public sealed record FeedEdit(string Name, string Url, bool Enabled, bool AllowI
 
 /// <summary>Changes one nuget.config: a feed added, edited, removed, enabled or disabled, and its credentials, through
 /// <see cref="XmlText"/>, so every other character of the file stays as it was (its declaration or none, comments,
-/// quotes, byte order mark, line ends and permissions). A password goes in clear
-/// text but on Windows, where NuGet encrypts it for the user.</summary>
+/// quotes, byte order mark and line ends). A password goes in clear text but on Windows, where NuGet encrypts it for the
+/// user, and each write leaves the file only its owner's to read on macOS and Linux, as NuGet leaves each it writes (on
+/// Windows with the access it had).</summary>
 public static class NuGetConfigEditor
 {
     private static readonly string Sources = NuGetConfigNames.PackageSources;
@@ -156,15 +157,15 @@ public static class NuGetConfigEditor
         return element.Append(" />").ToString();
     }
 
-    /// <summary>Reads the file, makes the changes on its text, and writes it back as it came (<see cref="FileText.SaveOver"/>).
-    /// A file not there yet, or empty, is made with NuGet's empty configuration, one not there as its .editorconfig asks
-    /// (<see cref="FileText.SaveNew"/>).</summary>
+    /// <summary>Reads the file, makes the changes on its text, and writes it back as it came (<see cref="FileText.SaveOver"/>),
+    /// only its owner's to read. A file not there yet, or empty, is made with NuGet's empty configuration, one not there as
+    /// its .editorconfig asks (<see cref="FileText.SaveNew"/>).</summary>
     private static void Change(string path, Action<XmlText> change)
     {
         FileText? file = File.Exists(path) ? FileText.Load(path) ?? throw new ConfigUnchanged(NuGetWords.ConfigNotText(Words.Verbatim(Path.GetFileName(path)))) : null;
         XmlText text = new(file is { Text.Length: > 0 } read ? read.Text : "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n</configuration>\n");
         change(text);
-        _ = file is null ? FileText.SaveNew(path, text.Text) : FileText.SaveOver(path, file, text.Text);
+        _ = file is null ? FileText.SaveNew(path, text.Text, ownersAlone: true) : FileText.SaveOver(path, file, text.Text, ownersAlone: true);
     }
 }
 
