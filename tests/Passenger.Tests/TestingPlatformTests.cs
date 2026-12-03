@@ -40,12 +40,12 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
 
     /// <summary>A project on the platform alone shows its tests from code and Run All reports each outcome; a project's run
     /// settings reach its tests on MSTest's runner and on one that reads none; a run with coverage measures a VSTest
-    /// project's and a platform project's tests over one library as one.</summary>
+    /// project's and two platform projects' tests over one library as one, xUnit v3's among them.</summary>
     [AvaloniaFact]
     public void A_project_on_the_platform_is_shown_from_code_run_whole_and_given_its_run_settings()
     {
-        Flow.StepApart("a run with coverage of a vstest and a platform project marks the lines both ran in the gutter counts them in the coverage window and exports them",
-            () => new TestingPlatformCoverageTests(restored), t => t.A_run_with_coverage_of_a_vstest_and_a_platform_project_marks_the_lines_both_ran_counts_them_and_exports_them());
+        Flow.StepApart("a run with coverage of a vstest project and an mstest and an xunit v3 project on the platform runs their tests marks the lines they ran in the gutter counts them in the coverage window and exports them",
+            () => new TestingPlatformCoverageTests(restored), t => t.A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them());
         Flow.StepApart("continuous testing asked once at the first run reruns only the tests that ran a line saved and marks each line with how they ended, and nothing once off",
             () => new TestingPlatformCoverageTests(restored), t => t.Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off());
         Flow.StepApart("an xUnit v3 project on the platform alone shows its tests from code and Run All reports pass, fail and skip with output and times",
@@ -224,25 +224,26 @@ public sealed class TestingPlatformSettingsTests : TestingPlatformFolders
 }
 
 /// <summary>Coverage measured as a run of tests runs, a step of <see cref="TestingPlatformTests"/>' flow: a VSTest project's
-/// tests through Coverlet's collector and a platform project's under Coverlet's console over a copy of its output, both over
-/// one library, whose branches the two runs take together.</summary>
+/// tests through Coverlet's collector and platform projects' under Coverlet's console over a copy of their output (an xUnit
+/// v3 project as its template makes it among them, which ids its tests by where its assembly lies), all over one library,
+/// whose branches the runs take together.</summary>
 public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
 {
-    /// <summary>The library both projects test: a method each runs, one whose two branches each runs one of and whose last
-    /// line one leaves a branch of untaken, and one neither runs.</summary>
+    /// <summary>The library the projects test: a method the VSTest and MSTest projects each run, one whose two branches each
+    /// runs one of and whose last line one leaves a branch of untaken, one none runs, and one the xUnit v3 project's alone run.</summary>
     private const string Measured =
         "namespace Shapes;\n\npublic static class Measure\n{\n    public static int Twice(int value) => value * 2;\n\n" +
         "    public static int Sign(int value)\n    {\n        if (value > 0)\n        {\n            return 1;\n        }\n        return value < 0 ? -1 : 0;\n    }\n\n" +
-        "    public static int Never(int value)\n    {\n        return value - 1;\n    }\n}\n";
+        "    public static int Never(int value)\n    {\n        return value - 1;\n    }\n\n    public static int Thrice(int value) => value * 3;\n}\n";
 
     public TestingPlatformCoverageTests(RestoredFolders restored)
         : base(restored)
     {
     }
 
-    /// <summary>The solution of a VSTest project and a Testing Platform project over one library, restored: its folder and the
-    /// library's file.</summary>
-    private (string Solution, string Shapes) Suite()
+    /// <summary>The solution of a VSTest project and a Testing Platform project over one library, restored, with an xUnit v3
+    /// project as its template makes it too where <paramref name="xunitV3"/>: its folder and the library's file.</summary>
+    private (string Solution, string Shapes) Suite(bool xunitV3 = false)
     {
         string solution = NewFolder();
         string shapes = Write(solution, "Shapes/Measure.cs", Measured);
@@ -263,7 +264,20 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
             "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\nnamespace Store.Tests;\n\n[TestClass]\npublic class SignTests\n{\n" +
             "    [TestMethod]\n    public void Signs_a_negative() => Assert.AreEqual(-1, Shapes.Measure.Sign(-5));\n\n" +
             "    [TestMethod]\n    public void Doubles_too() => Assert.AreEqual(6, Shapes.Measure.Twice(3));\n}\n");
-        Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Shapes/Shapes.csproj\" />\n  <Project Path=\"Vs.Tests/Vs.Tests.csproj\" />\n  <Project Path=\"Store.Tests/Store.Tests.csproj\" />\n</Solution>\n");
+        if (xunitV3)
+        {
+            // As xUnit v3's template writes it: its own program, with the test SDK and VSTest adapter beside it.
+            Write(solution, "Sizes.Tests/Sizes.Tests.csproj",
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n  </PropertyGroup>\n" +
+                $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n" +
+                $"    <PackageReference Include=\"xunit.v3\" Version=\"{AvaloniaApp.Metadata("XunitVersion")}\" />\n" +
+                $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{AvaloniaApp.Metadata("XunitRunnerVersion")}\" />\n  </ItemGroup>\n{Library}\n");
+            Write(solution, "Sizes.Tests/ThriceTests.cs",
+                "using Xunit;\n\nnamespace Sizes.Tests;\n\npublic class ThriceTests\n{\n    [Fact]\n    public void Triples() => Assert.Equal(9, Shapes.Measure.Thrice(3));\n\n" +
+                "    [Theory]\n    [InlineData(1, 3)]\n    [InlineData(2, 6)]\n    public void Triples_each(int value, int thrice) => Assert.Equal(thrice, Shapes.Measure.Thrice(value));\n}\n");
+        }
+        Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Shapes/Shapes.csproj\" />\n  <Project Path=\"Vs.Tests/Vs.Tests.csproj\" />\n  <Project Path=\"Store.Tests/Store.Tests.csproj\" />\n" +
+            (xunitV3 ? "  <Project Path=\"Sizes.Tests/Sizes.Tests.csproj\" />\n" : string.Empty) + "</Solution>\n");
         Restore.Run(Path.Combine(solution, "Suite.slnx"));
         return (solution, shapes);
     }
@@ -378,22 +392,27 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         window.Close();
     }
 
-    internal void A_run_with_coverage_of_a_vstest_and_a_platform_project_marks_the_lines_both_ran_counts_them_and_exports_them()
+    internal void A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them()
     {
-        (string solution, string shapes) = Suite();
+        (string solution, string shapes) = Suite(xunitV3: true);
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         window.OpenFile(shapes);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Tree(window);
-        Ui.WaitFor(() => Method(window, "Doubles") is not null && Method(window, "Signs_a_negative") is not null, "both projects' tests read from the code");
+        Ui.WaitFor(() => Method(window, "Doubles") is not null && Method(window, "Signs_a_negative") is not null && Method(window, "Triples") is not null,
+            "the three projects' tests read from the code");
 
         Assert.True(window.Perform(AppActions.CoverAllTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Coverage is not null, () => $"the run with coverage: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(300));
-        Assert.True(window.BottomPanel.Tests.Status.EndsWith("; 70% of lines (7 of 10) covered", StringComparison.Ordinal),
-            $"The run with coverage did not say what both projects' tests ran of the library's ten lines of code: {window.BottomPanel.Tests.Status}\n{string.Join("\n", window.Tests.Unmeasured)}");
+        // The xUnit v3 project's fact and theory rows ran under Coverlet too, where its copy ids them otherwise than the build.
+        Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";") == "Tests passed: 7, failed: 0 of 7; 72% of lines (8 of 11) covered",
+            $"The run with coverage did not say it ran the three projects' seven tests and what they ran of the library's eleven lines of code: {window.BottomPanel.Tests.Status}\n{string.Join("\n", window.Tests.Unmeasured)}");
+        Assert.True(Method(window, "Triples")!.State == TestState.Passed && Method(window, "Triples_each")!.Children is { Count: 2 } rows && rows.All(r => r.State == TestState.Passed),
+            $"The xUnit v3 project's tests did not run under Coverlet: Triples {Method(window, "Triples")!.State}, Triples_each's rows [{string.Join(", ", Method(window, "Triples_each")!.Children.Select(r => $"{r.Name} {r.State}"))}]");
         EditorGutter gutter = editor.Gutter!;
         CoveredLines lines = gutter.Coverage.Lines!;
-        // Lines from zero: Twice's, Sign's if (one branch each project's), Sign's last (its zero never) and Never's.
+        // Lines from zero: Twice's, Sign's if (one branch each project's), Sign's last (its zero never), Never's and Thrice's.
+        Assert.Equal(CoverageState.Covered, lines.At(20)?.State);
         Assert.Equal(CoverageState.Covered, lines.At(4)?.State);
         Assert.True(lines.At(8) is { State: CoverageState.Covered, Branches: 2, BranchesTaken: 2 },
             $"Sign's if, each of whose branches one project's test took, was not marked whole: {lines.At(8)}, so the two runs' branches were not taken together");
@@ -405,10 +424,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         // The Coverage window came forward with the run's figures, the library alone measured.
         Ui.WaitFor(() => window.DockHost.IsShown(ToolWindowIds.Coverage), "the Coverage window brought forward by the run");
         CoverageView view = window.CoverageWindow;
-        Assert.Equal("70% of lines (7 of 10), 75% of branches (3 of 4) run.", view.Summary);
+        Assert.Equal("72% of lines (8 of 11), 75% of branches (3 of 4) run.", view.Summary);
         view.ExpandAll();
         Ui.Settle();
-        Assert.Equal(["Shapes 70% 7 of 10 75%", "  Shapes 70% 7 of 10 75%", "    Measure 70% 7 of 10 75%", "      Never 0% 0 of 3 —", "      Sign 100% 6 of 6 75%", "      Twice 100% 1 of 1 —"],
+        Assert.Equal(["Shapes 72% 8 of 11 75%", "  Shapes 72% 8 of 11 75%", "    Measure 72% 8 of 11 75%", "      Never 0% 0 of 3 —", "      Sign 100% 6 of 6 75%",
+                "      Thrice 100% 1 of 1 —", "      Twice 100% 1 of 1 —"],
             view.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {CoverageCounts.Percent(r.Node.Counts.LineRate)} {r.Node.Counts.LinesRun} of {r.Node.Counts.Lines} {CoverageCounts.Percent(r.Node.Counts.BranchRate)}"));
         view.Sort(1);
         Assert.Equal("Never", view.Rows[3].Node.Name);
@@ -431,14 +451,14 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.True(window.Perform(AppActions.ExportCoverage));
         Ui.WaitFor(() => File.Exists(exported), () => $"the coverage exported: the window said {window.Status}");
         System.Xml.Linq.XElement report = System.Xml.Linq.XDocument.Load(exported).Root!;
-        Assert.Equal(("0.7", "0.75"), ((string?)report.Attribute("line-rate"), (string?)report.Attribute("branch-rate")));
+        Assert.Equal(("0.7273", "0.75"), ((string?)report.Attribute("line-rate"), (string?)report.Attribute("branch-rate")));
         Assert.Equal(shapes, (string?)report.Descendants("class").Single(c => (string?)c.Attribute("name") == "Shapes.Measure").Attribute("filename"));
 
         Assert.True(window.Perform(AppActions.ClearCoverage));
         Assert.Null(gutter.Coverage.Lines);
         Assert.Empty(view.Rows);
 
-        // Coverlet measures a copy of the platform project's output, so a run stopped partway leaves none of the build's instrumented.
+        // Coverlet measures a copy of each platform project's output, so a run stopped partway leaves none of the build's instrumented.
         List<string> started = [];
         EventHandler<ChildStart> heard = (_, child) =>
         {
@@ -464,9 +484,9 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         {
             measured = [.. started.Where(c => c.Contains("coverlet.console", StringComparison.Ordinal))];
         }
-        string output = $"Store.Tests{Path.DirectorySeparatorChar}bin";
-        Assert.True(measured.Length == 1 && !measured[0].Contains(output, StringComparison.Ordinal),
-            $"Coverlet measured the platform project's build output in place, where it measures a copy: {string.Join(" | ", measured)}");
+        string[] outputs = [$"Store.Tests{Path.DirectorySeparatorChar}bin", $"Sizes.Tests{Path.DirectorySeparatorChar}bin"];
+        Assert.True(measured.Length == 2 && !measured.Any(m => outputs.Any(o => m.Contains(o, StringComparison.Ordinal))),
+            $"Coverlet measured a platform project's build output in place, where it measures a copy: {string.Join(" | ", measured)}");
         window.Close();
     }
 }

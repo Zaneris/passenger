@@ -13,9 +13,10 @@ namespace Passenger.App.Testing;
 
 /// <summary>Tests found and run through Microsoft.Testing.Platform's own protocol, for a test project that is a Testing
 /// Platform application (xUnit v3, MSTest's and NUnit's runners, TUnit): the built program started with <c>--server</c>
-/// and the port it connects back to, then asked over JSON-RPC to find or to run tests, one request a process. Its test
-/// nodes stay in here, each told as the IDE's own test and its results as outcomes. What a test host warns of or fails with
-/// is in the logs folder's vstest.log, and with Trace protocol messages on every message it sends.</summary>
+/// and the port it connects back to, then asked over JSON-RPC to find or to run tests, one request a process (one over
+/// Coverlet's copy of its folder asked what it finds there first, <see cref="CopiedAsync"/>). Its test nodes stay in here,
+/// each told as the IDE's own test and its results as outcomes. What a test host warns of or fails with is in the logs
+/// folder's vstest.log, and with Trace protocol messages on every message it sends.</summary>
 public sealed class TestingPlatformRunner : ITestRunner
 {
     /// <summary>The assembly attribute the platform's build gives a Testing Platform application (IsTestingPlatformApplication).</summary>
@@ -262,7 +263,8 @@ public sealed class TestingPlatformRunner : ITestRunner
         return (byUid, chosen);
     }
 
-    /// <summary>Runs an assembly's tests, the host's updates read by the tests asked for (<see cref="TestUpdate.ReaderOf"/>).</summary>
+    /// <summary>Runs an assembly's tests, the host's updates read by the tests asked for (<see cref="TestUpdate.ReaderOf"/>); a
+    /// host over Coverlet's copy of their folder asks them by the copy's own ids (<see cref="CopiedAsync"/>).</summary>
     private static async Task<RunSummary> RunIn(TestAssembly assembly, Dictionary<string, TestItem> byUid, List<Found> chosen, Action<IReadOnlyList<TestOutcome>> outcomes,
         Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, bool held, DeviceTestHosts? devices, CoverageRun? coverage,
         CancellationToken cancel)
@@ -273,7 +275,13 @@ public sealed class TestingPlatformRunner : ITestRunner
         {
             IReadOnlyDictionary<string, string>? given = await BackgroundWork.Run(() => HostEnvironment(assembly, looking: false, environment, log), cancel);
             await using Host host = await Host.StartAsync(assembly, given, debugger, byUid, log, held, devices, cancel, coverage);
-            bool ran = await host.RequestAsync("testing/runTests", chosen, changed => Told(changed, byUid, all, outcomes), cancel);
+            List<Found>? asked = host.MeasuresCopy ? await CopiedAsync(host, assembly, byUid, chosen, cancel) : chosen;
+            if (asked is null)
+            {
+                return Summary(true, null);
+            }
+            // Asked for no test, a host may run every one.
+            bool ran = asked.Count == 0 || await host.RequestAsync("testing/runTests", asked, changed => Told(changed, byUid, all, outcomes), cancel);
             return Summary(!ran, null);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -295,20 +303,58 @@ public sealed class TestingPlatformRunner : ITestRunner
         }
     }
 
+    /// <summary>The tests asked for as a host over Coverlet's copy of their folder finds them, <paramref name="byUid"/> keyed
+    /// anew by the ids it gives them there: a framework may id a test by where its assembly lies (xUnit v3 does), so each test
+    /// the copy finds is told as the IDE's (<see cref="Tell"/>) and asked for in place of the test of that id. Null where the
+    /// look was stopped.</summary>
+    private static async Task<List<Found>?> CopiedAsync(Host host, TestAssembly assembly, Dictionary<string, TestItem> byUid, List<Found> chosen, CancellationToken cancel)
+    {
+        List<PlatformNode> nodes = [];
+        if (!await host.RequestAsync("testing/discoverTests", null, changed =>
+        {
+            lock (nodes)
+            {
+                nodes.AddRange(changed);
+            }
+        }, cancel))
+        {
+            return null;
+        }
+        TestCatalog<Found> copy = new();
+        lock (nodes)
+        {
+            Tell(copy, [(assembly, nodes)]);
+        }
+        List<TestItem> asked = [.. chosen.Select(f => byUid[f.Uid])];
+        byUid.Clear();
+        List<Found> copied = new(asked.Count);
+        foreach (TestItem test in asked)
+        {
+            if (copy.Of(test) is { } node && byUid.TryAdd(node.Uid, test))
+            {
+                copied.Add(node);
+            }
+        }
+        return copied;
+    }
+
     public void Dispose()
     {
     }
 
-    /// <summary>The test nodes found told as the IDE's tests, each with the project and framework of its assembly, and kept
-    /// to be run by the id of the test told. The platform names a source file as the compiler was given it: the tree's are
-    /// canonical.</summary>
-    private IReadOnlyList<TestItem> Tell((TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes)[] asked) =>
-        found.Tell(asked.Select(a => a.Assembly), asked.SelectMany(a => a.Nodes.Where(n => n.IsTest).Select(n => (a.Assembly, n))), node => node.Uid,
-            Told, (assembly, node) => new Found(assembly, node.Uid, node.DisplayName));
+    /// <summary>The test nodes found told as the IDE's tests in the runner's own catalog.</summary>
+    private IReadOnlyList<TestItem> Tell((TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes)[] asked) => Tell(found, asked);
+
+    /// <summary>The test nodes found told as the IDE's tests in a catalog, each with the project and framework of its assembly,
+    /// and kept to be run by the id of the test told. The platform names a source file as the compiler was given it: the
+    /// tree's are canonical.</summary>
+    private static IReadOnlyList<TestItem> Tell(TestCatalog<Found> catalog, (TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes)[] asked) =>
+        catalog.Tell(asked.Select(a => a.Assembly), asked.SelectMany(a => a.Nodes.Where(n => n.IsTest).Select(n => (a.Assembly, n))), node => node.Uid,
+            (assembly, node) => Told(catalog, assembly, node), (assembly, node) => new Found(assembly, node.Uid, node.DisplayName));
 
     /// <summary>A test node as the IDE's test, by the method its location says, a case NUnit's runner names otherwise (its uid
     /// being its full name) a row of that method, however it is named.</summary>
-    private TestItem Told(TestAssembly assembly, PlatformNode node)
+    private static TestItem Told(TestCatalog<Found> catalog, TestAssembly assembly, PlatformNode node)
     {
         string method = TestItem.MethodOf(node.FullyQualifiedName);
         (string Name, string Row)? named = TestItem.NamedCase(node.Uid, node.DisplayName, method[(method.LastIndexOf('.') + 1)..]);
@@ -317,7 +363,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         {
             Framework = assembly.Framework,
             Row = named?.Row ?? TestItem.RowOf(name, node.DisplayName),
-            Path = node.File is { Length: > 0 } file ? found.Canonical(file) : null,
+            Path = node.File is { Length: > 0 } file ? catalog.Canonical(file) : null,
             Line = node.Line,
             Traits = node.Traits,
         };
@@ -422,6 +468,9 @@ public sealed class TestingPlatformRunner : ITestRunner
 
         /// <summary>The run whose coverage the host's program is measured for, and the report it writes, where it is.</summary>
         private (CoverageRun Run, string Report)? measured;
+
+        /// <summary>Whether its program runs over Coverlet's copy of the assembly's folder, where its coverage is measured.</summary>
+        public bool MeasuresCopy => measured is not null;
 
         private Host(string name, Process? process, int processId, Task? apart, TcpClient client, JsonRpcPeer peer, Notifications target, StringBuilder said, Task heard)
         {
