@@ -98,6 +98,7 @@ pub mod thread {
     pub const DEPTH: usize = 8;
     pub const DEEPER: usize = 12;
     pub const THREAD_ID: usize = 16;
+    pub const DEEPER_FRAME: usize = 24;
 }
 
 pub mod frame {

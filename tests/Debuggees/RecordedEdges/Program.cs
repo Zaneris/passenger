@@ -3,10 +3,11 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 
-// A ref to an int just past a buffer whose next page cannot be read, given to a method that never reads it; a struct
-// given as an object; then two libraries, each loaded into a collectible load context unloaded before the next, so the
-// system may map one where the other lay, each given its argument as an object (a long boxed). Recorded, the program runs
-// as it does alone.
+// Recursions throwing to a catch, one deeper than the recorder follows a thread's calls; a ref to an int just past a
+// buffer whose next page cannot be read, given to a method that never reads it; a struct given as an object; then two
+// libraries, each loaded into a collectible load context unloaded before the next, so the system may map one where the
+// other lay, each given its argument as an object (a long boxed). Recorded, the program runs as it does alone.
+Console.WriteLine($"after throws {Thrown(520)} {Thrown(3)}");
 unsafe
 {
     Console.WriteLine($"peeked {Peek(ref *PastEnd())}");
@@ -34,6 +35,23 @@ Console.WriteLine("done");
 static int Peek(ref int at) => 1;
 
 static string Told(object value) => value.ToString() ?? string.Empty;
+
+// Catches what a recursion `depth` calls deep throws, then calls After.
+static int Thrown(int depth)
+{
+    try
+    {
+        Down(depth);
+    }
+    catch (InvalidOperationException)
+    {
+    }
+    return After(1) + After(2);
+}
+
+static int Down(int n) => n == 0 ? throw new InvalidOperationException("deep") : 1 + Down(n - 1);
+
+static int After(int n) => n;
 
 // Where a page that can be read ends, the page after it reserved and unreadable.
 static unsafe int* PastEnd()

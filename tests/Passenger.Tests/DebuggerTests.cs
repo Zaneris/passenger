@@ -1038,11 +1038,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
-    /// <summary>RecordedEdges gives a method a ref just past a buffer whose next page cannot be read, another a struct as an
-    /// object, then calls Go of two libraries in turn, each in a collectible load context unloaded before the next, Words'
-    /// taking a string where Numbers' takes a long, given as an object, the system mapping one where the other lay. Debugged
-    /// recording to its last line it runs as it does alone: the ref's call says it was not read, each Go's calls hold their
-    /// own values, and each boxed value reads as Variables reads it.</summary>
+    /// <summary>RecordedEdges catches what recursions throw, one deeper than a thread's calls are followed, gives a method a
+    /// ref past a buffer's end, another a struct as an object, then calls Go of two libraries in turn, each in a collectible
+    /// load context unloaded before the next, given its argument as an object, the system mapping one where the other lay.
+    /// Debugged recording it runs as it does alone: the catcher's calls after each throw stand inside it, the ref's call says
+    /// it was not read, each Go's calls hold their own values, and each boxed value reads as Variables reads it.</summary>
     private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
     {
         string folder = TestFolders.Create("edges-");
@@ -1073,6 +1073,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             string[] gone = [.. debug.Moments.Where(m => m.Kind == DapMomentKinds.Call && m.Said.Format.Contains("Go(", StringComparison.Ordinal)).Select(m => m.Said.Format)];
             Assert.True(gone is ["Go(\"text\")", "Go(123456789)", "Go(\"text\")", "Go(123456789)"],
                 $"Each library's Go was recorded as {string.Join(", ", gone)}, where Words' took \"text\" and Numbers' 123456789 in turn: a library read by the plan of one unloaded where it lay");
+            int peeked = debug.Moments.First(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Peek(", StringComparison.Ordinal)).Depth;
+            int[] after = [.. debug.Moments.Where(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("After(", StringComparison.Ordinal)).Select(m => m.Depth)];
+            Assert.True(after.Length == 4 && after.All(depth => depth == peeked + 1),
+                $"After's calls stand {string.Join(", ", after)} deep, where Thrown, called beside Peek, called them {peeked + 1} deep once it caught what a recursion "
+                + "520 and then 3 calls deep threw: the catcher's call closed as if unwound, or a thread's depth left where an unwind past the calls it follows found it");
             Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith("Peek(", StringComparison.Ordinal) == true)));
             Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Peek(", StringComparison.Ordinal) == true && Row(window, "at") is not null, "Peek's call shown as a past stop");
             Assert.True(Value(window, "at") == DebuggerWords.RecordedUnreadable.Shown,

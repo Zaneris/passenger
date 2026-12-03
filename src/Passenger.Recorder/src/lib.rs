@@ -94,6 +94,8 @@ static FRAMES: AtomicU32 = AtomicU32::new(0);
 thread_local! {
     /// The thread's slot's offset; 0 before it takes one, 1 where none was free.
     static SLOT: Cell<usize> = const { Cell::new(0) };
+    /// The function whose frame an exception's unwind entered last on the thread, which it leaves unless it catches there.
+    static UNWINDING: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The method at `slot` of a COM object's table.
@@ -376,7 +378,7 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
             value_size = offsets.iter().take(count as usize).find(|at| at.field == builder).map_or(0, |at| at.offset);
         }
     }
-    let Some(index) = plans::take_function(region, function_id as u64, token, planned, class_id as u64, value_size) else {
+    let Some(index) = calls.functions.take(region, function_id as u64, token, planned, class_id as u64, value_size) else {
         return function_id;
     };
     unsafe { *hook = 1 };
@@ -390,6 +392,7 @@ mod callback {
     pub const MODULE_UNLOAD_STARTED: usize = 15;
     pub const THREAD_DESTROYED: usize = 30;
     pub const EXCEPTION_UNWIND_FUNCTION_ENTER: usize = 62;
+    pub const EXCEPTION_UNWIND_FUNCTION_LEAVE: usize = 63;
     pub const GARBAGE_COLLECTION_STARTED: usize = 73;
     pub const COUNT: usize = 98;
 }
@@ -513,6 +516,7 @@ unsafe extern "system" fn module_unloading(_this: *mut c_void, module_id: usize)
         }
     }
     plans::unloaded(calls.region, module_id as u64, if base == 0 { u64::MAX } else { base as u64 });
+    calls.functions.unloaded(calls.region, module_id as u64);
     S_OK
 }
 
@@ -524,11 +528,23 @@ unsafe extern "system" fn thread_destroyed(_this: *mut c_void, thread_id: usize)
 }
 
 unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -> Hresult {
+    UNWINDING.with(|cell| cell.set(function_id));
+    S_OK
+}
+
+/// An exception's unwind leaving the frame it entered last, gone: the runtime enters the frame that catches too, but
+/// never leaves it.
+unsafe extern "system" fn unwind_leave(_this: *mut c_void) -> Hresult {
+    let function_id = UNWINDING.with(|cell| cell.replace(0)) as u64;
     let Some(calls) = CALLS.get() else { return S_OK };
+    if function_id == 0 {
+        return S_OK;
+    }
     let Some(slot) = slot_of(calls) else { return S_OK };
     let region = calls.region;
     let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot) };
-    calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64, &RuntimeHeap);
+    let matches = |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id;
+    calls.unwound(slot, moment, matches, || calls.functions.hooks(function_id), &RuntimeHeap);
     S_OK
 }
 
@@ -587,6 +603,7 @@ static CALLBACK_TABLE: [Method; callback::COUNT] = {
     table[callback::MODULE_UNLOAD_STARTED] = method!(module_unloading);
     table[callback::THREAD_DESTROYED] = method!(thread_destroyed);
     table[callback::EXCEPTION_UNWIND_FUNCTION_ENTER] = method!(unwind_enter);
+    table[callback::EXCEPTION_UNWIND_FUNCTION_LEAVE] = method!(unwind_leave);
     table[callback::GARBAGE_COLLECTION_STARTED] = method!(collection_started);
     table
 };

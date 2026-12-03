@@ -2,7 +2,7 @@
 //! of calls a second, and the thread's open calls kept whether or not it records.
 
 use crate::layout::{NO_POSITION, function, header, holding, plan, plan_flags, record_flags, record_kind, state, value_kind};
-use crate::plans;
+use crate::plans::{self, Functions};
 use crate::region::Region;
 use crate::ring::{Copied, Head, Ring};
 use crate::threads::{Closed, Open, Slot, Threads};
@@ -58,6 +58,7 @@ pub struct Calls {
     pub region: Region,
     pub ring: Ring,
     pub threads: Threads,
+    pub functions: Functions,
     /// The window of the limit, 2 to the power of this in the coarse clock's ticks: a second or up to twice as long.
     window_shift: u32,
     /// The coarse clock's ticks a second.
@@ -74,6 +75,7 @@ impl Calls {
             region,
             ring: Ring::of(region),
             threads: Threads::of(region),
+            functions: Functions::new(),
             window_shift: 64 - (frequency - 1).leading_zeros(),
             frequency,
             limit: AtomicU64::new(0),
@@ -156,6 +158,7 @@ impl Calls {
         let r = self.region;
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
+            self.threads.settle(slot, frame);
             self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), read, heap);
             return;
         }
@@ -164,6 +167,7 @@ impl Calls {
         if !recorded && self.threads.passes_unopened(slot, index) {
             return;
         }
+        self.threads.settle(slot, frame);
         let depth = self.threads.depth_now(slot);
         let position = if recorded { self.record_call(entry, index, depth, moment(), read, heap) } else { NO_POSITION };
         let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
@@ -376,9 +380,10 @@ impl Calls {
         self.closed(record_kind::RETURN, call, moment, values);
     }
 
-    /// The newest open call on `slot` left by an exception unwinding its frame, where `matches` says the frame is its.
-    pub fn unwound(&self, slot: Slot, moment: Moment, matches: impl Fn(u32) -> bool, heap: &dyn Heap) {
-        if let Closed::Call(call) = self.threads.unwind(slot, matches) {
+    /// The newest open call on `slot` left by an exception unwinding its frame, where `matches` says the frame is its, or
+    /// a call deeper than the slot holds where the frame's function is one the recorder hooks (`hooked`).
+    pub fn unwound(&self, slot: Slot, moment: Moment, matches: impl Fn(u32) -> bool, hooked: impl FnOnce() -> bool, heap: &dyn Heap) {
+        if let Closed::Call(call) = self.threads.unwind(slot, matches, hooked) {
             if call.holds == holding::HANDLE {
                 heap.let_go(call.held);
             }
@@ -678,13 +683,32 @@ mod tests {
         let heap = TestHeap::of(&nothing);
         enter(&calls, slot, 1, 1, given(&ranges), &heap);
         enter(&calls, slot, 1, 2, given(&ranges), &heap);
-        calls.unwound(slot, at(3), |function| function == 1, &heap);
-        calls.unwound(slot, at(4), |function| function == 1, &heap);
+        calls.unwound(slot, at(3), |function| function == 1, || true, &heap);
+        calls.unwound(slot, at(4), |function| function == 1, || true, &heap);
         let read = records(test.region, 0);
         let ring_at = test.region.u64(header::RING_OFFSET) as usize;
         let depths: Vec<u16> = read.iter().map(|r| test.region.u16(ring_at + r.0 as usize + record::DEPTH)).collect();
         assert_eq!(read.iter().map(|r| r.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::CALL, record_kind::UNWOUND, record_kind::UNWOUND]);
         assert_eq!(depths, [0, 1, 1, 0]);
+    }
+
+    #[test]
+    fn a_call_after_calls_left_unheard_says_the_depth_they_left() {
+        let test = planned();
+        let r = test.region;
+        let calls = Calls::new(r, 1_000_000_000);
+        let slot = calls.threads.take(42, 1).expect("a slot");
+        let this = [0u8; 8];
+        let ranges = [Range { start: this.as_ptr(), length: 8 }];
+        let heap = TestHeap::of(&nothing);
+        // 1's calls at 0x8000 and 0x7000 suspend, leaving no return; 1 is called again from 0's frame, where the first lay.
+        for (time, frame) in [(1u64, 0x9000u64), (2, 0x8000), (3, 0x7000), (4, 0x8000)] {
+            let index = if time == 1 { 0 } else { 1 };
+            calls.enter(slot, index, time, frame, || Moment { frame, ..at(time) }, given(&ranges), &heap);
+        }
+        let ring_at = r.u64(header::RING_OFFSET) as usize;
+        let depths: Vec<u16> = records(r, 0).iter().map(|record| r.u16(ring_at + record.0 as usize + record::DEPTH)).collect();
+        assert_eq!(depths, [0, 1, 2, 1], "a call after calls left unheard was recorded as deep as it would have run inside them");
     }
 
     #[test]

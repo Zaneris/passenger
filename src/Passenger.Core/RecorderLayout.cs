@@ -166,8 +166,9 @@ public static class RecorderLayout
     }
 
     /// <summary>A thread's slot: its OS thread id (u32), whether it is taken (u32), how many open calls it holds (u32), how
-    /// many calls deeper than it holds are open (u32), the runtime's id of the thread (u64 at 16); then its open calls, the
-    /// outermost first, each <see cref="Frame.Size"/>.</summary>
+    /// many calls deeper than it holds are open (u32), the runtime's id of the thread (u64 at 16), the frame's address of
+    /// the first of those deeper calls (u64, the recorder's alone: a call made no lower ends them); then its open calls,
+    /// the outermost first, each <see cref="Frame.Size"/>.</summary>
     public static class Thread
     {
         public const int HeaderSize = 32;
@@ -176,6 +177,7 @@ public static class RecorderLayout
         public const int Depth = 8;
         public const int Deeper = 12;
         public const int ThreadId = 16;
+        public const int DeeperFrame = 24;
     }
 
     /// <summary>An open call in a thread's slot: its call record's position (u64; <see cref="NoPosition"/> for one not

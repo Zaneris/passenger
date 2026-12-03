@@ -4,6 +4,8 @@
 use crate::layout::{function, header, module, plan, plan_flags, value_kind};
 use crate::region::Region;
 use core::sync::atomic::Ordering;
+use std::collections::HashMap;
+use std::sync::RwLock;
 
 /// A planned method of a loaded module: its plan's offset in the region and its module's entry.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -101,6 +103,40 @@ pub fn take_function(region: Region, function_id: u64, token: u32, planned: Plan
     region.set_u32(at + function::VALUE_SIZE, value_size);
     region.set_u32(at + function::FLAGS, region.u8(planned.plan + plan::FLAGS) as u32);
     Some(index)
+}
+
+/// The functions the recorder hooked, by the runtime's id, each with its entry: what tells a frame an unwind passes of a
+/// call the recorder followed from one it never heard of.
+pub struct Functions {
+    ids: RwLock<HashMap<u64, u32>>,
+}
+
+impl Functions {
+    pub fn new() -> Functions {
+        Functions { ids: RwLock::new(HashMap::new()) }
+    }
+
+    /// Takes an entry for function `function_id` as `take_function` does, keeping its id.
+    pub fn take(&self, region: Region, function_id: u64, token: u32, planned: Planned, class_id: u64, value_size: u32) -> Option<u32> {
+        let index = take_function(region, function_id, token, planned, class_id, value_size)?;
+        if let Ok(mut ids) = self.ids.write() {
+            ids.insert(function_id, index);
+        }
+        Some(index)
+    }
+
+    /// Whether the recorder hooked the function `function_id`.
+    pub fn hooks(&self, function_id: u64) -> bool {
+        self.ids.read().is_ok_and(|ids| ids.contains_key(&function_id))
+    }
+
+    /// The runtime's module `module_id` unloading: its functions' ids are let go, as the runtime may give them to others.
+    pub fn unloaded(&self, region: Region, module_id: u64) {
+        let modules = region.u64(header::MODULES_OFFSET) as usize;
+        if let Ok(mut ids) = self.ids.write() {
+            ids.retain(|_, index| region.u64(modules + region.u32(entry(region, *index) + function::MODULE) as usize * module::SIZE + module::MODULE_ID) != module_id);
+        }
+    }
 }
 
 #[cfg(test)]

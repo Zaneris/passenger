@@ -158,24 +158,44 @@ impl Threads {
         self.region.u16(top + frame::DEPTH).saturating_add((self.region.u8(top + frame::RECORDED) != 0) as u16)
     }
 
-    /// Opens a call; false where it is deeper than the slot holds, which the thread then counts until it returns. Calls
-    /// whose frames lie no higher on the stack than the new one's have left it unheard (a runtime-async method suspending
-    /// leaves with no return) and are let go first; a handle the frame it takes held still, its call left unheard, is
-    /// given to `let_go`.
-    pub fn push(&self, slot: Slot, open: Open, let_go: &dyn Fn(u64)) -> bool {
-        let mut depth = self.region.u32(slot.0 + thread::DEPTH);
-        if open.address != 0 {
-            while depth > 0 && self.region.u32(slot.0 + thread::DEEPER) == 0 {
-                let below = self.region.u64(self.frame_at(slot, depth - 1) + frame::ADDRESS);
-                if below == 0 || below > open.address {
-                    break;
-                }
-                depth -= 1;
-            }
-            self.region.set_u32(slot.0 + thread::DEPTH, depth);
+    /// Readies `slot` for a call whose frame is at `address` (0 where not known): calls whose frames lie no higher on the
+    /// stack than the new one's have left it unheard (a runtime-async method suspending leaves with no return), so they are
+    /// let go, as are calls deeper than the slot holds where the first of them lay no higher.
+    pub fn settle(&self, slot: Slot, address: u64) {
+        if address == 0 {
+            return;
         }
+        let r = self.region;
+        let from = r.u64(slot.0 + thread::DEEPER_FRAME);
+        if r.u32(slot.0 + thread::DEEPER) != 0 && from != 0 && from <= address {
+            r.set_u32(slot.0 + thread::DEEPER, 0);
+        }
+        let mut depth = r.u32(slot.0 + thread::DEPTH);
+        while depth > 0 && r.u32(slot.0 + thread::DEEPER) == 0 {
+            let below = r.u64(self.frame_at(slot, depth - 1) + frame::ADDRESS);
+            if below == 0 || below > address {
+                break;
+            }
+            depth -= 1;
+        }
+        r.set_u32(slot.0 + thread::DEPTH, depth);
+    }
+
+    /// Counts a call deeper than `slot` holds, whose frame is at `address`, until it returns or is unwound.
+    fn go_deeper(&self, slot: Slot, address: u64) {
+        let deeper = self.region.u32(slot.0 + thread::DEEPER);
+        if deeper == 0 {
+            self.region.set_u64(slot.0 + thread::DEEPER_FRAME, address);
+        }
+        self.region.set_u32(slot.0 + thread::DEEPER, deeper.saturating_add(1));
+    }
+
+    /// Opens a call on `slot`, settled for it; false, counting it deeper, where the slot holds no more. A handle the frame
+    /// it takes held still, its call left unheard, is given to `let_go`.
+    pub fn push(&self, slot: Slot, open: Open, let_go: &dyn Fn(u64)) -> bool {
+        let depth = self.region.u32(slot.0 + thread::DEPTH);
         if depth >= self.frames {
-            self.region.set_u32(slot.0 + thread::DEEPER, self.region.u32(slot.0 + thread::DEEPER).saturating_add(1));
+            self.go_deeper(slot, open.address);
             return false;
         }
         let at = self.frame_at(slot, depth);
@@ -229,12 +249,18 @@ impl Threads {
         (0..depth.min(UNHEARD_REACH)).all(|below| self.region.u32(self.frame_at(slot, depth - 1 - below) + frame::FUNCTION) != function)
     }
 
-    /// Closes the newest open call where the runtime unwinds the frame of `function`, matched by whom it calls: an
-    /// unwind passes every frame, hooked or not, so only the newest open call can be the one.
-    pub fn unwind(&self, slot: Slot, matches: impl Fn(u32) -> bool) -> Closed {
+    /// Closes the newest open call where the runtime has unwound the frame of a function `matches` says is its: an unwind
+    /// passes every frame, hooked or not, so only the newest open call can be the one. Where calls deeper than the slot
+    /// holds are open, the frame is one of them where its function is one the recorder hooks (`hooked`), every call of
+    /// which was counted there.
+    pub fn unwind(&self, slot: Slot, matches: impl Fn(u32) -> bool, hooked: impl FnOnce() -> bool) -> Closed {
         let deeper = self.region.u32(slot.0 + thread::DEEPER);
         if deeper > 0 {
-            return Closed::None;
+            if !hooked() {
+                return Closed::None;
+            }
+            self.region.set_u32(slot.0 + thread::DEEPER, deeper - 1);
+            return Closed::Deep;
         }
         let depth = self.region.u32(slot.0 + thread::DEPTH);
         if depth == 0 {
@@ -299,10 +325,54 @@ mod tests {
         assert!(threads.push(slot, at(2, 0x8000), &|_| {}));
         assert!(threads.push(slot, at(3, 0x7000), &|_| {}));
         // 2 and 3 suspended, leaving no return; 4 is called from 1 where 2 stood.
+        threads.settle(slot, 0x8000);
+        assert_eq!(threads.depth_now(slot), 1, "a call after calls left unheard ran inside them");
         assert!(threads.push(slot, at(4, 0x8000), &|_| {}));
         assert!(matches!(threads.pop(slot, 4), Closed::Call(call) if call.function == 4));
         assert!(matches!(threads.pop(slot, 1), Closed::Call(call) if call.function == 1));
         assert!(matches!(threads.pop(slot, 1), Closed::None));
+    }
+
+    #[test]
+    fn an_unwind_through_calls_deeper_than_a_slot_holds_counts_them_down_by_the_hooked_frames_it_leaves() {
+        let test = region(1 << 14, 4096);
+        let threads = Threads::of(test.region);
+        let slot = threads.take(11, 1).expect("a slot");
+        for depth in 0..4 {
+            assert!(threads.push(slot, open(5, depth, true), &|_| {}));
+        }
+        for _ in 0..3 {
+            assert!(!threads.push(slot, open(5, 4, true), &|_| {}));
+        }
+        // The thrower's frames above the hooked calls, unhooked, close nothing; each hooked one closes a deeper call.
+        assert!(matches!(threads.unwind(slot, |function| function == 5, || false), Closed::None));
+        for _ in 0..3 {
+            assert!(matches!(threads.unwind(slot, |function| function == 5, || true), Closed::Deep));
+        }
+        assert!(matches!(threads.unwind(slot, |function| function == 5, || true), Closed::Call(call) if call.depth == 3));
+        assert_eq!(threads.depth_now(slot), 3, "the calls after the unwind stand as deep as the frame it stopped at");
+    }
+
+    #[test]
+    fn calls_deeper_than_a_slot_holds_left_unheard_are_let_go_where_a_call_lies_no_lower_than_the_first() {
+        let test = region(1 << 14, 4096);
+        let threads = Threads::of(test.region);
+        let slot = threads.take(11, 1).expect("a slot");
+        let at = |function: u32, address: u64| Open { position: 0, address, function, depth: 0, recorded: true, this: 0, holds: 0, held: 0 };
+        for (i, address) in [0x9000, 0x8000, 0x7000, 0x6000].into_iter().enumerate() {
+            assert!(threads.push(slot, at(i as u32, address), &|_| {}));
+        }
+        assert!(!threads.push(slot, at(4, 0x5000), &|_| {}));
+        assert!(!threads.push(slot, at(5, 0x4000), &|_| {}));
+        // Deeper than the first deeper call, a call is one of them.
+        threads.settle(slot, 0x3000);
+        assert!(!threads.push(slot, at(6, 0x3000), &|_| {}), "a call inside those deeper than the slot holds was opened");
+        assert!(matches!(threads.pop(slot, 6), Closed::Deep));
+        // All three left unheard (suspended), a call made where the slot's last lay lets them go, and it.
+        threads.settle(slot, 0x6000);
+        assert!(threads.push(slot, at(7, 0x6000), &|_| {}), "calls deeper than the slot holds, left unheard, kept the slot full");
+        assert!(matches!(threads.pop(slot, 7), Closed::Call(call) if call.function == 7));
+        assert!(matches!(threads.pop(slot, 2), Closed::Call(call) if call.function == 2));
     }
 
     #[test]
