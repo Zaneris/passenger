@@ -1517,8 +1517,8 @@ public sealed class ExplorerFilesTests : IDisposable
     private static bool Chevron(MainWindow window, ExplorerNode row) =>
         window.ExplorerView.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(i => i.DataContext == row)?.GetVisualDescendants().OfType<RowGlyphs>().FirstOrDefault()?.HasChevron == true;
 
-    /// <summary>A folder holding a web project and no solution opens in the File System view, where the project's
-    /// Properties and, once MSBuild has evaluated the project as a web one, its wwwroot are listed before its other folders
+    /// <summary>In the File System view of a folder holding a web project and no solution, the project's Properties
+    /// and, once MSBuild has evaluated the project as a web one, its wwwroot are listed before its other folders
     /// and refuse Delete and Rename saying why, Properties' Delete too while it is chosen with another folder.</summary>
     private void A_web_projects_Properties_and_wwwroot_list_first_in_the_file_system_view_once_evaluated_and_refuse_delete_and_rename()
     {
@@ -1527,7 +1527,7 @@ public sealed class ExplorerFilesTests : IDisposable
         TestFolders.Write(folder, "wwwroot/site.css", "body { margin: 0; }\n");
         MainWindow window = Open();
         List<string> asked = Answer(window);
-        Assert.False(window.ExplorerView.Tree.IsSolutionView, "A folder with no solution opened in the Solution view");
+        Assert.False(window.ExplorerView.Tree.IsSolutionView, "The Explorer of the folder holding Shop.csproj alone did not switch to the Files view");
         string webRoot = PathNames.Canonical(Path.Combine(folder, "wwwroot"));
         IReadOnlyList<ExplorerNode> rows = window.ExplorerView.Tree.Rows;
         Ui.WaitFor(() => rows.Any(r => r.Path == webRoot && r.SdkFolder == SdkFolder.WebRoot),
@@ -1581,7 +1581,18 @@ public sealed class ExplorerFilesTests : IDisposable
             $"A click on {row.Name} with the key for choosing another held left [{string.Join(", ", window.ExplorerView.SelectedNodes.Select(n => n.Name))}] chosen");
     }
 
-    private MainWindow Open() => Ui.OpenFolder(folder, languageServer: false);
+    /// <summary>The folder open: in the Files view this class is about where it holds Shop.csproj alone, which opens it as
+    /// Shop, else as it opens, a solution's in the Solution view.</summary>
+    private MainWindow Open()
+    {
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        if (window.WorkspaceModel?.ProjectFile is not null)
+        {
+            window.ExplorerView.ShowView(ExplorerViewKind.Files);
+            Ui.Settle();
+        }
+        return window;
+    }
 
     /// <summary>Agrees to every question the window asks, keeping what each asked in order.</summary>
     private static List<string> Questions(MainWindow window)

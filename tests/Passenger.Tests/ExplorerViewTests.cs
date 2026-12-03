@@ -21,6 +21,7 @@ public sealed class ExplorerViewTests : IDisposable
     private readonly string shop = PathNames.Canonical(TestFolders.Create("explorer-view-shop-"));
     private readonly string tool = PathNames.Canonical(TestFolders.Create("explorer-view-tool-"));
     private readonly string loose = PathNames.Canonical(TestFolders.Create("explorer-view-loose-"));
+    private readonly string alone = PathNames.Canonical(TestFolders.Create("explorer-view-alone-"));
     private readonly string settings = TestFolders.Create("explorer-view-settings-");
 
     public ExplorerViewTests()
@@ -33,6 +34,12 @@ public sealed class ExplorerViewTests : IDisposable
             TestFolders.Write(folder, "scripts/build.sh", "echo build\n");
         }
         TestFolders.Write(loose, "notes.md", "# Notes\n");
+        TestFolders.Write(alone, "Greeter.csproj", TestProjects.Console());
+        TestFolders.Write(alone, "Program.cs", "System.Console.WriteLine(new Form1());\n");
+        TestFolders.Write(alone, "Form1.cs", "partial class Form1 { }\n");
+        TestFolders.Write(alone, "Form1.Designer.cs", "partial class Form1 { }\n");
+        TestFolders.Write(alone, "bin/Debug/Greeter.dll", string.Empty);
+        TestFolders.Write(alone, "obj/project.assets.json", "{}\n");
     }
 
     public void Dispose()
@@ -40,6 +47,7 @@ public sealed class ExplorerViewTests : IDisposable
         TestFolders.Delete(shop);
         TestFolders.Delete(tool);
         TestFolders.Delete(loose);
+        TestFolders.Delete(alone);
         TestFolders.Delete(settings);
     }
 
@@ -52,6 +60,36 @@ public sealed class ExplorerViewTests : IDisposable
         Flow.StepApart<ExplorerViewTests>("the files view chosen by the switch comes back as the folder opens again and after a restart", t => t.The_files_view_chosen_by_the_switch_comes_back_as_the_folder_opens_again_and_after_a_restart());
         Flow.StepApart<ExplorerViewTests>("each folder opens in the view chosen last in it and one never switched in the solution view", t => t.Each_folder_opens_in_the_view_chosen_last_in_it_and_one_never_switched_in_the_solution_view());
         Flow.StepApart<ExplorerViewTests>("a folders state an older passenger wrote without the view opens in the solution view", t => t.A_folders_state_an_older_passenger_wrote_without_the_view_opens_in_the_solution_view());
+        Flow.StepApart<ExplorerViewTests>("a folder holding a lone project opens as that project and one with another project under it as the folder", t => t.A_folder_holding_a_lone_project_opens_as_that_project_and_one_with_another_project_under_it_as_the_folder());
+    }
+
+    /// <summary>A folder whose top holds one .csproj and no solution opens as that project, as its own file does: named so,
+    /// in the project's view, its build output out of sight and a form's designer file under the form; the Files view a
+    /// switch away. Once another project stands under it, it opens as the folder of both.</summary>
+    private void A_folder_holding_a_lone_project_opens_as_that_project_and_one_with_another_project_under_it_as_the_folder()
+    {
+        MainWindow window = Keeping(alone);
+        Assert.True(Shown(window) == ExplorerViewKind.Solution && window.WorkspaceModel?.ProjectFile == Path.Combine(alone, "Greeter.csproj")
+            && window.Title == "Greeter", $"A folder holding Greeter.csproj alone opened as {window.WorkspaceModel?.OpenedAs}, titled {window.Title}, in the {Shown(window)} view");
+        ExplorerTree tree = window.ExplorerView.Tree;
+        ExplorerNode project = tree.Rows.Single(r => r.Kind == NodeKind.Project);
+        tree.Expand(project);
+        ExplorerNode form = tree.Rows.Single(r => r.Path == Path.Combine(alone, "Form1.cs"));
+        tree.Expand(form);
+        Ui.Settle();
+        string[] rows = [.. tree.Rows.Select(r => new string(' ', r.Depth * 2) + r.Name)];
+        Assert.True(!rows.Any(r => r.Trim() is "bin" or "obj") && rows.Contains(new string(' ', (form.Depth + 1) * 2) + "Form1.Designer.cs")
+            && tree.Rows.IndexOf(tree.Rows.Single(r => r.Name == "Form1.Designer.cs")) == tree.Rows.IndexOf(form) + 1,
+            $"The project's view lists:\n{string.Join('\n', rows)}\nwhere bin and obj are out of sight and Form1.Designer.cs stands under Form1.cs");
+        window.Close();
+        Ui.Settle();
+
+        TestFolders.Write(alone, "tools/Seed/Seed.csproj", TestProjects.Console());
+        window = Keeping(alone);
+        Ui.WaitFor(() => window.WorkspaceModel?.Projects.Count == 2, () => $"the walk to find Seed.csproj under Greeter's folder; the workspace has {window.WorkspaceModel?.Projects.Count} projects");
+        Assert.True(Shown(window) == ExplorerViewKind.Files && window.WorkspaceModel?.ProjectFile is null,
+            $"A folder holding Greeter.csproj and Seed.csproj under it opened as {window.WorkspaceModel?.OpenedAs}, in the {Shown(window)} view, where it is the folder of both");
+        window.Close();
     }
 
     private void The_files_view_chosen_by_the_switch_comes_back_as_the_folder_opens_again_and_after_a_restart()

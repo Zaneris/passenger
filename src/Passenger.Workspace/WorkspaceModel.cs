@@ -18,7 +18,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     private const int FolderLimit = 5_000;
 
     /// <summary>The C# project the workspace was opened as: its one project, with no solution, whatever else its folder
-    /// holds. Null for a folder or a solution.</summary>
+    /// holds; named, or the folder's alone (<see cref="LoneProject"/>). Null for a folder or a solution.</summary>
     public string? ProjectFile { get; init; }
 
     /// <summary>The solution filter it was opened as: its solution is <see cref="Solution"/>, every project of it is in
@@ -169,9 +169,35 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     {
         List<string> games = [];
         string? unity = UnityProject.Of(folder);
-        return ReadSolution(folder, named, out UnreadSolution? unread, out string? none) is { } read
+        WorkspaceModel? read = ReadSolution(folder, named, out UnreadSolution? unread, out string? none);
+        // A project found alone at the top is the folder's only where the walk finds no other project under it.
+        if (read is { ProjectFile: { } alone } && named is null && Walk(folder, null, games) is var walked
+            && walked.Any(p => IsProject(p) && !PathNames.Same(p, alone)))
+        {
+            return new WorkspaceModel(folder, null, [.. walked.Select(ProjectModel.Unevaluated)]) { GodotGames = games, Unity = unity };
+        }
+        games.Clear();
+        return read is not null
             ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games, Unity = unity }
             : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games, Unity = unity };
+    }
+
+    /// <summary>The C# project a folder opened with no solution or project named is opened as, as a person opening a project's
+    /// folder means: the one .csproj its top lists, where it lists no other; null for none or several. A project under it
+    /// makes it a folder again once its walk finds one (<see cref="Read"/>).</summary>
+    public static string? LoneProject(IEnumerable<string> top) => top.Where(IsProject).Take(2).ToList() is [{ } alone] ? alone : null;
+
+    /// <summary>The files a folder's top lists; none where it cannot be listed, which its solution's read says.</summary>
+    private static IEnumerable<string> TopFiles(string folder)
+    {
+        try
+        {
+            return [.. Directory.EnumerateFiles(folder)];
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     /// <summary>The Unity project the folder is or lies in (<see cref="UnityProject.Of"/>), or null.</summary>
@@ -224,6 +250,11 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
             return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(named)]) { ProjectFile = named };
         }
         string? path = named is not null && IsSolution(named) && File.Exists(named) ? named : SolutionModel.Find(folder, out none);
+        if (path is null && named is null && LoneProject(TopFiles(folder)) is { } alone)
+        {
+            none = null;
+            return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(alone)]) { ProjectFile = PathNames.Canonical(alone) };
+        }
         if (path is null && named is not null && !File.Exists(named))
         {
             none = $"{named}, which it was opened by, is not there, and {none}";
