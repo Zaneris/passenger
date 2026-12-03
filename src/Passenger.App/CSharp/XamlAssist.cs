@@ -1347,25 +1347,25 @@ internal sealed partial class XamlAssist : LanguageAssist
     private static partial Regex GeneratedFile();
 
     /// <summary>Reformat Code's edits for an open XAML file as it stands, by <paramref name="settings"/> with its
-    /// .editorconfig over them, its own indent and line breaks; only those in the lines of <paramref name="within"/> when
-    /// given. Worked out off the UI thread.</summary>
+    /// .editorconfig as last read over them, its own indent and line breaks; only those in the lines of
+    /// <paramref name="within"/> when given. Worked out off the UI thread.</summary>
     public static Task<XamlFormatted> FormatXamlAsync(OpenDocument document, XamlFormatSettings settings, TextRange? within = null)
     {
         TextSnapshot text = document.Text.Snapshot;
-        string path = document.Path;
+        EditorConfig config = document.Conventions;
+        XamlFormatSettings laid = settings.Over(key => config[key]);
         IndentOptions indent = document.Indentation.Options;
         string eol = document.Text.LineEnding;
-        return BackgroundWork.Run(() =>
-        {
-            EditorConfig config = EditorConfig.For(path);
-            return XamlFormatter.Format(text.ToString(), settings.Over(key => config[key]), indent, eol, within);
-        });
+        return BackgroundWork.Run(() => XamlFormatter.Format(text.ToString(), laid, indent, eol, within));
     }
 
     /// <summary>A XAML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
-    /// undoable edit: what came of it.</summary>
+    /// undoable edit: what came of it. Its .editorconfig files are read again first, so the layout and the file's indent
+    /// follow what they say now, wherever they are and however lately they changed.</summary>
     internal async Task<CodeActions.Reformatted> ReformatXamlAsync(OpenDocument document, TextRange? within, Words what)
     {
+        UiThread.Check();
+        document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
         XamlFormatted formatted = await FormatXamlAsync(document, XamlFormat, within);
         return formatted.Problem is { } problem

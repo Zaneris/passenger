@@ -289,6 +289,18 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Assert.StartsWith("<Window\n    x:Class=\"Gallery.MainWindow\"\n    xmlns=\"", configured, StringComparison.Ordinal);
         File.Delete(app.PathOf(".editorconfig"));
 
+        // A tab-indented .editorconfig over every file, written a moment before: Reformat lays the file out in tabs at once.
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        File.WriteAllText(app.PathOf(".editorconfig"), Tabbed);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.Settle();
+        string tabbed = editor.Document.Snapshot.ToString();
+        Assert.True(tabbed.EndsWith("\n\t<StackPanel Margin=\"12\">\n\t\t<!-- the\n\t\t\t greeting -->\n\t\t<TextBlock Text='Fish &amp; chips' />\n"
+            + "\t\t<Button Grid.Row=\"1\" Content=\"Go\"\n\t\t\t\tx:Name=\"Pay\"\n\t\t\t\tHorizontalAlignment=\"Center\" />\n\n\n\t\t<Border></Border>\n\t</StackPanel>" + before[end..],
+            StringComparison.Ordinal), $"Reformat under indent_style = tab laid the window out as:\n{tabbed}");
+        File.Delete(app.PathOf(".editorconfig"));
+
         // Settings' own page, which Reformat follows where no .editorconfig says otherwise.
         SettingsDialog settings = window.ShowSettings();
         settings.Page = SettingsDialog.XamlCodeStylePage;
@@ -308,6 +320,9 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Assert.Contains("\n        <Button Grid.Row=\"1\"\n                Content=\"Go\"\n                x:Name=\"Pay\"\n                HorizontalAlignment=\"Center\" />\n",
             editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
     }
+
+    /// <summary>An .editorconfig as the person's who indents every file with tabs.</summary>
+    private const string Tabbed = "root = true\n\n[*]\nindent_style = tab\nindent_size = 4\n";
 
     /// <summary>Extract Resource moves a value into this file's or the application's resources, and Extract Style a
     /// button's properties into a style.</summary>
