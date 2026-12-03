@@ -3074,15 +3074,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Async lambdas written a line each in top-level statements, each taking an n of its own, and a query's where
-    /// clause on a line of its own, stopped in: the values are shown within the stopped lambda's or clause's own body alone,
-    /// never after the other lambda's n, the query's from or the statements around them, and Variables lists what a lambda
-    /// captured, never the closure the compiler keeps it in as this, which one capturing nothing has none of.</summary>
+    /// clauses on lines of their own, stopped in: the values are shown within the stopped lambda's or clause's own body alone,
+    /// never after the other lambda's n, the query's from or the statements around them, Variables lists what a lambda
+    /// captured, never the closure the compiler keeps it in as this, which one capturing nothing has none of, and a clause
+    /// after a let and a second from lists its range variables by their names, never the object the compiler carries them in.</summary>
     private void A_stop_in_a_lambda_or_a_query_clause_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this()
     {
         const string First = "Func<int, Task<int>> first = async (int n) => { await Task.Yield(); return n + 1; };";
         const string Second = "Func<int, Task<int>> second = async (int n) => n > limit ? await first(n) : n;";
-        Write("Program.cs", $"int limit = 2;\n{First}\n{Second}\nint[] big = (from x in new[] {{ 3 }}\n    where x > limit\n    select x * 2).ToArray();\n"
-            + "Console.WriteLine(await first(1));\nConsole.WriteLine(await second(5) + big[0]);\n");
+        Write("Program.cs", $"int limit = 2;\n{First}\n{Second}\nint[] big = (from x in new[] {{ 3 }}\n    where x > limit\n    let y = x + limit\n"
+            + "    from z in new[] { y }\n    where z > x\n    select x * 2).ToArray();\nConsole.WriteLine(await first(1));\nConsole.WriteLine(await second(5) + big[0]);\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(1, First.IndexOf("return", StringComparison.Ordinal)));
@@ -3091,6 +3092,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ToggleBreakpoint);
         editor.GoTo(new TextPosition(4, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
+        editor.GoTo(new TextPosition(7, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         DebugSession session = window.Debugger.Session!;
         WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "x") == "3", "the stop in the query's where clause, a breakpoint on its line");
@@ -3098,6 +3101,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"x's value after the where clause's line, where it shows {Shown()}");
         Assert.True(editor.LineAnnotations.Where(a => a.Look != LineAnnotationLook.Chip).All(a => a.Line == 4),
             $"Stopped in the query's where clause, the lines show {Shown()}, where its values are shown on its own line alone, none after the query's from or the statements above it");
+        int stops = session.Stops;
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => session.State == DebugState.Paused && session.Stops > stops && window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line == 8,
+            "the stop in the query's second where clause, after its let and its second from");
+        Ui.WaitFor(() => Value(window, "x") == "3" && Value(window, "y") == "5" && Value(window, "z") == "5",
+            () => $"x, y and z listed in Variables at the second where clause, where it lists {Listed()}: a range variable after a let or a second from is shown by its name");
+        Assert.True(!window.BottomPanel.Debug.Tree.Rows.Any(r => r.Depth == 0 && r.Name.StartsWith('<')),
+            $"Stopped after a let and a second from, Variables lists {Listed()}, where it lists the range variables by their names, none the compiler's");
+        string clause = window.BottomPanel.Debug.Frames[0].Name;
+        Assert.True(clause.EndsWith("!lambda(int x, int y, int z) in top-level statements", StringComparison.Ordinal),
+            $"The second where clause's frame reads {clause}, where it names the range variables x, y and z its lambda takes, none the compiler's");
+        EvaluateResponse sum = Ui.Await(session.EvaluateAsync("y + z", window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), "y + z in the second where clause");
+        Assert.True(sum.Result == "10", $"y + z evaluated in the second where clause reads {sum.Result}, where y and z are 5");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "n") == "1", "the stop in the first lambda, which captures nothing");
         Assert.True(Row(window, "this") is null, $"Stopped in a lambda capturing nothing, Variables lists {Listed()}, where it lists no closure as this");

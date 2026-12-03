@@ -65,18 +65,7 @@ public partial class ManagedDebugger
         }
 
         List<(string Name, ICorDebugValue Value)> anonymousMemberValues = [];
-        foreach (mdFieldDef token in metadata.EnumFields(value.Class.Token))
-        {
-            (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) field = metadata.GetFieldProps(token);
-            string name = field.szField;
-            if (!name.StartsWith('<') || !name.EndsWith(">i__Field", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            name = name[1..name.IndexOf('>')];
-            anonymousMemberValues.Add((name, value.GetFieldValue(value.Class, token)));
-        }
+        AnonymousMembers(value, anonymousMemberValues);
 
         // As with tuples, capture all fields before formatting can resume the debuggee.
         foreach ((string? name, ICorDebugValue? memberValue) in anonymousMemberValues)

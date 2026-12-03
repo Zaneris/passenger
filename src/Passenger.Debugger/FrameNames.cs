@@ -151,10 +151,70 @@ internal static class FrameNames
             .ToDictionary(parameter => parameter.SequenceNumber);
         return string.Join(", ", parameterTypes
             .Select((type, index) => parameters.TryGetValue(index + 1, out Parameter parameter) && reader.GetString(parameter.Name) is { Length: > 0 } name
-                    ? $"{TypeNames.Short(Declared(reader, parameter, type))} {name}"
+                    ? GeneratedNameParser.GetKind(name) is GeneratedNameKind.TransparentIdentifier
+                        ? RangeVariables(reader, method.DecodeSignature(RangeShapes.Instance, genericContext).ParameterTypes[index]) ?? $"{TypeNames.Short(type)} {name}"
+                        : $"{TypeNames.Short(Declared(reader, parameter, type))} {name}"
                 : ModuleMetadataReader.IsClosure(reader, parameterHandles[index]) ? null
                 : type)
             .OfType<string>());
+    }
+
+    /// <summary>The range variables a query clause's transparent identifier carries (after a let or a second from), as the
+    /// clause's lambda takes them: each by its type and name ("int x, int y"), as the compiler's anonymous type of them names
+    /// them, those of one it carries in turn in its place; null where its type is no anonymous type of this module.</summary>
+    private static string? RangeVariables(MetadataReader reader, RangeShape carrier)
+    {
+        if (carrier.Definition.IsNil || carrier.Arguments.IsDefault)
+        {
+            return null;
+        }
+        List<string> written = [];
+        foreach ((GenericParameterHandle handle, RangeShape argument) in reader.GetTypeDefinition(carrier.Definition).GetGenericParameters().Zip(carrier.Arguments))
+        {
+            // Each of its type parameters is named for the member it types: <x>j__TPar.
+            string declared = reader.GetString(reader.GetGenericParameter(handle).Name);
+            if (!GeneratedNameParser.TryParseGeneratedName(declared, out _, out int open, out int close))
+            {
+                return null;
+            }
+            string name = declared[(open + 1)..close];
+            written.Add(GeneratedNameParser.GetKind(name) is GeneratedNameKind.TransparentIdentifier
+                ? RangeVariables(reader, argument) ?? $"{TypeNames.Short(argument.Text)} {name}"
+                : $"{TypeNames.Short(argument.Text)} {name}");
+        }
+        return string.Join(", ", written);
+    }
+
+    /// <summary>A type a signature names, written as a frame's name writes it, with the definition and type arguments of a
+    /// generic type closed in it, by which a transparent identifier's range variables are read.</summary>
+    private sealed record RangeShape(string Text, TypeDefinitionHandle Definition = default, ImmutableArray<RangeShape> Arguments = default);
+
+    /// <summary>Reads a signature's types as <see cref="FrameDisplaySignatureTypeProvider"/> writes them, each kept with its
+    /// definition and type arguments (<see cref="RangeShape"/>).</summary>
+    private sealed class RangeShapes : ISignatureTypeProvider<RangeShape, FrameDisplayGenericContext>
+    {
+        public static RangeShapes Instance { get; } = new();
+
+        private static FrameDisplaySignatureTypeProvider Text => FrameDisplaySignatureTypeProvider.Instance;
+
+        public RangeShape GetArrayType(RangeShape elementType, ArrayShape shape) => new(Text.GetArrayType(elementType.Text, shape));
+        public RangeShape GetByReferenceType(RangeShape elementType) => new(Text.GetByReferenceType(elementType.Text));
+        public RangeShape GetFunctionPointerType(MethodSignature<RangeShape> signature) =>
+            new(Text.GetFunctionPointerType(new MethodSignature<string>(signature.Header, signature.ReturnType.Text, signature.RequiredParameterCount, signature.GenericParameterCount,
+                [.. signature.ParameterTypes.Select(type => type.Text)])));
+        public RangeShape GetGenericInstantiation(RangeShape genericType, ImmutableArray<RangeShape> typeArguments) =>
+            new(Text.GetGenericInstantiation(genericType.Text, [.. typeArguments.Select(type => type.Text)]), genericType.Definition, typeArguments);
+        public RangeShape GetGenericMethodParameter(FrameDisplayGenericContext genericContext, int index) => new(Text.GetGenericMethodParameter(genericContext, index));
+        public RangeShape GetGenericTypeParameter(FrameDisplayGenericContext genericContext, int index) => new(Text.GetGenericTypeParameter(genericContext, index));
+        public RangeShape GetModifiedType(RangeShape modifier, RangeShape unmodifiedType, bool isRequired) => unmodifiedType;
+        public RangeShape GetPinnedType(RangeShape elementType) => elementType;
+        public RangeShape GetPointerType(RangeShape elementType) => new(Text.GetPointerType(elementType.Text));
+        public RangeShape GetSZArrayType(RangeShape elementType) => new(Text.GetSZArrayType(elementType.Text));
+        public RangeShape GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => new(Text.GetTypeFromDefinition(reader, handle, rawTypeKind), handle);
+        public RangeShape GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) => new(Text.GetTypeFromReference(reader, handle, rawTypeKind));
+        public RangeShape GetTypeFromSpecification(MetadataReader reader, FrameDisplayGenericContext genericContext, TypeSpecificationHandle handle, byte rawTypeKind) =>
+            reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
+        public RangeShape GetPrimitiveType(PrimitiveTypeCode typeCode) => new(Text.GetPrimitiveType(typeCode));
     }
 
     /// <summary>A by-reference parameter's type as its source declares it: in, out or ref readonly where the compiler marks it
