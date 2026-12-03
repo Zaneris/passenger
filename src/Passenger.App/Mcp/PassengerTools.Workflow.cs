@@ -587,7 +587,7 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
-        "Adds a package to a project (its name or .csproj) at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
+        "Adds a package to project at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
         "moves it to that version, as the NuGet window does, restoring from the folder's nuget.config feeds; with remove, takes " +
         "it out. Answers the version installed, the " +
         "files it changed (the project, its packages.lock.json, and Directory.Packages.props under central package management), " +
@@ -1124,33 +1124,32 @@ public sealed partial class PassengerTools
         return problem is null ? shell : throw new InvalidOperationException(problem);
     }
 
-    /// <summary>One of the folder's projects, by its name, else by its path.</summary>
+    /// <summary>One of the folder's projects as an agent names it (<see cref="NamedProject"/>).</summary>
     private ProjectModel Project(string project)
     {
-        IReadOnlyList<ProjectModel> projects = Session.Projects;
-        if (projects.FirstOrDefault(p => p.Name.Equals(project, StringComparison.OrdinalIgnoreCase)) is { } named)
-        {
-            return named;
-        }
-        string full = Resolve(project);
-        return projects.FirstOrDefault(p => p.Path == full)
-            ?? throw new ArgumentException($"No project {project}; the folder has {string.Join(", ", projects.Select(p => p.Name))}");
+        string named = NamedProject(project);
+        return Session.Projects.First(p => p.Path == named);
     }
 
-    /// <summary>The project file find_in_files' project scope names: one of the folder's projects, else one of the solution's
-    /// shared projects, by its name, else by its path.</summary>
-    private string SearchedProject(string project)
+    /// <summary>The project file an agent names, as a person would (<see cref="NamedProjects.Of"/>), else by its path: one
+    /// of the folder's projects or, with <paramref name="shared"/>, of the solution's shared projects. Every tool taking a
+    /// project looks it up here, refused naming the choices where the name is none of theirs or several's.</summary>
+    private string NamedProject(string project, bool shared = false)
     {
-        IReadOnlyList<string> shared = Session.Workspace?.SharedProjects ?? [];
-        if ((Session.Projects.FirstOrDefault(p => p.Name.Equals(project, StringComparison.OrdinalIgnoreCase))?.Path
-            ?? shared.FirstOrDefault(p => Path.GetFileNameWithoutExtension(p).Equals(project, StringComparison.OrdinalIgnoreCase))) is { } named)
+        List<(string Path, string Shown)> projects = [.. Session.Projects.Select(p => (p.Path, p.Name)),
+            .. (shared ? Session.Workspace?.SharedProjects ?? [] : []).Select(p => (p, Path.GetFileNameWithoutExtension(p)))];
+        IReadOnlyList<string> named = NamedProjects.Of(projects, project);
+        if (named.Count == 0)
         {
-            return named;
+            string full = Resolve(project);
+            named = [.. projects.Where(p => PathNames.Same(p.Path, full)).Select(p => p.Path)];
         }
-        string full = Resolve(project);
-        return Session.Projects.FirstOrDefault(p => p.Path == full)?.Path
-            ?? shared.FirstOrDefault(p => p == full)
-            ?? throw new ArgumentException($"No project {project}; the folder has {string.Join(", ", [.. Session.Projects.Select(p => p.Name), .. shared.Select(Path.GetFileNameWithoutExtension)])}");
+        return named switch
+        {
+            [string only] => only,
+            [] => throw new ArgumentException($"No project {project}; the folder has {string.Join(", ", projects.Select(p => p.Shown))}"),
+            _ => throw new ArgumentException($"{project} names several projects, {string.Join(", ", named.Select(Relative))}: name one by its path"),
+        };
     }
 }
 

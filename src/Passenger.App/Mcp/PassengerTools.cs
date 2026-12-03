@@ -340,7 +340,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "other's once its checks have run (XAML's, an MSBuild file's evaluation and NuGet advisories, a web language's server " +
         "and the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
         "project's load warnings and errors), build (the last build's, whoever started it) and solution (every file's, while " +
-        "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project (a name) narrows these. " +
+        "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project narrows these. " +
         "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
         "solution whatever its severity, listing each place it reports.")]
     public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,

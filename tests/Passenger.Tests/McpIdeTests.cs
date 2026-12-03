@@ -189,10 +189,12 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's Passenger on a new state finds text in each scope, reverts a file through Local History and reads
     /// Problems and the Build window; solution-wide analysis is on from its start, as a new state has it, listing the error of
-    /// a file nobody opened, and settings_set turning it off stops it, Problems answering no Solution tab.</summary>
+    /// a file nobody opened, and settings_set turning it off stops it, Problems answering no Solution tab. The project builds
+    /// an assembly named otherwise, as workspace shows it ("Sum (Summer)"), and is named by its file's name all the same (#2581).</summary>
     private async Task An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window()
     {
         await TakeFolderAsync();
+        Write("Sum.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AssemblyName>Summer</AssemblyName>"));
         const string helper = "static class Helper\n{\n    public static int Twice(int value)\n    {\n        int unused = 1;\n        return value * 2;\n    }\n}\n";
         Write("Bad.cs", "class Bad\n{\n    public int Count = \"none\";\n}\n");
         Write("Notes.txt", "one two\ntwo three\n");
@@ -252,6 +254,14 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement problems = await Call(client, McpTools.Diagnostics);
         string[] build = [.. problems.GetProperty("build").EnumerateArray().Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(build.Contains("CS0029 Bad.cs:3") && build.Contains("CS0219 Helper.cs:5"), $"Problems' Build tab, for an agent: {string.Join("; ", build)}");
+        // Named as a person names it, by its file's name (with or without .csproj) or as workspace shows it.
+        Assert.Equal("Sum (Summer)", (await Call(client, McpTools.Workspace)).GetProperty("projects")[0].GetProperty("name").GetString());
+        foreach (string named in (string[])["Sum", "Sum.csproj", "Sum (Summer)"])
+        {
+            CallToolResult its = await Result(client, McpTools.Diagnostics, new() { ["project"] = named });
+            Assert.True(its.IsError != true && Text(its).Contains("CS0029", StringComparison.Ordinal), $"diagnostics of the project {named} answered: {Text(its)}");
+        }
+        Assert.Equal(["Helper.cs:3", "Program.cs:4"], Places(await Call(client, McpTools.FindInFiles, new() { ["text"] = "Twice", ["project"] = "Sum" })));
         Assert.Equal(JsonValueKind.Array, problems.GetProperty("toolset").ValueKind);
         string[] analysed = [.. problems.GetProperty("solution").EnumerateArray().Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(analysed.Contains("CS0029 Bad.cs:3"), $"Solution-wide analysis, on from a new state's start, listed: {string.Join("; ", analysed)}");

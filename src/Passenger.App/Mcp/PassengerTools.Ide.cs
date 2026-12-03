@@ -231,7 +231,7 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.FindInFiles, Title = "Find in Files", ReadOnly = true), Description(
         "Every match of text in the folder's files, as Find in Files finds them: an open file as the editor has it, every " +
         "other text file on disk (binary and very large files left out, and build output, dependencies and version control " +
-        "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project's name, .csproj or .shproj), " +
+        "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project, a .shproj too), " +
         "directory (directory, its subdirectories unless recursive is false), openFiles, currentFile or recentlyViewed. mask: " +
         "names by * and ?, comma-separated, ! leaving one out (\"*.cs, !*.g.cs\").")]
     public Task<FindInFilesResult> FindInFiles(string text, bool matchCase = false, bool wholeWords = false, bool regex = false,
@@ -464,7 +464,7 @@ public sealed partial class PassengerTools
         SearchScope chosen = scope switch
         {
             "solution" => new SearchScope(SearchScopeKind.Solution, null, null, recursive, null, mask),
-            "project" => new SearchScope(SearchScopeKind.Project, SearchedProject(project ?? throw new ArgumentException("The project scope names its project")), null, recursive, null, mask),
+            "project" => new SearchScope(SearchScopeKind.Project, NamedProject(project ?? throw new ArgumentException("The project scope names its project"), shared: true), null, recursive, null, mask),
             "directory" => new SearchScope(SearchScopeKind.Directory, null, Resolve(directory ?? throw new ArgumentException("The directory scope names its directory")), recursive, null, mask),
             "openFiles" => new SearchScope(SearchScopeKind.Scope, null, null, recursive, MainWindow.OpenFilesScope, mask),
             "currentFile" => new SearchScope(SearchScopeKind.Scope, null, null, recursive, MainWindow.CurrentFileScope, mask),
@@ -645,9 +645,11 @@ public sealed partial class PassengerTools
             $"{LeftOut(left)}; diagnostics with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
         return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[2]) { More = more is null ? without : without is null ? more : $"{more}. {without}" };
 
+        // A problem of no file names its project as the Solution view shows it, or as a build does, by its file's name.
         bool Within(string? path, string? owner) =>
             (within is null || (path is not null && PathNames.Within(path, within)))
-            && (named is null || (path is not null ? PathNames.Same(path, named.Path) || (Session.ProjectOf(path) is { } owning && PathNames.Same(owning.Path, named.Path)) : owner == named.Name));
+            && (named is null || (path is not null ? PathNames.Same(path, named.Path) || (Session.ProjectOf(path) is { } owning && PathNames.Same(owning.Path, named.Path))
+                : owner == named.Name || owner == Path.GetFileNameWithoutExtension(named.Path)));
 
         // Of the severity asked, the severest first, then by file and place.
         List<Finding> Asked(IEnumerable<Finding> found) => [.. found.Where(f => severity is null || f.Severity == severity)
