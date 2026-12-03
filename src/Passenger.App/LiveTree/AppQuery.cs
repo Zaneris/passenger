@@ -142,7 +142,7 @@ public static class AppQuery
             {
                 if (n < 1 || n > outermost.Count)
                 {
-                    throw new ArgumentException($"{step.Written ?? query} has {Plural.Of(outermost.Count, "match", "matches")}, so no [{n}]");
+                    throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{step.Written ?? query} has {Plural.Of(outermost.Count, "match", "matches")}, so no [{n}]"));
                 }
                 outermost = [outermost[n - 1]];
             }
@@ -359,7 +359,7 @@ public static class AppQuery
             {
                 if (text[i] != '/')
                 {
-                    throw new ArgumentException($"In {query}, '{text[i]}' at {i + 1} is not a step's part: steps are joined by /");
+                    throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"In {query}, '{text[i]}' at {i + 1} is not a step's part: steps are joined by /"));
                 }
                 i++;
             }
@@ -429,7 +429,7 @@ public static class AppQuery
         }
         if (type is null && name is null && classes.Count == 0 && shown is null)
         {
-            throw new ArgumentException($"In {query}, a step at {start + 1} names nothing: give a type, #name, .class, \"text\" or @id");
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"In {query}, a step at {start + 1} names nothing: give a type, #name, .class, \"text\" or @id"));
         }
         return new Step(type, name, classes, shown, index, null, text[start..i].Trim());
     }

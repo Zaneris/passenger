@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Input;
 using Passenger.Inspector;
 
@@ -11,8 +12,8 @@ internal static class UnityKeys
 {
     public static string NameOf(Key key) => key switch
     {
-        >= Key.D0 and <= Key.D9 => $"Digit{key - Key.D0}",
-        >= Key.NumPad0 and <= Key.NumPad9 => $"Numpad{key - Key.NumPad0}",
+        >= Key.D0 and <= Key.D9 => string.Create(CultureInfo.InvariantCulture, $"Digit{key - Key.D0}"),
+        >= Key.NumPad0 and <= Key.NumPad9 => string.Create(CultureInfo.InvariantCulture, $"Numpad{key - Key.NumPad0}"),
         Key.Back => "Backspace",
         Key.Enter => "Enter",
         Key.PageUp => "PageUp",

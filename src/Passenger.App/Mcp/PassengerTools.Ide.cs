@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -397,14 +398,14 @@ public sealed partial class PassengerTools
             int last = after.GetLineFromOffset(Math.Min(after.Length, start + written.Length));
             spans.Add((first, last));
         }
-        System.Text.StringBuilder said = new($"Changed {name} {(edits.Count == 1 ? $"at line {spans[0].First + 1}" : $"in {Numbers.Said(edits.Count)} places")}, {saved}:");
+        System.Text.StringBuilder said = new($"Changed {name} {(edits.Count == 1 ? string.Create(CultureInfo.InvariantCulture, $"at line {spans[0].First + 1}") : $"in {Numbers.Said(edits.Count)} places")}, {saved}:");
         int shown = 0;
         int lastShown = -1;
         foreach ((int first, int last) in spans)
         {
             for (int line = Math.Max(first, lastShown + 1); line <= last && shown < MostEditLines; line++, shown++)
             {
-                said.Append('\n').Append($"{line + 1,6}\t{after.GetLineText(line)}");
+                said.Append('\n').Append(string.Create(CultureInfo.InvariantCulture, $"{line + 1,6}\t{after.GetLineText(line)}"));
                 lastShown = line;
             }
         }
@@ -514,12 +515,12 @@ public sealed partial class PassengerTools
             };
         }
         HistoryRow row = rows.FirstOrDefault(r => r.Set == chosen)
-            ?? throw new ArgumentException($"No change set {chosen} is in the history of {Relative(full)}; local_history lists those there are");
+            ?? throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"No change set {chosen} is in the history of {Relative(full)}; local_history lists those there are"));
         if (isFolder)
         {
             IReadOnlyList<HistoryDifference> since = await BackgroundWork.Run(() => HistoryRows.Since(events, known, chosen, full), cancel);
             (IReadOnlyList<HistoryDifference> differing, string? more) = AgentAnswers.Listed(since, AgentAnswers.MostFiles, "file",
-                $"local_history of a folder within, with set {chosen}, lists its own");
+                string.Create(CultureInfo.InvariantCulture, $"local_history of a folder within, with set {chosen}, lists its own"));
             return new LocalHistoryInfo(Relative(full), [Row(row)])
             {
                 Files = [.. differing.Select(f => new VcsChange(Relative(f.Path), f.Kind.ToString().ToLowerInvariant(), null))],
@@ -531,20 +532,20 @@ public sealed partial class PassengerTools
             return new LocalHistoryInfo(Relative(full), [Row(row)]) { Exists = false };
         }
         byte[] bytes = await BackgroundWork.Run(() => history.Content(version), cancel)
-            ?? throw new InvalidOperationException($"What {Relative(full)} held before change set {chosen} is no longer kept");
+            ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"What {Relative(full)} held before change set {chosen} is no longer kept"));
         LocalHistoryInfo before = new(Relative(full), [Row(row)]) { Exists = true };
         string[] lines = (FileText.FromBytes(bytes)?.Text ?? string.Empty).Split('\n');
         int first = (from ?? 1) - 1;
         if (first < 0 || first >= lines.Length)
         {
-            throw new ArgumentException($"from {from} is not a line of the text {Relative(full)} held before change set {chosen}, which has {Plural.Of(lines.Length, "line")}", nameof(from));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"from {from} is not a line of the text {Relative(full)} held before change set {chosen}, which has {Plural.Of(lines.Length, "line")}"), nameof(from));
         }
         // A line takes its JSON's characters, its quotes standing for the escaped line break after it.
         int shown = Math.Max(1, AgentAnswers.Fitting(lines[first..], Size, Room(before)));
         return before with
         {
             Text = JsonWithin(string.Join('\n', lines[first..(first + shown)]), Room(before)),
-            More = first + shown == lines.Length ? null : AgentAnswers.More(lines.Length - first - shown, "line", $"from {first + shown + 1} reads on"),
+            More = first + shown == lines.Length ? null : AgentAnswers.More(lines.Length - first - shown, "line", string.Create(CultureInfo.InvariantCulture, $"from {first + shown + 1} reads on")),
         };
 
         HistoryRowInfo Row(HistoryRow r)
@@ -575,7 +576,7 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(problem);
         }
-        return $"{Relative(full)} is as it was before change set {set}";
+        return string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} is as it was before change set {set}");
     });
 
     [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(

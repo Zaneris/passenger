@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Workspace.GodotShader;
 
 namespace Passenger.Workspace;
@@ -83,7 +84,7 @@ public sealed record GodotShaderUnit(string Res, string Code, IReadOnlyDictionar
             }
             else if (message.File.Length > 0 && code.Includes.FirstOrDefault(i => Reaches(GodotResPaths.Resolved(i.Path, res), message.File, 0)) is { } leading)
             {
-                marks.Add(new GodotShaderMark(leading.Start, leading.End, message.Error, $"{message.File}:{message.Line}: {message.Text}", message.Note));
+                marks.Add(new GodotShaderMark(leading.Start, leading.End, message.Error, string.Create(CultureInfo.InvariantCulture, $"{message.File}:{message.Line}: {message.Text}"), message.Note));
             }
         }
         return marks;

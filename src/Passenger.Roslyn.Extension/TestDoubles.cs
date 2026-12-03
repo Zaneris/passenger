@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -645,7 +646,7 @@ internal static partial class TestDoubles
         /// parameters' kinds and types.</summary>
         private static string Signature(ISymbol member) => member switch
         {
-            IMethodSymbol method => $"{method.Name}`{method.Arity}({string.Join(",", method.Parameters.Select(p => $"{p.RefKind} {p.Type.ToDisplayString()}"))})",
+            IMethodSymbol method => string.Create(CultureInfo.InvariantCulture, $"{method.Name}`{method.Arity}({string.Join(",", method.Parameters.Select(p => $"{p.RefKind} {p.Type.ToDisplayString()}"))})"),
             IPropertySymbol property => $"{property.Name}[{string.Join(",", property.Parameters.Select(p => p.Type.ToDisplayString()))}]",
             _ => member.Name,
         };
@@ -655,7 +656,7 @@ internal static partial class TestDoubles
         {
             int count = overloads.GetValueOrDefault(name) + 1;
             overloads[name] = count;
-            return count == 1 ? name : name + count;
+            return count == 1 ? name : name + count.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>A name of the fake's own: the one wanted, numbered where the type has it already.</summary>
@@ -664,7 +665,7 @@ internal static partial class TestDoubles
             string name = wanted;
             for (int n = 2; !taken.Add(name); n++)
             {
-                name = wanted + n;
+                name = wanted + n.ToString(CultureInfo.InvariantCulture);
             }
             return name;
         }
@@ -704,7 +705,7 @@ internal static partial class TestDoubles
         {
             List<ITypeSymbol> arguments = [.. parameters, .. answer is null ? [] : new[] { answer }];
             INamedTypeSymbol hook = answer is null && arguments.Count == 0 ? compilation.GetTypeByMetadataName("System.Action")!
-                : compilation.GetTypeByMetadataName(answer is null ? $"System.Action`{arguments.Count}" : $"System.Func`{arguments.Count}")!
+                : compilation.GetTypeByMetadataName(answer is null ? string.Create(CultureInfo.InvariantCulture, $"System.Action`{arguments.Count}") : string.Create(CultureInfo.InvariantCulture, $"System.Func`{arguments.Count}"))!
                     .Construct([.. arguments], [.. arguments.Select(a => a.NullableAnnotation)]);
             return (INamedTypeSymbol)hook.WithNullableAnnotation(NullableAnnotation.Annotated);
         }

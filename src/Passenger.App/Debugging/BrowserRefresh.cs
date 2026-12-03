@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -95,7 +96,7 @@ public sealed class BrowserRefresh : IDisposable
             }
         }
         BrowserRefresh refresh = new(project, web, forwarded == true ? null : RSA.Create(2048), keyFile);
-        string address = $"127.0.0.1:{((IPEndPoint)refresh.listener.LocalEndpoint).Port}";
+        string address = string.Create(CultureInfo.InvariantCulture, $"127.0.0.1:{((IPEndPoint)refresh.listener.LocalEndpoint).Port}");
         Dictionary<string, string> environment = new(plan.Environment)
         {
             [RuntimeVariables.StartupHooks] = StartupHooks.First(plan.Environment, middleware),

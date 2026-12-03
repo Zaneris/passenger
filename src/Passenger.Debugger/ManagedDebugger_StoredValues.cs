@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
 using Passenger.Debugger.PresentationHintModels;
@@ -127,7 +128,7 @@ public partial class ManagedDebugger
                 }
                 element = entry.OwnField("Value") ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
             }
-            string name = $"[{listed}]";
+            string name = string.Create(CultureInfo.InvariantCulture, $"[{listed}]");
             await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, null, element, threadId, stackDepth, displayed: true, namesPointee: false)));
             listed++;
         }

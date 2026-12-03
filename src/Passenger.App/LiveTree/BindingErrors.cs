@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
@@ -34,7 +35,7 @@ public static partial class BindingErrors
     /// <summary>A problem's place as a console line begins with it, as a compiler's message does: "MainWindow.axaml(10,26): ",
     /// nothing where it has none.</summary>
     private static string Place(Problem at, string? folder) =>
-        at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
+        at.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): ") : string.Empty;
 
     /// <summary>What an app could not tell of its failed bindings, as Problems' Bindings says it under them: the failures it
     /// counted past the bindings it lists, and the messages its inspector left out; nothing when it told all.</summary>
@@ -72,7 +73,7 @@ public static partial class BindingErrors
 
     /// <summary>Where a problem is, as the status bar names it: "MainWindow.axaml:10".</summary>
     public static string? Where(BindingProblem problem) =>
-        problem.Problem.Path is { } file ? $"{Path.GetFileName(file)}:{problem.Problem.Position.Line + 1}" : null;
+        problem.Problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(file)}:{problem.Problem.Position.Line + 1}") : null;
 
     /// <summary>A XAML file's text as the editor has it, else as it is on disk, else none.</summary>
     public static TextSnapshot? TextOf(string file, IEnumerable<OpenDocument> documents)

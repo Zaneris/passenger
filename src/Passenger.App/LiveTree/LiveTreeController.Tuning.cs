@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Passenger.App.Godot;
 using Passenger.Core;
@@ -205,7 +206,7 @@ public sealed partial class LiveTreeController : IGodotTuner
             tuning.Kept(tuned);
         }
         parts.Say(made.Count == 1
-            ? GodotWording.KeptOne(made[0].Tuned.Name, $"{Path.GetFileName(made[0].Kept.File)}:{made[0].Kept.Line + 1}")
+            ? GodotWording.KeptOne(made[0].Tuned.Name, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(made[0].Kept.File)}:{made[0].Kept.Line + 1}"))
             : GodotWording.KeptMany(made.Count, Plural.Listed(Words.Names(made.Select(m => Path.GetFileName(m.Kept.File)).Distinct()))));
     }
 

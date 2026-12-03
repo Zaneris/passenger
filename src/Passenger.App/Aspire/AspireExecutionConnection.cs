@@ -501,7 +501,7 @@ internal sealed class AspireExecutionConnection : IAsyncDisposable
             414 => "URI Too Long", 415 => "Unsupported Media Type", 417 => "Expectation Failed",
             429 => "Too Many Requests", 431 => "Request Header Fields Too Large", _ => "Internal Server Error"
         };
-        StringBuilder head = new($"HTTP/1.1 {StatusCode} {reason}\r\nConnection: close\r\nContent-Length: {body.Length.ToString(CultureInfo.InvariantCulture)}\r\n");
+        StringBuilder head = new(string.Create(CultureInfo.InvariantCulture, $"HTTP/1.1 {StatusCode} {reason}\r\nConnection: close\r\nContent-Length: {body.Length.ToString(CultureInfo.InvariantCulture)}\r\n"));
         foreach ((string name, string value) in ResponseHeaders)
         {
             head.Append(name).Append(": ").Append(value).Append("\r\n");

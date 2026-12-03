@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Passenger.Core;
 using Passenger.Host;
@@ -187,7 +188,7 @@ public sealed class ProjectHost : IAsyncDisposable
         {
             if (line.Length > 0)
             {
-                PassengerLog.WriteMasked(mask => $"Project host (process {id}): {mask(line)}");
+                PassengerLog.WriteMasked(mask => string.Create(CultureInfo.InvariantCulture, $"Project host (process {id}): {mask(line)}"));
                 if (started is { crashed: null } host && line.StartsWith("Unhandled exception.", StringComparison.Ordinal))
                 {
                     host.crashed = TextCuts.To(line, 301);
@@ -545,7 +546,7 @@ public sealed class ProjectHost : IAsyncDisposable
         catch (Exception error)
         {
             why = ProjectHostWords.AnswerUnread($"{error.GetType().Name}: {error.Message}");
-            PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why.English}: {error}");
+            PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {ProcessId}) was ended: {why.English}: {error}"));
             ChildProcesses.Kill(process);
         }
         finally
@@ -632,7 +633,7 @@ public sealed class ProjectHost : IAsyncDisposable
     /// end (<see cref="ProjectHostFailed.HostEnded"/>), so a host started anew may answer it.</summary>
     public void End(Words why)
     {
-        PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why.English}");
+        PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {ProcessId}) was ended: {why.English}"));
         Fail(ProjectHostWords.WasEnded(why));
         ChildProcesses.Kill(process);
     }
@@ -711,7 +712,7 @@ public static class ProjectHosts
                 }
             }
             ProjectHost started = await ProjectHost.StartAsync(folder, cancel).ConfigureAwait(false);
-            PassengerLog.Write($"Project host (process {started.ProcessId}) started with the .NET SDK {started.Version} for {folder}");
+            PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {started.ProcessId}) started with the .NET SDK {started.Version} for {folder}"));
             started.Served.Add(folder);
             Running.Add(started);
             return started;
@@ -729,7 +730,7 @@ public static class ProjectHosts
     {
         long now = Stopwatch.GetTimestamp();
         string asked = InFlight.Describe(ProjectHost.Asking.OrderBy(a => a.Value.Since)
-            .Select(a => ($"Project host (process {a.Key.Host}): {a.Value.Method}, request {a.Key.Id}", a.Value.Since)), now);
+            .Select(a => (string.Create(CultureInfo.InvariantCulture, $"Project host (process {a.Key.Host}): {a.Value.Method}, request {a.Key.Id}"), a.Value.Since)), now);
         string gate = Gate.CurrentCount == 0 ? "  The hosts' gate is held: a host starting, or a folder's SDK asked" : string.Empty;
         return string.Join('\n', ((string[])[asked, gate]).Where(l => l.Length > 0));
     }

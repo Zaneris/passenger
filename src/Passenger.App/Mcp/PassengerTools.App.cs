@@ -134,7 +134,7 @@ public sealed partial class PassengerTools
                 return $"Nothing in {name} matches {wanted}";
             }
             return string.Join('\n', found.Take(AppQuery.MostLines).Select(AppQuery.Where))
-                + (found.Count > AppQuery.MostLines ? $"\n... and {found.Count - AppQuery.MostLines} more" : string.Empty);
+                + (found.Count > AppQuery.MostLines ? string.Create(CultureInfo.InvariantCulture, $"\n... and {found.Count - AppQuery.MostLines} more") : string.Empty);
         }
         // A game's nodes without where they are drawn say why.
         return AppQuery.Write(roots, depth, templates, hidden) + (unplaced is null ? string.Empty : $"\n(Where its nodes are drawn is unknown: {unplaced})");
@@ -397,7 +397,7 @@ public sealed partial class PassengerTools
                 BindingProblem placed = Builds.Placed(live, failure);
                 Passenger.App.Run.Problem problem = placed.Problem;
                 return new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure).English,
-                    problem.Path is { } file ? $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}" : null, failure.Count, failure.Nearest);
+                    problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}") : null, failure.Count, failure.Nearest);
             });
             return live.Untold.Bindings == 0 ? listed : listed.Concat(BindingErrors.Untold(live).Take(1).Select(untold =>
                 new AppBindingError(which, "Untold", string.Empty, string.Empty, string.Empty, $"{untold.Said.English}: {untold.Why.English}", null, live.Untold.Bindings, [])));

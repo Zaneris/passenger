@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Lsp;
 
@@ -154,7 +155,7 @@ internal sealed class NodeServer
                 Hear(own);
                 Session = own;
                 State = WebWords.Ready(Name);
-                IdeErrors.Write($"{Name} language server ({(own.Server.ProcessId == 0 ? "the person's editor" : $"process {own.Server.ProcessId}")}) started for {folder} "
+                IdeErrors.Write($"{Name} language server ({(own.Server.ProcessId == 0 ? "the person's editor" : string.Create(CultureInfo.InvariantCulture, $"process {own.Server.ProcessId}"))}) started for {folder} "
                     + $"in {Durations.Said(Stopwatch.GetElapsedTime(began))}");
                 Started?.Invoke(own);
                 return own;
@@ -216,7 +217,7 @@ internal sealed class NodeServer
             Session = started;
             Runtime = runtime;
             State = WebWords.Ready(Name);
-            IdeErrors.Write($"{Name} language server (process {started.Server.ProcessId}) started for {folder} on {runtime.Name} {runtime.Version} in {Durations.Said(Stopwatch.GetElapsedTime(began))}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"{Name} language server (process {started.Server.ProcessId}) started for {folder} on {runtime.Name} {runtime.Version} in {Durations.Said(Stopwatch.GetElapsedTime(began))}"));
             Started?.Invoke(started);
             return started;
         }
@@ -261,11 +262,11 @@ internal sealed class NodeServer
             {
                 if (message.Type is MessageType.Error or MessageType.Warning)
                 {
-                    IdeErrors.Write($"{Name} language server (process {server.ProcessId}) {(message.Type == MessageType.Error ? "error" : "warning")}: {message.Message}");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"{Name} language server (process {server.ProcessId}) {(message.Type == MessageType.Error ? "error" : "warning")}: {message.Message}"));
                 }
             };
         }
-        server.Shown += (_, message) => IdeErrors.Write($"{Name} language server (process {server.ProcessId}) says: {message.Message}");
+        server.Shown += (_, message) => IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"{Name} language server (process {server.ProcessId}) says: {message.Message}"));
         Listen?.Invoke(started);
         server.DiagnosticsRefreshRequested += (_, _) => UiThread.Post(() =>
         {
@@ -278,7 +279,7 @@ internal sealed class NodeServer
         {
             if (!ended && Session == started)
             {
-                IdeErrors.Write($"The {Name} language server (process {server.ProcessId}) ended: {why}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) ended: {why}"));
                 Lost?.Invoke(WebWords.ServerEnded(Name));
             }
         });
@@ -292,14 +293,14 @@ internal sealed class NodeServer
         {
             if (!ended && Session == started)
             {
-                IdeErrors.Write($"The {Name} language server (process {server.ProcessId}) is not responding: {why}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) is not responding: {why}"));
                 server.Kill();
                 Lost?.Invoke(WebWords.ServerNotResponding(Name));
             }
         });
         server.Busy += (_, spell) => IdeErrors.Write(spell.Over
-            ? $"The {Name} language server (process {server.ProcessId}) is no longer busy: {spell.Asked}"
-            : $"The {Name} language server (process {server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}");
+            ? string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) is no longer busy: {spell.Asked}")
+            : string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}"));
     }
 
     /// <summary>Ends it, or its start: a server that still comes is ended rather than kept. The task is its process's end,

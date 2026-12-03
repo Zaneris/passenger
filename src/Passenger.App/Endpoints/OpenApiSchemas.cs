@@ -523,7 +523,7 @@ public static partial class OpenApiRequests
                     variable = $"{operation.OperationId ?? operation.Method.ToLowerInvariant()}_{parameter.Name}";
                     for (int more = 2; set.Contains(variable) && made.GetValueOrDefault(variable) != value; more++)
                     {
-                        variable = $"{operation.OperationId ?? operation.Method.ToLowerInvariant()}_{parameter.Name}{more}";
+                        variable = string.Create(CultureInfo.InvariantCulture, $"{operation.OperationId ?? operation.Method.ToLowerInvariant()}_{parameter.Name}{more}");
                     }
                 }
                 variables[parameter.Name] = variable;

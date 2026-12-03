@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -153,7 +154,7 @@ public sealed class PartRun : INamedRun, IDisposable
         PartState.Waiting => "waiting",
         PartState.Starting => "starting",
         PartState.Running => "running",
-        _ => exitCode is { } code ? $"ended {code}" : "ended",
+        _ => exitCode is { } code ? string.Create(CultureInfo.InvariantCulture, $"ended {code}") : "ended",
     };
 
     public void Dispose()

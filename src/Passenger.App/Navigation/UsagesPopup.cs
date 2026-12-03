@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -78,7 +79,7 @@ public sealed class UsagesPopup : SearchPopup<Usage>
         {
             icon.DataKey = Explorer.FileIcons.FileKey(usage.Path);
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(usage.Path);
-            place.Text = $"{Path.GetFileName(usage.Path)}:{usage.Line + 1}";
+            place.Text = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(usage.Path)}:{usage.Line + 1}");
             ShownWords.Set(kind, TextBlock.TextProperty, !usage.Generated ? KindOf(usage.Kind) : KindOf(usage.Kind) is { IsEmpty: false } does ? NavigationWords.KindInGenerated(does) : NavigationWords.InGenerated);
             ToolTip.SetTip(row, usage.Path);
             code.Inlines = Code(usage);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -403,7 +404,7 @@ internal sealed class Prompting : IAsyncDisposable
         {
             return null;
         }
-        string path = Path.Combine(asker.SocketFolder, $"{Environment.ProcessId}-git-{Interlocked.Increment(ref opened)}");
+        string path = Path.Combine(asker.SocketFolder, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-git-{Interlocked.Increment(ref opened)}"));
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
         {

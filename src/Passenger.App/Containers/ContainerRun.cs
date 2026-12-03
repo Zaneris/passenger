@@ -772,7 +772,7 @@ public static class ContainerPlans
                 for (int i = 0; i < roots.Count; i++)
                 {
                     string root = roots[i]?.GetValue<string>() ?? string.Empty;
-                    string target = $"/passenger/assets/{i}/";
+                    string target = string.Create(CultureInfo.InvariantCulture, $"/passenger/assets/{i}/");
                     // A root the build named but never made would stop the app as it starts, as it would on this machine.
                     string source = Directory.Exists(root) ? root : Directory.CreateDirectory(Path.Combine(state, "assets", name, i.ToString(CultureInfo.InvariantCulture))).FullName;
                     mounts.Add((Path.TrimEndingDirectorySeparator(source), target.TrimEnd('/')));

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Core;
@@ -140,8 +141,8 @@ public partial class ModuleMetadataReader
         public string GetByReferenceType(string elementType) => "ref " + elementType;
         public string GetFunctionPointerType(MethodSignature<string> signature) => "delegate*";
         public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments) => $"{genericType}<{string.Join(", ", typeArguments)}>";
-        public string GetGenericMethodParameter(object? genericContext, int index) => index == 0 ? "T" : $"T{index + 1}";
-        public string GetGenericTypeParameter(object? genericContext, int index) => index == 0 ? "T" : $"T{index + 1}";
+        public string GetGenericMethodParameter(object? genericContext, int index) => index == 0 ? "T" : string.Create(CultureInfo.InvariantCulture, $"T{index + 1}");
+        public string GetGenericTypeParameter(object? genericContext, int index) => index == 0 ? "T" : string.Create(CultureInfo.InvariantCulture, $"T{index + 1}");
         public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) => unmodifiedType;
         public string GetPinnedType(string elementType) => elementType;
         public string GetPointerType(string elementType) => elementType + "*";

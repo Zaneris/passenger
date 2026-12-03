@@ -156,10 +156,10 @@ public sealed class GameProfile
     public const string EngineRoot = "Godot's own work in its frames";
 
     /// <summary>Where a script function is, as a row says it: its file's name and its line ("wander.gd:10").</summary>
-    public static string Placed(ScriptFunction function) => function.Line > 0 ? $"{Path.GetFileName(function.File)}:{function.Line}" : Path.GetFileName(function.File);
+    public static string Placed(ScriptFunction function) => function.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(function.File)}:{function.Line}") : Path.GetFileName(function.File);
 
     /// <summary>A function by its number, or one standing for a number the frames name that no signature told.</summary>
-    public ScriptFunction FunctionAt(int number) => number >= 0 && number < Functions.Count ? Functions[number] : new ScriptFunction(string.Empty, 0, $"function #{number}");
+    public ScriptFunction FunctionAt(int number) => number >= 0 && number < Functions.Count ? Functions[number] : new ScriptFunction(string.Empty, 0, string.Create(CultureInfo.InvariantCulture, $"function #{number}"));
 
     /// <summary>The servers' functions' time over some frames, by server then function in the order Godot gave them.</summary>
     public static IReadOnlyList<ServerWork> Servers(IEnumerable<GameFrame> frames)

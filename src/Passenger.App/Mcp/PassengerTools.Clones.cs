@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Passenger.App.CSharp;
@@ -44,7 +45,7 @@ public sealed partial class PassengerTools
         int skipped = (from ?? 1) - 1;
         if (skipped < 0)
         {
-            throw new ArgumentException($"from {from} is no group: they count from 1", nameof(from));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"from {from} is no group: they count from 1"), nameof(from));
         }
         if (path is not null)
         {
@@ -58,7 +59,7 @@ public sealed partial class PassengerTools
             int last = Math.Clamp(endLine ?? first, first, text.LineCount);
             if (first < 1 || first > text.LineCount)
             {
-                throw new ArgumentException($"{path} has {text.LineCount} lines", nameof(line));
+                throw new ArgumentException($"{path} has {Numbers.Said(text.LineCount)} lines", nameof(line));
             }
             selection = CloneSearch.Selection(full, text, new TextPosition(first - 1, 0), new TextPosition(last - 1, text.GetLine(last - 1).Length));
         }
@@ -72,7 +73,7 @@ public sealed partial class PassengerTools
         }
         if (skipped > 0 && skipped >= found.Total)
         {
-            throw new ArgumentException($"from {from} is past the {Plural.Of(found.Total, "group")} found", nameof(from));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"from {from} is past the {Plural.Of(found.Total, "group")} found"), nameof(from));
         }
         List<ClonesAnswer> groups = [];
         foreach (CloneSet set in found.Sets)
@@ -90,8 +91,8 @@ public sealed partial class PassengerTools
         const string Narrowed = "tokens raised or within narrowed lists fewer";
         int beyond = found.Total - skipped - groups.Count;
         string read = $"{Plural.Of(found.Files, "file")} read in {Durations.Said(found.Took)}";
-        return Held(groups, "group", Narrowed, beyond, $"from {skipped + groups.Count + 1} reads on; {Narrowed}",
-            readOn: last => $"from {skipped + groups.FindIndex(g => ReferenceEquals(g, last)) + 2} reads on",
+        return Held(groups, "group", Narrowed, beyond, string.Create(CultureInfo.InvariantCulture, $"from {skipped + groups.Count + 1} reads on; {Narrowed}"),
+            readOn: last => string.Create(CultureInfo.InvariantCulture, $"from {skipped + groups.FindIndex(g => ReferenceEquals(g, last)) + 2} reads on"),
             note: WentWithout(untaken) is { } without ? $"{read}. {without.English}" : read);
     });
 }

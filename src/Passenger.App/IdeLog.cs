@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 using Passenger.Dap;
@@ -64,7 +65,7 @@ public static partial class IdeLog
         set
         {
             traces = value;
-            LanguageServer.Trace = value ? (server, message) => Write(LspTrace, $"[server {server}] {message}") : null;
+            LanguageServer.Trace = value ? (server, message) => Write(LspTrace, string.Create(CultureInfo.InvariantCulture, $"[server {server}] {message}")) : null;
             DapConnection.Trace = value ? (adapter, message) => Write(Debugger, $"[{adapter}] {message}") : null;
         }
     }
@@ -157,7 +158,7 @@ public static partial class IdeLog
     /// <summary>A line in one of the logs, from any thread.</summary>
     public static void Write(string log, string line)
     {
-        LogLine queued = new(PathOf(log), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{Environment.ProcessId}] {line}{Environment.NewLine}");
+        LogLine queued = new(PathOf(log), string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{Environment.ProcessId}] {line}{Environment.NewLine}"));
         lock (Queued)
         {
             Queued.Add(queued);
@@ -294,7 +295,7 @@ public static partial class IdeLog
     }
 
     /// <summary>A rotated log's path: <c>passenger.3.log</c> beside <c>passenger.log</c>.</summary>
-    private static string Rotated(string path, int number) => Rotated(path, $"{number}");
+    private static string Rotated(string path, int number) => Rotated(path, string.Create(CultureInfo.InvariantCulture, $"{number}"));
 
     private static string Rotated(string path, string part) =>
         Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}.{part}{Path.GetExtension(path)}");

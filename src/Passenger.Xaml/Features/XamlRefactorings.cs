@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Passenger.Core;
@@ -589,7 +590,7 @@ public static partial class XamlRefactorings
         string prefix = wanted;
         for (int n = 2; root.Attributes.Any(a => a.Name == "xmlns:" + prefix) || declared.Any(d => d.Text.Contains($"xmlns:{prefix}=", StringComparison.Ordinal)); n++)
         {
-            prefix = wanted + n;
+            prefix = wanted + n.ToString(CultureInfo.InvariantCulture);
         }
         XmlAttribute? after = root.Attributes.LastOrDefault(a => a.Name == "xmlns" || a.Prefix == "xmlns") ?? root.Attributes.LastOrDefault();
         int at = after?.End ?? root.NameEnd;
@@ -680,7 +681,7 @@ public static partial class XamlRefactorings
         string key = name;
         for (int n = 2; reached.Any(r => r.Key == key); n++)
         {
-            key = name + n;
+            key = name + n.ToString(CultureInfo.InvariantCulture);
         }
         return key;
     }

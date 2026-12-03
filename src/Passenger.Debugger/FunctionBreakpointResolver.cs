@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -108,7 +109,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
         SplitTopLevel(value, '.').Select(segment =>
         {
             (string? name, int? arity) = NormalizeNameSegment(segment);
-            return arity is null ? name : $"{name}`{arity}";
+            return arity is null ? name : string.Create(CultureInfo.InvariantCulture, $"{name}`{arity}");
         }));
 
     private static (string Name, int? Arity) NormalizeNameSegment(string value)
@@ -459,7 +460,7 @@ internal abstract record ParameterType
 
         /// <summary>A tuple's elements as its ValueTuple, those past the seventh in a ValueTuple of their own as its eighth.</summary>
         private static Named ValueTuple(List<ParameterType> elements) => elements.Count <= 7
-            ? new Named($"System.ValueTuple`{elements.Count}", [.. elements])
+            ? new Named(string.Create(CultureInfo.InvariantCulture, $"System.ValueTuple`{elements.Count}"), [.. elements])
             : new Named("System.ValueTuple`8", [.. elements.Take(7), ValueTuple([.. elements.Skip(7)])]);
 
         /// <summary>delegate*, its calling convention and its types, which metadata gives as a function pointer alone.</summary>
@@ -524,7 +525,7 @@ internal abstract record ParameterType
                         }
                     }
                 }
-                parts.Add(arity > 0 ? $"{part}`{arity}" : part);
+                parts.Add(arity > 0 ? string.Create(CultureInfo.InvariantCulture, $"{part}`{arity}") : part);
                 SkipSpace();
                 if (at < text.Length && text[at] == '.')
                 {
@@ -554,9 +555,9 @@ internal sealed class ParameterTypes : ISignatureTypeProvider<ParameterType, Gen
     public ParameterType GetGenericInstantiation(ParameterType genericType, ImmutableArray<ParameterType> typeArguments) =>
         genericType is ParameterType.Named named ? named with { Arguments = typeArguments } : genericType;
     public ParameterType GetGenericMethodParameter(GenericNames? genericContext, int index) =>
-        new ParameterType.Named(genericContext?.Method.ElementAtOrDefault(index) ?? $"!!{index}", []);
+        new ParameterType.Named(genericContext?.Method.ElementAtOrDefault(index) ?? string.Create(CultureInfo.InvariantCulture, $"!!{index}"), []);
     public ParameterType GetGenericTypeParameter(GenericNames? genericContext, int index) =>
-        new ParameterType.Named(genericContext?.Type.ElementAtOrDefault(index) ?? $"!{index}", []);
+        new ParameterType.Named(genericContext?.Type.ElementAtOrDefault(index) ?? string.Create(CultureInfo.InvariantCulture, $"!{index}"), []);
     public ParameterType GetModifiedType(ParameterType modifier, ParameterType unmodifiedType, bool isRequired) => unmodifiedType;
     public ParameterType GetPinnedType(ParameterType elementType) => elementType;
     public ParameterType GetPointerType(ParameterType elementType) => new ParameterType.Pointer(elementType);

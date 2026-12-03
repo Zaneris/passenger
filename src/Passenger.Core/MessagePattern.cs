@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Passenger.Core;
@@ -335,5 +336,6 @@ public sealed class MessagePattern
         }
     }
 
-    private FormatException Wrong(string why) => new($"{why} (at {at + 1} of \"{text}\")");
+    // Built into the analyzers too, which have no string.Create of a culture.
+    private FormatException Wrong(string why) => new($"{why} (at {(at + 1).ToString(CultureInfo.InvariantCulture)} of \"{text}\")");
 }

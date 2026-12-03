@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using K = Passenger.Workspace.GDScript.GDScriptTokenKind;
 
@@ -65,7 +66,7 @@ public sealed partial class GDScriptAnalyzer
             {
                 if (NonConstant(annotation.Arguments[i], context))
                 {
-                    Error(context, annotation.Arguments[i], $"Argument {i + 1} of annotation \"{annotation.Name}\" isn't a constant expression.");
+                    Error(context, annotation.Arguments[i], string.Create(CultureInfo.InvariantCulture, $"Argument {i + 1} of annotation \"{annotation.Name}\" isn't a constant expression."));
                 }
             }
         }
@@ -116,7 +117,7 @@ public sealed partial class GDScriptAnalyzer
             }
             if (seen.TryGetValue($"{kind}:{shown}", out GDScriptExpression? first))
             {
-                Error(context, key, $"Key \"{shown}\" was already used in this dictionary (at line {LineOf(context.Analysis.Path, context.Offset + first.Start)}).");
+                Error(context, key, string.Create(CultureInfo.InvariantCulture, $"Key \"{shown}\" was already used in this dictionary (at line {LineOf(context.Analysis.Path, context.Offset + first.Start)})."));
             }
             else
             {

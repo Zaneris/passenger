@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Debugger.Interop;
@@ -49,7 +50,7 @@ internal static class RecordedTypes
         }
         for (int i = 0; i < parameters.Length; i++)
         {
-            names.Add(parameters[i] ?? $"arg{i}");
+            names.Add(parameters[i] ?? string.Create(CultureInfo.InvariantCulture, $"arg{i}"));
             types.Add(signature.ParameterTypes[i]);
         }
         return (names, types, signature.ReturnType);
@@ -96,8 +97,8 @@ internal static class RecordedTypes
         public RecordedType GetModifiedType(RecordedType modifier, RecordedType unmodifiedType, bool isRequired) => unmodifiedType;
         public RecordedType GetPointerType(RecordedType elementType) => new($"{elementType.Name}*", CorElementType.PTR);
         public RecordedType GetFunctionPointerType(MethodSignature<RecordedType> signature) => new("delegate*", CorElementType.FNPTR);
-        public RecordedType GetGenericMethodParameter(object? genericContext, int index) => new($"!!{index}", CorElementType.MVAR);
-        public RecordedType GetGenericTypeParameter(object? genericContext, int index) => new($"!{index}", CorElementType.VAR);
+        public RecordedType GetGenericMethodParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!!{index}"), CorElementType.MVAR);
+        public RecordedType GetGenericTypeParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!{index}"), CorElementType.VAR);
 
         private static RecordedType Named(string name, EntityHandle handle, byte rawTypeKind) =>
             new(name.LastIndexOf('.') is int dot and >= 0 ? name[(dot + 1)..] : name, rawTypeKind == (byte)SignatureTypeKind.ValueType ? CorElementType.VALUETYPE : CorElementType.CLASS, handle);

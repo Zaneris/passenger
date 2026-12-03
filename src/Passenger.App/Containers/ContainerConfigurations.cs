@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -104,11 +105,11 @@ public static class ContainerConfigurations
         List<string> run = [];
         if (profile.HttpPort is { } http)
         {
-            run.Add($"-p {http}:8080");
+            run.Add(string.Create(CultureInfo.InvariantCulture, $"-p {http}:8080"));
         }
         if (profile.UseSsl && profile.SslPort is { } ssl)
         {
-            run.Add($"-p {ssl}:8081");
+            run.Add(string.Create(CultureInfo.InvariantCulture, $"-p {ssl}:8081"));
         }
         if (profile.PublishAllPorts || (profile.HttpPort is null && profile.SslPort is null))
         {

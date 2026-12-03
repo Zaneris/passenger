@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -89,7 +90,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Whether thread {thread.Id}'s exception is one a compiler's catch took is unknown: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Whether thread {thread.Id}'s exception is one a compiler's catch took is unknown: {error.Message}"));
             return -1;
         }
     }
@@ -128,7 +129,7 @@ public partial class ManagedDebugger
             {
                 if (IsAsyncMain(module, moveNext))
                 {
-                    _logger?.Invoke($"An exception caught to fault a task on thread {thread.Id} goes on unhandled through {Numbers.Said(followed)} awaiting method(s) to the program's async Main");
+                    _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"An exception caught to fault a task on thread {thread.Id} goes on unhandled through {Numbers.Said(followed)} awaiting method(s) to the program's async Main"));
                     return ExceptionScenarios.Unhandled;
                 }
                 if ((AwaiterOf(stateMachine) ?? (running is null ? null : CallerAwaiting(stack, running, module, moveNext)) ?? AwaitingElsewhere(stateMachine, module, moveNext))
@@ -148,7 +149,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Whether an exception caught to fault a task on thread {thread.Id} goes unhandled is unknown: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Whether an exception caught to fault a task on thread {thread.Id} goes unhandled is unknown: {error.Message}"));
             return null;
         }
     }
@@ -227,7 +228,7 @@ public partial class ManagedDebugger
         {
             if (AwaitingOn(thread, awaited, module, kickoff) is { } found)
             {
-                _logger?.Invoke($"An exception's async method's task, with no continuation yet, is still to be awaited by the method its thread {thread.Id} runs");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"An exception's async method's task, with no continuation yet, is still to be awaited by the method its thread {thread.Id} runs"));
                 return found;
             }
         }
@@ -261,7 +262,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Whether thread {thread.Id} is still to await an exception's task is unknown: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Whether thread {thread.Id} is still to await an exception's task is unknown: {error.Message}"));
             return null;
         }
     }
@@ -354,7 +355,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Whether thread {thread.Id}'s exception is the one known to go unhandled is unknown: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Whether thread {thread.Id}'s exception is the one known to go unhandled is unknown: {error.Message}"));
             return false;
         }
     }

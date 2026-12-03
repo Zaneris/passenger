@@ -1038,7 +1038,7 @@ public sealed class LiveTreeView : DockPanel
             if (value.Place is { } place)
             {
                 linked.Text = $"{from} · {Placed(place)}";
-                link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? $"{place.File}:{place.Line}" : place.File);
+                link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{place.File}:{place.Line}") : place.File);
             }
             else
             {
@@ -1175,7 +1175,7 @@ public sealed class LiveTreeView : DockPanel
 
     /// <summary>A place in XAML as the window writes it: the file's name and the line, or the file alone for its root.</summary>
     public static string Placed(SourcePlace place) =>
-        place.Line > 0 ? $"{System.IO.Path.GetFileName(place.File)}:{place.Line}" : System.IO.Path.GetFileName(place.File);
+        place.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(place.File)}:{place.Line}") : System.IO.Path.GetFileName(place.File);
 
     private Button Link(string text, SourcePlace place) =>
         Link(new TextBlock { Classes = { StyleClasses.Caption }, Text = text, TextTrimming = TextTrimming.CharacterEllipsis }, place);
@@ -1183,7 +1183,7 @@ public sealed class LiveTreeView : DockPanel
     private Button Link(Control content, SourcePlace place)
     {
         Button link = new() { Classes = { StyleClasses.Link }, Content = content, HorizontalAlignment = HorizontalAlignment.Left };
-        link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? $"{place.File}:{place.Line}" : place.File);
+        link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{place.File}:{place.Line}") : place.File);
         link.Click += (_, _) => GoToRequested?.Invoke(this, place);
         return link;
     }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Passenger.Core;
@@ -297,7 +298,7 @@ public static class Extensions
                     }
                     if (process.TryStop(0) is var held and not Cor.S_OK)
                     {
-                        evalStatus.Log?.Invoke($"The program could not be held to look at the evaluation on thread {thread.Id}: 0x{held:X8}");
+                        evalStatus.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The program could not be held to look at the evaluation on thread {thread.Id}: 0x{held:X8}"));
                         break;
                     }
                     if (!told)
@@ -309,14 +310,14 @@ public static class Extensions
                     Words? why = asked ? null : evalStatus.WhyNoAbortTakes(thread);
                     if (!asked && why is null)
                     {
-                        evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id} runs managed code past its time, and is aborted");
+                        evalStatus.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {thread.Id} runs managed code past its time, and is aborted"));
                         eval.TryAbort();
                         asked = true;
                         lookUntil = System.Diagnostics.Stopwatch.GetTimestamp() + Ticks(AbortWait);
                     }
                     else if (why is not null && why != lastWhy)
                     {
-                        evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id} is past its time and not aborted: {why.English}");
+                        evalStatus.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {thread.Id} is past its time and not aborted: {why.English}"));
                         lastWhy = why;
                     }
                     process.Continue(false);
@@ -347,8 +348,8 @@ public static class Extensions
                     process.Stop(0);
                     evalStatus.Abandoned[thread.Id] = eval;
                     evalStatus.DueAt.Remove(thread.Id);
-                    evalStatus.Log?.Invoke(asked ? $"The abort asked of the evaluation on thread {thread.Id} has not taken; it is left to run on"
-                        : $"The evaluation on thread {thread.Id} is left to run on, unaborted");
+                    evalStatus.Log?.Invoke(asked ? string.Create(CultureInfo.InvariantCulture, $"The abort asked of the evaluation on thread {thread.Id} has not taken; it is left to run on")
+                        : string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {thread.Id} is left to run on, unaborted"));
                     evalStatus.TellThreads?.Invoke(thread);
                 }
                 if (!ended || aborted)
@@ -363,7 +364,7 @@ public static class Extensions
                     throw new ManagedDebugger.EvalException(evalStatus.LetThreadsRun ? stopped : Dap.DebuggerWords.NeedingThreads(stopped, Dap.DebuggerWords.NeedsThreads));
                 }
                 // It ended of itself as it was looked at: its value is read as any other's, and getters still run.
-                evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id}{(running is null ? "" : $" of {running}")} ended of itself "
+                evalStatus.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {thread.Id}{(running is null ? "" : $" of {running}")} ended of itself ")
                     + $"{Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(began))} after it began, past its time: its value is read, and implicit evaluation stays on");
             }
             CorDebugManagedCallbackEventArgs evalEvent = await waiting;
@@ -460,7 +461,7 @@ public static class Extensions
             }
             if (process.TryStop(0) is Cor.S_OK)
             {
-                evalStatus.Log?.Invoke($"The expression on thread {thread.Id} is past its time with an evaluation in the program under way for {Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(started))}");
+                evalStatus.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The expression on thread {thread.Id} is past its time with an evaluation in the program under way for {Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(started))}"));
                 tell(thread);
                 process.Continue(false);
             }

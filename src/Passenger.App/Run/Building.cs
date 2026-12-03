@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Text;
@@ -9,7 +10,7 @@ namespace Passenger.App.Run;
 /// <summary>A problem a build or the language server reported: where it is and what it says.</summary>
 public sealed partial record Problem(ProblemSeverity Severity, string Message, string? Code, string? Path, TextPosition Position, string? Project)
 {
-    public string Where => Path is null ? Project ?? string.Empty : $"{System.IO.Path.GetFileName(Path)}:{Position.Line + 1}:{Position.Column + 1}";
+    public string Where => Path is null ? Project ?? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(Path)}:{Position.Line + 1}:{Position.Column + 1}");
 
     /// <summary>The page the message points to for more (a vulnerable package's advisory), which Problems links.</summary>
     public Uri? Link { get; init; }
@@ -330,7 +331,7 @@ public static partial class BuildOutput
         RepeatedPlace().Replace(message, place =>
             int.TryParse(place.Groups["line"].ValueSpan, out int line) && line == was.Line + 1
                 && int.TryParse(place.Groups["column"].ValueSpan, out int column) && column == was.Column + 1
-                ? $"{place.Groups["word"].Value} {now.Line + 1}{place.Groups["between"].Value}{now.Column + 1}"
+                ? string.Create(CultureInfo.InvariantCulture, $"{place.Groups["word"].Value} {now.Line + 1}{place.Groups["between"].Value}{now.Column + 1}")
                 : place.Value);
 
     /// <summary>An XML reader's or XAML compiler's message without the place it repeats at its end (an XML reader's and

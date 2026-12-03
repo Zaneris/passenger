@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.Database;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -1384,7 +1385,7 @@ public partial class MainWindow
     private static string RunningDatabases(ProjectSession of) => string.Join('\n',
         (of.ContainerRun is { IsStopped: false } run ? [$"{run.Name}|{run.IsComingUp}"] : Array.Empty<string>())
             .Concat(of.Aspire.Apps.Where(a => !a.Stopping).SelectMany(a => a.Services).Select(s => s.InstanceId))
-            .Concat(of.Aspire.Apps.Where(a => !a.Stopping).SelectMany(a => a.Connections.Select(c => $"{c.Name}|{a.ConnectionsTold}"))));
+            .Concat(of.Aspire.Apps.Where(a => !a.Stopping).SelectMany(a => a.Connections.Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Name}|{a.ConnectionsTold}")))));
 
     /// <summary>A compose run's and an AppHost's databases are connections while they run: what runs changed, the connections
     /// are found again once the window shows and is free.</summary>

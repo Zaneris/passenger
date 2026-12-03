@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App.Containers;
@@ -18,7 +19,7 @@ public static class DotnetImages
 
     /// <summary>The tag for a framework: 10.0 of net10.0, and of none or one before .NET 5.</summary>
     public static string Tag(string? framework) =>
-        FrameworkNames.VersionOf(framework) is { Major: >= 5 } version ? $"{version.Major}.{Math.Max(0, version.Minor)}" : Unknown;
+        FrameworkNames.VersionOf(framework) is { Major: >= 5 } version ? string.Create(CultureInfo.InvariantCulture, $"{version.Major}.{Math.Max(0, version.Minor)}") : Unknown;
 
     /// <summary>The image an app runs in at a tag: aspnet's for an ASP.NET Core app, else runtime's.</summary>
     public static string Runtime(bool web, string tag) => $"{Repository}{(web ? "aspnet" : "runtime")}:{tag}";

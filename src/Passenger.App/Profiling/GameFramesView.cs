@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -250,7 +251,7 @@ public sealed class GameFramesView : DockPanel
     }
 
     /// <summary>A script function's place, as the table names it: its file's name and line.</summary>
-    private static string PlaceOf(ScriptFunction function) => $"{Path.GetFileName(function.File)}:{function.Line}";
+    private static string PlaceOf(ScriptFunction function) => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(function.File)}:{function.Line}");
 
     private Words Said(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
     {

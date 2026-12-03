@@ -53,14 +53,15 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
             () => new TestingPlatformTests(restored), t => t.An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times());
         Flow.StepApart("a project's run settings reach its tests on MSTest's runner and their variables those of a runner that reads none",
             () => new TestingPlatformSettingsTests(restored), t => t.A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none());
-        Flow.StepApart("a run says not run and why of an explicit test asked beside others and of the tests of a project that gave no result, and the explicit test runs alone",
-            () => new TestingPlatformTests(restored), t => t.A_run_says_not_run_and_why_of_an_explicit_test_asked_beside_others_and_of_a_project_that_gave_no_result());
+        Flow.StepApart("a run says not run and why of an explicit test a group's run left out and of the tests of a project that gave no result, and the explicit test chosen beside another runs with it",
+            () => new TestingPlatformTests(restored), t => t.A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result());
     }
 
     /// <summary>Run All over an xUnit v3 project holding an explicit test and one whose theory's rows are of the process that
     /// looks for them, so its run finds none of those found: the tally counts and says why of each test asked that gave no
-    /// result, each such row says why, and the explicit test asked alone runs.</summary>
-    private void A_run_says_not_run_and_why_of_an_explicit_test_asked_beside_others_and_of_a_project_that_gave_no_result()
+    /// result, each such row says why; the explicit test chosen by name beside another runs with it, and its project's run
+    /// leaves it out again, saying why.</summary>
+    private void A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result()
     {
         string solution = NewFolder();
         WriteUnanswered(solution);
@@ -73,20 +74,30 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Adds")?.State is TestState.Passed or TestState.Failed, "the run of every test", TimeSpan.FromSeconds(240));
         string tally = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";");
         Assert.True(tally == $"Tests passed: 1, failed: 0, not run: 3 of 4; Rolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it; " +
-            "Only_when_asked is explicit: it runs only when asked for alone or with other explicit tests",
+            "Only_when_asked is explicit: it runs only when chosen by name",
             $"The run did not account for the explicit test and the project that gave no result: '{window.BottomPanel.Tests.Status}'");
         Assert.Equal(window.Tests.Summary.English, window.BottomPanel.Tests.Status);
         TestNode explicitly = Method(window, "Only_when_asked")!;
-        Assert.True(explicitly.State == TestState.NotRun && explicitly.Details == "Not run\nThe test is explicit: it runs only when asked for alone or with other explicit tests",
-            $"The explicit test asked beside others did not say why it was not run ({explicitly.State}):\n{explicitly.Details}");
+        Assert.True(explicitly.State == TestState.NotRun && explicitly.Details == "Not run\nThe test is explicit: it runs only when chosen by name",
+            $"The explicit test Run All left out did not say why it was not run ({explicitly.State}):\n{explicitly.Details}");
         TestNode rolls = Method(window, "Rolls")!;
         Assert.Equal(2, rolls.Children.Count);
         Assert.All(rolls.Children, row => Assert.True(row.State == TestState.NotRun
             && row.Details == $"Not run\nRolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it",
             $"{row.Name}, a row its run never found, did not say why it was not run ({row.State}):\n{row.Details}"));
 
-        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [explicitly]), "the explicit test's run alone", TimeSpan.FromSeconds(180));
-        Assert.True(Method(window, "Only_when_asked")!.State == TestState.Passed, $"The explicit test asked alone did not run: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [Method(window, "Adds")!, explicitly]), "the run of the explicit test chosen beside another",
+            TimeSpan.FromSeconds(180));
+        string picked = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty);
+        Assert.True(picked == "Tests passed: 2, failed: 0 of 2" && Method(window, "Only_when_asked")!.State == TestState.Passed,
+            $"The explicit test chosen by name beside another did not run with it: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
+
+        TestNode sums = window.Tests.Tree.Rows.Single(r => r.Kind == TestNodeKind.Project && r.Name == "Sums.Tests");
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [sums]), "the run of the explicit test's project", TimeSpan.FromSeconds(180));
+        string project = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";");
+        Assert.True(project == "Tests passed: 1, failed: 0, not run: 1 of 2; Only_when_asked is explicit: it runs only when chosen by name"
+            && Method(window, "Only_when_asked")!.State == TestState.NotRun,
+            $"Its project's run did not leave the explicit test out, saying why: {window.BottomPanel.Tests.Status}\n{Method(window, "Only_when_asked")!.Details}");
         window.Close();
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Sockets;
 using System.Text.Json;
 using Passenger.App.State;
@@ -86,7 +87,7 @@ public static class AppHostSteps
         string socket;
         try
         {
-            socket = Path.Combine(SocketFolders.Own(StateStore.DefaultRoot), $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.backchannel");
+            socket = Path.Combine(SocketFolders.Own(StateStore.DefaultRoot), string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.backchannel"));
             // Only a dead Passenger that had this process's number leaves one by this name.
             File.Delete(socket);
         }

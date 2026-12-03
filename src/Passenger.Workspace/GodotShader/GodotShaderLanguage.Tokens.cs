@@ -642,7 +642,7 @@ public sealed partial class GodotShaderLanguage
             return MakeToken(Tk.Identifier, word.Replace("dus_", "_", StringComparison.Ordinal));
         }
         char c = GetChar(0);
-        return c > 32 ? MakeToken(Tk.Error, $"Tokenizer: Unknown character #{(int)c}: '{c}'") : MakeToken(Tk.Error, $"Tokenizer: Unknown character #{(int)c}");
+        return c > 32 ? MakeToken(Tk.Error, string.Create(CultureInfo.InvariantCulture, $"Tokenizer: Unknown character #{(int)c}: '{c}'")) : MakeToken(Tk.Error, string.Create(CultureInfo.InvariantCulture, $"Tokenizer: Unknown character #{(int)c}"));
     }
 
     private Token Number()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -71,7 +72,7 @@ public sealed class RunPane : DockPanel
         {
             parts.Add(part);
             TextBlock state = new() { [ShownWords.TextProperty] = StateOf(part) };
-            partTabs.Add(part, ToolTabs.Stated(new TextBlock { Text = part.Name }, state), name: $"runPart{part.Place}Tab");
+            partTabs.Add(part, ToolTabs.Stated(new TextBlock { Text = part.Name }, state), name: string.Create(CultureInfo.InvariantCulture, $"runPart{part.Place}Tab"));
             part.StateChanged += OnStateChanged;
             if (part.Console != Console)
             {

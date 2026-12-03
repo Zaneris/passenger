@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages;
@@ -83,7 +84,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = NameCharacters });
         return true;
 
-        static CompletionItem Item(string label, CompletionItemKind kind, string? detail, int rank) => new() { Label = label, Kind = kind, Detail = detail, SortText = $"{rank:D4}" };
+        static CompletionItem Item(string label, CompletionItemKind kind, string? detail, int rank) => new() { Label = label, Kind = kind, Detail = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D4}") };
     }
 
     public override void Commit(CompletionItem item, int start) =>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -21,7 +22,7 @@ public partial class ManagedDebugger
             List<ICorDebugValue> tupleMemberValues = [];
             for (int i = 1; i <= Math.Min(arity, 7); i++)
             {
-                mdFieldDef token = metadata.FindField(value.Class.Token, $"{prefix}Item{i}", 0, 0);
+                mdFieldDef token = metadata.FindField(value.Class.Token, string.Create(CultureInfo.InvariantCulture, $"{prefix}Item{i}"), 0, 0);
                 tupleMemberValues.Add(value.GetFieldValue(value.Class, token));
             }
 

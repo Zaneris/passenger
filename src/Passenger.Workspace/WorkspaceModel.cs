@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -281,7 +282,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         }
         if (unread is not null)
         {
-            none = $"{unread.Path} did not read{(unread.Line > 0 ? $" at line {unread.Line}, column {unread.Column}" : string.Empty)}: {unread.Why}";
+            none = $"{unread.Path} did not read{(unread.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $" at line {unread.Line}, column {unread.Column}") : string.Empty)}: {unread.Why}";
         }
         return null;
     }

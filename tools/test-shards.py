@@ -144,6 +144,8 @@ DECLARATION = re.compile(r"^(?P<attributes>(?:\[[^\n]*\][ \t]*\r?\n)*)(?:(?:publ
                          r"|file)\s+)*class\s+(?P<name>\w+)(?P<rest>[^\n{]*)", re.M)
 NAMESPACE = re.compile(r"^namespace\s+(?P<name>[\w.]+)\s*;", re.M)
 
+# Piped on Windows, standard output is the ANSI code page (cp1252), which has no character of many a test's name or words.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 # test-times.py's .trx reading, loaded by its file since -I keeps this folder off the path, leaving no __pycache__.
 sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("test_times", os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -154,10 +156,8 @@ PREFIX = trx.PREFIX
 
 
 def write(line):
-    """A line into the log in UTF-8, as GitHub reads it, whatever Python's own encoding (cp1252 on Windows) can hold."""
-    sys.stdout.flush()
-    sys.stdout.buffer.write((line + "\n").encode("utf-8"))
-    sys.stdout.buffer.flush()
+    """A line into the log at once, before what a program run next prints into it."""
+    print(line, flush=True)
 
 
 def command_text(text, property=False):

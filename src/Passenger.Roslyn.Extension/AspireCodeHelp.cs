@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -134,7 +135,7 @@ internal static class AspireSource
     {
         List<string>? evidence = explain ? [] : null;
         AspireHelp help = await ReadHelpAsync(document, at, given, evidence, cancel).ConfigureAwait(false);
-        evidence?.Add($"Result: {help.Missing.Count} missing references");
+        evidence?.Add(string.Create(CultureInfo.InvariantCulture, $"Result: {help.Missing.Count} missing references"));
         return help with { Evidence = evidence is null ? null : string.Join("\n", evidence.Take(30)) };
     }
 
@@ -229,7 +230,7 @@ internal static class AspireSource
     {
         Graph graph = GraphOf(given);
         Resource[] services = [.. graph.Resources.Where(r => SamePath(r.ProjectPath, project))];
-        evidence?.Add($"Given AppHost: {given.AppHost}; service matches: {services.Length}");
+        evidence?.Add(string.Create(CultureInfo.InvariantCulture, $"Given AppHost: {given.AppHost}; service matches: {services.Length}"));
         return services.Length == 1 ? (graph, services[0]) : null;
     }
 
@@ -297,7 +298,7 @@ internal static class AspireSource
             }
             Graph selected = graphs[0];
             Resource[] services = [.. selected.Resources.Where(r => SamePath(r.ProjectPath, document.Project.FilePath))];
-            evidence?.Add($"Service matches in {selected.Document?.FilePath}: {services.Length}");
+            evidence?.Add(string.Create(CultureInfo.InvariantCulture, $"Service matches in {selected.Document?.FilePath}: {services.Length}"));
             if (evidence is not null)
             {
                 Compilation? hostCompilation = await selected.Document!.Project.GetCompilationAsync(cancel).ConfigureAwait(false);
@@ -324,7 +325,7 @@ internal static class AspireSource
                 matches.Add((selected, null));
             }
         }
-        evidence?.Add($"Unambiguous AppHost/service matches: {matches.Count}");
+        evidence?.Add(string.Create(CultureInfo.InvariantCulture, $"Unambiguous AppHost/service matches: {matches.Count}"));
         return matches.Count == 1 ? matches[0] : null;
     }
 

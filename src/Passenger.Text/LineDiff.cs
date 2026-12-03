@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.Text;
@@ -193,9 +194,9 @@ public static class LineDiff
         // A hunk's lines from 1 as git writes them: one alone without its count, none as the line before them.
         static string Range(int from, int to) => (to - from) switch
         {
-            1 => $"{from + 1}",
-            0 => $"{from},0",
-            _ => $"{from + 1},{to - from}",
+            1 => string.Create(CultureInfo.InvariantCulture, $"{from + 1}"),
+            0 => string.Create(CultureInfo.InvariantCulture, $"{from},0"),
+            _ => string.Create(CultureInfo.InvariantCulture, $"{from + 1},{to - from}"),
         };
     }
 

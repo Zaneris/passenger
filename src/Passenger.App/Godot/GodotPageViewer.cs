@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -152,10 +153,10 @@ public sealed class GodotPageViewer
 
         // A main scene project.godot names by its uid is shown by its res:// path.
         Section(GodotWording.MainSceneSection, [facts.MainScene is ({ } res, int line, { } scene)
-            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)), Muted(Core.Words.Verbatim($"{GodotProject.FileName}:{line + 1}")),
+            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)), Muted(Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{line + 1}"))),
                 Link(GodotWording.Setting, () => pages.GoTo(project, line)))
             : facts.MainScene is ({ } missing, int at, null)
-                ? Row(Said(missing), Muted(GodotWording.NotThere($"{GodotProject.FileName}:{at + 1}")), Link(GodotWording.Setting, () => pages.GoTo(project, at)))
+                ? Row(Said(missing), Muted(GodotWording.NotThere(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{at + 1}"))), Link(GodotWording.Setting, () => pages.GoTo(project, at)))
                 : Empty(GodotWording.NamesNoMainScene(GodotProject.FileName)), .. MainSceneChoice(facts)]);
 
         Section(GodotWording.AutoloadsSection, facts.Autoloads.Count == 0 ? [Empty(GodotWording.NoAutoloads)]

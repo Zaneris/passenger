@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -183,8 +184,8 @@ public abstract partial class GameWindows : IDisposable
             {
                 held.Free();
             }
-            Seen = seeking.Seen.Count == 0 ? $"no top-level window of process {processId}"
-                : $"process {processId}'s top-level windows: {string.Join("; ", seeking.Seen)} (the host is 0x{Host:X})";
+            Seen = seeking.Seen.Count == 0 ? string.Create(CultureInfo.InvariantCulture, $"no top-level window of process {processId}")
+                : string.Create(CultureInfo.InvariantCulture, $"process {processId}'s top-level windows: {string.Join("; ", seeking.Seen)} (the host is 0x{Host:X})");
             return seeking.Found;
         }
 
@@ -197,7 +198,7 @@ public abstract partial class GameWindows : IDisposable
                 return 1;
             }
             nint owner = GetWindow(window, Owner);
-            string place = GetWindowRect(window, out Rect at) != 0 ? $"{at.Right - at.Left}x{at.Bottom - at.Top} at {at.Left},{at.Top}" : "no place";
+            string place = GetWindowRect(window, out Rect at) != 0 ? string.Create(CultureInfo.InvariantCulture, $"{at.Right - at.Left}x{at.Bottom - at.Top} at {at.Left},{at.Top}") : "no place";
             seeking.Seen.Add($"0x{window:X} owned by 0x{owner:X}, {place}{(IsWindowVisible(window) != 0 ? ", shown" : ", hidden")}");
             if (owner == seeking.Host)
             {
@@ -214,7 +215,7 @@ public abstract partial class GameWindows : IDisposable
             using Physical pixels = new();
             if (SetWindowPos(window, 0, place.X, place.Y, place.Width, place.Height, NoZOrder | NoActivate | AsyncPosition) == 0)
             {
-                IdeLog.Write(IdeLog.Ide, $"Game window: Windows refused to hold 0x{window:X} at {place.Width}x{place.Height} at {place.X},{place.Y} (error {Marshal.GetLastPInvokeError()})");
+                IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused to hold 0x{window:X} at {place.Width}x{place.Height} at {place.X},{place.Y} (error {Marshal.GetLastPInvokeError()})"));
             }
             if ((IsWindowVisible(window) != 0) != shown)
             {
@@ -227,7 +228,7 @@ public abstract partial class GameWindows : IDisposable
             SetOwner(window, 0);
             if (InFrontOf(Host, window) && SetWindowPos(Host, GetWindow(window, InFront), 0, 0, 0, 0, NoMove | NoSize | NoActivate) == 0)
             {
-                IdeLog.Write(IdeLog.Ide, $"Game window: Windows refused to put 0x{Host:X} in front of 0x{window:X} (error {Marshal.GetLastPInvokeError()})");
+                IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused to put 0x{Host:X} in front of 0x{window:X} (error {Marshal.GetLastPInvokeError()})"));
             }
         }
 
@@ -297,7 +298,7 @@ public abstract partial class GameWindows : IDisposable
             nint after = front != 0 && (GetWindowLongPtrW(front, ExtendedStyle) & Topmost) == 0 ? front : 0;
             if (front != window && SetWindowPos(window, after, 0, 0, 0, 0, NoMove | NoSize | NoActivate) == 0 && Marshal.GetLastPInvokeError() != InvalidWindow)
             {
-                IdeLog.Write(IdeLog.Ide, $"Game window: Windows refused to bring 0x{window:X} in front of 0x{Host:X} (error {Marshal.GetLastPInvokeError()})");
+                IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused to bring 0x{window:X} in front of 0x{Host:X} (error {Marshal.GetLastPInvokeError()})"));
             }
             return true;
         }
@@ -307,7 +308,7 @@ public abstract partial class GameWindows : IDisposable
         {
             if (SetWindowLongPtrW(window, OwnerIndex, owner) == 0 && Marshal.GetLastPInvokeError() is var error and not (0 or InvalidWindow))
             {
-                IdeLog.Write(IdeLog.Ide, $"Game window: Windows refused 0x{window:X} the owner 0x{owner:X} (error {error})");
+                IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused 0x{window:X} the owner 0x{owner:X} (error {error})"));
             }
         }
 
@@ -477,8 +478,8 @@ public abstract partial class GameWindows : IDisposable
         {
             List<string> seen = [];
             nint found = Find(Xlib.DefaultRootWindow(display), processId, 0, seen);
-            Seen = seen.Count == 0 ? $"no window of process {processId} (by _NET_WM_PID)"
-                : $"process {processId}'s windows: {string.Join("; ", seen)} (the host is 0x{Host:X})";
+            Seen = seen.Count == 0 ? string.Create(CultureInfo.InvariantCulture, $"no window of process {processId} (by _NET_WM_PID)")
+                : string.Create(CultureInfo.InvariantCulture, $"process {processId}'s windows: {string.Join("; ", seen)} (the host is 0x{Host:X})");
             return found;
         }
 

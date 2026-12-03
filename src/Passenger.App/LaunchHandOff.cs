@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -88,7 +89,7 @@ public static partial class LaunchHandOff
         string? executable = Libc.ExecutableOf(running);
         if (MacBundles.Of(executable) is not { } bundle)
         {
-            IdeErrors.Write($"Launch: the Passenger that took it (process {running}) is in no app bundle, so it comes in front by itself");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Launch: the Passenger that took it (process {running}) is in no app bundle, so it comes in front by itself"));
             return;
         }
         try

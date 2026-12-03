@@ -334,7 +334,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public string Text(int row, int column) => Rows[row][column] switch
     {
         null => "NULL",
-        byte[] bytes => $"[{bytes.Length} bytes]",
+        byte[] bytes => $"[{Numbers.Said(bytes.Length)} bytes]",
         DateTime at => Moments.Read(at).Shown,
         DateTimeOffset at => Moments.Words(at, MomentParts.Exact).Shown,
         DateOnly day => Moments.Read(day).Shown,

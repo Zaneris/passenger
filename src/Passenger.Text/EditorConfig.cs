@@ -52,7 +52,7 @@ public sealed class EditorConfig
                 PathGlob glob = Compiled(section.Glob);
                 if (glob.Refused is { } why && Told.TryAdd((file, section.Glob), true))
                 {
-                    PassengerLog.Write($"No file matches the section [{section.Glob}] on line {section.Line} of {file}: {why}");
+                    PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"No file matches the section [{section.Glob}] on line {section.Line} of {file}: {why}"));
                 }
                 if (!glob.Matches(relative))
                 {

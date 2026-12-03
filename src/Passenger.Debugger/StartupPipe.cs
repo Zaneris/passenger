@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 
@@ -59,7 +60,7 @@ internal sealed class StartupPipe : IDisposable
         // The PAL's disambiguation key: the process's start, in whole seconds since the epoch (sysctl's p_starttime).
         long started = new DateTimeOffset(startedAt).ToUnixTimeSeconds();
         // PAL_GetTransportPipeName's: the temporary folder, then clr-debug-pipe-PID-KEY-co (continue) or -st (startup).
-        string named = Path.Combine(Path.GetTempPath(), $"clr-debug-pipe-{pid}-{started}-");
+        string named = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"clr-debug-pipe-{pid}-{started}-"));
         return new StartupPipe(named + "co", named + "st");
     }
 

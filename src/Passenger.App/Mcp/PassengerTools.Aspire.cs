@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using System.ComponentModel;
 using System.Text.Json;
@@ -124,7 +125,7 @@ public sealed partial class PassengerTools
         ProjectSession current = Session;
         AspireAppRun app = current.Aspire.OwnedApp(target.AppHostPath);
         string name = target.Resource.Name;
-        AgentCall.Say($"Waiting up to {Math.Max(0, waitSeconds)} s for {name} to be up");
+        AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Waiting up to {Math.Max(0, waitSeconds)} s for {name} to be up"));
         IReadOnlyList<AspireResource> resources;
         try
         {

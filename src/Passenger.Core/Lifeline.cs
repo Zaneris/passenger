@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -189,7 +190,7 @@ internal static partial class Lifeline
         lock (Gate)
         {
             Groups.Add(group);
-            Tell($"+{group}");
+            Tell(string.Create(CultureInfo.InvariantCulture, $"+{group}"));
             if (leader is not null)
             {
                 Follow(leader);
@@ -583,7 +584,7 @@ internal static partial class Lifeline
                 if (Libc.Signal(-group, 0) != 0 && Marshal.GetLastPInvokeError() == NoSuchProcess)
                 {
                     Groups.Remove(group);
-                    Tell($"-{group}");
+                    Tell(string.Create(CultureInfo.InvariantCulture, $"-{group}"));
                 }
             }
         }
@@ -634,7 +635,7 @@ internal static partial class Lifeline
             Process started = Process.Start(start) ?? throw new UnreachableException("The watchdog did not start");
             foreach (int group in Groups)
             {
-                started.StandardInput.Write($"+{group}\n");
+                started.StandardInput.Write(string.Create(CultureInfo.InvariantCulture, $"+{group}\n"));
             }
             foreach (RuntimeFiles files in Told.Values)
             {

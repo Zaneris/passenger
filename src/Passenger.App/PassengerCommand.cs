@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -149,7 +150,7 @@ public static class PassengerCommand
         if (now.Held != CommandHeld.This)
         {
             Directory.CreateDirectory(Folder);
-            string made = $"{Link}.passenger-{Environment.ProcessId}";
+            string made = string.Create(CultureInfo.InvariantCulture, $"{Link}.passenger-{Environment.ProcessId}");
             File.Delete(made);
             File.CreateSymbolicLink(made, now.Launcher!);
             if (now.Held == CommandHeld.Passengers)

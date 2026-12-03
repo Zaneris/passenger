@@ -26,7 +26,7 @@ public sealed class GodotPinPopup : UserControl
         Pin = pin;
         Width = PopupFrame.Medium;
         TextBlock title = new WrappingWords { Classes = { StyleClasses.PaneTitle }, Text = pin.Last.Said };
-        string place = $"{Path.GetFileName(pin.Path)}:{pin.Line + 1}";
+        string place = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(pin.Path)}:{pin.Line + 1}");
         string kind = pin.Warnings ? "warned" : "raised";
         TextBlock counted = new WrappingWords
         {
@@ -114,9 +114,9 @@ public sealed class GodotPinPopup : UserControl
             {
                 Classes = { StyleClasses.Link },
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Content = new TextBlock { Classes = { StyleClasses.Code }, TextTrimming = TextTrimming.CharacterEllipsis, Text = $"#{i} {frame.Function}  {Path.GetFileName(frame.File)}:{frame.Line}" },
+                Content = new TextBlock { Classes = { StyleClasses.Code }, TextTrimming = TextTrimming.CharacterEllipsis, Text = string.Create(CultureInfo.InvariantCulture, $"#{i} {frame.Function}  {Path.GetFileName(frame.File)}:{frame.Line}") },
             };
-            link[ShownWords.TipProperty] = GodotWording.GoToPlace($"{path}:{frame.Line}");
+            link[ShownWords.TipProperty] = GodotWording.GoToPlace(string.Create(CultureInfo.InvariantCulture, $"{path}:{frame.Line}"));
             link.Click += (_, _) => FrameChosen?.Invoke(this, (path, frame.Line));
             stack.Children.Add(link);
         }

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.Core;
 
 /// <summary>Git's environment variables that Passenger sets for the gits it runs, or takes away from the programs it
@@ -82,8 +84,8 @@ public static class GitVariables
     public const string LiteralPathspecs = "GIT_LITERAL_PATHSPECS";
 
     /// <summary>The key of the environment's setting at <paramref name="at"/>, from 0, kept whole as written.</summary>
-    public static string ConfigKey(int at) => $"GIT_CONFIG_KEY_{at}";
+    public static string ConfigKey(int at) => string.Create(CultureInfo.InvariantCulture, $"GIT_CONFIG_KEY_{at}");
 
     /// <summary>The value of the environment's setting at <paramref name="at"/>, from 0.</summary>
-    public static string ConfigValue(int at) => $"GIT_CONFIG_VALUE_{at}";
+    public static string ConfigValue(int at) => string.Create(CultureInfo.InvariantCulture, $"GIT_CONFIG_VALUE_{at}");
 }

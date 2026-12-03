@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -145,7 +146,7 @@ internal static partial class UnloadedSources
     };
 
     /// <summary>A generic's type parameters' count, as a type's or a method's overloads differ by it.</summary>
-    private static string Generic(TypeParameterListSyntax? list) => list is null ? string.Empty : $"`{list.Parameters.Count}";
+    private static string Generic(TypeParameterListSyntax? list) => list is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"`{list.Parameters.Count}");
 
     /// <summary>Where a declaration is declared: its namespaces and types, outermost first, a type by its name and type
     /// parameters' count, as a stub and a source both write them.</summary>
@@ -157,7 +158,7 @@ internal static partial class UnloadedSources
             switch (at)
             {
                 case TypeDeclarationSyntax type:
-                    names.Add($"{type.Identifier.Text}`{type.TypeParameterList?.Parameters.Count ?? 0}");
+                    names.Add(string.Create(CultureInfo.InvariantCulture, $"{type.Identifier.Text}`{type.TypeParameterList?.Parameters.Count ?? 0}"));
                     break;
                 case BaseNamespaceDeclarationSyntax space:
                     names.Add(space.Name.ToString());

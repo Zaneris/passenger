@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Passenger.Core;
@@ -65,20 +66,20 @@ internal static unsafe partial class DebugRegisters
                 int set = process.TrySetThreadContext((uint)threadId, (uint)Context.Size, (nint)context);
                 if (set != Cor.S_OK)
                 {
-                    log?.Invoke($"Data breakpoints: the runtime's context of thread {threadId} took no debug registers: 0x{set:X8}");
+                    log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: the runtime's context of thread {threadId} took no debug registers: 0x{set:X8}"));
                 }
             }
             nint thread = Kernel32.OpenThread(ThreadSuspendResume | ThreadGetContext | ThreadSetContext, false, (uint)threadId);
             if (thread == 0)
             {
-                log?.Invoke($"Data breakpoints: thread {threadId} could not be opened: error {Marshal.GetLastPInvokeError()}");
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: thread {threadId} could not be opened: error {Marshal.GetLastPInvokeError()}"));
                 return;
             }
             try
             {
                 if (SuspendThread(thread) == uint.MaxValue)
                 {
-                    log?.Invoke($"Data breakpoints: thread {threadId} could not be suspended: error {Marshal.GetLastPInvokeError()}");
+                    log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: thread {threadId} could not be suspended: error {Marshal.GetLastPInvokeError()}"));
                     return;
                 }
                 try
@@ -87,13 +88,13 @@ internal static unsafe partial class DebugRegisters
                     *(uint*)(context + Context.FlagsAt) = ContextDebugRegisters;
                     if (!GetThreadContext(thread, (nint)context))
                     {
-                        log?.Invoke($"Data breakpoints: thread {threadId}'s registers could not be read: error {Marshal.GetLastPInvokeError()}");
+                        log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: thread {threadId}'s registers could not be read: error {Marshal.GetLastPInvokeError()}"));
                         return;
                     }
                     Write(context, slots);
                     if (!SetThreadContext(thread, (nint)context))
                     {
-                        log?.Invoke($"Data breakpoints: thread {threadId}'s registers could not be set: error {Marshal.GetLastPInvokeError()}");
+                        log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: thread {threadId}'s registers could not be set: error {Marshal.GetLastPInvokeError()}"));
                     }
                 }
                 finally

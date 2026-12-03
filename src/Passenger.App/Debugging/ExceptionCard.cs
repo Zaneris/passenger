@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
@@ -69,7 +70,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         parts.Children.Add(actions);
         thrown = DebugController.Thrown(exception);
         caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said.Shown ?? catches.Method : null;
-        caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? $"   at {caught.Method}() in {path}:line {line}" : null;
+        caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? string.Create(CultureInfo.InvariantCulture, $"   at {caught.Method}() in {path}:line {line}") : null;
         parts.Children.Add(thrownRow);
         ShowThrown();
         for (DapExceptionDetails? inner = details?.InnerException?.FirstOrDefault(); inner is not null; inner = inner.InnerException?.FirstOrDefault())

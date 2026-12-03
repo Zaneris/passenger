@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Net;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -83,7 +84,7 @@ public sealed record SymbolKey(string Name, Guid Id, uint Stamp, IReadOnlyList<s
                 using HttpResponseMessage response = await Served.SendAsync(request, cancel).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
-                    log?.Invoke($"Symbol server {server} has no {Name} of id {Id:N} ({(int)response.StatusCode})");
+                    log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Symbol server {server} has no {Name} of id {Id:N} ({(int)response.StatusCode})"));
                     // Any other refusal (a busy server's, a login asked) may be gone at the next request.
                     if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
                     {

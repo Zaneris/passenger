@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Passenger.App.LiveTree;
@@ -141,7 +142,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         }
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         List<string> arguments = [.. plan.Arguments];
-        List<string> debugging = [RemoteDebug, $"tcp://127.0.0.1:{port}"];
+        List<string> debugging = [RemoteDebug, string.Create(CultureInfo.InvariantCulture, $"tcp://127.0.0.1:{port}")];
         if (scripts is not null && GodotScriptBreakpoints.Argument(scripts.Breakpoints) is { } breakpoints)
         {
             debugging.AddRange([GodotScriptBreakpoints.Flag, breakpoints]);

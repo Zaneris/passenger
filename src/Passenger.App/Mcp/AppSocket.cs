@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -35,7 +36,7 @@ internal sealed class AppSocket : IDisposable
     internal const string Pattern = "*.open";
 
     /// <summary>The file name a process's socket has.</summary>
-    internal static string NameOf(int processId) => $"{processId}.open";
+    internal static string NameOf(int processId) => string.Create(CultureInfo.InvariantCulture, $"{processId}.open");
 
     /// <summary>Listens for agents asking the process to open a folder and for launches, unless it does already; a socket
     /// that cannot open leaves agents and launches to start a Passenger of their own.</summary>

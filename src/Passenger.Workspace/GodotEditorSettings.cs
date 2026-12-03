@@ -95,10 +95,11 @@ public static class GodotEditorSettings
     /// (<c>editor_settings-4.tres</c> before 4.3), null where none is; and the one it writes, its own version's.</summary>
     public static (string? Read, string Written) Files(string folder, int major, int minor, Func<string, bool> exists)
     {
-        string written = Path.Combine(folder, $"editor_settings-{major}.{minor}.tres");
+        string written = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"editor_settings-{major}.{minor}{GodotFileKinds.TextResource}"));
         for (int older = minor; older >= 0; older--)
         {
-            string name = major == 4 && older < 3 ? $"editor_settings-{major}.tres" : $"editor_settings-{major}.{older}.tres";
+            string name = major == 4 && older < 3 ? string.Create(CultureInfo.InvariantCulture, $"editor_settings-{major}{GodotFileKinds.TextResource}")
+                : string.Create(CultureInfo.InvariantCulture, $"editor_settings-{major}.{older}{GodotFileKinds.TextResource}");
             if (exists(Path.Combine(folder, name)))
             {
                 return (Path.Combine(folder, name), written);

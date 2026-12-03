@@ -59,6 +59,14 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
     /// thousands of tests is keyed by the tests themselves through it, holding no key of its own for each.</summary>
     internal static IEqualityComparer<TestItem> ById { get; } = new IdComparer();
 
+    /// <summary>Whether a filter of tests' full names names a test rather than its group: where it is last found in the
+    /// test's full name it reaches the test's own name, past its type's.</summary>
+    public static bool FilterNames(string filter, string fullName)
+    {
+        int at = fullName.LastIndexOf(filter, StringComparison.Ordinal);
+        return filter.Length > 0 && at >= 0 && at + filter.Length > fullName.LastIndexOf('.') + 1;
+    }
+
     /// <summary>"A.B.Class.Method(1, 2)" as "A.B.Class.Method", and a fixture's instance's "A.B.Fixture(1).Method" or
     /// "A.B.Fixture&lt;Int32&gt;.Method" as "A.B.Fixture.Method".</summary>
     public static string MethodOf(string fullyQualifiedName) =>
@@ -355,9 +363,6 @@ public sealed record TestAttachment(string Name, string Path)
 /// <summary>Why a test a run asked for told no result, as the run's end accounts for it (<see cref="RunSummary.Accounted"/>).</summary>
 public enum NotRunCause
 {
-    /// <summary>It is explicit, asked beside tests of its project that are not, which its framework runs it only apart from.</summary>
-    Explicit,
-
     /// <summary>Stop ended the run first.</summary>
     Stopped,
 
@@ -391,18 +396,23 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
         Outcomes = [.. Outcomes, .. next.Outcomes],
     };
 
-    /// <summary>This run with each test asked that told no result told not run, saying why (<see cref="NotRunCause"/>), first
-    /// that it is explicit (<paramref name="isExplicit"/>) where tests of its project that are not were asked beside it. A
-    /// project that told a result of a test not asked names its results otherwise than the tests asked (GUT's and
-    /// GoDotTest's told beside them), so a test asked of it may have run under another name: its tests are left as told.</summary>
-    public RunSummary Accounted(IReadOnlyList<TestItem> asked, Func<TestItem, bool> isExplicit)
+    /// <summary>The outcomes of explicit tests a run of a group left out, none of them named (an explicit test runs only where
+    /// the choice names it), each not run saying why.</summary>
+    public static IReadOnlyList<TestOutcome> LeftOut(IReadOnlyList<TestItem> tests) =>
+        [.. tests.Select(t => new TestOutcome(t, TestState.NotRun, TimeSpan.Zero) { Said = TestingWords.ExplicitNotRun })];
+
+    /// <summary>This run with the explicit tests it left out (<see cref="LeftOut"/>), and each other test asked that told no
+    /// result, told not run, saying why (<see cref="NotRunCause"/>). A project that told a result of a test not asked names
+    /// its results otherwise than the tests asked (GUT's and GoDotTest's told beside them), so a test asked of it may have
+    /// run under another name: its tests are left as told.</summary>
+    public RunSummary Accounted(IReadOnlyList<TestItem> asked, IReadOnlyList<TestOutcome> leftOut)
     {
         HashSet<TestItem> askedOnce = new(asked, TestItem.ById);
+        askedOnce.ExceptWith(leftOut.Select(o => o.Test));
         HashSet<TestItem> told = new(Outcomes.Select(o => o.Test), TestItem.ById);
         HashSet<(string, string?)> answering = [.. Outcomes.Select(o => (o.Test.Project, o.Test.Framework))];
         HashSet<(string, string?)> namingOtherwise = [.. Outcomes.Where(o => !askedOnce.Contains(o.Test)).Select(o => (o.Test.Project, o.Test.Framework))];
         List<TestOutcome> unanswered = [];
-        List<TestItem> explicitOnes = [];
         Words? why = null;
         foreach (IGrouping<(string Project, string? Framework), TestItem> group in askedOnce.GroupBy(t => (t.Project, t.Framework)))
         {
@@ -412,17 +422,15 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
             }
             string project = System.IO.Path.GetFileNameWithoutExtension(group.Key.Project);
             string built = group.Key.Framework is { } framework ? $"{project} ({framework})" : project;
-            bool beside = group.Any(t => !isExplicit(t));
             bool none = !answering.Contains(group.Key);
-            List<(TestItem Test, NotRunCause Cause)> its = [.. group.Where(t => !told.Contains(t)).Select(t => (t, beside && isExplicit(t) ? NotRunCause.Explicit
-                : Canceled ? NotRunCause.Stopped : Aborted ? NotRunCause.BrokenOff : none ? NotRunCause.ProjectGaveNone : NotRunCause.GaveNone))];
+            List<(TestItem Test, NotRunCause Cause)> its = [.. group.Where(t => !told.Contains(t)).Select(t => (t,
+                Canceled ? NotRunCause.Stopped : Aborted ? NotRunCause.BrokenOff : none ? NotRunCause.ProjectGaveNone : NotRunCause.GaveNone))];
             int gaveNone = its.Count(t => t.Cause is NotRunCause.ProjectGaveNone or NotRunCause.GaveNone);
             Words? gaveNoneWhy = gaveNone == 0 ? null : none ? TestingWords.RanNone(built, gaveNone) : TestingWords.RanNoneOf(built, gaveNone, group.Count());
             foreach ((TestItem test, NotRunCause cause) in its)
             {
                 Words said = cause switch
                 {
-                    NotRunCause.Explicit => TestingWords.ExplicitNotRun,
                     NotRunCause.Stopped => TestingWords.StoppedBeforeIt,
                     NotRunCause.BrokenOff => Error is { } broken ? TestingWords.BrokeOffBeforeItWhy(broken) : TestingWords.BrokeOffBeforeIt,
                     NotRunCause.ProjectGaveNone => gaveNoneWhy!,
@@ -430,18 +438,18 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
                 };
                 unanswered.Add(new TestOutcome(test, TestState.NotRun, TimeSpan.Zero) { Said = said });
             }
-            explicitOnes.AddRange(its.Where(t => t.Cause == NotRunCause.Explicit).Select(t => t.Test));
             if (gaveNoneWhy is not null)
             {
                 why = why is null ? gaveNoneWhy : Clauses.Then(why, gaveNoneWhy);
             }
         }
-        if (explicitOnes.Count > 0)
+        if (leftOut.Count > 0)
         {
-            Words explicitWhy = TestingWords.ExplicitAsked(explicitOnes.Count, NameOf(explicitOnes[0]));
+            Words explicitWhy = TestingWords.ExplicitAsked(leftOut.Count, NameOf(leftOut[0].Test));
             why = why is null ? explicitWhy : Clauses.Then(why, explicitWhy);
         }
-        return unanswered.Count == 0 ? this : this with { Outcomes = [.. Outcomes, .. unanswered], Unanswered = Unanswered + unanswered.Count, UnansweredWhy = why };
+        int added = leftOut.Count + unanswered.Count;
+        return added == 0 ? this : this with { Outcomes = [.. Outcomes, .. leftOut, .. unanswered], Unanswered = Unanswered + added, UnansweredWhy = why };
     }
 
     /// <summary>A test as a run's tally names it: its data row's name, else its method's.</summary>

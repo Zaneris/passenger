@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -104,7 +105,7 @@ public sealed class TestFramesStrip : Border
     {
         Control picture = frame.Picture is { } bitmap ? Outlined(new Image { Source = bitmap, Stretch = Stretch.Uniform, MaxHeight = ThumbnailHeight - 2, MaxWidth = ThumbnailWidth })
             : Muted(ToolWindowWords.PictureGone);
-        string size = frame.Picture is { } known ? $"{known.PixelSize.Width} × {known.PixelSize.Height}" : string.Empty;
+        string size = frame.Picture is { } known ? string.Create(CultureInfo.InvariantCulture, $"{known.PixelSize.Width} × {known.PixelSize.Height}") : string.Empty;
         Button thumbnail = new()
         {
             Classes = { StyleClasses.Frame },

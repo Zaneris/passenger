@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
@@ -253,7 +254,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
             {
                 if (attempt > 1)
                 {
-                    IdeErrors.Write($"Updates: {name} opened as a disk image at try {attempt}");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: {name} opened as a disk image at try {attempt}"));
                 }
                 return;
             }
@@ -263,7 +264,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
                 throw new UpdateRefusedException(Refusal(image, said), $"{attached.Said}; {await HeldAsync(image, cancel).ConfigureAwait(false)}");
             }
             TimeSpan pause = Waits.Of(OpenAgainAfter[attempt - 1]);
-            IdeErrors.Write($"Updates: {name} did not open as a disk image at try {attempt} ({said}); trying again in {Durations.Said(pause)}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: {name} did not open as a disk image at try {attempt} ({said}); trying again in {Durations.Said(pause)}"));
             await Task.Delay(pause, cancel).ConfigureAwait(false);
         }
     }
@@ -424,7 +425,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         }
         if (letGo.Tries > 1)
         {
-            IdeErrors.Write($"Updates: the disk image in {folder} was let go of at try {letGo.Tries}, the tries before saying: {said}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the disk image in {folder} was let go of at try {letGo.Tries}, the tries before saying: {said}"));
         }
         string mount = Path.Combine(folder, "mount");
         try

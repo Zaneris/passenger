@@ -662,7 +662,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             TimeSpan limit = stopped ? StopLimit : measured is null ? ExitLimit : ReportLimit;
             if (!await Exited(limit) && (process is not null || stopped))
             {
-                IdeLog.Write(IdeLog.Tests, $"{name} (process {processId}) had not exited {Durations.Said(limit)} after it was told to, and is ended");
+                IdeLog.Write(IdeLog.Tests, string.Create(CultureInfo.InvariantCulture, $"{name} (process {processId}) had not exited {Durations.Said(limit)} after it was told to, and is ended"));
                 End(process, processId, apart);
             }
             else if (measured is ({ } run, { } report))

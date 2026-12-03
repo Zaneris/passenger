@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger;
@@ -239,7 +240,7 @@ public sealed class DebugAdapter
             }
             (int Line, int Column, int ILOffset)? target = await Read(() => debugger.GotoTarget(thread, path, LineIn(arguments.Line), arguments.Column is int column ? ColumnIn(column) : null));
             return target is { } found
-                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.ILOffset, $"Line {found.Line}", LineOut(found.Line), ColumnOut(found.Column))] }
+                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.ILOffset, string.Create(CultureInfo.InvariantCulture, $"Line {found.Line}"), LineOut(found.Line), ColumnOut(found.Column))] }
                 : new GotoTargetsResponse();
         });
         connection.Handle<GotoArguments, object>(DapCommands.Goto, async arguments =>
@@ -393,7 +394,7 @@ public sealed class DebugAdapter
         debugger.OnModuleChanged += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Changed, module));
         debugger.OnModuleUnloaded += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Removed, module));
         debugger.OnProcessStarted += (processId, name) => connection.SendEvent(DapEvents.Process, new ProcessEvent(name, processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Launch));
-        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent($"process {processId}", processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach));
+        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent(string.Create(CultureInfo.InvariantCulture, $"process {processId}"), processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach));
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
         debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.App.Testing;
 
 /// <summary>A failure's stack as its runner tells it, each stack in it shown once. NUnit's adapter writes the test's stack,
@@ -16,7 +18,7 @@ public static class FailureStacks
         int line = 0;
         while (line < stack.Length)
         {
-            if (stack.AsSpan(line).StartsWith($"{starts.Count + 1}) ", StringComparison.Ordinal))
+            if (stack.AsSpan(line).StartsWith(string.Create(CultureInfo.InvariantCulture, $"{starts.Count + 1}) "), StringComparison.Ordinal))
             {
                 starts.Add(line);
             }
@@ -34,7 +36,7 @@ public static class FailureStacks
         {
             int start = starts[at];
             string numbered = stack[start..(at + 1 < starts.Count ? starts[at + 1] : stack.Length)];
-            string[] lines = Lines(numbered[$"{at + 1}) ".Length..]);
+            string[] lines = Lines(numbered[string.Create(CultureInfo.InvariantCulture, $"{at + 1}) ").Length..]);
             if (lines.Length > 0 && !Within(said, lines))
             {
                 kept.Add(numbered);

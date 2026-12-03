@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
@@ -64,14 +65,14 @@ internal sealed class SignatureKeyProvider(char nested) : ISignatureTypeProvider
 
     /// <summary>A whole signature as one key: its generic arity, return type and parameters.</summary>
     public static string Of(MethodSignature<string> signature) =>
-        $"{signature.GenericParameterCount}|{signature.ReturnType}({string.Join(",", signature.ParameterTypes)})";
+        string.Create(CultureInfo.InvariantCulture, $"{signature.GenericParameterCount}|{signature.ReturnType}({string.Join(",", signature.ParameterTypes)})");
 
     public string GetArrayType(string elementType, ArrayShape shape) => $"{elementType}[{new string(',', shape.Rank - 1)}]";
     public string GetByReferenceType(string elementType) => elementType + "&";
     public string GetFunctionPointerType(MethodSignature<string> signature) => "fnptr";
     public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments) => $"{genericType}<{string.Join(",", typeArguments)}>";
-    public string GetGenericMethodParameter(object? genericContext, int index) => $"!!{index}";
-    public string GetGenericTypeParameter(object? genericContext, int index) => $"!{index}";
+    public string GetGenericMethodParameter(object? genericContext, int index) => string.Create(CultureInfo.InvariantCulture, $"!!{index}");
+    public string GetGenericTypeParameter(object? genericContext, int index) => string.Create(CultureInfo.InvariantCulture, $"!{index}");
     public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) => unmodifiedType;
     public string GetPinnedType(string elementType) => elementType;
     public string GetPointerType(string elementType) => elementType + "*";

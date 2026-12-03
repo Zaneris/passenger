@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -295,7 +296,7 @@ public static class CreateFromUsage
     }
 
     private static string MetadataName(BaseTypeDeclarationSyntax type) =>
-        type is TypeDeclarationSyntax { TypeParameterList.Parameters.Count: > 0 and int arity } ? $"{type.Identifier.ValueText}`{arity}" : type.Identifier.ValueText;
+        type is TypeDeclarationSyntax { TypeParameterList.Parameters.Count: > 0 and int arity } ? string.Create(CultureInfo.InvariantCulture, $"{type.Identifier.ValueText}`{arity}") : type.Identifier.ValueText;
 
     /// <summary>A namespace's name as metadata has it, each part without an <c>@</c> that escapes it, a <c>global::</c> left out.</summary>
     private static string Dotted(NameSyntax name)

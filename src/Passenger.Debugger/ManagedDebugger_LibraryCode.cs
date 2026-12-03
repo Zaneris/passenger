@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -37,7 +38,7 @@ public partial class ManagedDebugger
     /// <summary>Work said while it lasts, from its start to its end however it ends.</summary>
     private async Task<T> ProgressingAsync<T>(Words title, Func<Task<T>> work)
     {
-        string id = $"progress{Interlocked.Increment(ref _progressCount)}";
+        string id = string.Create(CultureInfo.InvariantCulture, $"progress{Interlocked.Increment(ref _progressCount)}");
         OnProgressStart?.Invoke(id, title);
         try
         {

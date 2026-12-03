@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -523,7 +524,7 @@ public sealed class ProjectBuilds
             {
                 // Every window shares the host, which another folder's build may have ended: a host started anew builds the rest once.
                 List<string> left = Left();
-                IdeErrors.Write($"Project host (process {host.ProcessId}) building the projects of {following} at design time: {ended.Reason}. The {Numbers.Said(left.Count)} not yet built are asked of a host started anew");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) building the projects of {following} at design time: {ended.Reason}. The {Numbers.Said(left.Count)} not yet built are asked of a host started anew"));
                 // A project whose folder has gone holds no host: it finds no project file there, and fails at once.
                 (host, List<string> standing) = await BackgroundWork.Run(async () =>
                     (await ProjectHosts.ForAsync(following), left.Where(p => Directory.Exists(Path.GetDirectoryName(p))).ToList()));
@@ -531,7 +532,7 @@ public sealed class ProjectBuilds
             }
             if (mine == generation)
             {
-                IdeErrors.Write($"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {following} at design time in {Durations.Said(TimeSpan.FromSeconds(done.Seconds))}, {Durations.Said(Stopwatch.GetElapsedTime(began))} after they were asked for");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {following} at design time in {Durations.Said(TimeSpan.FromSeconds(done.Seconds))}, {Durations.Said(Stopwatch.GetElapsedTime(began))} after they were asked for"));
                 Keep();
             }
         }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
@@ -224,7 +225,7 @@ public sealed record BuildChoice(BuildConfiguration Chosen, bool OfSolution)
         for (int i = 0; i < told.Count; i++)
         {
             // MSBuild keys a project by any text here, then finds a reference by its path.
-            contents.Append($"<ProjectConfiguration Project='{i + 1}' AbsolutePath='{XmlEntities.Encode(told[i].Project, '\'')}'>")
+            contents.Append(string.Create(CultureInfo.InvariantCulture, $"<ProjectConfiguration Project='{i + 1}' AbsolutePath='{XmlEntities.Encode(told[i].Project, '\'')}'>"))
                 .Append(XmlEntities.Encode($"{told[i].Configuration}|{told[i].Platform}")).Append("</ProjectConfiguration>");
         }
         return contents.Append("</SolutionConfiguration>").ToString();

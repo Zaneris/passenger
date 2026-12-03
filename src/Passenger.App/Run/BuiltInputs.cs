@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
@@ -92,7 +93,7 @@ public static class BuiltInputs
                 .Select(file => new FileInfo(file))
                 // Exists reads the file's state once, which Length then gives, whatever comes of the file after.
                 .Where(file => file.Exists)
-                .Select(file => $"{file.Name}:{file.Length}:{file.LastWriteTimeUtc.Ticks}"));
+                .Select(file => string.Create(CultureInfo.InvariantCulture, $"{file.Name}:{file.Length}:{file.LastWriteTimeUtc.Ticks}")));
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {

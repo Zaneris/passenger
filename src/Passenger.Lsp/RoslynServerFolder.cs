@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 
@@ -66,7 +67,7 @@ public static class RoslynServerFolder
         }
         try
         {
-            return UserTemporary.OfThisProcess(temporaries, $"-{Interlocked.Increment(ref temporariesMade)}");
+            return UserTemporary.OfThisProcess(temporaries, string.Create(CultureInfo.InvariantCulture, $"-{Interlocked.Increment(ref temporariesMade)}"));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -187,7 +188,7 @@ public static class RoslynServerFolder
         foreach (string file in Files(carried).Order(StringComparer.Ordinal))
         {
             FileInfo each = new(Path.Combine(carried, file));
-            listed.Append(file).Append('\0').Append(each.Length).Append('\0').Append(each.LastWriteTimeUtc.Ticks).Append('\n');
+            listed.Append(file).Append('\0').Append(each.Length.ToString(CultureInfo.InvariantCulture)).Append('\0').Append(each.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture)).Append('\n');
         }
         string hash = FileNames.Hash(listed.ToString(), 12);
         return $"{new string([.. version.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' ? c : '-')])}-{hash}";

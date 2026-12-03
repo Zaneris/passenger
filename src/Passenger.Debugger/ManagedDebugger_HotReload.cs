@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Passenger.Core;
 using Passenger.Dap;
@@ -365,10 +366,10 @@ public partial class ManagedDebugger
         ModuleSet_Version++;
         foreach (int method in update.UpdatedMethods)
         {
-            _logger?.Invoke($"  0x{method:X8}: {string.Join(", ", module.MetadataReader.Points(method).Select(p => $"IL_{p.Offset:X4} {p.StartLine}:{p.StartColumn}"))}");
+            _logger?.Invoke($"  0x{method:X8}: {string.Join(", ", module.MetadataReader.Points(method).Select(p => string.Create(CultureInfo.InvariantCulture, $"IL_{p.Offset:X4} {p.StartLine}:{p.StartColumn}")))}");
         }
         Rebind(module, [.. update.UpdatedMethods]);
-        _logger?.Invoke($"Applied an update to {module.ModuleName}: {Numbers.Said(update.UpdatedMethods.Count)} methods, {Numbers.Said(update.UpdatedTypes.Count)} types, generation {module.MetadataReader.Generations}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Applied an update to {module.ModuleName}: {Numbers.Said(update.UpdatedMethods.Count)} methods, {Numbers.Said(update.UpdatedTypes.Count)} types, generation {module.MetadataReader.Generations}"));
         return new ModuleApplied(update.Module, update.Name, true, null);
     }
 
@@ -400,7 +401,7 @@ public partial class ManagedDebugger
             }
             catch (Exception error) when (Failures.OfRuntime(error))
             {
-                _logger?.Invoke($"  The code thread {thread.Thread.Id} runs could not be read before the update to {module.ModuleName}: {error.Message}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"  The code thread {thread.Thread.Id} runs could not be read before the update to {module.ModuleName}: {error.Message}"));
             }
         }
     }
@@ -586,11 +587,11 @@ public partial class ManagedDebugger
             try
             {
                 ICorDebugILFrame? now = complete.Thread.ActiveFrame as ICorDebugILFrame;
-                _logger?.Invoke($"The {_lastStep} under way on thread {thread} goes on in the new code, v{(now is null ? null : FindModule(now.Function.Module)?.MetadataReader.VersionOf(now))} IL_{now?.IP.pnOffset:X4}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The {_lastStep} under way on thread {thread} goes on in the new code, v{(now is null ? null : FindModule(now.Function.Module)?.MetadataReader.VersionOf(now))} IL_{now?.IP.pnOffset:X4}"));
             }
             catch (Exception error) when (Failures.OfRuntime(error))
             {
-                _logger?.Invoke($"The {_lastStep} under way on thread {thread} goes on in the new code, where its frame could not be read: {error.Message}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The {_lastStep} under way on thread {thread} goes on in the new code, where its frame could not be read: {error.Message}"));
             }
         }
         Continue(clearVariables: false);

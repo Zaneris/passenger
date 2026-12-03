@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using ModelContextProtocol.Client;
@@ -38,9 +39,26 @@ public sealed class NUnitMcpTests : McpRig
 
         """;
 
+    /// <summary>An explicit test beside one that is not, both names holding Runs_.</summary>
+    private const string Paced = """
+        using NUnit.Framework;
+
+        namespace Cases.Tests;
+
+        public class Pace
+        {
+            [Test]
+            public void Runs_quickly() { }
+
+            [Test, Explicit]
+            public void Runs_slowly() { }
+        }
+
+        """;
+
     /// <summary>An agent's NUnit tests as one flow, on VSTest and on NUnit's own runner, each in an instance of its
-    /// own: a failing case named in place of its method named in the run's answer, a generic fixture's place told, and
-    /// a project's run settings reaching its tests.</summary>
+    /// own: a failing case named in place of its method named in the run's answer, a generic fixture's place told, a
+    /// project's run settings reaching its tests, and an explicit test run only where a filter names it.</summary>
     [Fact]
     public async Task An_agents_NUnit_runs_name_cases_fixtures_and_run_settings_on_VSTest_and_on_NUnits_own_runner()
     {
@@ -50,6 +68,22 @@ public sealed class NUnitMcpTests : McpRig
         await Flow.StepApartAsync("an agent is told where a generic fixture is however nunit is installed (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(NUnitInstall.OnItsRunner));
         await Flow.StepApartAsync("a projects run settings reach its tests however nunit is installed (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.A_projects_run_settings_reach_its_tests_however_nunit_is_installed(NUnitInstall.OnVSTest));
         await Flow.StepApartAsync("a projects run settings reach its tests however nunit is installed (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.A_projects_run_settings_reach_its_tests_however_nunit_is_installed(NUnitInstall.OnItsRunner));
+        await Flow.StepApartAsync("an agents run of every test leaves an explicit test out saying why and one naming it beside another runs both (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall.OnVSTest));
+        await Flow.StepApartAsync("an agents run of every test leaves an explicit test out saying why and one naming it beside another runs both (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall.OnItsRunner));
+    }
+
+    /// <summary>tests_run of every test leaves NUnit's explicit test out, saying why, and with a filter reaching both tests'
+    /// own names runs it beside the other, asked apart from it as NUnit's runner runs an explicit test.</summary>
+    private async Task An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall install)
+    {
+        await using McpClient client = await Start(["--mcp", await Restored(install, Paced)], languageServer: false);
+        JsonElement whole = await Call(client, McpTools.TestsRun);
+        Assert.True(Regex.Replace(whole.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern};", ";")
+            == "Tests passed: 1, failed: 0, not run: 1 of 2; Runs_slowly is explicit: it runs only when chosen by name",
+            $"A run of every test did not leave the explicit test out, saying why: {whole}");
+        JsonElement named = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Runs_" });
+        Assert.True(Regex.Replace(named.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern}$", string.Empty) == "Tests passed: 2, failed: 0 of 2",
+            $"A filter naming the explicit test beside another did not run both: {named}");
     }
 
     private async Task An_agents_run_names_a_failing_case_named_in_place_of_its_method(NUnitInstall install)

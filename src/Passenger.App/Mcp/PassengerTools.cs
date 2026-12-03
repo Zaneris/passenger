@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -246,12 +247,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         int first = LineIn(text, document.Path, from ?? 1);
         if (to is int end && end <= first)
         {
-            throw new ArgumentException($"to {end} is before from {first + 1}");
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"to {end} is before from {first + 1}"));
         }
         int length = text.GetLine(first).Length;
         if (column is int at && (at < 1 || at > length + 1))
         {
-            throw new ArgumentException($"Column {at} is outside line {first + 1}, whose columns are 1 to {length + 1}");
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"Column {at} is outside line {first + 1}, whose columns are 1 to {length + 1}"));
         }
         int last = Math.Min((to ?? text.LineCount) - 1, text.LineCount - 1);
         return Numbered(text, first, last, (column ?? 1) - 1);
@@ -270,7 +271,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             LineSpan line = text.GetLine(at);
             int from = at == first ? column : 0;
-            string number = $"{at + 1,6}\t";
+            string number = string.Create(CultureInfo.InvariantCulture, $"{at + 1,6}\t");
             int length = number.Length + line.Length - from;
             if (length + 1 > room && at > first)
             {
@@ -291,7 +292,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             }
             room -= length + 1;
         }
-        return at > last ? shown.ToString() : $"{shown}\n{AgentAnswers.More(last - at + 1, "line", $"from {at + 1} reads on")}";
+        return at > last ? shown.ToString() : $"{shown}\n{AgentAnswers.More(last - at + 1, "line", string.Create(CultureInfo.InvariantCulture, $"from {at + 1} reads on"))}";
     }
 
     // Not ide_action's app.saveAll: never asked on a person's window (#278), and its answer names what was left unsaved.
@@ -407,7 +408,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return found;
         }
         Finding next = found.Except(kept[0]).OrderBy(f => Rank(f.Severity) ?? 2).ThenBy(f => f.Line).ThenBy(f => f.Column).First();
-        return Listed(kept[0], AgentAnswers.More(left.Sum(), "finding", $"{LeftOut(left)}; severity {next.Severity} with from {next.Line} lists those from that line on"));
+        return Listed(kept[0], AgentAnswers.More(left.Sum(), "finding", string.Create(CultureInfo.InvariantCulture, $"{LeftOut(left)}; severity {next.Severity} with from {next.Line} lists those from that line on")));
     }
 
     /// <summary>How many findings of each severity an answer left out, the severest first: "1,800 warnings and 3 hints".</summary>
@@ -623,7 +624,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
-        string place = $"{Relative(served.Document.Path)}:{at.Line}:{at.Column}";
+        string place = string.Create(CultureInfo.InvariantCulture, $"{Relative(served.Document.Path)}:{at.Line}:{at.Column}");
         switch (served)
         {
             case XamlServed xaml:
@@ -718,7 +719,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>A usage as its file's places list it: "line:column text".</summary>
-    private static string Shown(Place place) => place.Text.Length == 0 ? $"{place.Line}:{place.Column}" : $"{place.Line}:{place.Column} {place.Text}";
+    private static string Shown(Place place) => place.Text.Length == 0 ? string.Create(CultureInfo.InvariantCulture, $"{place.Line}:{place.Column}") : string.Create(CultureInfo.InvariantCulture, $"{place.Line}:{place.Column} {place.Text}");
 
     /// <summary>usages' answer of one file's places past the limit: its first places that fit, ending before a line whose
     /// places it could not list whole (unless that is its first), and the from that reads on from the next.</summary>
@@ -737,7 +738,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return found with
         {
             Files = [file with { Places = [.. file.Places!.Take(kept)] }],
-            More = AgentAnswers.More(places.Count - kept, "place", $"from {next} with within {file.Path} lists those from that line on"),
+            More = AgentAnswers.More(places.Count - kept, "place", string.Create(CultureInfo.InvariantCulture, $"from {next} with within {file.Path} lists those from that line on")),
         };
     }
 
@@ -978,7 +979,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         switch (served)
         {
             case GodotServed scene:
-                return await GodotRename(await window.Assist.Languages.Godot.NodeAtAsync(scene.Document, offset), newName, $"No node's name is at {Relative(scene.Document.Path)}:{at.Line}:{at.Column}", patience, cancel);
+                return await GodotRename(await window.Assist.Languages.Godot.NodeAtAsync(scene.Document, offset), newName, string.Create(CultureInfo.InvariantCulture, $"No node's name is at {Relative(scene.Document.Path)}:{at.Line}:{at.Column}"), patience, cancel);
             case XamlServed xaml:
                 return await XamlRename(xaml, offset, newName, renameFiles, patience, cancel);
             case ServerServed json when !json.Provides("renameProvider"):
@@ -988,10 +989,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             case ShaderServed:
                 throw Lacks(served, "Rename", ShaderHas);
             case FeatureServed feature:
-                throw new InvalidOperationException($"No step one step definition binds is at {Relative(feature.Document.Path)}:{at.Line}:{at.Column}");
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"No step one step definition binds is at {Relative(feature.Document.Path)}:{at.Line}:{at.Column}"));
             case ScriptServed script:
                 script.Web.AskServer?.Invoke();
-                throw new InvalidOperationException($"No member or local of a script is at {Relative(script.Document.Path)}:{at.Line}:{at.Column} as Passenger reads the "
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"No member or local of a script is at {Relative(script.Document.Path)}:{at.Line}:{at.Column} as Passenger reads the ")
                     + $"project's scripts, and no Godot server serves it yet to be asked: one is starting for it");
         }
         ServerServed server = (ServerServed)served;
@@ -1274,7 +1275,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         await SaveLandedAsync(cancel);
         string named = made.RenameAt is { } place && Editors.Find(DocumentUris.ToPath(place.Uri)) is { } open
-            ? $", naming what it made {open.Text.Snapshot.GetText(TextNavigation.WordAt(open.Text.Snapshot, ServerLines.Of(open.Text.Snapshot).OffsetOf(place.Range.Start)))} at {Relative(open.Path)}:{place.Range.Start.Line + 1}:{place.Range.Start.Character + 1}"
+            ? string.Create(CultureInfo.InvariantCulture, $", naming what it made {open.Text.Snapshot.GetText(TextNavigation.WordAt(open.Text.Snapshot, ServerLines.Of(open.Text.Snapshot).OffsetOf(place.Range.Start)))} at {Relative(open.Path)}:{place.Range.Start.Line + 1}:{place.Range.Start.Character + 1}")
             : string.Empty;
         string changed = AgentAnswers.Named([.. made.Files.Where(f => f.Change != RefactoredChange.Created).Select(f => Relative(f.Path))], "file", FilesOfTheChange);
         string created = AgentAnswers.Named([.. made.Files.Where(f => f.Change == RefactoredChange.Created).Select(f => Relative(f.Path))], "file", FilesOfTheChange);
@@ -1361,7 +1362,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         bool indexer = query.StartsWith("this[", StringComparison.Ordinal);
         if (limit < 1)
         {
-            throw new ArgumentException($"limit is {limit}: find_symbol lists 1 or more", nameof(limit));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"limit is {limit}: find_symbol lists 1 or more"), nameof(limit));
         }
         if (!exact && !indexer && kind is not null && !SymbolKinds.All.Contains(kind, StringComparer.OrdinalIgnoreCase))
         {
@@ -1446,7 +1447,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A symbol a name names, its first declaration's place in the editor's lines, as an agent is shown it.</summary>
     private sealed record NamedPlace(string Name, string Shown, string Kind, string? Id, string? Container, string Path, int Line, int Column)
     {
-        public override string ToString() => $"{Shown} ({Kind}) at {Path}:{Line}:{Column}{(Id is null ? string.Empty : $", {Id}")}";
+        public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Shown} ({Kind}) at {Path}:{Line}:{Column}{(Id is null ? string.Empty : $", {Id}")}");
     }
 
     private sealed record SymbolsNamed(IReadOnlyList<NamedPlace> Symbols, int More);
@@ -1527,10 +1528,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return served.Lsp.OffsetOf(declared[0].SelectionRange.Start);
         }
-        string place = $"{Relative(served.Document.Path)}:{line}:{column}";
+        string place = string.Create(CultureInfo.InvariantCulture, $"{Relative(served.Document.Path)}:{line}:{column}");
         throw new InvalidOperationException(declared.Count == 0
-            ? $"No symbol at {place}, and line {line} declares none: give the line and column of a name, or symbol, the name"
-            : $"No symbol at {place}, and line {line} declares {Plural.Listed([.. declared.Select(d => d.Name)])}: give the column of the one meant");
+            ? string.Create(CultureInfo.InvariantCulture, $"No symbol at {place}, and line {line} declares none: give the line and column of a name, or symbol, the name")
+            : string.Create(CultureInfo.InvariantCulture, $"No symbol at {place}, and line {line} declares {Plural.Listed([.. declared.Select(d => d.Name)])}: give the column of the one meant"));
 
         void Gather(IReadOnlyList<DocumentSymbol> symbols)
         {
@@ -1557,9 +1558,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (from is int first)
         {
             int at = parts.FindIndex(p => OutlineLine(p) >= first);
-            parts = at < 0 ? [$"Nothing is declared from line {first} on"] : parts[at..];
+            parts = at < 0 ? [string.Create(CultureInfo.InvariantCulture, $"Nothing is declared from line {first} on")] : parts[at..];
         }
-        return HeldLines(parts, "part", next => OutlineLine(parts[next]) is int line ? $"from {line} lists those from that line on" : "from, a later line, lists those from it on");
+        return HeldLines(parts, "part", next => OutlineLine(parts[next]) is int line ? string.Create(CultureInfo.InvariantCulture, $"from {line} lists those from that line on") : "from, a later line, lists those from it on");
     });
 
     /// <summary>The line of the file an outline's part says it is at, null where it says none of the file's own.</summary>
@@ -1579,7 +1580,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             OpenDocument markdown = await DocumentAsync(path, cancel);
             Outline<Navigation.SymbolRow> headings = await new Editors.MarkdownOutline(markdown.Text).ReadAsync(markdown.Path, null, cancel);
             return headings.Rows.Count == 0 ? "No heading is in this file"
-                : string.Join('\n', headings.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name} (heading, line {row.Position.Line + 1})"));
+                : string.Join('\n', headings.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{new string(' ', row.Depth * 2)}{row.Name} (heading, line {row.Position.Line + 1})")));
         }
         // A GDScript's members are Passenger's own reading, whether or not Godot's server serves it.
         if (Godot.GodotScriptTypes.IsScript(Resolve(path)))
@@ -1605,12 +1606,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return await SceneOutline(scene, cancel);
             case ShaderServed shader:
                 return CSharp.GodotShaderAssist.Outline(shader.Document.Text.Snapshot.ToString()) is { Count: > 0 } declared
-                    ? string.Join('\n', declared.Select(d => $"{d.Written} ({d.Kind}, line {d.Line})")) : "Nothing is declared in this file";
+                    ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";
             case FeatureServed feature:
                 Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
                     .ReadAsync(feature.Document.Path, null, cancel);
                 return parts.Rows.Count == 0 ? "The file has no feature"
-                    : string.Join('\n', parts.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})"));
+                    : string.Join('\n', parts.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})")));
         }
         ServerServed server = (ServerServed)served;
         Outline<Navigation.SymbolRow> symbols = await Navigation.FileOutline.Served(server.Lsp).ReadAsync(server.Document.Path, null, cancel);
@@ -1622,7 +1623,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// and line, and where <paramref name="measured"/> has the row's declaration (by its line from zero), its code metrics.</summary>
     private static string SymbolLines(Outline<Navigation.SymbolRow> outline, ILookup<int, Roslyn.Extension.CodeMetricsNode>? measured = null) =>
         string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail.English : string.Empty)} " +
-            $"({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1}{(measured is null ? string.Empty : MetricsOf(measured[row.Position.Line], row.Name))})"));
+            string.Create(CultureInfo.InvariantCulture, $"({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1}{(measured is null ? string.Empty : MetricsOf(measured[row.Position.Line], row.Name))})")));
 
     /// <summary>The code metrics of the types and members a C# file declares, as Calculate Code Metrics measures its project,
     /// by the editor's line (from zero) each declares its name on.</summary>
@@ -1649,7 +1650,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return string.Empty;
         }
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"; maintainability {values.Maintainability}, complexity {values.Complexity}" +
-            $"{(values.Inheritance is int depth ? $", inheritance {depth}" : string.Empty)}, coupling {values.Coupling}, {values.SourceLines} source lines, {values.ExecutableLines} executable");
+            $"{(values.Inheritance is int depth ? string.Create(CultureInfo.InvariantCulture, $", inheritance {depth}") : string.Empty)}, coupling {values.Coupling}, {values.SourceLines} source lines, {values.ExecutableLines} executable");
     }
 
     /// <summary>A scene's outline as Structure shows it: each node by its name and class at its line, its script's and
@@ -1669,9 +1670,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             bool here = PathNames.Same(row.Path, scene.Document.Path);
             text.Append(row.Kind switch
             {
-                Navigation.SymbolRow.FileKind => here ? $" (no such file, named at line {row.Position.Line + 1})" : string.Empty,
-                Navigation.SymbolRow.NodeKind => $" (node{(row.Where is { } unique ? $" {unique.English}" : string.Empty)}, line {row.Position.Line + 1}{(here ? string.Empty : $" of {Relative(row.Path)}")})",
-                _ => $" (connection, line {row.Position.Line + 1})",
+                Navigation.SymbolRow.FileKind => here ? string.Create(CultureInfo.InvariantCulture, $" (no such file, named at line {row.Position.Line + 1})") : string.Empty,
+                Navigation.SymbolRow.NodeKind => string.Create(CultureInfo.InvariantCulture, $" (node{(row.Where is { } unique ? $" {unique.English}" : string.Empty)}, line {row.Position.Line + 1}{(here ? string.Empty : $" of {Relative(row.Path)}")})"),
+                _ => string.Create(CultureInfo.InvariantCulture, $" (connection, line {row.Position.Line + 1})"),
             }).Append('\n');
         }
         return text.Length == 0 ? "Nothing is declared in this file" : text.ToString().TrimEnd();
@@ -1821,13 +1822,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? onDevice = null;
         if (Session.Configurations.Chosen is { } host && Session.Aspire.IsAspire(host) && Session.Aspire.FindApp(host.Project) is { } aspireApp)
         {
-            AgentCall.Say($"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end or its resources to be up");
+            AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end or its resources to be up"));
             await AppHostUpAsync(aspireApp, TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         }
         else
         {
-            AgentCall.Say(device is not null ? $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end or start on {device.Target.Name}"
-                : $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end, its UI to be up or its host to start");
+            AgentCall.Say(device is not null ? string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end or start on {device.Target.Name}")
+                : string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end, its UI to be up or its host to start"));
             // A window, a serving host, a game's frames or an app on a device never end by themselves; looked at every 50 ms, its words reaching the console unannounced.
             await Until(() => ended.IsCompleted || app is { State: not LiveTree.LiveAppState.Waiting } || game is { Monitors: not null } or { State: LiveTree.LiveAppState.Ended }
                 || serving.Serves() || (onDevice = device?.App!.StartedIn(Session.Runner.Shown())) is not null, TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
@@ -1914,7 +1915,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<string> notes = [.. said.Select(n => n.English)];
         List<(INamedRun Run, HeardServing Serving)> each = [.. ran.Select(r => (r, new HeardServing(() => r, () => (r as TerminalRun)?.Session,
             r is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty)))];
-        AgentCall.Say($"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for each of its programs to end, its host to start or its game to be up");
+        AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for each of its programs to end, its host to start or its game to be up"));
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         IEnumerable<string> stands = each.Select(e => Stands(e.Run, e.Serving, GameUpIn(e.Run)));
@@ -1946,7 +1947,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (lines < 1)
         {
-            throw new ArgumentException($"lines is {lines}: a console's last lines are 1 or more");
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"lines is {lines}: a console's last lines are 1 or more"));
         }
         // Unnamed, the console of the program most likely meant: a debugged one before a run that has ended.
         bool debugged = session is not null || (resource is null && !requests && !Builds.IsRunning && Session.Debug.IsDebugging);
@@ -2109,7 +2110,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Unit tests
 
     [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
-        "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does, each project " +
+        "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does (an explicit test only where filter reaches " +
+        "its own name, past its class's, as a person picks it), each project " +
         "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest's and NUnit's runners and TUnit; a Godot game's GUT " +
         "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +
@@ -2134,7 +2136,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Matched once built: a test written a moment ago, or one only a runner finds, is among them.
         Task<Words?> run = filter is null ? tests.RunAsync(folder, null, debug, cover: coverage)
             : tests.RunMatchingAsync(folder, m => m.FullName is { } name && name.Contains(filter, StringComparison.Ordinal),
-                unfound => Core.Words.Verbatim($"No test's name contains '{filter}'" + (unfound is null ? string.Empty : $": {unfound.English}")), debug, coverage);
+                unfound => Core.Words.Verbatim($"No test's name contains '{filter}'" + (unfound is null ? string.Empty : $": {unfound.English}")), debug, coverage,
+                named: m => m.FullName is { } name && Testing.TestItem.FilterNames(filter, name));
         if (debug)
         {
             // A debugged test's stop comes back to the agent; looked at every 50 ms: no pause of the test host is told.
@@ -2176,9 +2179,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 {
                     at++;
                 }
-                missed.Add(at == from ? $"{lines[from].Line}" : $"{lines[from].Line}-{lines[at].Line}");
+                missed.Add(at == from ? string.Create(CultureInfo.InvariantCulture, $"{lines[from].Line}") : string.Create(CultureInfo.InvariantCulture, $"{lines[from].Line}-{lines[at].Line}"));
             }
-            List<string> partial = [.. lines.Where(l => l.State == Testing.CoverageState.Partial).Select(l => $"{l.Line} ({l.BranchesTaken} of {l.Branches} branches)")];
+            List<string> partial = [.. lines.Where(l => l.State == Testing.CoverageState.Partial).Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Line} ({l.BranchesTaken} of {l.Branches} branches)"))];
             files.Add(new CoveredFile(Relative(path), counts.LinesSaid, counts.Branches == 0 ? null : counts.BranchesSaid)
             {
                 NeverRun = missed.Count == 0 ? null : string.Join(", ", missed),
@@ -2223,7 +2226,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<Testing.TestNode> asked = [.. Session.Tests.Tree.Methods
             .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only)
                 && (reaching is null || (m.FullName is { } full && m.ProjectPath is { } project && reaching.Any(r => r.Method == full && PathNames.Same(r.Project, project)))))];
-        return Held([.. asked.Take(Math.Max(1, limit)).Select(m => new TestInfoRow(TestName(m), StateName(m.State), m.Path is { } at ? $"{Relative(at)}:{m.Line}" : null)
+        return Held([.. asked.Take(Math.Max(1, limit)).Select(m => new TestInfoRow(TestName(m), StateName(m.State), m.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{m.Line}") : null)
             {
                 Earlier = m.Standing?.English,
             })], "test", "filter or state narrows them", Math.Max(0, asked.Count - Math.Max(1, limit)), LargerLimit);
@@ -2271,7 +2274,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Testing.TestItem test = method.First().Test;
             Testing.TestNode? shown = tests.Tree.Node(test) is { } node ? node.Kind == Testing.TestNodeKind.Row ? node.Parent : node : null;
             bool several = shown?.Framework is not null || tests.RunOutcomes.Any(o => o.Test.Project == test.Project && o.Test.Method == test.Method && o.Test.Framework != test.Framework);
-            string? place = shown?.Path is { } at ? $"{Relative(at)}:{shown.Line}" : test.Path is { } found ? $"{Relative(found)}:{test.Line}" : null;
+            string? place = shown?.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{shown.Line}") : test.Path is { } found ? string.Create(CultureInfo.InvariantCulture, $"{Relative(found)}:{test.Line}") : null;
             List<StepInfo> its = steps is null ? [] : [.. method.SelectMany(o => steps.GetValueOrDefault(o) ?? [])];
             if (its.Count > 0 && stepsGiven + its.Count > AgentAnswers.MostFindings)
             {
@@ -2330,7 +2333,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private StepInfo StepOf(Bdd.FeatureRun feature, Bdd.FeatureAnalysis analysis, Passenger.Workspace.Gherkin.StepResult result, Testing.TestOutcome test)
     {
-        StepInfo step = new(result.Said, $"{Relative(feature.Path)}:{result.Line + 1}", result.Outcome.ToString().ToLowerInvariant())
+        StepInfo step = new(result.Said, string.Create(CultureInfo.InvariantCulture, $"{Relative(feature.Path)}:{result.Line + 1}"), result.Outcome.ToString().ToLowerInvariant())
         {
             Row = test.Row,
         };
@@ -2350,7 +2353,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 step = step with
                 {
-                    Definition = bound.Binding.MethodPlace is { } place ? $"{Relative(place.Path)}:{place.Line + 1} {bound.Binding.Type}.{bound.Binding.Method}" : $"{bound.Binding.Type}.{bound.Binding.Method}",
+                    Definition = bound.Binding.MethodPlace is { } place ? string.Create(CultureInfo.InvariantCulture, $"{Relative(place.Path)}:{place.Line + 1} {bound.Binding.Type}.{bound.Binding.Method}") : $"{bound.Binding.Type}.{bound.Binding.Method}",
                     Arguments = result.Arguments ?? string.Join(", ", bound.Arguments.Select((a, i) =>
                         $"{(i < bound.Binding.Parameters.Count ? $"{bound.Binding.Parameters[i].Name} ({bound.Binding.Parameters[i].Type}): " : string.Empty)}{text.Substring(a.Start, a.Length)}")),
                 };
@@ -2602,8 +2605,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             IReadOnlyList<LambdaBreakpoints.Lambda> lambdas = LambdaBreakpoints.On(parsed, line);
             throw new ArgumentException(lambdas.Count == 0
-                ? $"Line {line + 1} holds no lambda after its code begins: a breakpoint on the line, with no column, stops there"
-                : $"No lambda holds column {column} of line {line + 1}: its lambdas are at columns {string.Join(", ", lambdas.Select(l => $"{l.Range.Start - span.Start + 1}-{Math.Min(l.Range.End, span.End) - span.Start}"))}");
+                ? string.Create(CultureInfo.InvariantCulture, $"Line {line + 1} holds no lambda after its code begins: a breakpoint on the line, with no column, stops there")
+                : string.Create(CultureInfo.InvariantCulture, $"No lambda holds column {column} of line {line + 1}: its lambdas are at columns {string.Join(", ", lambdas.Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Range.Start - span.Start + 1}-{Math.Min(l.Range.End, span.End) - span.Start}")))}"));
         }
         BreakpointStore store = Session.Debug.Breakpoints;
         return LambdaBreakpoints.SetOn(store.In(path), parsed, lambda) ?? (set ? store.Set(path, line, column: lambda.Body - span.Start) : null);
@@ -2701,7 +2704,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>The breakpoint one waits for as waitFor names it: a line's file from the folder and line from one, or a method.</summary>
     private string? WaitPlace(CodeBreakpoint? waited) => waited switch
     {
-        LineBreakpoint line => $"{Relative(line.Path)}:{line.Line + 1}",
+        LineBreakpoint line => string.Create(CultureInfo.InvariantCulture, $"{Relative(line.Path)}:{line.Line + 1}"),
         MethodBreakpoint method => method.Name,
         _ => null,
     };
@@ -2810,7 +2813,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 : refused;
         }
         IEnumerable<string> lines = errors.Take(10).Select(p =>
-            $"{(p.Path is { } at ? $"{Relative(at)}:{p.Position.Line + 1}:{p.Position.Column + 1}" : p.Project)}: {p.Code} {p.Message}");
+            $"{(p.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{p.Position.Line + 1}:{p.Position.Column + 1}") : p.Project)}: {p.Code} {p.Message}");
         return $"{refused}:\n{string.Join('\n', lines)}{(errors.Count > 10 ? $"\n… {Numbers.Said(errors.Count - 10)} more: problems lists them" : "")}";
     }
 
@@ -2964,8 +2967,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return set.Count switch
         {
             0 => null,
-            1 => $"its breakpoint at {Relative(set[0].Path)}:{set[0].Line + 1}",
-            <= 3 => $"its breakpoints at {Plural.Listed([.. set.Select(b => $"{Relative(b.Path)}:{b.Line + 1}")])}",
+            1 => string.Create(CultureInfo.InvariantCulture, $"its breakpoint at {Relative(set[0].Path)}:{set[0].Line + 1}"),
+            <= 3 => $"its breakpoints at {Plural.Listed([.. set.Select(b => string.Create(CultureInfo.InvariantCulture, $"{Relative(b.Path)}:{b.Line + 1}"))])}",
             _ => $"its {Numbers.Said(set.Count)} breakpoints",
         };
     }
@@ -3089,7 +3092,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DotnetProcess chosen = named switch
         {
             [{ } only] => only,
-            [] => throw new InvalidOperationException($"No .NET program {(processId is int pid ? $"with process id {pid}" : $"named {program}")} is running for the debugger to attach to; debug_state of processes lists those there are"),
+            [] => throw new InvalidOperationException($"No .NET program {(processId is int pid ? string.Create(CultureInfo.InvariantCulture, $"with process id {pid}") : $"named {program}")} is running for the debugger to attach to; debug_state of processes lists those there are"),
             _ => throw new InvalidOperationException($"{Numbers.Said(named.Count)} running programs are named {program}: name one by its processId ({string.Join(", ", named.Select(p => p.Id))})"),
         };
         if (await window.AttachAsync(chosen) is { } problem)
@@ -3211,10 +3214,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<DapMoment> moments = (await debugger.TimelineAsync(paused)).Moments;
         DapMoment chosen = moments.FirstOrDefault(m => m.Index == number) ?? throw new ModelContextProtocol.McpException(moments.Count == 0
             ? paused.RecordsNothing?.English ?? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
-            : $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)");
+            : string.Create(CultureInfo.InvariantCulture, $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)"));
         await debugger.ShowMomentAsync(paused, chosen);
         return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)
-            : throw new ModelContextProtocol.McpException($"Moment {number} was not shown: the program went on as it was read");
+            : throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"Moment {number} was not shown: the program went on as it was read"));
     });
 
     /// <summary>A method's recorded calls at the stop, the newest first, as the Timeline's This Method lists them: the stop's
@@ -3228,7 +3231,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : colon > 0 && int.TryParse(place.AsSpan(colon + 1), out int numbered) ? (Resolve(place[..colon]), numbered - 1)
             : throw new ArgumentException($"A method's calls are named by a line of it, as calls Helper.cs:3, not '{place}'");
         (string name, CallsResponse read) = await debugger.CallsAtAsync(paused, path, line)
-            ?? throw new ModelContextProtocol.McpException($"No method is at {Relative(path)}:{line + 1}");
+            ?? throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"No method is at {Relative(path)}:{line + 1}"));
         return Held([.. read.Calls.Reverse().Select(c => Called(c, read.Columns, paused))], "call", "the newest are listed first", beyond: read.First,
             note: ToolWindows.ToolWindowWords.CallsSaid(read.Total, RecordedCalls.Said(name)).English);
     });
@@ -3244,13 +3247,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A recorded call as an agent reads it: its moment, where it was called from, its arguments, how it ended,
     /// what it returned or threw, and how long it ran.</summary>
     private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
-        call.Caller is { Source.Path: { } path } caller && Session.Debug.PlaceOf(caller, session) is { } at ? $"{Relative(path)}:{at.Line + 1}" : call.Caller?.Name,
+        call.Caller is { Source.Path: { } path } caller && Session.Debug.PlaceOf(caller, session) is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{at.Line + 1}") : call.Caller?.Name,
         [.. call.Values.Select((value, i) => $"{(i < columns.Count ? columns[i].Name : "?")} = {value}")], call.Ended,
         call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds is double ms ? Math.Round(ms, 3) : null, call.Held > 0 ? Math.Round(call.Held, 3) : null);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
-        [.. shown.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
+        [.. shown.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} at {Relative(path)}:{f.Line}") : f.Name)],
         [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
@@ -3262,7 +3265,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
         return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
-            m.Place.Source?.Path is { } path ? $"{Relative(path)}:{m.Place.Line}" : m.Place.Name, m.Depth))], "moment", "the newest are listed first",
+            m.Place.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{m.Place.Line}") : m.Place.Name, m.Depth))], "moment", "the newest are listed first",
             note: DebugController.TimelineWords(paused, read));
     });
 
@@ -3772,7 +3775,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>A frame's place as an agent reads it, path:line:column at the editor's line; null for one with no source.</summary>
     private string? Located(DapStackFrame? frame, DebugSession session) =>
-        frame?.Source?.Path is { } path && Session.Debug.PlaceOf(frame, session) is { } at ? $"{Relative(path)}:{at.Line + 1}:{at.Column + 1}" : null;
+        frame?.Source?.Path is { } path && Session.Debug.PlaceOf(frame, session) is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{at.Line + 1}:{at.Column + 1}") : null;
 
     private async Task<DebugSnapshot> SnapshotOf(DebugSession? session)
     {
@@ -3834,12 +3837,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             exception)
         {
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
-            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}")] : null,
+            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => string.Create(CultureInfo.InvariantCulture, $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}"))] : null,
             Thrown = thrown,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
             Past = shown && debugger.ShownPast is { } past
-                ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : $"recorded moment {debugger.MomentShown.Index}")} in place of this stop ({past.Said.English}): "
+                ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : string.Create(CultureInfo.InvariantCulture, $"recorded moment {debugger.MomentShown.Index}"))} in place of this stop ({past.Said.English}): "
                     + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} goes on through the moments to this stop")
                 : null,
             BindingValues = shown ? await BindingValuesShownAsync() : null,
@@ -3881,7 +3884,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 i++;
             }
-            said.Add(lines[i] == first ? $"{path}:{first}" : $"{path}:{first}-{lines[i]}");
+            said.Add(lines[i] == first ? string.Create(CultureInfo.InvariantCulture, $"{path}:{first}") : string.Create(CultureInfo.InvariantCulture, $"{path}:{first}-{lines[i]}"));
             i++;
         }
         return said;
@@ -3890,7 +3893,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>The breakpoints the programs debugged will not stop at, path:line: why, as Problems' Breakpoints lists them;
     /// null with none.</summary>
     private IReadOnlyList<string>? Unbound() =>
-        Session.Debug.BreakpointProblems() is { Count: > 0 } problems ? [.. problems.Select(p => $"{Relative(p.Path!)}:{p.Position.Line + 1}: {p.Message}")] : null;
+        Session.Debug.BreakpointProblems() is { Count: > 0 } problems ? [.. problems.Select(p => string.Create(CultureInfo.InvariantCulture, $"{Relative(p.Path!)}:{p.Position.Line + 1}: {p.Message}"))] : null;
 
     /// <summary>A stop's frames as an agent reads them, each by its index (which debug_evaluate's frame takes), folded as
     /// the Debug window folds them (<see cref="ToolWindows.FrameRow.Of"/>): the person's own code by its place, and a run of
@@ -3907,7 +3910,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 lines.Add(FrameLine(at++, frame, session));
                 continue;
             }
-            lines.Add($"{at}-{at + row.Folded.Count - 1}: {row.Said(frames).English}");
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{at}-{at + row.Folded.Count - 1}: {row.Said(frames).English}"));
             at += row.Folded.Count;
         }
         return lines;
@@ -3916,7 +3919,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>One frame as <see cref="Frames"/> lists it: its index, name and place, the folder's own code relative to it,
     /// at the editor's line of its file now (the debugger's is its build's compiler's).</summary>
     private string FrameLine(int index, DapStackFrame frame, DebugSession session) =>
-        $"{index}: {frame.Name}{(frame.Source?.Path is { } path ? $" at {Relative(path)}:{(Session.Debug.PlaceOf(frame, session)?.Line ?? frame.Line - 1) + 1}" : "")}";
+        string.Create(CultureInfo.InvariantCulture, $"{index}: {frame.Name}{(frame.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $" at {Relative(path)}:{(Session.Debug.PlaceOf(frame, session)?.Line ?? frame.Line - 1) + 1}") : "")}");
 
     /// <summary>How long a stop's answer waits for the binding values of the .axaml files shown to be read.</summary>
     private static readonly TimeSpan BindingValuesLimit = TimeSpan.FromSeconds(20);
@@ -3934,14 +3937,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Looked at every 50 ms: the binding values' reads raise nothing as they end.
         await Until(() => !values.IsReading, BindingValuesLimit, CancellationToken.None);
         List<string> shown = [.. Editors.Groups.Select(g => g.Active).OfType<OpenDocument>().Distinct()
-            .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => $"{Relative(d.Path)}:{a.Line + 1}: {a.Text.English}"))];
+            .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => string.Create(CultureInfo.InvariantCulture, $"{Relative(d.Path)}:{a.Line + 1}: {a.Text.English}")))];
         return shown.Count == 0 ? null : shown;
     }
 
     /// <summary>How the exception a stop is at was thrown, as its line says it: unhandled, or caught and where (the method,
     /// and its catch's place where the debugger has it); null where the debugger does not say.</summary>
     private string? ThrownOf(ExceptionInfoResponse info) => info.CaughtIn is { } caught
-        ? $"caught in {caught.Method}{(caught is { Path: { } path, Line: { } line } ? $" at {Relative(path)}:{line}" : string.Empty)}"
+        ? $"caught in {caught.Method}{(caught is { Path: { } path, Line: { } line } ? string.Create(CultureInfo.InvariantCulture, $" at {Relative(path)}:{line}") : string.Empty)}"
         : info.BreakMode == DapBreakModes.Unhandled ? "unhandled"
         : info.BreakMode == DapBreakModes.UserUnhandled ? "not caught in the folder's code"
         : null;
@@ -3973,9 +3976,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             ? frames[frame]
             : throw new ArgumentException(frames.Count switch
             {
-                0 => $"There is no frame {frame}: the stopped thread has no frames",
-                1 => $"There is no frame {frame}: the stopped thread has 1 frame, 0",
-                _ => $"There is no frame {frame}: the stopped thread has {Numbers.Said(frames.Count)} frames, 0 (the top) to {frames.Count - 1}, as debug_state numbers them",
+                0 => string.Create(CultureInfo.InvariantCulture, $"There is no frame {frame}: the stopped thread has no frames"),
+                1 => string.Create(CultureInfo.InvariantCulture, $"There is no frame {frame}: the stopped thread has 1 frame, 0"),
+                _ => string.Create(CultureInfo.InvariantCulture, $"There is no frame {frame}: the stopped thread has {Numbers.Said(frames.Count)} frames, 0 (the top) to {frames.Count - 1}, as debug_state numbers them"),
             });
     }
 
@@ -4064,7 +4067,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         IReadOnlyList<TakenSnapshot> taken = Session.Debug.Snapshots;
         return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point, s.Program, s.Time.English, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
-            [.. s.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
+            [.. s.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} at {Relative(path)}:{f.Line}") : f.Name)],
             [.. s.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? s.Values(top.Locals).Select(v => Valued(s, v, 1)) : []],
             s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut?.Format))], "snapshot", "the newest are listed first"));
     });
@@ -4651,7 +4654,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private int LineIn(TextSnapshot text, string path, int line)
     {
         int last = text.LineCount;
-        return line >= 1 && line <= last ? line - 1 : throw new ArgumentException($"Line {line} is outside {Relative(path)}, whose lines are 1 to {last}");
+        return line >= 1 && line <= last ? line - 1 : throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"Line {line} is outside {Relative(path)}, whose lines are 1 to {last}"));
     }
 
     /// <summary>The places the language server names, in its lines, as an agent reads them (<see cref="Lines"/>).</summary>
@@ -4782,7 +4785,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             session.CSharp is not { } csharp ? "none" : csharp.IsReady ? "ready" : csharp.State.English,
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
                 .. Editors.Diffs.Where(d => Here(d.Path)).Select(DiffNamed)],
-            active is null ? null : $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret!.Value.Line + 1}:{caret.Value.Column + 1}",
+            active is null ? null : string.Create(CultureInfo.InvariantCulture, $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret!.Value.Line + 1}:{caret.Value.Column + 1}"),
             Session.Debug.Session?.State.ToString().ToLowerInvariant() ?? "not debugging")
         {
             SdkMissing = SdkMissingSaid(session),
@@ -4837,7 +4840,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// counts the file's lines, and why.</summary>
     private string UnreadSolutionSaid(global::Passenger.Workspace.UnreadSolution unread) =>
         ServerPlaces.XmlPositionOf(Editors, unread.Path, unread.Line, unread.Column) is { } at
-            ? $"{Relative(unread.Path)}:{at.Line + 1}:{at.Column + 1}: {unread.Why}"
+            ? string.Create(CultureInfo.InvariantCulture, $"{Relative(unread.Path)}:{at.Line + 1}:{at.Column + 1}: {unread.Why}")
             : $"{Relative(unread.Path)}: {unread.Why}";
 
     /// <summary>A path an agent gave (<see cref="Named"/>), refused in the one sentence where the agent may not read it, or

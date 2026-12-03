@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -334,7 +335,7 @@ public sealed class StashesView : DockPanel
             ToolButtons.Grey(button, why);
         }
         actions.IsVisible = roots.Count > 0;
-        string place = stash is null ? string.Empty : $"stash@{{{stash.Stash.Index}}}";
+        string place = stash is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"stash@{{{stash.Stash.Index}}}");
         whatItDoes.Show(Sentences(stash), stash is null ? null : Words.Verbatim($"git stash pop {place}\ngit stash apply {place}\ngit stash drop {place}"));
     }
 

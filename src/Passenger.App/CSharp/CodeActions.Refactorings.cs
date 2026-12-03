@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -289,7 +290,7 @@ internal sealed partial class CodeActions
             string shown = PathNames.Shown(path, root);
             (int line, string used) = preview(path, use.Range.Start);
             rows.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            TextBlock where = new() { Text = $"{shown}:{line + 1}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
+            TextBlock where = new() { Text = string.Create(CultureInfo.InvariantCulture, $"{shown}:{line + 1}"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
             TextBlock code = new TextBlock
             {
                 Text = used,

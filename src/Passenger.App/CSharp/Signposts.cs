@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Editors;
 using Passenger.App.Settings;
 using Passenger.App.Vcs;
@@ -208,7 +209,7 @@ internal sealed class Signposts
     }
 
     private static void SetComplexityLines(OpenDocument document, FunctionComplexity function) =>
-        document.ComplexityAnnotations = [.. function.Lines.Select(line => new LineAnnotation(line.Line, $"+{line.Points}", LineAnnotationLook.Muted))];
+        document.ComplexityAnnotations = [.. function.Lines.Select(line => new LineAnnotation(line.Line, string.Create(CultureInfo.InvariantCulture, $"+{line.Points}"), LineAnnotationLook.Muted))];
 
     private static void HideComplexity(OpenDocument document, Kept known)
     {

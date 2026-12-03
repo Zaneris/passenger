@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Debugging;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
@@ -631,7 +632,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             int number = WebAddress.FreeLoopbackPort();
             bool allowHttp = environment.TryGetValue(AspireVariables.AllowUnsecuredTransport, out string? allowed)
                 && bool.TryParse(allowed, out bool unsecured) && unsecured;
-            endpoint = new Uri($"{(allowHttp ? "http" : "https")}://localhost:{number}");
+            endpoint = new Uri(string.Create(CultureInfo.InvariantCulture, $"{(allowHttp ? "http" : "https")}://localhost:{number}"));
             environment[AspireVariables.ResourceServiceEndpoint] = endpoint.AbsoluteUri;
             chosen = number;
         }
@@ -674,7 +675,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         else if (app.DashboardEndpoint is null)
         {
-            app.DashboardEndpoint = new Uri($"http://127.0.0.1:{WebAddress.FreeLoopbackPort()}");
+            app.DashboardEndpoint = new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{WebAddress.FreeLoopbackPort()}"));
             added = app.DashboardEndpoint.AbsoluteUri;
         }
         app.DashboardApiKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -1286,7 +1287,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     {
         if (await HeldStart.LetGoAsync(id) is { } why)
         {
-            IdeLog.Write(IdeLog.Ide, $"Aspire: process {id} was not let go: {why.English}");
+            IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Aspire: process {id} was not let go: {why.English}"));
         }
     });
 

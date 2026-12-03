@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -123,7 +124,7 @@ public static class DockerFiles
             text.Append($"ENV {AspNetCoreVariables.HttpPorts}=").Append(string.Join(';', project.HttpPorts)).Append('\n');
             foreach (int port in project.HttpPorts)
             {
-                text.Append("EXPOSE ").Append(port).Append('\n');
+                text.Append("EXPOSE ").Append(port.ToString(CultureInfo.InvariantCulture)).Append('\n');
             }
         }
         else if (project.Web)
@@ -485,7 +486,7 @@ public static class DockerFiles
                 text.Append("    ports:\n");
                 foreach (int port in ports)
                 {
-                    text.Append("      - \"").Append(port).Append(':').Append(port).Append("\"\n");
+                    text.Append("      - \"").Append(port.ToString(CultureInfo.InvariantCulture)).Append(':').Append(port.ToString(CultureInfo.InvariantCulture)).Append("\"\n");
                 }
             }
             if (reached.Count > 0)
@@ -552,7 +553,7 @@ public static class DockerFiles
             string name = project.Service;
             for (int n = 2; !taken.Add(name); n++)
             {
-                name = $"{project.Service}-{n}";
+                name = string.Create(CultureInfo.InvariantCulture, $"{project.Service}-{n}");
             }
             names.Add(name);
         }

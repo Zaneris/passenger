@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -112,6 +113,6 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
         TaskCompletionSource<IReadOnlyList<string>> ended = compiled;
         compiled = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ended.TrySetResult([.. JsonMembers.Items(told, "errors").Select(e =>
-            $"{JsonMembers.Text(e, "file")}({JsonMembers.Number(e, "line") ?? 0},{JsonMembers.Number(e, "column") ?? 0}): {JsonMembers.Text(e, "message")}")]);
+            string.Create(CultureInfo.InvariantCulture, $"{JsonMembers.Text(e, "file")}({JsonMembers.Number(e, "line") ?? 0},{JsonMembers.Number(e, "column") ?? 0}): {JsonMembers.Text(e, "message")}"))]);
     }
 }

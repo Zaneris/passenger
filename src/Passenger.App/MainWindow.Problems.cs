@@ -336,10 +336,10 @@ public partial class MainWindow
         (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
             ? (TokenKeys.TextMuted, string.Empty, WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.Test_Passed, errors > 0 ? errors.ToString() : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
+                ? (TokenKeys.Test_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
                 ? (TokenKeys.Test_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
-                : (TokenKeys.Error, errors.ToString(), WindowWords.AnalysisErrorsTip(errors));
+                : (TokenKeys.Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;

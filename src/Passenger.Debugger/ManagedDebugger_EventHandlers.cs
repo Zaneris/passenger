@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Passenger.Core;
 using Passenger.Dap;
@@ -78,7 +79,7 @@ public partial class ManagedDebugger
             }
             catch (Exception error) when (Failures.OfRuntime(error))
             {
-                _logger?.Invoke($"Thread {id}'s name is not read: {error.Message}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {id}'s name is not read: {error.Message}"));
             }
         }
         return name is not null ? Words.Verbatim(name) : id == _mainThreadId ? DebuggerWords.MainThread : null;
@@ -117,7 +118,7 @@ public partial class ManagedDebugger
         else if (HoldsStartOf is { } held && corThread.GetThreadNameOrNull() == held)
         {
             Hold(corThread, "held where it was announced, a test's hold");
-            _logger?.Invoke($"Held: thread {corThread.Id}, {held}, where it was announced, at its first instruction, a test's hold");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: thread {corThread.Id}, {held}, where it was announced, at its first instruction, a test's hold"));
         }
         Continue(clearVariables: false);
         if (during is { } evaluation)
@@ -136,7 +137,7 @@ public partial class ManagedDebugger
         ICorDebugProcess process = evaluating.Process;
         if (HoldsNoneAtEvaluations)
         {
-            _logger?.Invoke($"Held none: every other thread is left running during the evaluation on thread {evaluating.Id}, a test's hold");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held none: every other thread is left running during the evaluation on thread {evaluating.Id}, a test's hold"));
         }
         else
         {
@@ -160,7 +161,7 @@ public partial class ManagedDebugger
             if (!_threads.ContainsKey(id) && runtime.IsTieringWorker(process, thread) && thread.TrySetDebugState(CorDebugThreadState.THREAD_RUN) is Cor.S_OK
                 && _leftRunning.Add(id))
             {
-                _logger?.Invoke($"Left running during evaluations: thread {id}, the runtime's tiering worker");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Left running during evaluations: thread {id}, the runtime's tiering worker"));
             }
         }
     }
@@ -174,7 +175,7 @@ public partial class ManagedDebugger
         {
             if (thread.Id != evaluating)
             {
-                Hold(thread, $"its event waits while an evaluation runs on thread {evaluating}");
+                Hold(thread, string.Create(CultureInfo.InvariantCulture, $"its event waits while an evaluation runs on thread {evaluating}"));
             }
         }
     }
@@ -196,7 +197,7 @@ public partial class ManagedDebugger
         int held = thread.TrySetDebugState(CorDebugThreadState.THREAD_SUSPEND);
         if (held is not Cor.S_OK)
         {
-            _logger?.Invoke($"Thread {thread.Id}, {why}, could not be held: 0x{held:X8}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {thread.Id}, {why}, could not be held: 0x{held:X8}"));
         }
     }
 
@@ -463,7 +464,7 @@ public partial class ManagedDebugger
         if (LateYield && _heldYield is null && breakpointCorDebugManagedCallbackEventArgs != _handedYield && breakpoint is ICorDebugFunctionBreakpoint late
             && _asyncStepper?.IsYield(late) is true)
         {
-            _logger?.Invoke($"Held back: the yield on thread {breakpointCorDebugManagedCallbackEventArgs.Thread.Id}, until its step's end comes");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held back: the yield on thread {breakpointCorDebugManagedCallbackEventArgs.Thread.Id}, until its step's end comes"));
             _heldYield = breakpointCorDebugManagedCallbackEventArgs;
             Continue(clearVariables: false);
             return;
@@ -639,7 +640,7 @@ public partial class ManagedDebugger
             ICorDebugFunctionBreakpoint corBreakpoint = function.ILCode.CreateBreakpoint(entryPoint.ILOffset);
             corBreakpoint.Activate(true);
             _entryBreakpoint = new EntryBreakpoint(corBreakpoint, moduleInfo, entryPoint.MethodToken, entryPoint.ILOffset);
-            _logger?.Invoke($"Entry breakpoint bound in {moduleInfo.ModuleName} at method 0x{entryPoint.MethodToken:X}, IL offset {entryPoint.ILOffset}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Entry breakpoint bound in {moduleInfo.ModuleName} at method 0x{entryPoint.MethodToken:X}, IL offset {entryPoint.ILOffset}"));
         }
         catch (Exception ex) when (Failures.OfRuntime(ex))
         {
@@ -655,7 +656,7 @@ public partial class ManagedDebugger
             // LateYield's hand-over: the yield first, this end then in place of its continue.
             _heldYield = null;
             _handedYield = late;
-            _logger?.Invoke($"Handed over: the yield held back on thread {corThread.Id}, with its step's end");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Handed over: the yield held back on thread {corThread.Id}, with its step's end"));
             _deferredEvents.Enqueue(stepCompleteEventArgs);
             await HandleBreakpoint(sender, late);
             return;
@@ -684,26 +685,26 @@ public partial class ManagedDebugger
             lost.TryDeactivate();
             if (runsOn)
             {
-                _logger?.Invoke($"The step on thread {corThread.Id} ends as its frame returns to code that is not the user's, none of theirs below it: the program runs on");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} ends as its frame returns to code that is not the user's, none of theirs below it: the program runs on"));
                 _stepper = null;
                 EndStepForStop();
                 EndReturnWatch();
                 Continue(clearVariables: true);
                 return;
             }
-            _logger?.Invoke($"The step on thread {corThread.Id} ends where its guard's step out did, its frame having returned to native code");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} ends where its guard's step out did, its frame having returned to native code"));
             _stepper = guard;
         }
         if (stepCompleteEventArgs.Stepper != _stepper)
         {
             // A step that had completed when a stop (another thread's, a pause) ended it: its end, queued behind, stops nothing.
-            _logger?.Invoke($"The end of a step on thread {corThread.Id} that a stop ended meanwhile is let go");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The end of a step on thread {corThread.Id} that a stop ended meanwhile is let go"));
             Continue(clearVariables: false);
             return;
         }
         if (_unwinding is { } unwinding && unwinding.Thread == corThread.Id && LaterTurn(corThread, unwinding) is { } through)
         {
-            _logger?.Invoke($"The step on thread {corThread.Id} reaches the user's code through a new call of {through}, which it had returned from: "
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} reaches the user's code through a new call of {through}, which it had returned from: ")
                 + "a later turn of what called its frame, not the step's, so the program runs on");
             stepCompleteEventArgs.Stepper.TryDeactivate();
             _stepper = null;
@@ -733,7 +734,7 @@ public partial class ManagedDebugger
         if (landed is not ICorDebugILFrame ilFrame)
         {
             // Out of the thread's managed code (past its first method's end): nothing of it is left to stop in.
-            _logger?.Invoke($"The step on thread {corThread.Id} ended outside managed code: the program runs on");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} ended outside managed code: the program runs on"));
             Continue(clearVariables: true);
             return;
         }
@@ -751,7 +752,7 @@ public partial class ManagedDebugger
         if (EvalStatus.Abandoned.ContainsKey(corThread.Id))
         {
             // A box's evaluation left running holds the thread, so no stepper could go on from here: the step stops where it ended.
-            _logger?.Invoke($"The step on thread {corThread.Id} stops where it ended, the box's evaluation left running above it");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} stops where it ended, the box's evaluation left running above it"));
             SourceInfo? held = FindModule(ilFrame.Function.Module) is null ? null : GetSourceInfoAtFrame(ilFrame, JustMyCodeNow is false);
             _steppedIntoHidden = IsHiddenFrame(ilFrame) ? corThread.Id : null;
             ReportStop(corThread.Id, StopReasons.Step, held?.FilePath, held?.StartLine ?? 0, held?.StartColumn ?? 0, null);
@@ -827,7 +828,7 @@ public partial class ManagedDebugger
     /// stop, the step that had completed first, rather than the breakpoint ending a step no longer in progress.</summary>
     private void PutOffBehindStep(CorDebugManagedCallbackEventArgs callbackEvent, int thread, int stepping)
     {
-        _logger?.Invoke($"Put off: {callbackEvent.GetType().Name} on thread {thread}, behind the step completed on thread {stepping}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Put off: {callbackEvent.GetType().Name} on thread {thread}, behind the step completed on thread {stepping}"));
         _behindStep.Enqueue(callbackEvent);
         Continue(clearVariables: false);
     }
@@ -850,7 +851,7 @@ public partial class ManagedDebugger
         if (EvalStatus.Abandoned.ContainsKey(thread.Id))
         {
             // The code of an evaluation given up, which runs on until it returns: it never stops part way either.
-            _logger?.Invoke($"Let go: {callbackEvent.GetType().Name} on thread {thread.Id}, in an evaluation given up");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Let go: {callbackEvent.GetType().Name} on thread {thread.Id}, in an evaluation given up"));
             Continue(clearVariables: false);
             return true;
         }
@@ -861,7 +862,7 @@ public partial class ManagedDebugger
                 return false;
             }
             // On its way as a pause stopped the program: answered, it waits for the continue under the pause's hold.
-            _logger?.Invoke($"Put off: {callbackEvent.GetType().Name} on thread {thread.Id}, while a stop is shown");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Put off: {callbackEvent.GetType().Name} on thread {thread.Id}, while a stop is shown"));
             _deferredEvents.Enqueue(callbackEvent);
             ContinueProgram(_process!);
             return true;
@@ -869,7 +870,7 @@ public partial class ManagedDebugger
         if (thread.Id != evaluating && EvalStatus.LetThreadsRun)
         {
             // Its thread runs on with the evaluation's, so it is passed over, and the evaluation's answer says so.
-            _logger?.Invoke($"Passed over: {callbackEvent.GetType().Name} on thread {thread.Id}, during an evaluation on thread {evaluating} with every thread let go");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Passed over: {callbackEvent.GetType().Name} on thread {thread.Id}, during an evaluation on thread {evaluating} with every thread let go"));
             EvalStatus.PassedOver.Add(callbackEvent switch
             {
                 BreakpointCorDebugManagedCallbackEventArgs or DataBreakpointCorDebugManagedCallbackEventArgs => DebuggerWords.PassedABreakpoint,
@@ -879,7 +880,7 @@ public partial class ManagedDebugger
         }
         else if (thread.Id != evaluating)
         {
-            _logger?.Invoke($"Put off: {callbackEvent.GetType().Name} on thread {thread.Id}, during an evaluation on thread {evaluating}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Put off: {callbackEvent.GetType().Name} on thread {thread.Id}, during an evaluation on thread {evaluating}"));
             _deferredEvents.Enqueue(callbackEvent);
             HoldPutOff(thread, evaluating);
         }
@@ -892,7 +893,7 @@ public partial class ManagedDebugger
     /// runs is from a thread the hold missed: let run, it would pass that place and more, its event then tried where it
     /// had gone on to.</summary>
     private void HoldPutOff(ICorDebugThread thread, int evaluating) =>
-        Hold(thread, $"its event put off during an evaluation on thread {evaluating}");
+        Hold(thread, string.Create(CultureInfo.InvariantCulture, $"its event put off during an evaluation on thread {evaluating}"));
 
     private void HandleBreak(object? sender, BreakCorDebugManagedCallbackEventArgs breakEventArgs)
     {
@@ -988,7 +989,7 @@ public partial class ManagedDebugger
                     if (placed is null)
                     {
                         // Neither the person's code nor another's is known to take it, so it decides no stop.
-                        _logger?.Invoke($"A catch found on thread {corThread.Id} at offset {exceptionEventArgs.NOffset} lies in no frame on its stack: it stops nothing");
+                        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"A catch found on thread {corThread.Id} at offset {exceptionEventArgs.NOffset} lies in no frame on its stack: it stops nothing"));
                         _exceptionStates.Remove(threadId);
                         TakenOn(corThread);
                         break;
@@ -1062,12 +1063,12 @@ public partial class ManagedDebugger
             // Another thread's, queued or come with a pause: decided while its frame is good, its stop put off.
             if ((shouldStop || rules.Count > 0) && EvalStatus.LetThreadsRun)
             {
-                _logger?.Invoke($"Passed over: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} with every thread let go");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Passed over: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} with every thread let go"));
                 EvalStatus.PassedOver.Add(DebuggerWords.PassedAnException(exceptionType));
             }
             else if (shouldStop || rules.Count > 0)
             {
-                _logger?.Invoke($"Put off: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} or a stop shown");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Put off: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} or a stop shown"));
                 _deferredEvents.Enqueue(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast, caught));
                 if (EvalStatus.ThreadId is int evaluating)
                 {
@@ -1159,7 +1160,7 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        _logger?.Invoke($"An exception's event on thread {thread.Id} comes with another of its events queued, the thread run on past it: it is placed in no frame");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"An exception's event on thread {thread.Id} comes with another of its events queued, the thread run on past it: it is placed in no frame"));
         return true;
     }
 
@@ -1175,7 +1176,7 @@ public partial class ManagedDebugger
         }
         if (given is not null)
         {
-            _logger?.Invoke($"A catch found on thread {thread.Id} at offset {handlerOffset} is not the given frame's: it is looked for on the stack");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"A catch found on thread {thread.Id} at offset {handlerOffset} is not the given frame's: it is looked for on the stack"));
         }
         return HandlerFrame(thread, handlerOffset);
     }
@@ -1224,7 +1225,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"The frame of a catch found on thread {thread.Id} was not read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The frame of a catch found on thread {thread.Id} was not read: {error.Message}"));
             return null;
         }
     }

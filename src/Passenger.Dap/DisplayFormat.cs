@@ -132,7 +132,7 @@ public static class DisplayFormat
         }
         return specifiers.LastOrDefault(s => s is "h" or "d") switch
         {
-            "h" => "0x" + ((UInt128)whole & (UInt128.MaxValue >> (128 - (8 * value.Bytes)))).ToString($"x{2 * value.Bytes}", CultureInfo.InvariantCulture),
+            "h" => "0x" + ((UInt128)whole & (UInt128.MaxValue >> (128 - (8 * value.Bytes)))).ToString(string.Create(CultureInfo.InvariantCulture, $"x{2 * value.Bytes}"), CultureInfo.InvariantCulture),
             "d" => whole.ToString(CultureInfo.InvariantCulture),
             _ => value.Shown,
         };

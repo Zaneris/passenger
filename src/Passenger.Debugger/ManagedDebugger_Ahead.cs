@@ -33,7 +33,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error) || error is NotSupportedException or InvalidOperationException)
         {
-            _logger?.Invoke($"The code ahead of frame {frameId} is not read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The code ahead of frame {frameId} is not read: {error.Message}"));
             return null;
         }
     }
@@ -594,7 +594,7 @@ public partial class ManagedDebugger
             {
                 return Held.Unknown;
             }
-            if (owner.Address != 0 && written.TryGetValue((owner.Address, $"{fieldToken}:{name}"), out Held set))
+            if (owner.Address != 0 && written.TryGetValue((owner.Address, string.Create(CultureInfo.InvariantCulture, $"{fieldToken}:{name}")), out Held set))
             {
                 return set;
             }
@@ -639,7 +639,7 @@ public partial class ManagedDebugger
             {
                 return Held.Unknown;
             }
-            if (written.TryGetValue((0, $"{fieldToken}:{name}"), out Held set))
+            if (written.TryGetValue((0, string.Create(CultureInfo.InvariantCulture, $"{fieldToken}:{name}")), out Held set))
             {
                 return set;
             }
@@ -664,7 +664,7 @@ public partial class ManagedDebugger
             if (owner.Kind == AheadKind.Reference && owner.Value is null)
             {
                 // A static field's (or a new object's, which nothing else reads).
-                written[(0, $"{fieldToken}:{name}")] = value;
+                written[(0, string.Create(CultureInfo.InvariantCulture, $"{fieldToken}:{name}"))] = value;
                 return;
             }
             if (owner.Address == 0)
@@ -672,7 +672,7 @@ public partial class ManagedDebugger
                 CodeRan();
                 return;
             }
-            written[(owner.Address, $"{fieldToken}:{name}")] = value;
+            written[(owner.Address, string.Create(CultureInfo.InvariantCulture, $"{fieldToken}:{name}"))] = value;
         }
 
         /// <summary>A call: a string's equality, length or emptiness answered from the strings, a method that only reads a

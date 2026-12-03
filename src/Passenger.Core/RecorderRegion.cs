@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -125,7 +126,7 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         roomless = false;
         (long modules, long plans, long functions, long threads, long ring) = Parts(functionCount);
         long size = ring + ringSize;
-        string unique = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
+        string unique = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}");
         RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/psr-{unique}", size, out roomless);
         if (region is null)
         {
@@ -357,7 +358,7 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         ObjectDisposedException.ThrowIf(at is null, this);
         if (offset < 0 || offset + length > Size)
         {
-            throw new ArgumentOutOfRangeException(nameof(offset), $"{offset} + {length} lies outside the recorder's region of {Size}");
+            throw new ArgumentOutOfRangeException(nameof(offset), string.Create(CultureInfo.InvariantCulture, $"{offset} + {length} lies outside the recorder's region of {Size}"));
         }
     }
 

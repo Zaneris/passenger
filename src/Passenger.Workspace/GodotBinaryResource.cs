@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 
@@ -165,7 +166,7 @@ public sealed class GodotBinaryResource
     {
         if (externals.Count != Externals.Count)
         {
-            throw new ArgumentException($"{externals.Count} external resources given for the {Externals.Count} written", nameof(externals));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{externals.Count} external resources given for the {Externals.Count} written"), nameof(externals));
         }
         MemoryStream written = new(stream.Length + 64);
         written.Write(stream, 0, externalsAt + sizeof(uint));

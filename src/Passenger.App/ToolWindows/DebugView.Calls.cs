@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -575,7 +576,7 @@ public sealed partial class DebugView
             Words? heldFor = call.Milliseconds is not null && call.Held > 0 ? Core.Durations.Words(TimeSpan.FromMilliseconds(call.Held)) : null;
             held.IsVisible = heldFor is not null;
             ShownWords.Set(row, ToolTip.TipProperty, heldFor is { } holding ? ToolWindowWords.CallHeldTip(took, holding) : null);
-            ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim($"#{call.Moment.Index}"));
+            ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"#{call.Moment.Index}")));
             ShownWords.Set(cells[1], TextBlock.TextProperty, Words.Verbatim(caller));
             for (int i = 2; i < last - 1; i++)
             {
@@ -596,7 +597,7 @@ public sealed partial class DebugView
     }
 
     /// <summary>Where a call was made from, as the frames name a place: its file and its line in the editor now.</summary>
-    private string CallerPlace(DapStackFrame caller) => caller.Source?.Path is { } path ? $"{System.IO.Path.GetFileName(path)}:{model.LineOf(caller)}" : caller.Name;
+    private string CallerPlace(DapStackFrame caller) => caller.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(path)}:{model.LineOf(caller)}") : caller.Name;
 
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch

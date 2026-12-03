@@ -136,7 +136,7 @@ public static partial class StepExpressions
         StringBuilder regex = new("^(?i)");
         int done = 0;
         IEnumerable<(int Position, int Length, int Index)> places = binding.Parameters
-            .Select((p, i) => Regex.Match(name, $"_?{Regex.Escape(p.Name.ToUpperInvariant())}_?|_?P{i}_?") is { Success: true } found ? (found.Index, found.Length, i) : (-1, 0, i))
+            .Select((p, i) => Regex.Match(name, string.Create(CultureInfo.InvariantCulture, $"_?{Regex.Escape(p.Name.ToUpperInvariant())}_?|_?P{i}_?")) is { Success: true } found ? (found.Index, found.Length, i) : (-1, 0, i))
             .Where(p => p.Item1 >= 0)
             .OrderBy(p => p.Item1);
         foreach ((int position, int length, int index) in places)

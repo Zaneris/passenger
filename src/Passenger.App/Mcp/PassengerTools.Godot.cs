@@ -1,3 +1,4 @@
+using System.Globalization;
 using ModelContextProtocol.Protocol;
 using Passenger.App.Debugging;
 using Passenger.App.Godot;
@@ -162,7 +163,7 @@ public sealed partial class PassengerTools
         (byte[] png, int width, int height) = await game.PictureAsync();
         return new CallToolResult
         {
-            Content = [ImageContentBlock.FromBytes(png, "image/png"), new TextContentBlock { Text = $"{game.Name}'s window as Godot draws it: {width}x{height} pixels" }],
+            Content = [ImageContentBlock.FromBytes(png, "image/png"), new TextContentBlock { Text = string.Create(CultureInfo.InvariantCulture, $"{game.Name}'s window as Godot draws it: {width}x{height} pixels") }],
         };
     }
 

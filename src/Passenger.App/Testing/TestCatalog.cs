@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App.Testing;
@@ -50,7 +51,7 @@ public sealed class TestCatalog<THandle>
             string row = made.Row ?? made.DisplayName;
             for (int again = 2; handles.ContainsKey(made); again++)
             {
-                made = made with { Row = $"{row} ({again})" };
+                made = made with { Row = string.Create(CultureInfo.InvariantCulture, $"{row} ({again})") };
             }
             handles[made] = handle(assembly, test);
             byAssembly[assembly.Path].Add(made);

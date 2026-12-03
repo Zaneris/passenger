@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Contracts.EditAndContinue;
 using Microsoft.CodeAnalysis.EditAndContinue;
@@ -88,7 +89,7 @@ internal static class HotReload
     {
         if (!sessions.TryGetValue(message.Session, out Session? session))
         {
-            return Failed($"there is no Hot Reload session {message.Session}");
+            return Failed(string.Create(CultureInfo.InvariantCulture, $"there is no Hot Reload session {message.Session}"));
         }
         lock (session)
         {
@@ -258,7 +259,7 @@ internal static class HotReload
     {
         if (!sessions.TryGetValue(id, out Session? session))
         {
-            return new HotReloadDone($"there is no Hot Reload session {id}");
+            return new HotReloadDone(string.Create(CultureInfo.InvariantCulture, $"there is no Hot Reload session {id}"));
         }
         lock (session)
         {
@@ -278,7 +279,7 @@ internal static class HotReload
     {
         if (!sessions.TryGetValue(id, out Session? session))
         {
-            return new HotReloadDone($"there is no Hot Reload session {id}");
+            return new HotReloadDone(string.Create(CultureInfo.InvariantCulture, $"there is no Hot Reload session {id}"));
         }
         lock (session)
         {
@@ -297,7 +298,7 @@ internal static class HotReload
     {
         if (!sessions.TryRemove(id, out Session? session))
         {
-            return new HotReloadDone($"there is no Hot Reload session {id}");
+            return new HotReloadDone(string.Create(CultureInfo.InvariantCulture, $"there is no Hot Reload session {id}"));
         }
         lock (session)
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -1283,7 +1284,7 @@ public sealed class LocalHistory
 
     /// <summary>An event as it is told apart from the others whether read from the log or held since it was recorded,
     /// whose times differ in their precision.</summary>
-    private static string Key(HistoryEvent kept) => $"{kept.Set}|{kept.Kind}|{kept.Before}|{kept.After}|{kept.Path}|{kept.To}";
+    private static string Key(HistoryEvent kept) => string.Create(CultureInfo.InvariantCulture, $"{kept.Set}|{kept.Kind}|{kept.Before}|{kept.After}|{kept.Path}|{kept.To}");
 
     /// <summary>Counts an event's content in or out; the hashes no longer named by any.</summary>
     private static List<string> Refer(Dictionary<string, int> references, HistoryEvent kept, int step)

@@ -831,7 +831,7 @@ public sealed partial class Vim
             {
                 if (get(Options) != get(defaults))
                 {
-                    differ.Add($"{name}={get(Options)}");
+                    differ.Add(string.Create(CultureInfo.InvariantCulture, $"{name}={get(Options)}"));
                 }
             }
             return Said(differ.Count == 0 ? VimWords.OptionsAsBegun : Words.Verbatim(string.Join("  ", differ)), error: false);
@@ -854,7 +854,7 @@ public sealed partial class Vim
                 int equals = item.IndexOfAny(['=', ':']);
                 if (equals < 0 || ask)
                 {
-                    answers.Add($"{number.Name}={number.Get(Options)}");
+                    answers.Add(string.Create(CultureInfo.InvariantCulture, $"{number.Name}={number.Get(Options)}"));
                     continue;
                 }
                 if (!int.TryParse(item.AsSpan(equals + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int given))

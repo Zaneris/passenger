@@ -225,7 +225,7 @@ public sealed class FallbackFonts : IFontCollection
             {
                 if (!families.TryGetValue(glyphs, out family))
                 {
-                    string name = $"{glyphs.FamilyName.Replace(',', ' ').Replace('#', ' ').Trim()} {served.Count}";
+                    string name = string.Create(CultureInfo.InvariantCulture, $"{glyphs.FamilyName.Replace(',', ' ').Replace('#', ' ').Trim()} {served.Count}");
                     served[name] = glyphs;
                     families[glyphs] = family = Family(name);
                 }

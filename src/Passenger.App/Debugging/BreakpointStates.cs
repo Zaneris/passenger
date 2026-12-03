@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
 
@@ -17,7 +18,7 @@ public static class BreakpointStates
         { Enabled: false } => "off",
         _ when muted => "muted",
         _ when !debugging => "set",
-        LineBreakpoint { Status: BreakpointStatus.Bound, MovedBy: int by and not 0 } line => $"moved to line {line.Line + by + 1}",
+        LineBreakpoint { Status: BreakpointStatus.Bound, MovedBy: int by and not 0 } line => string.Create(CultureInfo.InvariantCulture, $"moved to line {line.Line + by + 1}"),
         { Status: BreakpointStatus.Bound } => "bound",
         { Status: BreakpointStatus.Invalid } => "not bound",
         _ => "pending",

@@ -9,8 +9,9 @@ using Analyzers::Passenger.Analyzers;
 namespace Passenger.UnitTests.Analyzers;
 
 /// <summary>PSG0011 (<see cref="CultureNumbers"/>) over code compiled in memory: a number written in the machine's culture,
-/// as a hole, a ToString, a join or a write, is flagged wherever Numbers can be reached but inside it, and one whose digits
-/// no culture changes, or whose provider the code chose, is passed over.</summary>
+/// as a hole, a ToString, a join or a write, a whole number that can be negative among them, is flagged wherever Numbers can
+/// be reached but inside it, and one whose digits and sign no culture changes, or whose provider the code chose, is passed
+/// over.</summary>
 public class CultureNumbersTests
 {
     [Fact]
@@ -31,30 +32,38 @@ public class CultureNumbersTests
         ("new StringBuilder().Append($\"{d}\");", "{d}"),
         ("Console.WriteLine(d);", "Console.WriteLine(d)"),
         ("string s = string.Create(CultureInfo.InvariantCulture, $\"{(n > 0 ? $\"{d}\" : \"\")}\");", "{d}"),
+        ("string s = $\"line {n}\";", "{n}"),
+        ("string s = $\"{n:D3}\";", "{n:D3}"),
+        ("string s = $\"{-1}\";", "{-1}"),
+        ("string s = n.ToString();", "n.ToString()"),
+        ("string s = \"line \" + n;", "\"line \" + n"),
+        ("new StringBuilder().Insert(0, n);", "new StringBuilder().Insert(0, n)"),
+        ("Console.Write(Convert.ToString(n));", "Convert.ToString(n)"),
     ], async row =>
     {
         (string code, string written) = row;
         List<string> flagged = await FlaggedAsync(Home + Within("Writer", code));
 
         Assert.True(flagged.SequenceEqual(["Writer: " + written]), $"PSG0011 flagged [{string.Join(", ", flagged)}] in\n{code}\nwhere [{written}] "
-            + "is written in the machine's culture, so a German one reads 1,5 for 1.5");
+            + "is written in the machine's culture, so a German one reads 1,5 for 1.5 and a Swedish one \u221242 for -42");
     });
 
     [Fact]
     public async Task A_number_no_culture_changes_or_one_written_with_a_chosen_provider_is_passed_over()
     {
         const string Code = """
-            string a = $"{n} {n:X8} {n:D3} {n,5}";
+            string a = $"{u} {u:D3} {u,5} {n:X8} {n:x} {n:B} {42}";
             string b = string.Create(CultureInfo.InvariantCulture, $"{d:N1} {n:N0}");
             string c = FormattableString.Invariant($"{d}");
             string e = d.ToString(CultureInfo.InvariantCulture) + n.ToString("N0", culture);
-            new StringBuilder().Append(CultureInfo.InvariantCulture, $"{d}").Append(n);
-            string f = "line " + n + Convert.ToString(d, CultureInfo.InvariantCulture);
+            new StringBuilder().Append(CultureInfo.InvariantCulture, $"{d}").Append(u).Append("written", 0, n).Append('-', n);
+            string f = "line " + u + Convert.ToString(d, CultureInfo.InvariantCulture) + Convert.ToString(n, 16) + n.ToString(CultureInfo.InvariantCulture);
             FormattableString later = $"{d}";
             """;
         List<string> flagged = await FlaggedAsync(Home + Within("Writer", Code));
-        Assert.True(flagged.Count == 0, $"PSG0011 flagged [{string.Join(", ", flagged)}]: a whole number with no format reads alike in every culture, "
-            + "and a provider the code chose, or one left to whoever writes a FormattableString out, is the code's own choice");
+        Assert.True(flagged.Count == 0, $"PSG0011 flagged [{string.Join(", ", flagged)}]: a whole number that cannot be negative, with no format, reads "
+            + "alike in every culture, as does one in hexadecimal or binary, an index or a count beside what a write writes is not written, and a provider "
+            + "the code chose, or one left to whoever writes a FormattableString out, is the code's own choice");
 
         List<string> home = await FlaggedAsync(Home.Replace("public static string Said(long count) => \"\";", "public static string Said(double value) => value.ToString();"));
         Assert.True(home.Count == 0, $"PSG0011 flagged [{string.Join(", ", home)}] inside Passenger.Core.Numbers, which writes the IDE's digits itself");
@@ -66,9 +75,10 @@ public class CultureNumbersTests
     /// <summary>A stand-in for Core's Numbers, the rule's home.</summary>
     private const string Home = "namespace Passenger.Core { public static class Numbers { public static string Said(long count) => \"\"; } } ";
 
-    /// <summary>A class of that name whose method holds the code, given a double d, an int n, a double? maybe and a culture.</summary>
+    /// <summary>A class of that name whose method holds the code, given a double d, an int n, a uint u, a double? maybe and a
+    /// culture.</summary>
     private static string Within(string type, string code) =>
-        $"public static class {type} {{ public static void Write(double d, int n, double? maybe, IFormatProvider culture) {{ {code} }} }}";
+        $"public static class {type} {{ public static void Write(double d, int n, uint u, double? maybe, IFormatProvider culture) {{ {code} }} }}";
 
     /// <summary>Each place PSG0011 flags, as its class and its text; the code compiled with no error first.</summary>
     private static async Task<List<string>> FlaggedAsync(string code)

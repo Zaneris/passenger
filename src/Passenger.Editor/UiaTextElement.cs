@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
@@ -124,7 +125,7 @@ internal sealed partial class UiaTextElement :
         }
         catch (Win32Exception failed)
         {
-            PassengerLog.Write($"Windows made no window for a reader to find the {owner.GetType().Name}'s text by, so its own peer answers: {failed.Message} ({failed.NativeErrorCode})");
+            PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Windows made no window for a reader to find the {owner.GetType().Name}'s text by, so its own peer answers: {failed.Message} ({failed.NativeErrorCode})"));
             return null;
         }
         return element.Listening();

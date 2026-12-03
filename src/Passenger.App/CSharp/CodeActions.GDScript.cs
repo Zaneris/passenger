@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
@@ -374,7 +375,7 @@ internal sealed partial class CodeActions
     private static IReadOnlyList<Words> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places)
     {
         List<Words> shown = [.. places.Take(8).Select(p => GDScriptWords.PlaceIn(Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
-            ? $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}"
+            ? string.Create(CultureInfo.InvariantCulture, $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}")
             : p.Script), p.What))];
         if (places.Count > 8)
         {

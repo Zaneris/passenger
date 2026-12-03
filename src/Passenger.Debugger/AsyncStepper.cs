@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Debugger.Interop;
 using System.Diagnostics;
 using Passenger.Dap;
@@ -366,7 +367,7 @@ internal sealed partial class AsyncStepper
         }
         if (!there)
         {
-            _debugger.Log($"The async step's breakpoint at IL_{met.ILOffset:X4} was met on thread {thread.Id} "
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The async step's breakpoint at IL_{met.ILOffset:X4} was met on thread {thread.Id} ")
                 + $"at {(frame is null ? "no IL frame" : $"IL_{frame.IP.pnOffset:X4}")}: the async step ends");
             step.Dispose();
             _currentAsyncStep = null;
@@ -411,8 +412,8 @@ internal sealed partial class AsyncStepper
         step.Resume ??= Arm(step.Code, step.ModuleAddress, step.MethodToken, step.ResumeOffset);
         string told = step.Run is not { } run ? "the run not told" : run.IsStateMachine ? "the run told by its state machine" : "the run told by its builder";
         _debugger.Log(frame is null
-            ? $"Thread {step.ThreadId} left the method at the await, told only once it had run on: the step waits where its run resumes, IL_{step.ResumeOffset:X4}, {told}"
-            : $"Thread {step.ThreadId} leaves the method at the await: the step waits where its run resumes, IL_{step.ResumeOffset:X4}, {told}");
+            ? string.Create(CultureInfo.InvariantCulture, $"Thread {step.ThreadId} left the method at the await, told only once it had run on: the step waits where its run resumes, IL_{step.ResumeOffset:X4}, {told}")
+            : string.Create(CultureInfo.InvariantCulture, $"Thread {step.ThreadId} leaves the method at the await: the step waits where its run resumes, IL_{step.ResumeOffset:X4}, {told}"));
         return false;
     }
 
@@ -422,12 +423,12 @@ internal sealed partial class AsyncStepper
     {
         if (!await IsTheStepsRun(step, thread, frame))
         {
-            _debugger.Log($"A run of the method resumes on thread {thread.Id}, not the step's: it runs on");
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"A run of the method resumes on thread {thread.Id}, not the step's: it runs on"));
             return;
         }
         _currentAsyncStep = null;
         step.Dispose();
-        _debugger.Log($"The awaited run goes on on thread {thread.Id}{(thread.Id == step.ThreadId ? "" : $", not the stepping thread {step.ThreadId}")}: the step goes on there");
+        _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The awaited run goes on on thread {thread.Id}{(thread.Id == step.ThreadId ? "" : string.Create(CultureInfo.InvariantCulture, $", not the stepping thread {step.ThreadId}"))}: the step goes on there"));
         _debugger.StepOnFromResume(thread, step.InitialStepType);
     }
 
@@ -447,7 +448,7 @@ internal sealed partial class AsyncStepper
             }
             catch (Exception error) when (error is ManagedDebugger.EvalException || Failures.OfRuntime(error))
             {
-                _debugger.Log($"The hold before asking which run resumed on thread {thread.Id} ended: {error.Message}");
+                _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The hold before asking which run resumed on thread {thread.Id} ended: {error.Message}"));
             }
         }
         RunId? resumed = run.IsStateMachine ? StateMachineOf(frame) : await BuilderRunOf(frame);
@@ -461,7 +462,7 @@ internal sealed partial class AsyncStepper
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _debugger.Log($"Which run of the method resumed on thread {thread.Id} could not be told: {error.Message}");
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"Which run of the method resumed on thread {thread.Id} could not be told: {error.Message}"));
             return true;
         }
         finally

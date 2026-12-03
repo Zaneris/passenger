@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -161,7 +162,7 @@ internal static partial class Markdown
                 mark = new TextBlock
                 {
                     Classes = { StyleClasses.MdMark },
-                    Text = listing.Ordered ? $"{number++}." : depth % 2 == 0 ? "•" : "◦",
+                    Text = listing.Ordered ? string.Create(CultureInfo.InvariantCulture, $"{number++}.") : depth % 2 == 0 ? "•" : "◦",
                     TextAlignment = listing.Ordered ? TextAlignment.Right : TextAlignment.Center,
                 };
             }

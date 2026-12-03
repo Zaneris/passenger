@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
 using Passenger.App.Workspace;
@@ -125,7 +126,7 @@ public partial class MainWindow
                     return kept with { Kind = SearchScopeKind.Solution };
             }
         }
-        string name = rows.Count == 1 ? rows[0].Name : $"{rows[0].Name} +{rows.Count - 1}";
+        string name = rows.Count == 1 ? rows[0].Name : string.Create(CultureInfo.InvariantCulture, $"{rows[0].Name} +{rows.Count - 1}");
         session.ChosenScope = (name, rows.Count == 1 ? Words.Verbatim(rows[0].Name) : Navigation.NavigationWords.ScopeChosenRows(rows[0].Name, rows.Count - 1), files, folders);
         return kept with { Kind = SearchScopeKind.Scope, Named = name };
     }

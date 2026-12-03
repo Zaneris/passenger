@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using Passenger.Core;
 using Passenger.Dap;
@@ -109,7 +110,7 @@ public partial class ManagedDebugger
         if (_returnWatch is not { } watch || thread.Id != watch.ThreadId || TopFrame(thread) is not ICorDebugILFrame frame
             || RangeOf(frame) != watch.Frame || Read(frame, call.CallOffset) is not { } value)
         {
-            _logger?.Invoke($"The breakpoint after the call at IL_{call.CallOffset:X4} on thread {thread.Id} is not the step's: another frame's, or no value is there");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The breakpoint after the call at IL_{call.CallOffset:X4} on thread {thread.Id} is not the step's: another frame's, or no value is there"));
             return;
         }
         if (value is ICorDebugReferenceValue || IsPrimitive(value.ExactType) || _stepper is not { } stepper)
@@ -387,7 +388,7 @@ public partial class ManagedDebugger
         IMetaDataImport metadata = console.Module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.ConsoleTypeMissing);
         ICorDebugFunction read = console.Module.GetFunctionFromToken(metadata.FindMethod(type, "Read", 0, 0));
-        _logger?.Invoke($"Held: {what.English} on thread {thread.Id} waits for the program's input first");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: {what.English} on thread {thread.Id} waits for the program's input first"));
         ICorDebugValue? got = await thread.CreateEval().CallParameterizedFunctionAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, read, 0, null, 0, [], throwOnException: true);
         if (got is ICorDebugHandleValue handle)
         {
@@ -488,7 +489,7 @@ public partial class ManagedDebugger
 
     /// <summary>An expression's name for the i-th value returned (from zero): $ReturnValue for the last, $ReturnValue1 on
     /// for the others, in the order they returned.</summary>
-    private string ReturnValueName(int index) => index == _returned.Count - 1 ? DapRows.ReturnValue : $"{DapRows.ReturnValue}{index + 1}";
+    private string ReturnValueName(int index) => index == _returned.Count - 1 ? DapRows.ReturnValue : string.Create(CultureInfo.InvariantCulture, $"{DapRows.ReturnValue}{index + 1}");
 
     /// <summary>The value an expression's $ReturnValue (0: the last) or $ReturnValueN (from one) names on a thread, and
     /// whether there is one: a null value is there, with no handle. A primitive is boxed the first time an expression names
@@ -522,7 +523,7 @@ public partial class ManagedDebugger
     /// <summary>The return values' names and types, for the expression compiler's aliases: $ReturnValue, then $ReturnValue1 on.</summary>
     internal IReadOnlyList<(string Name, string Type)> ReturnValueAliases(ThreadId threadId) => _returnedThread != threadId.Value || _returned.Count == 0
         ? []
-        : [(DapRows.ReturnValue, _returned[^1].AliasType), .. _returned.Select((returned, i) => ($"{DapRows.ReturnValue}{i + 1}", returned.AliasType))];
+        : [(DapRows.ReturnValue, _returned[^1].AliasType), .. _returned.Select((returned, i) => (string.Create(CultureInfo.InvariantCulture, $"{DapRows.ReturnValue}{i + 1}"), returned.AliasType))];
 
     /// <summary>A $ReturnValue name's index (0 for $ReturnValue), any letter case, as Roslyn's expression compiler reads it.</summary>
     internal static int? ReturnValueIndex(string expression)

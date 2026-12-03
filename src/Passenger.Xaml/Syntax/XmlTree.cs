@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -585,7 +586,7 @@ public sealed class XmlElement
     /// <summary>It and everything under it, in document order, walked with a stack of its own.</summary>
     public IEnumerable<XmlElement> DescendantsAndSelf() => Trees.DepthFirst([this], e => e.Children);
 
-    public override string ToString() => $"<{Name}> at {Start}";
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"<{Name}> at {Start}");
 
     internal void AddAttribute(XmlAttribute attribute) => (attributes ??= []).Add(attribute);
 

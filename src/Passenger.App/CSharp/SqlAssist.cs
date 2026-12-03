@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Database;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -100,7 +101,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
                     _ => CompletionItemKind.Keyword,
                 },
                 Detail = candidate.Detail.Shown,
-                SortText = $"{(int)candidate.Kind}{items.Count:D6}",
+                SortText = string.Create(CultureInfo.InvariantCulture, $"{(int)candidate.Kind}{items.Count:D6}"),
             };
             offered[item] = candidate;
             items.Add(item);

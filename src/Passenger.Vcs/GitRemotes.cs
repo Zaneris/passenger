@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.Vcs;
@@ -73,7 +74,7 @@ public sealed partial class Git
         {
             // Nothing of the name there yet: what no branch of the remote has goes.
             string[] fresh = [local, "--not", $"--remotes={remote}", "--"];
-            using GitOutput listed = await OutputOfAsync(Root, ["log", "--topo-order", $"--max-count={most}", CommitFormat, .. fresh]);
+            using GitOutput listed = await OutputOfAsync(Root, ["log", "--topo-order", string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), CommitFormat, .. fresh]);
             GitResult counted = await RunAsync(Root, ["rev-list", "--count", .. fresh]);
             IReadOnlyList<CommitInfo> news = listed.Succeeded ? Commits(listed.Bytes) : [];
             return new PushPreview(news, Count(counted.Output) ?? news.Count, false, 0);

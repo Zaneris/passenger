@@ -212,7 +212,7 @@ public static class GodotKeep
     {
         int highest = file.Externals.Select(e => int.TryParse(e.Id.Split('_')[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0).DefaultIfEmpty(0).Max();
         string suffix = FileNames.Hash(resource, 5);
-        string id = $"{highest + 1}_{suffix}";
+        string id = string.Create(CultureInfo.InvariantCulture, $"{highest + 1}_{suffix}");
         string type = declared.HintString.Split(',')[0].Trim() is { Length: > 0 } hinted ? hinted : "Resource";
         GodotSection? after = file.Sections.LastOrDefault(s => s.Tag == "ext_resource") ?? file.Header;
         TextSnapshot snapshot = TextSnapshot.From(text);

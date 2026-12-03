@@ -173,7 +173,7 @@ public sealed class ResponseView : DockPanel
         }
         text.Text = body
             ? response.Pretty
-            : string.Join("\n", [$"{response.Version} {response.Status} {response.Reason}", .. response.Headers.Select(h => $"{h.Key}: {h.Value}")]);
+            : string.Join("\n", [string.Create(CultureInfo.InvariantCulture, $"{response.Version} {response.Status} {response.Reason}"), .. response.Headers.Select(h => $"{h.Key}: {h.Value}")]);
     }
 
     private static void Paint(Control control, string token)

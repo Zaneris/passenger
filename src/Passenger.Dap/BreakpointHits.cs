@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 
@@ -218,13 +219,13 @@ public static class BreakpointHits
     {
         if (hit.Forced && !breakpoint.RunTo)
         {
-            hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: passed by a forced step");
+            hit.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {breakpoint.Id}: passed by a forced step"));
             hit.Passed?.Invoke(DebuggerWords.PassedInForcedStep);
             return false;
         }
         if (breakpoint.WaitFor is int awaited && !hit.Session.WasHit(awaited))
         {
-            hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: waits for another breakpoint to be hit first");
+            hit.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {breakpoint.Id}: waits for another breakpoint to be hit first"));
             hit.Passed?.Invoke(DebuggerWords.PassedWaitingForHit);
             return breakpoint.RunTo;
         }
@@ -242,7 +243,7 @@ public static class BreakpointHits
             }
             else if (!read.Holds)
             {
-                hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: condition not met: {condition}");
+                hit.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {breakpoint.Id}: condition not met: {condition}"));
                 hit.Passed?.Invoke(DebuggerWords.PassedConditionFalse(condition));
                 return breakpoint.RunTo;
             }
@@ -250,7 +251,7 @@ public static class BreakpointHits
         breakpoint.HitCount++;
         if (breakpoint.HitCondition is { } hits && !(HitCondition.TryParse(hits, out HitCondition parsed, out _) && parsed.IsMet(breakpoint.HitCount)))
         {
-            hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: hit count not met: count={breakpoint.HitCount}, condition={hits}");
+            hit.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {breakpoint.Id}: hit count not met: count={breakpoint.HitCount}, condition={hits}"));
             hit.Passed?.Invoke(DebuggerWords.PassedHitCountUnmet(hits, breakpoint.HitCount));
             return breakpoint.RunTo;
         }
@@ -310,7 +311,7 @@ public static class BreakpointHits
                 point.Message = LimitReached(limit);
                 hit.Told(point);
             }
-            hit.Log?.Invoke($"Breakpoint {point.Id}: took its {limit} snapshots already");
+            hit.Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {point.Id}: took its {limit} snapshots already"));
             return false;
         }
         if (hit.Capture is { } capture)
@@ -324,7 +325,7 @@ public static class BreakpointHits
     public static Words LimitReached(int limit) => DebuggerWords.SnapshotLimitReached(limit);
 
     /// <summary>What a line breakpoint that neither stops nor logs says at a hit: its file's name and line (from one).</summary>
-    public static string Reached(string file, int line) => $"Breakpoint reached at {Path.GetFileName(file)}:{line}";
+    public static string Reached(string file, int line) => string.Create(CultureInfo.InvariantCulture, $"Breakpoint reached at {Path.GetFileName(file)}:{line}");
 
     /// <summary>What an exception breakpoint that neither stops nor logs says at a hit: what was thrown.</summary>
     public static string ExceptionReached(string thrown) => $"Exception breakpoint reached: {thrown}";

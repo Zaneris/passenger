@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Passenger.Core;
@@ -10,7 +11,7 @@ public sealed record AspireSelection(string AppHostPath, AspireResource Resource
 
 public sealed record AspireApp(string AppHostPath, int AppHostPid, string Status)
 {
-    public override string ToString() => $"{Path.GetFileNameWithoutExtension(AppHostPath)} · {AppHostPid} · {Status}";
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(AppHostPath)} · {AppHostPid} · {Status}");
 }
 
 public sealed class AspireResource(JsonElement data)

@@ -128,7 +128,7 @@ public partial class MainWindow
         Bottom.TestTree.ShowSession(current);
         ProjectSession running = session;
         string workspace = Folder;
-        RunTests(() => running.Tests.RunPickedAsync(workspace, methods => running.Tests.Tree.RunsOf(current, methods), _ => Refusals.SessionHoldsNone(current.Name)));
+        RunTests(() => running.Tests.RunPickedAsync(workspace, methods => running.Tests.Tree.RunsOf(current, methods), _ => Refusals.SessionHoldsNone(current.Name), named: false));
     }
 
     /// <summary>The Unit Tests window on a session's tests (every test for none), its tree given the keys.</summary>

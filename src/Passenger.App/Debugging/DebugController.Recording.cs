@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -431,7 +432,7 @@ public sealed partial class DebugController
     {
         if (ShownPast is not null && Stop?.Top is { } top)
         {
-            string place = top.Source?.Path is { } path ? $"{Path.GetFileName(path)}:{top.Line}" : top.Name;
+            string place = top.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{top.Line}") : top.Name;
             Message?.Invoke(this, DebuggingWords.GoingOnFromLiveStop(place));
         }
     }
@@ -462,7 +463,7 @@ public sealed partial class DebugController
         {
             return;
         }
-        string place = moment.Place.Source?.Path is { } path ? $"{Path.GetFileName(path)}:{moment.Place.Line}" : moment.Place.Name;
+        string place = moment.Place.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{moment.Place.Line}") : moment.Place.Name;
         TimelineResponse? known = view.TimelineRead ?? (timeline is { } whole && whole.Session == session && whole.Stop == session.Stops ? whole.Timeline : null);
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment)
         {

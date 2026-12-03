@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Bdd;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -182,7 +183,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
             if (seen.Add(keyword))
             {
                 string insert = header ? keyword + ": " : keyword.StartsWith('"') || keyword.StartsWith('`') ? keyword : keyword + " ";
-                yield return (Item(keyword, CompletionItemKind.Keyword, (header ? AssistWords.GherkinHeaderDetail : AssistWords.GherkinStepDetail).Shown, $"{rank}{keyword}"), said, null, insert);
+                yield return (Item(keyword, CompletionItemKind.Keyword, (header ? AssistWords.GherkinHeaderDetail : AssistWords.GherkinStepDetail).Shown, string.Create(CultureInfo.InvariantCulture, $"{rank}{keyword}")), said, null, insert);
             }
         }
     }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading.Channels;
 using Passenger.Core;
 using Passenger.Dap;
@@ -83,7 +84,7 @@ public partial class ManagedDebugger
         IEnumerable<string> lines = stood.Select(s => natively.TryGetValue(s.Id, out IReadOnlyList<string>? frames)
             ? $"{s.Told}\n    natively: {string.Join(" < ", frames)}"
             : s.Told);
-        return string.Join('\n', lines.Append(unlisted).OfType<string>().Prepend($"The evaluation on thread {id} is past its time, and the threads stand so:"));
+        return string.Join('\n', lines.Append(unlisted).OfType<string>().Prepend(string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {id} is past its time, and the threads stand so:")));
     }
 
     /// <summary>A thread's name, its states and its innermost frames, or why they could not be read, and whether it stands
@@ -100,11 +101,11 @@ public partial class ManagedDebugger
             string name = thread.GetThreadNameOrNull() ?? (_leftRunning.Contains(id) ? "the runtime's tiering worker"
                 : processId is { } program && RuntimeThreads.SystemName(program, id) is { Length: > 0 } system ? $"named \"{system}\" by the system" : "no name");
             string start = AtItsFirstInstruction(thread) ? ", at its first instruction" : "";
-            return (id, $"  {id} ({name}, {user}, {debug}{start}): {string.Join(" < ", frames.Take(FramesTold))}", frames.FirstOrDefault() is null or NativeCode);
+            return (id, string.Create(CultureInfo.InvariantCulture, $"  {id} ({name}, {user}, {debug}{start}): {string.Join(" < ", frames.Take(FramesTold))}"), frames.FirstOrDefault() is null or NativeCode);
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return (id, $"  {id}: not read: {error.Message}", false);
+            return (id, string.Create(CultureInfo.InvariantCulture, $"  {id}: not read: {error.Message}"), false);
         }
     }
 
@@ -191,14 +192,14 @@ public partial class ManagedDebugger
                     Words? why = asked ? null : WhyNoAbortTakes(eval.Thread);
                     if (!asked && why is null)
                     {
-                        _logger?.Invoke($"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)} and runs managed code, and is aborted");
+                        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)} and runs managed code, and is aborted"));
                         eval.TryAbort();
                         asked = true;
                         until = Stopwatch.GetTimestamp() + Extensions.Ticks(Extensions.AbortWait);
                     }
                     else if (why is not null && why != lastWhy)
                     {
-                        _logger?.Invoke($"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)}, and is not aborted: {why.English}");
+                        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)}, and is not aborted: {why.English}"));
                         lastWhy = why;
                     }
                     if (heldForLook)
@@ -208,8 +209,8 @@ public partial class ManagedDebugger
                 }
                 await Task.Delay(Extensions.LookEvery, _ending.Token).ConfigureAwait(false);
             }
-            _logger?.Invoke(asked ? $"The abort asked of the evaluation left running on thread {thread} has not taken; it runs on"
-                : $"The evaluation left running on thread {thread} runs on to its own end, unaborted");
+            _logger?.Invoke(asked ? string.Create(CultureInfo.InvariantCulture, $"The abort asked of the evaluation left running on thread {thread} has not taken; it runs on")
+                : string.Create(CultureInfo.InvariantCulture, $"The evaluation left running on thread {thread} runs on to its own end, unaborted"));
         }
         catch (OperationCanceledException)
         {
@@ -227,7 +228,7 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        _logger?.Invoke($"The evaluation left running on thread {thread.Id} is let return, every thread let go");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation left running on thread {thread.Id} is let return, every thread let go"));
         using CancellationTokenSource time = new(Extensions.EvaluationTimeout);
         ChannelReader<CorDebugManagedCallbackEventArgs> reader = _runtimeEventChannel.Reader;
         EvalStatus.ThreadId = thread.Id;
@@ -252,7 +253,7 @@ public partial class ManagedDebugger
         }
         catch (OperationCanceledException)
         {
-            _logger?.Invoke($"The evaluation left running on thread {thread.Id} had not returned {Durations.Said(Extensions.EvaluationTimeout)} after every thread was let go");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation left running on thread {thread.Id} had not returned {Durations.Said(Extensions.EvaluationTimeout)} after every thread was let go"));
         }
         finally
         {
@@ -263,7 +264,7 @@ public partial class ManagedDebugger
                 int held = process.TryStop(0);
                 if (held is not Cor.S_OK)
                 {
-                    _logger?.Invoke($"The program could not be held again with the evaluation left running on thread {thread.Id}: 0x{held:X8}");
+                    _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The program could not be held again with the evaluation left running on thread {thread.Id}: 0x{held:X8}"));
                 }
             }
         }

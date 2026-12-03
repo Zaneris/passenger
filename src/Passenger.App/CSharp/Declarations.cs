@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -72,7 +73,7 @@ internal static class Declarations
                 foreach (Part part in Parts(child))
                 {
                     text.Append(' ', depth * 2).Append(part.Name).Append(" (").Append(part.Kind).Append(", line ")
-                        .Append(syntax.Text.GetLineFromOffset(Math.Min(part.At, syntax.Text.Length)) + 1).Append(")\n");
+                        .Append((syntax.Text.GetLineFromOffset(Math.Min(part.At, syntax.Text.Length)) + 1).ToString(CultureInfo.InvariantCulture)).Append(")\n");
                 }
                 if (Holds(child))
                 {

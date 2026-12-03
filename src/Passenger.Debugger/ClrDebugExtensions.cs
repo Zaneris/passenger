@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
@@ -36,7 +37,7 @@ public static class ClrDebugExtensions
         {
             try
             {
-                log?.Invoke($"The runtime in process {pid} answered the handshake: 0x{hr:X8}");
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The runtime in process {pid} answered the handshake: 0x{hr:X8}"));
             }
             catch (Exception error) when (error is IOException or ObjectDisposedException)
             {
@@ -75,12 +76,12 @@ public static class ClrDebugExtensions
                 }
             }
             pipe?.StopWatching();
-            log?.Invoke($"Registered for the runtime's start in process {pid}" + (pipe is null ? "" : pipe.Held ? ", its startup pipes held" : ", its startup pipes not found"));
+            log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Registered for the runtime's start in process {pid}") + (pipe is null ? "" : pipe.Held ? ", its startup pipes held" : ", its startup pipes not found"));
 
             if (resume is not null)
             {
                 await resume(startup.Answered.Task);
-                log?.Invoke($"Let process {pid} go; its runtime's answer is waited for while it lives");
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Let process {pid} go; its runtime's answer is waited for while it lives"));
             }
 
             while (!startup.Answered.Task.IsCompleted)
@@ -106,7 +107,7 @@ public static class ClrDebugExtensions
             }
             catch (Exception error)
             {
-                log?.Invoke($"Taking hold of process {pid} as its runtime started failed: {error}");
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Taking hold of process {pid} as its runtime started failed: {error}"));
                 throw new DebuggerException(Described(error.HResult), error);
             }
         }

@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
@@ -216,8 +217,8 @@ public class TreeList : ListBox
             {
                 return words;
             }
-            string level = $"level {place.Level}";
-            string said = PlaceToldApart ? level : $"{level}, {place.Position} of {Numbers.Said(place.Size)}";
+            string level = string.Create(CultureInfo.InvariantCulture, $"level {place.Level}");
+            string said = PlaceToldApart ? level : string.Create(CultureInfo.InvariantCulture, $"{level}, {place.Position} of {Numbers.Said(place.Size)}");
             return string.IsNullOrWhiteSpace(words) ? said : $"{words}, {said}";
         }
 

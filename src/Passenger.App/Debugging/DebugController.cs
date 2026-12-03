@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia.Threading;
 using Microsoft.CodeAnalysis.CSharp;
@@ -3434,7 +3435,7 @@ public sealed partial class DebugController : IDisposable
         SourcePlace? element = failure.Place is { } place ? AppPlaces.InEditor(place, _ => text) : null;
         return new BindingStop(BindingErrors.Problem(failure, text), error.Result, error.Type, error.VariablesReference)
         {
-            Xaml = element is null ? null : $"{Path.GetFileName(element.File)}:{element.Line}:{element.Column}",
+            Xaml = element is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(element.File)}:{element.Line}:{element.Column}"),
         };
     }
 
@@ -3506,7 +3507,7 @@ public sealed partial class DebugController : IDisposable
             stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             PlaceThrow();
-            view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? $"{Path.GetFileName(stoppedIn)}:{top.Line}" : top.Name);
+            view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(stoppedIn)}:{top.Line}") : top.Name);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
         }
@@ -3565,7 +3566,7 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         DapStackFrame? top = taken.Frames.Select(f => f.Frame).FirstOrDefault(f => f.Source?.Path is not null);
-        string place = point?.Location ?? (top?.Source?.Path is { } path ? $"{Path.GetFileName(path)}:{top.Line}" : $"breakpoint {taken.BreakpointId}");
+        string place = point?.Location ?? (top?.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{top.Line}") : string.Create(CultureInfo.InvariantCulture, $"breakpoint {taken.BreakpointId}"));
         view.Keep(new TakenSnapshot(taken, place, tab.Name, ++snapshotsTaken));
         SnapshotTaken?.Invoke(this, EventArgs.Empty);
     }

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -92,7 +93,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             return ResolveCorDebugType(arguments[index]);
         }
 
-        throw new UnsupportedException(DebuggerWords.GenericParameterUnavailable($"{prefix}{index}"));
+        throw new UnsupportedException(DebuggerWords.GenericParameterUnavailable(string.Create(CultureInfo.InvariantCulture, $"{prefix}{index}")));
     }
 
     private ResolvedCilType ResolveCorDebugType(ICorDebugType type)

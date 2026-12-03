@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Run;
 using Passenger.Core;
 
@@ -79,7 +80,7 @@ public sealed class GdUnit4Log
     }
 
     private static string Shown(Problem problem) =>
-        $"{(problem.Path is { } path ? $"{Path.GetFileName(path)}({problem.Position.Line + 1},{problem.Position.Column + 1}): " : string.Empty)}error {problem.Code}: {problem.Message}";
+        $"{(problem.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}({problem.Position.Line + 1},{problem.Position.Column + 1}): ") : string.Empty)}error {problem.Code}: {problem.Message}";
 
     /// <summary>Whether a compiler error says a script's base class lacks what a newer Godot's generators make in every script
     /// class: the base was built by an older Godot's.</summary>

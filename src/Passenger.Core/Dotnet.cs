@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -63,7 +64,7 @@ public static partial class Dotnet
 
     /// <summary>The global.json dotnet reads in a folder (the nearest over it) with its last write and length; empty for none.</summary>
     public static string GlobalJsonOver(string folder) =>
-        GlobalJsonIn(folder) is { } file ? $"{file.FullName}\n{file.LastWriteTimeUtc.Ticks}\n{file.Length}" : string.Empty;
+        GlobalJsonIn(folder) is { } file ? string.Create(CultureInfo.InvariantCulture, $"{file.FullName}\n{file.LastWriteTimeUtc.Ticks}\n{file.Length}") : string.Empty;
 
     /// <summary>Whether a dotnet working in the folder takes nothing a folder not trusted chose: the folder is trusted, and so
     /// is the one holding the global.json the host reads there, the nearest over it, whoever put it there (which

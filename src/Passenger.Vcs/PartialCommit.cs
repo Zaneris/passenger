@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 using Passenger.Text;
@@ -87,7 +88,7 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
             if (!diff.Hunks.Any(h => Lines(h).First <= last && Lines(h).Last >= first))
             {
                 string where = diff.Hunks.Count == 0 ? "it has none" : $"{(diff.Hunks.Count == 1 ? "its one change is" : "its changes are")} at {Plural.Listed([.. diff.Hunks.Select(Said)])}";
-                return ([], $"no change is at line{(first == last ? $" {first}" : $"s {first}-{last}")}: {where}");
+                return ([], $"no change is at line{(first == last ? string.Create(CultureInfo.InvariantCulture, $" {first}") : string.Create(CultureInfo.InvariantCulture, $"s {first}-{last}"))}: {where}");
             }
             lines.Add((first - 1, last - 1));
         }
@@ -107,9 +108,9 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
 
         static string Said(DiffHunk hunk) => hunk.NewCount switch
         {
-            0 => hunk.NewStart == 0 ? "before line 1" : $"between lines {hunk.NewStart} and {hunk.NewStart + 1}",
-            1 => $"line {hunk.NewStart + 1}",
-            _ => $"lines {hunk.NewStart + 1}-{hunk.NewStart + hunk.NewCount}",
+            0 => hunk.NewStart == 0 ? "before line 1" : string.Create(CultureInfo.InvariantCulture, $"between lines {hunk.NewStart} and {hunk.NewStart + 1}"),
+            1 => string.Create(CultureInfo.InvariantCulture, $"line {hunk.NewStart + 1}"),
+            _ => string.Create(CultureInfo.InvariantCulture, $"lines {hunk.NewStart + 1}-{hunk.NewStart + hunk.NewCount}"),
         };
     }
 

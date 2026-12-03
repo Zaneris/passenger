@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
@@ -180,7 +181,7 @@ public static partial class DatabaseKinds
             case DatabaseKind.Postgres or DatabaseKind.Redshift:
                 return new NpgsqlConnectionStringBuilder(connection) { Host = "127.0.0.1", Port = port }.ConnectionString;
             case DatabaseKind.SqlServer:
-                SqlConnectionStringBuilder sql = new(connection) { DataSource = $"127.0.0.1,{port}" };
+                SqlConnectionStringBuilder sql = new(connection) { DataSource = string.Create(CultureInfo.InvariantCulture, $"127.0.0.1,{port}") };
                 if (string.IsNullOrEmpty(sql.HostNameInCertificate))
                 {
                     sql.HostNameInCertificate = host;

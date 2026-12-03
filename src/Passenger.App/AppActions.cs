@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -1171,11 +1172,11 @@ public static class AppActions
         }
         for (int digit = 0; digit < NumberedBookmarks.Count; digit++)
         {
-            keymap.Bind(NumberedBookmarks[digit].GoTo, $"control {digit}");
+            keymap.Bind(NumberedBookmarks[digit].GoTo, string.Create(CultureInfo.InvariantCulture, $"control {digit}"));
             // Rider's VS Code keymaps give Toggle Bookmark 5 no keys, its Emacs keymap Toggle Bookmark 2.
             if (!(preset == KeymapPreset.VSCode && digit == 5) && !(preset == KeymapPreset.Emacs && digit == 2))
             {
-                keymap.Bind(NumberedBookmarks[digit].Toggle, $"control shift {digit}");
+                keymap.Bind(NumberedBookmarks[digit].Toggle, string.Create(CultureInfo.InvariantCulture, $"control shift {digit}"));
             }
         }
         foreach ((string action, string[] shortcuts) in overrides)

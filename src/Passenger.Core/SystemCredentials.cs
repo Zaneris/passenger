@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -178,7 +179,7 @@ public static partial class SystemCredentials
         private static nint Constant(nint library, string name) => Marshal.ReadIntPtr(NativeLibrary.GetExport(library, name));
 
         [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
-        private static bool Check(int status) => status == 0 ? true : throw new ExternalException($"Keychain error {status}", status);
+        private static bool Check(int status) => status == 0 ? true : throw new ExternalException(string.Create(CultureInfo.InvariantCulture, $"Keychain error {status}"), status);
 
         /// <summary>A Core Foundation object this side made or was given, released once.</summary>
         private readonly struct Owned(nint handle) : IDisposable

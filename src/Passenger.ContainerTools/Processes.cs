@@ -85,7 +85,7 @@ public static class Processes
         try
         {
             string prefix = name + "=";
-            return File.ReadAllText($"/proc/{id}/environ").Split('\0').FirstOrDefault(v => v.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..];
+            return File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/environ")).Split('\0').FirstOrDefault(v => v.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..];
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
@@ -103,7 +103,7 @@ public static class Processes
             {
                 return false;
             }
-            string path = Path.IsPathRooted(assembly) ? assembly : Path.Combine(new DirectoryInfo($"/proc/{process.Id}/cwd").LinkTarget ?? "/", assembly);
+            string path = Path.IsPathRooted(assembly) ? assembly : Path.Combine(new DirectoryInfo(string.Create(CultureInfo.InvariantCulture, $"/proc/{process.Id}/cwd")).LinkTarget ?? "/", assembly);
             return AssemblyFacts.Read(path) is { Optimized: true };
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)

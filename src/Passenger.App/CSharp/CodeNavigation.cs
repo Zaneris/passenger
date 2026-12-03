@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Lsp;
@@ -172,7 +173,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         {
             string path = paths[l.Uri];
             (int line, string code) = preview(path, l.Range.Start);
-            string shown = $"{PathNames.Shown(path, root)}:{line + 1}";
+            string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(path, root)}:{line + 1}");
             return names?[i] is { } name
                 ? new Choice(name, Words.Verbatim(shown), l)
                 : new Choice(Words.Verbatim(shown), Words.Verbatim(code), l, DetailIsCode: true);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Passenger.App.Aspire;
@@ -569,11 +570,11 @@ public sealed record RunConfiguration
             return wanted;
         }
         int n = 1;
-        while (names.Contains($"{wanted} ({n})"))
+        while (names.Contains(string.Create(CultureInfo.InvariantCulture, $"{wanted} ({n})")))
         {
             n++;
         }
-        return $"{wanted} ({n})";
+        return string.Create(CultureInfo.InvariantCulture, $"{wanted} ({n})");
     }
 
     /// <summary>Its values brought into range, as read from a file this build did not write: a missing value its default,

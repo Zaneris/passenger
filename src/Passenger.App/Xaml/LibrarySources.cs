@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using ICSharpCode.Decompiler;
@@ -160,7 +161,7 @@ public static partial class LibrarySources
     public static string Stamp(string assembly)
     {
         FileInfo file = new(assembly);
-        return FileNames.Hash($"{assembly}\n{file.LastWriteTimeUtc.Ticks}\n{file.Length}", 16);
+        return FileNames.Hash(string.Create(CultureInfo.InvariantCulture, $"{assembly}\n{file.LastWriteTimeUtc.Ticks}\n{file.Length}"), 16);
     }
 
     /// <summary>Where a name is declared in decompiled code: the first line declaring it with an access modifier (an enum's

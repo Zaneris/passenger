@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
@@ -572,7 +573,7 @@ public sealed class TelemetryView : IDisposable
         JsonElement line = attributes.FirstOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
         if (path is not null && int.TryParse(line.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? null : line.ToString(), out int number) && number > 0)
         {
-            output.Append($"\nSource: at telemetry in {path}:line {number}\n");
+            output.Append(string.Create(CultureInfo.InvariantCulture, $"\nSource: at telemetry in {path}:line {number}\n"));
         }
     }
 
@@ -655,7 +656,7 @@ public sealed class TelemetryView : IDisposable
             string named = key(record);
             int count = seen.GetValueOrDefault(named);
             seen[named] = count + 1;
-            keyed.Add((count == 0 ? named : $"{named}#{count}", record));
+            keyed.Add((count == 0 ? named : string.Create(CultureInfo.InvariantCulture, $"{named}#{count}"), record));
         }
         return keyed;
     }

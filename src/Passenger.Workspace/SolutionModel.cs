@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Host;
@@ -111,7 +112,7 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
             return "where it lists no file";
         }
         List<string> names = [.. files.Select(System.IO.Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal).Take(Named)];
-        return $"where it lists {string.Join(", ", names)}{(files.Count > Named ? $" and {files.Count - Named} more" : string.Empty)}";
+        return $"where it lists {string.Join(", ", names)}{(files.Count > Named ? string.Create(CultureInfo.InvariantCulture, $" and {files.Count - Named} more") : string.Empty)}";
     }
 
     private static SolutionModel LoadSlnx(string path)
@@ -256,7 +257,7 @@ public sealed record UnreadSolution(string Path, string Why, int Line, int Colum
     public static UnreadSolution Of(string path, System.Xml.XmlException error)
     {
         string why = error.Message;
-        string place = $" Line {error.LineNumber}, position {error.LinePosition}.";
+        string place = string.Create(CultureInfo.InvariantCulture, $" Line {error.LineNumber}, position {error.LinePosition}.");
         if (error.LineNumber > 0 && why.EndsWith(place, StringComparison.Ordinal))
         {
             why = why[..^place.Length];

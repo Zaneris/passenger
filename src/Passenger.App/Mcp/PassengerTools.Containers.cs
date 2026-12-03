@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using ModelContextProtocol.Server;
 using Passenger.App.Containers;
 using Passenger.Core;
@@ -45,7 +46,7 @@ public sealed partial class PassengerTools
             : [.. row.Project!.Arguments, "logs", "--no-color", .. options, .. row.Service is { } service ? ["--", service] : Array.Empty<string>()];
         ContainerEngine engine = window.Engine;
         TimeSpan time = TimeSpan.FromSeconds(Math.Clamp(followSeconds, 0, 300)) + ContainerEngine.AskLimit;
-        AgentCall.Say(followSeconds > 0 ? $"Following {row.Name}'s log for {followSeconds} s" : $"Reading {row.Name}'s log");
+        AgentCall.Say(followSeconds > 0 ? string.Create(CultureInfo.InvariantCulture, $"Following {row.Name}'s log for {followSeconds} s") : $"Reading {row.Name}'s log");
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         ChildResult result = await BackgroundWork.Unheld(() => followSeconds > 0
             ? engine.RunForAsync(words, TimeSpan.FromSeconds(Math.Clamp(followSeconds, 1, 300)), cancel)

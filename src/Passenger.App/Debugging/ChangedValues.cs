@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.App.Debugging;
 
 /// <summary>The values a debugged program's stops read, to mark those a step changed: each value read at a stop (a row of
@@ -30,5 +32,5 @@ public sealed class ChangedValues
     }
 
     /// <summary>A frame as its values are kept: its thread, how far it stands from the stack's foot, and its method.</summary>
-    public static string FrameOf(int thread, int fromFoot, string method) => $"{thread}:{fromFoot}:{method}";
+    public static string FrameOf(int thread, int fromFoot, string method) => string.Create(CultureInfo.InvariantCulture, $"{thread}:{fromFoot}:{method}");
 }

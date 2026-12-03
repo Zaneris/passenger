@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
 
@@ -129,7 +130,7 @@ public partial class ManagedDebugger
             // An end that came before the handler above lies queued behind the engine's lock, unread, its program held there.
             foreach (int thread in left.Keys.Where(EvalStatus.HasEnded).ToList())
             {
-                _logger?.Invoke($"Letting go: the evaluation given up on thread {thread} had ended before the let-go listened for its end");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Letting go: the evaluation given up on thread {thread} had ended before the let-go listened for its end"));
                 Ended(thread);
             }
             if (left.Count == 0)
