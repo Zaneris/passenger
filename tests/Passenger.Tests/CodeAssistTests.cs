@@ -2527,8 +2527,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Go to Declaration opens the other file at the method, and Forward after Back goes there again when the caret
     /// moved in between; Back lands on the call it left after a line is added above it; Go to Declaration on a library type
     /// opens its decompiled source, read-only, a framework type's from the runtime's own assembly though the project is
-    /// restored, from which Go to Declaration goes on to the next library type's, and Find Usages of the type lists the
-    /// project's own uses of it.</summary>
+    /// restored, its cards documented as the reference pack documents what it calls and what it declares, from which Go to
+    /// Declaration goes on to the next library type's, and Find Usages of the type lists the project's own uses of it.</summary>
     private void Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only()
     {
         MainWindow window = project.Open("Program.cs");
@@ -2579,6 +2579,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string code = decompiled.Text.Snapshot.ToString();
         Assert.True(code.Contains("System.Private.CoreLib", StringComparison.Ordinal) && code.Contains("m_value", StringComparison.Ordinal),
             $"Go to Declaration on int in the restored project opened {decompiled.Path}, not Int32's code from the runtime's own assembly: {code[..Math.Min(code.Length, 300)]}");
+        // Documented by the reference pack, though the runtime's own assembly ships no documentation.
+        foreach ((string after, string documented) in new[]
+        {
+            ("return Math.BigM", "Produces the full product of two 32-bit numbers."),
+            ("public static int Pars", "Converts the string representation of a number to its 32-bit signed integer equivalent."),
+        })
+        {
+            Ui.PlaceAfter(editor, after);
+            Ui.Run(window, AppActions.QuickDocumentation);
+            Ui.WaitFor(() => window.Assist.HoverText is not null, $"the card after {after} in Int32's code");
+            Assert.True(window.Assist.HoverText!.Contains(documented, StringComparison.Ordinal),
+                $"The card after {after} in Int32's code from the runtime's own assembly says {window.Assist.HoverText}, not the reference pack's \"{documented}\"");
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => window.Assist.HoverText is null, "the card to close");
+        }
 
         string before = decompiled.Text.Snapshot.ToString();
         window.KeyTextInput("x");

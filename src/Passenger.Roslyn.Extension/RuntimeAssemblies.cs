@@ -11,14 +11,16 @@ namespace Passenger.Roslyn.Extension;
 /// project compiles against (<c>pack/version/ref/tfm/Name.dll</c>, the pack's FrameworkList.xml naming it), as the dotnet
 /// the folder builds with holds it (DOTNET_HOST_PATH's, else the one above the pack), at the version a program of the pack's
 /// rolls forward to: its minor version's newest patch, else the nearest later minor's, a release before a preview. Its
-/// assemblies hold the code the reference assemblies only declare.</summary>
+/// assemblies hold the code the reference assemblies only declare, and are documented by the pack's files
+/// (<see cref="PackDocumentation"/>), as they ship none.</summary>
 internal static class RuntimeAssemblies
 {
     /// <summary>Each pack version's folder's shared framework folder, null where the dotnet holds none.</summary>
     private static readonly ConcurrentDictionary<string, string?> frameworks = new(PathNames.Comparer);
 
-    /// <summary>Each shared framework folder's assemblies, as references, made once.</summary>
-    private static readonly ConcurrentDictionary<string, MetadataReference[]> assemblies = new(PathNames.Comparer);
+    /// <summary>Each shared framework folder's assemblies, as references documented by a pack's reference assemblies' folder,
+    /// by both folders, made once.</summary>
+    private static readonly ConcurrentDictionary<(string Shared, string Pack), MetadataReference[]> assemblies = new(new FolderPairs());
 
     /// <summary>Each project as compiled against its frameworks' own assemblies, while the project lives.</summary>
     private static readonly ConditionalWeakTable<Project, Project?> own = new();
@@ -33,19 +35,20 @@ internal static class RuntimeAssemblies
     private static Project? Made(Project project)
     {
         List<MetadataReference> kept = [];
-        HashSet<string> shared = new(PathNames.Comparer);
+        // Each shared framework by the folder of the pack's reference assemblies standing in for it.
+        Dictionary<string, string> shared = new(PathNames.Comparer);
         foreach (MetadataReference reference in project.MetadataReferences)
         {
             if (reference is PortableExecutableReference { FilePath: { } path } && SharedOf(path) is { } folder)
             {
-                shared.Add(folder);
+                shared.TryAdd(folder, Path.GetDirectoryName(path)!);
             }
             else
             {
                 kept.Add(reference);
             }
         }
-        return shared.Count == 0 ? null : project.WithMetadataReferences([.. kept, .. shared.SelectMany(f => assemblies.GetOrAdd(f, AssembliesIn))]);
+        return shared.Count == 0 ? null : project.WithMetadataReferences([.. kept, .. shared.SelectMany(f => assemblies.GetOrAdd((f.Key, f.Value), AssembliesIn))]);
     }
 
     /// <summary>The shared framework folder a reference pack's assembly stands for; null for any other assembly.</summary>
@@ -107,9 +110,22 @@ internal static class RuntimeAssemblies
         }
     }
 
-    /// <summary>A shared framework folder's assemblies: its files with metadata, its native libraries passed over.</summary>
-    private static MetadataReference[] AssembliesIn(string folder) =>
-        [.. Directory.EnumerateFiles(folder, "*.dll").Where(IsAssembly).Order(StringComparer.Ordinal).Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))];
+    /// <summary>A shared framework folder's assemblies: its files with metadata, its native libraries passed over, each
+    /// documented by the pack's files.</summary>
+    private static MetadataReference[] AssembliesIn((string Shared, string Pack) folders)
+    {
+        PackDocumentation documentation = PackDocumentation.Of(folders.Pack);
+        return [.. Directory.EnumerateFiles(folders.Shared, "*.dll").Where(IsAssembly).Order(StringComparer.Ordinal)
+            .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p, documentation: documentation))];
+    }
+
+    /// <summary>Two folders compared as paths are.</summary>
+    private sealed class FolderPairs : IEqualityComparer<(string Shared, string Pack)>
+    {
+        public bool Equals((string Shared, string Pack) x, (string Shared, string Pack) y) => PathNames.Same(x.Shared, y.Shared) && PathNames.Same(x.Pack, y.Pack);
+
+        public int GetHashCode((string Shared, string Pack) folders) => HashCode.Combine(PathNames.Comparer.GetHashCode(folders.Shared), PathNames.Comparer.GetHashCode(folders.Pack));
+    }
 
     private static bool IsAssembly(string path)
     {

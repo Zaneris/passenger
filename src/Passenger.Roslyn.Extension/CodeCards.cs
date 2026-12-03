@@ -110,6 +110,7 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
         {
             return null;
         }
+        info = await LibraryCode.DocumentedAsync(document, position, info, description, cancellationToken).ConfigureAwait(false) ?? info;
         ImmutableArray<QuickInfoSection> sections = csharp
             ? await HoverLinks.LinkAsync(document, info, await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false), cancellationToken)
                 .ConfigureAwait(false)

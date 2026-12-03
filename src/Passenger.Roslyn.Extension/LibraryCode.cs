@@ -3,8 +3,11 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.LanguageService;
 using Microsoft.CodeAnalysis.MetadataAsSource;
 using Microsoft.CodeAnalysis.Options;
+using Microsoft.CodeAnalysis.QuickInfo;
+using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.SymbolMapping;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.LanguageServer.Protocol;
@@ -44,6 +47,51 @@ internal static class LibraryCode
             DocumentUri = ProtocolConversions.CreateAbsoluteDocumentUri(file.FilePath),
             Range = ProtocolConversions.LinePositionToRange(file.IdentifierLocation.GetLineSpan().Span),
         }];
+    }
+
+    /// <summary>A card in a library's code (the server's copy or Passenger's own) for a symbol that code declares itself, whose
+    /// text carries no documentation (a decompile's): the card with what the library's assembly documents of that symbol
+    /// after its description (Int32's Parse in Int32's copy by the reference pack's System.Runtime.xml); null where the
+    /// document is no such code, the card is documented, or the assembly declares no such symbol or documents none.</summary>
+    public static async Task<QuickInfoItem?> DocumentedAsync(Document document, int position, QuickInfoItem card, SymbolDescriptionOptions options, CancellationToken cancel)
+    {
+        if (document.Project.Solution.Workspace is not MetadataAsSourceWorkspace || card.Sections.Any(s => s.Kind == QuickInfoSectionKinds.DocumentationComments)
+            || await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancel).ConfigureAwait(false) is not { } symbol
+            || !SymbolEqualityComparer.Default.Equals(symbol, symbol.OriginalDefinition) || !symbol.Locations.Any(l => l.IsInSource)
+            || Declared(symbol, await document.Project.GetRequiredCompilationAsync(cancel).ConfigureAwait(false)) is not { } declared
+            || string.IsNullOrEmpty(declared.GetDocumentationCommentXml(cancellationToken: cancel)))
+        {
+            return null;
+        }
+        SemanticModel model = await document.GetRequiredSemanticModelAsync(cancel).ConfigureAwait(false);
+        QuickInfoItem documented = await QuickInfoUtilities.CreateQuickInfoItemAsync(document.Project.Solution.Services, model, card.Span, [declared], options, cancel)
+            .ConfigureAwait(false);
+        return QuickInfoItem.Create(card.Span, card.Tags, [.. card.Sections.Where(s => s.Kind == QuickInfoSectionKinds.Description),
+            .. documented.Sections.Where(s => s.Kind is QuickInfoSectionKinds.DocumentationComments or QuickInfoSectionKinds.RemarksDocumentationComments
+                or QuickInfoSectionKinds.ReturnsDocumentationComments or QuickInfoSectionKinds.ValueDocumentationComments or QuickInfoSectionKinds.Exception),
+            .. card.Sections.Where(s => s.Kind != QuickInfoSectionKinds.Description)], card.RelatedSpans);
+    }
+
+    /// <summary>A symbol a library's code declares (a type, or a member of one), as an assembly it references declares it, the
+    /// one of the code's own name first; null where none does.</summary>
+    private static ISymbol? Declared(ISymbol symbol, Compilation compilation)
+    {
+        if ((symbol as INamedTypeSymbol ?? symbol.ContainingType) is not { } type || symbol.GetDocumentationCommentId() is not { } id)
+        {
+            return null;
+        }
+        string name = MetadataNameOf(type);
+        foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols.OrderBy(a => a.Name == compilation.AssemblyName ? 0 : 1))
+        {
+            if (assembly.GetTypeByMetadataName(name) is { } declaring)
+            {
+                return symbol is INamedTypeSymbol ? declaring : declaring.GetMembers(symbol.MetadataName).FirstOrDefault(m => m.GetDocumentationCommentId() == id);
+            }
+        }
+        return null;
+
+        static string MetadataNameOf(INamedTypeSymbol type) => type.ContainingType is { } outer ? $"{MetadataNameOf(outer)}+{type.MetadataName}"
+            : type.ContainingNamespace is { IsGlobalNamespace: false } space ? $"{space.ToDisplayString()}.{type.MetadataName}" : type.MetadataName;
     }
 
     /// <summary>The server's writer of a library's code, from the composition the solution's workspace was made of.</summary>
