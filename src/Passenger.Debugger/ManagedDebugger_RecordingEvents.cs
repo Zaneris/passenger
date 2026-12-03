@@ -97,7 +97,7 @@ public partial class ManagedDebugger
 
     /// <summary>An exception's message as it stores it, from its bytes; null where it holds none or is no exception.</summary>
     private string? ExceptionMessage(RingValue exception) =>
-        LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(exception.Bytes)) is { } layout && FieldNamed(layout, "_message") is { Kind: CorElementType.STRING or CorElementType.CLASS } field
+        RecordedLayoutOf(exception.Bytes) is { } layout && FieldNamed(layout, "_message") is { Kind: CorElementType.STRING or CorElementType.CLASS } field
             && field.Offset + 8 <= exception.Bytes.Length && _process is ICorDebugProcess5 heap
             ? TextAt(heap, BinaryPrimitives.ReadUInt64LittleEndian(exception.Bytes.AsSpan((int)field.Offset)))
             : null;
