@@ -8,15 +8,16 @@ using Passenger.Text;
 
 namespace Passenger.App.Vcs;
 
-/// <summary>One thing a <see cref="ChoicePopup"/> offers: what it is called, what it says beside that, and what it is.</summary>
-public sealed record Choice(Words Label, Words Detail, object Value)
+/// <summary>One thing a <see cref="ChoicePopup"/> offers: what it is called, what it says beside that, and what it is;
+/// a label that is code (a text copied from an editor) in the code's look.</summary>
+public sealed record Choice(Words Label, Words Detail, object Value, bool IsCode = false)
 {
     /// <summary>A text of one or more lines (a commit's message, a text copied) by its first line, its other lines counted
-    /// beside it.</summary>
-    public static Choice OfLines(string text, object value)
+    /// beside it; in the code's look where it is code.</summary>
+    public static Choice OfLines(string text, object value, bool code = false)
     {
         string[] lines = text.TrimEnd('\r', '\n').Split('\n');
-        return new Choice(Words.Verbatim(lines[0].Trim()), lines.Length > 1 ? VcsWords.MoreLines(lines.Length - 1) : Words.Verbatim(string.Empty), value);
+        return new Choice(Words.Verbatim(lines[0].Trim()), lines.Length > 1 ? VcsWords.MoreLines(lines.Length - 1) : Words.Verbatim(string.Empty), value, code);
     }
 }
 
@@ -40,16 +41,16 @@ public sealed class ChoicePopup : SearchPopup<Choice>
     protected override void QueryChanged() => Show(Narrowed(choices, Query, c => c.Label, c => c.Detail), nothing);
 
     /// <summary>A choice's row: its label, and what it says beside that at the right, muted.</summary>
-    protected override Control Row() => RowOf<Choice>(c => c.Label, c => c.Detail);
+    protected override Control Row() => RowOf<Choice>(c => c.Label, c => c.Detail, code: c => c.IsCode);
 
     /// <summary>What a query leaves of a choice popup's choices, as every one narrows (<see cref="FuzzyMatch.Narrowed"/>):
     /// by the words their label and what they say beside it show.</summary>
     public static IReadOnlyList<T> Narrowed<T>(IReadOnlyList<T> choices, string query, Func<T, Words> label, Func<T, Words> detail) =>
         FuzzyMatch.Narrowed(choices, query, c => label(c).Shown, c => detail(c).Shown);
 
-    /// <summary>A choice popup's row: its label, muted where <paramref name="muted"/> says, and what it says beside that at
-    /// the right, muted.</summary>
-    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, bool>? muted = null)
+    /// <summary>A choice popup's row: its label, muted where <paramref name="muted"/> says and in the code's look where
+    /// <paramref name="code"/> says, and what it says beside that at the right, muted.</summary>
+    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, bool>? muted = null, Func<T, bool>? code = null)
         where T : class
     {
         TextBlock beside = ListRow.DetailText();
@@ -62,6 +63,7 @@ public sealed class ChoicePopup : SearchPopup<Choice>
             ShownWords.Set(beside, TextBlock.TextProperty, detail(choice));
             ShownWords.Set(named, TextBlock.TextProperty, label(choice));
             named.Classes.Set(StyleClasses.Muted, muted?.Invoke(choice) == true);
+            named.Classes.Set(StyleClasses.Code, code?.Invoke(choice) == true);
         });
     }
 }

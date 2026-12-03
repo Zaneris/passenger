@@ -95,9 +95,7 @@ internal sealed class MemoryByteGrid : ScrollViewer
 
     private static TextBlock Line()
     {
-        TextBlock line = new() { TextWrapping = TextWrapping.NoWrap };
-        line.Bind(TextBlock.FontFamilyProperty, line.GetResourceObservable(CodeFonts.Key));
-        return line;
+        return new TextBlock { TextWrapping = TextWrapping.NoWrap, Classes = { StyleClasses.Code } };
     }
 
     private void Pick(TextBlock row, int index, PointerPressedEventArgs e)

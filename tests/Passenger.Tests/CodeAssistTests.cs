@@ -980,6 +980,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.App.Vcs.ChoicePopup popup = (Passenger.App.Vcs.ChoicePopup)window.Popup!;
         Assert.True(popup.Rows.Take(2).Select(r => r.Label.English).SequenceEqual(["public int Read() => 1;", "/* Read */ int Read();"]),
             $"Paste from History listed [{string.Join("; ", popup.Rows.Select(r => r.Label))}], not the two lines copied, newest first");
+        // What was copied is code, shown as every list shows code.
+        TextBlock copied = popup.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "public int Read() => 1;");
+        Assert.True(copied.Classes.Contains(StyleClasses.Code), "Paste from History shows the code copied in the window's words' face, where every list shows code in the code class");
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
         Ui.Settle();

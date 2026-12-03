@@ -50,7 +50,7 @@ public partial class MainWindow
     }
 
     /// <summary>Paste from History: the texts copied, newest first (the clipboard's own first where another program put it
-    /// there), each by its first line, in a popup narrowed as words are typed; the one chosen is pasted at the carets of
+    /// there), each by its first line in the code's look, in a popup narrowed as words are typed; the one chosen is pasted at the carets of
     /// the editor shown as it opened, as Paste pastes, and goes on the clipboard.</summary>
     public async Task<ChoicePopup> ShowPasteHistoryAsync()
     {
@@ -59,7 +59,7 @@ public partial class MainWindow
         {
             Remember(new CopiedText(now, WholeLines: false));
         }
-        ChoicePopup popup = new(TitleOf(AppActions.PasteFromHistory), WindowWords.SearchCopied, [.. copied.Select(c => Choice.OfLines(c.Text, c))], Refusals.NothingCopied);
+        ChoicePopup popup = new(TitleOf(AppActions.PasteFromHistory), WindowWords.SearchCopied, [.. copied.Select(c => Choice.OfLines(c.Text, c, code: true))], Refusals.NothingCopied);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is CopiedText text)

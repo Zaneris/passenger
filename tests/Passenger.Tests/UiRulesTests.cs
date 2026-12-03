@@ -5701,6 +5701,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"(TextElement.GetFontFamily, the font a control inherits) or the code font in force (CodeFonts):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>Code shown in a pane, a list or a popup takes the code class (Shell.axaml's <c>.code</c>), the code's face at
+    /// the pane's step: a control given the code font by hand keeps the window's size and reads apart from every other
+    /// code shown. A FontFamily bound or set to the code font in force outside the theme fails here, naming its line; a
+    /// control drawing its own text reads it (CellGrid's TryFindResource).</summary>
+    [Fact]
+    public void Code_shown_in_the_window_takes_the_code_class_never_the_code_font_alone()
+    {
+        Regex byHand = new(@"FontFamilyProperty\b[^;\n]*\bCodeFonts\.Key\b");
+        string[] found = [.. UiFiles().SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
+            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal) && byHand.IsMatch(l.Text))
+            .Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(found.Length == 0, $"{found.Length} controls take the code font by hand, at the window's size, where code shown in the window takes "
+            + $"the code class's face and step: give each StyleClasses.Code:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        line.Bind(TextBlock.FontFamilyProperty, line.GetResourceObservable(CodeFonts.Key));");
+    }
+
     /// <summary>Muted words are made one way, by the muted class (MutedText, or the class on a TextBlock of its own), so a
     /// change to how muted words look is made once: a TextBlock's foreground bound by hand to the muted colour fails here.</summary>
     [Gate]

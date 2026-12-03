@@ -875,7 +875,6 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
         detail.MaxWidth = 460;
         DockPanel row = new() { Height = ListRow.Height, Children = { digit, detail, text } };
         AutomationProperties.SetLabeledBy(row, text);
-        string? detailFont = null;
         return row.Showing<Choice>(choice =>
         {
             digit.Text = choice.Mnemonic?.ToString();
@@ -883,7 +882,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             ShownWords.Set(text, TextBlock.TextProperty, choice.Text);
             ShownWords.Set(detail, TextBlock.TextProperty, choice.Detail);
             detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
-            detail.Resource(TextBlock.FontFamilyProperty, ref detailFont, choice.DetailIsCode ? CodeFonts.Key : null);
+            detail.Classes.Set(StyleClasses.Code, choice.DetailIsCode);
         });
     }
 
