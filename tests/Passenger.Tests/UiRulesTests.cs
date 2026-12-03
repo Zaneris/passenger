@@ -5648,6 +5648,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 && !f.Path.EndsWith("Dialog.cs", StringComparison.Ordinal) && !f.Path.Contains("/Docking/", StringComparison.Ordinal))
             .SelectMany(f => Regex.Matches(f.Text, @"HairlineDivider\(GridResizeDirection\.Columns").Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
         Assert.True(found.Length == 0, $"{found.Length} tool windows' panes stand side by side however narrow the window: make each a PaneSplit:\n{string.Join("\n", found)}");
+        Regex leastByHand = new(@"\.RowDefinitions\[\d+\]\.MinHeight\s*=");
+        string[] least = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/PaneSplit.cs", StringComparison.Ordinal) && !f.Path.Contains("/Docking/", StringComparison.Ordinal))
+            .SelectMany(f => leastByHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(least.Length == 0, $"{least.Length} panes' least heights are set by hand, which PaneSplit lays again at its first measure, so the pane can be "
+            + $"dragged shut: give each through PaneSplit.FirstLeastHigh and SecondLeastHigh:\n{string.Join("\n", least)}");
     }
 
     /// <summary>Every tool window's bars are the shared pieces, ToolBars.Top along its top and ToolBars.Side down its left,
