@@ -220,7 +220,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             Children.Insert(Children.IndexOf(body), waiting);
         }
         waiting.Say(said);
-        waitingRerun.IsVisible = rerun;
+        waitingRerun.IsVisible = rerun && rerunRefused is null;
     }
 
     /// <summary>What the bar over the console says of its program, null while it shows none.</summary>
@@ -774,8 +774,37 @@ public sealed class OutputView : DockPanel, IOwnKeys
     {
         this.running = running;
         stop.IsEnabled = running;
-        rerun.IsEnabled = !running || RerunsWhileRunning;
+        FollowRerun();
         ShowEmpty();
+    }
+
+    /// <summary>Why Rerun cannot start what the console ran again now (its folder no longer trusted), Rerun greyed saying
+    /// so; null where it can.</summary>
+    public Words? RerunRefused
+    {
+        get => rerunRefused;
+        set
+        {
+            UiThread.Check();
+            rerunRefused = value;
+            FollowRerun();
+        }
+    }
+
+    private Words? rerunRefused;
+
+    private void FollowRerun()
+    {
+        if (ActionTips.ActionOf(rerun) is null)
+        {
+            ToolButtons.Grey(rerun, rerunRefused);
+        }
+        else
+        {
+            // Under the action's name and keys, which the keymap in force says again as it changes.
+            ActionTips.About(rerun, rerunRefused);
+        }
+        rerun.IsEnabled = rerunRefused is null && (!running || RerunsWhileRunning);
     }
 
     /// <summary>Puts text in before the line being typed (at the end when there is none), its error runs coloured, and

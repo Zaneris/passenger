@@ -422,6 +422,7 @@ public sealed partial class BuildRunController
         {
             return;
         }
+        tab.Console.RerunRefused = Untrusted();
         tab.Console.RerunClicked += (_, _) => IdeErrors.Observe(RestartPartAsync(tab));
         tab.Console.StopClicked += (_, _) => tab.Stop();
         tab.Runner.Exited += (_, _) => RunningChanged?.Invoke(this, EventArgs.Empty);
@@ -488,6 +489,11 @@ public sealed partial class BuildRunController
     public async Task<bool> RestartPartAsync(PartRun part)
     {
         UiThread.Check();
+        if (Untrusted() is { } untrusted)
+        {
+            part.Console.Say(untrusted, error: true);
+            return false;
+        }
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.Restarting(part.Name)) is not { } work)
         {
             part.Console.Say(parts.Work.Busy(AppActions.RunProgram), error: true);

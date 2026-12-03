@@ -36,7 +36,7 @@ public sealed class WorkspaceTrustTests
     /// <summary>Trust is the person's: asked once and kept, a parent covering its folders and a folder in a Git
     /// repository trusted with the repository, a kept trust below the repository's top asked again naming it, a new
     /// solution made in a repository not trusted opening untrusted, and trust taken back in Settings ending the
-    /// language server, saying what runs on and asking again at the next open.</summary>
+    /// language server, saying what runs on, greying its Rerun and asking again at the next open.</summary>
     [AvaloniaFact]
     public void Trust_is_asked_once_kept_covers_what_it_should_and_is_taken_back_only_in_settings()
     {
@@ -432,6 +432,9 @@ public sealed class WorkspaceTrustTests
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
             Assert.True(window.Runner.IsRunning, "Taking the trust back ended the program the person started");
             Assert.Equal(Refusals.UntrustedRunsOn(["the program"]).Shown, window.TrustSaid);
+            // A Rerun would start the program again: the Run window's greys, as the action does.
+            Assert.Equal(Refusals.Untrusted.Shown, window.BottomPanel.Run.RerunRefused?.Shown);
+            Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.Rerun, window.Actions.Context())?.Shown);
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
             Ui.WaitFor(() => window.TrustSaid == Refusals.UntrustedSaid.Shown, () => $"the banner to say only that the folder is not trusted once the program ended ({window.TrustSaid})");

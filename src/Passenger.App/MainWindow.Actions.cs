@@ -562,7 +562,7 @@ public partial class MainWindow
             {
                 DebugSelected(record: true);
             }
-        }, _ => session.Debug.WhyNotRestartToRecord());
+        }, _ => buildRun.Untrusted() ?? session.Debug.WhyNotRestartToRecord());
         Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 13));
         // Every program debugged, where Stop ends the one chosen in the Debug window.
         Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 14));

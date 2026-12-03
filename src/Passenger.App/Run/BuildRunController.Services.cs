@@ -318,7 +318,8 @@ public sealed partial class BuildRunController
     /// of a run (the container run under way, when none is given) now, or null: no such service there, or what its run says
     /// (<see cref="ServiceRun.WhyNot"/>).</summary>
     public Words? WhyNotOnService(string action, string? name, ServiceRun? run = null) =>
-        (run ?? (IsRunning ? Containers : null)) is not { } of ? NoContainerRun
+        action != AppActions.ServiceAttach && Untrusted() is { } untrusted ? untrusted
+        : (run ?? (IsRunning ? Containers : null)) is not { } of ? NoContainerRun
         : ServiceOf(of, name) is ({ } service, null) ? of.WhyNot(action, service)
         : ServiceOf(of, name).WhyNot;
 
@@ -574,6 +575,11 @@ public sealed partial class BuildRunController
             _ => "profile",
         };
         UiThread.Check();
+        // Each but Attach starts the service's program again, its folder's code.
+        if (action != AppActions.ServiceAttach && Untrusted() is { } untrusted)
+        {
+            return Said(untrusted);
+        }
         if (run is null)
         {
             return Said(ServiceOfRun(name).WhyNot!);
@@ -613,6 +619,11 @@ public sealed partial class BuildRunController
         if (session.ServiceRuns.Select(run => (Run: run, Named: run.Held.Where(h => names.Contains(run.SessionName(h))).ToList())).FirstOrDefault(r => r.Named.Count > 0)
             is not ({ } run, { } named))
         {
+            return false;
+        }
+        if (Untrusted() is { } untrusted)
+        {
+            parts.Say(untrusted);
             return false;
         }
         List<string> rude = [.. outcome.Problems.Where(p => p.Severity == ProblemSeverity.Error && p.Path is not null).Select(p => p.Path!)];

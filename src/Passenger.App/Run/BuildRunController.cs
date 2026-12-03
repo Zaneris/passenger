@@ -409,9 +409,20 @@ public sealed partial class BuildRunController
         BuildCause cause = BuildCause.Explicit, string? output = null) => Start(kind, projects, then, framework, cause, null, null, output);
 
     /// <summary>Why nothing of the open folder's code may start now: it is not trusted (<see cref="WorkspaceTrust"/>), its
-    /// trust never given or taken back since; null where it may. The one check of every build and container run, wherever
-    /// it is asked for, and of what greys them.</summary>
+    /// trust never given or taken back since; null where it may. The one check of every build, container run and restart of
+    /// a run, wherever it is asked for, and of what greys them.</summary>
     public Words? Untrusted() => session.Folder is { } folder && !WorkspaceTrust.Trusts(folder) ? Refusals.Untrusted : null;
+
+    /// <summary>The Run window's consoles grey their Rerun as the folder's trust now stands (<see cref="Untrusted"/>).</summary>
+    public void FollowTrust()
+    {
+        Words? untrusted = Untrusted();
+        parts.Views.Run.RerunRefused = untrusted;
+        foreach (PartRun part in partRuns)
+        {
+            part.Console.RerunRefused = untrusted;
+        }
+    }
 
     /// <summary>What a dotnet build of a target is given for the build configuration chosen (none for the one MSBuild takes):
     /// the run's own where the build under way is a run's, else the folder's.</summary>
@@ -1996,6 +2007,11 @@ public sealed partial class BuildRunController
         {
             return false;
         }
+        if (Untrusted() is { } untrusted)
+        {
+            parts.Say(untrusted);
+            return false;
+        }
         if (partRuns.FirstOrDefault(p => p.Name == name && p.Project is not null) is { } part)
         {
             parts.Say(LaunchWords.RestartingToApply(name));
@@ -2593,6 +2609,10 @@ public sealed partial class BuildRunController
     public async Task<Words?> RerunAsync()
     {
         UiThread.Check();
+        if (Untrusted() is { } untrusted)
+        {
+            return Said(untrusted);
+        }
         if (session.Configurations.Chosen is not { } chosen)
         {
             return Said(session.NothingTo("run"));
@@ -2718,6 +2738,10 @@ public sealed partial class BuildRunController
     /// could not.</summary>
     public async Task<Words?> RestartDebugAsync(string name)
     {
+        if (Untrusted() is { } untrusted)
+        {
+            return untrusted;
+        }
         if (profileTabs.TryGetValue(name, out (RunConfiguration Profile, RunConfiguration Project, int Place) member)
             && session.Debug.CopiesOf(member.Profile.Name).Any(c => c.Tab.Name == name))
         {

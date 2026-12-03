@@ -313,6 +313,7 @@ public partial class MainWindow
         ForgetRunMarks();
         buildRun = new BuildRunController(next, BuildRunParts());
         BuildRunController runs = buildRun;
+        runs.FollowTrust();
         // Detach acts on the container run under way: whole from the Run window or with nothing chosen, else the chosen service alone.
         next.Debug.RunDetach = new(runs.DetachesContainers, runs.WhyNotDetachContainers, runs.DetachContainersAsync);
         BindAspire(next);
