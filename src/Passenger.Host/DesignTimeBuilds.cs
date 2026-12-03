@@ -27,8 +27,9 @@ internal static class DesignTimeBuilds
         ["SkipCompilerExecution"] = "true",
         ["ContinueOnError"] = "ErrorAndContinue",
         ["ShouldUnsetParentConfigurationAndPlatform"] = "false",
-        // Else Compile's dependencies make (and on macOS sign) obj/…/apphost, which a build beside this one makes too.
-        ["UseAppHost"] = "false",
+        // Else Compile's dependencies make (and on macOS sign) obj/…/apphost, which a build beside this one makes too. Never
+        // UseAppHost=false, which every build this one runs takes, and a self-contained one refuses (NETSDK1067).
+        ["ComputeNETCoreBuildOutputFiles"] = "false",
         // Unity.Sdk's IL post-processing (Unity's MSBuild mode) runs after Compile on the assembly no design-time build makes.
         ["SkipILPostProcessing"] = "true",
     };
@@ -277,7 +278,7 @@ internal static class DesignTimeBuilds
         BuildRequestData request = new(instance, targets, inMemory, BuildRequestDataFlags.ProvideProjectStateAfterBuild);
         TaskCompletionSource<BuildResult> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         BuildSubmission submission = BuildManager.DefaultBuildManager.PendBuildRequest(request);
-        List<BuildDiagnostic> logged = diagnostics.Register(submission.SubmissionId);
+        diagnostics.Register(submission.SubmissionId, project.FullPath);
         submission.ExecuteAsync(s =>
         {
             try
@@ -403,61 +404,71 @@ internal static class DesignTimeBuilds
 
     private static string Full(string glob) => Path.GetFullPath(glob);
 
-    /// <summary>The errors and warnings each build logged, by its submission.</summary>
+    /// <summary>The errors and warnings each build logged, by its submission, each the built project's: one logged in a
+    /// build of another project the build ran (an MSBuild task's) left the built project unloaded all the same.</summary>
     private sealed class DiagnosticLogger : ILogger
     {
-        private readonly ConcurrentDictionary<int, List<BuildDiagnostic>> bySubmission = new();
+        private readonly ConcurrentDictionary<int, (string Project, List<BuildDiagnostic> Logged)> bySubmission = new();
 
         public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
 
         public string? Parameters { get; set; }
 
-        public List<BuildDiagnostic> Register(int submission) => bySubmission.GetOrAdd(submission, _ => []);
+        public void Register(int submission, string project) => bySubmission[submission] = (project, []);
 
         public IReadOnlyList<BuildDiagnostic> Take(int submission)
         {
-            if (!bySubmission.TryRemove(submission, out List<BuildDiagnostic>? logged))
+            if (!bySubmission.TryRemove(submission, out (string Project, List<BuildDiagnostic> Logged) built))
             {
                 return [];
             }
-            lock (logged)
+            lock (built.Logged)
             {
-                return [.. logged];
+                return [.. built.Logged];
             }
         }
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) =>
-                Add(e.BuildEventContext, new BuildDiagnostic(true, Placed(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile), e.ProjectFile ?? string.Empty));
-            eventSource.WarningRaised += (_, e) =>
-                Add(e.BuildEventContext, new BuildDiagnostic(false, Placed(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile), e.ProjectFile ?? string.Empty));
+            eventSource.ErrorRaised += (_, e) => Add(e.BuildEventContext, true, e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile);
+            eventSource.WarningRaised += (_, e) => Add(e.BuildEventContext, false, e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile);
         }
 
         /// <summary>A message about a file of the project's own other than its project file (a .feature a generator read)
-        /// begun with that file from the project's folder and its place, as MSBuild writes one: "Features/A.feature(2,1): ".</summary>
-        private static string Placed(string? message, string? file, int line, int column, string? project)
+        /// begun with that file from the project's folder and its place, as MSBuild writes one: "Features/A.feature(2,1): ";
+        /// one logged in another project's build begun with that project's file, or its own file named, from the built
+        /// project's folder ("../Helper/Helper.csproj: ").</summary>
+        private static string Placed(string? message, string? file, int line, int column, string? logger, string built)
         {
-            if (string.IsNullOrEmpty(file) || Path.GetDirectoryName(project) is not { Length: > 0 } folder)
+            string folder = Path.GetDirectoryName(built)!;
+            string place = line <= 0 ? string.Empty : column <= 0 ? $"({line})" : $"({line},{column})";
+            if (!string.IsNullOrEmpty(logger) && !PathNames.Same(logger, built) && Path.GetDirectoryName(logger) is { Length: > 0 } other)
+            {
+                string? named = string.IsNullOrEmpty(file) ? null : Path.GetFullPath(file, other);
+                return named is not null && !PathNames.Same(named, logger) && PathNames.IsUnder(named, other)
+                    ? $"{PathNames.Route(named, folder)}{place}: {message}"
+                    : $"{PathNames.Route(logger, folder)}: {message}";
+            }
+            if (string.IsNullOrEmpty(file))
             {
                 return message ?? string.Empty;
             }
             string full = Path.GetFullPath(file, folder);
-            if (PathNames.Same(full, project!) || !PathNames.IsUnder(full, folder))
+            if (PathNames.Same(full, built) || !PathNames.IsUnder(full, folder))
             {
                 return message ?? string.Empty;
             }
-            string place = line <= 0 ? string.Empty : column <= 0 ? $"({line})" : $"({line},{column})";
             return $"{PathNames.Shown(full, folder)}{place}: {message}";
         }
 
-        private void Add(BuildEventContext? context, BuildDiagnostic diagnostic)
+        private void Add(BuildEventContext? context, bool error, string? message, string? file, int line, int column, string? logger)
         {
-            if (context is not null && bySubmission.TryGetValue(context.SubmissionId, out List<BuildDiagnostic>? logged))
+            if (context is not null && bySubmission.TryGetValue(context.SubmissionId, out (string Project, List<BuildDiagnostic> Logged) built))
             {
-                lock (logged)
+                BuildDiagnostic diagnostic = new(error, Placed(message, file, line, column, logger, built.Project), built.Project);
+                lock (built.Logged)
                 {
-                    logged.Add(diagnostic);
+                    built.Logged.Add(diagnostic);
                 }
             }
         }

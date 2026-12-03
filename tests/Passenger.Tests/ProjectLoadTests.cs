@@ -82,14 +82,15 @@ public sealed class ProjectLoadTests : IDisposable
     }
 
     /// <summary>A solution that does not read, a nuget.config that does not, a load failing as it builds, a read-only
-    /// folder and a local source not there each say why where the person looks, the folder's projects still open, as
-    /// one flow, each step the check one test made in an instance of its own.</summary>
+    /// folder and a local source not there each say why where the person looks, the folder's projects still open, and a
+    /// self-contained program loads, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_load_that_fails_says_why_and_leaves_the_folder_open()
     {
         Flow.StepApart<ProjectLoadTests>("a solution that does not read is an error in the status bar its folders projects open and its file marked until it reads", t => t.A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads());
         Flow.StepApart<ProjectLoadTests>("a project under a nuget config that does not read says its restores error until a restore succeeds", t => t.A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds());
-        Flow.StepApart<ProjectLoadTests>("a project whose load fails as it builds says why and no question of its code waits for its restore", t => t.A_project_whose_load_fails_as_it_builds_says_why_and_no_question_of_its_code_waits_for_its_restore());
+        Flow.StepApart<ProjectLoadTests>("a project whose load fails as it builds or in a build it runs says why under it and no question of its code waits for its restore", t => t.A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore());
+        Flow.StepApart<ProjectLoadTests>("a self contained program and one its design time build builds self contained load with their code", t => t.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code());
         Flow.StepApart<ProjectLoadTests>("a link in problems pressed as the load is reported again opens its advisory once let go", t => t.A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go());
         Flow.Step("a read-only folder and a missing local source are each said as they are", () => Cases.All(
             ("a project in a read only folder is said to be read only where msbuild cannot write", () => Flow.StepApart("a project in a read only folder is said to be read only where msbuild cannot write", () => new ProjectLoadTests(), t => t.A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write())),
@@ -338,18 +339,72 @@ public sealed class ProjectLoadTests : IDisposable
 
     /// <summary>A project MSBuild evaluates whose load fails as it is built at design time is listed under it in Problems
     /// with its build's error, and no question of its code waits for a restore of it, which the language server runs only
-    /// for a project it took in.</summary>
-    private void A_project_whose_load_fails_as_it_builds_says_why_and_no_question_of_its_code_waits_for_its_restore()
+    /// for a project it took in. One whose design-time build fails in a build of another project it runs (an MSBuild
+    /// task's) is listed under it too, the error said from the other project's file, never only under that project.</summary>
+    private void A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore()
     {
         TestFolders.Write(folder, "Bad/Bad.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
             + "  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Bad refuses to compile\" />\n  </Target>\n</Project>\n");
         string greeter = PathNames.Canonical(TestFolders.Write(folder, "Bad/Greeter.cs", "namespace Bad;\n\npublic class Greeter\n{\n}\n"));
+        TestFolders.Write(folder, "Caller/Caller.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
+            + "  <Target Name=\"AskBad\" BeforeTargets=\"CoreCompile\">\n    <MSBuild Projects=\"../Bad/Bad.csproj\" Targets=\"Refuse\" />\n  </Target>\n</Project>\n");
+        TestFolders.Write(folder, "Caller/Calling.cs", "namespace Caller;\n\npublic class Calling\n{\n}\n");
         MainWindow window = Open();
         ProblemsModel problems = window.BottomPanel.Problems;
+        string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"));
         Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Bad" } && p.Message.Contains("Bad refuses to compile", StringComparison.Ordinal))
             && window.Session.Projects.Any(p => p.Name == "Bad" && p.Evaluated is not null),
-            () => $"Problems to list Bad's load failing as it builds, and Bad evaluated (Problems lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"))}])");
+            () => $"Problems to list Bad's load failing as it builds, and Bad evaluated (Problems lists [{Listed()}])");
         Assert.False(window.CSharpService!.AwaitsRestore(greeter), "A question of the code of Bad, which did not load, waits for its restore, which never comes");
+        Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Caller", Message: "../Bad/Bad.csproj: Bad refuses to compile" }),
+            () => $"Problems to list Caller's load failing in the build of Bad it runs, under Caller and from Bad's file, as Caller is what did not load (Problems lists [{Listed()}])");
+        window.Close();
+    }
+
+    /// <summary>A program built self-contained for this system, whose design-time build begins a build of another program
+    /// self-contained for it (an MSBuild task giving it the runtime identifier, as Passenger's own app builds its helper
+    /// host; BeforeBuild, the build's first step, where the SDK checks the program, as nothing here was compiled), loads with
+    /// its code and so does the other: no property a design-time build is given makes a build it runs one the SDK refuses
+    /// (NETSDK1067, a self-contained program with no apphost). Neither downloads a runtime pack.</summary>
+    private void A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code()
+    {
+        string host = PathNames.Canonical(TestFolders.Write(folder, "Host/Host.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <RuntimeIdentifier>$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+                <SelfContained>true</SelfContained>
+                <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+              </PropertyGroup>
+              <Target Name="IncludeHelper" BeforeTargets="CoreCompile">
+                <MSBuild Projects="../Helper/Helper.csproj" Targets="BeforeBuild" Properties="RuntimeIdentifier=$(NETCoreSdkRuntimeIdentifier)" />
+              </Target>
+            </Project>
+
+            """));
+        string launcher = PathNames.Canonical(TestFolders.Write(folder, "Host/Program.cs", "System.Console.WriteLine(Launcher.Name);\n\npublic static class Launcher\n{\n    public const string Name = \"host\";\n}\n"));
+        string helper = PathNames.Canonical(TestFolders.Write(folder, "Helper/Helper.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+                <RuntimeIdentifiers>$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifiers>
+                <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+              </PropertyGroup>
+            </Project>
+
+            """));
+        TestFolders.Write(folder, "Helper/Program.cs", "System.Console.WriteLine(\"helper\");\n");
+        MainWindow window = Open();
+        ProblemsModel problems = window.BottomPanel.Problems;
+        IReadOnlyList<Passenger.Lsp.SymbolInformation> found = Ui.Await(window.CSharpService!.Session!.SymbolsAsync("Launcher"), "the language server's symbols named Launcher");
+        Assert.True(window.CSharpService.FailedLoadOf(host) is null && window.CSharpService.FailedLoadOf(helper) is null
+            && !problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Project is "Host" or "Helper"),
+            $"A self-contained program, or the one its design-time build builds self-contained, failed to load: Problems lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"))}]");
+        Assert.True(found.Any(s => PathNames.Same(Passenger.Lsp.DocumentUris.ToPath(s.Location.Uri), launcher)),
+            $"The language server holds no Launcher in the self-contained program's code, found [{string.Join(", ", found.Select(s => $"{s.Name} in {s.Location.Uri}"))}]");
         window.Close();
     }
 
