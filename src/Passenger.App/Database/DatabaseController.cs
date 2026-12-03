@@ -88,6 +88,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
 
     public DatabaseSource? Find(Guid id) => Sources.FirstOrDefault(s => s.Id == id);
 
+    /// <summary>The files the found connections were read from, canonical.</summary>
+    public IReadOnlyCollection<string> FoundFiles => [.. found.SelectMany(s => s.FoundAs?.Files ?? []).Distinct(PathNames.Comparer)];
+
     /// <summary>Whether a found connection was read from a file (a canonical path).</summary>
     public bool ReadFrom(string path) => found.Any(s => s.FoundAs?.Files.Any(f => PathNames.Same(f, path)) == true);
 

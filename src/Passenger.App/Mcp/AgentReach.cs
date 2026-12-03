@@ -19,19 +19,31 @@ namespace Passenger.App.Mcp;
 /// path is canonical (<see cref="PathNames.Canonical"/>), so one through a link out of the folder is where it leads.</summary>
 public static class AgentReach
 {
-    /// <summary>The files Passenger wrote for an agent's call, by canonical path, each with the text it held before the first
-    /// of them (empty where it held none, or more than <see cref="MostHeld"/>), until written again outside one (the person's
-    /// save) or opened by the person: what a solution or an AppHost's source names beside the folder reaches no further than
-    /// before (<see cref="ProjectSession.Reached"/>), nor does an agent connect what it wrote into a file DB Deck finds
-    /// connections in (<see cref="WroteAnew"/>).</summary>
+    /// <summary>The files Passenger wrote for an agent's call, and those an agent's terminal command changed (<see cref="Heard"/>),
+    /// by canonical path, each with the text it held before (empty where none, more than <see cref="MostHeld"/>, or not read
+    /// before the command), until written outside one (the person's save) or opened by the person: what a solution or an
+    /// AppHost's source names beside the folder reaches no further than before (<see cref="ProjectSession.Reached"/>), nor
+    /// does an agent connect what it wrote into a file DB Deck finds connections in (<see cref="WroteAnew"/>).</summary>
     private static readonly ConcurrentDictionary<string, string> Written = new(PathNames.Comparer);
+
+    /// <summary>The agents' terminal commands running, or ended within <see cref="WatchedTree.DropReach"/>, whose folder's
+    /// changes heard meanwhile are theirs; under <see cref="CommandsGate"/>.</summary>
+    private static readonly List<TerminalCommand> Commands = [];
+
+    /// <summary>The files the person saved while a command ran, whose change the watcher hears as theirs once; under <see cref="CommandsGate"/>.</summary>
+    private static readonly HashSet<string> PersonsSaves = new(PathNames.Comparer);
+
+    private static readonly Lock CommandsGate = new();
+
+    /// <summary>How many of <see cref="Commands"/> there are, read without the gate.</summary>
+    private static int commanding;
 
     /// <summary>The longest file whose text before an agent's first write is kept, a settings file's many times over.</summary>
     private const long MostHeld = 1024 * 1024;
 
     static AgentReach() => FileText.Writing += path =>
     {
-        if (AgentCall.Current is null && Written.IsEmpty)
+        if (AgentCall.Current is null && Written.IsEmpty && Volatile.Read(ref commanding) == 0)
         {
             return;
         }
@@ -43,8 +55,108 @@ public static class AgentReach
         else
         {
             Written.TryRemove(canonical, out _);
+            PersonSaved(canonical);
         }
     };
+
+    /// <summary>An agent's command typed into a terminal in <paramref name="folder"/> (a canonical path), the text and stamp of
+    /// each file <paramref name="held"/> names (those DB Deck finds connections in) read first, off the window's thread: what
+    /// the folder's watcher hears changed from now until a moment after it is ended (disposed) is the agent's, and as it
+    /// ends, each of those files it changed, however late the watcher hears it.</summary>
+    public static async Task<IAsyncDisposable> CommandAsync(string folder, Func<IEnumerable<string>> held, CancellationToken cancel)
+    {
+        Dictionary<string, (string Text, FileStamp? Stamp)> before = await BackgroundWork.Run(
+            () => held().Distinct(PathNames.Comparer).ToDictionary(file => file, file => (Held(file), FileStamp.Of(file)), PathNames.Comparer), cancel);
+        TerminalCommand command = new(folder, before);
+        lock (CommandsGate)
+        {
+            Commands.Add(command);
+            commanding = Commands.Count;
+        }
+        return command;
+    }
+
+    /// <summary>What the open folder's watcher heard changed, canonical paths under <paramref name="folder"/>: each is written
+    /// for an agent where an agent's command ran there meanwhile (<see cref="CommandAsync"/>), as far as the watcher can tell,
+    /// but a save of the person's own heard.</summary>
+    public static void Heard(string folder, IEnumerable<string> paths)
+    {
+        TerminalCommand[] running;
+        lock (CommandsGate)
+        {
+            Commands.RemoveAll(c => c.Over);
+            commanding = Commands.Count;
+            if (Commands.Count == 0)
+            {
+                PersonsSaves.Clear();
+                return;
+            }
+            running = [.. Commands.Where(c => PathNames.Same(c.Folder, folder))];
+        }
+        foreach (string path in paths)
+        {
+            bool persons;
+            lock (CommandsGate)
+            {
+                persons = PersonsSaves.Remove(path);
+            }
+            if (!persons && running.Length > 0)
+            {
+                Written.GetOrAdd(path, file => running.Select(c => c.Before.TryGetValue(file, out (string Text, FileStamp? Stamp) held) ? held.Text : null).OfType<string>().FirstOrDefault()
+                    ?? string.Empty);
+            }
+        }
+    }
+
+    /// <summary>A save of the person's own while commands run: neither the watcher's word of it nor its stamp is theirs.</summary>
+    private static void PersonSaved(string canonical)
+    {
+        lock (CommandsGate)
+        {
+            Commands.RemoveAll(c => c.Over);
+            commanding = Commands.Count;
+            if (Commands.Count == 0)
+            {
+                PersonsSaves.Clear();
+                return;
+            }
+            PersonsSaves.Add(canonical);
+            foreach (TerminalCommand command in Commands)
+            {
+                command.Saved.Add(canonical);
+            }
+        }
+    }
+
+    /// <summary>An agent's terminal command, ended a moment after it is disposed, so what the watcher hears late of it is its own.</summary>
+    private sealed class TerminalCommand(string folder, IReadOnlyDictionary<string, (string Text, FileStamp? Stamp)> before) : IAsyncDisposable
+    {
+        private Deadline? ends;
+
+        public string Folder { get; } = folder;
+
+        /// <summary>The text and stamp of each file DB Deck finds connections in as it began, by canonical path.</summary>
+        public IReadOnlyDictionary<string, (string Text, FileStamp? Stamp)> Before { get; } = before;
+
+        /// <summary>The files the person saved while it ran, under <see cref="CommandsGate"/>.</summary>
+        public HashSet<string> Saved { get; } = new(PathNames.Comparer);
+
+        /// <summary>Whether it ended longer ago than the watcher may hear late of it; read under <see cref="CommandsGate"/>.</summary>
+        public bool Over => ends is { Passed: true };
+
+        public async ValueTask DisposeAsync()
+        {
+            string[] changed = await BackgroundWork.Run(() => Before.Where(file => FileStamp.Of(file.Key) != file.Value.Stamp).Select(file => file.Key).ToArray());
+            lock (CommandsGate)
+            {
+                foreach (string file in changed.Where(f => !Saved.Contains(f)))
+                {
+                    Written.GetOrAdd(file, Before[file].Text);
+                }
+                ends ??= Deadline.In(WatchedTree.DropReach);
+            }
+        }
+    }
 
     /// <summary>A file's text as it is before an agent's call writes it; empty where there is none or too much.</summary>
     private static string Held(string path)

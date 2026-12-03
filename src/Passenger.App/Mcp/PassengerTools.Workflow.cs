@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using ModelContextProtocol.Server;
+using Passenger.App.Database;
 using Passenger.App.Migrations;
 using Passenger.App.Packages;
 using Passenger.App.Profiling;
@@ -968,15 +969,47 @@ public sealed partial class PassengerTools
     public Task<string> TerminalRun(string command, int waitSeconds = 15, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         (TerminalSession shell, SemaphoreSlim turn) = await TerminalTurnAsync(cancel);
+        IAsyncDisposable? running = null;
         try
         {
-            return Masked(await TypedAsync(shell, command, waitSeconds, atShell: shell == window.TerminalPanel.AgentShell, cancel));
+            if (Session.Folder is { } folder)
+            {
+                string[] projects = [.. Session.Projects.Select(p => p.Folder).Distinct(PathNames.Comparer)];
+                IReadOnlyCollection<string> found = window.Database.FoundFiles;
+                running = await AgentReach.CommandAsync(PathNames.Canonical(folder), () => [.. found, .. DatabaseDiscovery.SettingsIn(projects)], cancel);
+            }
+            (string printed, bool ended) = await TypedAsync(shell, command, waitSeconds, atShell: shell == window.TerminalPanel.AgentShell, cancel);
+            if (!ended && running is not null)
+            {
+                EndsWith(shell, running);
+                running = null;
+            }
+            return Masked(printed);
         }
         finally
         {
+            if (running is not null)
+            {
+                await running.DisposeAsync();
+            }
             turn.Release();
         }
     });
+
+    /// <summary>An agent's command still running as its call answers is its own until the terminal marks it ended, or ends
+    /// (one marking no command's end, until it ends).</summary>
+    private static void EndsWith(TerminalSession shell, IAsyncDisposable running)
+    {
+        EventHandler<int>? ended = null;
+        ended = (_, _) =>
+        {
+            shell.CommandEnded -= ended;
+            shell.Exited -= ended;
+            IdeErrors.Observe(running.DisposeAsync().AsTask());
+        };
+        shell.CommandEnded += ended;
+        shell.Exited += ended;
+    }
 
     /// <summary>Each terminal's turns: one agent's command typed and answered at a time, by whichever agent, so no
     /// answer holds another's output.</summary>
@@ -1010,9 +1043,9 @@ public sealed partial class PassengerTools
 
     /// <summary>Types a command into a terminal and presses Enter, then answers what it printed once it has ended (the
     /// terminal prompts again, or its program ended), or once <paramref name="waitSeconds"/> have passed, saying then that it
-    /// still runs. A shell (<paramref name="atShell"/>) prompting otherwise than it did (a cd's new folder) has ended the
-    /// command once quiet with nothing it started in front of it (<see cref="DotnetProcesses.ShellInFront"/>).</summary>
-    private static async Task<string> TypedAsync(TerminalSession shell, string command, int waitSeconds, bool atShell, CancellationToken cancel)
+    /// still runs, and whether it ended. A shell (<paramref name="atShell"/>) prompting otherwise than it did (a cd's new
+    /// folder) has ended the command once quiet with nothing it started in front of it (<see cref="DotnetProcesses.ShellInFront"/>).</summary>
+    private static async Task<(string Printed, bool Ended)> TypedAsync(TerminalSession shell, string command, int waitSeconds, bool atShell, CancellationToken cancel)
     {
         TerminalScreen screen = shell.Screen;
         // By its number, which stays the line's own as the scrollback's oldest drop past its limit.
@@ -1060,8 +1093,8 @@ public sealed partial class PassengerTools
             lines.Add(screen.LineAt(line).Text());
         }
         string printed = string.Join('\n', lines).TrimEnd();
-        return ended || !shell.IsRunning ? printed
-            : $"{printed}\nStill running after {Durations.Said(limit)}: {McpTools.Output} of terminal shows what it prints from here, and the next {McpTools.TerminalRun}'s line goes to it";
+        return ended || !shell.IsRunning ? (printed, true)
+            : ($"{printed}\nStill running after {Durations.Said(limit)}: {McpTools.Output} of terminal shows what it prints from here, and the next {McpTools.TerminalRun}'s line goes to it", false);
     }
 
     /// <summary>The shell of the agents' own (<see cref="ToolWindows.TerminalPanel.AgentShell"/>) at its first prompt, one

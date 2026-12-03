@@ -118,6 +118,12 @@ internal static class DatabaseDiscovery
         return found;
     }
 
+    /// <summary>The settings files and launch profiles in projects' folders that name connections, canonical. Reads the disk.</summary>
+    internal static IEnumerable<string> SettingsIn(IEnumerable<string> folders) => folders.Where(Directory.Exists)
+        .SelectMany(folder => Directory.EnumerateFiles(folder, "appsettings*.json").Where(AppSettingsFiles.Is)
+            .Append(LaunchProfile.SettingsIn(folder)).Where(File.Exists))
+        .Select(PathNames.Canonical);
+
     /// <summary>Whether an image is Redis's, or Valkey's or Garnet's, which take its commands.</summary>
     internal static bool RedisImage(string? image) => image is not null
         && (image.Contains("redis", StringComparison.OrdinalIgnoreCase) || image.Contains("valkey", StringComparison.OrdinalIgnoreCase) || image.Contains("garnet", StringComparison.OrdinalIgnoreCase));

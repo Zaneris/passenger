@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Passenger.App;
+using Passenger.App.Database;
 using Passenger.App.Mcp;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -156,14 +157,67 @@ public sealed class McpReachTests : McpRig
     }
 
     /// <summary>What an attached agent's edits reach as one flow, each step one test's check in an instance of its own:
-    /// in a window whose folder is not trusted the project its solution names beside it refused, and its edits of the
-    /// solution and of an AppHost reaching and lending nothing beside what the person had.</summary>
+    /// in a window whose folder is not trusted the project its solution names beside it refused, its edits of the solution
+    /// and of an AppHost reaching and lending nothing beside what the person had, and a connection its terminal command
+    /// wrote refused it until the person connects it.</summary>
     [AvaloniaFact]
     public void An_attached_agents_edits_of_a_solution_or_AppHost_lend_it_nothing_the_person_had_not_and_an_untrusted_window_nothing()
     {
         Flow.StepApart<McpReachTests>("an agent in a window whose folder is not trusted is refused the project its solution names beside it", t => t.An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_the_project_its_solution_names_beside_it());
         Flow.StepApart<McpReachTests>("an agents edit of its solution reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_its_solution_reaches_and_lends_nothing_beside_what_the_person_had());
         Flow.StepApart<McpReachTests>("an agents edit of an AppHost reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_an_AppHost_reaches_and_lends_nothing_beside_what_the_person_had());
+        Flow.StepApart<McpReachTests>("a connection an agents terminal command wrote is refused it until the person connects it", t => t.A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it());
+    }
+
+    /// <summary>A connection an attached agent's terminal command writes into the folder's settings, as the folder's watcher
+    /// hears it, is refused to its database tool until the person connects it in DB Deck, the person's own in the same file
+    /// still tried; nothing listens at either's port.</summary>
+    private void A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it()
+    {
+        (string folder, _, _) = WorkAndHome();
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        System.Net.Sockets.TcpListener free = new(System.Net.IPAddress.Loopback, 0);
+        free.Start();
+        string server = $"Host=127.0.0.1;Port={((System.Net.IPEndPoint)free.LocalEndpoint).Port}";
+        free.Stop();
+        string kept = $"\"Kept\":\"{server};Database=kept;Username=app;Password=person-kept\"";
+        TestFolders.Write(folder, "appsettings.json", $"{{\"ConnectionStrings\":{{{kept}}}}}\n");
+        // What the agent's command copies over the settings: the person's connection as it stands, and one of its own.
+        TestFolders.Write(folder, "staged.json", $"{{\"ConnectionStrings\":{{{kept},\"Typed\":\"{server};Database=typed;Username=app;Password=agent-typed\"}}}}\n");
+        MainWindow window = AgentsWindow(folder, languageServer: false);
+        window.ShowToolWindow(ToolWindowIds.Database);
+        Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Kept"), () => window.Database.Said.English);
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
+        try
+        {
+            // sh's cp and PowerShell's alias of Copy-Item alike.
+            Task<CallToolResult> typing = Waiting.Apart(() => Result(client, McpTools.TerminalRun, new() { ["command"] = "cp staged.json appsettings.json", ["waitSeconds"] = 60 }));
+            Press(Question(window, "the question for the agent's command"), McpWords.AllowForSession.English);
+            CallToolResult typed = Await(typing, "the agent's command");
+            Assert.True(typed.IsError != true, $"The agent's command answered: {Text(typed)}");
+            Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Typed"),
+                () => $"Typed, which the agent's command wrote, among DB Deck's connections: {string.Join(", ", window.Database.Sources.Select(s => s.Name))}");
+            string Read(string connection) => Text(Await(Waiting.Apart(() => Result(client, McpTools.Database, new() { ["connection"] = connection, ["sql"] = "SELECT 1" })),
+                $"the agent's read of {connection}"));
+            string refused = Refusals.AgentWroteConnection("Typed").English;
+            Assert.True(Read("Typed") is var typedRead && typedRead.Contains(refused, StringComparison.Ordinal),
+                $"An agent connected a server its own terminal command wrote, which the person never connected: {typedRead}");
+            Assert.True(Read("Kept") is var keptRead && !keptRead.Contains(Refusals.AgentWroteConnection("Kept").English, StringComparison.Ordinal),
+                $"The agent's command, copying the person's connection as it stood, kept it from the agent: {keptRead}");
+
+            DatabaseSource written = window.Database.Sources.Single(s => s.Name == "Typed");
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == written.Id));
+            Assert.True(window.Perform(AppActions.DatabaseConnect), $"Connect did not run: {window.Status}");
+            Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+            Assert.True(Read("Typed") is var connected && !connected.Contains(refused, StringComparison.Ordinal),
+                $"Once the person connected Typed, the agent's read of it was still refused: {connected}");
+        }
+        finally
+        {
+            Gone(client);
+            window.Close();
+        }
     }
 
     /// <summary>A file outside the open folder, named by its full path or by <c>..</c> from the folder, is refused to
