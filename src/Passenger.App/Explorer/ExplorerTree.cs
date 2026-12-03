@@ -77,7 +77,7 @@ public sealed class ExplorerTree
         };
     }
 
-    /// <summary>Colours the files version control says changed.</summary>
+    /// <summary>Colours the files, projects and solutions version control says changed.</summary>
     public void SetChanges(IReadOnlyDictionary<string, ChangeKind> changed)
     {
         changes = changed;
@@ -89,7 +89,8 @@ public sealed class ExplorerTree
 
     private void Mark(ExplorerNode node)
     {
-        node.Change = node.IsFile && node.Path is { } path && changes.TryGetValue(path, out ChangeKind kind) ? kind : null;
+        node.Change = node.Kind is NodeKind.File or NodeKind.Project or NodeKind.Solution
+            && node.Path is { } path && changes.TryGetValue(path, out ChangeKind kind) ? kind : null;
         node.HasErrors = errors?.Marks(node) == true;
         node.IsCut = cut.Count > 0 && node.Kind is NodeKind.File or NodeKind.Folder && node.Path is { } at && IsCut(at);
     }
@@ -717,6 +718,7 @@ public sealed class ExplorerTree
         openBefore = null;
         Rows.Clear();
         Root = root;
+        Mark(root);
         Rows.Add(root);
         Expand(root);
     }
