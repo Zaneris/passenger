@@ -398,7 +398,10 @@ public partial class ManagedDebugger
         RecordedMethod? caller = parent is { } from ? FunctionOf(region, from.Function) : context.Inside(record) ? context.Run?.Kickoff : null;
         IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
         Capture capture = NewRecordingCapture(null);
-        List<VariableInfo> rows = RecordedRows(capture, method.Module, method.Names, method.Types, record.Values(region), record.Collections == collections);
+        IReadOnlyList<RingValue> values = record.Values(region);
+        List<VariableInfo> rows = RecordedRows(capture, method.Module, method.Names, method.Types, values, record.Collections == collections, whole: true);
+        // A call of more values than its record keeps says so after those it keeps.
+        int unkept = Math.Max(0, method.Names.Count - values.Count);
         if (method.InClosure && rows is [{ Name: "this" }, ..])
         {
             // The compiler's closure is none of the call's values.
@@ -406,7 +409,7 @@ public partial class ManagedDebugger
         }
         int top = capture.Add(rows);
         int index = _momentsRecorded + 1;
-        string args = string.Join(", ", rows.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
+        string args = string.Join(", ", [.. rows.SkipLast(unkept).Where(row => row.Name != "this").Select(row => Cut(row.Value)), .. unkept > 0 ? ["…"] : (string[])[]]);
         // The method's name and the program's values, as written.
         Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, (int)record.Thread, clock.At(record.Time), Framed(method.Place, 0), context.DepthOf(record.Depth), said),

@@ -46,16 +46,16 @@ public partial class ManagedDebugger
     private readonly Dictionary<ulong, ObjectLayout?> _layouts = [];
 
     /// <summary>Rows of a call's values named <paramref name="names"/>, declared in <paramref name="module"/> as
-    /// <paramref name="types"/>, from the recorded <paramref name="values"/>; a member's object read at the stop only where
-    /// <paramref name="fresh"/>.</summary>
+    /// <paramref name="types"/>, from the recorded <paramref name="values"/>, one past them said not kept where
+    /// <paramref name="whole"/>; a member's object read at the stop only where <paramref name="fresh"/>.</summary>
     private List<VariableInfo> RecordedRows(Capture capture, ModuleInfo module, IReadOnlyList<string> names, IReadOnlyList<RecordedType> types, IReadOnlyList<RingValue> values,
-        bool fresh)
+        bool fresh, bool whole = false)
     {
         List<VariableInfo> rows = [];
-        for (int i = 0; i < values.Count && i < names.Count; i++)
+        for (int i = 0; i < names.Count && (whole || i < values.Count); i++)
         {
             RecordedType declared = i < types.Count ? types[i] : RecordedType.None;
-            rows.Add(RecordedRow(capture, names[i], declared, values[i], fresh, module));
+            rows.Add(i < values.Count ? RecordedRow(capture, names[i], declared, values[i], fresh, module) : NotRead(names[i], declared.Name, DebuggerWords.RecordedNotCopied));
         }
         capture.Count += rows.Count;
         return rows;
