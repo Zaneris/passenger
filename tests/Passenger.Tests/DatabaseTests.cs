@@ -500,7 +500,7 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Changed elsewhere", Scalar(folder, "SELECT Name FROM Products WHERE Id = 1"));
                 Assert.Equal("a note", Scalar(folder, "SELECT Note FROM Products WHERE Id = 2"));
             });
-            Flow.Step("a table, a filtered table and a result export to CSV, JSON and SQL inserts, a million rows streamed holding a row at a time, and Stop leaves the file as it was", () =>
+            Flow.Step("a table, a filtered table and a result export to CSV, JSON and SQL inserts, one over a CSV of the folder is one command of Undo with Local History keeping what it held, a million rows streamed holding a row at a time, and Stop leaves the file as it was", () =>
             {
                 string exports = TestFolders.Create("database-exports-");
                 List<string> told = Told(window);
@@ -538,6 +538,41 @@ public sealed partial class DatabaseTests
                     Assert.Equal("Product 10", exported.RootElement[0].GetProperty("Name").GetString());
                 }
                 Filter(window, string.Empty);
+
+                // Over a CSV of the folder: one command of Undo, Local History keeping what the file held.
+                string over = PathNames.Canonical(Path.Combine(folder, "products.csv"));
+                const string HeldBefore = "Id,Name\r\n1,Kept by hand\r\n";
+                File.WriteAllText(over, HeldBefore);
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Products"));
+                Ui.ChooseFromMenu(tree, "Export Data…");
+                dialog = Dialog<DatabaseExportDialog>(window);
+                Field<ComboBox>(dialog, "ExportFormat").SelectedIndex = (int)ExportFormat.Csv;
+                Field<TextBox>(dialog, "ExportFile").Text = over;
+                Ui.ClickButton(dialog, "Export");
+                Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 105 rows of Products to products.csv", StringComparison.Ordinal)), () => string.Join("; ", told));
+                Assert.Equal("Id,Name,Note", File.ReadLines(over).First());
+                Passenger.App.Editors.CommandHistory.Command done = window.EditorArea.Commands.ToUndo(null)
+                    ?? throw new Xunit.Sdk.XunitException($"The export over products.csv left no command for Undo to take back: {window.Status}");
+                Assert.Equal("Export Data", done.Name.English);
+                Passenger.App.History.LocalHistory history = window.LocalHistory!;
+                Ui.WaitFor(() => history.Snapshot().Events.Any(e => e.Kind == Passenger.App.History.HistoryKind.Changed && e.Path == over), "Local History to keep the export over products.csv");
+                string? before = history.Snapshot().Events.Last(e => e.Kind == Passenger.App.History.HistoryKind.Changed && e.Path == over).Before;
+                string? kept = before is not null && history.Content(before) is { } content ? System.Text.Encoding.UTF8.GetString(content) : null;
+                Assert.True(kept == HeldBefore, $"Local History kept {kept ?? "nothing"} as what products.csv held before the export, not {HeldBefore}");
+                Func<string, string, string, Task<bool>> asks = window.Confirm;
+                window.Confirm = (_, _, _) => Task.FromResult(true);
+                try
+                {
+                    window.ExplorerView.Reveal(Path.Combine(folder, "Program.cs"));
+                    Ui.Settle();
+                    Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name == "Program.cs"));
+                    Ui.Run(window, EditorActions.Undo);
+                    Ui.WaitFor(() => File.ReadAllText(over) == HeldBefore, () => $"Undo of the export to put back what products.csv held: {window.Status}");
+                }
+                finally
+                {
+                    window.Confirm = asks;
+                }
 
                 Sql(folder, "CREATE TABLE Big (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Price REAL); WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000000) "
                     + "INSERT INTO Big SELECT x, 'Item ' || x, x * 0.25 FROM n;");

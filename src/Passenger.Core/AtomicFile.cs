@@ -54,14 +54,18 @@ public static partial class AtomicFile
         Write(path, fill, static (stream, fill) => fill(stream), mode, suffix, put);
 
     /// <summary>Writes a file whole as <paramref name="fill"/> makes its bytes, awaiting what it reads them from (a database's
-    /// rows), so a large one is never held whole; a failure or a cancel of the fill's is thrown, its temporary file deleted
-    /// and the file as it was.</summary>
-    public static async Task WriteAsync(string path, Func<Stream, Task> fill, UnixFileMode? mode, string suffix, Action<string, string> put)
+    /// rows), so a large one is never held whole, then has <paramref name="placing"/>, told how many bytes were written, put
+    /// it in the file's place by running the put it is given (<paramref name="put"/>'s way) where and within what it chooses
+    /// (a command of Undo, on the window's thread). A failure or a cancel of the fill's is thrown; a temporary file not put,
+    /// however that came, is deleted, the file as it was.</summary>
+    public static async Task WriteAsync(string path, Func<Stream, Task> fill, UnixFileMode? mode, string suffix, Action<string, string> put,
+        Func<long, Action, Task> placing)
     {
         (string full, string temporary, Replaced replaced) = Beside(path, suffix);
         bool made = false;
         try
         {
+            long written;
             await using (FileStream stream = new(temporary, Options(mode, FileOptions.Asynchronous)))
             {
                 made = true;
@@ -69,16 +73,16 @@ public static partial class AtomicFile
                 await fill(stream);
                 await stream.FlushAsync();
                 stream.Flush(flushToDisk: true);
+                written = stream.Length;
             }
-            Place(temporary, path, full, replaced, mode, put);
+            await placing(written, () => Place(temporary, path, full, replaced, mode, put));
         }
-        catch
+        finally
         {
             if (made)
             {
                 Delete(temporary);
             }
-            throw;
         }
     }
 

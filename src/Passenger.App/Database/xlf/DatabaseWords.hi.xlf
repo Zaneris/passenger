@@ -480,6 +480,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{title} की {rows, plural, one {# पंक्ति} other {# पंक्तियाँ}} {file} में एक्सपोर्ट हुईं ({size})</target>
         <note>What Export Data came to; {size} is the file's size (12 KB).</note>
       </trans-unit>
+      <trans-unit id="ExportCommand">
+        <source>Export Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटा एक्सपोर्ट करें</target>
+        <note>The name Undo and Local History give Export Data's writing of a file of a table's or a result's rows.</note>
+      </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped: {file} is as it was</source>
         <target state="translated" state-qualifier="leveraged-mt">एक्सपोर्ट रोका गया: {file} जैसी थी वैसी है</target>

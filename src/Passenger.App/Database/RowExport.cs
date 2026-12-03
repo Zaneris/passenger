@@ -33,8 +33,9 @@ public sealed record ExportSource(DatabaseSource Connection, Words Title, Insert
 public sealed record ExportChoice(ExportFormat Format, char Separator, bool Header, string Table, string Path);
 
 /// <summary>An export under way: the rows read from the server one at a time and each written to the file as it comes, the
-/// reader, the writer and the row it writes all it holds, so a table of a million rows is never held in memory. The file is
-/// written whole or not at all (<see cref="AtomicFile.WriteAsync"/>): stopped or refused partway, it is left as it was.</summary>
+/// reader, the writer and the row it writes all it holds, so a table of a million rows is never held in memory. It writes
+/// into the stream the window's export gives it, which puts the file in place whole or not at all
+/// (<see cref="FileText.WriteAsync"/>): stopped or refused partway, the file is left as it was.</summary>
 public sealed class RowExport
 {
     private readonly ExportSource source;
@@ -61,15 +62,19 @@ public sealed class RowExport
     /// <summary>How often <see cref="RunAsync"/> tells its progress, in rows.</summary>
     public const int Told = 5000;
 
-    /// <summary>Writes the rows to the file chosen, telling <paramref name="progress"/> of every <see cref="Told"/> rows; the
-    /// rows written. <paramref name="held"/> holds it once that many rows are written, for a test of what it holds then.</summary>
-    public static async Task<long> RunAsync(ExportSource source, ExportChoice choice, Action<long> progress, CancellationToken cancel,
+    /// <summary>Writes the rows into <paramref name="into"/>, the file's stream, in the format chosen, telling
+    /// <paramref name="progress"/> of every <see cref="Told"/> rows; the rows written. <paramref name="held"/> holds it once
+    /// that many rows are written, for a test of what it holds then.</summary>
+    public static async Task<long> RunAsync(ExportSource source, ExportChoice choice, Stream into, Action<long> progress, CancellationToken cancel,
         (long At, Func<RowExport, Task> Hold)? held = null)
     {
         RowExport export = new(source, choice, progress, held);
-        await AtomicFile.WriteAsync(choice.Path, stream => export.FillAsync(stream, cancel), null, FileText.SaveSuffix, AtomicFile.Move);
+        await export.FillAsync(into, cancel);
         return export.Written;
     }
+
+    /// <summary>What an export's file is written in: UTF-8 without a byte order mark.</summary>
+    public static readonly Encoding Encoding = new UTF8Encoding(false);
 
     /// <summary>A writer of the format chosen; a CSV file's records end as RFC 4180 ends them, CRLF.</summary>
     public static RowWriter Writer(TextWriter into, ExportChoice choice, DatabaseKind kind) => choice.Format switch
@@ -81,7 +86,7 @@ public sealed class RowExport
 
     private async Task FillAsync(Stream stream, CancellationToken cancel)
     {
-        await using StreamWriter text = new(stream, new UTF8Encoding(false), 1 << 16, leaveOpen: true);
+        await using StreamWriter text = new(stream, Encoding, 1 << 16, leaveOpen: true);
         writer = Writer(text, choice, source.Connection.Kind);
         try
         {

@@ -252,9 +252,10 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static event Action<string>? Writing;
 
     /// <summary>A file a save wrote, once it holds the bytes written: its path as given, what it held before (null when
-    /// there was no file, or it was too large to keep or could not be read) and the bytes. Local History keeps both.
-    /// Raised on the saving thread, or the pool's for a save that landed later (<see cref="Landed(string)"/>).</summary>
-    public static event Action<string, byte[]?, byte[]>? Wrote;
+    /// there was no file, or it was too large to keep or could not be read) and the bytes (null for a file written as it
+    /// was made, <see cref="WriteAsync"/>, too large to keep). Local History keeps both. Raised on the saving thread, or the
+    /// pool's for a save that landed later (<see cref="Landed(string)"/>).</summary>
+    public static event Action<string, byte[]?, byte[]?>? Wrote;
 
     /// <summary>A save's temporary file, holding the save's bytes, about to take its file's place: raised on the saving
     /// thread, for a test of what hears the temporary file while a slow disk keeps it there.</summary>
@@ -343,6 +344,66 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         EditorConfig conventions = EditorConfig.For(path);
         LineSeparator separator = conventions.EndOfLine ?? LineSeparator.LF;
         return (LineEndings.In(text, separator.Held()), conventions.Charset ?? FileEncoding.Utf8, separator == LineSeparator.CR);
+    }
+
+    /// <summary>Writes a file whole as <paramref name="fill"/> makes its bytes in <paramref name="encoding"/> (an export's rows),
+    /// never held whole, as <see cref="Save"/> writes, through a temporary file put in its place where <paramref name="placing"/>,
+    /// told the bytes written, runs the put it is given (in a command of Undo): a read-only file refused, its metadata kept,
+    /// Local History told what it held and holds (<see cref="KeptLimit"/>). A failure or a stop of the fill's is thrown, the
+    /// file left as it was, as it is where the put never runs.</summary>
+    public static Task WriteAsync(string path, Encoding encoding, Func<Stream, Task> fill, Func<long, Action, Task> placing)
+    {
+        string target = Path.GetFullPath(AtomicFile.Target(path));
+        bool moved = false;
+        return AtomicFile.WriteAsync(target, fill, ModeOf(target), SaveSuffix, (temporary, at) =>
+        {
+            moved = true;
+            if (OperatingSystem.IsMacOS() && File.Exists(at))
+            {
+                MacFileMetadata.Copy(at, temporary, encoding);
+            }
+            Placing?.Invoke(temporary);
+            Over(temporary, at);
+        }, (written, put) => placing(written, () =>
+        {
+            Writing?.Invoke(path);
+            if (new FileInfo(target) is { Exists: true, IsReadOnly: true })
+            {
+                throw new ReadOnlyFileException(path);
+            }
+            byte[]? before = Wrote is not null && File.Exists(target) ? Before(target) : null;
+            put();
+            if (!moved && OperatingSystem.IsMacOS())
+            {
+                MacFileMetadata.Encoded(target, encoding);
+            }
+            Wrote?.Invoke(path, before, Wrote is not null ? Before(target) : null);
+        }));
+    }
+
+    /// <summary>A text's bytes and their encoding as the IDE writes a file whole with it (an export, <see cref="WriteAsync"/>):
+    /// over the file there as it was stored (<see cref="SaveOver"/>), else as its .editorconfig asks a new one
+    /// (<see cref="SaveNew"/>); a text the encoding cannot hold as UTF-8.</summary>
+    public static (byte[] Bytes, Encoding Encoding) Whole(string path, string text)
+    {
+        string written = text;
+        Encoding encoding;
+        bool bom;
+        bool crBreaks;
+        if (File.Exists(path) && Load(path) is { } had)
+        {
+            (encoding, bom, crBreaks) = (had.Encoding, had.HasBom, had.CrBreaks);
+        }
+        else
+        {
+            (string conventional, FileEncoding charset, bool breaks) = Conventional(path, text);
+            (written, encoding, bom, crBreaks) = (conventional, charset.Encoding, charset.Bom, breaks);
+        }
+        if (Unheld(encoding, written) is not null)
+        {
+            (encoding, bom) = (new UTF8Encoding(false), false);
+        }
+        return (Encoded(written, encoding, bom, crBreaks), encoding);
     }
 
     /// <summary>Writes a file's new text as the file was stored (<paramref name="had"/>), as <see cref="Save"/> writes: its

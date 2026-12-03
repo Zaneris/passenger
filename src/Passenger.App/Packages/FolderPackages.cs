@@ -582,7 +582,7 @@ public sealed partial class FolderPackages
                     byte[]?[] before = [.. files.Select(Bytes)];
                     // The change writes through dotnet alone, so a save of one of its files from here is an edit of the person's.
                     ConcurrentDictionary<string, bool> saved = new(PathNames.Comparer);
-                    Action<string, byte[]?, byte[]> saving = (path, _, _) =>
+                    Action<string, byte[]?, byte[]?> saving = (path, _, _) =>
                     {
                         if (files.FirstOrDefault(f => PathNames.Same(f, path)) is { } file)
                         {

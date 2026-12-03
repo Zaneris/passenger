@@ -480,6 +480,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Se {rows, plural, one {exportó # fila} many {exportaron # de filas} other {exportaron # filas}} de {title} a {file} ({size})</target>
         <note>What Export Data came to; {size} is the file's size (12 KB).</note>
       </trans-unit>
+      <trans-unit id="ExportCommand">
+        <source>Export Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exportar datos</target>
+        <note>The name Undo and Local History give Export Data's writing of a file of a table's or a result's rows.</note>
+      </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped: {file} is as it was</source>
         <target state="translated" state-qualifier="leveraged-mt">Exportación detenida: {file} está como estaba</target>

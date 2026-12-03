@@ -480,6 +480,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Esportata # riga} many {Esportate # di righe} other {Esportate # righe}} di {title} in {file} ({size})</target>
         <note>What Export Data came to; {size} is the file's size (12 KB).</note>
       </trans-unit>
+      <trans-unit id="ExportCommand">
+        <source>Export Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esporta dati</target>
+        <note>The name Undo and Local History give Export Data's writing of a file of a table's or a result's rows.</note>
+      </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped: {file} is as it was</source>
         <target state="translated" state-qualifier="leveraged-mt">Esportazione arrestata: {file} è com’era</target>

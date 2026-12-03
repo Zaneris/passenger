@@ -392,6 +392,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Exported {rows, plural, one {# row} other {# rows}} of {title} to {file} ({size})</value>
     <comment>What Export Data came to; {size} is the file's size (12 KB).</comment>
   </data>
+  <data name="ExportCommand" xml:space="preserve">
+    <value>Export Data</value>
+    <comment>The name Undo and Local History give Export Data's writing of a file of a table's or a result's rows.</comment>
+  </data>
   <data name="ExportStopped" xml:space="preserve">
     <value>Export stopped: {file} is as it was</value>
     <comment>Export Data stopped: the file is left as it was.</comment>

@@ -418,10 +418,11 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         return holding.Task;
     }
 
-    /// <summary>Writes rows to a file as <paramref name="choice"/> says, read from the server as they come, under a
-    /// <see cref="Working"/> that says how many it has written and that Stop ends, the file left as it was then; what it
-    /// came to is said. Null once written, else why not.</summary>
-    public async Task<Words?> ExportAsync(ExportSource source, ExportChoice choice)
+    /// <summary>Writes rows to a file as <paramref name="choice"/> says, read from the server as they come, through the
+    /// window's export of a file (<paramref name="write"/>, given how its bytes are written: null once written, else why not),
+    /// under a <see cref="Working"/> that says how many it has written and that Stop ends, the file left as it was then; what
+    /// it came to is said. Null once written, else why not.</summary>
+    public async Task<Words?> ExportAsync(ExportSource source, ExportChoice choice, Func<Func<Stream, Task>, Task<Words?>> write)
     {
         UiThread.Check();
         if (work.Begin(AppActions.DatabaseExport, DatabaseWords.Exporting(source.Title)) is not { } started)
@@ -446,20 +447,28 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         bool done = false;
         try
         {
-            long rows = await BackgroundWork.Run(() => RowExport.RunAsync(source, choice, written => UiThread.Post(() =>
+            long? rows = null;
+            Words? refused = await write(async stream => rows = await RowExport.RunAsync(source, choice, stream, written => UiThread.Post(() =>
             {
                 if (!ended)
                 {
                     working.Say(DatabaseWords.ExportingWritten(source.Title, written));
                 }
-            }), stop.Token, hold), stop.Token);
-            if (source.Held is null)
+            }), stop.Token, hold));
+            if (rows is not null && source.Held is null)
             {
                 connected.Add(source.Connection.Id);
             }
-            long size = await BackgroundWork.Run(() => new FileInfo(choice.Path).Length);
-            said = DatabaseWords.Exported(rows, source.Title, file, Sizes.Words(size));
-            done = true;
+            if (refused is not null)
+            {
+                said = DatabaseWords.ExportFailed(file, refused);
+            }
+            else
+            {
+                long size = await BackgroundWork.Run(() => new FileInfo(choice.Path).Length);
+                said = DatabaseWords.Exported(rows ?? 0, source.Title, file, Sizes.Words(size));
+                done = true;
+            }
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {

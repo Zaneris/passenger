@@ -105,7 +105,7 @@ public sealed class FolderWatcher : WatchedTree
     /// <summary>A save landed: its file under the folder is taken in at once, as written, rather than when the system's
     /// watcher says so, which may be minutes behind under load (macOS's); what it says of the file later, while the file
     /// stands as the save left it, is passed over.</summary>
-    private void OnWrote(string path, byte[]? before, byte[] bytes)
+    private void OnWrote(string path, byte[]? before, byte[]? bytes)
     {
         string canonical = PathNames.Canonical(path);
         if (!PathNames.IsUnder(canonical, folder) || IsDisposed)

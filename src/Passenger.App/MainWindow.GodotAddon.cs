@@ -26,7 +26,7 @@ public partial class MainWindow
         Editors.HeldElsewhere = HeldInGodot;
         Editors.WritingOver = WritingOverGodotAsync;
         // Saves come from any window of the process: each takes those of its own folder's scenes.
-        Action<string, byte[]?, byte[]> wrote = (path, _, _) => WroteForGodot(path);
+        Action<string, byte[]?, byte[]?> wrote = (path, _, _) => WroteForGodot(path);
         Text.FileText.Wrote += wrote;
         Closed += (_, _) => Text.FileText.Wrote -= wrote;
         actions!.Add(new IdeAction(AppActions.GodotAddon, ActionTitles.GodotAddon, ActionGroups.Godot, _ => IdeErrors.Observe(InstallGodotAddonAsync()))

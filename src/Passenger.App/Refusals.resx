@@ -979,10 +979,6 @@
     <value>The file or the tables are still being read</value>
     <comment>Import Data while what was asked to import into is no longer read (its database's tables not read yet).</comment>
   </data>
-  <data name="UnsavedThere" xml:space="preserve">
-    <value>{name} is open with changes not saved: save or close it first</value>
-    <comment>Export Data over a file open with changes not saved, which the export would lose.</comment>
-  </data>
   <data name="NoEfCore" xml:space="preserve">
     <value>No project here uses EF Core</value>
     <comment>The Migrations window, or an EF Core action, in a folder none of whose projects references EF Core.</comment>

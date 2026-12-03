@@ -1038,15 +1038,7 @@ public partial class MainWindow
             return;
         }
         lastExport = choice;
-        if (await WhyNotWrittenAsync(choice.Path) is { } why)
-        {
-            Refuse(why);
-            return;
-        }
-        if (await controller.ExportAsync(source, choice) is null)
-        {
-            Editors.Find(choice.Path)?.Reload();
-        }
+        await controller.ExportAsync(source, choice, fill => ExportAsync(DatabaseWords.ExportCommand, choice.Path, RowExport.Encoding, fill));
 
         // A result read whole is written as held; one cut short is run again where its statement only reads.
         ExportSource Exported(SqlConsole console, DatabaseSource connection, SqlResult run, DatabaseRows rows, Words title)
@@ -1125,32 +1117,6 @@ public partial class MainWindow
         {
             await tab.ReadAgainAsync();
         }
-    }
-
-    /// <summary>Why a file the person named may not be written now: its folder gone, it open with changes not saved, it
-    /// read-only, or held by what the window's writes wait for (<see cref="Editors.EditorArea.ClearAsync"/>); null where it may.</summary>
-    private async Task<Words?> WhyNotWrittenAsync(string path)
-    {
-        string name = Path.GetFileName(path);
-        string within = Path.GetDirectoryName(path) ?? path;
-        if (!await BackgroundWork.Run(() => Directory.Exists(within)))
-        {
-            return Refusals.NoFolderThere(PathNames.Shown(within, Folder));
-        }
-        string canonical = PathNames.Canonical(path);
-        if (Editors.Find(canonical) is { IsModified: true })
-        {
-            return Refusals.UnsavedThere(name);
-        }
-        if (Workspace.ReadOnlyFiles.Holds(canonical))
-        {
-            return Workspace.ReadOnlyFiles.Refused(canonical, name);
-        }
-        if (await BackgroundWork.Run(() => FileText.IsReadOnly(canonical)))
-        {
-            return Refusals.ReadOnly(name);
-        }
-        return await Editors.ClearAsync([canonical]);
     }
 
     /// <summary>Writes a statement at the end of a console's file shown, on a line of its own, chosen there and not run.</summary>

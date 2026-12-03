@@ -480,6 +480,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Exportada # linha} many {Exportadas # de linhas} other {Exportadas # linhas}} de {title} para {file} ({size})</target>
         <note>What Export Data came to; {size} is the file's size (12 KB).</note>
       </trans-unit>
+      <trans-unit id="ExportCommand">
+        <source>Export Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exportar Dados</target>
+        <note>The name Undo and Local History give Export Data's writing of a file of a table's or a result's rows.</note>
+      </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped: {file} is as it was</source>
         <target state="translated" state-qualifier="leveraged-mt">Exportação interrompida: {file} ficou como estava</target>

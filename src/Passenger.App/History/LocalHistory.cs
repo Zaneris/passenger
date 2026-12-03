@@ -533,8 +533,13 @@ public sealed class LocalHistory
 
     private long NewSet() => Interlocked.Increment(ref lastSet);
 
-    private void OnWrote(string path, byte[]? before, byte[] after)
+    private void OnWrote(string path, byte[]? before, byte[]? after)
     {
+        // A file written too large to keep is kept no more than a save of one is.
+        if (after is null)
+        {
+            return;
+        }
         try
         {
             string full = PathNames.Canonical(path);

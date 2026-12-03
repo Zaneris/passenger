@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia.Input.Platform;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
@@ -932,20 +933,61 @@ public partial class MainWindow
         : name.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '/' and not '\\').ToArray()) >= 0 || name.Split(['/', '\\']).Contains("..") ? WindowWords.NotAFileName(name)
         : null;
 
-    /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as one command of Undo: over the
-    /// file there, its metadata kept, else made new; null once written, else why not.</summary>
-    private Task<Words?> ExportAsync(Words command, string path, string text) => ChangeFileAsync(command, [path], () =>
+    /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as every export is
+    /// (<see cref="ExportAsync(Words, string, Encoding, Func{Stream, Task})"/>): over the file there in the encoding it was
+    /// stored in, else new as its .editorconfig asks; null once written, else why not.</summary>
+    private async Task<Words?> ExportAsync(Words command, string path, string text)
     {
-        if (File.Exists(path) && FileText.Load(path) is { } had)
+        try
         {
-            _ = FileText.SaveOver(path, had, text);
+            (byte[] bytes, Encoding encoding) = await BackgroundWork.Run(() => FileText.Whole(path, text));
+            return await ExportAsync(command, path, encoding, stream => stream.WriteAsync(bytes).AsTask());
         }
-        else
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            _ = FileText.SaveNew(path, text);
+            return RefusedException.Of(error);
         }
-        return null;
-    });
+    }
+
+    /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes off the window's
+    /// thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command of Undo, whose texts Undo
+    /// holds, where neither it nor the file it replaces is larger than Local History keeps, else as a change none takes back;
+    /// Local History given the old bytes, an open file taking the new. Null once written, else why not (its folder gone, it
+    /// read-only, or the window's writes refusing); a failure or a stop of the fill's, the disk's too, is thrown.</summary>
+    private async Task<Words?> ExportAsync(Words command, string path, Encoding encoding, Func<Stream, Task> fill)
+    {
+        if (await WhyNotExportedAsync(path) is { } refused)
+        {
+            return refused;
+        }
+        Words? placed = null;
+        await BackgroundWork.Run(() => FileText.WriteAsync(path, encoding, fill, async (written, put) =>
+        {
+            bool kept = written <= FileText.KeptLimit && !(File.Exists(path) && new FileInfo(path).Length > FileText.KeptLimit);
+            placed = await UiThread.InvokeAsync(() => kept ? ChangeFileAsync(command, [path], Put) : ChangeFileAsync([path], Put, null));
+
+            Words? Put()
+            {
+                put();
+                return null;
+            }
+        }));
+        return placed;
+    }
+
+    /// <summary>Why an export may not write a file, asked before it writes a byte: its folder gone, or the file read-only,
+    /// by where it lies or as it is marked; null where it may.</summary>
+    private async Task<Words?> WhyNotExportedAsync(string path)
+    {
+        string name = Path.GetFileName(path);
+        string within = Path.GetDirectoryName(path) ?? path;
+        if (!await BackgroundWork.Run(() => Directory.Exists(within)))
+        {
+            return Refusals.NoFolderThere(PathNames.Shown(within, Folder));
+        }
+        string canonical = PathNames.Canonical(path);
+        return Workspace.ReadOnlyFiles.Refused(canonical, name) ?? (await BackgroundWork.Run(() => FileText.IsReadOnly(canonical)) ? Refusals.ReadOnly(name) : null);
+    }
 
     /// <summary>Why no file or folder may be made by <paramref name="name"/> in <paramref name="into"/>: the name is none
     /// (<see cref="Invalid"/>), or something is there already. Null where one may, with the full path it is made at.</summary>

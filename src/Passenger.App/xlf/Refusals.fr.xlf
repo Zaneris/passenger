@@ -1212,11 +1212,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Le fichier ou les tables sont encore en cours de lecture</target>
         <note>Import Data while what was asked to import into is no longer read (its database's tables not read yet).</note>
       </trans-unit>
-      <trans-unit id="UnsavedThere">
-        <source>{name} is open with changes not saved: save or close it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} est ouvert avec des modifications non enregistrées : enregistrez-le ou fermez-le d’abord</target>
-        <note>Export Data over a file open with changes not saved, which the export would lose.</note>
-      </trans-unit>
       <trans-unit id="NoEfCore">
         <source>No project here uses EF Core</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun projet ici n’utilise EF Core</target>
