@@ -19,8 +19,8 @@ public sealed class WorkspaceTrustTests
     /// <summary>A folder not trusted runs none of its code until the person trusts it, and trusting starts what was
     /// held back: its targets, Git's programs, the monitor and the language server, its own TypeScript where the
     /// carried one served meanwhile, a project added to its solution without the restore that would run its MSBuild
-    /// files, a mobile project kept from before with none of its targets run, and the SDK its global.json, or one above
-    /// a trusted folder, names.</summary>
+    /// files, a mobile project kept from before with none of its targets run, the SDK its global.json, or one above
+    /// a trusted folder, names, and no build or compose run asked from beside the toolbar (a preview, a run icon).</summary>
     [AvaloniaFact]
     public void An_untrusted_folder_runs_none_of_its_code_until_the_person_trusts_it()
     {
@@ -30,6 +30,7 @@ public sealed class WorkspaceTrustTests
         Flow.StepApart<WorkspaceTrustTests>("a mobile project kept from before is shown in a folder not trusted and none of its targets run until trusted", t => t.A_mobile_project_kept_from_before_is_shown_in_a_folder_not_trusted_and_none_of_its_targets_run_until_trusted());
         Flow.StepApart<WorkspaceTrustTests>("a folder not trusted never runs the SDK its global.json names until trusted", t => t.A_folder_not_trusted_never_runs_the_sdk_its_global_json_names_until_trusted());
         Flow.StepApart<WorkspaceTrustTests>("a trusted folder never runs the SDK a global.json above it names until that folder is trusted too", t => t.A_trusted_folder_never_runs_the_sdk_a_global_json_above_it_names_until_that_folder_is_trusted_too());
+        Flow.StepApart<WorkspaceTrustTests>("a folder not trusted builds and runs nothing of its own from a XAML preview or a compose file's run icon", t => t.A_folder_not_trusted_builds_and_runs_nothing_of_its_own_from_a_XAML_preview_or_a_compose_files_run_icon());
     }
 
     /// <summary>Trust is the person's: asked once and kept, a parent covering its folders and a folder in a Git
@@ -106,6 +107,65 @@ public sealed class WorkspaceTrustTests
             Assert.Null(window.Actions.WhyNot(AppActions.Fetch, window.Actions.Context())?.Shown);
             Ui.WaitFor(() => window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown is null,
                 () => $"the build configurations offered once the folder is trusted, where Choose Build Configuration says {window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Beside the toolbar's Build and Run, what would build or run a folder not trusted is refused too: Build for
+    /// XAML Preview greys, a build asked of the window any other way (an editor's Play, a preview's) is refused before MSBuild
+    /// reads the project, and a compose service's run icon runs nothing, refused before Compose is asked.</summary>
+    private void A_folder_not_trusted_builds_and_runs_nothing_of_its_own_from_a_XAML_preview_or_a_compose_files_run_icon()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("untrusted-beside-"));
+        string marks = PathNames.Canonical(TestFolders.Create("untrusted-beside-marks-"));
+        string built = Path.Combine(marks, "built.marker");
+        // Its target runs first in any build of it, a restore's too.
+        File.WriteAllText(Path.Combine(folder, "Shop.csproj"), $"""
+            <Project Sdk="Microsoft.NET.Sdk" InitialTargets="Mark">
+              <PropertyGroup>
+                <OutputType>WinExe</OutputType>
+                <TargetFramework>{TestProjects.Framework}</TargetFramework>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Avalonia" Version="{AvaloniaApp.Version}" />
+              </ItemGroup>
+              <Target Name="Mark">
+                <WriteLinesToFile File="{built}" Lines="built" Overwrite="true" />
+              </Target>
+            </Project>
+
+            """);
+        string view = Path.Combine(folder, "MainWindow.axaml");
+        File.WriteAllText(view, """
+            <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Shop.MainWindow">
+                <TextBlock Text="Hello" />
+            </Window>
+
+            """);
+        string compose = Path.Combine(folder, "compose.yaml");
+        File.WriteAllText(compose, "services:\n  web:\n    image: passenger-never-pulled\n");
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Assert.Null(window.OpenFile(view));
+            Ui.Settle();
+            Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.BuildForPreview, window.Actions.Context())?.Shown);
+            Passenger.App.Run.BuildOutcome? outcome = null;
+            window.Build(Passenger.App.Run.BuildKind.Build, then: ended => outcome = ended);
+            Ui.Settle();
+            Assert.True(outcome is { Status: Passenger.App.Run.BuildStatus.Refused } refused && refused.Message.Shown == Refusals.Untrusted.Shown,
+                $"A build asked of a folder not trusted ended {outcome?.Status}: {outcome?.Message.Shown}");
+            Assert.False(File.Exists(built), "A build ran the project's target in a folder not trusted");
+
+            Assert.Null(window.OpenFile(compose));
+            Ui.Settle();
+            RunTarget service = Assert.Single(window.RunTargets(window.EditorArea.Active!), t => t.Service == "web");
+            Assert.Equal(Refusals.Untrusted.Shown, Ui.Await(window.RunTarget(service), "the run icon's run of the compose service")?.Shown);
         }
         finally
         {

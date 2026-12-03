@@ -408,6 +408,11 @@ public sealed partial class BuildRunController
     public void Build(BuildKind kind, IReadOnlyList<string>? projects = null, Action<BuildOutcome>? then = null, string? framework = null,
         BuildCause cause = BuildCause.Explicit, string? output = null) => Start(kind, projects, then, framework, cause, null, null, output);
 
+    /// <summary>Why nothing of the open folder's code may start now: it is not trusted (<see cref="WorkspaceTrust"/>), its
+    /// trust never given or taken back since; null where it may. The one check of every build and container run, wherever
+    /// it is asked for, and of what greys them.</summary>
+    public Words? Untrusted() => session.Folder is { } folder && !WorkspaceTrust.Trusts(folder) ? Refusals.Untrusted : null;
+
     /// <summary>What a dotnet build of a target is given for the build configuration chosen (none for the one MSBuild takes):
     /// the run's own where the build under way is a run's, else the folder's.</summary>
     private IReadOnlyList<string> Configured(string target) => (buildConfigured ?? session.Workspace)?.BuildArgumentsFor(target) ?? [];
@@ -415,15 +420,16 @@ public sealed partial class BuildRunController
     /// <summary>Starts a build, or the publish given (its work begun already, which the build holds until it ends), or the
     /// build of projects side by side given (its project the one in <paramref name="projects"/>), under a run's own build
     /// configuration where <paramref name="configured"/> is given; projects given <paramref name="joined"/> are put side by
-    /// side once read as written.</summary>
+    /// side once read as written. Every build starts here, so a folder not trusted is refused here whoever asks, as a build
+    /// runs the folder's MSBuild files (<see cref="Untrusted"/>).</summary>
     private void Start(BuildKind kind, IReadOnlyList<string>? projects, Action<BuildOutcome>? then, string? framework, BuildCause cause, PublishRequest? publish,
         Working? work, string? output = null, TogetherBuild? side = null, WorkspaceModel? configured = null, IReadOnlyList<string>? properties = null,
         bool joined = false)
     {
         UiThread.Check();
-        if (session.Folder is null || IsBuilding || session.IsEnded)
+        if (session.Folder is null || IsBuilding || session.IsEnded || Untrusted() is not null)
         {
-            BuildOutcome refused = new(BuildStatus.Refused, (session.Folder is null || session.IsEnded ? Refusals.NoFolderTo("build") : Refusals.Building));
+            BuildOutcome refused = new(BuildStatus.Refused, session.Folder is null || session.IsEnded ? Refusals.NoFolderTo("build") : Untrusted() ?? Refusals.Building);
             work?.Dispose();
             parts.Say(refused.Message);
             then?.Invoke(refused);

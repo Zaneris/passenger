@@ -548,9 +548,10 @@ public partial class MainWindow
                 continue;
             }
             string? from = here.Length > 1 && target.Service is not null ? target.Configuration.Name : null;
-            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("run", what, from), () => IdeErrors.Observe(RunTarget(target))));
-            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("debug", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Debug))));
-            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("profile", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Profile))));
+            Words? untrusted = Untrusted();
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("run", what, from), () => IdeErrors.Observe(RunTarget(target)), untrusted));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("debug", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Debug)), untrusted));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("profile", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Profile)), untrusted));
         }
         RunMarkMenu = menu;
         menu.Placement = PlacementMode.Pointer;

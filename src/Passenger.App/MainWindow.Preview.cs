@@ -45,7 +45,7 @@ public partial class MainWindow
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
                 : session.Xaml.For(context.File) is not { IsLibrary: false } || ProjectModel.Owning(session.Projects, context.File.Path) is null ? WindowWords.XamlPreviewOnly
-                : null,
+                : Untrusted(),
             Words = ["preview", "build", "framework"],
         });
         Editors.HasXamlPreview = document => session.Xaml.For(document) is { IsLibrary: false };

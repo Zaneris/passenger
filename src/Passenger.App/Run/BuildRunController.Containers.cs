@@ -67,9 +67,15 @@ public sealed partial class BuildRunController
 
     /// <summary>One container start at a time, as one container run is up at a time (<see cref="TakeStartAsync"/>): one under
     /// way (Run's, as Debug begins) is ended first, as Stop ends it, and this one goes on once it has. With
-    /// <paramref name="debugsOrRuns"/>, a Debug of services of which none is .NET runs them rather than refusing.</summary>
+    /// <paramref name="debugsOrRuns"/>, a Debug of services of which none is .NET runs them rather than refusing. Every
+    /// container run starts here, so a folder not trusted is refused here whoever asks, as its compose files and Dockerfiles
+    /// are its code (<see cref="Untrusted"/>).</summary>
     private async Task<Words?> RunContainersAsync(RunConfiguration chosen, Working work, RunStart how = RunStart.Run, bool debugsOrRuns = false)
     {
+        if (Untrusted() is { } untrusted)
+        {
+            return Said(untrusted);
+        }
         using IDisposable held = BackgroundWork.Scope();
         using StartTaken? taken = await TakeStartAsync([ContainerStarts], work);
         if (taken is null)
