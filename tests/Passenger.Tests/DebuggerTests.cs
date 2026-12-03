@@ -2349,8 +2349,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A stop above ifs and a switch whose conditions read a hidden base field, a float's sum, an unsigned value made
     /// real and a local fades each else not taken, and the switch's other sections, shows the value a local ahead will take,
     /// and leaves both branches of an if comparing or testing a method's result as they are; debug_state names the lines faded.
-    /// A stop's own line shows what it will give a local: after its value now where it assigns one, in place of the
-    /// unassigned default where it declares one.</summary>
+    /// A stop's line shows what it will give a local: after its value now where it assigns one, else in its place; in an
+    /// async method a decimal's, an enum's and a nullable's too, which an agent is told.</summary>
     private void A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead()
     {
         const string Source = "int mode = 2;\nstring name = \"tea\"; Base hidden = new Derived();\nif (hidden.Status > 0)\n{\n    name += \" shown\";\n}\nelse\n{\n"
@@ -2359,8 +2359,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "        name += \" many\";\n        break;\n}\nfloat x = 16777216f;\nif (x + 1f == 16777216f)\n{\n    name += \" rounded\";\n}\nelse\n{\n    name += \" exact\";\n}\n"
             + "uint u = uint.MaxValue;\nif ((double)u > 1e10)\n{\n    name += \" huge\";\n}\nint doubled = mode * 2;\nif (Count(mode) > 5)\n{\n    name += \" big\";\n}\nelse\n{\n"
             + "    name += \" small\";\n}\nif (Check(mode))\n{\n    Console.WriteLine(\"checked\");\n}\nelse\n{\n"
-            + "    Console.WriteLine(\"not\");\n}\nConsole.WriteLine($\"{name} {doubled}\");\n\nstatic bool Check(int value) => value > 0;\nstatic int Count(int value) => value * 3;\n\n"
-            + "class Base\n{\n    public int Status = 1;\n}\n\nclass Derived : Base\n{\n    public new int Status = -1;\n}\n";
+            + "    Console.WriteLine(\"not\");\n}\nConsole.WriteLine($\"{name} {doubled} {PricedAsync(mode + 1).GetAwaiter().GetResult()}\");\n\n"
+            + "static bool Check(int value) => value > 0;\nstatic int Count(int value) => value * 3;\n"
+            + "static async Task<decimal> PricedAsync(int count)\n{\n    decimal unit = 2.50m;\n    decimal total = unit * count;\n"
+            + "    Level level = count > 2 ? Level.High : Level.Low;\n    int? spare = count;\n    await Task.Yield();\n    return total + spare.Value + (int)level;\n}\n\n"
+            + "class Base\n{\n    public int Status = 1;\n}\n\nclass Derived : Base\n{\n    public new int Status = -1;\n}\n\nenum Level\n{\n    Low,\n    High,\n}\n";
         static int Line(string code) => Array.FindIndex(Source.Split('\n'), line => line.Contains(code, StringComparison.Ordinal));
         Write("Program.cs", Source);
         MainWindow window = Open();
@@ -2369,6 +2372,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Breakpoints.Toggle(Program, 2);
         window.Debugger.Breakpoints.Toggle(Program, Line("\"coffee\""));
         window.Debugger.Breakpoints.Toggle(Program, Line("int doubled"));
+        window.Debugger.Breakpoints.Toggle(Program, Line("decimal unit"));
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the stop above the if");
         Ui.WaitFor(() => editor.Faded.Count > 0, "the code the stop won't run faded");
@@ -2389,6 +2393,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // A line assigning name shows its value now and the one it will take; one declaring doubled, the one ahead alone.
         Ahead(Line("\"coffee\""), "name: \"tea shown\" → \"coffee\"", "name", "the stop assigning name");
         Ahead(Line("int doubled"), "doubled → 4", "doubled", "the stop declaring doubled");
+        // An async method's locals are its state machine's fields: a decimal, an enum and a nullable among them.
+        Ahead(Line("decimal unit"), "unit → 2.50", "unit", "the stop in an async method declaring unit");
+        (string, string)[] later = [("decimal total", "total: 7.50"), ("Level level", "level: High"), ("int? spare", "spare: 3")];
+        Assert.True(later.All(v => editor.LineAnnotations.Contains(new LineAnnotation(Line(v.Item1), v.Item2, LineAnnotationLook.Muted))),
+            $"The async method's lines show {string.Join(", ", editor.LineAnnotations.Where(a => a.Look == LineAnnotationLook.Muted).Select(a => a.Text.English))} ahead, "
+            + $"where they show {string.Join(", ", later.Select(v => v.Item2))}");
+        Passenger.App.Mcp.DebugSnapshot inAsync = (Passenger.App.Mcp.DebugSnapshot)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "the async stop as an agent is told it");
+        string totalAhead = $"Program.cs:{Line("decimal total") + 1}: total = 7.50";
+        Assert.True(inAsync.ValuesAhead?.Contains(totalAhead) == true,
+            $"debug_state's valuesAhead at the async stop are {string.Join(", ", inAsync.ValuesAhead ?? [])}, where they hold {totalAhead}");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State != DebugState.Paused && editor.Faded.Count == 0, "the faded code cleared as the program runs on");
         window.Close();

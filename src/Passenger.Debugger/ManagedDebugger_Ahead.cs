@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection.Metadata;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -12,7 +14,9 @@ namespace Passenger.Debugger;
 /// (locals, arguments, fields, constants and operators, read as a snapshot reads them, running nothing), each branch taken
 /// as those values decide, until the method returns or a value can only be known by running code (a call's result, a branch
 /// on one). What that path never reaches, nor any path on from where it could no longer tell (handlers included), won't
-/// run; the values its locals take on the way are kept by line, the stop's own line's as it runs from the stop.</summary>
+/// run; the values its locals take on the way are kept by line, the stop's own line's as it runs from the stop. An async
+/// method's or an iterator's locals are its state machine's fields, which its own code alone writes, so they are followed
+/// as locals are.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>How many instructions the path is followed for, a loop's turns included, before it is no longer told.</summary>
@@ -48,16 +52,22 @@ public partial class ManagedDebugger
         Null,
         Text,
         Reference,
+        Decimal,
+        LocalAddress,
+        FieldAddress,
     }
 
     /// <summary>A value the path holds: a number (a float's <see cref="AheadKind.Single"/>, kept in <c>Real</c>, its arithmetic
-    /// rounded as a float's), null, a string, or an object (by its reference, and where it lies, 0 for a struct or a new
-    /// object), or one not known.</summary>
-    private readonly record struct Held(AheadKind Kind, long Integer = 0, double Real = 0, string? Text = null, ICorDebugValue? Value = null, ulong Address = 0)
+    /// rounded as a float's; a decimal's in <c>Exact</c>), null, a string, or an object (by its reference, and where it lies, 0
+    /// for a struct or a new object), or one not known; a nullable is its value or null, an enum its number. The address of a
+    /// local (its slot in <c>Integer</c>) or of the state machine's own field (its token) is no value: whatever takes it but a
+    /// constructor or a read the path knows leaves what it points to not known.</summary>
+    private readonly record struct Held(AheadKind Kind, long Integer = 0, double Real = 0, string? Text = null, ICorDebugValue? Value = null, ulong Address = 0,
+        decimal Exact = 0)
     {
         public static Held Unknown => default;
 
-        public bool Known => Kind != AheadKind.Unknown;
+        public bool Known => Kind is not (AheadKind.Unknown or AheadKind.LocalAddress or AheadKind.FieldAddress);
 
         public static Held Of(bool value) => new(AheadKind.Integer, value ? 1 : 0);
     }
@@ -75,7 +85,15 @@ public partial class ManagedDebugger
         private readonly Dictionary<(ulong Address, string Field), Held> written = [];
         /// <summary>Whether code the path could not follow ran, which may have changed any field.</summary>
         private bool heapMoved;
-        private readonly List<(int Offset, int Local, Held Value)> stored = [];
+        /// <summary>Where the frame's state machine lies, whose fields its method alone writes (an async method's or an
+        /// iterator's locals among them): its this in a MoveNext of a class the compiler made; 0 for any other frame.</summary>
+        private ulong machine;
+        /// <summary>The state machine's fields as the path holds them, by token, whatever code it could not follow ran.</summary>
+        private readonly Dictionary<int, Held> own = [];
+        /// <summary>The state machine's fields whose address went where the path cannot follow: not known from then on.</summary>
+        private readonly HashSet<int> ownAddressed = [];
+        /// <summary>The values the path stored: in a local's slot, or (a slot of -1) in the state machine's field of a local.</summary>
+        private readonly List<(int Offset, int Local, int Field, Held Value)> stored = [];
         /// <summary>How many of <see cref="stored"/> the path made before it first left the stop's line.</summary>
         private int storedAtStop = -1;
 
@@ -89,6 +107,13 @@ public partial class ManagedDebugger
                 || !points.Any(p => p.Offset == ip))
             {
                 return null;
+            }
+            IMetaDataImport import = module.Module.GetMetaDataInterface<IMetaDataImport>();
+            if (import.GetMethodProps(token).szMethod == "MoveNext"
+                && GeneratedNameParser.GetKind(import.GetTypeDefProps(frame.Function.Class.Token).szTypeDef) is GeneratedNameKind.StateMachineType
+                && Argument(0) is { Kind: AheadKind.Reference, Address: not 0 } self)
+            {
+                machine = self.Address;
             }
             IReadOnlyList<CilInstruction> code = CilInstructionDecoder.Decode(il);
             Dictionary<int, int> index = [];
@@ -170,9 +195,7 @@ public partial class ManagedDebugger
                     Store(instruction.Offset, instruction.Index);
                     return next;
                 case ILOpCode.Ldloca_s or ILOpCode.Ldloca:
-                    // Its address may be written through: it is not known from here.
-                    addressed.Add(instruction.Index);
-                    stack.Add(Held.Unknown);
+                    stack.Add(new Held(AheadKind.LocalAddress, instruction.Index));
                     return next;
                 case ILOpCode.Ldarga_s or ILOpCode.Ldarga:
                     addressedArguments.Add(instruction.Index);
@@ -271,9 +294,12 @@ public partial class ManagedDebugger
                     stack.Add(Converted(instruction.Code, Pop()));
                     return next;
                 case ILOpCode.Box:
-                    // A boxed value is an object that is never null; it is not read on.
-                    stack.Add(Pop().Known ? new Held(AheadKind.Reference) : Held.Unknown);
+                {
+                    // A boxed value is an object that is never null, but for a nullable holding none; it is not read on.
+                    Held boxed = Pop();
+                    stack.Add(boxed.Kind == AheadKind.Null ? boxed : boxed.Known ? new Held(AheadKind.Reference) : Held.Unknown);
                     return next;
+                }
                 case ILOpCode.Ldfld:
                     stack.Add(Field(Pop(), instruction.Token));
                     return next;
@@ -284,11 +310,14 @@ public partial class ManagedDebugger
                 {
                     Held value = Pop();
                     Held owner = Pop();
-                    Write(owner, instruction.Token, value);
+                    Write(owner, instruction.Token, value, instruction.Offset);
                     return next;
                 }
                 case ILOpCode.Stsfld:
-                    Write(new Held(AheadKind.Reference), instruction.Token, Pop());
+                    Write(new Held(AheadKind.Reference), instruction.Token, Pop(), instruction.Offset);
+                    return next;
+                case ILOpCode.Ldflda:
+                    stack.Add(Own(Pop()) ? new Held(AheadKind.FieldAddress, instruction.Token) : Held.Unknown);
                     return next;
                 case ILOpCode.Ldlen:
                 {
@@ -298,11 +327,17 @@ public partial class ManagedDebugger
                     return next;
                 }
                 case ILOpCode.Call or ILOpCode.Callvirt:
-                    return Call(instruction.Token) ? next : null;
+                    return Call(instruction.Token, instruction.Offset) ? next : null;
                 case ILOpCode.Newobj:
                     if (module.MetadataReader.ShapeOf(instruction.Token) is not { } made)
                     {
                         return null;
+                    }
+                    // A decimal's or a nullable's constructor runs nothing of the program's.
+                    if (Made(made) is { } constructed)
+                    {
+                        stack.Add(constructed);
+                        return next;
                     }
                     PopMany(made.Parameters);
                     stack.Add(new Held(AheadKind.Reference));
@@ -310,7 +345,7 @@ public partial class ManagedDebugger
                     return next;
                 case ILOpCode.Ret:
                     return -1;
-                case ILOpCode.Isinst or ILOpCode.Castclass or ILOpCode.Unbox_any or ILOpCode.Ldflda or ILOpCode.Ldsflda or ILOpCode.Ldftn or ILOpCode.Ldtoken
+                case ILOpCode.Isinst or ILOpCode.Castclass or ILOpCode.Unbox_any or ILOpCode.Ldsflda or ILOpCode.Ldftn or ILOpCode.Ldtoken
                     or ILOpCode.Ldind_i1 or ILOpCode.Ldind_u1 or ILOpCode.Ldind_i2 or ILOpCode.Ldind_u2 or ILOpCode.Ldind_i4 or ILOpCode.Ldind_u4 or ILOpCode.Ldind_i8
                     or ILOpCode.Ldind_i or ILOpCode.Ldind_r4 or ILOpCode.Ldind_r8 or ILOpCode.Ldind_ref or ILOpCode.Ldobj or ILOpCode.Newarr:
                 {
@@ -323,15 +358,41 @@ public partial class ManagedDebugger
                     return next;
                 }
                 case ILOpCode.Initobj:
-                    Pop();
+                {
+                    // A nullable made to hold none, a decimal made zero; any other struct is not read on.
+                    Held target = Take();
+                    Held? cleared = module.MetadataReader.TypeNamed(instruction.Token) switch
+                    {
+                        NullableName => new Held(AheadKind.Null),
+                        DecimalName => new Held(AheadKind.Decimal),
+                        _ => null,
+                    };
+                    if (cleared is { } zero && target.Kind is AheadKind.LocalAddress or AheadKind.FieldAddress)
+                    {
+                        Assign(target, zero, instruction.Offset);
+                    }
+                    else
+                    {
+                        Escape(target);
+                    }
                     return next;
+                }
                 default:
                     // Anything else (a throw, a store through an address, an element) is where the path can no longer tell.
                     return null;
             }
         }
 
+        /// <summary>The value on top of the stack, taken off it: an address so taken goes where the path cannot follow.</summary>
         private Held Pop()
+        {
+            Held top = Take();
+            Escape(top);
+            return top;
+        }
+
+        /// <summary>The value on top of the stack, taken off it by what the path follows whatever it is, an address too.</summary>
+        private Held Take()
         {
             if (stack.Count == 0)
             {
@@ -341,6 +402,39 @@ public partial class ManagedDebugger
             stack.RemoveAt(stack.Count - 1);
             return top;
         }
+
+        /// <summary>An address gone where the path cannot follow: what it points to may be written through it from then on.</summary>
+        private void Escape(Held value)
+        {
+            if (value.Kind == AheadKind.LocalAddress)
+            {
+                addressed.Add((int)value.Integer);
+            }
+            else if (value.Kind == AheadKind.FieldAddress)
+            {
+                ownAddressed.Add((int)value.Integer);
+            }
+        }
+
+        /// <summary>A value put where an address points, a local's slot or the state machine's field, as a store puts it.</summary>
+        private void Assign(Held at, Held value, int offset)
+        {
+            if (at.Kind == AheadKind.LocalAddress)
+            {
+                locals[(int)at.Integer] = value;
+                if (value.Known)
+                {
+                    stored.Add((offset, (int)at.Integer, 0, value));
+                }
+            }
+            else
+            {
+                StoreOwn((int)at.Integer, value, offset);
+            }
+        }
+
+        /// <summary>What an address points to, as the path holds it.</summary>
+        private Held Pointed(Held at) => at.Kind == AheadKind.LocalAddress ? Local((int)at.Integer) : OwnField((int)at.Integer);
 
         private void PopMany(int count)
         {
@@ -391,9 +485,43 @@ public partial class ManagedDebugger
             locals[index] = value;
             if (value.Known)
             {
-                stored.Add((offset, index, value));
+                stored.Add((offset, index, 0, value));
             }
         }
+
+        /// <summary>Whether a value is the frame's state machine, whose fields the path holds as locals.</summary>
+        private bool Own(Held owner) => machine != 0 && owner.Kind == AheadKind.Reference && owner.Address == machine;
+
+        /// <summary>A field of the frame's state machine as the path holds it: one it set, else as the program holds it.</summary>
+        private Held OwnField(int fieldToken)
+        {
+            if (ownAddressed.Contains(fieldToken))
+            {
+                return Held.Unknown;
+            }
+            if (!own.TryGetValue(fieldToken, out Held value))
+            {
+                value = FieldValue(Argument(0), fieldToken) is { } read ? HeldOf(read) : Held.Unknown;
+                own[fieldToken] = value;
+            }
+            return value;
+        }
+
+        /// <summary>A field of the frame's state machine set, kept as a store to a local where it holds one: but null, which is
+        /// also how the compiler clears such a local of a reference as its scope ends.</summary>
+        private void StoreOwn(int fieldToken, Held value, int offset)
+        {
+            own[fieldToken] = value;
+            if (value.Known && value.Kind != AheadKind.Null && HoistedName(fieldToken) is not null)
+            {
+                stored.Add((offset, -1, fieldToken, value));
+            }
+        }
+
+        /// <summary>The name of the local a state machine's field holds ("total" of &lt;total&gt;5__2); null for another field.</summary>
+        private string? HoistedName(int fieldToken) => module.MetadataReader.FieldName(fieldToken) is { } field
+            && GeneratedNameParser.TryParseGeneratedName(field, out GeneratedNameKind kind, out int open, out int close) && kind is GeneratedNameKind.HoistedLocalField
+            ? field[(open + 1)..close] : null;
 
         /// <summary>A value of the program read as the path holds it: a primitive by its bits, a string, null, an enum by its
         /// number, an object by its reference; anything else not known.</summary>
@@ -431,8 +559,19 @@ public partial class ManagedDebugger
                         _ => Held.Unknown,
                     };
                 case ICorDebugObjectValue structure:
-                    // An enum is its number; another struct is read by its fields.
-                    return structure.OwnField("value__") is { } number ? HeldOf(number) : new Held(AheadKind.Reference, Value: structure);
+                    // An enum is its number, a decimal its value, a nullable its value or null; another struct is read by its fields.
+                    if (structure.OwnField("value__") is { } number)
+                    {
+                        return HeldOf(number);
+                    }
+                    return NameOf(structure) switch
+                    {
+                        DecimalName => DecimalBits(structure) is { } bits && DecimalOf(bits) is decimal exact ? new Held(AheadKind.Decimal, Exact: exact) : Held.Unknown,
+                        NullableName => structure.OwnField("hasValue") is { } has && has.UnwrapDebugValue() is ICorDebugGenericValue flag
+                            ? flag.GetValueAsBytes()[0] == 0 ? new Held(AheadKind.Null) : structure.OwnField("value") is { } inner ? HeldOf(inner) : Held.Unknown
+                            : Held.Unknown,
+                        _ => new Held(AheadKind.Reference, Value: structure),
+                    };
                 default:
                     return Held.Unknown;
             }
@@ -590,6 +729,10 @@ public partial class ManagedDebugger
         /// declaring type where the token is this module's own, else by its name where one type alone declares it.</summary>
         private Held Field(Held owner, int fieldToken)
         {
+            if (Own(owner))
+            {
+                return OwnField(fieldToken);
+            }
             if (module.MetadataReader.FieldName(fieldToken) is not { } name || owner.Kind is not AheadKind.Reference || owner.Value is null)
             {
                 return Held.Unknown;
@@ -598,9 +741,16 @@ public partial class ManagedDebugger
             {
                 return set;
             }
-            if (heapMoved)
+            return heapMoved ? Held.Unknown : FieldValue(owner, fieldToken) is { } read ? HeldOf(read) : Held.Unknown;
+        }
+
+        /// <summary>An object's field as the program holds it, the one its token names (<see cref="Field"/>); null where it is
+        /// not read.</summary>
+        private ICorDebugValue? FieldValue(Held owner, int fieldToken)
+        {
+            if (module.MetadataReader.FieldName(fieldToken) is not { } name || owner.Value is null)
             {
-                return Held.Unknown;
+                return null;
             }
             ICorDebugObjectValue? held = owner.Value switch
             {
@@ -617,20 +767,20 @@ public partial class ManagedDebugger
                 {
                     if (declaring.Token.Value == (uint)own && debugger.FindModule(declaring.Module) == module)
                     {
-                        return HeldOf(held.GetFieldValue(declaring, new mdFieldDef(checked((uint)fieldToken))));
+                        return held.GetFieldValue(declaring, new mdFieldDef(checked((uint)fieldToken)));
                     }
                 }
                 else if (declaring.FieldNamed(name) is { IsNil: false } field)
                 {
                     if (named is not null)
                     {
-                        return Held.Unknown;
+                        return null;
                     }
                     named = (declaring, field);
                 }
                 type = type.TryGetBase(out ICorDebugType? next) is Cor.S_OK ? next : null;
             }
-            return named is var (at, found) && held is not null ? HeldOf(held.GetFieldValue(at, found)) : Held.Unknown;
+            return named is var (at, found) && held is not null ? held.GetFieldValue(at, found) : null;
         }
 
         private Held StaticField(int fieldToken)
@@ -643,6 +793,11 @@ public partial class ManagedDebugger
             {
                 return set;
             }
+            // A decimal's constants (Zero, One, MinusOne) are fixed.
+            if (module.MetadataReader.FieldDeclaringType(fieldToken) == DecimalName && DecimalConstant(name) is decimal constant)
+            {
+                return new Held(AheadKind.Decimal, Exact: constant);
+            }
             if (heapMoved || module.MetadataReader.FieldOwner(fieldToken) is not int owner)
             {
                 return Held.Unknown;
@@ -653,8 +808,13 @@ public partial class ManagedDebugger
 
         /// <summary>A field the path sets: kept by where its object lies; one of an object it cannot place may be any, so no
         /// field read is told from then on.</summary>
-        private void Write(Held owner, int fieldToken, Held value)
+        private void Write(Held owner, int fieldToken, Held value, int offset)
         {
+            if (Own(owner))
+            {
+                StoreOwn(fieldToken, value, offset);
+                return;
+            }
             string? name = module.MetadataReader.FieldName(fieldToken);
             if (name is null)
             {
@@ -675,10 +835,11 @@ public partial class ManagedDebugger
             written[(owner.Address, string.Create(CultureInfo.InvariantCulture, $"{fieldToken}:{name}"))] = value;
         }
 
-        /// <summary>A call: a string's equality, length or emptiness answered from the strings, a method that only reads a
-        /// field read as that field, and any other run nowhere, its result not known and every field from then on with it.
-        /// False for a token of no method.</summary>
-        private bool Call(int callToken)
+        /// <summary>A call: a string's equality, length or emptiness answered from the strings, a decimal's operators from
+        /// the decimals, a nullable's made or read where it is known, a method that only reads a field read as that field, and
+        /// any other run nowhere, its result not known and every field from then on with it. False for a token of no method,
+        /// or a decimal's operator that throws for the decimals it is given.</summary>
+        private bool Call(int callToken, int offset)
         {
             if (module.MetadataReader.ShapeOf(callToken) is not { } shape)
             {
@@ -689,9 +850,14 @@ public partial class ManagedDebugger
                 stack.Add(answered);
                 return true;
             }
+            if (shape.DeclaringType is DecimalName or NullableName && OwnCall(shape, offset) is { } done)
+            {
+                return done;
+            }
             if (module.MetadataReader.FieldReadBy(callToken) is var (field, isStatic))
             {
-                stack.Add(isStatic ? StaticField(field) : Field(Pop(), field));
+                // A struct's getter called at its address reads the struct the address points to, writing nothing through it.
+                stack.Add(isStatic ? StaticField(field) : Field(stack.Count > 0 && stack[^1].Kind is AheadKind.LocalAddress or AheadKind.FieldAddress ? Pointed(Take()) : Pop(), field));
                 return true;
             }
             PopMany(shape.Parameters + (shape.HasThis ? 1 : 0));
@@ -727,6 +893,154 @@ public partial class ManagedDebugger
             }
             return answer;
         }
+
+        /// <summary>A call of a decimal's or a nullable's that runs nothing of the program's: a constructor of one where an
+        /// address points, a nullable's HasValue, Value and GetValueOrDefault where it is known, a nullable's conversions, and a
+        /// decimal's operators and conversions from numbers, answered where its values are known and not known where they are
+        /// not; true once taken, false for an operator that throws for its values, null, taking nothing, for any other.</summary>
+        private bool? OwnCall(ModuleMetadataReader.CallShape shape, int offset)
+        {
+            int taken = shape.Parameters + (shape.HasThis ? 1 : 0);
+            if (stack.Count < taken)
+            {
+                return null;
+            }
+            if (shape is { HasThis: true, Name: ".ctor" } && stack[^taken] is { Kind: AheadKind.LocalAddress or AheadKind.FieldAddress } at)
+            {
+                Held made = Made(shape) ?? Held.Unknown;
+                Take();
+                Assign(at, made, offset);
+                return true;
+            }
+            if (shape is { DeclaringType: NullableName, HasThis: true, Parameters: 0 } && stack[^1] is { Kind: AheadKind.LocalAddress or AheadKind.FieldAddress } read)
+            {
+                Held value = Pointed(read);
+                Held? answer = shape.Name switch
+                {
+                    "get_HasValue" when value.Known => Held.Of(value.Kind != AheadKind.Null),
+                    "get_Value" or "GetValueOrDefault" when value.Known && value.Kind != AheadKind.Null => value,
+                    _ => null,
+                };
+                if (answer is not { } known)
+                {
+                    return null;
+                }
+                Take();
+                stack.Add(known);
+                return true;
+            }
+            if (shape.HasThis || !shape.Name.StartsWith("op_", StringComparison.Ordinal))
+            {
+                return null;
+            }
+            Held[] operands = [.. stack.Skip(stack.Count - taken)];
+            PopMany(taken);
+            Held? result = shape.DeclaringType == NullableName
+                ? shape.Name switch
+                {
+                    "op_Implicit" when operands[0].Known => operands[0],
+                    "op_Explicit" when operands[0].Known && operands[0].Kind != AheadKind.Null => operands[0],
+                    _ => null,
+                }
+                : DecimalOperator(shape, operands);
+            stack.Add(result ?? Held.Unknown);
+            // An operator that throws for the values it is given goes where the path cannot tell.
+            return result is not { Known: false };
+        }
+
+        /// <summary>What a decimal's or a nullable's constructor makes of the values on the stack, taken off it; null, taking
+        /// nothing, for any other constructor.</summary>
+        private Held? Made(ModuleMetadataReader.CallShape shape)
+        {
+            if (shape.Name != ".ctor" || shape.DeclaringType is not (DecimalName or NullableName) || stack.Count < shape.Parameters)
+            {
+                return null;
+            }
+            Held[] arguments = [.. stack.Skip(stack.Count - shape.Parameters)];
+            PopMany(shape.Parameters);
+            return shape.DeclaringType == NullableName ? arguments is [var value] ? value : Held.Unknown : DecimalMade(shape.ParameterTypes, arguments);
+        }
+
+        /// <summary>A decimal as its constructor makes it of numbers, as the runtime does; not known for one not known, or one
+        /// it refuses.</summary>
+        private static Held DecimalMade(ImmutableArray<string> types, Held[] arguments)
+        {
+            try
+            {
+                decimal? made = (types, arguments) switch
+                {
+                    (["int"], [{ Kind: AheadKind.Integer } a]) => new decimal((int)a.Integer),
+                    (["uint"], [{ Kind: AheadKind.Integer } a]) => new decimal(unchecked((uint)(int)a.Integer)),
+                    (["long"], [{ Kind: AheadKind.Long or AheadKind.Integer } a]) => new decimal(a.Integer),
+                    (["ulong"], [{ Kind: AheadKind.Long or AheadKind.Integer } a]) => new decimal(unchecked((ulong)a.Integer)),
+                    (["float"], [{ Kind: AheadKind.Single or AheadKind.Real } a]) => new decimal((float)a.Real),
+                    (["double"], [{ Kind: AheadKind.Single or AheadKind.Real } a]) => new decimal(a.Real),
+                    (["int", "int", "int", "bool", "byte"], [{ Kind: AheadKind.Integer } low, { Kind: AheadKind.Integer } middle, { Kind: AheadKind.Integer } high,
+                        { Kind: AheadKind.Integer } negative, { Kind: AheadKind.Integer } scale]) =>
+                        new decimal((int)low.Integer, (int)middle.Integer, (int)high.Integer, negative.Integer != 0, unchecked((byte)scale.Integer)),
+                    _ => null,
+                };
+                return made is decimal exact ? new Held(AheadKind.Decimal, Exact: exact) : Held.Unknown;
+            }
+            catch (Exception error) when (error is OverflowException or ArgumentOutOfRangeException)
+            {
+                return Held.Unknown;
+            }
+        }
+
+        /// <summary>A decimal's operator or conversion of known values as the runtime computes it, not known where it throws
+        /// for them; null for a value not known, or an operator it does not answer.</summary>
+        private static Held? DecimalOperator(ModuleMetadataReader.CallShape shape, Held[] operands)
+        {
+            try
+            {
+                return (shape.Name, operands) switch
+                {
+                    ("op_Implicit", [{ Kind: AheadKind.Integer or AheadKind.Long } number]) => shape.ParameterTypes[0] switch
+                    {
+                        "ulong" => Exact(unchecked((ulong)number.Integer)),
+                        "uint" => Exact(unchecked((uint)(int)number.Integer)),
+                        "sbyte" or "byte" or "short" or "ushort" or "char" or "int" or "long" => Exact(number.Integer),
+                        _ => null,
+                    },
+                    ("op_Explicit", [{ Kind: AheadKind.Single or AheadKind.Real } real]) when shape.ReturnType == "decimal" =>
+                        Exact(shape.ParameterTypes[0] == "float" ? (decimal)(float)real.Real : (decimal)real.Real),
+                    ("op_Addition", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Exact(a.Exact + b.Exact),
+                    ("op_Subtraction", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Exact(a.Exact - b.Exact),
+                    ("op_Multiply", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Exact(a.Exact * b.Exact),
+                    ("op_Division", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Exact(a.Exact / b.Exact),
+                    ("op_Modulus", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Exact(a.Exact % b.Exact),
+                    ("op_UnaryNegation", [{ Kind: AheadKind.Decimal } a]) => Exact(-a.Exact),
+                    ("op_UnaryPlus", [{ Kind: AheadKind.Decimal } a]) => a,
+                    ("op_Increment", [{ Kind: AheadKind.Decimal } a]) => Exact(a.Exact + 1),
+                    ("op_Decrement", [{ Kind: AheadKind.Decimal } a]) => Exact(a.Exact - 1),
+                    ("op_Equality", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact == b.Exact),
+                    ("op_Inequality", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact != b.Exact),
+                    ("op_LessThan", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact < b.Exact),
+                    ("op_LessThanOrEqual", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact <= b.Exact),
+                    ("op_GreaterThan", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact > b.Exact),
+                    ("op_GreaterThanOrEqual", [{ Kind: AheadKind.Decimal } a, { Kind: AheadKind.Decimal } b]) => Held.Of(a.Exact >= b.Exact),
+                    _ => null,
+                };
+            }
+            catch (Exception error) when (error is OverflowException or DivideByZeroException)
+            {
+                return Held.Unknown;
+            }
+
+            static Held Exact(decimal value) => new(AheadKind.Decimal, Exact: value);
+        }
+
+        /// <summary>A decimal's constant field by its name; null for another.</summary>
+        private static decimal? DecimalConstant(string name) => name switch
+        {
+            nameof(decimal.Zero) => decimal.Zero,
+            nameof(decimal.One) => decimal.One,
+            nameof(decimal.MinusOne) => decimal.MinusOne,
+            nameof(decimal.MaxValue) => decimal.MaxValue,
+            nameof(decimal.MinValue) => decimal.MinValue,
+            _ => null,
+        };
 
         private static bool Inside(int start, int length, int offset) => offset >= start && offset < start + length;
 
@@ -821,17 +1135,17 @@ public partial class ManagedDebugger
         private static int? LineOf(IReadOnlyList<ModuleMetadataReader.Point> points, int offset) =>
             points.LastOrDefault(p => !p.IsHidden && p.Offset <= offset) is { Document: not null } point ? point.StartLine : null;
 
-        /// <summary>The last value each named local of a number, a bool, a char or a string takes on each line the path runs; on
-        /// the stop's line, as it runs from the stop, before the path first leaves it, never on a later turn of a loop.</summary>
+        /// <summary>The last value each named local of a number, a bool, a char, an enum, a decimal or a string, or a nullable
+        /// of one, takes on each line the path runs; on the stop's line, as it runs from the stop, before the path first leaves
+        /// it, never on a later turn of a loop.</summary>
         private List<AheadValue> ValuesAhead(IReadOnlyList<ModuleMetadataReader.Point> points, int? stopLine)
         {
             Dictionary<(int Line, string Name), string> shown = [];
             int first = storedAtStop < 0 ? stored.Count : storedAtStop;
-            foreach ((int at, (int offset, int local, Held value)) in stored.Index())
+            foreach ((int at, (int offset, int local, int field, Held value)) in stored.Index())
             {
-                if (LineOf(points, offset) is not int line || line == stopLine && at >= first
-                    || module.MetadataReader.GetLocalVariableName(token, local, offset, version) is not { } name
-                    || debugger.TryLocalOf(frame, local) is not { } declared || Said(declared.Type, value) is not { } said)
+                if (LineOf(points, offset) is not int line || line == stopLine && at >= first || Declared(local, field, offset) is not var (name, declared)
+                    || Said(declared, value) is not { } said)
                 {
                     continue;
                 }
@@ -840,21 +1154,65 @@ public partial class ManagedDebugger
             return [.. shown.Select(entry => new AheadValue(entry.Key.Line, entry.Key.Name, entry.Value))];
         }
 
-        /// <summary>A value as Variables writes one of its type: a bool, a char, a number or a string; null for any other.</summary>
-        private static string? Said(CorElementType type, Held value) => (type, value.Kind) switch
+        /// <summary>The local a store went to, by its name and as the program holds it now: a slot's by its symbols' name in
+        /// scope there, a state machine's field by the local it holds; null where either is not read.</summary>
+        private (string Name, ICorDebugValue Declared)? Declared(int local, int field, int offset)
         {
-            (CorElementType.BOOLEAN, AheadKind.Integer) => value.Integer != 0 ? "true" : "false",
-            (CorElementType.CHAR, AheadKind.Integer) => $"'{(char)value.Integer}'",
-            (CorElementType.I1 or CorElementType.U1 or CorElementType.I2 or CorElementType.U2 or CorElementType.I4, AheadKind.Integer)
-                => value.Integer.ToString(CultureInfo.InvariantCulture),
-            (CorElementType.U4, AheadKind.Integer) => ((uint)value.Integer).ToString(CultureInfo.InvariantCulture),
-            (CorElementType.I8, AheadKind.Long) => value.Integer.ToString(CultureInfo.InvariantCulture),
-            (CorElementType.U8, AheadKind.Long) => ((ulong)value.Integer).ToString(CultureInfo.InvariantCulture),
-            (CorElementType.R4, AheadKind.Real or AheadKind.Single) => ((float)value.Real).ToString("R", CultureInfo.InvariantCulture),
-            (CorElementType.R8, AheadKind.Real or AheadKind.Single) => value.Real.ToString("R", CultureInfo.InvariantCulture),
-            (CorElementType.STRING or CorElementType.CLASS, AheadKind.Text) => $"\"{value.Text}\"",
+            if (local >= 0)
+            {
+                return module.MetadataReader.GetLocalVariableName(token, local, offset, version) is { } name && debugger.TryLocalOf(frame, local) is { } declared
+                    ? (name, declared) : null;
+            }
+            return HoistedName(field) is { } hoisted && FieldValue(Argument(0), field) is { } held ? (hoisted, held) : null;
+        }
+
+        /// <summary>A value as Variables writes one of its local's type (<paramref name="declared"/>, the local as the program
+        /// holds it): a bool, a char, a number, an enum, a decimal or a string, a nullable of one or null; null for any other.</summary>
+        private static string? Said(ICorDebugValue declared, Held value) => (declared.Type, value.Kind) switch
+        {
+            (CorElementType.STRING or CorElementType.CLASS, AheadKind.Text) => SymbolDisplay.FormatLiteral(value.Text!, quote: true),
             (CorElementType.STRING or CorElementType.CLASS, AheadKind.Null) => "null",
-            _ => null,
+            (CorElementType.VALUETYPE, _) => declared.UnwrapDebugValue() is ICorDebugObjectValue structure ? StructureSaid(structure, value) : null,
+            _ => PrimitiveSaid(declared.Type, value),
         };
+
+        /// <summary>A primitive as Variables writes it (<see cref="PrimitiveText"/>); null for a value not of its kind.</summary>
+        private static string? PrimitiveSaid(CorElementType type, Held value)
+        {
+            byte[]? bytes = (type, value.Kind) switch
+            {
+                (CorElementType.R4, AheadKind.Real or AheadKind.Single) => BitConverter.GetBytes((float)value.Real),
+                (CorElementType.R8, AheadKind.Real or AheadKind.Single) => BitConverter.GetBytes(value.Real),
+                (CorElementType.BOOLEAN or CorElementType.CHAR or CorElementType.I1 or CorElementType.U1 or CorElementType.I2 or CorElementType.U2 or CorElementType.I4
+                    or CorElementType.U4, AheadKind.Integer) => BitConverter.GetBytes(value.Integer),
+                (CorElementType.I8 or CorElementType.U8 or CorElementType.I or CorElementType.U, AheadKind.Integer or AheadKind.Long) => BitConverter.GetBytes(value.Integer),
+                _ => null,
+            };
+            return bytes is null ? null : PrimitiveText(type, bytes);
+        }
+
+        /// <summary>A struct's value as Variables writes it: an enum's by its members, a decimal's, a nullable's as its value or
+        /// null; null for another struct.</summary>
+        private static string? StructureSaid(ICorDebugObjectValue structure, Held value)
+        {
+            if (structure.OwnField("value__") is { } number)
+            {
+                return PrimitiveSaid(number.Type, value) is { } text
+                    ? GetEnumDisplayValue(structure.Class.Module.GetMetaDataInterface<IMetaDataImport>(), structure.Class.Token, text) : null;
+            }
+            return (NameOf(structure), value.Kind) switch
+            {
+                (DecimalName, AheadKind.Decimal) => DecimalText(value.Exact),
+                (NullableName, AheadKind.Null) => "null",
+                (NullableName, _) => structure.OwnField("value") is { } inner ? Said(inner, value) : null,
+                _ => null,
+            };
+        }
+
+        /// <summary>A struct's type by its full name, a generic one's by its definition's.</summary>
+        private static string NameOf(ICorDebugObjectValue structure) => MetadataTypeNames.Of(structure.Class.Module.GetMetaDataInterface<IMetaDataImport>(), structure.Class.Token);
+
+        private const string DecimalName = "System.Decimal";
+        private const string NullableName = "System.Nullable`1";
     }
 }

@@ -15,8 +15,11 @@ public partial class ModuleMetadataReader
     internal string UserString(int token) => _peMetadataReader.GetUserString(MetadataTokens.UserStringHandle(token & 0x00FFFFFF));
 
     /// <summary>What a call takes off the stack and gives back: its parameters, whether it takes an instance, whether it
-    /// returns a value; and what it calls, its declaring type's full name and its own name. Null for a token of no method.</summary>
-    internal readonly record struct CallShape(int Parameters, bool HasThis, bool ReturnsValue, string? DeclaringType, string Name);
+    /// returns a value; and what it calls, its declaring type's full name (a generic one's definition's, Nullable`1), its own
+    /// name, and its parameters' types and return type as C# names a primitive ("int", "decimal"). Null for a token of no
+    /// method.</summary>
+    internal readonly record struct CallShape(int Parameters, bool HasThis, bool ReturnsValue, string? DeclaringType, string Name, ImmutableArray<string> ParameterTypes,
+        string ReturnType);
 
     internal CallShape? ShapeOf(int token)
     {
@@ -33,7 +36,7 @@ public partial class ModuleMetadataReader
                 MethodSignature<string> signature = method.DecodeSignature(CallLabelProvider.Instance, null);
                 (string space, string name) = GetTypeName(method.GetDeclaringType());
                 return new CallShape(signature.ParameterTypes.Length, signature.Header.IsInstance, signature.ReturnType != "void", Named(space, name),
-                    _peMetadataReader.GetString(method.Name));
+                    _peMetadataReader.GetString(method.Name), signature.ParameterTypes, signature.ReturnType);
             }
             case HandleKind.MemberReference:
             {
@@ -43,20 +46,41 @@ public partial class ModuleMetadataReader
                     return null;
                 }
                 MethodSignature<string> signature = member.DecodeMethodSignature(CallLabelProvider.Instance, null);
-                string? declaring = member.Parent.Kind switch
-                {
-                    HandleKind.TypeDefinition => GetTypeName((TypeDefinitionHandle)member.Parent) is var (space, name) ? Named(space, name) : null,
-                    HandleKind.TypeReference => GetTypeName((TypeReferenceHandle)member.Parent) is var (space, name) ? Named(space, name) : null,
-                    _ => null,
-                };
-                return new CallShape(signature.ParameterTypes.Length, signature.Header.IsInstance, signature.ReturnType != "void", declaring, _peMetadataReader.GetString(member.Name));
+                return new CallShape(signature.ParameterTypes.Length, signature.Header.IsInstance, signature.ReturnType != "void", TypeNamed(member.Parent),
+                    _peMetadataReader.GetString(member.Name), signature.ParameterTypes, signature.ReturnType);
             }
             default:
                 return null;
         }
-
-        static string Named(string space, string name) => space.Length == 0 ? name : $"{space}.{name}";
     }
+
+    /// <summary>A type's full name by a TypeDef's, a TypeRef's or a TypeSpec's handle, a generic one's by its definition's
+    /// (System.Nullable`1); null for any other, or a TypeSpec of no named type.</summary>
+    internal string? TypeNamed(EntityHandle handle) => handle.Kind switch
+    {
+        HandleKind.TypeDefinition => GetTypeName((TypeDefinitionHandle)handle) is var (space, name) ? Named(space, name) : null,
+        HandleKind.TypeReference => GetTypeName((TypeReferenceHandle)handle) is var (space, name) ? Named(space, name) : null,
+        HandleKind.TypeSpecification => _peMetadataReader.GetTypeSpecification((TypeSpecificationHandle)handle).DecodeSignature(DeclaredTypeProvider.Instance, null)?.Name,
+        _ => null,
+    };
+
+    /// <summary>A type's full name by its token (<see cref="TypeNamed(EntityHandle)"/>).</summary>
+    internal string? TypeNamed(int token) => TypeNamed(MetadataTokens.EntityHandle(token));
+
+    /// <summary>The full name of the type a field is declared in, by a FieldDef's token or a MemberRef's; null for any other.</summary>
+    internal string? FieldDeclaringType(int token)
+    {
+        EntityHandle handle = MetadataTokens.EntityHandle(token);
+        return handle.Kind switch
+        {
+            HandleKind.FieldDefinition => TypeNamed(_peMetadataReader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType()),
+            HandleKind.MemberReference when _peMetadataReader.GetMemberReference((MemberReferenceHandle)handle) is { } member && member.GetKind() == MemberReferenceKind.Field
+                => TypeNamed(member.Parent),
+            _ => null,
+        };
+    }
+
+    private static string Named(string space, string name) => space.Length == 0 ? name : $"{space}.{name}";
 
     /// <summary>A field's name, by a FieldDef's token or a MemberRef's; null for any other token.</summary>
     internal string? FieldName(int token)

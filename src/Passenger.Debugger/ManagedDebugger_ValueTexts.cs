@@ -11,7 +11,10 @@ public partial class ManagedDebugger
 {
     /// <summary>A decimal's text as a row shows it, its digits in the invariant culture, from its 16 bytes as the runtime
     /// lays them (its flags, its high word, then its low 64 bits); null for bytes no decimal holds.</summary>
-    private static string? DecimalText(ReadOnlySpan<byte> bits) => DecimalOf(bits)?.ToString(CultureInfo.InvariantCulture);
+    private static string? DecimalText(ReadOnlySpan<byte> bits) => DecimalOf(bits) is decimal value ? DecimalText(value) : null;
+
+    /// <summary>A decimal's text as a row shows it, its digits in the invariant culture.</summary>
+    private static string DecimalText(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A decimal from its 16 bytes as the runtime lays them; null for too few, or a scale or flags none has.</summary>
     private static decimal? DecimalOf(ReadOnlySpan<byte> bits)

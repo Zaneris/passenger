@@ -213,7 +213,10 @@ code), each branch taken as those values decide, and the editor fades the code i
 switch's other sections, a loop that won't turn, what an early return or a throw skips. The values its locals will take
 on the lines ahead are shown after those lines, as inline values are, and on the stop's own line after an arrow: after
 the value a local has now where the line assigns it again (`total: 10 → 15`), in its place where the line declares it
-(`score → 60`), as a local has no value of its own until its declaration runs. A condition only a call could answer (a method, a
+(`score → 60`), as a local has no value of its own until its declaration runs. A value ahead is told for a local of a bool, a
+char, a number, an enum, a decimal or a string, or a nullable of one, in an async method or an iterator too, whose locals are
+its state machine's (but for null set to one there, which is also how the compiler clears it); a struct of another kind, an
+object made, a call's result and anything read through a reference given away is not. A condition only a call could answer (a method, a
 property with a body) leaves the rest of the method as it is, never guessed. It is read again at every stop and step and
 cleared once the program runs on; Settings › Build, Run and Debug › Debugger's Gray the code a stop won't run turns it off. An agent's `debug_state`
 names the lines in `wontRun` and the values in `valuesAhead`.
