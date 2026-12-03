@@ -77,7 +77,8 @@ public sealed class ExplorerTree
         };
     }
 
-    /// <summary>Colours the files, projects and solutions version control says changed.</summary>
+    /// <summary>Colours the rows of what version control says changed: a file's, and a project's or the solution's by its
+    /// own file alone, never by the files it holds.</summary>
     public void SetChanges(IReadOnlyDictionary<string, ChangeKind> changed)
     {
         changes = changed;
@@ -1547,7 +1548,8 @@ public sealed class ExplorerNode : Observable, ITreeRow
         }
     }
 
-    /// <summary>How version control says the file changed, or null when it did not.</summary>
+    /// <summary>How version control says the row's file changed (a project's or the solution's own), or null when it did
+    /// not.</summary>
     public ChangeKind? Change
     {
         get => change;
