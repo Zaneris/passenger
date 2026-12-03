@@ -227,6 +227,12 @@ public sealed partial class Vim
                 return Selection.At(Settled(after, start, breakEnds));
             }
             int line = Math.Min(after.GetLineFromOffset(Math.Min(start, after.Length)), VimMotions.LastLine(after, breakEnds));
+            if (s.First > 0 && Shown(s.First - 1) is var (foldFirst, foldLast) && foldLast > foldFirst
+                && after.GetLineFromOffset(TextEditing.MapOffset(text.GetLineStart(s.First - 1), edits, false)) == line)
+            {
+                // Lines deleted to the text's end below a closed fold leave the caret on the fold's first line.
+                line = after.GetLineFromOffset(TextEditing.MapOffset(text.GetLineStart(foldFirst), edits, false));
+            }
             return Selection.At(VimMotions.FirstNonBlank(after, line, breakEnds));
         });
         return new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);

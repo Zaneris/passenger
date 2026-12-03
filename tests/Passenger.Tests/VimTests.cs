@@ -170,11 +170,16 @@ public sealed partial class VimTests
         Folding(Methods, [(7, 11)], 2, 1, ":$d<CR>"),
         Folding(Methods, [(7, 11)], 7, 5, "w"),
         Folding(Methods, [(1, 4)], 2, 1, "b"),
+        // Lines deleted to the text's end below a fold leave the cursor on its first line.
+        Folding(Methods[..7], [(3, 6)], 7, 3, "dd"),
+        Folding(Methods[..7], [(3, 6)], 7, 3, ":d<CR>"),
         .. new (int Line, int Column, string Keys)[]
         {
             // Insert and replace mode open the fold they type in, an insert made again by . too; r, ~, o and O leave it closed.
             (3, 5, "iq<Esc>j"), (3, 5, "i<Esc>j"), (3, 5, "A<Esc>k"), (3, 5, "Rq<Esc>j"), (3, 5, "<C-v>Iq<Esc>j"), (2, 1, "iq<Esc>j.j"), (3, 5, "rqj"),
             (3, 5, "~j"), (3, 5, "o<Esc>k"), (3, 5, "O<Esc>j"), (3, 5, ":3,4normal Az<CR>"),
+            // A count after :d and :y goes on from the range's last line, a fold's last, but takes no fold whole at its own end.
+            (2, 1, ":d 3<CR>"), (3, 5, ":d 2<CR>j"), (7, 5, ":d 5<CR>"), (2, 1, ":y 3<CR>p"),
         }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
         .. new (int Line, int Column, string Keys)[]
@@ -394,7 +399,14 @@ public sealed partial class VimTests
         Sentences(["a. o. b.", "1", "", " oo"], 4, 2, "v08is"),
         // From an empty line, a step to another alone and the white owed undo each other: is takes the blank ending "a. b " as a step.
         Sentences(["a. b ", "", "o.", "", "1 2", "o. p q"], 6, 3, "vkk4is"),
+        // A count after :d and :y, its register before it and :d's flags around it, and none at 0.
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d a2<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d# 2 p<CR>"),
+        Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d 0<CR>"),
     ];
+
+    private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
 
     private static VimCase Sentences(string[] lines, int line, int column, string keys) =>
         new(lines, line, column, [new VimCommand([.. Each(keys)], [SentenceObject])]);
@@ -627,7 +639,7 @@ public sealed partial class VimTests
                 }
                 break;
             case 12:
-                string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d"]);
+                string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d", "d 2", "y 3"]);
                 keys.AddRange(Each(":" + command));
                 keys.Add(VimKeys.Enter);
                 break;

@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">E488: 多余的字符：{text}</target>
         <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command followed by what it does not take; {text} what followed, as typed.</note>
       </trans-unit>
+      <trans-unit id="PositiveCount">
+        <source>E939: Positive count required</source>
+        <target state="translated" state-qualifier="leveraged-mt">E939: 需要正数计数</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command's count of lines (:d 0, :y 0) that is no more than 0.</note>
+      </trans-unit>
       <trans-unit id="PatternInEveryLine">
         <source>E538: Pattern found in every line</source>
         <target state="translated" state-qualifier="leveraged-mt">E538: 每一行都找到了模式</target>
