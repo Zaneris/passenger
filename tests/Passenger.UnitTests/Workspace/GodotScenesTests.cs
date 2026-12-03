@@ -563,7 +563,7 @@ public class GodotScenesTests
     {
         const int Scenes = 20;
         const int Deep = 300;
-        GodotScenes scenes = new("/nowhere", Enumerable.Range(0, Scenes).ToDictionary(scene => $"res://{scene}.tscn", scene => Chained(scene, Deep)));
+        GodotScenes scenes = new("/nowhere", Enumerable.Range(0, Scenes).ToDictionary(scene => $"res://{scene}{GodotFileKinds.TextScene}", scene => Chained(scene, Deep)));
         SmallStack.Run(() =>
         {
             GodotTreeNode root = scenes.Tree("res://0.tscn")!;
