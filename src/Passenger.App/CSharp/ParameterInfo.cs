@@ -11,9 +11,17 @@ namespace Passenger.App.CSharp;
 /// <summary>A language's own Parameter Info, asked before its server's.</summary>
 internal interface IOwnSignatures
 {
-    /// <summary>The card of the call an offset of a file is in, added to <paramref name="card"/>: true where it is shown,
-    /// false where there is no call to show, null where the language passes it to its server.</summary>
-    Task<bool?> SignAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel);
+    /// <summary>The signature of the call an offset of a file is in, <see cref="OwnSignature.None"/> where there is no call
+    /// to show; null where the language passes it to its server.</summary>
+    Task<OwnSignature?> SignAsync(OpenDocument document, int offset, CancellationToken cancel);
+}
+
+/// <summary>A call's signature as a language's own reading gives it: its code, the parameter the caret's argument fills
+/// (-1 where it fills none), and the words under it.</summary>
+internal sealed record OwnSignature(string Code, Languages.Language? Language, int Parameter, IReadOnlyList<Words> Below)
+{
+    /// <summary>No call to show.</summary>
+    public static OwnSignature None { get; } = new(string.Empty, null, -1, []);
 }
 
 /// <summary>A language whose files hold code another language's server answers (a XAML page's x:Code, C#), asked before
@@ -26,7 +34,7 @@ internal interface IServedSignatures
 }
 
 /// <summary>Parameter Info: the card over or under the caret's line, never on it (<see cref="SignatureCard"/>), of the
-/// signature of the call it is in, a server's with the parameter the caret's argument fills strong, and that parameter's
+/// signature of the call it is in, the parameter the caret's argument fills strong in it, and that parameter's
 /// documentation (else the signature's first paragraph), shown after an opening bracket or a comma, following the caret moved through the
 /// call or out of a call closed inside it, and gone after the closing bracket or once the caret leaves it; a language's own (<see cref="Own"/>) first where
 /// it has one, and C# a server answers in another language's file (<see cref="Served"/>) before that file's own server. Where the server says which overloads the arguments so far still fit (C#'s), every overload shows, the
@@ -131,11 +139,10 @@ internal sealed class ParameterInfo
             signing?.Cancel();
             CancellationTokenSource asked = new();
             signing = asked;
-            Gathered parts = new();
-            bool? signed;
+            OwnSignature? signed;
             try
             {
-                signed = await own.SignAsync(parts, shown, caret, asked.Token);
+                signed = await own.SignAsync(shown, caret, asked.Token);
             }
             catch (OperationCanceledException)
             {
@@ -145,16 +152,24 @@ internal sealed class ParameterInfo
             {
                 return;
             }
-            if (signed is { } answered)
+            if (signed is not null)
             {
                 answer = null;
-                card.IsVisible = answered && parts.Count > 0;
+                card.IsVisible = signed.Code.Length > 0;
                 if (card.IsVisible)
                 {
                     card.Clear();
-                    parts.Into(card);
+                    card.AddOverload(signed.Code, null, signed.Language, fits: true, signed.Parameter);
+                    if (signed.Below.Count > 0)
+                    {
+                        card.Below();
+                    }
+                    foreach (Words words in signed.Below)
+                    {
+                        card.AddText(words.Shown);
+                    }
                     popups.Place(card, caret, above: true);
-                    Tell(card.Text, null, null);
+                    Tell(Said(signed), null, null);
                 }
                 else
                 {
@@ -317,32 +332,11 @@ internal sealed class ParameterInfo
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 
-    /// <summary>A card's parts as a language gives them, kept until the answer is known to be the one to show; the code
-    /// it begins with its signature, what follows under it (<see cref="SignatureCard.Below"/>).</summary>
-    private sealed class Gathered : IHoverCard
-    {
-        private readonly List<(Action<InfoCard> Part, bool Code)> parts = [];
-
-        public int Count => parts.Count;
-
-        public void AddCode(Words code, Languages.Language? language = null) => parts.Add((card => ((IHoverCard)card).AddCode(code, language), true));
-
-        public void AddText(Words text) => parts.Add((card => ((IHoverCard)card).AddText(text), false));
-
-        public void AddHover(Hover hover, bool csharp = false) => parts.Add((card => card.AddHover(hover, csharp), false));
-
-        public void Into(SignatureCard card)
-        {
-            foreach ((Action<InfoCard> part, bool code) in parts)
-            {
-                if (!code)
-                {
-                    card.Below();
-                }
-                part(card);
-            }
-        }
-    }
+    /// <summary>What a screen reader is told of a language's own card, a line each: its signature, the parameter the
+    /// caret's argument fills as the card marks it, then the words under it.</summary>
+    private static string Said(OwnSignature signed) => string.Join('\n', [signed.Code,
+        .. Languages.SignatureLines.Parameters(signed.Code).Where((_, at) => at == signed.Parameter).Select(p => signed.Code.Substring(p.Start, p.Length)),
+        .. signed.Below.Select(words => words.Shown)]);
 
     /// <summary>Documentation with the space back where its XML put a reference to one of the signature's parameters
     /// straight after a sentence's full stop, which the server's plain text runs into the word before: .NET's

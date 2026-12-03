@@ -8,10 +8,11 @@ namespace Passenger.App.CSharp;
 /// <summary>A GDScript's Parameter Info from Passenger's own reading: the call the caret is in read from the text
 /// (<see cref="GDScriptAsked"/>), its function resolved as the analyzer resolves the name (a script's function as written,
 /// the engine's method or utility function as its API gives it, a signal's <c>emit</c>, a built-in type's constructor),
-/// its signature, the parameter the caret is at, and the first of its words.</summary>
+/// its signature with the parameter the caret is at, a rest parameter or any number more past the last, and the first of
+/// its words; how many arguments are given where that is more than it takes.</summary>
 internal sealed partial class GDScriptAssist : IOwnSignatures
 {
-    public async Task<bool?> SignAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
+    public async Task<OwnSignature?> SignAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
         if (!Answers(document) || context.GodotScriptTypes?.Invoke() is not { } types)
         {
@@ -21,28 +22,30 @@ internal sealed partial class GDScriptAssist : IOwnSignatures
         cancel.ThrowIfCancellationRequested();
         if (typed is null)
         {
-            return Served(document) ? null : false;
+            return Served(document) ? null : OwnSignature.None;
         }
         if (GDScriptAsked.At(typed.Text, offset).Call is not { } call)
         {
-            return false;
+            return OwnSignature.None;
         }
         (GDScriptSignature? signature, Named? named) = CalledBy(typed, call);
         if (signature is null)
         {
-            return Served(document) ? null : false;
+            return Served(document) ? null : OwnSignature.None;
         }
-        card.AddCode(Words.Verbatim(signature.ToString()), Languages.Language.GDScript);
         IReadOnlyList<string> shown = signature.Shown;
-        if (shown.Count > 0)
+        bool rest = signature.Varargs || (signature.Parameters is [.., { Name: var last }] && last.StartsWith("...", StringComparison.Ordinal));
+        int parameter = call.Argument < shown.Count ? call.Argument : rest ? shown.Count - 1 : -1;
+        List<Words> below = [];
+        if (parameter < 0 && shown.Count > 0)
         {
-            card.AddText(call.Argument < shown.Count ? Words.Verbatim(shown[call.Argument]) : signature.Varargs ? Words.Verbatim("...") : AssistWords.ArgumentsGivenOf(call.Argument + 1, shown.Count));
+            below.Add(AssistWords.ArgumentsGivenOf(call.Argument + 1, shown.Count));
         }
         if (named is not null && WordsOf(typed, named, ReferenceRead(types)) is { } words && GodotDocText.Parts(words, 1) is [{ Code: false } first, ..])
         {
-            card.AddText(Words.Verbatim(first.Text));
+            below.Add(Words.Verbatim(first.Text));
         }
-        return true;
+        return new OwnSignature(signature.ToString(), Languages.Language.GDScript, parameter, below);
     }
 
     /// <summary>The signature of what a call calls, with what that is: its name as the script's reading resolves it, else
