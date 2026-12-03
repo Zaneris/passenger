@@ -297,6 +297,9 @@ internal sealed class NodeServer
                 Lost?.Invoke(WebWords.ServerNotResponding(Name));
             }
         });
+        server.Busy += (_, spell) => IdeErrors.Write(spell.Over
+            ? $"The {Name} language server (process {server.ProcessId}) is no longer busy: {spell.Asked}"
+            : $"The {Name} language server (process {server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}");
     }
 
     /// <summary>Ends it, or its start: a server that still comes is ended rather than kept. The task is its process's end,

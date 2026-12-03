@@ -52,6 +52,13 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     private readonly Dictionary<OpenDocument, CSharpDocument> documents = [];
     private readonly ServerRestarts restarts = new();
+
+    /// <summary>How many servers were ended for not responding since C# started or a person started it again: each one
+    /// started in their place waits twice as long as the one before for its check (<see cref="LanguageServer.ResponseLimit"/>).</summary>
+    private int hangs;
+
+    /// <summary>Whether the status bar was told the session's server is busy (<see cref="Busy"/>), not yet told it ended.</summary>
+    private bool busySaid;
     private readonly WarmServer? warm;
     private readonly HeadStart? headStart;
 
@@ -685,6 +692,11 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// server leaving its check unanswered (<see cref="LongWait.Told"/>): what the status bar says of it, a warning with the
     /// log, which says where the conversation stood; raised on the UI thread.</summary>
     public event EventHandler<ServerSaid>? WaitedLong;
+
+    /// <summary>The server's check went unanswered while it worked, so it is waited for (<see cref="LanguageServer.Busy"/>):
+    /// what the status bar says while that lasts, a warning with the log; null once it answers again or is let go of. Raised
+    /// on the UI thread.</summary>
+    public event EventHandler<ServerSaid?>? Busy;
 
     /// <summary>The problems the server met loading the projects changed; raised on the UI thread.</summary>
     public event EventHandler? ProjectProblemsChanged;
@@ -1722,6 +1734,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 UiThread.Post(() => OnExited(started));
             };
             EventHandler<string> onHung = (_, why) => UiThread.Post(() => OnNotResponding(started, why));
+            EventHandler<BusySpell> onBusy = (_, spell) => UiThread.Post(() => OnBusy(started, spell));
             EventHandler<LongWait> onWaited = (_, wait) =>
             {
                 IdeErrors.Write($"C# language server (process {started.Server.ProcessId}): {wait.Asked}: {wait.Conversation}");
@@ -1735,8 +1748,14 @@ public sealed partial class CSharpService : IAsyncDisposable
             started.Server.ProjectAsked += onAsked;
             started.Server.Exited += onExited;
             started.Server.NotResponding += onHung;
+            started.Server.Busy += onBusy;
             started.Server.Waited += onWaited;
             started.Server.HtmlServer = HtmlServer;
+            if (hangs > 0)
+            {
+                // In place of servers ended for not responding: a stuck spell that would only begin again is given longer.
+                started.Server.ResponseLimit *= Math.Pow(2, hangs);
+            }
             Hook(() =>
             {
                 // A server kept for another window asks that window's HTML server, or none.
@@ -1749,6 +1768,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 started.Server.ProjectAsked -= onAsked;
                 started.Server.Exited -= onExited;
                 started.Server.NotResponding -= onHung;
+                started.Server.Busy -= onBusy;
                 started.Server.Waited -= onWaited;
             });
             session = started;
@@ -2413,7 +2433,37 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         IdeErrors.Write($"The C# language server (process {hung.Server.ProcessId}) is not responding: {why}");
         hung.Server.Kill();
+        hangs++;
         Replace(hung, workspace, AssistWords.ServerNotResponding);
+    }
+
+    /// <summary>The session's server left its check unanswered while it worked, or answered it at last: said in the log,
+    /// and in the status bar while it lasts (<see cref="Busy"/>).</summary>
+    private void OnBusy(RoslynSession busy, BusySpell spell)
+    {
+        if (disposed || session != busy)
+        {
+            return;
+        }
+        if (spell.Over)
+        {
+            IdeErrors.Write($"C# language server (process {busy.Server.ProcessId}) is no longer busy: {spell.Asked}");
+            Unbusy();
+            return;
+        }
+        IdeErrors.Write($"C# language server (process {busy.Server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}");
+        busySaid = true;
+        Busy?.Invoke(this, new ServerSaid(AssistWords.ServerBusy(Words.Verbatim(spell.Asked)), ProblemSeverity.Warning));
+    }
+
+    /// <summary>The status bar told the server busy no longer is, where it was told so.</summary>
+    private void Unbusy()
+    {
+        if (busySaid)
+        {
+            busySaid = false;
+            Busy?.Invoke(this, null);
+        }
     }
 
     /// <summary>A server gone: the open files go back to the parser's colours and are opened again in a new server,
@@ -2435,6 +2485,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             return false;
         }
         restarts.Forget();
+        hangs = 0;
         if (session is { } running)
         {
             LetGo(running);
@@ -2464,6 +2515,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     private void LetGo(RoslynSession lost)
     {
         session = null;
+        Unbusy();
         watching?.Dispose();
         watching = null;
         Progress = null;

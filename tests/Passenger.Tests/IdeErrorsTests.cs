@@ -110,6 +110,7 @@ public sealed class IdeErrorsTests : IDisposable
         Flow.StepApart<IdeErrorsTests>("a language server that ends is started again each time with the open file and a log of its own beside the ides", t => t.A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides());
         Flow.StepApart<IdeErrorsTests>("opening another folder while csharp starts leaves only the new folders language server running", t => t.Opening_another_folder_while_csharp_starts_leaves_only_the_new_folders_language_server_running());
         Flow.StepApart<IdeErrorsTests>("a language server that stops answering is reported not responding and started again", t => t.A_language_server_that_stops_answering_is_reported_not_responding_and_started_again());
+        Flow.StepApart<IdeErrorsTests>("a language server at work past its check is waited for saying so and never started again", t => t.A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again());
         Flow.StepApart<IdeErrorsTests>("a request cancelled as its language server ends leaves no error once collected", t => t.A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected());
         Flow.StepApart<IdeErrorsTests>("a language server that ends just as it starts is started again", t => t.A_language_server_that_ends_just_as_it_starts_is_started_again());
         Flow.StepApart<IdeErrorsTests>("a language server that ends during every start is left stopped saying so and its words start it again", t => t.A_language_server_that_ends_during_every_start_is_left_stopped_saying_so_and_its_words_start_it_again());
@@ -629,11 +630,67 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.Equal("Find Usages failed: the language server stopped responding, so it was ended", window.Status);
         string[] said = [.. Ui.IdeLog().Split('\n').Where(l => l.Contains($"process {first})", StringComparison.Ordinal))];
         // The first request past its limit is named, which may be one the window asked just before the stop (a refresh's colours).
-        Assert.True(said.Any(l => l.Contains($"process {first}) is not responding: ", StringComparison.Ordinal) && l.Contains(" waited ", StringComparison.Ordinal)),
-            $"The log did not say the server stopped answering; of process {first} it said: {string.Join(" | ", said)}");
+        Assert.True(said.Any(l => l.Contains($"process {first}) is not responding: ", StringComparison.Ordinal) && l.Contains(" waited ", StringComparison.Ordinal)
+                && l.Contains("with the server using no processor time and sending nothing", StringComparison.Ordinal)),
+            $"The log did not say the server stopped answering, doing nothing all the while; of process {first} it said: {string.Join(" | ", said)}");
         Ui.WaitFor(() => !Running(first), "the server that stopped answering to be ended, not left behind");
 
         TypeAnErrorAndSeeItReported(window);
+        Passenger.Lsp.LanguageServer next = window.CSharpService.Session!.Server;
+        Assert.True(next.ResponseLimit == Passenger.Core.Waits.Of(TimeSpan.FromSeconds(10)) * 2,
+            $"The server started in place of one that stopped answering waits {next.ResponseLimit} for its check, where twice the first's wait gives a stuck spell that would only begin again more room");
+        Assert.DoesNotContain(Ui.IdeLog().Split('\n'), l => l.Contains($"process {next.ProcessId}) is not responding", StringComparison.Ordinal));
+        window.Close();
+    }
+
+    /// <summary>A language server whose check goes unanswered while it works (here answering other requests, as a busy one
+    /// answers what it ran before) is waited for past many of its check's limits, never ended and started again: the status
+    /// bar says it is busy while it is, and its words go once it answers.</summary>
+    private void A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again()
+    {
+        MainWindow window = OpenProgram();
+        Passenger.Lsp.RoslynSession session = window.CSharpService!.Session!;
+        Passenger.Lsp.LanguageServer server = session.Server;
+        int first = server.ProcessId;
+        // Its 5 s and 10 s, shortened for this server alone, as for one that stops answering.
+        (server.SlowRequest, server.ResponseLimit) = (TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task asking = Task.CompletedTask;
+        try
+        {
+            // The check held unsent, as one queued behind the server's work, once a request waits past the time it is asked.
+            Task checkHeld = server.HoldNext(Passenger.Lsp.LspMethods.FoldingRange, Passenger.Lsp.LanguageServer.IsCheck, released.Task);
+            Task answerHeld = server.HoldNextAnswer(Passenger.Lsp.LspMethods.WorkspaceSymbol, _ => true, released.Task);
+            Task<IReadOnlyList<Passenger.Lsp.SymbolInformation>> waits = session.SymbolsAsync("Main");
+            Ui.PumpUntil(() => answerHeld.IsCompleted && checkHeld.IsCompleted, "a request to wait past the time the server is checked, and its check held");
+            // The server goes on answering meanwhile, as one at work does.
+            asking = Waiting.Apart(async () =>
+            {
+                while (!released.Task.IsCompleted)
+                {
+                    await session.SymbolsAsync("Program");
+                    await Waiting.ForAsync(TimeSpan.FromMilliseconds(250), "a moment between questions the server answers");
+                }
+            });
+            Ui.Hold(server.ResponseLimit * 4, "four of the check's limits, each of which would have ended a server that did nothing");
+            Assert.True(window.CSharpService.Session?.Server.ProcessId == first && Running(first),
+                $"The server at work past its check was ended and started again: {string.Join(" | ", Ui.IdeLog().Split('\n').Where(l => l.Contains($"process {first})", StringComparison.Ordinal)))}");
+            Assert.StartsWith("The C# language server is busy: workspace/symbol has waited ", window.StatusEnglish ?? string.Empty);
+            Assert.EndsWith("; Passenger waits for it while it works", window.StatusEnglish ?? string.Empty);
+            // What showed it working is said too: the answers it sent, or the processor time it took to send them.
+            Assert.Contains(Ui.IdeLog().Split('\n'), l => l.Contains($"C# language server (process {first}) is busy, so it is waited for: workspace/symbol has waited ", StringComparison.Ordinal)
+                && (l.Contains(", and it sent messages in the last ", StringComparison.Ordinal) || l.Contains(" of processor time in the last ", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.Await(asking, "the questions asked while the check was held to end");
+        Ui.WaitFor(() => Ui.IdeLog().Contains($"C# language server (process {first}) is no longer busy: it answered its check after ", StringComparison.Ordinal),
+            "the server to answer its check once let go");
+        Assert.False(window.StatusEnglish?.StartsWith("The C# language server is busy", StringComparison.Ordinal) == true,
+            $"The status bar still said the server was busy once it answered its check: {window.StatusEnglish}");
+        Assert.Equal(first, window.CSharpService.Session?.Server.ProcessId);
         window.Close();
     }
 

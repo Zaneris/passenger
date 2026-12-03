@@ -544,6 +544,10 @@
     <value>The C# language server is slow to answer: {asked}; the log says where it stands</value>
     <comment>The status bar's warning once a request of the C# language server has waited long: {asked} names the request, as the log does.</comment>
   </data>
+  <data name="ServerBusy" xml:space="preserve">
+    <value>The C# language server is busy: {asked}; Passenger waits for it while it works</value>
+    <comment>The status bar's warning while the C# language server, still at work, leaves Passenger's check of it unanswered, so Passenger waits rather than ending it: {asked} names the request that waits and for how long, as the log does.</comment>
+  </data>
   <data name="NeedsCSharp" xml:space="preserve">
     <value>{action} needs the C# language server: {state}</value>
     <comment>Why a command does nothing yet: {action} is what it is (Find Usages), {state} what the server is doing (Loading Shop.sln…).</comment>

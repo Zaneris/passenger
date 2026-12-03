@@ -12,6 +12,11 @@ namespace Passenger.Lsp;
 /// (<see cref="Told"/>): someone waits on it, or the server has stopped answering its check; else it is the log's alone.</summary>
 public readonly record struct LongWait(string Asked, string Conversation, bool Told);
 
+/// <summary>A spell of the server's check going unanswered while the server works (<see cref="LanguageServer.Busy"/>):
+/// what has waited and how long (<see cref="Asked"/>), what shows the server working (<see cref="Working"/>), and where the
+/// conversation stood; <see cref="Over"/> once it answers its check again, <see cref="Asked"/> then saying after how long.</summary>
+public readonly record struct BusySpell(string Asked, string Working, string Conversation, bool Over);
+
 /// <summary>A language server process and the JSON-RPC connection to it over its standard input and
 /// output, or over TCP on a loopback port (Godot's, in its editor: one Passenger started, or the person's own). Requests and notifications go out typed, and each failure of the server's comes back as a
 /// <see cref="LanguageServerFailed"/>, the connection's own exceptions never past this class; what the server asks of
@@ -25,9 +30,15 @@ public sealed class LanguageServer : IAsyncDisposable
     /// them out quickly; both as much longer on a slower machine as <see cref="Waits"/> says.</summary>
     public TimeSpan SlowRequest { get; set; } = Waits.Of(TimeSpan.FromSeconds(5));
 
-    /// <summary>How long the check may go unanswered before the server is called not responding. Roslyn answers it in
-    /// milliseconds, through the queue every request goes through, even while it loads projects or runs a long request.</summary>
+    /// <summary>How long the check may go unanswered, the server showing no sign of work all the while, before it is called
+    /// not responding. Roslyn answers it through the queue every request goes through, on the threads its work runs on: in
+    /// milliseconds while it loads or runs a long request with processors to spare, but only once that work gives way where
+    /// it takes every thread the server has (Find Usages over a large solution on four busy cores: minutes).</summary>
     public TimeSpan ResponseLimit { get; set; } = Waits.Of(TimeSpan.FromSeconds(10));
+
+    /// <summary>The share of one processor's time a server must have used over a stretch of its check going unanswered to
+    /// count as working there: a stuck one uses next to none, a busy one most of a processor or more.</summary>
+    private const double WorkingShare = 0.05;
 
     /// <summary>How long a request may wait before its wait is said (<see cref="Waited"/>), once, in the server's log too:
     /// longer than any answer a person waits on, so what it says is the server's or Passenger's to explain.</summary>
@@ -152,9 +163,15 @@ public sealed class LanguageServer : IAsyncDisposable
     public string? Ended => ended;
 
     /// <summary>The server stopped answering: a request waited <see cref="SlowRequest"/>, and a question it answers at
-    /// once then went unanswered for <see cref="ResponseLimit"/> (it is deadlocked, suspended or thrashing). Raised once,
-    /// with what waited, on any thread; the server is left running for the caller to <see cref="Kill"/>.</summary>
+    /// once then went unanswered, the last <see cref="ResponseLimit"/> of it with no sign of work (<see cref="Working"/>):
+    /// it is deadlocked, suspended or thrashing. Raised once, with what waited, on any thread; the server is left running
+    /// for the caller to <see cref="Kill"/>.</summary>
     public event EventHandler<string>? NotResponding;
+
+    /// <summary>The server's check went unanswered for <see cref="ResponseLimit"/> while it showed it was working
+    /// (<see cref="Working"/>), so it is waited for rather than called not responding: raised as such a spell begins, and
+    /// again, <see cref="BusySpell.Over"/>, once it answers its check; on any thread.</summary>
+    public event EventHandler<BusySpell>? Busy;
 
     /// <summary>A request waited past <see cref="Patience"/>: raised once for it, on any thread, with which, how long, and
     /// where the conversation stands (<see cref="Conversation"/>).</summary>
@@ -1087,19 +1104,50 @@ public sealed class LanguageServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Waits for the check's answer, the server's work looked at after each <see cref="ResponseLimit"/> it goes
+    /// unanswered: a server working is waited for, said once as <see cref="Busy"/>, and one that did nothing all that while
+    /// is not responding.</summary>
     private async Task CheckAsync(string slowest, TimeSpan waited)
     {
+        long sent = Stopwatch.GetTimestamp();
+        long since = sent;
+        TimeSpan used = ProcessorTime();
+        bool busy = false;
         try
         {
             // Run apart, so a write held up by a server that reads nothing never holds the limit's clock.
-            await BackgroundWork.Unheld(AnswerAsync).WaitAsync(ResponseLimit);
-        }
-        catch (TimeoutException)
-        {
-            if (!disposing)
+            Task answered = BackgroundWork.Unheld(AnswerAsync);
+            while (!await Answered(answered, ResponseLimit).ConfigureAwait(false))
             {
-                hung = true;
-                NotResponding?.Invoke(this, $"{slowest} waited {Durations.Said(waited)}, then a check went unanswered for {Durations.Said(ResponseLimit)}");
+                if (disposing)
+                {
+                    return;
+                }
+                TimeSpan now = ProcessorTime();
+                string? working = Working(now - used, Stopwatch.GetElapsedTime(since), messages.LastHeard > since, messages.Unanswered.Select(u => u.Method).FirstOrDefault());
+                string asked = $"{slowest} waited {Durations.Said(waited)}, then a check went unanswered for {Durations.Said(Stopwatch.GetElapsedTime(sent))}";
+                if (working is null)
+                {
+                    hung = true;
+                    string why = $"{asked}, the last {Durations.Said(Stopwatch.GetElapsedTime(since))} with the server using no processor time and sending nothing";
+                    Note($"Not responding: {why}: {Conversation()}");
+                    NotResponding?.Invoke(this, why);
+                    return;
+                }
+                if (!busy)
+                {
+                    busy = true;
+                    BusySpell spell = new($"{slowest} has waited {Durations.Said(waited + Stopwatch.GetElapsedTime(sent))}", working, Conversation(), Over: false);
+                    Note($"Busy: {asked}, the server {working}, so it is waited for: {spell.Conversation}");
+                    Busy?.Invoke(this, spell);
+                }
+                (since, used) = (Stopwatch.GetTimestamp(), now);
+            }
+            if (busy)
+            {
+                string after = $"it answered its check after {Durations.Said(Stopwatch.GetElapsedTime(sent))}";
+                Note($"No longer busy: {after}");
+                Busy?.Invoke(this, new BusySpell(after, string.Empty, string.Empty, Over: true));
             }
         }
         finally
@@ -1107,6 +1155,47 @@ public sealed class LanguageServer : IAsyncDisposable
             Interlocked.Exchange(ref checking, 0);
         }
     }
+
+    /// <summary>Whether the check was answered within <paramref name="limit"/>.</summary>
+    private static async Task<bool> Answered(Task answered, TimeSpan limit)
+    {
+        try
+        {
+            await answered.WaitAsync(limit).ConfigureAwait(false);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The processor time the server's process has used, user and system; none for a server another program runs,
+    /// or one gone.</summary>
+    private TimeSpan ProcessorTime()
+    {
+        if (process is null)
+        {
+            return TimeSpan.Zero;
+        }
+        try
+        {
+            return process.TotalProcessorTime;
+        }
+        catch (Exception unread) when (unread is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return TimeSpan.Zero;
+        }
+    }
+
+    /// <summary>What shows a server at work over a stretch (<paramref name="over"/>) of its check going unanswered, in
+    /// words for the log; null for nothing: it used under <see cref="WorkingShare"/> of a processor's time, sent nothing,
+    /// and asked Passenger nothing still unanswered (<paramref name="owed"/>, the method of the oldest such question).</summary>
+    private static string? Working(TimeSpan used, TimeSpan over, bool sent, string? owed) =>
+        used.Ticks >= over.Ticks * WorkingShare ? $"used {Durations.Said(used)} of processor time in the last {Durations.Said(over)}"
+        : sent ? $"sent messages in the last {Durations.Said(over)}"
+        : owed is not null ? $"waits on Passenger's answer to its {owed}"
+        : null;
 
     private async Task AnswerAsync()
     {

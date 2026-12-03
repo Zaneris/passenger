@@ -667,6 +667,11 @@
         <target state="translated" state-qualifier="leveraged-mt">O servidor de linguagem C# está demorando para responder: {asked}; o log mostra em que ponto ele está</target>
         <note>The status bar's warning once a request of the C# language server has waited long: {asked} names the request, as the log does.</note>
       </trans-unit>
+      <trans-unit id="ServerBusy">
+        <source>The C# language server is busy: {asked}; Passenger waits for it while it works</source>
+        <target state="translated" state-qualifier="leveraged-mt">O servidor de linguagem C# está ocupado: {asked}; o Passenger aguarda enquanto ele trabalha</target>
+        <note>The status bar's warning while the C# language server, still at work, leaves Passenger's check of it unanswered, so Passenger waits rather than ending it: {asked} names the request that waits and for how long, as the log does.</note>
+      </trans-unit>
       <trans-unit id="NeedsCSharp">
         <source>{action} needs the C# language server: {state}</source>
         <target state="translated" state-qualifier="leveraged-mt">{action} precisa do servidor de linguagem C#: {state}</target>

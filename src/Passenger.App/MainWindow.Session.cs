@@ -684,6 +684,21 @@ public partial class MainWindow
             service.LoadRanLong += (_, said) => status.Say(said.Text, said.Severity, said.Severity is null ? null : LogPlace);
             // A request past its patience is said, never waited on in silence (#1233).
             service.WaitedLong += (_, said) => status.Say(said.Text, said.Severity, LogPlace);
+            // A server at work past its check is waited for, said while it is, its words gone once it answers (#2568).
+            service.Busy += (_, said) =>
+            {
+                if (said is not null)
+                {
+                    busySaid = said.Text;
+                    status.Say(said.Text, said.Severity, LogPlace);
+                    return;
+                }
+                if (busySaid is { } shown && status.Text == shown)
+                {
+                    status.Text = null;
+                }
+                busySaid = null;
+            };
             WatchProblems(service);
             service.FollowIndent(Editors.Active);
         }
@@ -694,6 +709,9 @@ public partial class MainWindow
 
     /// <summary>What the status bar said of the folder's want of a .NET SDK, while it says it.</summary>
     private Words? sdkSaid;
+
+    /// <summary>What the status bar said of the C# language server busy past its check, while it is.</summary>
+    private Words? busySaid;
 
     /// <summary>The folder's want of a .NET SDK, or its end, shown where a person looks: the status bar, a click on it
     /// downloading the SDK, and each project's row in the Solution view, whose tip has dotnet's words whole.</summary>
