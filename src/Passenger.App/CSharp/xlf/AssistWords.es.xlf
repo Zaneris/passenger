@@ -1545,14 +1545,14 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>Why Go to Declaration in XAML cannot open a control theme's XAML: the project references no theme library carrying its XAML.</note>
       </trans-unit>
       <trans-unit id="ReadingFromSourceLink">
-        <source>Reading {theme}''s {file} from its Source Link…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leyendo {file} de {theme} desde su Source Link…</target>
-        <note>The status bar while a theme library's XAML file ({file}) is downloaded through its Source Link; {theme} is the library.</note>
+        <source>Reading {library}''s {file} from its Source Link…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Leyendo {file} de {library} desde su Source Link…</target>
+        <note>The status bar while a library's file ({file}, its path in the library's repository: a XAML file, an image) is downloaded through its Source Link; {library} is the library's assembly name (Avalonia.Themes.Fluent, Avalonia.Controls.DataGrid).</note>
       </trans-unit>
       <trans-unit id="FromSourceLink">
-        <source>{theme}''s {file}, from its Source Link</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} de {theme}, desde su Source Link</target>
-        <note>What Go to Declaration in XAML opened: the theme library {theme}'s file {file}, read from its Source Link.</note>
+        <source>{library}''s {file}, from its Source Link</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} de {library}, desde su Source Link</target>
+        <note>What Go to Declaration in XAML opened: the library {library}'s file {file} (its path in the library's repository: a XAML file, an image), read from its Source Link; {library} is the library's assembly name.</note>
       </trans-unit>
       <trans-unit id="NotInThemeXaml">
         <source>{name} is not in {theme}''s XAML</source>
