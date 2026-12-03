@@ -38,7 +38,8 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     public DatabaseNodeKind Kind { get; } = kind;
     public string Title { get; } = title;
     public int Depth { get; } = depth;
-    public DatabaseSource Source { get; } = source;
+    /// <summary>The connection it reads through, its mark as the connection's stands (<see cref="DatabaseExplorer"/>).</summary>
+    public DatabaseSource Source { get; internal set; } = source;
 
     /// <summary>The database it stands in, its schema and its table or view, as far as it has them.</summary>
     public string Database { get; init; } = string.Empty;
@@ -544,6 +545,10 @@ public sealed class DatabaseExplorer : DockPanel
         foreach ((DatabaseNode root, DatabaseSource source) in wanted.Zip(controller.Sources))
         {
             root.Mark = source.Mark;
+            if (root.Source.Mark != source.Mark)
+            {
+                Remark(root, source.Mark);
+            }
         }
         if (!wanted.SequenceEqual(roots))
         {
@@ -554,6 +559,16 @@ public sealed class DatabaseExplorer : DockPanel
         GreyStop();
         empty.Say(controller.Discovered ? DatabaseWords.NoConnectionsYet : DatabaseWords.FindingFolderConnections);
         empty.IsVisible = roots.Count == 0;
+    }
+
+    /// <summary>A connection's rows read since marked otherwise read through it as it is marked now, a read-only one's held so.</summary>
+    private static void Remark(DatabaseNode node, DatabaseMark mark)
+    {
+        node.Source = node.Source with { Mark = mark };
+        foreach (DatabaseNode under in node.Children ?? [])
+        {
+            Remark(under, mark);
+        }
     }
 
     /// <summary>The rows read so far whose names hold the filter's words, with the rows they stand under; all of them where

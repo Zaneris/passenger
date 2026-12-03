@@ -21,11 +21,27 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
     public int Changed { get; private set; }
 
     internal static async Task<SqlSession> OpenAsync(DatabaseSource source, CancellationToken cancel) =>
-        new(source, await DatabaseClient.OpenAsync(source, cancel));
+        new(source, await DatabaseClient.OpenAsync(source, cancel, transacted: false));
+
+    /// <summary>Whether its runs are DuckDB's marked read-only, each in a read-only transaction of its own, which DuckDB.NET's
+    /// transactions cannot begin and nothing is left in to commit.</summary>
+    private bool ReadsOnly => Source is { Kind: DatabaseKind.DuckDb, Mark: DatabaseMark.ReadOnly };
 
     /// <summary>Runs statements in the transaction, beginning it first where none is open.</summary>
     internal async Task<bool> RunAsync(IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null)
     {
+        if (ReadsOnly)
+        {
+            await DatabaseClient.BeginReadOnlyAsync(connection, cancel);
+            try
+            {
+                return await DatabaseClient.RunOnAsync(Source, connection, null, runs, limit, told, cancel, values);
+            }
+            finally
+            {
+                await EndReadOnlyAsync();
+            }
+        }
         // SQLite's transaction locks the file for writing only once a statement writes, as the others' do their rows.
         transaction ??= connection is Microsoft.Data.Sqlite.SqliteConnection sqlite ? sqlite.BeginTransaction(deferred: true) : await connection.BeginTransactionAsync(cancel);
         return await DatabaseClient.RunOnAsync(Source, connection, transaction, runs, limit, result =>
@@ -60,6 +76,22 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
             Statements = 0;
             Changed = 0;
             await open.DisposeAsync();
+        }
+    }
+
+    /// <summary>Ends a run's read-only transaction, so the next reads what was written since; one a statement of the run
+    /// ended itself (its COMMIT) has none left to end.</summary>
+    private async Task EndReadOnlyAsync()
+    {
+        try
+        {
+            await using DbCommand end = connection.CreateCommand();
+            end.CommandText = "ROLLBACK";
+            await end.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+        catch (DbException ended)
+        {
+            IdeLog.Write(IdeLog.Ide, $"Database: a read-only run's transaction had ended already: {ended.Message}");
         }
     }
 

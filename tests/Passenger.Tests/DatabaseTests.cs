@@ -1275,6 +1275,80 @@ public sealed partial class DatabaseTests
                 TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
                 Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
             });
+            Flow.Step("a DuckDB connection marked read-only reads in DuckDB's read-only transaction, the person's other connection to its file writing beside it, and a DuckDB file they may not write opens read-only", () =>
+            {
+                // A second connection to the folder's DuckDB file, by a setting of its own, and a DuckDB file no one may write.
+                string settingsFile = Path.Combine(folder, "appsettings.json");
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Shop\":", "\"Stock\":\"Data Source=stock.duckdb;threads=2\",\n\"Shop\":", StringComparison.Ordinal));
+                string frozen = Path.Combine(folder, "frozen.duckdb");
+                using (DuckDB.NET.Data.DuckDBConnection made = new($"Data Source={frozen}"))
+                {
+                    made.Open();
+                    using DuckDB.NET.Data.DuckDBCommand create = made.CreateCommand();
+                    create.CommandText = "CREATE TABLE kept (id INTEGER); INSERT INTO kept VALUES (1);";
+                    create.ExecuteNonQuery();
+                }
+                Writable(frozen, false);
+                try
+                {
+                    Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Stock") && window.Database.Sources.Any(s => s.Name == "frozen.duckdb"),
+                        () => $"Stock and frozen.duckdb among DB Deck's connections: {string.Join(", ", window.Database.Sources.Select(s => s.Name))}");
+                    foreach (string name in (string[])["Stock", "frozen.duckdb"])
+                    {
+                        Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name));
+                        Assert.True(window.Perform(AppActions.DatabaseReadOnly), $"Read-Only Connection did not run on {name}");
+                    }
+                    // Stock's console in manual commit holds its connection to the file open.
+                    DatabaseSource stock = window.Database.Sources.Single(s => s.Name == "Stock");
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == stock.Id));
+                    Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == stock.Id, "Stock's console");
+                    SqlConsole reading = window.EditorArea.ActiveGroup.Console!.Console!;
+                    Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                    Run(window, "SELECT count(*) AS counted FROM stock");
+                    Assert.True(reading.Results is [{ Error: null, Sets: [_] }], reading.Said.English);
+                    long before = long.Parse(reading.Results[0].Sets[0].Cell(0, 0), System.Globalization.CultureInfo.InvariantCulture);
+
+                    DatabaseSource own = window.Database.Sources.Single(s => s.Name == "stock.duckdb");
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == own.Id));
+                    Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == own.Id, "stock.duckdb's console");
+                    SqlConsole writing = window.EditorArea.ActiveGroup.Console!.Console!;
+                    Run(window, "INSERT INTO stock VALUES (9, 'clip', 2)");
+                    Assert.True(writing.Results is [{ Error: null }], $"stock.duckdb's console could not write while a read-only connection to its file held it open: {writing.Said.English}");
+
+                    // The read-only console reads what was written since, and refuses a change.
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == stock.Id));
+                    Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == reading, "Stock's console again");
+                    Run(window, "SELECT count(*) AS counted FROM stock");
+                    Assert.True(reading.Results is [{ Error: null, Sets: [var after] }] && after.Cell(0, 0) == (before + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        $"Stock's read-only console read no row written since its last run: {reading.Said.English}");
+                    Run(window, "DELETE FROM stock WHERE id = 9");
+                    Assert.Equal(Refusals.ReadOnlyConnection("Stock").Shown, reading.Said.English);
+                    Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+
+                    Open(window, "frozen.duckdb");
+                    Assert.True(window.Database.IsConnected(window.Database.Sources.Single(s => s.Name == "frozen.duckdb")),
+                        $"A DuckDB file marked read-only that no one may write did not open: {window.Database.Said.English}");
+                }
+                finally
+                {
+                    Writable(frozen, true);
+                }
+
+                static void Writable(string file, bool writable)
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        File.SetAttributes(file, writable ? FileAttributes.Normal : FileAttributes.ReadOnly);
+                    }
+                    else
+                    {
+                        File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead | (writable ? UnixFileMode.UserWrite : UnixFileMode.None));
+                    }
+                }
+            });
         }
         finally
         {

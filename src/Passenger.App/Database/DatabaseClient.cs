@@ -32,8 +32,9 @@ internal static partial class DatabaseClient
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still
     /// checked against its server's own name), an in-process database's held to what it reaches (<see cref="DatabaseReach"/>).
     /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's
-    /// and MySQL's sessions' transactions read-only, SQL Server's asked for a read-only session.</summary>
-    internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel)
+    /// and MySQL's sessions' transactions read-only, SQL Server's asked for a read-only session, DuckDB's opened in its
+    /// read-only transaction (<see cref="BeginReadOnlyAsync"/>) unless <paramref name="transacted"/> is false.</summary>
+    internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel, bool transacted = true)
     {
         if (!DatabaseKinds.SpeaksSql(source.Kind))
         {
@@ -78,7 +79,7 @@ internal static partial class DatabaseClient
             DatabaseKind.Redshift => RedshiftConnection(postgres!.ConnectionString),
             DatabaseKind.SqlServer => new SqlConnection(SqlServer(whole, readOnly)),
             DatabaseKind.MySql => MySql(whole, through),
-            DatabaseKind.DuckDb => DuckDb(whole, readOnly),
+            DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
@@ -98,7 +99,17 @@ internal static partial class DatabaseClient
         }
         try
         {
-            await connection.OpenAsync(cancel);
+            try
+            {
+                await connection.OpenAsync(cancel);
+            }
+            catch (DbException) when (readOnly && connection is DuckDB.NET.Data.DuckDBConnection writable && DuckDbApart(writable.ConnectionString) is { } apart)
+            {
+                // A file this process may not write (another program holds it, the person may not) opens read-only, as nothing could write it anyway.
+                await connection.DisposeAsync();
+                connection = apart;
+                await connection.OpenAsync(cancel);
+            }
             if (readOnly && source.Kind == DatabaseKind.MySql)
             {
                 await using DbCommand command = connection.CreateCommand();
@@ -106,6 +117,10 @@ internal static partial class DatabaseClient
                 await command.ExecuteNonQueryAsync(cancel);
             }
             await DatabaseReach.HoldAsync(connection, source, cancel);
+            if (readOnly && transacted && source.Kind == DatabaseKind.DuckDb)
+            {
+                await BeginReadOnlyAsync(connection, cancel);
+            }
             return connection;
         }
         catch (Exception)
@@ -214,9 +229,11 @@ internal static partial class DatabaseClient
         return sql.ConnectionString;
     }
 
-    /// <summary>A DuckDB connection: its file opened as it is, never made where it is not there (as DuckDB would), read-only
-    /// where the connection is, with none of the settings its lock holds itself (<see cref="DatabaseReach"/>).</summary>
-    private static DuckDB.NET.Data.DuckDBConnection DuckDb(string whole, bool readOnly)
+    /// <summary>A DuckDB connection: its file opened as it is, never made where it is not there (as DuckDB would), with none
+    /// of the settings its lock holds itself (<see cref="DatabaseReach"/>). Opened writable whatever its mark, as the process
+    /// holds one instance of a file for every connection to it, in the first open's mode: a read-only one's reads run in
+    /// DuckDB's read-only transaction instead (<see cref="BeginReadOnlyAsync"/>).</summary>
+    private static DuckDB.NET.Data.DuckDBConnection DuckDb(string whole)
     {
         string file = DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole);
         if (file.Length > 0 && !File.Exists(file))
@@ -224,7 +241,21 @@ internal static partial class DatabaseClient
             throw new DatabaseClientException(DatabaseWords.NoDuckDbFile(file));
         }
         DatabaseReach.CheckDuckDbSettings(whole);
-        return new DuckDB.NET.Data.DuckDBConnection(readOnly && file.Length > 0 ? DatabaseKinds.With(whole, "ACCESS_MODE", "READ_ONLY") : whole);
+        return new DuckDB.NET.Data.DuckDBConnection(whole);
+    }
+
+    /// <summary>A DuckDB file's connection opened read-only for the process, for a file it could not open to write; null for
+    /// DuckDB in memory.</summary>
+    private static DuckDB.NET.Data.DuckDBConnection? DuckDbApart(string whole) =>
+        DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole) is { Length: > 0 } and not ":memory:" ? new(DatabaseKinds.With(whole, "ACCESS_MODE", "READ_ONLY")) : null;
+
+    /// <summary>Begins DuckDB's read-only transaction, which refuses any change whatever its file's instance allows; closing
+    /// the connection rolls it back.</summary>
+    internal static async Task BeginReadOnlyAsync(DbConnection connection, CancellationToken cancel)
+    {
+        await using DbCommand begin = connection.CreateCommand();
+        begin.CommandText = "BEGIN TRANSACTION READ ONLY";
+        await begin.ExecuteNonQueryAsync(cancel);
     }
 
     /// <summary>Marks each part of a connection string's secret parts, so no message says them.</summary>

@@ -54,8 +54,8 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
         }
-        // Read-only on the database's side too, but DuckDB's file, whose first open's mode holds for every connection (QueryAsync).
-        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = named.Kind == DatabaseKind.DuckDb ? named.Mark : DatabaseMark.ReadOnly };
+        // Read-only on the database's side too: DuckDB's in its read-only transaction, the person's console writing on beside it.
+        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
         string? folder = Session.Folder;
         Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
         AgentCall.Say($"Reading {named.Name}");
@@ -111,8 +111,8 @@ public sealed partial class PassengerTools
 
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
     /// column whose name says it holds a secret masked; a statement that is not a read (a setting or a batch's flow too)
-    /// refused before any runs. A DuckDB file is read in DuckDB's read-only transaction, never opened read-only, as its
-    /// process holds one instance of a file for every connection, in the first open's mode: the person's console writes on.</summary>
+    /// refused before any runs; DuckDB's read in its read-only transaction, as its connection opens read-only
+    /// (<see cref="DatabaseClient.OpenAsync"/>).</summary>
     private static async Task<object> QueryAsync(DatabaseSource source, string sql, int most, Func<string, string> mask, CancellationToken cancel)
     {
         List<string> runs = SqlText.Runs(sql, source.Kind);
@@ -142,20 +142,9 @@ public sealed partial class PassengerTools
                 return true;
             }
             await using DbConnection held = await DatabaseClient.OpenAsync(source, cancel);
-            if (!DatabaseKinds.HasTransactions(source.Kind))
+            if (!DatabaseKinds.HasTransactions(source.Kind) || source.Kind == DatabaseKind.DuckDb)
             {
-                // ClickHouse holds no transaction: its read-only session (readonly=2) refuses every change itself.
-                await DatabaseClient.RunOnAsync(source, held, null, runs, most, results.Add, cancel);
-                return true;
-            }
-            if (source.Kind == DatabaseKind.DuckDb)
-            {
-                // DuckDB's own read-only transaction refuses any change, whatever its file's instance allows; closing rolls it back.
-                await using (DbCommand begin = held.CreateCommand())
-                {
-                    begin.CommandText = "BEGIN TRANSACTION READ ONLY";
-                    await begin.ExecuteNonQueryAsync(cancel);
-                }
+                // ClickHouse holds no transaction, its read-only session (readonly=2) refusing every change itself; DuckDB's opened in its read-only one.
                 await DatabaseClient.RunOnAsync(source, held, null, runs, most, results.Add, cancel);
                 return true;
             }
