@@ -415,7 +415,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   comes from `AppDocuments`, never a process-wide cache. `ResourceFiles` is the one reader and writer of `.resx` and
   `xlf/*.xlf`, a table's change one edit of the open text. A configuration read is checked against the programs running
   its code (`ProjectSession.ConfiguredCodeOf`, `ProjectModel.ProgramsRunning`), never its own library's folder, checked again as evaluations change what configures it (`ProjectSession.OnEvaluated`).
-- **DB Deck.** A connection string's secrets are marked through `DatabaseKinds.MarkSecrets`. An in-process database's connection (SQLite's, DuckDB's) is held as it opens only through `DatabaseReach` (the open folder once trusted, nothing before), whoever asks; an agent's `database` tool runs only what `SqlText.EffectOf` calls a read, each engine's statements and side-effecting calls named. `DatabaseController` reads one thing at a time, each a `Working`, another refused with `Refusals.DatabaseBusy`;
+- **DB Deck.** A connection string's secrets are marked through `DatabaseKinds.MarkSecrets`. An in-process database's connection (SQLite's, DuckDB's) is held as it opens only through `DatabaseReach` (the open folder once trusted, nothing before), whoever asks; an agent's `database` tool runs only what `SqlText.EffectOf` calls a read, each engine's statements and side-effecting calls named; an agent connects a found connection only where `MainWindow.WhyNotAgentsConnection` lets it (a string an agent wrote, `AgentReach.WroteAnew`, only once the person connected it, `DatabaseController.PersonConnected`); a DuckDB statement's relative file paths are made the folder's (`SqlText.Rooted`), never through file_search_path, and an agent's DuckDB read runs in DuckDB's read-only transaction, never ACCESS_MODE. `DatabaseController` reads one thing at a time, each a `Working`, another refused with `Refusals.DatabaseBusy`;
   an action on the explorer's chosen row runs in `MainWindow.DatabaseContext`, its menu item through `RowMenuItem`; a
   cloud sign-in is kept only in `SystemCredentials` under Passenger's own services, which Sign Out alone forgets
   (`AzureSignIn.SignOutAsync`, `AwsSso.SignOut`), the CLIs' own left to them; an agent reads databases only through
@@ -757,6 +757,8 @@ a new name, and `just site-shots` retakes its images.
 - **Avalonia 12's ListBox re-points its keys' row by the chosen row's new index before moving rows**, so a focused row
   loses the keys when rows come above it, and moves a Shift range's anchor only with its first chosen row: every tree
   goes through `TreeKeys.Attach`.
+- **DuckDB.NET keeps one database instance per data source for the process, in its first open's configuration** (read-only or not, its settings): a connection opened after another to the same file takes the first's.
+- **A record compared by value whose list member is a new list each read is never equal**: compare its list by value (`FoundString`), or a view keyed by it rebuilds at every read.
 - **`HashCode` is seeded anew in each process**: a table placed by it meets two keys in some runs only, so a cache of one place a hash thrashes there (`SharedNames` keeps two).
 - **`GC.GetAllocatedBytesForCurrentThread` counts the unused rest of a thread's allocation context** when a background
   collection's mark ends, up to 8 KB never allocated, so the unit tests run every collection blocking (#1355).
