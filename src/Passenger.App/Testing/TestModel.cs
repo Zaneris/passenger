@@ -396,12 +396,14 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
         Outcomes = [.. Outcomes, .. next.Outcomes],
     };
 
-    /// <summary>The outcomes of explicit tests a run of a group left out, none of them named (an explicit test runs only where
-    /// the choice names it), each not run saying why.</summary>
-    public static IReadOnlyList<TestOutcome> LeftOut(IReadOnlyList<TestItem> tests) =>
-        [.. tests.Select(t => new TestOutcome(t, TestState.NotRun, TimeSpan.Zero) { Said = TestingWords.ExplicitNotRun })];
+    /// <summary>The outcomes of tests a run left out, each not run saying why: explicit tests a run of a group took in, none
+    /// of them named (an explicit test runs only where the choice names it), and <paramref name="unexplicit"/>, tests not
+    /// explicit of projects whose explicit option runs explicit tests alone (<see cref="ExplicitTests.Only"/>).</summary>
+    public static IReadOnlyList<TestOutcome> LeftOut(IReadOnlyList<TestItem> tests, IReadOnlyList<TestItem>? unexplicit = null) =>
+        [.. tests.Select(t => new TestOutcome(t, TestState.NotRun, TimeSpan.Zero) { Said = TestingWords.ExplicitNotRun }),
+            .. (unexplicit ?? []).Select(t => new TestOutcome(t, TestState.NotRun, TimeSpan.Zero) { Said = TestingWords.ExplicitOnlyNotRun })];
 
-    /// <summary>This run with the explicit tests it left out (<see cref="LeftOut"/>), and each other test asked that told no
+    /// <summary>This run with the tests it left out (<see cref="LeftOut"/>), and each other test asked that told no
     /// result, told not run, saying why (<see cref="NotRunCause"/>). A project that told a result of a test not asked names
     /// its results otherwise than the tests asked (GUT's and GoDotTest's told beside them), so a test asked of it may have
     /// run under another name: its tests are left as told.</summary>
@@ -443,10 +445,12 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
                 why = why is null ? gaveNoneWhy : Clauses.Then(why, gaveNoneWhy);
             }
         }
-        if (leftOut.Count > 0)
+        List<TestOutcome> explicitOut = [.. leftOut.Where(o => !TestingWords.ExplicitOnlyNotRun.Equals(o.Said))];
+        List<TestOutcome> unexplicitOut = [.. leftOut.Where(o => TestingWords.ExplicitOnlyNotRun.Equals(o.Said))];
+        foreach (Words leftWhy in new[] { explicitOut.Count == 0 ? null : TestingWords.ExplicitAsked(explicitOut.Count, NameOf(explicitOut[0].Test)),
+            unexplicitOut.Count == 0 ? null : TestingWords.ExplicitOnlyAsked(unexplicitOut.Count, NameOf(unexplicitOut[0].Test)) }.OfType<Words>())
         {
-            Words explicitWhy = TestingWords.ExplicitAsked(leftOut.Count, NameOf(leftOut[0].Test));
-            why = why is null ? explicitWhy : Clauses.Then(why, explicitWhy);
+            why = why is null ? leftWhy : Clauses.Then(why, leftWhy);
         }
         int added = leftOut.Count + unanswered.Count;
         return added == 0 ? this : this with { Outcomes = [.. Outcomes, .. leftOut, .. unanswered], Unanswered = Unanswered + added, UnansweredWhy = why };

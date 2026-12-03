@@ -2111,7 +2111,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
         "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does (an explicit test only where filter reaches " +
-        "its own name, past its class's, as a person picks it), each project " +
+        "its own name, past its class's, as a person picks it, or as its project's xUnit explicit option says), each project " +
         "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest's and NUnit's runners and TUnit; a Godot game's GUT " +
         "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +

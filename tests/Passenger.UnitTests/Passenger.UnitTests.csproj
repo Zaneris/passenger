@@ -543,6 +543,7 @@
        compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Testing/TestModel.cs" Link="App/TestModel.cs" />
+    <Compile Include="../../src/Passenger.App/Testing/XunitExplicit.cs" Link="App/XunitExplicit.cs" />
     <Compile Include="../../src/Passenger.App/Testing/FailureStacks.cs" Link="App/FailureStacks.cs" />
     <Compile Include="../../src/Passenger.App/Testing/BrokenRuns.cs" Link="App/BrokenRuns.cs" />
     <Compile Include="../../src/Passenger.App/Testing/Coverage.cs" Link="App/Coverage.cs" />

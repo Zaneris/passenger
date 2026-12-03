@@ -6,7 +6,8 @@ namespace Passenger.UnitTests.Testing;
 
 /// <summary>What a run of tests says it came to (<see cref="RunSummary.Accounted"/>, <see cref="RunSummary.Tally"/>): every
 /// test asked that told no result is counted not run and says why, the project that gave none named, an explicit test a
-/// group's run left out said to be explicit, a stopped or broken off run said so; one that ended with no result at all says no test
+/// group's run left out said to be explicit, one not explicit that xUnit's explicit option only left out said so, and the option
+/// read as xUnit reads it; a stopped or broken off run said so; one that ended with no result at all says no test
 /// ran; and a runner naming its results otherwise than the tests asked has its tests left as told, never said not run.</summary>
 public class RunTalliesTests
 {
@@ -75,6 +76,33 @@ public class RunTalliesTests
             RunSummary named = Ran(Asked[2]).Accounted([Asked[2], waits], []);
             Assert.Equal("Calc.Tests (net11.0) gave no result for the test asked of it", Said(named, waits));
         }),
+        ("a test not explicit that xUnit's explicit option only left out is said so and counted beside an explicit one left out", () =>
+        {
+            TestItem waits = new(Calc, "Calc.Tests.InterestTests.Waits", "Waits") { Framework = "net11.0" };
+            RunSummary run = Ran(Asked[2]).Accounted([Asked[0], Asked[2], waits], RunSummary.LeftOut([waits], [Asked[0]]));
+            Assert.Equal($"Tests passed: 1, failed: 0, not run: 2 of 3 in {In}; Waits is explicit: it runs only when chosen by name; "
+                + "Compounds is not explicit: xUnit's explicit option of its project runs explicit tests alone", run.Tally().English);
+            Assert.Equal("The test is not explicit: xUnit's explicit option of its project runs explicit tests alone", Said(run, Asked[0]));
+        }),
+        ("xUnit's explicit option is read from a Testing Platform configuration and run settings as the runner reads it", () => Cases.Each<(string Text, ExplicitTests Option)>(
+        [
+            ("{\"xUnit\": {\"explicit\": \"on\"}}", ExplicitTests.On),
+            ("{\"xunit\": {\"Explicit\": \"ONLY\"}}", ExplicitTests.Only),
+            ("{\"xUnit:explicit\": \"only\"}", ExplicitTests.Only),
+            ("// the person's own\n{\"xUnit\": {\"explicit\": \"on\",},}", ExplicitTests.On),
+            ("{\"xUnit\": {\"explicit\": 1}}", ExplicitTests.On),
+            ("{\"xUnit\": {\"explicit\": \"off\"}}", ExplicitTests.Off),
+            ("{\"xUnit\": {\"explicit\": \"sometimes\"}}", ExplicitTests.Off),
+            ("{\"xUnit\": {\"explicit\": true}}", ExplicitTests.Off),
+            ("{\"explicit\": \"on\"}", ExplicitTests.Off),
+            ("{\"xUnit\": ", ExplicitTests.Off),
+            ("<RunSettings><xUnit><Explicit>On</Explicit></xUnit></RunSettings>", ExplicitTests.On),
+            ("<RunSettings><xUnit><explicit>on</explicit></xUnit></RunSettings>", ExplicitTests.Off),
+        ], row =>
+        {
+            ExplicitTests read = row.Text.StartsWith('<') ? XunitExplicit.FromRunSettings(System.Xml.Linq.XElement.Parse(row.Text)) : XunitExplicit.FromConfiguration(row.Text);
+            Assert.True(read == row.Option, $"{row.Text} was read as explicit {read}, where xUnit reads {row.Option}");
+        }, row => row.Text)),
         ("a runner naming its results otherwise than the tests asked leaves that project's tests as told", () =>
         {
             TestItem besideIt = new(Calc, "Calc.Tests.InterestTests+Inner.Grades", "Grades") { Framework = "net11.0" };
