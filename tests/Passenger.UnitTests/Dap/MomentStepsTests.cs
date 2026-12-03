@@ -76,5 +76,5 @@ public class MomentStepsTests
 
     private static string? Said(int? at) => at is int to && to < Loop.Length ? Loop[to].Said.Format : null;
 
-    private static DapMoment Moment(string kind, int depth, string said) => new(0, kind, 1, DateTimeOffset.UnixEpoch, new DapStackFrame { Name = said }, depth, new DapMessage(0, said));
+    private static DapMoment Moment(string kind, int depth, string said) => new(0, kind, 1, 0, new DapStackFrame { Name = said }, depth, new DapMessage(0, said));
 }

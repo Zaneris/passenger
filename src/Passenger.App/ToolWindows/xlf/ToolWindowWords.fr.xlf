@@ -955,6 +955,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Moment {number, number, integer}, appelé depuis {caller} : {values} ; {result} ; durée {took}</target>
         <note>As a screen reader names a row of the Debug window's Timeline's calls: its moment number, where it was called from (Program.cs:13), its arguments (order = O-3), what it returned or threw, how long it ran.</note>
       </trans-unit>
+      <trans-unit id="TookHeld">
+        <source>{took}, held {held} by the debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{took}, suspendu {held} par le débogueur</target>
+        <note>A recorded call's time as a screen reader says it in its row of the Debug window's Timeline (CallSaid's {took}), where the debugger held the program while it ran: the time the program took ({took}: 0.2 ms), that hold left out, and how long it held it ({held}: 23.5 ms).</note>
+      </trans-unit>
+      <trans-unit id="CallHeldTip">
+        <source>Held {held} by the debugger as it ran (a stop, a breakpoint's condition or message, an evaluation), left out of the {took} it took</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suspendu {held} par le débogueur pendant son exécution (un arrêt, la condition ou le message d’un point d’arrêt, une évaluation) ; non compté dans les {took} qu’il a pris</target>
+        <note>The tip of a row of the Debug window's Timeline's calls marked held: how long the debugger held the program while the call ran ({held}: 23.5 ms), at a stop, a breakpoint's condition or log message, or an evaluation, which the call's time ({took}: 0.2 ms) leaves out.</note>
+      </trans-unit>
       <trans-unit id="PlotColumn">
         <source>Plot {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">Tracer {column}</target>

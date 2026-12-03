@@ -318,7 +318,7 @@ public partial class ManagedDebugger
         bool stopped = false;
         if (_process.TryIsRunning(out bool running) == Cor.S_OK && running)
         {
-            _process.Stop(0);
+            StopProgram(_process);
             stopped = true;
         }
         try
@@ -361,7 +361,7 @@ public partial class ManagedDebugger
         {
             if (stopped)
             {
-                _process.Continue(false);
+                ContinueProgram(_process);
             }
         }
     }

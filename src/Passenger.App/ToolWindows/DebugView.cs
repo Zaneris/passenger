@@ -581,9 +581,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>A frame's place as a row names it: its file and line, else its method.</summary>
     private static string PlaceOf(DapStackFrame place) => place.Source?.Path is { } path ? $"{System.IO.Path.GetFileName(path)}:{place.Line}" : place.Name;
 
-    /// <summary>How long before the stop a moment was recorded, as its row says it ("−600 ms").</summary>
+    /// <summary>How long before the stop a moment was recorded, the program's own time, as its row says it ("−600 ms").</summary>
     private Words BeforeStop(DapMoment moment) =>
-        model.TimelineRead?.StoppedAt is { } stopped ? ToolWindowWords.BeforeTheStop(Core.Durations.Words(stopped > moment.At ? stopped - moment.At : TimeSpan.Zero)) : Words.Verbatim(string.Empty);
+        model.TimelineRead?.Stopped is double stopped ? ToolWindowWords.BeforeTheStop(Core.Durations.Words(moment.Before(stopped))) : Words.Verbatim(string.Empty);
 
     /// <summary>The rows follow what is read and the moment shown: made again only for a new read, the moment shown chosen in
     /// them, those round it asked for where a step went past those read.</summary>

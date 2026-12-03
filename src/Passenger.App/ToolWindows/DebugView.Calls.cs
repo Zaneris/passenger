@@ -523,6 +523,13 @@ public sealed partial class DebugView
     {
         Grid row = new() { Height = ListRow.Height };
         List<TextBlock> cells = [];
+        // Beside the time of a call the debugger held as it ran, which leaves that hold out; the row's tip says how long.
+        RowIcon held = RowIcon.Glyph(IconKeys.Pause);
+        held.ForegroundKey = TokenKeys.TextMuted;
+        held.HorizontalAlignment = HorizontalAlignment.Right;
+        held.VerticalAlignment = VerticalAlignment.Center;
+        held.Margin = new Thickness(0, 0, Gaps.Normal, 0);
+        row.Children.Add(held);
         string laid = string.Empty;
         string? resultColour = null;
         return row.Showing<CallRow>(shown =>
@@ -542,6 +549,7 @@ public sealed partial class DebugView
                     Grid.SetColumn(cells[i], Math.Min(i, row.ColumnDefinitions.Count - 1));
                     cells[i].IsVisible = i < row.ColumnDefinitions.Count;
                 }
+                Grid.SetColumn(held, row.ColumnDefinitions.Count - 1);
             }
             int last = row.ColumnDefinitions.Count - 1;
             if (shown.Call is not { } call)
@@ -556,12 +564,17 @@ public sealed partial class DebugView
                 cells[last - 1].Resource(TextBlock.ForegroundProperty, ref resultColour, null);
                 Grid.SetColumnSpan(cells[1], last);
                 ShownWords.Set(row, AutomationProperties.NameProperty, null);
+                ShownWords.Set(row, ToolTip.TipProperty, null);
+                held.IsVisible = false;
                 return;
             }
             Grid.SetColumnSpan(cells[1], 1);
             string caller = call.Caller is { } from ? CallerPlace(from) : string.Empty;
             Words result = Result(call);
             Words took = call.Milliseconds is double ms ? Core.Durations.Words(TimeSpan.FromMilliseconds(ms)) : Words.Verbatim(string.Empty);
+            Words? heldFor = call.Milliseconds is not null && call.Held > 0 ? Core.Durations.Words(TimeSpan.FromMilliseconds(call.Held)) : null;
+            held.IsVisible = heldFor is not null;
+            ShownWords.Set(row, ToolTip.TipProperty, heldFor is { } holding ? ToolWindowWords.CallHeldTip(took, holding) : null);
             ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim($"#{call.Moment.Index}"));
             ShownWords.Set(cells[1], TextBlock.TextProperty, Words.Verbatim(caller));
             for (int i = 2; i < last - 1; i++)
@@ -577,7 +590,8 @@ public sealed partial class DebugView
             }
             cells[last - 1].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
             ShownWords.Set(row, AutomationProperties.NameProperty, ToolWindowWords.CallSaid(call.Moment.Index, Words.Verbatim(caller),
-                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => $"{(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty)} = {value}"))), result, took));
+                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => $"{(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty)} = {value}"))), result,
+                heldFor is { } heldWords ? ToolWindowWords.TookHeld(took, heldWords) : took));
         });
     }
 

@@ -863,7 +863,7 @@ public partial class ManagedDebugger
             // On its way as a pause stopped the program: answered, it waits for the continue under the pause's hold.
             _logger?.Invoke($"Put off: {callbackEvent.GetType().Name} on thread {thread.Id}, while a stop is shown");
             _deferredEvents.Enqueue(callbackEvent);
-            _process!.Continue(false);
+            ContinueProgram(_process!);
             return true;
         }
         if (thread.Id != evaluating && EvalStatus.LetThreadsRun)
@@ -883,7 +883,7 @@ public partial class ManagedDebugger
             _deferredEvents.Enqueue(callbackEvent);
             HoldPutOff(thread, evaluating);
         }
-        _process!.Continue(false);
+        ContinueProgram(_process!);
         return true;
     }
 
@@ -1074,7 +1074,7 @@ public partial class ManagedDebugger
                     HoldPutOff(corThread, evaluating);
                 }
             }
-            _process!.Continue(false);
+            ContinueProgram(_process!);
             return;
         }
         await StopAtExceptionIfHit(new DeferredExceptionStop(corThread, breakMode, handler, exceptionType, shouldStop, rules, stepPast, caught));

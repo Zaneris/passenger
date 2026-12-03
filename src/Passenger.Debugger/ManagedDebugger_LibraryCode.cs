@@ -199,7 +199,7 @@ public partial class ManagedDebugger
         bool held = false;
         if (process.TryIsRunning(out bool running) == Cor.S_OK && running)
         {
-            process.Stop(0);
+            StopProgram(process);
             held = true;
         }
         try
@@ -225,7 +225,7 @@ public partial class ManagedDebugger
         {
             if (held)
             {
-                process.Continue(false);
+                ContinueProgram(process);
             }
         }
     }

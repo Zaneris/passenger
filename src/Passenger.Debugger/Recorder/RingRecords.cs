@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Debugger.Models.Response;
 
 namespace Passenger.Debugger.Recorder;
 
@@ -118,15 +119,37 @@ internal static class RecorderSlots
     }
 }
 
-/// <summary>The recorder's clock against the wall clock, read as it loaded: a record's time as the moment it was.</summary>
-internal readonly record struct RecorderClock(ulong Frequency, ulong AtLoad, long WallAtLoad)
+/// <summary>The recorder's clock against the wall clock, read as it loaded, and against the debugger's holds of the program:
+/// a record's time as the moment it was, and as the program's own. A record's ticks are those of the clock
+/// <see cref="System.Diagnostics.Stopwatch"/> reads on each system (QueryPerformanceCounter, CLOCK_MONOTONIC, and
+/// mach_absolute_time, which is CLOCK_UPTIME_RAW) in <see cref="Frequency"/>'s unit, so the holds the debugger times on the
+/// program's machine stand on the records' clock.</summary>
+internal readonly record struct RecorderClock(ulong Frequency, ulong AtLoad, long WallAtLoad, ProgramHolds Holds)
 {
-    public static RecorderClock Of(RecorderRegion region) =>
-        new(Math.Max(1, region.Read64(RecorderLayout.Header.ClockFrequency)), region.Read64(RecorderLayout.Header.ClockAtLoad), (long)region.Read64(RecorderLayout.Header.WallAtLoad));
+    public static RecorderClock Of(RecorderRegion region, ProgramHolds holds) =>
+        new(Math.Max(1, region.Read64(RecorderLayout.Header.ClockFrequency)), region.Read64(RecorderLayout.Header.ClockAtLoad), (long)region.Read64(RecorderLayout.Header.WallAtLoad),
+            holds);
 
-    public DateTimeOffset At(ulong ticks)
+    /// <summary>When a record stamped <paramref name="ticks"/> was: by the wall clock, and on the program's own clock.</summary>
+    public MomentTime At(ulong ticks)
     {
         long since = ticks >= AtLoad ? (long)((UInt128)(ticks - AtLoad) * 1_000_000 / Frequency) : -(long)((UInt128)(AtLoad - ticks) * 1_000_000 / Frequency);
-        return DateTimeOffset.UnixEpoch.AddTicks((WallAtLoad + since) * 10).ToLocalTime();
+        DateTimeOffset wall = DateTimeOffset.UnixEpoch.AddTicks((WallAtLoad + since) * 10).ToLocalTime();
+        return Own(Timestamp(ticks), wall);
     }
+
+    /// <summary>When the program stopped at <paramref name="timestamp"/> (a <see cref="System.Diagnostics.Stopwatch"/> one) was,
+    /// as a record then would say it.</summary>
+    public MomentTime AtTimestamp(long timestamp) =>
+        Own(timestamp, DateTimeOffset.Now - System.Diagnostics.Stopwatch.GetElapsedTime(timestamp));
+
+    /// <summary>A time on the program's own clock: from the recorder's load, less what the debugger held it before.</summary>
+    private MomentTime Own(long timestamp, DateTimeOffset wall)
+    {
+        TimeSpan held = System.Diagnostics.Stopwatch.GetElapsedTime(0, Holds.HeldBefore(timestamp));
+        return new MomentTime(wall, System.Diagnostics.Stopwatch.GetElapsedTime(Timestamp(AtLoad), timestamp) - held, held);
+    }
+
+    /// <summary>The <see cref="System.Diagnostics.Stopwatch"/> timestamp the recorder's <paramref name="ticks"/> are.</summary>
+    private long Timestamp(ulong ticks) => (long)((UInt128)ticks * (ulong)System.Diagnostics.Stopwatch.Frequency / Frequency);
 }

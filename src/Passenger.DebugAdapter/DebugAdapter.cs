@@ -20,8 +20,6 @@ public sealed class DebugAdapter
     private bool linesStartAt1 = true;
     private int? stoppedThread;
 
-    /// <summary>When the program last stopped, on the clock a recording stamps its moments by.</summary>
-    private DateTimeOffset? stoppedAt;
     private bool columnsStartAt1 = true;
     private int shutdownRequested;
 
@@ -188,7 +186,7 @@ public sealed class DebugAdapter
             {
                 First = first,
                 Total = timeline.Moments.Count,
-                StoppedAt = stoppedAt,
+                Stopped = timeline.Stopped?.Ran.TotalMilliseconds,
                 LeftOut = timeline.LeftOut.PastLimit,
                 CallsASecond = timeline.LeftOut.CallsASecond,
                 LeftOutMost = timeline.LeftOut.Most,
@@ -350,7 +348,6 @@ public sealed class DebugAdapter
         debugger.OnStopped += stop =>
         {
             stoppedThread = stop.ThreadId;
-            stoppedAt = DateTimeOffset.UtcNow;
             connection.SendEvent(DapEvents.Stopped, new StoppedEvent
             {
                 Reason = StopReason(stop.Reason),
@@ -831,7 +828,7 @@ public sealed class DebugAdapter
         MomentKind.Thrown => DapMomentKinds.Thrown,
         MomentKind.Caught => DapMomentKinds.Caught,
         _ => DapMomentKinds.Passed,
-    }, moment.ThreadId, moment.At, ToProtocol(moment.Place), moment.Depth, moment.Said);
+    }, moment.ThreadId, moment.At.Ran.TotalMilliseconds, ToProtocol(moment.Place), moment.Depth, moment.Said) { Held = moment.At.Held.TotalMilliseconds };
 
     /// <summary>The recorded calls of a thread's run (every run's without one), each moment's values read as asked.</summary>
     private RecordedCalls CallsIn(int? threadId)

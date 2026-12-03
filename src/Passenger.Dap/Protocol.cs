@@ -837,8 +837,9 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
     /// <summary>How many moments the run keeps, of which <see cref="Moments"/> are those asked for.</summary>
     public int Total { get; init; }
 
-    /// <summary>When the program last stopped, on the clock its moments were stamped by; null before it has.</summary>
-    public DateTimeOffset? StoppedAt { get; init; }
+    /// <summary>When the program stopped, on its own clock as <see cref="DapMoment.Ran"/> says a moment's time; null where
+    /// that is not known.</summary>
+    public double? Stopped { get; init; }
 
     /// <summary>Why a program started to record records none of its calls, as the debugger found as it started it; null
     /// where it records, or was not started to.</summary>
@@ -846,8 +847,20 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
 }
 
 /// <summary>A recorded moment: its number in the session's recording, what it is (<see cref="DapMomentKinds"/>), its
-/// thread, when, its method's frame where it stood, how many recorded calls it ran inside, and what happened, in words.</summary>
-public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMomentKinds))] string Kind, int ThreadId, DateTimeOffset At, DapStackFrame Place, int Depth, DapMessage Said);
+/// thread, when on the program's own clock (<see cref="Ran"/>), its method's frame where it stood, how many recorded calls it
+/// ran inside, and what happened, in words.</summary>
+/// <param name="Ran">The milliseconds the program had run to it, the time the debugger held it left out (a stop, a condition's
+/// or a tracepoint's hit, an evaluation): two moments' difference is the time it ran between them.</param>
+public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMomentKinds))] string Kind, int ThreadId, double Ran, DapStackFrame Place, int Depth, DapMessage Said)
+{
+    /// <summary>The milliseconds the debugger had held the program before it: two moments' difference is the time it held the
+    /// program between them, left out of their <see cref="Ran"/>.</summary>
+    public double Held { get; init; }
+
+    /// <summary>How long before a stop at <paramref name="stopped"/> (<see cref="TimelineResponse.Stopped"/>) it was, the
+    /// program's own time.</summary>
+    public TimeSpan Before(double stopped) => TimeSpan.FromMilliseconds(Math.Max(0, stopped - Ran));
+}
 
 /// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
 public sealed record MomentArguments(int Index);
@@ -905,9 +918,13 @@ public sealed record DapCallColumn(string Name, bool Numeric);
 /// <summary>A recorded call: its moment, its place among the run's moments (from the oldest, 0), the frame it was called from
 /// (none where not read), its arguments as their columns order them (null where one was not read), how it ended
 /// (<see cref="DapCallEnds"/>), what it returned or the words of what it threw, the moment of that end, and how long it ran
-/// in milliseconds (none where its end was not recorded).</summary>
+/// in milliseconds, the program's own time (none where its end was not recorded).</summary>
 public sealed record DapCall(DapMoment Moment, int Position, DapStackFrame? Caller, IReadOnlyList<string?> Values, [property: IdentifierOf(typeof(DapCallEnds))] string Ended,
-    string? Result, DapMessage? Threw, int? EndMoment, double? Milliseconds);
+    string? Result, DapMessage? Threw, int? EndMoment, double? Milliseconds)
+{
+    /// <summary>The milliseconds the debugger held the program while it ran, left out of <see cref="Milliseconds"/>.</summary>
+    public double Held { get; init; }
+}
 
 /// <summary>Passenger's own request: a thread's run's moments counted in <see cref="Bins"/> even stretches, oldest first: the
 /// calls of the method <see cref="Of"/> names (every call's without it), the breakpoints passed, the exceptions thrown or

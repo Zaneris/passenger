@@ -144,7 +144,7 @@ public class RecordedCallsTests
         }, row => row.Item1)));
 
     private static DapMoment Moment(int index, string kind, int depth, string path, int line, string said) =>
-        new(index, kind, 1, DateTimeOffset.UnixEpoch.AddSeconds(index), new DapStackFrame { Name = said, Source = new DapSource { Path = path }, Line = line, Column = 5 }, depth,
+        new(index, kind, 1, index * 1000.0, new DapStackFrame { Name = said, Source = new DapSource { Path = path }, Line = line, Column = 5 }, depth,
             new DapMessage(0, said));
 
     private static KeptCall Call(params (string Name, string Value, string Type)[] rows) =>

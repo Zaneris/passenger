@@ -47,8 +47,9 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     /// <summary>How many moments the program had recorded, where it is a recorded moment and that was read.</summary>
     public int? Recorded { get; init; }
 
-    /// <summary>When the program stopped, on the clock its moments were stamped by, where that was read.</summary>
-    public DateTimeOffset? StoppedAt { get; init; }
+    /// <summary>When the program stopped, on its own clock as its moments' (<see cref="TimelineResponse.Stopped"/>), where
+    /// that was read.</summary>
+    public double? Stopped { get; init; }
 
     /// <summary>The thread the program stopped on, where it is a recorded moment.</summary>
     public int? StopThread { get; init; }
@@ -66,9 +67,9 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
         Words said = Recorded is int all
             ? DebuggingWords.MomentOf(kind: kind, index: Numbers.Words(recorded.Index), recorded: Numbers.Words(all), what: recorded.Said.Said)
             : DebuggingWords.MomentNumbered(kind: kind, index: Numbers.Words(recorded.Index), what: recorded.Said.Said);
-        if (StoppedAt is { } stopped)
+        if (Stopped is double stopped)
         {
-            said = DebuggingWords.MomentBeforeStop(said, Durations.Words(stopped > recorded.At ? stopped - recorded.At : TimeSpan.Zero));
+            said = DebuggingWords.MomentBeforeStop(said, Durations.Words(recorded.Before(stopped)));
         }
         return StopThread is int stop && stop != recorded.ThreadId ? DebuggingWords.MomentOnThread(said, ThreadName) : said;
     }

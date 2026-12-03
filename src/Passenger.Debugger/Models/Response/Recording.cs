@@ -15,7 +15,13 @@ public enum MomentKind
 /// <summary>A moment a recording kept, as its timeline lists it: its number in the session's recording, from one; what it
 /// is, on which thread and when; the method's frame where it stood (a call at its first line, a return at its last); how
 /// many recorded calls it ran inside; and what happened, in words ("Add(2, 3)", "Add() returned 5").</summary>
-public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, DateTimeOffset At, StackFrameInfo Place, int Depth, Core.Words Said);
+public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, MomentTime At, StackFrameInfo Place, int Depth, Core.Words Said);
+
+/// <summary>When a moment was: by the wall clock; on the program's own clock, the time it ran from its recorder's load, the
+/// time the debugger held it left out (a stop, a condition's or a tracepoint's hit, an evaluation); and that time held, so
+/// two moments' difference in <see cref="Ran"/> is the time the program ran between them, in <see cref="Held"/> the time the
+/// debugger held it.</summary>
+public readonly record struct MomentTime(DateTimeOffset Wall, TimeSpan Ran, TimeSpan Held);
 
 /// <summary>A recording's timeline on a thread: whether the session records now, its moments oldest first, how many older
 /// ones it let go to keep within its bounds (<see cref="MostMoments"/>, <see cref="MostBytes"/> of values), how many it
@@ -23,6 +29,10 @@ public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, Da
 /// have.</summary>
 public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth)
 {
+    /// <summary>When the program stopped, as its moments' <see cref="MomentTime.Ran"/> says a time; null where it stands
+    /// stopped for nothing the debugger heard, or records nothing.</summary>
+    public MomentTime? Stopped { get; init; }
+
     /// <summary>What the program left unrecorded since it started: calls past each method's limit, deeper calls, and the calls
     /// of methods the recorder had no room to follow.</summary>
     public RecordedLeftOut LeftOut { get; init; } = new(0, 0, null, 0, 0);

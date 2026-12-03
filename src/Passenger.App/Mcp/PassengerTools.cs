@@ -3120,7 +3120,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start's), " +
         "newest first: calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), as the Timeline's This " +
-        "Method lists them, newest first: each one's moment, caller, arguments, end (returned, threw, running), result and time.")]
+        "Method lists them, newest first: each one's moment, caller, arguments, end (returned, threw, running), result and time, " +
+        "the program's own (held: the debugger's hold of it meanwhile, left out).")]
     public async Task<object> GetDebugState(string? session = null, string? of = null, int? reference = null, CancellationToken cancel = default) => (of, reference) switch
     {
         (null or "stop", int members) => await DebugVariables(members, session, cancel),
@@ -3245,7 +3246,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
         call.Caller is { Source.Path: { } path } caller && Session.Debug.PlaceOf(caller, session) is { } at ? $"{Relative(path)}:{at.Line + 1}" : call.Caller?.Name,
         [.. call.Values.Select((value, i) => $"{(i < columns.Count ? columns[i].Name : "?")} = {value}")], call.Ended,
-        call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds);
+        call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds is double ms ? Math.Round(ms, 3) : null, call.Held > 0 ? Math.Round(call.Held, 3) : null);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
@@ -5134,8 +5135,9 @@ public sealed record MomentInfo(int Moment, string Kind, string Said, IReadOnlyL
 public sealed record TimelineMoment(int Moment, string Kind, string Said, string At, int Depth);
 
 /// <summary>A recorded call as of calls lists it: its moment's number, its caller's place, its arguments (name = value), how it
-/// ended (returned, threw, running), what it returned or threw, and how long it ran in milliseconds.</summary>
-public sealed record RecordedCall(int Moment, string? From, IReadOnlyList<string> Arguments, string Ended, string? Result, double? Milliseconds);
+/// ended (returned, threw, running), what it returned or threw, how long it ran in milliseconds, the program's own time, and
+/// the milliseconds the debugger held the program meanwhile, left out of that (none where it held it not).</summary>
+public sealed record RecordedCall(int Moment, string? From, IReadOnlyList<string> Arguments, string Ended, string? Result, double? Milliseconds, double? Held);
 
 public sealed record VariableInfo(string Name, string Value, string? Type, int Reference)
 {

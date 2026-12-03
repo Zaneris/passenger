@@ -134,7 +134,7 @@ public partial class ManagedDebugger
         Context context = ContextOf((uint)thread.Id, raw);
         IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Moment?.Callers ?? [] : newest?.Moment is { } holding ? [holding.Moment.Place] : [];
         int? parent = inside ? newest?.Moment?.Parent : newest?.Moment?.Moment.Index;
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, kind, thread.Id, DateTimeOffset.Now, place, context.DepthOf(raw), said), ThreadNameOf(thread), callers,
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, kind, thread.Id, HeldTime(), place, context.DepthOf(raw), said), ThreadNameOf(thread), callers,
             parent, capture.Values, top, capture.Values[top], capture.Said, context.FlowOf((uint)thread.Id)));
     }
 

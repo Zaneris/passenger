@@ -772,6 +772,14 @@
     <value>Moment {number, number, integer}, called from {caller}: {values}; {result}; took {took}</value>
     <comment>As a screen reader names a row of the Debug window's Timeline's calls: its moment number, where it was called from (Program.cs:13), its arguments (order = O-3), what it returned or threw, how long it ran.</comment>
   </data>
+  <data name="TookHeld" xml:space="preserve">
+    <value>{took}, held {held} by the debugger</value>
+    <comment>A recorded call's time as a screen reader says it in its row of the Debug window's Timeline (CallSaid's {took}), where the debugger held the program while it ran: the time the program took ({took}: 0.2 ms), that hold left out, and how long it held it ({held}: 23.5 ms).</comment>
+  </data>
+  <data name="CallHeldTip" xml:space="preserve">
+    <value>Held {held} by the debugger as it ran (a stop, a breakpoint's condition or message, an evaluation), left out of the {took} it took</value>
+    <comment>The tip of a row of the Debug window's Timeline's calls marked held: how long the debugger held the program while the call ran ({held}: 23.5 ms), at a stop, a breakpoint's condition or log message, or an evaluation, which the call's time ({took}: 0.2 ms) leaves out.</comment>
+  </data>
   <data name="PlotColumn" xml:space="preserve">
     <value>Plot {column}</value>
     <comment>The tip of a numeric column's title in the Debug window's Timeline's calls, and its menu item: draws the column ({column}, an argument's name or Result) across the calls under the overview.</comment>

@@ -434,7 +434,7 @@ public partial class ManagedDebugger
             return;
         }
 
-        _process.Stop(0);
+        StopProgram(_process);
         EndStepForStop();
         // ICorDebug's Stop is synchronous and raises no callback of its own, so the stop is reported here.
         if (PausedThread() is { } thread)
@@ -444,7 +444,7 @@ public partial class ManagedDebugger
         }
         // No thread runs managed code yet (the runtime is still starting): the pause is taken at its next event.
         _pauseRequested = true;
-        _process.Continue(false);
+        ContinueProgram(_process);
     }
 
     /// <summary>A pause asked for while the process was held for the runtime's own event, taken instead of letting it go

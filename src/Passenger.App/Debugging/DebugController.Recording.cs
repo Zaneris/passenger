@@ -467,7 +467,7 @@ public sealed partial class DebugController
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment)
         {
             Recorded = known?.Recorded,
-            StoppedAt = known?.StoppedAt,
+            Stopped = known?.Stopped,
             StopThread = session.StoppedThread,
         });
         MomentShown = moment;

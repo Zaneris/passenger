@@ -153,7 +153,7 @@ public partial class ManagedDebugger
             return false;
         }
         // A stop counts with any event's: the program stays stopped until both are let go, whichever goes first.
-        _process.Stop(0);
+        StopProgram(_process);
         _heldForHotReload = true;
         return true;
     }
@@ -168,7 +168,7 @@ public partial class ManagedDebugger
         _heldForHotReload = false;
         if (!TakePendingPause())
         {
-            _process.Continue(false);
+            ContinueProgram(_process);
         }
     }
 
@@ -269,7 +269,7 @@ public partial class ManagedDebugger
         bool running = _process.TryIsRunning(out bool isRunning) is Cor.S_OK && isRunning;
         if (running)
         {
-            _process.Stop(0);
+            StopProgram(_process);
         }
         List<ModuleApplied> results = [];
         try
@@ -298,7 +298,7 @@ public partial class ManagedDebugger
         {
             if (running)
             {
-                _process.Continue(false);
+                ContinueProgram(_process);
             }
         }
         return results;

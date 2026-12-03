@@ -185,7 +185,9 @@ values, or over them where the tab is narrower than 900 pixels, as a call's colu
 every recorded call of the method the caret is in, a lambda's or a local function's own where it is in one, named as its
 frames name it (a moment's menu has Show Calls of This Method for another's), a row
 each: its moment, where it was called from, each argument in a column of its own, what it returned (or the exception that
-went out of it, or that it runs still at the stop) and how long it ran. Over the rows an overview of the run draws the
+went out of it, or that it runs still at the stop) and how long it ran. A call's time, and how long before the stop a
+moment was, are the program's own: the time the debugger held the program meanwhile (a stop, a breakpoint's condition or
+message, an evaluation) is left out, and a call it held is marked so beside its time, its tip saying how long. Over the rows an overview of the run draws the
 method's calls by how dense they are, a lane of the breakpoints passed and one of the exceptions thrown or caught in the
 error's color, the moment shown and the live stop marked: a click there shows the call nearest it (the live stop at its
 right edge), and Left, Right, Home and End walk the calls. A numeric column's title, or a row's menu, plots that column

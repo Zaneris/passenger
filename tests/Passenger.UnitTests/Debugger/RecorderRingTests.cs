@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Debugger.Models.Response;
 using Passenger.Debugger.Recorder;
 
 namespace Passenger.UnitTests.Debugger;
@@ -50,6 +51,60 @@ public sealed class RecorderRingTests
                 + "share what is left alike, each keeping its newest");
         }),
         ("no room keeps nothing", () => Assert.DoesNotContain(true, RecordedShares.Kept([1, 2], 0))));
+
+    [Fact]
+    public void A_recorded_time_is_the_programs_own_the_time_the_debugger_held_it_left_out() => Cases.All(
+        ("what the program ran leaves out each hold before a time and of one under way at it the part before", () =>
+        {
+            ProgramHolds holds = Held((100, 300), (500, 600));
+            holds.Stopped(900);
+            long[] held = [.. new long[] { 50, 200, 400, 550, 700, 1000 }.Select(holds.HeldBefore)];
+            Assert.True(held.SequenceEqual([0, 100, 200, 250, 300, 400]) && holds.Since == 900,
+                $"Held before 50, 200, 400, 550, 700 and 1000: {string.Join(", ", held)}, the hold under way since {holds.Since}, where two holds of 200 and 100 ended and one began at 900");
+        }),
+        ("a stop heard after the continue that ends a hold was asked holds the program from it, and a continue asked before a hold ends none", () =>
+        {
+            ProgramHolds holds = new();
+            holds.Stopped(100);
+            holds.Stopped(250);
+            Assert.True(holds.StoppedSince(200) && !holds.StoppedSince(250), "A stop heard at 250 is not one heard after 200 and before none after 250");
+            holds.Went(200);
+            Assert.True(holds.Since == 250 && holds.HeldBefore(300) == 150, $"The next hold began at {holds.Since}, {holds.HeldBefore(300)} held before 300, where the event heard at 250 holds from it");
+            holds.Went(240);
+            Assert.True(holds.Since == 250, $"A continue asked at 240 ended the hold begun at 250, which it never let go: it stands since {holds.Since}");
+        }),
+        ("holds folded still count before every time after them", () =>
+        {
+            ProgramHolds holds = Held((100, 300), (500, 600));
+            holds.Fold();
+            holds.Stopped(900);
+            Assert.True((holds.HeldBefore(700), holds.HeldBefore(1000)) == (300, 400), $"Held before 700 and 1000 once folded: {holds.HeldBefore(700)}, {holds.HeldBefore(1000)}");
+        }),
+        ("a call's time between its records leaves out a hold during it, the recorder's ticks read on the debugger's clock", () =>
+        {
+            using RecorderRegion region = RecorderRegion.Make(ringSize: 1 << 16)!;
+            // The recorder's clock ticks at half the debugger's here: a record's tick is two of the holds'.
+            region.Write64(RecorderLayout.Header.ClockFrequency, (ulong)System.Diagnostics.Stopwatch.Frequency / 2);
+            region.Write64(RecorderLayout.Header.ClockAtLoad, 500);
+            RecorderClock clock = RecorderClock.Of(region, Held((3000, 8000)));
+            (MomentTime call, MomentTime returned) = (clock.At(1000), clock.At(5000));
+            TimeSpan Ticks(long count) => System.Diagnostics.Stopwatch.GetElapsedTime(0, count);
+            Assert.True(returned.Ran - call.Ran == Ticks(3000) && returned.Held - call.Held == Ticks(5000) && call.Ran == Ticks(1000),
+                $"A call recorded at 2,000 returning at 10,000 ran {returned.Ran - call.Ran} with {returned.Held - call.Held} held, {call.Ran} after the load, "
+                + $"where it ran {Ticks(3000)} of its own with {Ticks(5000)} held, {Ticks(1000)} after the load");
+        }));
+
+    /// <summary>Holds that ended, each its start and end.</summary>
+    private static ProgramHolds Held(params (long Start, long End)[] ended)
+    {
+        ProgramHolds holds = new();
+        foreach ((long start, long end) in ended)
+        {
+            holds.Stopped(start);
+            holds.Went(end);
+        }
+        return holds;
+    }
 
     /// <summary>The recorder's writer as ring.rs writes, one thread: a record reserved in one chunk, filler left where it would cross.</summary>
     private sealed class StandIn(RecorderRegion region)

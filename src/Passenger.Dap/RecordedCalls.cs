@@ -198,9 +198,10 @@ public sealed class RecordedCalls
         }
         int end = paired[call];
         string? result = ended[call] == DapCallEnds.Returned ? Returned(call, read)?.Value : null;
-        double? took = end >= 0 ? Math.Max(0, (moments[end].At - moment.At).TotalMilliseconds) : null;
+        double? took = end >= 0 ? Math.Max(0, moments[end].Ran - moment.Ran) : null;
         return new DapCall(moment, call, read?.Caller, values, ended[call]!, result, ended[call] == DapCallEnds.Threw ? moments[end].Said : null,
-            end >= 0 ? moments[end].Index : null, took);
+            end >= 0 ? moments[end].Index : null, took)
+        { Held = end >= 0 ? Math.Max(0, moments[end].Held - moment.Held) : 0 };
     }
 
     /// <summary>The run's moments counted in <paramref name="bins"/> even stretches: the calls of the method <paramref name="of"/>

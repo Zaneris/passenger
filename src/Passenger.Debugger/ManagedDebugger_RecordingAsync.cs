@@ -134,7 +134,7 @@ public partial class ManagedDebugger
         if (runs.Any(each => each.Run == run) && record.Values(region) is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is ({ } layout, int now)
             && run.Method?.YieldedAt is { } yields && yields.TryGetValue(now, out int offset) && FieldNamed(layout, ModuleMetadataReader.YieldedField) is { } current)
         {
-            KeepYielded(run, record, machine.Bytes, current, offset, RecorderClock.Of(region), record.Collections == (uint)region.Read64(RecorderLayout.Header.Collections));
+            KeepYielded(run, record, machine.Bytes, current, offset, RecorderClock.Of(region, _holds), record.Collections == (uint)region.Read64(RecorderLayout.Header.Collections));
         }
         runs.Add((run, record.Depth));
     }

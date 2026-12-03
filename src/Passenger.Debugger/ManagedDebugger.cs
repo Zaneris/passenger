@@ -361,6 +361,8 @@ public partial class ManagedDebugger
 
     private void QueueEvent(object? sender, CorDebugManagedCallbackEventArgs e)
     {
+        // Every event comes with the program held, until a continue lets it go.
+        HoldBegins();
         if (e is ExitProcessCorDebugManagedCallbackEventArgs)
         {
             _exited.Set();
@@ -845,7 +847,7 @@ public partial class ManagedDebugger
         {
             return;
         }
-        int result = _process.TryContinue(false);
+        int result = TryContinueProgram(_process);
         if (result is Cor.CORDBG_E_SUPERFLOUS_CONTINUE && allowSuperfluous)
         {
             return;

@@ -184,7 +184,7 @@ public partial class ManagedDebugger
                     }
                     // A program stopped already (at a stop shown, or an event's) is looked at as it is.
                     bool heldForLook = process.TryIsRunning(out bool isRunning) is Cor.S_OK && isRunning;
-                    if (heldForLook && process.TryStop(0) is not Cor.S_OK)
+                    if (heldForLook && TryStopProgram(process) is not Cor.S_OK)
                     {
                         return;
                     }
@@ -203,7 +203,7 @@ public partial class ManagedDebugger
                     }
                     if (heldForLook)
                     {
-                        process.TryContinue(false);
+                        TryContinueProgram(process);
                     }
                 }
                 await Task.Delay(Extensions.LookEvery, _ending.Token).ConfigureAwait(false);

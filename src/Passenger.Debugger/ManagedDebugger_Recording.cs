@@ -253,6 +253,8 @@ public partial class ManagedDebugger
         ulong head = region.Read64(RecorderLayout.Header.Head);
         if (head == _ringRead)
         {
+            // Every record the program writes from here is newer than the holds ended.
+            _holds.Fold();
             return;
         }
         List<RingRecord> records = RingRecords.Read(region, _ringRead, head, out ulong lost);
@@ -264,7 +266,7 @@ public partial class ManagedDebugger
         }
         bool[]? shared = records.Count > MostMoments ? RecordedShares.Kept([.. records.Select(record => (long)record.Function)], MostMoments) : null;
         _momentsDropped += shared?.Count(kept => !kept) ?? 0;
-        RecorderClock clock = RecorderClock.Of(region);
+        RecorderClock clock = RecorderClock.Of(region, _holds);
         uint collections = (uint)region.Read64(RecorderLayout.Header.Collections);
         for (int i = 0; i < records.Count; i++)
         {
@@ -311,6 +313,7 @@ public partial class ManagedDebugger
                     break;
             }
         }
+        _holds.Fold();
     }
 
     private List<(ulong Position, uint Function)> DepthsOf(uint thread)
@@ -587,7 +590,7 @@ public partial class ManagedDebugger
         ReadRecorded();
         (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
         return new(_records && _recorder is not null, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped,
-            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut(), Unrecorded = _recorder is null ? _unrecorded : null };
+            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut(), Unrecorded = _recorder is null ? _unrecorded : null, Stopped = StoppedTime() };
     }
 
     /// <summary>What the program left unrecorded since it started, as its recorder counted: each method's calls past its limit,
@@ -638,7 +641,7 @@ public partial class ManagedDebugger
             }
             (callers, parent) = (up.Callers, up.Parent);
         }
-        return new Snapshot(0, kept.Moment.ThreadId, kept.ThreadName, kept.Moment.At, TimeSpan.Zero, frames, values, [], kept.Cut);
+        return new Snapshot(0, kept.Moment.ThreadId, kept.ThreadName, kept.Moment.At.Wall, TimeSpan.Zero, frames, values, [], kept.Cut);
     }
 
     /// <summary>Another moment's values joined to <paramref name="values"/> under references after theirs, its top rows' the
