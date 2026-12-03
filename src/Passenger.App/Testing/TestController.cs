@@ -521,7 +521,7 @@ public sealed class TestController : IAsyncDisposable
                 await Task.WhenAll(aspireRuns.Select(aspire => aspire.DisposeAsync().AsTask()));
             }
             RunOutcomes = summary.Outcomes;
-            Words tally = Tally(summary);
+            Words tally = summary.Tally(tests);
             if (coverage is not null)
             {
                 working?.Say(Counted(TestingWords.ReadingCoverage));
@@ -1059,18 +1059,6 @@ public sealed class TestController : IAsyncDisposable
             return environment;
         }
         return new Dictionary<string, string>(environment) { [EngineVariables.DockerHost] = DockerEndpoints.ForDotnetClient(host) };
-    }
-
-    private static Words Tally(RunSummary summary)
-    {
-        IReadOnlyList<TestOutcome> results = summary.Outcomes;
-        int passed = results.Count(r => r.State == TestState.Passed);
-        int failed = results.Count(r => r.State == TestState.Failed);
-        int skipped = results.Count(r => r.State == TestState.Skipped);
-        Words tally = TestingWords.Tally(skipped, passed, failed, results.Count, Durations.Words(summary.Elapsed));
-        return summary.Canceled ? TestingWords.TallyStopped(tally)
-            : summary.Aborted ? (summary.Error is { } why ? TestingWords.TallyBrokenOffWhy(tally, why) : TestingWords.TallyBrokenOff(tally))
-            : tally;
     }
 
     /// <summary>What a run runs: rows chosen (every test for none), or the rows a pick takes of the tree's methods once the

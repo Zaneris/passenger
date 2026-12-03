@@ -359,4 +359,29 @@ public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, W
     {
         Outcomes = [.. Outcomes, .. next.Outcomes],
     };
+
+    /// <summary>What the run of these tests came to: how many passed, failed and were skipped, of how many, in how long,
+    /// stopped or broken off where it was; one that ended with no result for any of them says no test ran, naming each test
+    /// project, as built for its framework, that gave none.</summary>
+    public Words Tally(IReadOnlyList<TestItem> asked)
+    {
+        if (Outcomes.Count == 0 && asked.Count > 0 && !Canceled && !Aborted)
+        {
+            Words? why = null;
+            foreach (IGrouping<(string Project, string? Framework), TestItem> its in asked.GroupBy(t => (t.Project, t.Framework)))
+            {
+                string project = System.IO.Path.GetFileNameWithoutExtension(its.Key.Project);
+                Words none = TestingWords.RanNone(its.Key.Framework is { } framework ? $"{project} ({framework})" : project, its.Count());
+                why = why is null ? none : Clauses.Then(why, none);
+            }
+            return TestingWords.NoTestRan(why!);
+        }
+        int passed = Outcomes.Count(r => r.State == TestState.Passed);
+        int failed = Outcomes.Count(r => r.State == TestState.Failed);
+        int skipped = Outcomes.Count(r => r.State == TestState.Skipped);
+        Words tally = TestingWords.Tally(skipped, passed, failed, Outcomes.Count, Durations.Words(Elapsed));
+        return Canceled ? TestingWords.TallyStopped(tally)
+            : Aborted ? (Error is { } broken ? TestingWords.TallyBrokenOffWhy(tally, broken) : TestingWords.TallyBrokenOff(tally))
+            : tally;
+    }
 }

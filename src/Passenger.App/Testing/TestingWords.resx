@@ -124,6 +124,14 @@
     <value>{tally}, broken off: {why}</value>
     <comment>A run's tally where it broke off, and the runner's words why.</comment>
   </data>
+  <data name="NoTestRan" xml:space="preserve">
+    <value>No test ran: {why}</value>
+    <comment>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} names each test project that gave none (RanNone), apart by semicolons.</comment>
+  </data>
+  <data name="RanNone" xml:space="preserve">
+    <value>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</value>
+    <comment>Why a run said no test ran: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") whose test host was asked to run its tests and told no result for any.</comment>
+  </data>
   <data name="NoneFailed" xml:space="preserve">
     <value>No test failed</value>
     <comment>What Rerun Failed Tests says with no test failed.</comment>

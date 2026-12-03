@@ -142,6 +142,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{tally}, ਵਿਚਾਲੇ ਟੁੱਟਿਆ: {why}</target>
         <note>A run's tally where it broke off, and the runner's words why.</note>
       </trans-unit>
+      <trans-unit id="NoTestRan">
+        <source>No test ran: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚੱਲਿਆ: {why}</target>
+        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} names each test project that gave none (RanNone), apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="RanNone">
+        <source>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਨੇ {tests, plural, one {ਮੰਗੇ ਗਏ ਟੈਸਟ ਦਾ} other {ਮੰਗੇ ਗਏ # ਟੈਸਟਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਦਾ}} ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ ਦਿੱਤਾ</target>
+        <note>Why a run said no test ran: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") whose test host was asked to run its tests and told no result for any.</note>
+      </trans-unit>
       <trans-unit id="NoneFailed">
         <source>No test failed</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਫੇਲ੍ਹ ਨਹੀਂ ਹੋਇਆ</target>
