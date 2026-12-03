@@ -156,9 +156,7 @@ impl Calls {
         let r = self.region;
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
-            let mut ranges = [Range::NONE; MOST_VALUES];
-            let count = if r.state() & state::RECORDING != 0 { read(&mut ranges).count.min(MOST_VALUES) } else { 0 };
-            self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), &ranges[..count], heap);
+            self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), read, heap);
             return;
         }
         let recorded = self.records(entry, now);
@@ -167,55 +165,7 @@ impl Calls {
             return;
         }
         let depth = self.threads.depth_now(slot);
-        let mut position = NO_POSITION;
-        if recorded {
-            let moment = moment();
-            let mut read_into = [Range::NONE; MOST_VALUES];
-            let values = read(&mut read_into);
-            let ranges = &read_into[..values.count.min(MOST_VALUES)];
-            let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
-            let count = r.u8(planned + plan::COUNT) as usize;
-            // A runtime-async method's resumption is entered with its arguments' places holding what they last held.
-            let raw = r.u8(planned + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0;
-            let object_bytes = r.u32(header::OBJECT_BYTES);
-            let value_size = r.u32(entry + function::VALUE_SIZE);
-            let mut copied = [Copied::NONE; MOST_VALUES];
-            let taken = ranges.len().min(MOST_VALUES);
-            for (i, range) in ranges.iter().take(taken).enumerate() {
-                let (kind, size) = if i < count && !raw {
-                    (r.u8(planned + plan::VALUES + 2 * i), r.u8(planned + plan::VALUES + 2 * i + 1) as u32)
-                } else {
-                    (value_kind::BYTES, 0)
-                };
-                copied[i] = copy(kind, size, value_size, *range, object_bytes, heap);
-            }
-            let mut flags = 0;
-            let mut taken = taken;
-            // A runtime-async method's hidden argument after its own: the continuation a resumption goes on from, copied
-            // where the method's arguments were seen to begin past it, so it is surely one.
-            let hidden = values.hidden.unwrap_or((0, false)).0.to_le_bytes();
-            if let Some((value, variant)) = values.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
-                flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };
-                copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
-                taken += 1;
-                if variant && value != 0 {
-                    copied[taken] = copy(value_kind::OBJECT, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
-                    taken += 1;
-                }
-            }
-            let head = Head {
-                kind: record_kind::CALL,
-                depth,
-                function: index,
-                thread: moment.thread,
-                time: moment.time,
-                link: moment.return_address,
-                frame: moment.frame,
-                collections: self.collections(),
-                flags,
-            };
-            position = self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION);
-        }
+        let position = if recorded { self.record_call(entry, index, depth, moment(), read, heap) } else { NO_POSITION };
         let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
         if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
@@ -224,10 +174,75 @@ impl Calls {
         }
     }
 
+    /// A recorded call's record, its values read by `read` and copied as its plan says: its position, NO_POSITION where
+    /// the ring had no room. Kept apart from `enter`, so a call left out takes none of the stack its copies do.
+    #[inline(never)]
+    fn record_call(&self, entry: usize, index: u32, depth: u16, moment: Moment, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, heap: &dyn Heap) -> u64 {
+        let r = self.region;
+        let mut read_into = [Range::NONE; MOST_VALUES];
+        let values = read(&mut read_into);
+        let ranges = &read_into[..values.count.min(MOST_VALUES)];
+        let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
+        let count = r.u8(planned + plan::COUNT) as usize;
+        // A runtime-async method's resumption is entered with its arguments' places holding what they last held.
+        let raw = r.u8(planned + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0;
+        let object_bytes = r.u32(header::OBJECT_BYTES);
+        let value_size = r.u32(entry + function::VALUE_SIZE);
+        let mut copied = [Copied::NONE; MOST_VALUES];
+        let taken = ranges.len().min(MOST_VALUES);
+        for (i, range) in ranges.iter().take(taken).enumerate() {
+            let (kind, size) = if i < count && !raw {
+                (r.u8(planned + plan::VALUES + 2 * i), r.u8(planned + plan::VALUES + 2 * i + 1) as u32)
+            } else {
+                (value_kind::BYTES, 0)
+            };
+            copied[i] = copy(kind, size, value_size, *range, object_bytes, heap);
+        }
+        let mut flags = 0;
+        let mut taken = taken;
+        // A runtime-async method's hidden argument after its own: the continuation a resumption goes on from, copied
+        // where the method's arguments were seen to begin past it, so it is surely one.
+        let hidden = values.hidden.unwrap_or((0, false)).0.to_le_bytes();
+        if let Some((value, variant)) = values.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
+            flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };
+            copied[taken] = copy(value_kind::BYTES, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
+            taken += 1;
+            if variant && value != 0 {
+                copied[taken] = copy(value_kind::OBJECT, 0, 0, Range { start: hidden.as_ptr(), length: 8 }, object_bytes, heap);
+                taken += 1;
+            }
+        }
+        let head = Head {
+            kind: record_kind::CALL,
+            depth,
+            function: index,
+            thread: moment.thread,
+            time: moment.time,
+            link: moment.return_address,
+            frame: moment.frame,
+            collections: self.collections(),
+            flags,
+        };
+        self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION)
+    }
+
     /// A state machine's run begun: its object, copied whole as far as twice an object's bytes, and the run opened as no
     /// call, so what it calls stands as deep as the call that started it, holding what finds the object again at its end.
-    fn resumed(&self, slot: Slot, index: u32, frame: u64, moment: impl FnOnce() -> Moment, depth: u16, ranges: &[Range], heap: &dyn Heap) {
+    #[inline(never)]
+    fn resumed(
+        &self,
+        slot: Slot,
+        index: u32,
+        frame: u64,
+        moment: impl FnOnce() -> Moment,
+        depth: u16,
+        read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values,
+        heap: &dyn Heap,
+    ) {
         let r = self.region;
+        let mut read_into = [Range::NONE; MOST_VALUES];
+        let count = if r.state() & state::RECORDING != 0 { read(&mut read_into).count.min(MOST_VALUES) } else { 0 };
+        let ranges = &read_into[..count];
         let machine = match ranges.first() {
             Some(range) if range.length >= 8 && !range.start.is_null() => unsafe { (range.start as *const u64).read_unaligned() },
             _ => 0,
@@ -283,6 +298,7 @@ impl Calls {
     /// A state machine's run ended, at an await or done: its object copied again where it lies now (none where that is not
     /// known), and its builder's task where its plan names the builder, whose value a completed run's task holds; the
     /// record names the object where the run began.
+    #[inline(never)]
     fn suspended(&self, call: Open, moment: impl FnOnce() -> Moment, heap: &dyn Heap) {
         let r = self.region;
         let now = self.machine_now(&call, heap);
@@ -331,9 +347,16 @@ impl Calls {
             self.suspended(call, moment, heap);
             return;
         }
-        if !call.recorded {
-            return;
+        if call.recorded {
+            self.record_return(entry, call, moment, value, heap);
         }
+    }
+
+    /// A recorded call's return: `moment`, and its value where the method returns one, as `value` finds it. Kept apart
+    /// from `leave`, so the return of a call left out takes none of the stack its copy does.
+    #[inline(never)]
+    fn record_return(&self, entry: usize, call: Open, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, heap: &dyn Heap) {
+        let r = self.region;
         let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
         // A runtime-async method returns its task or, where its awaits suspended it, its value: its bytes alone are kept.
         let kind = if r.u8(planned + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0 && r.u8(planned + plan::RETURN) != value_kind::SKIP {
