@@ -30,9 +30,9 @@ internal static partial class DatabaseClient
     internal const int PageSize = 100;
 
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still
-    /// checked against its server's own name). A read-only connection is one the server holds read-only too where it can:
-    /// SQLite's file opened read-only, PostgreSQL's and MySQL's sessions' transactions read-only, SQL Server's asked for a
-    /// read-only session.</summary>
+    /// checked against its server's own name), an in-process database's held to what it reaches (<see cref="DatabaseReach"/>).
+    /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's
+    /// and MySQL's sessions' transactions read-only, SQL Server's asked for a read-only session.</summary>
     internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel)
     {
         if (!DatabaseKinds.SpeaksSql(source.Kind))
@@ -105,13 +105,7 @@ internal static partial class DatabaseClient
                 command.CommandText = "SET SESSION TRANSACTION READ ONLY";
                 await command.ExecuteNonQueryAsync(cancel);
             }
-            if (source.Kind == DatabaseKind.DuckDb && Directory.Exists(source.Folder))
-            {
-                // A relative path in a query is read from the folder, whose files the explorer lists.
-                await using DbCommand command = connection.CreateCommand();
-                command.CommandText = $"SET file_search_path = {DuckDbFiles.Read(source.Folder)}";
-                await command.ExecuteNonQueryAsync(cancel);
-            }
+            await DatabaseReach.HoldAsync(connection, source, cancel);
             return connection;
         }
         catch (Exception)
@@ -221,7 +215,7 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A DuckDB connection: its file opened as it is, never made where it is not there (as DuckDB would), read-only
-    /// where the connection is; one in memory takes the folder's files alone.</summary>
+    /// where the connection is, with none of the settings its lock holds itself (<see cref="DatabaseReach"/>).</summary>
     private static DuckDB.NET.Data.DuckDBConnection DuckDb(string whole, bool readOnly)
     {
         string file = DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole);
@@ -229,6 +223,7 @@ internal static partial class DatabaseClient
         {
             throw new DatabaseClientException(DatabaseWords.NoDuckDbFile(file));
         }
+        DatabaseReach.CheckDuckDbSettings(whole);
         return new DuckDB.NET.Data.DuckDBConnection(readOnly && file.Length > 0 ? DatabaseKinds.With(whole, "ACCESS_MODE", "READ_ONLY") : whole);
     }
 
@@ -252,9 +247,11 @@ internal static partial class DatabaseClient
 
     internal static string Quote(DatabaseKind kind, string name) => SqlText.QuotedName(kind, name);
 
-    internal static string Full(DatabaseKind kind, DatabaseTable table) =>
-        kind == DatabaseKind.DuckDb && table.Schema == DuckDbFiles.Schema ? DuckDbFiles.Read(table.Name)
-        : (table.Schema.Length > 0 ? Quote(kind, table.Schema) + "." : string.Empty) + Quote(kind, table.Name);
+    /// <summary>A table as a statement names it: one of the folder's files listed for DuckDB by its full path, which is all
+    /// DuckDB's lock lets it read (<see cref="DatabaseReach"/>).</summary>
+    internal static string Full(DatabaseSource source, DatabaseTable table) =>
+        source.Kind == DatabaseKind.DuckDb && table.Schema == DuckDbFiles.Schema ? DuckDbFiles.Read(source.Folder, table.Name)
+        : (table.Schema.Length > 0 ? Quote(source.Kind, table.Schema) + "." : string.Empty) + Quote(source.Kind, table.Name);
 
     internal static async Task<IReadOnlyList<DatabaseTable>> TablesAsync(DatabaseSource source, CancellationToken cancel)
     {
@@ -283,7 +280,7 @@ internal static partial class DatabaseClient
         await using DbConnection connection = await OpenAsync(source, cancel);
         if (source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake)
         {
-            return await AnalyticalSchemaAsync(connection, source.Kind, table, cancel);
+            return await AnalyticalSchemaAsync(connection, source, table, cancel);
         }
         List<DatabaseColumn> columns = [];
         List<string> keys = [];
@@ -368,15 +365,16 @@ internal static partial class DatabaseClient
     /// <summary>A DuckDB, ClickHouse or Snowflake table's or view's columns, keys and indexes as its catalog gives them: a
     /// folder's file's as DuckDB reads it; ClickHouse's keys its primary, sorting and partition keys, its indexes the ones
     /// that skip data; Snowflake's none, as it enforces no key and holds no index.</summary>
-    private static async Task<DatabaseSchema> AnalyticalSchemaAsync(DbConnection connection, DatabaseKind kind, DatabaseTable table, CancellationToken cancel)
+    private static async Task<DatabaseSchema> AnalyticalSchemaAsync(DbConnection connection, DatabaseSource source, DatabaseTable table, CancellationToken cancel)
     {
+        DatabaseKind kind = source.Kind;
         (string, object?)[] parameters = [("@schema", table.Schema), ("@table", table.Name)];
         List<DatabaseColumn> columns = [];
         List<string> keys = [];
         List<DatabasePart> indexes = [];
         if (kind == DatabaseKind.DuckDb && table.Schema == DuckDbFiles.Schema)
         {
-            DatabaseRows described = await ReadAsync(connection, $"DESCRIBE SELECT * FROM {DuckDbFiles.Read(table.Name)}", [], cancel);
+            DatabaseRows described = await ReadAsync(connection, $"DESCRIBE SELECT * FROM {Full(source, table)}", [], cancel);
             columns.AddRange(described.Rows.Select(r => new DatabaseColumn(Text(r[0]), Text(r[1]), Text(r[2]) != "NO", false, false)));
             return new DatabaseSchema(table, columns, keys, indexes);
         }
@@ -420,7 +418,7 @@ internal static partial class DatabaseClient
             return await store.Page(source, schema, offset, cancel, filter, sort);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
-        (string sql, List<(string Name, object? Value)> parameters) = Selecting(source.Kind, schema, filter, sort);
+        (string sql, List<(string Name, object? Value)> parameters) = Selecting(source, schema, filter, sort);
         parameters.Add(("@offset", offset));
         parameters.Add(("@take", PageSize + 1));
         sql += source.Kind == DatabaseKind.SqlServer ? " OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY" : " LIMIT @take OFFSET @offset";
@@ -430,16 +428,17 @@ internal static partial class DatabaseClient
             Schema = schema,
             Offset = offset,
             Types = rows.Types,
-            Into = new InsertTarget(source.Kind, Full(source.Kind, schema.Table)),
+            Into = new InsertTarget(source.Kind, Full(source, schema.Table)),
             OrderedBy = sort is { } sorted ? (Array.IndexOf(rows.Columns, sorted.Column), sorted.Descending) : null,
         };
     }
 
     /// <summary>A table's rows as a query reads them, filtered and sorted on the server, else in its primary key's order,
     /// with the parameters it takes.</summary>
-    internal static (string Sql, List<(string Name, object? Value)> Parameters) Selecting(DatabaseKind kind, DatabaseSchema schema, DatabaseFilter? filter,
+    internal static (string Sql, List<(string Name, object? Value)> Parameters) Selecting(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter,
         (string Column, bool Descending)? sort)
     {
+        DatabaseKind kind = source.Kind;
         if (sort is { } wanted && !schema.Columns.Any(c => c.Name == wanted.Column))
         {
             throw new RefusedException(DatabaseWords.ChooseTableColumn);
@@ -473,7 +472,7 @@ internal static partial class DatabaseClient
                 .Replace("_", "!_", StringComparison.Ordinal).Replace("[", "![", StringComparison.Ordinal) + "%" : filter.Value;
             parameters.Add(("@filter", value));
         }
-        return ($"SELECT * FROM {Full(kind, schema.Table)}{where} ORDER BY {(order.Length == 0 ? "1" : order)}", parameters);
+        return ($"SELECT * FROM {Full(source, schema.Table)}{where} ORDER BY {(order.Length == 0 ? "1" : order)}", parameters);
     }
 
     /// <summary>The databases of the connection's server; SQLite's main database alone.</summary>
@@ -787,7 +786,7 @@ internal static partial class DatabaseClient
         {
             throw new RefusedException(Refusals.NoPrimaryKey(schema.Table.ToString()));
         }
-        string table = Full(source.Kind, schema.Table);
+        string table = Full(source, schema.Table);
         await using DbConnection connection = await OpenAsync(source, cancel);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(cancel);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);

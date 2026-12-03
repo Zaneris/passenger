@@ -777,10 +777,11 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>What a failure says to the person: its words where it carries them (a refusal), else the database's or the
-    /// system's own message, the connection's secrets masked.</summary>
+    /// <summary>What a failure says to the person: its words where it carries them (a refusal) or where an in-process
+    /// database's lock refused it (<see cref="DatabaseReach.Refused"/>), else the database's or the system's own message, the
+    /// connection's secrets masked.</summary>
     internal static Words Failure(Exception error, DatabaseSource? source) => RefusedException.Of(error) is { IsVerbatim: false } worded ? worded
-        : Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
+        : DatabaseReach.Refused(error) ?? Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
 
     /// <summary>Says what an action the person asked came to.</summary>
     public void Tell(Words said)

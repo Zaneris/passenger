@@ -151,7 +151,7 @@ public static class RowImport
     public static async Task<long> RunAsync(DatabaseSource source, ImportChoice choice, Action<long> progress, CancellationToken cancel)
     {
         DatabaseKind kind = source.Kind;
-        string table = DatabaseClient.Full(kind, choice.Table);
+        string table = DatabaseClient.Full(source, choice.Table);
         int[] places = [.. Enumerable.Range(0, choice.Columns.Count).Where(i => choice.Columns[i].Into is not null)];
         ImportColumn[] mapped = [.. places.Select(i => choice.Columns[i])];
         if (mapped.Length == 0)

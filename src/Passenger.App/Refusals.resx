@@ -719,6 +719,22 @@
     <value>{kind} runs each statement alone, with no transaction to commit or roll back</value>
     <comment>Manual commit on a database whose statements each stand alone.</comment>
   </data>
+  <data name="DuckDbFileOutside" xml:space="preserve">
+    <value>DuckDB reads and writes files only inside the open folder, once it is trusted, each named by its full path: {file} is not one</value>
+    <comment>A statement in DB Deck, the databases' tool window, refused because DuckDB, which runs inside Passenger, was asked for a file or address outside the open folder (or a path not written in full, or any file while the folder is not trusted). {file} the file or address as the statement wrote it.</comment>
+  </data>
+  <data name="SqliteReachOutside" xml:space="preserve">
+    <value>SQLite attaches and writes databases only inside the open folder, once it is trusted, and keeps where it writes as it is</value>
+    <comment>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</comment>
+  </data>
+  <data name="DuckDbHeldWider" xml:space="preserve">
+    <value>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</value>
+    <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</comment>
+  </data>
+  <data name="DuckDbSettingRefused" xml:space="preserve">
+    <value>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</value>
+    <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</comment>
+  </data>
   <data name="NotSql" xml:space="preserve">
     <value>{kind} is read in its own queries, in a console of it, not as SQL's tables</value>
     <comment>SQL's own reading of a database that speaks no SQL (its DDL, a plan, an import of rows, a whole table's export): a document database's documents and Redis's keys are read through their own clients, in their own queries.</comment>

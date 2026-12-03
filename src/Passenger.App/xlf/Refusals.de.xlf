@@ -887,6 +887,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind} führt jede Anweisung einzeln aus, ohne Transaktion zum Committen oder Zurücksetzen</target>
         <note>Manual commit on a database whose statements each stand alone.</note>
       </trans-unit>
+      <trans-unit id="DuckDbFileOutside">
+        <source>DuckDB reads and writes files only inside the open folder, once it is trusted, each named by its full path: {file} is not one</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB liest und schreibt Dateien nur im geöffneten Ordner, sobald er vertrauenswürdig ist, jede mit ihrem vollständigen Pfad: {file} ist keine davon</target>
+        <note>A statement in DB Deck, the databases' tool window, refused because DuckDB, which runs inside Passenger, was asked for a file or address outside the open folder (or a path not written in full, or any file while the folder is not trusted). {file} the file or address as the statement wrote it.</note>
+      </trans-unit>
+      <trans-unit id="SqliteReachOutside">
+        <source>SQLite attaches and writes databases only inside the open folder, once it is trusted, and keeps where it writes as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite fügt Datenbanken nur aus dem geöffneten Ordner an und schreibt sie nur dort, sobald er vertrauenswürdig ist, und lässt unverändert, wohin es schreibt</target>
+        <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
+      </trans-unit>
+      <trans-unit id="DuckDbHeldWider">
+        <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ist in einem anderen Fenster geöffnet und reicht dort an Dateien eines anderen Ordners: Schließen Sie zuerst dort seine Konsolen und Tabellen</target>
+        <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</note>
+      </trans-unit>
+      <trans-unit id="DuckDbSettingRefused">
+        <source>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB wurde nicht mit seiner Einstellung {setting} geöffnet, die Passenger selbst festlegt: Entfernen Sie sie aus der Verbindungszeichenfolge</target>
+        <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</note>
+      </trans-unit>
       <trans-unit id="NotSql">
         <source>{kind} is read in its own queries, in a console of it, not as SQL's tables</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind} wird in seinen eigenen Abfragen gelesen, in einer eigenen Konsole, nicht als SQL-Tabellen</target>

@@ -170,7 +170,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             return null;
         }
         DatabaseSource source = Now;
-        (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(source.Kind, read, filter, sort);
+        (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(source, read, filter, sort);
         Words? which = filter switch
         {
             null => null,
@@ -188,7 +188,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             ({ } filtered, { Descending: false } by) => DatabaseWords.ExportsFilteredSorted(Table.ToString(), filtered, by.Column, source.Named),
             ({ } filtered, { } by) => DatabaseWords.ExportsFilteredSortedDescending(Table.ToString(), filtered, by.Column, source.Named),
         };
-        return new ExportSource(source, Table.ToString(), new InsertTarget(source.Kind, DatabaseClient.Full(source.Kind, Table)))
+        return new ExportSource(source, Table.ToString(), new InsertTarget(source.Kind, DatabaseClient.Full(source, Table)))
         {
             Sql = sql,
             Parameters = parameters,

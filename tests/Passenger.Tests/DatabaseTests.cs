@@ -913,7 +913,7 @@ public sealed class DatabaseTests
                 ComboBox connection = Tab<ComboBox>(window, "ConsoleConnection");
                 Assert.Equal((null, DatabaseWords.NoConsoleConnection.Shown), (connection.SelectedItem, connection.PlaceholderText));
             });
-            Flow.Step("a DuckDB file of the folder opens down to its table's columns, and the folder's CSV reads through it as a table and in its console", () =>
+            Flow.Step("a DuckDB file of the folder opens down to its table's columns, and the folder's CSV reads through it as a table and in its console by its full path", () =>
             {
                 using (DuckDB.NET.Data.DuckDBConnection duck = new($"Data Source={Path.Combine(folder, "stock.duckdb")}"))
                 {
@@ -949,7 +949,7 @@ public sealed class DatabaseTests
                     ? (diagram.Enabled, diagram.Why) : default);
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "stock.duckdb's console");
-                Run(window, "SELECT s.item, s.sold * k.count AS worth FROM 'data/sales.csv' s JOIN stock k USING (item) ORDER BY 1;");
+                Run(window, $"SELECT s.item, s.sold * k.count AS worth FROM '{Path.Combine(PathNames.Canonical(folder), "data", "sales.csv")}' s JOIN stock k USING (item) ORDER BY 1;");
                 SqlConsole duckConsole = window.EditorArea.ActiveGroup.Console!.Console!;
                 Assert.True(duckConsole.Results is [{ Error: null }], duckConsole.Said.English);
                 Assert.Equal(["bolt 120", "nut 60"], Enumerable.Range(0, 2).Select(r => $"{duckConsole.Results[0].Sets[0].Cell(r, 0)} {duckConsole.Results[0].Sets[0].Cell(r, 1)}"));
@@ -1050,6 +1050,72 @@ public sealed class DatabaseTests
                 {
                     DuckDbNative.Given = null;
                 }
+            });
+            Flow.Step("a console's in-process database reaches files only inside the open folder: outside it, a relative path, the network, an extension, a setting and an attach refused", () =>
+            {
+                DatabaseSource stock = window.Database.Sources.Single(s => s.Kind == DatabaseKind.DuckDb);
+                string outside = TestFolders.Create("database-outside-");
+                string secret = Path.Combine(outside, "secret.txt");
+                File.WriteAllText(secret, "kept outside the folder\n");
+                string inside = PathNames.Canonical(folder);
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == stock.Id));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == stock.Id, "stock.duckdb's console");
+                SqlConsole duck = window.EditorArea.ActiveGroup.Console!.Console!;
+                // A relative path is read from Passenger's own working folder first, outside the open one, so it is refused too.
+                foreach ((string statement, string refused) in new[]
+                {
+                    ($"SELECT content FROM read_text('{secret}')", Refusals.DuckDbFileOutside(secret).Shown),
+                    ("SELECT * FROM 'data/sales.csv'", Refusals.DuckDbFileOutside("data/sales.csv").Shown),
+                    ("SELECT * FROM read_csv('https://example.invalid/sales.csv')", Refusals.DuckDbFileOutside("https://example.invalid/sales.csv").Shown),
+                    ($"COPY (SELECT 1 AS a) TO '{Path.Combine(outside, "copied.csv")}'", Refusals.DuckDbFileOutside(Path.Combine(outside, "copied.csv")).Shown),
+                    ($"SET log_query_path = '{Path.Combine(outside, "log.txt")}'", "the configuration has been locked"),
+                    ("LOAD httpfs", "Loading external extensions is disabled"),
+                })
+                {
+                    Run(window, statement);
+                    Assert.True(duck.Results is [{ Error: { } error }] && error.Shown.Contains(refused, StringComparison.Ordinal),
+                        $"DuckDB's console ran {statement}, which reaches outside the open folder: {(duck.Results is [{ Error: { } said }] ? said.Shown : "no failure")}");
+                }
+                Run(window, "SELECT 1 AS after_locked_settings");
+                Assert.True(duck.Results is [{ Error: null }], $"A statement after the refused ones failed, as a query log set outside the folder would fail it: {duck.Said.English}");
+
+                // SQLite's console attaches, and vacuums into, a database inside the folder alone.
+                string elsewhere = Path.Combine(outside, "elsewhere.db");
+                using (SqliteConnection made = new($"Data Source={elsewhere};Pooling=False"))
+                {
+                    made.Open();
+                    using SqliteCommand create = made.CreateCommand();
+                    create.CommandText = "CREATE TABLE kept (secret TEXT); INSERT INTO kept VALUES ('outside')";
+                    create.ExecuteNonQuery();
+                }
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                if (window.Database.Sources.Single(s => s.Name == "Shop").Mark == DatabaseMark.Production)
+                {
+                    Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run to take the mark off");
+                }
+                Assert.Equal(DatabaseMark.None, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && window.Database.Find(id)?.Name == "Shop", "Shop's console");
+                SqlConsole shop = window.EditorArea.ActiveGroup.Console!.Console!;
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                foreach (string statement in new[] { $"ATTACH '{elsewhere}' AS elsewhere", $"VACUUM INTO '{Path.Combine(outside, "vacuumed.db")}'", $"PRAGMA temp_store_directory = '{outside}'" })
+                {
+                    Run(window, statement);
+                    Assert.True(shop.Results is [{ Error: { } error }] && error.Shown == Refusals.SqliteReachOutside.Shown,
+                        $"SQLite's console ran {statement}, which reaches outside the open folder: {(shop.Results is [{ Error: { } said }] ? said.Shown : "no failure")}");
+                }
+                Run(window, "SELECT load_extension('/nowhere/extension')");
+                Assert.True(shop.Results is [{ Error: { } loaded }] && loaded.Shown.Contains("not authorized", StringComparison.Ordinal), $"SQLite's console loaded an extension: {shop.Said.English}");
+                Assert.Equal(["elsewhere.db", "secret.txt"], Directory.GetFileSystemEntries(outside).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+                // Inside the folder each console writes as its database allows; last, as a file written there has DB Deck read its connections again.
+                Run(window, $"VACUUM INTO '{Path.Combine(inside, "vacuumed.db")}'");
+                Assert.True(shop.Results is [{ Error: null }] && File.Exists(Path.Combine(inside, "vacuumed.db")), $"SQLite's console vacuumed into no file inside the open folder: {shop.Said.English}");
+                window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, duck.Path)));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == duck, "stock.duckdb's console again");
+                Run(window, $"COPY (SELECT 1 AS a) TO '{Path.Combine(inside, "copied.csv")}'");
+                Assert.True(duck.Results is [{ Error: null }] && File.Exists(Path.Combine(inside, "copied.csv")), $"DuckDB's console wrote no file inside the open folder: {duck.Said.English}");
             });
         }
         finally

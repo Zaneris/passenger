@@ -989,8 +989,8 @@ public partial class MainWindow
             {
                 return;
             }
-            (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(within.Kind, schema, null, null);
-            source = new ExportSource(within, table.ToString(), new InsertTarget(within.Kind, DatabaseClient.Full(within.Kind, table)))
+            (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(within, schema, null, null);
+            source = new ExportSource(within, table.ToString(), new InsertTarget(within.Kind, DatabaseClient.Full(within, table)))
             {
                 Sql = sql,
                 Parameters = parameters,

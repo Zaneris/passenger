@@ -2,9 +2,9 @@ using Passenger.Core;
 
 namespace Passenger.App.Database;
 
-/// <summary>The open folder's Parquet and CSV files as a DuckDB connection reads them: listed under a schema of their own,
-/// each read by its path from the folder, which the connection takes as where a relative path starts, so a console reads
-/// one as <c>SELECT * FROM 'sales/2026.parquet'</c> too.</summary>
+/// <summary>The open folder's Parquet and CSV files as a DuckDB connection reads them: listed under a schema of their own by
+/// their paths from the folder, each read by its full path, as DuckDB reads nothing else (<see cref="DatabaseReach"/>), so a
+/// console reads one as <c>SELECT * FROM '/work/shop/sales/2026.parquet'</c> too.</summary>
 public static class DuckDbFiles
 {
     /// <summary>The schema the folder's files are listed under, a name no DuckDB catalog gives its own.</summary>
@@ -44,6 +44,10 @@ public static class DuckDbFiles
         return (databases, files);
     }
 
-    /// <summary>A listed file as a query reads it: its path as a string, which DuckDB reads by its extension.</summary>
-    public static string Read(string relative) => "'" + relative.Replace("'", "''", StringComparison.Ordinal) + "'";
+    /// <summary>A listed file's full path in the folder, canonical as DuckDB's lock names the folder.</summary>
+    public static string PathOf(string folder, string relative) => Path.GetFullPath(Path.Join(PathNames.Canonical(folder), relative));
+
+    /// <summary>A listed file as a query reads it: its full path (<see cref="PathOf"/>) as a string, which DuckDB reads by
+    /// its extension.</summary>
+    public static string Read(string folder, string relative) => "'" + PathOf(folder, relative).Replace("'", "''", StringComparison.Ordinal) + "'";
 }
