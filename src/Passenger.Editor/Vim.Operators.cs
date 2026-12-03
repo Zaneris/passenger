@@ -74,7 +74,7 @@ public sealed partial class Vim
         VimResult result = op switch
         {
             "d" => Delete(text, selections, stretches),
-            "c" => Change(command, text, selections, stretches),
+            "c" => Change(command, text, selections, stretches, view),
             "y" => Yank(text, selections, stretches, view),
             ">" or "<" => Shift(text, selections, stretches, op == ">", view),
             "=" => Reindent(text, selections, stretches),
@@ -232,7 +232,7 @@ public sealed partial class Vim
         return new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);
     }
 
-    private VimResult Change(Command command, TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
+    private VimResult Change(Command command, TextSnapshot text, SelectionSet selections, List<Stretch> stretches, IVimView view)
     {
         List<Stretch> merged = Merged(stretches);
         List<TextEdit> edits = [];
@@ -267,7 +267,7 @@ public sealed partial class Vim
         });
         bool lines = merged.Any(s => s.Lines);
         EditPlan plan = new(edits, carets, EditKind.Other);
-        return InsertAfter(text, plan, command, lines ? "cc" : "c");
+        return InsertAfter(text, plan, command, lines ? "cc" : "c", view);
     }
 
     private VimResult Yank(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, IVimView view)

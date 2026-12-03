@@ -258,7 +258,7 @@ public sealed partial class Vim
             case "gJ":
                 return Joined(command, Join(text, selections, n, view, spaced: false), text, selections);
             case "R":
-                return EnterReplace(command, selections);
+                return EnterReplace(command, text, selections, view);
             case "@" when command.Argument == ":":
                 return Registers.LastCommand is { } again ? Ex(again, text, selections, view) : Said(VimWords.NoPreviousCommandLine);
             case "q" or "@":
@@ -294,15 +294,15 @@ public sealed partial class Vim
                     operatorAim = null;
                 }
             case "i":
-                return Insert(text, selections, command, "i");
+                return Insert(text, selections, command, "i", view);
             case "a":
-                return Insert(text, selections.With(s => Selection.At(Math.Min(TextNavigation.NextGrapheme(text, s.Caret), VimMotions.LineOf(text, s.Caret).End))), command, "a");
+                return Insert(text, selections.With(s => Selection.At(Math.Min(TextNavigation.NextGrapheme(text, s.Caret), VimMotions.LineOf(text, s.Caret).End))), command, "a", view);
             case "I":
-                return Insert(text, selections.With(s => Selection.At(TextNavigation.IndentEnd(text, VimMotions.LineOf(text, s.Caret)))), command, "I");
+                return Insert(text, selections.With(s => Selection.At(TextNavigation.IndentEnd(text, VimMotions.LineOf(text, s.Caret)))), command, "I", view);
             case "gI":
-                return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)), command, "gI");
+                return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)), command, "gI", view);
             case "A":
-                return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A");
+                return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A", view);
             case "o" or "O":
                 // A closed fold is one line: o opens below the last line it hides, O above the line it shows on.
                 SelectionSet opening = selections.With(s => Shown(text.GetLineFromOffset(s.Caret)) is var (first, last) && last > first

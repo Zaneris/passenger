@@ -384,7 +384,7 @@ public sealed partial class Vim
                     };
                 }
             }
-            return Insert(text, SelectionSet.Create(inserts, 0), command, how);
+            return Insert(text, SelectionSet.Create(inserts, 0), command, how, view);
         }
         List<TextEdit> pads = [];
         List<int> places = [];
@@ -449,18 +449,18 @@ public sealed partial class Vim
         blockCutPads = cutPads.Any(pad => pad > 0) ? [.. cutPads] : null;
         if (pads.Count == 0)
         {
-            return Insert(text, SelectionSet.Create([.. places.Select(Selection.At)], 0), command, how);
+            return Insert(text, SelectionSet.Create([.. places.Select(Selection.At)], 0), command, how, view);
         }
         List<Selection> carets = [];
         foreach (int place in places)
         {
             carets.Add(Selection.At(TextEditing.MapOffset(place, pads, true)));
         }
-        return InsertAfter(text, new EditPlan(pads, SelectionSet.Create(carets, 0), EditKind.Other), command, how);
+        return InsertAfter(text, new EditPlan(pads, SelectionSet.Create(carets, 0), EditKind.Other), command, how, view);
     }
 
     /// <summary>. after I or A over characters or lines: what they typed typed again at each caret, as <see cref="InsertAgain"/> says.</summary>
-    private VimResult InsertedAgain(TextSnapshot text, SelectionSet carets, VisualExtent extent, Command command)
+    private VimResult InsertedAgain(TextSnapshot text, SelectionSet carets, VisualExtent extent, Command command, IVimView view)
     {
         SelectionSet places = carets.With(c =>
         {
@@ -475,7 +475,7 @@ public sealed partial class Vim
             // A goes past that character where the last visual change kept two columns, on it where it kept one.
             return Selection.At(keptBlockLeft != keptBlockRight ? Math.Min(CharEnd(text, at), text.GetLine(line).End) : at);
         });
-        return Insert(text, places, command, extent.Again == InsertAgain.AtCursor ? "I" : "A");
+        return Insert(text, places, command, extent.Again == InsertAgain.AtCursor ? "I" : "A", view);
     }
 
     /// <summary>r in visual mode: every character the stretches take, line breaks aside, made the one typed.</summary>

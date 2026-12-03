@@ -170,6 +170,12 @@ public sealed partial class VimTests
         Folding(Methods, [(7, 11)], 2, 1, ":$d<CR>"),
         Folding(Methods, [(7, 11)], 7, 5, "w"),
         Folding(Methods, [(1, 4)], 2, 1, "b"),
+        .. new (int Line, int Column, string Keys)[]
+        {
+            // Insert and replace mode open the fold they type in, an insert made again by . too; r, ~, o and O leave it closed.
+            (3, 5, "iq<Esc>j"), (3, 5, "i<Esc>j"), (3, 5, "A<Esc>k"), (3, 5, "Rq<Esc>j"), (3, 5, "<C-v>Iq<Esc>j"), (2, 1, "iq<Esc>j.j"), (3, 5, "rqj"),
+            (3, 5, "~j"), (3, 5, "o<Esc>k"), (3, 5, "O<Esc>j"), (3, 5, ":3,4normal Az<CR>"),
+        }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
         .. new (int Line, int Column, string Keys)[]
         {
