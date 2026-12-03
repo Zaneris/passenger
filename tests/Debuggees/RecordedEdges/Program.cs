@@ -1,0 +1,73 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Loader;
+
+// A ref to an int just past a buffer whose next page cannot be read, given to a method that never reads it; then two
+// libraries, each loaded into a collectible load context unloaded before the next, so the system may map one where the
+// other lay. Recorded, the program runs as it does alone.
+unsafe
+{
+    Console.WriteLine($"peeked {Peek(ref *PastEnd())}");
+}
+List<nint> lay = [];
+for (int round = 0; round < 4; round++)
+{
+    bool words = round % 2 == 0;
+    nint at = Loaded(Path.Combine(AppContext.BaseDirectory, words ? "RecordedWords.dll" : "RecordedNumbers.dll"), words ? "text" : 123456789L, out WeakReference context);
+    for (int i = 0; i < 20 && context.IsAlive; i++)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+    Console.WriteLine(context.IsAlive ? "a library stayed loaded" : $"round {round} unloaded");
+    if (lay.Count > 0 && lay[^1] == at)
+    {
+        Console.WriteLine("a library loaded where another lay");
+    }
+    lay.Add(at);
+}
+Console.WriteLine("done");
+
+static int Peek(ref int at) => 1;
+
+// Where a page that can be read ends, the page after it reserved and unreadable.
+static unsafe int* PastEnd()
+{
+    nint page = Environment.SystemPageSize;
+    byte* start;
+    if (OperatingSystem.IsWindows())
+    {
+        start = (byte*)VirtualAlloc(0, 2 * page, 0x2000, 1);
+        VirtualAlloc((nint)start, page, 0x1000, 4);
+    }
+    else
+    {
+        start = (byte*)Map(0, 2 * page, 3, OperatingSystem.IsMacOS() ? 0x1002 : 0x22, -1, 0);
+        Protect((nint)(start + page), page, 0);
+    }
+    return (int*)(start + page);
+}
+
+// Calls a library's Go in a collectible load context, then unloads it: where its image lay.
+[MethodImpl(MethodImplOptions.NoInlining)]
+static nint Loaded(string path, object argument, out WeakReference context)
+{
+    AssemblyLoadContext loaded = new(Path.GetFileNameWithoutExtension(path), isCollectible: true);
+    Assembly library = loaded.LoadFromAssemblyPath(path);
+    object? went = library.GetTypes().Single(type => type.IsPublic).GetMethod("Go")!.Invoke(null, [argument]);
+    Console.WriteLine($"{library.GetName().Name} went {went}");
+    nint at = Marshal.GetHINSTANCE(library.ManifestModule);
+    context = new WeakReference(loaded);
+    loaded.Unload();
+    return at;
+}
+
+[DllImport("libc", EntryPoint = "mmap")]
+static extern nint Map(nint address, nint length, int protection, int flags, int descriptor, long offset);
+
+[DllImport("libc", EntryPoint = "mprotect")]
+static extern int Protect(nint address, nint length, int protection);
+
+[DllImport("kernel32")]
+static extern nint VirtualAlloc(nint address, nint length, int kind, int protection);

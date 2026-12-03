@@ -85,7 +85,7 @@ public partial class ManagedDebugger
             return null;
         }
         byte[] bytes = Read(heap, address.Value, (int)Math.Min(size, ExceptionBytes));
-        return bytes.Length < 8 ? null : new RingValue(RecorderLayout.ValueKind.Object, size > bytes.Length, address.Value, bytes);
+        return bytes.Length < 8 ? null : new RingValue(RecorderLayout.ValueKind.Object, size > bytes.Length ? RecorderLayout.ValueFlags.Cut : RecorderLayout.ValueFlags.None, address.Value, bytes);
     }
 
     /// <summary>An exception's message as it stores it, from its bytes; null where it holds none or is no exception.</summary>

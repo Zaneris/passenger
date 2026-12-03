@@ -831,13 +831,19 @@ public static class Debuggees
 
     public static string Apphost(string name) => Path.ChangeExtension(Program(name), OperatingSystem.IsWindows() ? ".exe" : null);
 
-    /// <summary>A debuggee as a project of a test's own folder, its project file and Program.cs copied there, for the window
-    /// to build, run and debug; the project file's path. The caller restores it.</summary>
-    public static string CopyTo(string name, string folder)
+    /// <summary>A debuggee as a project of a test's own folder, its project file and Program.cs copied there with the files
+    /// <paramref name="alongside"/> (its own projects' among them, by their paths in its folder), for the window to build, run
+    /// and debug; the project file's path. The caller restores it.</summary>
+    public static string CopyTo(string name, string folder, params string[] alongside)
     {
         string project = Path.Combine(folder, $"{name}.csproj");
         File.Copy(Source(name, $"{name}.csproj"), project, overwrite: true);
-        File.Copy(Source(name, "Program.cs"), Path.Combine(folder, "Program.cs"), overwrite: true);
+        foreach (string file in alongside.Prepend("Program.cs"))
+        {
+            string to = Path.Combine(folder, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(Source([name, .. file.Split('/')]), to, overwrite: true);
+        }
         return project;
     }
 

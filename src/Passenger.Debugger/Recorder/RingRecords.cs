@@ -6,7 +6,7 @@ namespace Passenger.Debugger.Recorder;
 internal readonly record struct RingRecord(ulong Position, long Offset, RecorderLayout.RecordKind Kind, ushort Depth, uint Function, uint Thread, ulong Time, ulong Link,
     ulong Frame, uint Collections, int ValueCount, RecorderLayout.RecordFlags Flags = RecorderLayout.RecordFlags.None)
 {
-    /// <summary>Its values, each its kind, whether it was cut, the address it holds (none for bytes) and its bytes.</summary>
+    /// <summary>Its values, each its kind, what it says of its bytes, the address it holds (none for bytes) and its bytes.</summary>
     public IReadOnlyList<RingValue> Values(RecorderRegion region)
     {
         List<RingValue> values = new(ValueCount);
@@ -14,7 +14,7 @@ internal readonly record struct RingRecord(ulong Position, long Offset, Recorder
         for (int i = 0; i < ValueCount; i++)
         {
             RecorderLayout.ValueKind kind = (RecorderLayout.ValueKind)region.Read8(at + RecorderLayout.Value.Kind);
-            bool cut = region.Read8(at + RecorderLayout.Value.Cut) != 0;
+            RecorderLayout.ValueFlags flags = (RecorderLayout.ValueFlags)region.Read8(at + RecorderLayout.Value.Flags);
             int length = region.Read16(at + RecorderLayout.Value.Length);
             long bytes = at + RecorderLayout.Value.HeaderSize;
             ulong? address = null;
@@ -23,7 +23,7 @@ internal readonly record struct RingRecord(ulong Position, long Offset, Recorder
                 address = region.Read64(bytes);
                 bytes += RecorderLayout.Value.AddressSize;
             }
-            values.Add(new RingValue(kind, cut, address, region.Bytes(bytes, length).ToArray()));
+            values.Add(new RingValue(kind, flags, address, region.Bytes(bytes, length).ToArray()));
             at += RecorderLayout.Aligned((int)(bytes - at) + length);
         }
         return values;
@@ -31,7 +31,11 @@ internal readonly record struct RingRecord(ulong Position, long Offset, Recorder
 }
 
 /// <summary>One of a record's values.</summary>
-internal sealed record RingValue(RecorderLayout.ValueKind Kind, bool Cut, ulong? Address, byte[] Bytes);
+internal sealed record RingValue(RecorderLayout.ValueKind Kind, RecorderLayout.ValueFlags Flags, ulong? Address, byte[] Bytes)
+{
+    /// <summary>Whether the object or the bytes were longer than kept.</summary>
+    public bool Cut => (Flags & RecorderLayout.ValueFlags.Cut) != 0;
+}
 
 /// <summary>The ring's records between two positions.</summary>
 internal static class RingRecords

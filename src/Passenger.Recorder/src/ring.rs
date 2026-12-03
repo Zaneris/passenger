@@ -2,7 +2,8 @@
 //! chunk, so a reader can start at any chunk's start; a record that would cross a chunk's end leaves its space as filler
 //! and is reserved again.
 
-use crate::layout::{aligned, header, record, record_kind, value};
+use crate::layout::{aligned, header, record, record_kind, value, value_flags, value_kind};
+use crate::platform;
 use crate::region::Region;
 use core::sync::atomic::Ordering;
 
@@ -107,16 +108,24 @@ impl Ring {
         let mut cursor = at + record::HEADER_SIZE;
         for copied in values {
             r.set_u8(cursor + value::KIND, copied.kind);
-            r.set_u8(cursor + value::CUT, copied.cut as u8);
+            let mut flags = if copied.cut { value_flags::CUT } else { 0 };
             r.set_u16(cursor + value::LENGTH, copied.length);
             let mut bytes = cursor + value::HEADER_SIZE;
             if let Some(address) = copied.address {
                 r.set_u64(bytes, address);
                 bytes += value::ADDRESS_SIZE;
             }
-            if copied.length > 0 && !copied.source.is_null() && r.holds(bytes, copied.length as usize) {
-                unsafe { core::ptr::copy_nonoverlapping(copied.source, r.at(bytes), copied.length as usize) };
+            let length = copied.length as usize;
+            if length > 0 && !copied.source.is_null() && r.holds(bytes, length) {
+                // A managed pointer may point anywhere, unreadable memory too: its bytes are copied only where readable.
+                if copied.kind != value_kind::POINTEE && copied.kind != value_kind::THIS_VALUE {
+                    unsafe { core::ptr::copy_nonoverlapping(copied.source, r.at(bytes), length) };
+                } else if !platform::copy_readable(copied.source, r.at(bytes), length) {
+                    unsafe { core::ptr::write_bytes(r.at(bytes), 0, length) };
+                    flags |= value_flags::UNREAD;
+                }
             }
+            r.set_u8(cursor + value::FLAGS, flags);
             cursor += copied.size();
         }
         Some(position)
@@ -215,9 +224,56 @@ pub mod tests {
         let first = at + record::HEADER_SIZE;
         assert_eq!(r.u32(first + value::HEADER_SIZE), 0x1122_3344);
         let second = first + 8;
-        assert_eq!(r.u8(second + value::CUT), 1);
+        assert_eq!(r.u8(second + value::FLAGS), value_flags::CUT);
         assert_eq!(r.u64(second + value::HEADER_SIZE), 0xABCD);
         assert_eq!(r.u8(second + value::HEADER_SIZE + 8 + 19), 9);
+    }
+
+    /// The address just past a page that can be read, where one that cannot begins; held for the test run.
+    fn unreadable_page() -> *const u8 {
+        const PAGE: usize = 1 << 16;
+        #[cfg(unix)]
+        unsafe {
+            use core::ffi::c_void;
+            unsafe extern "C" {
+                fn mmap(address: *mut c_void, length: usize, protection: i32, flags: i32, descriptor: i32, offset: i64) -> *mut c_void;
+                fn mprotect(address: *mut c_void, length: usize, protection: i32) -> i32;
+            }
+            let anonymous = if cfg!(target_os = "macos") { 0x1000 } else { 0x20 };
+            let base = mmap(core::ptr::null_mut(), 2 * PAGE, 3, 2 | anonymous, -1, 0) as *mut u8;
+            assert!(base as isize != -1 && mprotect(base.add(PAGE) as *mut c_void, PAGE, 0) == 0, "no page was made unreadable");
+            base.add(PAGE)
+        }
+        #[cfg(windows)]
+        unsafe {
+            unsafe extern "system" {
+                fn VirtualAlloc(address: *mut u8, length: usize, kind: u32, protection: u32) -> *mut u8;
+            }
+            let base = VirtualAlloc(core::ptr::null_mut(), 2 * PAGE, 0x2000, 1);
+            assert!(!base.is_null() && VirtualAlloc(base, PAGE, 0x1000, 4) == base, "no page was left unreadable");
+            base.add(PAGE)
+        }
+    }
+
+    #[test]
+    fn a_pointees_bytes_are_kept_where_they_can_be_read_and_marked_unread_where_they_cannot() {
+        let test = region(1 << 16, 4096);
+        let ring = Ring::of(test.region);
+        let on_stack = 0x1122_3344u32.to_le_bytes();
+        let on_heap = Box::new(0x5566_7788u32.to_le_bytes());
+        let end = unreadable_page();
+        let pointee = |source: *const u8| Copied { kind: layout::value_kind::POINTEE, cut: false, address: Some(source as u64), source, length: 4 };
+        // The thread's own stack, the heap, past a buffer's end, and straddling it.
+        let values = [pointee(on_stack.as_ptr()), pointee(on_heap.as_ptr()), pointee(end), pointee(end.wrapping_sub(2))];
+        let position = ring.write(&head(record_kind::CALL, 1), &values).expect("reserved");
+        let r = test.region;
+        let read: Vec<(u8, u32)> = (0..values.len())
+            .map(|i| {
+                let at = ring.offset_of(position) + record::HEADER_SIZE + i * aligned(value::HEADER_SIZE + value::ADDRESS_SIZE + 4);
+                (r.u8(at + value::FLAGS), r.u32(at + value::HEADER_SIZE + value::ADDRESS_SIZE))
+            })
+            .collect();
+        assert_eq!(read, [(0, 0x1122_3344), (0, 0x5566_7788), (value_flags::UNREAD, 0), (value_flags::UNREAD, 0)]);
     }
 
     #[test]

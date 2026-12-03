@@ -76,7 +76,7 @@ public sealed class RecorderRingTests
             foreach (byte[] value in values)
             {
                 region.Write8(cursor + RecorderLayout.Value.Kind, (byte)RecorderLayout.ValueKind.Bytes);
-                region.Write8(cursor + RecorderLayout.Value.Cut, 0);
+                region.Write8(cursor + RecorderLayout.Value.Flags, 0);
                 region.Write16(cursor + RecorderLayout.Value.Length, (ushort)value.Length);
                 region.Write(cursor + RecorderLayout.Value.HeaderSize, value);
                 cursor += RecorderLayout.Aligned(RecorderLayout.Value.HeaderSize + value.Length);

@@ -96,6 +96,9 @@
     <Project Path="tests/Debuggees/MinimalApiApp/MinimalApiApp.csproj" />
     <Project Path="tests/Debuggees/PassengerCases/PassengerCases.csproj" />
     <Project Path="tests/Debuggees/PassengerCasesProxies/PassengerCasesProxies.csproj" />
+    <Project Path="tests/Debuggees/RecordedEdges/Numbers/RecordedNumbers.csproj" />
+    <Project Path="tests/Debuggees/RecordedEdges/RecordedEdges.csproj" />
+    <Project Path="tests/Debuggees/RecordedEdges/Words/RecordedWords.csproj" />
     <Project Path="tests/Debuggees/ReadsInputConsoleApp/ReadsInputConsoleApp.csproj" />
     <Project Path="tests/Debuggees/ReadsInputConsoleAppNoCet/ReadsInputConsoleAppNoCet.csproj" />
     <Project Path="tests/Debuggees/RuntimeAsyncConsoleApp/RuntimeAsyncConsoleApp.csproj" />

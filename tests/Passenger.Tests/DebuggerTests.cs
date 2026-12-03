@@ -221,8 +221,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
     /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
     /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot
-    /// point's captures, a recording stepped back through, an EF Core API recorded through thousands of requests, and a
-    /// thread started where .NET's trace of its start reads before its entry, recorded or not.</summary>
+    /// point's captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread
+    /// started where .NET's trace of its start reads first, and a ref past a buffer's end and libraries unloaded, recorded.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -349,6 +349,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a thread started where dotnet's trace of its start reads before its entry runs recorded and unrecorded", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a ref past a buffer's end and a library loaded where an unloaded one lay record as they run alone", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -980,6 +986,57 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls, HotReloadWhileDebugging = new AppSettings().HotReloadWhileDebugging });
+            window.Close();
+        }
+    }
+
+    /// <summary>RecordedEdges gives a method a ref just past a buffer whose next page cannot be read, then calls Go of two
+    /// libraries in turn, each in a collectible load context unloaded before the next, Words' taking a string where Numbers'
+    /// takes a long, the system mapping one where the other lay. Debugged recording to its last line it runs as it does alone:
+    /// the ref's call says it was not read, and each Go's calls hold their own values.</summary>
+    private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
+    {
+        string folder = TestFolders.Create("edges-");
+        Debugging.Helpers.Debuggees.CopyTo("RecordedEdges", folder, "Words/RecordedWords.csproj", "Words/Words.cs", "Numbers/RecordedNumbers.csproj", "Numbers/Numbers.cs");
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.Launched(window, window.Builds.RunAsync(hotReload: false), "the program's run alone", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the program run alone to end");
+            string alone = window.BottomPanel.Run.Document.Snapshot.ToString();
+            Assert.True(alone.Contains("round 3 unloaded", StringComparison.Ordinal) && alone.Contains("done", StringComparison.Ordinal)
+                && (!OperatingSystem.IsMacOS() || alone.Contains("a library loaded where another lay", StringComparison.Ordinal)),
+                $"Run alone, the program did not unload each library and end, or on macOS never loaded one where another lay, so the run below holds nothing; it says:\n{alone}");
+            string program = Path.Combine(PathNames.Canonical(folder), "Program.cs");
+            int last = Debugging.Helpers.Debuggees.Line("RecordedEdges", "Console.WriteLine(\"done\");");
+            window.OpenFile(program);
+            window.Debugger.Breakpoints.Toggle(program, last - 1);
+            window.ApplySettings(window.Settings with { RecordCalls = true });
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            DebugView view = window.DebugWindow;
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == last,
+                "the stop at the program's last line, recording");
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            Ui.WaitFor(() => debug.Moments.Count(m => m.Said.Format.Contains("Go(", StringComparison.Ordinal)) >= 4,
+                () => $"the Timeline to list each library's calls of Go, where it lists {string.Join(", ", debug.Moments.Select(m => m.Said.Format))}");
+            string[] gone = [.. debug.Moments.Where(m => m.Kind == DapMomentKinds.Call && m.Said.Format.Contains("Go(", StringComparison.Ordinal)).Select(m => m.Said.Format)];
+            Assert.True(gone is ["Go(\"text\")", "Go(123456789)", "Go(\"text\")", "Go(123456789)"],
+                $"Each library's Go was recorded as {string.Join(", ", gone)}, where Words' took \"text\" and Numbers' 123456789 in turn: a library read by the plan of one unloaded where it lay");
+            Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith("Peek(", StringComparison.Ordinal) == true)));
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Peek(", StringComparison.Ordinal) == true && Row(window, "at") is not null, "Peek's call shown as a past stop");
+            Assert.True(Value(window, "at") == DebuggerWords.RecordedUnreadable.Shown,
+                $"Peek's ref reads {Value(window, "at")}, where it referred to memory just past a buffer's end that could not be read");
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program debugged recording to end");
+            string said = debug.Console.Document.Snapshot.ToString();
+            Assert.True(said.Contains("round 3 unloaded", StringComparison.Ordinal) && said.Contains("done", StringComparison.Ordinal),
+                $"Debugged recording, the program did not run to its end as it does alone; its console says:\n{said}");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
             window.Close();
         }
     }

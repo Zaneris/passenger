@@ -27,6 +27,43 @@ pub fn tick_frequency() -> u64 {
     imp::tick_frequency()
 }
 
+/// Copies `length` bytes at `from` to `to` where every one of them can be read, never faulting where one cannot: false,
+/// `to` left as it was, where any can't. What lies on the calling thread's stack above its own frame is read as it lies,
+/// anything else (an object's field, a static, native memory) through the system, which refuses what is not mapped readable.
+pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
+    let start = from as usize;
+    let Some(end) = start.checked_add(length) else { return false };
+    if length == 0 {
+        return true;
+    }
+    let here = &end as *const usize as usize;
+    let (low, high) = stack::bounds();
+    if low <= here && here <= start && end <= high {
+        unsafe { core::ptr::copy_nonoverlapping(from, to, length) };
+        return true;
+    }
+    imp::copy_readable(from, to, length)
+}
+
+/// The calling thread's stack as the system gives it, read once a thread.
+mod stack {
+    use core::cell::Cell;
+
+    thread_local! {
+        /// Its lowest and highest address; (0, 0) before it is read, (1, 0) where the system gave none.
+        static BOUNDS: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+    }
+
+    pub fn bounds() -> (usize, usize) {
+        BOUNDS.with(|cell| {
+            if cell.get() == (0, 0) {
+                cell.set(super::imp::stack_bounds().unwrap_or((1, 0)));
+            }
+            cell.get()
+        })
+    }
+}
+
 /// The wall clock now, in microseconds since 1970 (UTC).
 pub fn wall_microseconds() -> i64 {
     match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
@@ -149,6 +186,78 @@ mod imp {
     }
 
     pub use clock::{tick_frequency, ticks};
+
+    #[cfg(target_os = "macos")]
+    mod memory {
+        use core::ffi::c_void;
+
+        unsafe extern "C" {
+            static mach_task_self_: u32;
+            fn mach_vm_read_overwrite(task: u32, address: u64, size: u64, data: u64, read: *mut u64) -> i32;
+            fn pthread_self() -> *mut c_void;
+            fn pthread_get_stackaddr_np(thread: *mut c_void) -> *mut c_void;
+            fn pthread_get_stacksize_np(thread: *mut c_void) -> usize;
+        }
+
+        /// The kernel copies what is mapped readable and answers an error for the rest.
+        pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
+            let mut read = 0u64;
+            let answered = unsafe { mach_vm_read_overwrite(mach_task_self_, from as u64, length as u64, to as u64, &mut read) };
+            answered == 0 && read == length as u64
+        }
+
+        pub fn stack_bounds() -> Option<(usize, usize)> {
+            let (high, size) = unsafe {
+                let thread = pthread_self();
+                (pthread_get_stackaddr_np(thread) as usize, pthread_get_stacksize_np(thread))
+            };
+            (high > size && size > 0).then(|| (high - size, high))
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    mod memory {
+        use core::ffi::{c_int, c_void};
+
+        #[repr(C)]
+        struct Slice {
+            base: *mut c_void,
+            length: usize,
+        }
+
+        unsafe extern "C" {
+            fn getpid() -> c_int;
+            fn process_vm_readv(process: c_int, local: *const Slice, locals: usize, remote: *const Slice, remotes: usize, flags: usize) -> isize;
+            fn pthread_self() -> usize;
+            fn pthread_getattr_np(thread: usize, attributes: *mut u64) -> c_int;
+            fn pthread_attr_getstack(attributes: *const u64, low: *mut *mut c_void, size: *mut usize) -> c_int;
+            fn pthread_attr_destroy(attributes: *mut u64) -> c_int;
+        }
+
+        /// The kernel copies what is mapped readable and answers an error for the rest.
+        pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
+            let local = Slice { base: to as *mut c_void, length };
+            let remote = Slice { base: from as *mut c_void, length };
+            unsafe { process_vm_readv(getpid(), &local, 1, &remote, 1, 0) == length as isize }
+        }
+
+        pub fn stack_bounds() -> Option<(usize, usize)> {
+            // pthread_attr_t, as large as any C library makes it.
+            let mut attributes = [0u64; 16];
+            let mut low: *mut c_void = core::ptr::null_mut();
+            let mut size = 0usize;
+            unsafe {
+                if pthread_getattr_np(pthread_self(), attributes.as_mut_ptr()) != 0 {
+                    return None;
+                }
+                let read = pthread_attr_getstack(attributes.as_ptr(), &mut low, &mut size);
+                pthread_attr_destroy(attributes.as_mut_ptr());
+                (read == 0 && !low.is_null() && size > 0).then(|| (low as usize, low as usize + size))
+            }
+        }
+    }
+
+    pub use memory::{copy_readable, stack_bounds};
 }
 
 #[cfg(windows)]
@@ -163,6 +272,9 @@ mod imp {
         fn CloseHandle(handle: *mut c_void) -> i32;
         fn QueryPerformanceCounter(count: *mut i64) -> i32;
         fn QueryPerformanceFrequency(frequency: *mut i64) -> i32;
+        fn GetCurrentProcess() -> *mut c_void;
+        fn ReadProcessMemory(process: *mut c_void, from: *const c_void, to: *mut c_void, length: usize, read: *mut usize) -> i32;
+        fn GetCurrentThreadStackLimits(low: *mut usize, high: *mut usize);
     }
 
     const ALL_ACCESS: u32 = 0x000F_001F;
@@ -214,5 +326,17 @@ mod imp {
         let mut frequency = 0i64;
         unsafe { QueryPerformanceFrequency(&mut frequency) };
         if frequency > 0 { frequency as u64 } else { 1 }
+    }
+
+    /// The system copies what is committed readable and answers an error for the rest.
+    pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
+        let mut read = 0usize;
+        unsafe { ReadProcessMemory(GetCurrentProcess(), from as *const c_void, to as *mut c_void, length, &mut read) != 0 && read == length }
+    }
+
+    pub fn stack_bounds() -> Option<(usize, usize)> {
+        let (mut low, mut high) = (0usize, 0usize);
+        unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
+        (low != 0 && high > low).then_some((low, high))
     }
 }

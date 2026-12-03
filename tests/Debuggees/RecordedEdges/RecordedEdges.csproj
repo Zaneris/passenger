@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- What a recorded program must run through as it runs alone: a ref past a buffer's end, and two libraries loaded one
+	     after the other into collectible load contexts, each unloaded before the next; their projects beside it. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Words/**;Numbers/**" />
+		<ProjectReference Include="Words/RecordedWords.csproj" />
+		<ProjectReference Include="Numbers/RecordedNumbers.csproj" />
+	</ItemGroup>
+
+</Project>

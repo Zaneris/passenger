@@ -1503,6 +1503,11 @@
         <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: रिकॉर्डिंग ने इसका इससे ज़्यादा हिस्सा नहीं रखा</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordedUnreadable">
+        <source>Not read: it refers to memory that could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: यह ऐसी मेमोरी को संदर्भित करता है जिसे पढ़ा नहीं जा सका</target>
+        <note>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</note>
+      </trans-unit>
       <trans-unit id="RecordedMovedSince">
         <source>Not read: a garbage collection has run since it was recorded</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: रिकॉर्ड होने के बाद से गार्बेज कलेक्शन चल चुका है</target>

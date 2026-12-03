@@ -211,7 +211,7 @@ public partial class ManagedDebugger
         {
             RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderField) is { } builder && builder.Offset + 8 <= now.Length
                 && BinaryPrimitives.ReadUInt64LittleEndian(now.AsSpan((int)builder.Offset)) is var address and not 0
-                ? new RingValue(RecorderLayout.ValueKind.Object, false, address, Read(heap, address, (int)region.Read32(RecorderLayout.Header.ObjectBytes)))
+                ? new RingValue(RecorderLayout.ValueKind.Object, RecorderLayout.ValueFlags.None, address, Read(heap, address, (int)region.Read32(RecorderLayout.Header.ObjectBytes)))
                 : null;
             Complete(open, resumed, task, kept, clock, fresh: true);
         }

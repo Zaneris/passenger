@@ -255,16 +255,26 @@ public static class RecorderLayout
         Suspended = 5,
     }
 
-    /// <summary>A record's value, 8-byte aligned: its <see cref="ValueKind"/> (u8), whether it was cut (u8: the object or
-    /// bytes were longer than kept), how many bytes it keeps (u16), the address (u64) for an object or a pointee, then the
-    /// bytes.</summary>
+    /// <summary>A record's value, 8-byte aligned: its <see cref="ValueKind"/> (u8), its <see cref="ValueFlags"/> (u8), how
+    /// many bytes it keeps (u16), the address (u64) for an object or a pointee, then the bytes.</summary>
     public static class Value
     {
         public const int HeaderSize = 4;
         public const int Kind = 0;
-        public const int Cut = 1;
+        public const int Flags = 1;
         public const int Length = 2;
         public const int AddressSize = 8;
+    }
+
+    /// <summary>What a record's value says of its bytes.</summary>
+    [Flags]
+    public enum ValueFlags : byte
+    {
+        None = 0,
+        /// <summary>The object or the bytes were longer than kept.</summary>
+        Cut = 1,
+        /// <summary>A managed pointer's: where it pointed could not be read (past a buffer's end, say), so its bytes are none.</summary>
+        Unread = 2,
     }
 
     /// <summary>The region's parts' default sizes: a 64 MB ring of 64 KB chunks, 65,536 functions, 256 threads of 512 open

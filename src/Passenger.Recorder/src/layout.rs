@@ -152,9 +152,14 @@ pub mod record_kind {
 pub mod value {
     pub const HEADER_SIZE: usize = 4;
     pub const KIND: usize = 0;
-    pub const CUT: usize = 1;
+    pub const FLAGS: usize = 1;
     pub const LENGTH: usize = 2;
     pub const ADDRESS_SIZE: usize = 8;
+}
+
+pub mod value_flags {
+    pub const CUT: u8 = 1;
+    pub const UNREAD: u8 = 2;
 }
 
 /// Rounds up to a multiple of 8.

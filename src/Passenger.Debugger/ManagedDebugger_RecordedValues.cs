@@ -53,6 +53,8 @@ public partial class ManagedDebugger
             return value.Kind switch
             {
                 RecorderLayout.ValueKind.Object => ObjectRow(capture, name, declared, value, fresh),
+                RecorderLayout.ValueKind.Pointee or RecorderLayout.ValueKind.ThisValue when (value.Flags & RecorderLayout.ValueFlags.Unread) != 0 =>
+                    NotRead(name, declared.Name, DebuggerWords.RecordedUnreadable),
                 RecorderLayout.ValueKind.Pointee when declared.Pointee is { } pointee && value.Bytes.Length > 0 => BytesRow(capture, name, pointee, value.Bytes, fresh),
                 RecorderLayout.ValueKind.ThisValue => StructRow(capture, name, declared, value.Bytes, fresh),
                 RecorderLayout.ValueKind.Bytes => BytesRow(capture, name, declared, value.Bytes, fresh),

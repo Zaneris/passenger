@@ -1503,6 +1503,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Non lu : l’enregistrement n’en a pas gardé davantage</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordedUnreadable">
+        <source>Not read: it refers to memory that could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non lu : il fait référence à une mémoire qui n’a pas pu être lue</target>
+        <note>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</note>
+      </trans-unit>
       <trans-unit id="RecordedMovedSince">
         <source>Not read: a garbage collection has run since it was recorded</source>
         <target state="translated" state-qualifier="leveraged-mt">Non lu : un garbage collection a eu lieu depuis son enregistrement</target>

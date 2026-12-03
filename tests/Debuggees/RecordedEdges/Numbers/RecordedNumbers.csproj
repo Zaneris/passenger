@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- A library RecordedEdges loads and unloads: Go takes a long, where RecordedWords' Go, the same method of its module,
+	     takes a string. -->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+</Project>
