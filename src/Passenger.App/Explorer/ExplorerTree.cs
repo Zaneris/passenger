@@ -78,7 +78,7 @@ public sealed class ExplorerTree
     }
 
     /// <summary>Colours the rows of what version control says changed: a file's, and a project's or the solution's by its
-    /// own file alone, never by the files it holds.</summary>
+    /// own file (<see cref="ChangeOf"/>), never by the files it holds.</summary>
     public void SetChanges(IReadOnlyDictionary<string, ChangeKind> changed)
     {
         changes = changed;
@@ -90,10 +90,21 @@ public sealed class ExplorerTree
 
     private void Mark(ExplorerNode node)
     {
-        node.Change = node.Kind is NodeKind.File or NodeKind.Project or NodeKind.Solution
-            && node.Path is { } path && changes.TryGetValue(path, out ChangeKind kind) ? kind : null;
+        node.Change = node.Kind is NodeKind.File or NodeKind.Project or NodeKind.Solution && node.Path is { } path ? ChangeOf(node.Kind, path) : null;
         node.HasErrors = errors?.Marks(node) == true;
         node.IsCut = cut.Count > 0 && node.Kind is NodeKind.File or NodeKind.Folder && node.Path is { } at && IsCut(at);
+    }
+
+    /// <summary>How version control says a row's own file changed: a shared project's row, which stands for its items file
+    /// too, as its items file did where its .shproj did not, the Solution view listing neither.</summary>
+    private ChangeKind? ChangeOf(NodeKind kind, string path)
+    {
+        if (changes.TryGetValue(path, out ChangeKind own))
+        {
+            return own;
+        }
+        return kind == NodeKind.Project && SharedProjects.Is(path) && shared.FirstOrDefault(s => PathNames.Same(s.Value, path)).Key is { } items
+            && changes.TryGetValue(items, out ChangeKind held) ? held : null;
     }
 
     /// <summary>Whether a path was cut or is inside a folder that was, found by its own folders: every row is marked, and
