@@ -17,7 +17,7 @@ namespace Passenger.App.Xaml;
 public sealed class XamlPreviewPane : DockPanel
 {
     private readonly XamlPreview preview;
-    private readonly TextBlock status;
+    private readonly DesignHeader header;
     private readonly Banner errorBar = Banner.Wrapping(error: true);
     private readonly Image image;
     private readonly Canvas marks;
@@ -62,10 +62,8 @@ public sealed class XamlPreviewPane : DockPanel
     {
         this.preview = preview;
         this.titleOf = titleOf;
-        status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         sizes = new ToolDropDown
         {
-            [DockProperty] = Dock.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(Gaps.Wide, 0, 0, 0),
             IsVisible = false,
@@ -80,16 +78,7 @@ public sealed class XamlPreviewPane : DockPanel
         screens.SelectionChanged += (_, _) => Choose(preview.Look with { Screen = screens.SelectedIndex >= 0 ? MauiLook.Screens[screens.SelectedIndex] : null });
         platforms.SelectionChanged += (_, _) => Choose(preview.Look with { Platform = platforms.SelectedIndex >= 0 ? MauiLook.Platforms[platforms.SelectedIndex].Platform : null });
         themes.SelectionChanged += (_, _) => Choose(preview.Look with { Theme = themes.SelectedIndex >= 0 ? Themes[themes.SelectedIndex] : null });
-        Border header = ToolWindows.ToolBars.OverEditor(new DockPanel
-        {
-            Margin = new Thickness(ListRow.TextStart, 0),
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = XamlWords.Preview, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
-                sizes,
-                status,
-            },
-        });
+        header = new DesignHeader(XamlWords.Preview, [AppActions.ShowProperties], action => ActionRequested?.Invoke(this, action), sizes);
         // A bar of their own under the header, so in a narrow pane they wrap to rows rather than crowd the header out.
         looks = ToolWindows.ToolBars.OverEditor(new ToolWindows.ToolFlow { Margin = new Thickness(ListRow.TextStart, Gaps.Hair), Spacing = Gaps.Small, Children = { screens, platforms, themes } });
         looks.IsVisible = false;
@@ -110,7 +99,7 @@ public sealed class XamlPreviewPane : DockPanel
             preview.Scaling = windowScale * fit;
             return Task.CompletedTask;
         });
-        Children.Add(header);
+        Children.Add(header.Bar);
         Children.Add(looks);
         Children.Add(errorBar);
         Children.Add(view);
@@ -147,7 +136,8 @@ public sealed class XamlPreviewPane : DockPanel
     /// <summary>A MAUI page's screen, platform or theme was chosen; raised on the UI thread with what the preview now draws.</summary>
     public event EventHandler<MauiLook>? LookChosen;
 
-    /// <summary>The action the pane's words offer was asked for (Build for XAML Preview, Rebuild Solution), by its id.</summary>
+    /// <summary>An action the pane offers was asked for, by its id: one its words offer (Build for XAML Preview, Rebuild
+    /// Solution), or its header's Properties.</summary>
     public event EventHandler<string>? ActionRequested;
 
     /// <summary>An element of the file was clicked in the frame; raised on the UI thread.</summary>
@@ -190,6 +180,9 @@ public sealed class XamlPreviewPane : DockPanel
 
     /// <summary>How far the outline stands outside the box it outlines.</summary>
     public const double OutlineWidth = ElementOutline.Breadth;
+
+    /// <summary>What the header says the previewer is doing; null while it says nothing.</summary>
+    public string? HeaderSaid => header.Said;
 
     /// <summary>The error shown over the frame; null while there is none.</summary>
     public string? ErrorShown => errorBar.Said;
@@ -294,7 +287,7 @@ public sealed class XamlPreviewPane : DockPanel
 
     private void Show()
     {
-        ShownWords.Set(status, TextBlock.TextProperty, preview.Status);
+        header.Say(preview.Status, drawn: preview.Frame is not null);
         sizes.IsVisible = preview.TakesSizes;
         ShowLook();
         image.Source = preview.Frame;
