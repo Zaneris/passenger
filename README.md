@@ -1,15 +1,16 @@
 # Passenger
 
-**Debugger, profiler and Hot Reload, built in.** The free IDE for C# and .NET: stop at a breakpoint and read every
-line's values, change the code while it runs, see where the time and memory go, watch your XAML take shape as you type,
-and debug every service of a compose file or an Aspire app. Your coding agent can use all of it too. Built on .NET 11,
-it reads C# 15 and steps runtime async as written ([.NET 11](#net-11-and-c-15)). Free and open source under MIT, for
-Windows, macOS and Linux ([installing](#installing)).
+**Debugger, profiler and Hot Reload, built in.** The free IDE for C# and .NET: step back from any stop through what led
+to it, read every line's values, change the code while it runs, see where the time and memory go, query and edit your
+databases, watch your XAML take shape as you type, and debug every service of a compose file or an Aspire app. Your
+coding agent can use all of it too. Built on .NET 11, it reads C# 15 and steps runtime async as written
+([.NET 11](#net-11-and-c-15)). Free and open source under MIT, for Windows, macOS and Linux ([installing](#installing)),
+in English and eight more languages ([your language](#in-your-language)).
 
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.4.6.md">What's new in 0.4.6</a> •
+  <a href="docs/release-notes/0.5.0.md">What's new in 0.5.0</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
@@ -18,18 +19,25 @@ Windows, macOS and Linux ([installing](#installing)).
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="site/images/debugger-light.webp">
-  <img src="site/images/debugger-dark.webp" alt="Passenger stopped at a breakpoint in a C# method: the values each line used after it, and the Debug window's frames and variables">
+  <source media="(prefers-color-scheme: light)" srcset="site/images/step-back-light.webp">
+  <img src="site/images/step-back-dark.webp" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
 </picture>
 
 Tools like these are usually found in paid IDEs or add-ons. In Passenger they are part of the IDE, free and open source
 under MIT, for work and personal projects alike, with no account, no license key and no telemetry:
 
+- **Step back debugging, on from the first session:** every program you debug records as it runs, so from any stop, an
+  unhandled exception's included, you step back through the calls that led there with their values, and see which code
+  ahead won't run.
 - **A debugger with Hot Reload:** your edits put in the running program, the values methods returned, Smart Step Into,
-  decompiled libraries, and several programs debugged at once.
+  snapshot points that don't stop the program, decompiled libraries, and several programs debugged at once.
 - **CPU and memory profiling:** call trees, flame graphs, and heap snapshots compared.
-- **XAML previews and live trees for Avalonia and WPF:** completion and checks, a preview as you type, the running app's
-  Live Visual Tree, and XAML Hot Reload.
+- **DB Deck, for your databases:** SQLite, PostgreSQL, SQL Server, MySQL, MongoDB, Redis, DynamoDB, Azure's and AWS's
+  and more, browsed, queried with completion from the live schema, and edited in one transaction.
+- **Designers and live trees:** a Windows Forms designer on Windows, drawn by Windows Forms itself, XAML previews for
+  Avalonia, WPF and .NET MAUI as you type, the running app's Live Visual Tree, WinUI's too, and XAML Hot Reload.
+- **Coverage and continuous testing:** the lines and branches a test run reached, marked in the gutter, and the tests
+  your edit reaches rerun as you save.
 - **An IDE your agent can drive:** Claude Code, Codex, OpenCode or any MCP agent builds, tests, debugs and profiles
   through Passenger, and tries the app or game it builds.
 - **Live requests with their SQL,** N+1s marked, and **EF Core migrations** with what would stop `dotnet ef` fixed
@@ -68,6 +76,14 @@ your own folder.
 
 ### Debugging
 
+Every program you debug records as it runs, with nothing to turn on: at any stop, an unhandled exception's included,
+Step Back and Step Forward walk the calls your code made, with their arguments, return values and exceptions, async
+methods followed across threads, and the Timeline lists each call of the method you're in. The recorder runs inside your
+program and stops nothing, about 0.27 µs a recorded call, and Settings turns it off where even that counts
+([what it records and costs](docs/breakpoints.md#recorded-calls)). At every stop the editor grays the code ahead that
+the values say won't run, with the values its locals will take, and a snapshot point captures a running program's stack
+and values at a line without stopping it.
+
 Passenger's own debugger (started from SharpDbg and ICorDebugSharp, over ICorDebug): breakpoints with conditions, hit
 counts and log messages, exception breakpoints, stepping through async code (.NET 11's runtime async too), Smart Step
 Into, the values methods returned, Run to Cursor and Set Next Statement, watches and evaluation, and the values each
@@ -105,7 +121,7 @@ snapshots compared say which objects are new, which died and which survived.
   <img src="site/images/profiler-dark.webp" alt="A profile of a run: its timeline above the call tree">
 </picture>
 
-### Avalonia and WPF
+### Designers and XAML
 
 `.axaml` files get the help C# gets, from the project's own assemblies and Avalonia's own compiler and previewer:
 completion of controls, properties, values, resources, selectors and binding paths checked against `x:DataType`, the
@@ -134,6 +150,14 @@ WPF projects get the same XAML help on every system, with binding paths checked 
 Windows, XAML Preview draws WPF files, and a debugged WPF app's Live Visual Tree shows where each value came from and
 which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF or Windows
 Forms project builds for its code help and says it runs only on Windows.
+
+On Windows, a Windows Forms form's design shows beside its code, drawn by Windows Forms itself as you type: drag
+controls in from the Toolbox, place, anchor and dock them, edit their properties and events, and every change is written
+to the `.Designer.cs` as Windows Forms' own designer writes it, one step of Undo. WinUI's XAML completes and is checked
+as you type, `{x:Bind}` against the page's code, and its packaged and unpackaged apps run and debug with Hot Reload.
+A .NET MAUI page previews as a phone, tablet or desktop on every system, and XAML Hot Reload reaches it running on an
+Android device or emulator, an iOS simulator or the Mac. The website's
+[designers page](https://passenger-ide.net/designers) has the rest.
 
 ### Containers and Aspire
 
@@ -174,6 +198,21 @@ logs and traces and a run's OpenTelemetry logs and traces show beside its consol
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/requests-light.webp">
   <img src="site/images/requests-dark.webp" alt="Passenger's Requests window following an Aspire app's ASP.NET Core API as it runs, under the minimal API handler that loops over the plants: each GET /plants/thirsty request marked N+1, its repeated SQL query marked ×6 with its reads and times">
+</picture>
+
+### DB Deck
+
+DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake
+and Redshift, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB, Redis,
+DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user secrets and
+its Compose or Aspire run already use, and connects only when you ask. Browse a schema, write SQL with completion from
+the live database, edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a
+diagram, and reach a database through SSL or an SSH tunnel. The website's
+[DB Deck page](https://passenger-ide.net/databases) has the rest.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="site/images/db-deck-light.webp">
+  <img src="site/images/db-deck-dark.webp" alt="DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit">
 </picture>
 
 ### Godot 4
@@ -230,6 +269,14 @@ its own, each dark and light, and every file with an icon in each look's colors.
   <img src="site/images/themes-dark.webp" alt="Passenger's window changing look every two seconds through all twelve, each named in its title bar and Solution view: Passenger, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor">
 </picture>
 
+### In your language
+
+Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi as well
+as English, following your system's language or the one Settings › General › Language names, switched at once with no
+restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures read in it. Every
+translation is machine-made and marked so, and [docs/translating](docs/translating/README.md) says how a native speaker
+can improve one.
+
 ### And the rest
 
 - **Git:** the Commit window, the log with its branch graph, side-by-side diffs with the changed words marked, blame,
@@ -243,7 +290,8 @@ its own, each dark and light, and every file with an icon in each look's colors.
   container image or an Aspire AppHost's own publishers and deploy steps.
 - **Unit tests:** xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform, and a Godot game's
   GdUnit4, GUT and GoDotTest tests, found from the code before any build, any test debugged, and each test's last
-  results kept across restarts.
+  results kept across restarts; Run with Coverage marks the lines a run reached, and continuous testing reruns the tests
+  your edit reaches as you save.
 - **NuGet:** your `nuget.config`'s feeds, packages installed, updated and removed, central package management, and
   vulnerable versions marked with the lowest that fixes them.
 - **Local History, a terminal, tables and previews:** every version of your files Passenger has seen; a terminal
@@ -407,8 +455,9 @@ pins, and on Windows and Linux only as nuget.org signed them (NuGet checks no si
 machine updates a lock file when you add or change a package; commit it with the change, since CI restores only what
 the lock files name.
 
-The website is [`site/`](site), plain HTML and CSS deployed to [passenger-ide.net](https://passenger-ide.net) when the
-Site workflow is run by hand.
+The website is [`site/`](site), plain HTML and CSS that `just site` builds from [`site-src/`](site-src) (Astro pages
+written once as Svelte components, each language's words from `tools/site-words`), deployed to
+[passenger-ide.net](https://passenger-ide.net) when the Site workflow is run by hand.
 
 ## Contributing
 
