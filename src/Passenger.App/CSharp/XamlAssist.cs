@@ -404,11 +404,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         List<string> known = [.. theme.XamlFiles.Union(theme.ClassXamlFiles, StringComparer.Ordinal)];
         // What the theme's root merges in, where a resource the controls' files share is kept.
         List<string> merged = [];
-        Task<string?> Fetch(string path)
-        {
-            context.Say(AssistWords.ReadingFromSourceLink(Words.Verbatim(theme.Name), Words.Verbatim(path.TrimStart('/'))));
-            return service.LibraryFiles.FileAsync(assembly, theme.Name, path, said, CancellationToken.None);
-        }
+        Task<string?> Fetch(string path) => LibraryFileAsync(service, new LibraryFile(theme.Name, assembly, path), said);
         IReadOnlyList<string> names = target.Type is { } type ? [.. file.Types.SelfAndBases(type).Select(t => t.Name)] : [];
         string? Named() => names.Select(n => known.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == n)).FirstOrDefault(f => f is not null);
         IEnumerable<string> Candidates()
@@ -467,6 +463,29 @@ internal sealed partial class XamlAssist : LanguageAssist
         return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last ?? AssistWords.NotInThemeXaml(Words.Verbatim(target.Name), Words.Verbatim(theme.Name)));
     }
 
+    /// <summary>A library's file had through its Source Link (<see cref="ILibraryFiles"/>), the one way XAML has one, said in
+    /// the status bar as it is read; null where it cannot be had, with why in <paramref name="said"/>.</summary>
+    private Task<string?> LibraryFileAsync(XamlService service, LibraryFile file, IProgress<Words> said)
+    {
+        context.Say(AssistWords.ReadingFromSourceLink(Words.Verbatim(file.AssemblyName), Words.Verbatim(file.Path.TrimStart('/'))));
+        return service.LibraryFiles.FileAsync(file.Assembly, file.AssemblyName, file.Path, said, CancellationToken.None);
+    }
+
+    /// <summary>Where a library's file an include or asset path names is once had through its Source Link (to open
+    /// read-only), and what to say of it; no place, and why, where it cannot be had.</summary>
+    private async Task<((string Path, TextPosition Position)? Place, Words? Said)> LibraryFilePlaceAsync(LibraryFile file)
+    {
+        if (context.Xaml?.Invoke() is not { } service)
+        {
+            return (null, Refusals.NoFolder);
+        }
+        Said said = new();
+        string assembly = await BackgroundWork.Run(() => LibrarySources.Implementation(file.Assembly));
+        return await LibraryFileAsync(service, file with { Assembly = assembly }, said) is { } local
+            ? ((local, new TextPosition(0, 0)), AssistWords.FromSourceLink(Words.Verbatim(file.AssemblyName), Words.Verbatim(file.Path.TrimStart('/'))))
+            : (null, said.Last ?? Refusals.NoDeclaration);
+    }
+
     /// <summary>The files a theme's XAML merges in, as paths in its project: avares:// ones of its own assembly, and those
     /// beside the file.</summary>
     private static IEnumerable<string> Included(string text, string from, string assembly)
@@ -511,12 +530,17 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <summary>Where a XAML name leads: a place in the project's source, a range of a file, a source generator's code (its
     /// read-only copy) for a type or member of the project's own that only generated code declares, a library's type or
     /// member as the C# language server declares it (<see cref="LibraryPlaceAsync"/>), else decompiled by Passenger (a file
-    /// to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why there is none.</summary>
+    /// to open read-only), the theme's own XAML or a library's file an include names from its Source Link; with what to say of
+    /// it, or why there is none.</summary>
     internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> XamlPlaceAsync(XamlTarget target, XamlFile? file)
     {
         if (target.Kind == XamlTargetKind.Theme && file is not null)
         {
             return await ThemePlaceAsync(target, file);
+        }
+        if (target.Library is { } library)
+        {
+            return await LibraryFilePlaceAsync(library);
         }
         if (target.Place is { } place)
         {

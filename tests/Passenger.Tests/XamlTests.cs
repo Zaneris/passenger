@@ -1753,7 +1753,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
     /// <summary>Go to Declaration reaches the theme's own XAML from Source Link for a control, a template part and a theme
     /// resource; that XAML, read as the gallery references the theme, says what a name in it is and leads to its declaration
-    /// as the gallery's own XAML does.</summary>
+    /// as the gallery's own XAML does, and to a file it includes, had through Source Link where it was not yet.</summary>
     private void Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
@@ -1808,6 +1808,26 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.Settle();
             Assert.Equal("FluentControlResources.xaml", window.EditorArea.Active?.Name);
             Assert.Contains("x:Key=\"|ButtonBackground\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+
+            // From the theme's control list, an include no search had yet comes through Source Link; one it cannot give says why.
+            string controls = Path.Combine(Path.GetDirectoryName(theme.Path)!, "FluentControls.xaml");
+            window.OpenFile(controls);
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Controls/Check");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.Settle();
+            Assert.True(window.EditorArea.Active?.Name == "CheckBox.xaml",
+                $"Go to Declaration on the control list's include of CheckBox.xaml, never read before, left {window.EditorArea.Active?.Name} shown, saying {window.Status}");
+            Assert.True(window.EditorArea.Active!.IsReadOnly, "the theme's include opened editable");
+            Assert.Equal(("Avalonia.Themes.Fluent", "/Controls/CheckBox.xaml"), sources.Asked[^1]);
+            window.OpenFile(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(theme.Path))!, "FluentTheme.xaml"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Accents/BaseColors");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.Settle();
+            Assert.Equal("FluentTheme.xaml", window.EditorArea.Active?.Name);
+            Assert.True(window.Status?.Contains("/Accents/BaseColorsPalette.xaml is not in the stand-in", StringComparison.Ordinal) == true,
+                $"Go to Declaration on an include Source Link cannot give said {window.Status}, not why");
             window.Close();
         }
         finally
@@ -1892,11 +1912,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                     + "  </ResourceDictionary.ThemeDictionaries>\n</ResourceDictionary>\n",
                 "/Controls/FluentControls.xaml" => $"<ResourceDictionary {Namespaces}>\n  <ResourceDictionary.MergedDictionaries>\n"
                     + "    <MergeResourceInclude Source=\"avares://Avalonia.Themes.Fluent/Controls/Button.xaml\" />\n"
+                    + "    <MergeResourceInclude Source=\"avares://Avalonia.Themes.Fluent/Controls/CheckBox.xaml\" />\n"
                     + "  </ResourceDictionary.MergedDictionaries>\n</ResourceDictionary>\n",
                 "/Controls/Button.xaml" => $"<ResourceDictionary {Namespaces}>\n"
                     + "  <ControlTheme x:Key=\"{x:Type Button}\" TargetType=\"Button\">\n    <Setter Property=\"Template\">\n      <ControlTemplate>\n"
                     + "        <ContentPresenter x:Name=\"PART_ContentPresenter\" Content=\"{TemplateBinding Content}\" />\n      </ControlTemplate>\n    </Setter>\n"
                     + "  </ControlTheme>\n</ResourceDictionary>\n",
+                "/Controls/CheckBox.xaml" => $"<ResourceDictionary {Namespaces}>\n  <ControlTheme x:Key=\"{{x:Type CheckBox}}\" TargetType=\"CheckBox\" />\n</ResourceDictionary>\n",
                 _ => null,
             };
             if (text is null)

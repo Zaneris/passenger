@@ -45,6 +45,9 @@ public sealed record XamlTarget(XamlTargetKind Kind, string Name)
 
     /// <summary>For a theme's part (<c>PART_ContentPresenter</c>), the name inside the template to find.</summary>
     public string? Part { get; init; }
+
+    /// <summary>For a library's file not kept here yet, which its Source Link gives (<see cref="XamlProject.LibraryFileOf"/>).</summary>
+    public LibraryFile? Library { get; init; }
 }
 
 /// <summary>The name at a caret: where it is written, what it is, and where it leads; for an element's name
@@ -192,9 +195,9 @@ public static class XamlNavigation
         {
             return new XamlSymbol(whole, named.Name, [TypeTarget(named)]);
         }
-        if (attribute.Name is "Source" or "Icon" && file.Project.ResolveSource(value, file.Path) is { } path && File.Exists(path))
+        if (attribute.Name is "Source" or "Icon" && SourceTarget(file, value) is { } source)
         {
-            return new XamlSymbol(whole, Path.GetFileName(path), [new XamlTarget(XamlTargetKind.File, Path.GetFileName(path)) { Path = path }]);
+            return new XamlSymbol(whole, source.Name, [source]);
         }
         if (meaning.Property is { } property && file.Types.Resolve(file.Dialect.ValueTypeOf(property.ValueType)) is { Kind: ClrTypeKind.Enum } @enum
             && ListedAt(file.Text, whole, offset) is var listed
@@ -203,6 +206,19 @@ public static class XamlNavigation
             return new XamlSymbol(listed, member.Name, [MemberTarget(member)]);
         }
         return null;
+    }
+
+    /// <summary>The file an include's or asset's <c>Source</c> names: one on disk (the project's, a referenced project's, a
+    /// library's file kept already), else a library's file to be had through its Source Link (<see cref="XamlProject.LibraryFileOf"/>).</summary>
+    private static XamlTarget? SourceTarget(XamlFile file, string value)
+    {
+        if (file.Project.ResolveSource(value, file.Path) is { } path && File.Exists(path))
+        {
+            return new XamlTarget(XamlTargetKind.File, Path.GetFileName(path)) { Path = path };
+        }
+        return file.Project.LibraryFileOf(value, file.Path) is { } library
+            ? new XamlTarget(XamlTargetKind.File, library.Path[(library.Path.LastIndexOf('/') + 1)..]) { Library = library }
+            : null;
     }
 
     /// <summary>The one of a value's comma-separated parts an offset is in, as flags list an enum's members, its spaces left out.</summary>
