@@ -363,14 +363,7 @@ public sealed class BreakpointPopup : UserControl
                 {
                     new TextBlock { Text = breakpoint.Location, Classes = { StyleClasses.PaneTitle } },
                     Properties,
-                    new DockPanel
-                    {
-                        Children =
-                        {
-                            Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { more, done } }, Dock.Right),
-                            remove,
-                        },
-                    },
+                    DialogFooter.Row(DialogFooter.Listed(more, done), remove),
                 },
             },
         };
@@ -387,12 +380,6 @@ public sealed class BreakpointPopup : UserControl
     {
         Properties.Apply(store);
         Closed?.Invoke(this, more);
-    }
-
-    private static Control Docked(Control control, Dock dock)
-    {
-        DockPanel.SetDock(control, dock);
-        return control;
     }
 }
 
@@ -423,7 +410,6 @@ public sealed class BreakpointsWindow : UserControl
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly BreakpointProperties properties = new();
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle } };
-    private readonly Button remove = new() { [ShownWords.ContentProperty] = DebuggingWords.Remove };
     private readonly Button goTo = new() { [ShownWords.ContentProperty] = SharedWords.GoToSource };
     private readonly Button removeTool = ToolButtons.Of(IconKeys.Minimize, DebuggingWords.Remove);
     private readonly StackPanel chosenPane;
@@ -459,7 +445,6 @@ public sealed class BreakpointsWindow : UserControl
         };
         add.Click += (_, _) => ShowAddMenu();
         removeTool.Click += (_, _) => RemoveChosen();
-        remove.Click += (_, _) => RemoveChosen();
         goTo.Click += (_, _) => GoTo();
         done.Click += (_, _) => Close();
         list.SelectionChanged += (_, _) =>
@@ -572,14 +557,7 @@ public sealed class BreakpointsWindow : UserControl
                 {
                     new TextBlock { [ShownWords.TextProperty] = DebuggingWords.Breakpoints, Classes = { StyleClasses.PaneTitle } },
                     body,
-                    new DockPanel
-                    {
-                        Children =
-                        {
-                            Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { goTo, done } }, Dock.Right),
-                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { remove, import, export } },
-                        },
-                    },
+                    DialogFooter.Row(DialogFooter.Listed(goTo, done), DialogFooter.Listed(import, export)),
                 },
             },
         };
@@ -769,7 +747,6 @@ public sealed class BreakpointsWindow : UserControl
             properties.IsVisible = false;
         }
         bool removable = Chosen is { } chosen && Removable(chosen);
-        remove.IsEnabled = removable;
         removeTool.IsEnabled = removable;
         goTo.IsEnabled = Chosen is LineBreakpoint or MethodBreakpoint { Path: not null };
     }

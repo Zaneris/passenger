@@ -1834,6 +1834,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         BreakpointsWindow listed = OpenBreakpoints(window);
         Assert.Equal(["once", "does not stop, when i == 3", "after Program.cs:5"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
             .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().ElementAt(1).Text));
+        // Its foot is a dialog's footer's row, with one way to remove a breakpoint: the list's −.
+        Button[] footed = [.. listed.GetVisualDescendants().OfType<Button>().Where(b => b.Parent is StackPanel row && row.Classes.Contains(StyleClasses.Footer))];
+        Assert.True(footed.Select(b => b.Content as string).Order(StringComparer.Ordinal).SequenceEqual(["Done", "Export…", "Go to Source", "Import…"])
+            && !listed.GetVisualDescendants().OfType<Button>().Any(b => b.Content as string == "Remove"),
+            $"The Breakpoints window's footer holds {string.Join(", ", footed.Select(b => b.Content))} in DialogFooter's rows, where Go to Source, Done, Import… and Export… stand "
+            + "there and no Remove button repeats the list's −");
         Ui.Press(window, "Escape");
         // At the window's narrowest the chosen breakpoint's boxes and fields stand within it, none cut or over another.
         double width = window.Width;
