@@ -979,8 +979,10 @@ public sealed class OpenDocument : Observable
     /// <summary>How Enter, Tab, a paste, a template and the language server's edits indent the file, and why.</summary>
     public FileIndent Indentation { get; private set; }
 
-    /// <summary>Reads the .editorconfig files over the file again (one changed on disk, the file moved) and follows them:
-    /// its indentation, and the line break a file with none yet starts with.</summary>
+    /// <summary>Reads the .editorconfig files over the file again and follows them: its indentation, and the line break a
+    /// file with none yet starts with. As one it was read from changes (<see cref="ConventionsWatch"/>) and the file moves;
+    /// and as a save or a layout (Reformat Code, Code Cleanup) begins, which writes by them, as a watcher hears a change
+    /// only a while after it is made.</summary>
     public void ReadConventions()
     {
         Conventions = EditorConfig.For(Path);

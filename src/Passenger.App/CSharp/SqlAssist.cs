@@ -139,6 +139,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         {
             return refused;
         }
+        document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
         string text = asked.Snapshot.ToString();
         DatabaseKind kind = Live?.Invoke(document)?.Kind ?? DatabaseKind.Sqlite;

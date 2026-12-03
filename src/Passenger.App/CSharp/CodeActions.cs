@@ -1266,10 +1266,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     }
 
     /// <summary>The language server's formatting of a file, or of <paramref name="within"/> where the server formats a
-    /// range (else the whole file, said), carried through what was typed as it worked, applied; null once the file has
-    /// closed.</summary>
+    /// range (else the whole file, said), by its conventions as they stand (<see cref="OpenDocument.ReadConventions"/>),
+    /// carried through what was typed as it worked, applied; null once the file has closed.</summary>
     private async Task<Reformatted?> ServerFormatAsync(LspDocument lsp, OpenDocument document, Words what, TextRange? within = null, CancellationToken cancel = default)
     {
+        document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
         bool whole = within is null || !lsp.FormatsRanges;
         IReadOnlyList<LspTextEdit> answer = within is { } range && !whole
@@ -1283,10 +1284,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         return done.Applied && within is not null && whole ? done with { Said = AssistWords.WholeFileServer(done.Said) } : done;
     }
 
-    /// <summary>One of the folder's formatters' layout of a file (Oxfmt's, Biome's), always of the whole file, carried
-    /// through what was typed as it worked, applied; null where it lays none of the file out, or once the file has closed.</summary>
+    /// <summary>One of the folder's formatters' layout of a file (Oxfmt's, Biome's), always of the whole file, by its
+    /// conventions as they stand (<see cref="OpenDocument.ReadConventions"/>), carried through what was typed as it worked,
+    /// applied; null where it lays none of the file out, or once the file has closed.</summary>
     internal async Task<Reformatted?> ToolFormatAsync(Web.ToolDocument tool, OpenDocument document, Words what, TextRange? within, CancellationToken cancel = default)
     {
+        document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
         if (await tool.FormatAsync(cancel) is not { } answer || !context.Editors.Documents.Contains(document))
         {

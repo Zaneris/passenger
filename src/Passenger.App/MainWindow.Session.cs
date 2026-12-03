@@ -301,6 +301,7 @@ public partial class MainWindow
     private void Bind(ProjectSession next)
     {
         session = next;
+        conventions.Folder = next.Folder;
         signposts?.Bind(next.Vcs);
         // The tool windows follow what the folder holds, before anything of the session shows one.
         Dock.Serve();

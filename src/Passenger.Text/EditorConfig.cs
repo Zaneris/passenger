@@ -13,8 +13,8 @@ public sealed class EditorConfig
 {
     public const string FileName = ".editorconfig";
 
-    /// <summary>Nothing said: no .editorconfig over the file.</summary>
-    public static readonly EditorConfig None = new([]);
+    /// <summary>Nothing said: no .editorconfig over the file, none looked for.</summary>
+    public static readonly EditorConfig None = new([], []);
 
     /// <summary>Each section's glob compiled, by its text as written.</summary>
     private static readonly ConcurrentDictionary<string, PathGlob> Globs = new(StringComparer.Ordinal);
@@ -24,15 +24,23 @@ public sealed class EditorConfig
 
     private readonly Dictionary<string, (string Value, string From)> properties;
 
-    private EditorConfig(Dictionary<string, (string Value, string From)> properties) => this.properties = properties;
+    private EditorConfig(Dictionary<string, (string Value, string From)> properties, IReadOnlyList<Place> places)
+    {
+        this.properties = properties;
+        Places = places;
+    }
 
     /// <summary>The properties the .editorconfig files give a file at a (canonical) path.</summary>
     public static EditorConfig For(string path)
     {
         List<(string Folder, ConfigText Config)> chain = [];
+        List<Place> places = [];
         foreach (string folder in Path.GetDirectoryName(path) is { } start ? FoldersUp.From(start) : [])
         {
-            if (FoldersUp.Found(folder, FileName) is { } file && Read(file) is { } config)
+            string? found = FoldersUp.Found(folder, FileName);
+            // Stamped before it is read, so a write between is found moved.
+            places.Add(new Place(Path.Combine(folder, FileName), found is null ? null : FileStamp.Of(found)));
+            if (found is not null && Read(found) is { } config)
             {
                 chain.Add((folder, config));
                 if (config.Root)
@@ -71,8 +79,42 @@ public sealed class EditorConfig
                 }
             }
         }
-        return properties.Count == 0 ? None : new EditorConfig(properties);
+        return new EditorConfig(properties, places);
     }
+
+    /// <summary>Each place the read looked for an .editorconfig over the file, nearest first, to the one marked
+    /// <c>root = true</c> or the walk's end: where one is or would be, and its stamp as read (null: none there to read).</summary>
+    public IReadOnlyList<Place> Places { get; }
+
+    /// <summary>Those of <paramref name="read"/> whose places stand otherwise now than as they were read: an .editorconfig
+    /// written, made, deleted or put in another's place there. Each place is looked at once, however many read it. Reads
+    /// the disk.</summary>
+    public static IReadOnlySet<EditorConfig> Moved(IEnumerable<EditorConfig> read)
+    {
+        Dictionary<string, FileStamp?> now = new(PathNames.Comparer);
+        HashSet<EditorConfig> moved = new(ReferenceEqualityComparer.Instance);
+        foreach (EditorConfig config in read)
+        {
+            foreach (Place place in config.Places)
+            {
+                if (!now.TryGetValue(place.File, out FileStamp? stamp))
+                {
+                    stamp = Path.GetDirectoryName(place.File) is { } folder && FoldersUp.Found(folder, FileName) is { } found ? FileStamp.Of(found) : null;
+                    now[place.File] = stamp;
+                }
+                if (stamp != place.Stamp)
+                {
+                    moved.Add(config);
+                    break;
+                }
+            }
+        }
+        return moved;
+    }
+
+    /// <summary>A place an .editorconfig over a file is looked for: its path, and the stamp of the one there as read, through
+    /// its links (null: none there to read).</summary>
+    public readonly record struct Place(string File, FileStamp? Stamp);
 
     /// <summary>A property's value as written, or null when no section gives it.</summary>
     public string? this[string name] => properties.TryGetValue(name, out (string Value, string From) found) ? found.Value : null;

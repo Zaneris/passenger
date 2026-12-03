@@ -22,6 +22,21 @@ public partial class MainWindow
     private readonly HashSet<OpenDocument> conflicted = [];
     private readonly HashSet<OpenDocument> gone = [];
 
+    /// <summary>The .editorconfig files the open files' conventions were read from, followed as they change.</summary>
+    private readonly ConventionsWatch conventions = new();
+
+    /// <summary>The watch of the .editorconfig files the open files' conventions were read from, for a test.</summary>
+    public ConventionsWatch ConventionsWatch => conventions;
+
+    /// <summary>Each file opened follows the .editorconfig files its conventions were read from, until it closes or the
+    /// window does.</summary>
+    private void AddConventions()
+    {
+        Editors.Opened += (_, document) => conventions.Open(document);
+        Editors.Closed += (_, document) => conventions.Close(document);
+        Closed += (_, _) => conventions.Dispose();
+    }
+
     /// <summary>A save that found the file changed on disk asks which version to keep, as a change seen does.</summary>
     private void AddConflicts() => Editors.SaveConflicted += (_, document) =>
     {
@@ -106,12 +121,13 @@ public partial class MainWindow
     /// <summary>The open folder's watcher, those of Git's folders outside it and the language server's own look again, off the
     /// window's thread, for what the system dropped without a word (macOS's watcher passes over its word that it did): each
     /// folder they recorded whose stamp moved is listed again, and what came or went there is handed over as heard, which
-    /// the task waits for; the secrets files its configuration reads are looked at again too.</summary>
+    /// the task waits for, as it waits for the open files to read their conventions again where a place they were looked
+    /// for moved; the secrets files its configuration reads are looked at again too.</summary>
     private Task LookAgainAsync()
     {
         session.Secrets.LookAgain();
         return Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
-            session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask);
+            session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
 
     /// <summary>How the folders opened from now on are watched: the system's way, unless another is chosen.</summary>
@@ -194,13 +210,10 @@ public partial class MainWindow
             session.Index.Apply(folder, changes.ComeOrGone);
         }
         session.EditorConfigs.FilesChanged(changes.Paths, every: changes.Lost);
-        // An .editorconfig written, made or deleted: each open file follows what the ones over it say now.
+        // An .editorconfig written, made or deleted: each open file it stands over follows what they say now.
+        conventions.Heard(changes.Paths, every: changes.Lost || changes.Overflowed);
         if (changes.Paths.Any(p => Path.GetFileName(p) == EditorConfig.FileName))
         {
-            foreach (OpenDocument document in Editors.Documents)
-            {
-                document.ReadConventions();
-            }
             IdeErrors.Observe(OfferGodotTemplatesAsync());
         }
         // A settings file, a launch profile or a compose file written: the reads of keys nothing gave are looked at again.

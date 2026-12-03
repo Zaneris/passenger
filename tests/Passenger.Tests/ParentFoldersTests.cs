@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.Core;
@@ -8,9 +9,10 @@ namespace Passenger.Tests;
 /// <summary>What Passenger looks for above a folder it opens (an .editorconfig, a project's own TypeScript in a
 /// node_modules) is read from the person's own parent folders, whatever their mode, every one from their home to its disk's
 /// root among them, and passed over in a parent another user owns, or where another user put it in the person's own: the
-/// log says where and why; an exFAT volume's folders are the person's; and a XAML file of the open folder's own project is
-/// read as that project's whoever owns its folder. Another user's folder or file is the walk's stand-in for one (<see
-/// cref="FoldersUp.HeldByAnother"/>), as a test makes none of its own.</summary>
+/// log says where and why; an .editorconfig there changed on disk is followed by the open files as it changes; an exFAT
+/// volume's folders are the person's; and a XAML file of the open folder's own project is read as that project's whoever
+/// owns its folder. Another user's folder or file is the walk's stand-in for one (<see cref="FoldersUp.HeldByAnother"/>),
+/// as a test makes none of its own.</summary>
 [AboutMacOS]
 public sealed class ParentFoldersTests : IDisposable
 {
@@ -28,15 +30,16 @@ public sealed class ParentFoldersTests : IDisposable
     }
 
     /// <summary>What a folder's parents decide (an .editorconfig, a TypeScript) is taken from the person's own parents
-    /// alone: a walk up from home reads every folder to the root of its disk, an .editorconfig in the person's own
-    /// parent decides the indent whatever the folder's trust, one in a parent another user owns or put in the person's
-    /// own is passed over with the log saying where the walk ended, the open folder's own project gets its XAML in a folder
-    /// another user owns, and a TypeScript in another user's parent never runs (Node.js's step, last).</summary>
+    /// alone: a walk up from home reads every folder to its disk's root, an .editorconfig in the person's own parent decides
+    /// the indent whatever the folder's trust and is followed as it changes, one in a parent another user owns or put in the
+    /// person's own is passed over with the log saying where the walk ended, the open folder's own project gets its XAML in
+    /// a folder another user owns, and a TypeScript in another user's parent never runs (Node.js's step, last).</summary>
     [AvaloniaFact]
     public void What_a_parent_folder_decides_is_taken_only_from_the_persons_own()
     {
         Flow.StepApart<ParentFoldersTests>("a walk up from the person's home reads every folder to the root of its disk", t => t.A_walk_up_from_the_persons_home_reads_every_folder_to_the_root_of_its_disk());
         Flow.StepApart<ParentFoldersTests>("an editorconfig in the person's own parent folder decides the indent whatever the folder's mode", t => t.An_editorconfig_in_the_persons_own_parent_folder_decides_the_indent_whatever_the_folders_mode());
+        Flow.StepApart<ParentFoldersTests>("an editorconfig in the parent changed on disk is followed by the indent widget, Enter and a C# reformat without reopening the file", t => t.An_editorconfig_in_the_parent_changed_on_disk_is_followed_by_the_indent_widget_enter_and_a_csharp_reformat_without_reopening_the_file());
         Flow.StepApart<ParentFoldersTests>("an editorconfig in a parent folder another user owns is passed over and the log says where the walk ended", t => t.An_editorconfig_in_a_parent_folder_another_user_owns_is_passed_over_and_the_log_says_where_the_walk_ended());
         Flow.StepApart<ParentFoldersTests>("an editorconfig another user put in the person's own parent is passed over", t => t.An_editorconfig_another_user_put_in_the_persons_own_parent_is_passed_over());
         Flow.StepApart<ParentFoldersTests>("a XAML file of the open folder's project another user owns is read as that project's, one made after the file opened too", t => t.A_xaml_file_of_the_open_folders_project_another_user_owns_is_read_as_that_projects());
@@ -63,6 +66,63 @@ public sealed class ParentFoldersTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>The parent's .editorconfig rewritten while a C# file of the project below it is open: the indent widget and
+    /// Enter take its two spaces as its watcher hears it, and Reformat Code lays the file out by them; rewritten again
+    /// while no watcher hears it, Reformat Code at once takes its tabs, reading it again first, and rewritten once more, the
+    /// window come in front finds it. Where only the open folder's watcher was followed, the file kept the tabs it opened
+    /// with until it was reopened.</summary>
+    private void An_editorconfig_in_the_parent_changed_on_disk_is_followed_by_the_indent_widget_enter_and_a_csharp_reformat_without_reopening_the_file()
+    {
+        string app = App();
+        string config = Path.Combine(parent, ".editorconfig");
+        TestFolders.Write(app, "App.csproj", TestProjects.Library());
+        MainWindow window = Ui.OpenFolder(app, autosaves: false);
+        try
+        {
+            window.OpenFile(Path.Combine(app, "Spaced.cs"));
+            Ui.Settle();
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to load App.csproj ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.Equal("Tab, from .editorconfig", IndentShown(window));
+
+            File.WriteAllText(config, "root = true\n\n[*]\nindent_style = space\nindent_size = 2\n");
+            Ui.WaitFor(() => IndentShown(window) == "2 spaces, from .editorconfig",
+                () => $"the open file to take the parent's .editorconfig as rewritten on disk, without being reopened (the widget says {IndentShown(window)})");
+            Ui.PlaceAfter(editor, "void Run()\n    {");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("int b = 2;");
+            Ui.Settle();
+            Assert.True(Text(editor).Contains("    {\n      int b = 2;\n", StringComparison.Ordinal),
+                $"Enter under the method's brace did not indent by the parent's two spaces as rewritten:\n{Text(editor)}");
+            Reformat(window, "class Spaced\n{\n  void Run()\n  {\n    int b = 2;\n    int a = 1;\n  }\n}\n", "by the parent's two spaces as rewritten");
+
+            using (window.ConventionsWatch.Deaf())
+            {
+                File.WriteAllText(config, "root = true\n\n[*]\nindent_style = tab\n");
+                Reformat(window, "class Spaced\n{\n\tvoid Run()\n\t{\n\t\tint b = 2;\n\t\tint a = 1;\n\t}\n}\n", "by the parent's tabs, written a moment before");
+                Assert.Equal("Tab, from .editorconfig", IndentShown(window));
+
+                File.WriteAllText(config, "root = true\n\n[*]\nindent_style = space\nindent_size = 3\n");
+                window.Activate();
+                Ui.WaitFor(() => IndentShown(window) == "3 spaces, from .editorconfig",
+                    () => $"the window come in front to find the parent's .editorconfig rewritten unheard (the widget says {IndentShown(window)})");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static void Reformat(MainWindow window, string expected, string what)
+        {
+            Ui.Run(window, AppActions.Reformat);
+            Ui.WaitFor(() => window.Status is "Reformatted" or "Already formatted", () => $"Reformat Code {what} ({window.Status})");
+            string text = Text(window.EditorArea.CodeEditor);
+            Assert.True(text == expected, $"Reformat Code laid the file out otherwise than {what} ({window.Status}):\n{text}");
         }
     }
 
@@ -235,4 +295,6 @@ public sealed class ParentFoldersTests : IDisposable
     }
 
     private static string? IndentShown(MainWindow window) => window.FindControl<TextBlock>("IndentText")!.Text;
+
+    private static string Text(Passenger.Editor.CodeEditor editor) => editor.Document.Snapshot.ToString();
 }

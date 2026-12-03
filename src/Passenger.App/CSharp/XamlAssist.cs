@@ -1365,8 +1365,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>A XAML or XML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
-    /// undoable edit: what came of it. Its .editorconfig files are read again first, so the layout and the file's indent
-    /// follow what they say now, wherever they are and however lately they changed.</summary>
+    /// undoable edit, by its conventions as they stand (<see cref="OpenDocument.ReadConventions"/>): what came of it.</summary>
     internal async Task<CodeActions.Reformatted> ReformatMarkupAsync(OpenDocument document, TextRange? within, Words what)
     {
         UiThread.Check();

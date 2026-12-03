@@ -260,24 +260,24 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
     }
 
     /// <summary>A script laid out by Godot's style guide as one undoable edit, by <see cref="Format"/> with the file's
-    /// .editorconfig over it, only the lines of <paramref name="within"/> when given; what came of it, said as
-    /// <paramref name="what"/>.</summary>
+    /// .editorconfig over it as it stands (<see cref="OpenDocument.ReadConventions"/>), only the lines of
+    /// <paramref name="within"/> when given; what came of it, said as <paramref name="what"/>.</summary>
     private async Task<CodeActions.Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;
         }
+        document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
         TextSnapshot snapshot = asked.Snapshot;
         // A selection keeps the file's own indentation, which Godot reads as one throughout the file.
         IndentOptions indent = within is not null || document.Indentation.Source is IndentSource.EditorConfig or IndentSource.Chosen
             ? document.Indentation.Options : new IndentOptions(document.Indentation.Options.TabWidth, UseTabs: true, document.Indentation.Options.TabWidth);
-        string path = document.Path;
+        EditorConfig config = document.Conventions;
         GDScriptFormatSettings settings = Format;
         GDScriptFormatted formatted = await BackgroundWork.Run(() =>
         {
-            EditorConfig config = EditorConfig.For(path);
             GDScriptFormatOptions options = settings.Over(key => config[key]).Options(indent.UseTabs, indent.Size, indent.TabWidth);
             return GDScriptFormatter.Format(snapshot.ToString(), options);
         });
