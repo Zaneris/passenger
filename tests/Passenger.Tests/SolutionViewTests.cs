@@ -100,8 +100,8 @@ public sealed class SolutionViewTests : IDisposable
 
     /// <summary>A solution filter takes in a project added under it and follows its projects renamed, moved or removed,
     /// a package's files are listed only where linked and refuse every change saying whose they are, Properties and
-    /// wwwroot list first, and every project is drawn and said by what it builds, as one flow, each step in an instance
-    /// of its own.</summary>
+    /// wwwroot list first, every project is drawn and said by what it builds, and a project's and the solution's rows take
+    /// their own files' Git colours, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
     public void The_solution_view_lists_what_filters_and_packages_name_and_refuses_what_is_not_the_persons()
     {
@@ -113,6 +113,7 @@ public sealed class SolutionViewTests : IDisposable
         Flow.StepApart<SolutionViewTests>("a projects own items below a package folder it names stay listed and only a packages own are left out", t => t.A_projects_own_items_below_a_package_folder_it_names_stay_listed_and_only_a_packages_own_are_left_out());
         Flow.StepApart<SolutionViewTests>("properties and a web projects wwwroot list first with their icons and refuse rename delete and move saying why while a file inside renames", t => t.Properties_and_a_web_projects_wwwroot_list_first_with_their_icons_and_refuse_rename_delete_and_move_saying_why_while_a_file_inside_renames());
         Flow.StepApart<SolutionViewTests>("every project is drawn by what it builds and a screen reader and a hover say it", t => t.Every_project_is_drawn_by_what_it_builds_and_a_screen_reader_and_a_hover_say_it());
+        Flow.StepApart<SolutionViewTests>("a projects and the solutions rows show their own files git status and no other files", t => t.A_projects_and_the_solutions_rows_show_their_own_files_git_status_and_no_other_files());
     }
 
     /// <summary>Rows opened, closed, made or moved above the file chosen leave the view and the keys on it, a folder
@@ -1080,6 +1081,61 @@ public sealed class SolutionViewTests : IDisposable
 
         static string WindowsApp(string uses) =>
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>WinExe</OutputType>\n    <TargetFramework>{TestProjects.Framework}-windows</TargetFramework>\n    {uses}\n  </PropertyGroup>\n</Project>\n";
+    }
+
+    /// <summary>A project's row and the solution's show their own files' Git colour and letter, as a file's row does, and no
+    /// other file's: an edit inside a project leaves its row as it was, an edit to its project file, a shared project's
+    /// items file or the solution marks theirs, the marks stay through a switch to the Files view and back, and go once
+    /// committed.</summary>
+    private void A_projects_and_the_solutions_rows_show_their_own_files_git_status_and_no_other_files()
+    {
+        const string Listed = "<Solution>\n  <Project Path=\"Shop.App/Shop.App.csproj\" />\n  <Project Path=\"Shop.Core/Shop.Core.csproj\" />\n"
+            + "  <Project Path=\"Shop.Shared/Shop.Shared.shproj\" />\n</Solution>\n";
+        const string Items = "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)Money.cs\" />\n  </ItemGroup>\n</Project>\n";
+        Write("Shop.Shared/Shop.Shared.shproj", "<Project>\n  <Import Project=\"Shop.Shared.projitems\" Label=\"Shared\" />\n</Project>\n");
+        Write("Shop.Shared/Shop.Shared.projitems", Items);
+        Write("Shop.Shared/Money.cs", "public record Money(decimal Amount);\n");
+        Write("Shop.slnx", Listed);
+        TestGit.Init(folder);
+        string solution = Path.Combine(folder, "Shop.slnx");
+        string app = Path.Combine(folder, "Shop.App", "Shop.App.csproj");
+        string core = Path.Combine(folder, "Shop.Core", "Shop.Core.csproj");
+        string shared = Path.Combine(folder, "Shop.Shared", "Shop.Shared.shproj");
+        string[] edited = [core, shared, solution];
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.Landed(() => window.Vcs.Branch == "main", "Git's reading of the repository");
+        ExplorerNode program = Show(window, Path.Combine(folder, "Shop.App", "Program.cs"));
+        Write("Shop.App/Program.cs", "System.Console.WriteLine(\"Shop\");\n// edited\n");
+        Ui.WaitFor(() => program.Change == Passenger.Vcs.ChangeKind.Modified, "Program.cs coloured as modified");
+        Assert.True(Marked(window, app) is null && Marked(window, solution) is null,
+            $"An edit to Program.cs alone marks Shop.App's row {Told(app)} and the solution's {Told(solution)}, whose own files did not change");
+
+        Write("Shop.Core/Shop.Core.csproj", Library.Replace("</Project>", "  <!-- edited -->\n</Project>", StringComparison.Ordinal));
+        Write("Shop.Shared/Shop.Shared.projitems", Items.Replace("</ItemGroup>", "  <!-- edited -->\n  </ItemGroup>", StringComparison.Ordinal));
+        Write("Shop.slnx", Listed.Replace("</Solution>", "  <!-- edited -->\n</Solution>", StringComparison.Ordinal));
+        Ui.WaitFor(() => edited.All(file => Marked(window, file) == Passenger.Vcs.ChangeKind.Modified),
+            () => $"Shop.Core's row, Shop.Shared's and the solution's to be marked modified with their files, where they are {Told(core)}, {Told(shared)} and {Told(solution)}");
+        Assert.Null(Marked(window, app));
+        Control drawn = Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Project && r.Path == core));
+        Assert.True(drawn.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsVisible && t.Text == "M" && t.Classes.Contains(StyleClasses.VcsModified)),
+            "Shop.Core's row shows no M in the modified colour beside its name, so nothing tells its project file changed");
+
+        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.WaitFor(() => !window.ExplorerView.Tree.IsSolutionView, "the Files view");
+        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.WaitFor(() => window.ExplorerView.Tree.IsSolutionView, "the Solution view again");
+        Assert.True(Marked(window, core) == Passenger.Vcs.ChangeKind.Modified && Marked(window, solution) == Passenger.Vcs.ChangeKind.Modified,
+            $"Back in the Solution view, Shop.Core's row is {Told(core)} and the solution's {Told(solution)}, their marks lost with the switch");
+
+        TestGit.Run(folder, "commit", "-q", "-am", "Edit the projects and the solution");
+        Ui.WaitFor(() => edited.All(file => Marked(window, file) is null),
+            () => $"Committed, Shop.Core's row is still {Told(core)}, Shop.Shared's {Told(shared)} and the solution's {Told(solution)}");
+        window.Close();
+
+        string Told(string file) => Marked(window, file)?.ToString() ?? "unmarked";
+
+        static Passenger.Vcs.ChangeKind? Marked(MainWindow window, string file) =>
+            window.ExplorerView.Tree.Rows.First(r => r.Kind is NodeKind.Project or NodeKind.Solution && r.Path == file).Change;
     }
 
     /// <summary>A web project's Properties and wwwroot, and a class library's Properties, are the folders the SDK reads: listed
