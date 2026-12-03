@@ -16,6 +16,10 @@ public sealed record MSBuildQuestion(IReadOnlyList<string> Targets)
 
     public IReadOnlyDictionary<string, string> Given { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Whether MSBuild says nothing but its errors and warnings: a run for its targets' work, whose words are read
+    /// only where it fails.</summary>
+    public bool Quiet { get; init; }
+
     /// <summary>MSBuild's switches asking for the answer.</summary>
     public IReadOnlyList<string> Asking =>
         [.. Properties.Select(p => $"-getProperty:{p}"), .. Items.Select(i => $"-getItem:{i}"), .. TargetResults.Select(t => $"-getTargetResult:{t}")];
@@ -48,6 +52,19 @@ public static class MSBuildQuestions
         return new MSBuildAnswer(said, question.Alone);
     }
 
+    /// <summary>What MSBuild answers the question of a file-based program (a single-file AppHost), which only the .NET CLI's
+    /// build reads: the program built into <paramref name="output"/> with the switches given (its build configuration's), in
+    /// its folder; refused where the program is not trusted, as every question is.</summary>
+    public static async Task<MSBuildAnswer> AskOfProgramAsync(string program, string output, IReadOnlyList<string> switches, MSBuildQuestion question,
+        CancellationToken cancel)
+    {
+        WorkspaceTrust.Check(program);
+        Interlocked.Increment(ref asked);
+        ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetQuestion(["build", program, "--output", output, "--no-restore", "--nologo", .. switches, .. question.Asking],
+            Path.GetDirectoryName(program)!), cancel: cancel);
+        return new MSBuildAnswer(said, question.Alone);
+    }
+
     /// <summary>The .NET CLI running the question's targets for their work rather than an answer (an installer's), in the
     /// project's folder; refused where the project is not trusted.</summary>
     public static System.Diagnostics.ProcessStartInfo Command(string project, string? framework, IReadOnlyDictionary<string, string> globals, MSBuildQuestion question)
@@ -68,7 +85,7 @@ public static class MSBuildQuestions
         {
             given[MSBuildNames.TargetFramework] = framework;
         }
-        return ["msbuild", project, "-nologo", .. question.Targets.Count > 0 ? [$"-target:{string.Join(';', question.Targets)}"] : Array.Empty<string>(),
+        return ["msbuild", project, "-nologo", .. question.Quiet ? ["-verbosity:quiet"] : Array.Empty<string>(), .. question.Targets.Count > 0 ? [$"-target:{string.Join(';', question.Targets)}"] : Array.Empty<string>(),
             .. question.Asking, .. given.Select(g => PropertySwitch.Of(g.Key, g.Value))];
     }
 }

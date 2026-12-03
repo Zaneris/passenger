@@ -831,9 +831,15 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         cancellation.ThrowIfCancellationRequested();
         MSBuildQuestion built = new([]) { Properties = [Passenger.Host.CarriedProperties.TargetPath] };
-        MSBuildAnswer evaluated = new(await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
-            ["build", configuration.Project, "--output", output, "--no-restore", "--nologo", .. configured?.BuildArgumentsFor(configuration.Project) ?? [], .. built.Asking],
-            folder), cancel: cancellation), built.Alone);
+        MSBuildAnswer evaluated;
+        try
+        {
+            evaluated = await MSBuildQuestions.AskOfProgramAsync(configuration.Project, output, configured?.BuildArgumentsFor(configuration.Project) ?? [], built, cancellation);
+        }
+        catch (UntrustedFolderException untrusted)
+        {
+            throw new LaunchException(untrusted.Why);
+        }
         string target = evaluated.Property(Passenger.Host.CarriedProperties.TargetPath) ?? string.Empty;
         if (!evaluated.Succeeded || !Path.IsPathFullyQualified(target) || !await BackgroundWork.Run(() => File.Exists(target), cancellation))
         {

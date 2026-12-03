@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Passenger.App.Aspire;
 using Passenger.App.Run;
+using Passenger.App.Workspace;
 using Passenger.Core;
 
 namespace Passenger.App.Debugging;
@@ -325,20 +326,23 @@ public sealed class BrowserRefresh : IDisposable
     /// which would keep the rules of the last. What it held is put back unless the targets ran.</summary>
     private async Task<string?> BundleAsync(string bundled, string? framework, bool own, string? emptied)
     {
-        IEnumerable<KeyValuePair<string, string>> properties = own ? build.Properties
-            : build.Properties.Where(p => !p.Key.Equals(MSBuildNames.TargetFramework, StringComparison.OrdinalIgnoreCase));
-        if (framework is not null)
+        // The app's own is built for the framework its build is given; another, for its own.
+        string? chosen = framework ?? (own ? build.Properties.FirstOrDefault(p => p.Key.Equals(MSBuildNames.TargetFramework, StringComparison.OrdinalIgnoreCase)).Value : null);
+        MSBuildQuestion targets = new([MSBuildNames.GenerateComputedBuildStaticWebAssets, MSBuildNames.ResolveReferencedProjectsStaticWebAssets]) { Quiet = true };
+        System.Diagnostics.ProcessStartInfo start;
+        try
         {
-            properties = properties.Append(new(MSBuildNames.TargetFramework, framework));
+            start = MSBuildQuestions.Command(bundled, chosen, build.Properties, targets);
         }
-        List<string> arguments = ["msbuild", bundled, "-nologo", "-verbosity:quiet",
-            $"-target:{MSBuildNames.GenerateComputedBuildStaticWebAssets};{MSBuildNames.ResolveReferencedProjectsStaticWebAssets}",
-            .. properties.Select(p => PropertySwitch.Of(p.Key, p.Value))];
+        catch (UntrustedFolderException untrusted)
+        {
+            return untrusted.Message;
+        }
         byte[]? held = emptied is not null ? Emptied(emptied) : null;
         bool ran = false;
         try
         {
-            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(arguments, Path.GetDirectoryName(bundled)), cancel: closing.Token);
+            ChildResult made = await ChildProcesses.RunAsync(start, cancel: closing.Token);
             ran = made.Succeeded;
             return ran ? null : $"{made.Output}{made.Error}".Trim() is { Length: > 0 } said ? said : ExitCodes.Said(made.ExitCode);
         }
