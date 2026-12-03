@@ -76,6 +76,7 @@ mod info {
 /// COR_PRF_HANDLE_TYPE_WEAK: a handle that follows its object wherever a collection moves it, keeping it alive no longer.
 const WEAK_HANDLE: u32 = 1;
 
+const MONITOR_MODULE_LOADS: u32 = 0x0000_0004;
 const MONITOR_EXCEPTIONS: u32 = 0x0000_0040;
 const MONITOR_THREADS: u32 = 0x0000_0200;
 const MONITOR_ENTERLEAVE: u32 = 0x0000_1000;
@@ -359,15 +360,15 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
         }
     }
     let region = calls.region;
-    let Some(planned) = plans::plan_of(region, base as u64, token) else { return function_id };
+    let Some(planned) = plans::plan_of(region, module_id as u64, base as u64, token) else { return function_id };
     let mut value_size = 0u32;
     let laid: unsafe extern "system" fn(*mut c_void, usize, *mut FieldOffset, u32, *mut u32, *mut u32) -> Hresult = unsafe { method(info, info::GET_CLASS_LAYOUT) };
-    if plans::takes_this_value(region, planned) && class_id != 0 {
+    if plans::takes_this_value(region, planned.plan) && class_id != 0 {
         let mut fields = 0u32;
         unsafe { laid(info, class_id, core::ptr::null_mut(), 0, &mut fields, &mut value_size) };
     }
     // A state machine's: where its builder lies in it, which its plan names by its field.
-    let builder = plans::builder_token(region, planned);
+    let builder = plans::builder_token(region, planned.plan);
     if builder != 0 && class_id != 0 {
         let mut offsets = [FieldOffset { field: 0, offset: 0 }; 64];
         let (mut count, mut size) = (0u32, 0u32);
@@ -375,7 +376,7 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
             value_size = offsets.iter().take(count as usize).find(|at| at.field == builder).map_or(0, |at| at.offset);
         }
     }
-    let Some(index) = plans::take_function(region, function_id as u64, base as u64, token, planned, class_id as u64, value_size) else {
+    let Some(index) = plans::take_function(region, function_id as u64, token, planned, class_id as u64, value_size) else {
         return function_id;
     };
     unsafe { *hook = 1 };
@@ -386,6 +387,7 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
 mod callback {
     pub const INITIALIZE: usize = 3;
     pub const SHUTDOWN: usize = 4;
+    pub const MODULE_UNLOAD_STARTED: usize = 15;
     pub const THREAD_DESTROYED: usize = 30;
     pub const EXCEPTION_UNWIND_FUNCTION_ENTER: usize = 62;
     pub const GARBAGE_COLLECTION_STARTED: usize = 73;
@@ -444,7 +446,8 @@ fn start(unknown: *mut c_void) -> Option<()> {
     CALLS.set(Calls::new(region, frequency)).ok()?;
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
-        if mask(info, MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS, HIGH_BASIC_GC) != S_OK {
+        let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS;
+        if mask(info, watched, HIGH_BASIC_GC) != S_OK {
             return None;
         }
         let mapper: unsafe extern "system" fn(*mut c_void, usize, *mut c_void) -> Hresult = method(info, info::SET_FUNCTION_ID_MAPPER2);
@@ -493,6 +496,23 @@ fn class_text() -> String {
 }
 
 unsafe extern "system" fn shutdown(_this: *mut c_void) -> Hresult {
+    S_OK
+}
+
+/// A module unloading, a collectible load context's: its plan is let go before another module can load where it lay.
+unsafe extern "system" fn module_unloading(_this: *mut c_void, module_id: usize) -> Hresult {
+    let Some(calls) = CALLS.get() else { return S_OK };
+    let info = info_object();
+    let mut base = 0usize;
+    let mut name_length = 0u32;
+    let mut assembly = 0usize;
+    unsafe {
+        let module: unsafe extern "system" fn(*mut c_void, usize, *mut usize, u32, *mut u32, *mut u16, *mut usize) -> Hresult = method(info, info::GET_MODULE_INFO);
+        if module(info, module_id, &mut base, 0, &mut name_length, core::ptr::null_mut(), &mut assembly) != S_OK {
+            base = 0;
+        }
+    }
+    plans::unloaded(calls.region, module_id as u64, if base == 0 { u64::MAX } else { base as u64 });
     S_OK
 }
 
@@ -564,6 +584,7 @@ static CALLBACK_TABLE: [Method; callback::COUNT] = {
     table[2] = method!(add_ref);
     table[callback::INITIALIZE] = method!(initialize);
     table[callback::SHUTDOWN] = method!(shutdown);
+    table[callback::MODULE_UNLOAD_STARTED] = method!(module_unloading);
     table[callback::THREAD_DESTROYED] = method!(thread_destroyed);
     table[callback::EXCEPTION_UNWIND_FUNCTION_ENTER] = method!(unwind_enter);
     table[callback::GARBAGE_COLLECTION_STARTED] = method!(collection_started);

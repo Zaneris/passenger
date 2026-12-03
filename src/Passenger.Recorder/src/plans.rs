@@ -5,17 +5,30 @@ use crate::layout::{function, header, module, plan, plan_flags, value_kind};
 use crate::region::Region;
 use core::sync::atomic::Ordering;
 
-/// The offset in the region of the plan of method `token` of the module whose image is at `base`; None for a method the
-/// debugger did not plan, or a module it has not.
-pub fn plan_of(region: Region, base: u64, token: u32) -> Option<usize> {
+/// A planned method of a loaded module: its plan's offset in the region and its module's entry.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Planned {
+    pub plan: usize,
+    pub module: u32,
+}
+
+/// The plan of method `token` of the runtime's module `module_id`, whose image is at `base`; None for a method the
+/// debugger did not plan, or a module it has not. A module's plan is the newest at its base of those no module unloaded
+/// left: the first of its methods to compile takes it as the module's (a module unloaded leaves its image's place to the
+/// next loaded, which the runtime may give its id too).
+pub fn plan_of(region: Region, module_id: u64, base: u64, token: u32) -> Option<Planned> {
     let modules = region.u64(header::MODULES_OFFSET) as usize;
     let used = region.u32(header::MODULES_USED).min(region.u32(header::MODULES_CAPACITY));
     let plans = region.u64(header::PLANS_OFFSET) as usize;
     let capacity = region.u64(header::PLANS_CAPACITY) as usize;
     let row = token & 0x00FF_FFFF;
-    for index in 0..used as usize {
-        let entry = modules + index * module::SIZE;
-        if region.u64(entry + module::BASE) != base {
+    for index in (0..used).rev() {
+        let entry = modules + index as usize * module::SIZE;
+        if region.u64(entry + module::BASE) != base || region.u32(entry + module::GONE) != 0 {
+            continue;
+        }
+        let taken = region.atomic64(entry + module::MODULE_ID)?;
+        if taken.compare_exchange(0, module_id, Ordering::AcqRel, Ordering::Acquire).is_err_and(|other| other != module_id) {
             continue;
         }
         let methods = region.u32(entry + module::METHODS);
@@ -32,9 +45,25 @@ pub fn plan_of(region: Region, base: u64, token: u32) -> Option<usize> {
         if offset + plan::VALUES + 2 * count > capacity || region.u8(planned + plan::FLAGS) & plan_flags::RECORDED == 0 {
             return None;
         }
-        return Some(planned);
+        return Some(Planned { plan: planned, module: index });
     }
     None
+}
+
+/// The runtime's module `module_id`, whose image is at `base`, unloading: its plan, and one at its base no module took,
+/// are gone, so the next module loaded there finds none of its.
+pub fn unloaded(region: Region, module_id: u64, base: u64) {
+    let modules = region.u64(header::MODULES_OFFSET) as usize;
+    let used = region.u32(header::MODULES_USED).min(region.u32(header::MODULES_CAPACITY));
+    for index in 0..used as usize {
+        let entry = modules + index * module::SIZE;
+        let taken = region.u64(entry + module::MODULE_ID);
+        if (taken == module_id || taken == 0 && region.u64(entry + module::BASE) == base)
+            && let Some(gone) = region.atomic32(entry + module::GONE)
+        {
+            gone.store(1, Ordering::Release);
+        }
+    }
 }
 
 /// The token of a state machine's builder field, which its plan gives after its values; 0 for another plan.
@@ -56,7 +85,7 @@ pub fn entry(region: Region, index: u32) -> usize {
 }
 
 /// Takes the next function entry for a hooked function; None where the table is full.
-pub fn take_function(region: Region, function_id: u64, base: u64, token: u32, planned: usize, class_id: u64, value_size: u32) -> Option<u32> {
+pub fn take_function(region: Region, function_id: u64, token: u32, planned: Planned, class_id: u64, value_size: u32) -> Option<u32> {
     let used = region.atomic32(header::FUNCTIONS_USED)?;
     let index = used.fetch_add(1, Ordering::Relaxed);
     if index >= region.u32(header::FUNCTIONS_CAPACITY) {
@@ -65,12 +94,12 @@ pub fn take_function(region: Region, function_id: u64, base: u64, token: u32, pl
     }
     let at = entry(region, index);
     region.set_u64(at + function::FUNCTION_ID, function_id);
-    region.set_u64(at + function::MODULE_BASE, base);
+    region.set_u32(at + function::MODULE, planned.module);
     region.set_u32(at + function::TOKEN, token);
-    region.set_u32(at + function::PLAN, (planned - region.u64(header::PLANS_OFFSET) as usize) as u32);
+    region.set_u32(at + function::PLAN, (planned.plan - region.u64(header::PLANS_OFFSET) as usize) as u32);
     region.set_u64(at + function::CLASS_ID, class_id);
     region.set_u32(at + function::VALUE_SIZE, value_size);
-    region.set_u32(at + function::FLAGS, region.u8(planned + plan::FLAGS) as u32);
+    region.set_u32(at + function::FLAGS, region.u8(planned.plan + plan::FLAGS) as u32);
     Some(index)
 }
 
@@ -79,44 +108,65 @@ mod tests {
     use super::*;
     use crate::ring::tests::region;
 
-    /// Plans module `base` with `methods` rows as the debugger does: method 2 recorded, its this an object, an int beside it.
-    fn plan_module(r: Region, base: u64, methods: u32) {
+    /// Plans a module at `base` with `methods` rows as the debugger does, in the module table's next entry: method 2
+    /// recorded, its this an object, then a value of `second`'s kind.
+    fn plan_module(r: Region, base: u64, methods: u32, second: u8) {
+        let used = r.u32(header::MODULES_USED);
         let plans = r.u64(header::PLANS_OFFSET) as usize;
-        let index = 8usize;
+        let index = 8 + used as usize * 64;
         let blob = index + methods as usize * 4;
         r.set_u8(plans + blob + plan::FLAGS, plan_flags::RECORDED | plan_flags::HAS_THIS);
         r.set_u8(plans + blob + plan::COUNT, 2);
         r.set_u8(plans + blob + plan::RETURN, value_kind::BYTES);
         r.set_u8(plans + blob + plan::VALUES, value_kind::OBJECT);
-        r.set_u8(plans + blob + plan::VALUES + 2, value_kind::BYTES);
+        r.set_u8(plans + blob + plan::VALUES + 2, second);
         r.set_u32(plans + index + 4, blob as u32);
-        let modules = r.u64(header::MODULES_OFFSET) as usize;
+        let modules = r.u64(header::MODULES_OFFSET) as usize + used as usize * module::SIZE;
         r.set_u64(modules + module::BASE, base);
         r.set_u32(modules + module::METHODS, methods);
         r.set_u32(modules + module::INDEX, index as u32);
-        r.set_u32(header::MODULES_USED, 1);
+        r.set_u32(header::MODULES_USED, used + 1);
     }
 
     #[test]
     fn a_planned_method_is_found_by_its_module_and_row() {
         let test = region(1 << 14, 4096);
-        plan_module(test.region, 0x7000, 3);
-        let planned = plan_of(test.region, 0x7000, 0x0600_0002).expect("planned");
-        assert_eq!(test.region.u8(planned + plan::COUNT), 2);
-        assert!(plan_of(test.region, 0x7000, 0x0600_0001).is_none(), "an unplanned row");
-        assert!(plan_of(test.region, 0x7000, 0x0600_0004).is_none(), "a row past the plan");
-        assert!(plan_of(test.region, 0x8000, 0x0600_0002).is_none(), "another module");
+        plan_module(test.region, 0x7000, 3, value_kind::BYTES);
+        let planned = plan_of(test.region, 0xA, 0x7000, 0x0600_0002).expect("planned");
+        assert_eq!((test.region.u8(planned.plan + plan::COUNT), planned.module), (2, 0));
+        assert!(plan_of(test.region, 0xA, 0x7000, 0x0600_0001).is_none(), "an unplanned row");
+        assert!(plan_of(test.region, 0xA, 0x7000, 0x0600_0004).is_none(), "a row past the plan");
+        assert!(plan_of(test.region, 0xB, 0x8000, 0x0600_0002).is_none(), "another module");
+        assert!(plan_of(test.region, 0xB, 0x7000, 0x0600_0002).is_none(), "another module at the base of one that took its plan");
+    }
+
+    #[test]
+    fn a_module_loaded_where_an_unloaded_one_lay_finds_its_own_plan_or_none() {
+        let test = region(1 << 14, 4096);
+        let r = test.region;
+        plan_module(r, 0x7000, 3, value_kind::OBJECT);
+        let first = plan_of(r, 0xA, 0x7000, 0x0600_0002).expect("planned");
+        unloaded(r, 0xA, 0x7000);
+        // The runtime gives the next module loaded there the same id: it finds no plan until the debugger writes its own.
+        assert!(plan_of(r, 0xA, 0x7000, 0x0600_0002).is_none(), "an unloaded module's plan was taken by the next loaded where it lay");
+        plan_module(r, 0x7000, 3, value_kind::BYTES);
+        let second = plan_of(r, 0xA, 0x7000, 0x0600_0002).expect("planned again");
+        assert!(second != first && r.u8(second.plan + plan::VALUES + 2) == value_kind::BYTES && second.module == 1, "the module found another's plan");
+        // One planned and unloaded before any of its methods compiled is let go by its base.
+        plan_module(r, 0x9000, 3, value_kind::OBJECT);
+        unloaded(r, 0xC, 0x9000);
+        assert!(plan_of(r, 0xD, 0x9000, 0x0600_0002).is_none(), "a plan no module took outlived its module's unload");
     }
 
     #[test]
     fn a_full_function_table_hooks_no_more() {
         let test = region(1 << 14, 4096);
-        plan_module(test.region, 0x7000, 3);
-        let planned = plan_of(test.region, 0x7000, 0x0600_0002).expect("planned");
+        plan_module(test.region, 0x7000, 3, value_kind::BYTES);
+        let planned = plan_of(test.region, 0xA, 0x7000, 0x0600_0002).expect("planned");
         for i in 0..16 {
-            assert_eq!(take_function(test.region, i, 0x7000, 0x0600_0002, planned, 0, 0), Some(i as u32));
+            assert_eq!(take_function(test.region, i, 0x0600_0002, planned, 0, 0), Some(i as u32));
         }
-        assert_eq!(take_function(test.region, 99, 0x7000, 0x0600_0002, planned, 0, 0), None);
+        assert_eq!(take_function(test.region, 99, 0x0600_0002, planned, 0, 0), None);
         assert_eq!(test.region.u32(header::FUNCTIONS_USED), 16);
     }
 }

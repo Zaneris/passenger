@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 4;
+    public const uint Version = 5;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -90,14 +90,18 @@ public static class RecorderLayout
     }
 
     /// <summary>A module's entry in the module table: its image's base address (u64), how many methods its plan covers
-    /// (u32: rows of the method table), and where in the plans its index is (u32: one u32 for each method by its row, the
-    /// offset of its plan in the plans, 0 for a method not recorded).</summary>
+    /// (u32: rows of the method table), where in the plans its index is (u32: one u32 for each method by its row, the
+    /// offset of its plan in the plans, 0 for a method not recorded), the runtime's id of the module that took it (u64,
+    /// the recorder's, 0 before one has), and whether that module unloaded (u32, either side's: nonzero once it has, so
+    /// one loaded where it lay never takes its plan).</summary>
     public static class Module
     {
-        public const int Size = 16;
+        public const int Size = 32;
         public const int Base = 0;
         public const int Methods = 8;
         public const int Index = 12;
+        public const int ModuleId = 16;
+        public const int Gone = 24;
     }
 
     /// <summary>A method's plan: its <see cref="PlanFlags"/> (u8), how many values a call has (u8, its this first), what its
@@ -142,14 +146,14 @@ public static class RecorderLayout
         ThisValue = 4,
     }
 
-    /// <summary>A function the recorder hooked, an entry of 64 bytes: the runtime's id for it, its module's base, its token,
+    /// <summary>A function the recorder hooked, an entry of 64 bytes: the runtime's id for it, its module's entry (u32), its token,
     /// its plan's offset, its class's id, a struct's size, the limit's window and count, its <see cref="PlanFlags"/>, the calls the
     /// limit left out and those recorded.</summary>
     public static class Function
     {
         public const int Size = 64;
         public const int FunctionId = 0;
-        public const int ModuleBase = 8;
+        public const int Module = 8;
         public const int Token = 16;
         public const int Plan = 20;
         public const int ClassId = 24;

@@ -50,6 +50,10 @@ public partial class ManagedDebugger
     /// <summary>The method of each function the recorder hooked, by its index, read once.</summary>
     private readonly Dictionary<uint, RecordedMethod?> _ringFunctions = [];
 
+    /// <summary>Each module planned, by its entry in the region's module table, which the functions hooked by its plan name;
+    /// one unloaded is let go.</summary>
+    private readonly Dictionary<uint, ModuleInfo> _plannedModules = [];
+
     /// <summary>What a recording says of each method it records, read once.</summary>
     private readonly Dictionary<(ModuleInfo Module, int Token), RecordedMethod> _recordedMethods = [];
 
@@ -175,9 +179,30 @@ public partial class ManagedDebugger
         }
         IReadOnlyList<ModuleMetadataReader.AsyncMethod> async = [.. module.MetadataReader.RecordedAsyncMethods()];
         IEnumerable<int> tokens = module.MetadataReader.RecordedMethodTokens().Concat(async.Select(method => method.Kickoff));
-        bool planned = RecorderPlans.Write(_recorder, module.Module.BaseAddress.Value, module.MetadataReader, tokens, async);
-        _logger?.Invoke(planned ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
+        uint? planned = RecorderPlans.Write(_recorder, module.Module.BaseAddress.Value, module.MetadataReader, tokens, async);
+        if (planned is uint entry)
+        {
+            _plannedModules[entry] = module;
+        }
+        _logger?.Invoke(planned is not null ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
+
+    /// <summary>A planned module unloading, at its event's stop: what its calls recorded read into moments while its metadata
+    /// is at hand, then its plan let go on both sides, so a module loaded where its image lay records by its own plan alone.</summary>
+    private void RecordingUnloaded(ModuleInfo module)
+    {
+        if (_recorder is not { } region || _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is not { Value: not null } unloaded)
+        {
+            return;
+        }
+        ReadRecorded();
+        RecorderPlans.Unloaded(region, unloaded.Key);
+        _plannedModules.Remove(unloaded.Key);
+    }
+
+    /// <summary>The module a hooked function's plan is of, by the entry the recorder wrote it under; null for one unloaded
+    /// or none the debugger planned.</summary>
+    private ModuleInfo? PlannedModuleOf(RecorderRegion region, long entry) => _plannedModules.GetValueOrDefault(region.Read32(entry + RecorderLayout.Function.Module));
 
     /// <summary>Reads what the recorder added since the last read into moments, <see cref="MostMoments"/> of them at most,
     /// each method's newest within its share (<see cref="RecordedShares"/>): at a stop, where no thread of the program writes.</summary>
@@ -277,9 +302,8 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
         int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
-        ModuleInfo? module = _modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode);
+        ModuleInfo? module = PlannedModuleOf(region, entry);
         RecordedMethod? method = module is null ? null : MethodRecorded(module, token);
         _ringFunctions[index] = method;
         return method;

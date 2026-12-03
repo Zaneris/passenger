@@ -76,9 +76,8 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
         int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
-        if (_modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode) is not { } module)
+        if (PlannedModuleOf(region, entry) is not { } module)
         {
             return null;
         }

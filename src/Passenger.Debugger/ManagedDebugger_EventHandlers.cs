@@ -411,6 +411,7 @@ public partial class ManagedDebugger
             Continue(clearVariables: false);
             return;
         }
+        RecordingUnloaded(moduleInfo);
         _modules.Remove(moduleInfo.Module);
 
         _logger?.Invoke($"Module unloaded: {moduleInfo.ModulePath} from 0x{(long)moduleInfo.BaseAddress:X}");

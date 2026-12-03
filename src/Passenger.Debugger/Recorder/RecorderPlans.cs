@@ -15,15 +15,16 @@ internal static class RecorderPlans
     internal readonly record struct Shape(RecorderLayout.ValueKind Kind, byte Size);
 
     /// <summary>Writes the plan of a module whose image is at <paramref name="imageBase"/>: its methods' rows indexed, each
-    /// recorded one's shape; false where the region has no room left, the module then unrecorded.</summary>
-    public static bool Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens, IEnumerable<ModuleMetadataReader.AsyncMethod> asyncMethods)
+    /// recorded one's shape; its entry in the module table, which the functions the recorder hooks by it name, or null where
+    /// the region has no room left, the module then unrecorded.</summary>
+    public static uint? Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens, IEnumerable<ModuleMetadataReader.AsyncMethod> asyncMethods)
     {
         MetadataReader reader = module.PeMetadataReader;
         int methods = reader.GetTableRowCount(TableIndex.MethodDef);
         uint used = region.Read32(RecorderLayout.Header.ModulesUsed);
         if (used >= region.Read32(RecorderLayout.Header.ModulesCapacity) || methods == 0)
         {
-            return false;
+            return null;
         }
         long plans = (long)region.Read64(RecorderLayout.Header.PlansOffset);
         long capacity = (long)region.Read64(RecorderLayout.Header.PlansCapacity);
@@ -40,7 +41,7 @@ internal static class RecorderPlans
             int length = RecorderLayout.Plan.Values + 2 * shaped.Values.Length;
             if (next + length > capacity || shaped.Values.Length > byte.MaxValue)
             {
-                return false;
+                return null;
             }
             long blob = plans + next;
             region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | (shaped.HasThis ? RecorderLayout.PlanFlags.HasThis : 0)
@@ -67,7 +68,7 @@ internal static class RecorderPlans
             int length = RecorderLayout.Plan.Values + 2 + 4;
             if (next + length > capacity)
             {
-                return false;
+                return null;
             }
             long blob = plans + next;
             region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | RecorderLayout.PlanFlags.HasThis | RecorderLayout.PlanFlags.StateMachine));
@@ -85,9 +86,20 @@ internal static class RecorderPlans
         region.Write64(entry + RecorderLayout.Module.Base, imageBase);
         region.Write32(entry + RecorderLayout.Module.Methods, (uint)methods);
         region.Write32(entry + RecorderLayout.Module.Index, (uint)index);
+        region.Write64(entry + RecorderLayout.Module.ModuleId, 0);
+        region.Write32(entry + RecorderLayout.Module.Gone, 0);
         // Counted last, so the recorder finds a module only whole.
         region.Write32(RecorderLayout.Header.ModulesUsed, used + 1);
-        return true;
+        return used;
+    }
+
+    /// <summary>A planned module unloaded: its entry let go, so a module loaded where its image lay never takes its plan.</summary>
+    public static void Unloaded(RecorderRegion region, uint module)
+    {
+        if (module < Math.Min(region.Read32(RecorderLayout.Header.ModulesUsed), region.Read32(RecorderLayout.Header.ModulesCapacity)))
+        {
+            region.Write32((long)region.Read64(RecorderLayout.Header.ModulesOffset) + module * (long)RecorderLayout.Module.Size + RecorderLayout.Module.Gone, 1);
+        }
     }
 
     /// <summary>A method's values' shapes, its this first where it has one, and its return's; null for one whose signature
