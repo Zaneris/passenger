@@ -5,7 +5,8 @@ namespace Passenger.UnitTests;
 
 /// <summary>A console's SQL split into what runs, as each database reads it: a semicolon inside a string, a quoted name, a
 /// comment or a dollar quote ends nothing, a routine's body is one statement, and SQL Server's GO ends a batch; what each
-/// run does to its database, which read-only and production connections hold it to; the parameters each database's driver
+/// run does to its database, which read-only and production connections hold it to; a DuckDB statement's relative paths
+/// where it reads files made the open folder's; the parameters each database's driver
 /// takes in it; the names its connection's schema does not hold; each database's plan read as one tree; its layout by
 /// Reformat Code, comments and strings kept; rows written as each database's inserts; what an import makes of a file's
 /// text: a new column's type, a value of a column's type, and which column each of the file's goes into; a tunnel's
@@ -163,6 +164,23 @@ public sealed class SqlTextTests
             ("START TRANSACTION", DatabaseKind.MySql, "START TRANSACTION", SqlTransaction.Begin),
             ("a COMMIT among other statements", DatabaseKind.Sqlite, "UPDATE t SET a = 1; COMMIT", null),
         }, row => Assert.Equal(row.Transaction, SqlText.TransactionOf(row.Sql, row.Kind)), row => row.Holds);
+        const string Folder = "/work/shop";
+        static string In(string relative) => "'" + Path.Join(Folder, relative).Replace("'", "''", StringComparison.Ordinal) + "'";
+        Cases.Each(new (string Holds, string Sql, string Rooted)[]
+        {
+            ("a string standing as a table, a join's and a subquery's, read in the folder", "SELECT * FROM 'data/sales.csv' s JOIN 'stock.parquet' k USING (item) WHERE item IN (SELECT item FROM 'more.csv')",
+                $"SELECT * FROM {In("data/sales.csv")} s JOIN {In("stock.parquet")} k USING (item) WHERE item IN (SELECT item FROM {In("more.csv")})"),
+            ("a reading function's first argument and list read in the folder, its options and a string elsewhere as written",
+                "SELECT * FROM read_csv('a.csv', delim = ';'), read_parquet(['b.parquet', 'c/*.parquet']) WHERE name = 'a.csv'",
+                $"SELECT * FROM read_csv({In("a.csv")}, delim = ';'), read_parquet([{In("b.parquet")}, {In("c/*.parquet")}]) WHERE name = 'a.csv'"),
+            ("COPY's file read and written in the folder", "COPY (FROM 'in.csv') TO 'out.csv' (HEADER)", $"COPY (FROM {In("in.csv")}) TO {In("out.csv")} (HEADER)"),
+            ("ATTACH's database in the folder", "ATTACH IF NOT EXISTS 'x.duckdb' AS x", $"ATTACH IF NOT EXISTS {In("x.duckdb")} AS x"),
+            ("a full path, the home folder's and an address as written", "SELECT * FROM '/data/x.csv' JOIN '~/y.csv' USING (a) JOIN 's3://b/z.csv' USING (a)",
+                "SELECT * FROM '/data/x.csv' JOIN '~/y.csv' USING (a) JOIN 's3://b/z.csv' USING (a)"),
+            ("a function's FROM is no table's", "SELECT EXTRACT(YEAR FROM '2024-01-03'::DATE), TRIM(BOTH 'x' FROM 'xax') FROM t",
+                "SELECT EXTRACT(YEAR FROM '2024-01-03'::DATE), TRIM(BOTH 'x' FROM 'xax') FROM t"),
+            ("a quote in a path is doubled again", "FROM 'it''s.csv'", $"FROM {In("it's.csv")}"),
+        }, row => Assert.Equal(row.Rooted, SqlText.Rooted(row.Sql, Folder)), row => row.Holds);
         Cases.Each(new (string Holds, DatabaseKind Kind, string[] Runs, string[] Asked)[]
         {
             ("SQL Server's @name, its batch's DECLAREd variables, @@ globals and a string's @ passed over", DatabaseKind.SqlServer,

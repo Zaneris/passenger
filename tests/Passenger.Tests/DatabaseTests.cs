@@ -1051,7 +1051,7 @@ public sealed class DatabaseTests
                     DuckDbNative.Given = null;
                 }
             });
-            Flow.Step("a console's in-process database reaches files only inside the open folder: outside it, a relative path, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
+            Flow.Step("a console's in-process database reaches files only inside the open folder, a relative path read there: outside it, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
             {
                 // An agent opens what the person's double click opens, a table's data, as nothing there asks; a console stays the person's.
                 DatabaseSource stock = window.Database.Sources.Single(s => s.Kind == DatabaseKind.DuckDb);
@@ -1089,11 +1089,9 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == stock.Id, "stock.duckdb's console");
                 SqlConsole duck = window.EditorArea.ActiveGroup.Console!.Console!;
-                // A relative path is read from Passenger's own working folder first, outside the open one, so it is refused too.
                 foreach ((string statement, string refused) in new[]
                 {
                     ($"SELECT content FROM read_text('{secret}')", Refusals.DuckDbFileOutside(secret).Shown),
-                    ("SELECT * FROM 'data/sales.csv'", Refusals.DuckDbFileOutside("data/sales.csv").Shown),
                     ("SELECT * FROM read_csv('https://example.invalid/sales.csv')", Refusals.DuckDbFileOutside("https://example.invalid/sales.csv").Shown),
                     ($"COPY (SELECT 1 AS a) TO '{Path.Combine(outside, "copied.csv")}'", Refusals.DuckDbFileOutside(Path.Combine(outside, "copied.csv")).Shown),
                     ($"SET log_query_path = '{Path.Combine(outside, "log.txt")}'", "the configuration has been locked"),
@@ -1106,6 +1104,10 @@ public sealed class DatabaseTests
                 }
                 Run(window, "SELECT 1 AS after_locked_settings");
                 Assert.True(duck.Results is [{ Error: null }], $"A statement after the refused ones failed, as a query log set outside the folder would fail it: {duck.Said.English}");
+                // A relative path is read in the open folder, never in Passenger's own working folder.
+                Run(window, "SELECT sum(sold) AS sold FROM 'data/sales.csv'");
+                Assert.True(duck.Results is [{ Error: null, Sets: [var sold] }] && sold.Cell(0, 0) == "15",
+                    $"DuckDB's console read no data/sales.csv in the open folder by its relative path: {duck.Said.English}");
 
                 // SQLite's console attaches, and vacuums into, a database inside the folder alone.
                 string elsewhere = Path.Combine(outside, "elsewhere.db");

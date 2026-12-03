@@ -87,6 +87,74 @@ public static class SqlText
         return tokens;
     }
 
+    /// <summary>The table functions whose first argument, a path or a list of them, DuckDB reads files by.</summary>
+    private static readonly HashSet<string> DuckDbFileFunctions =
+    [
+        "READ_CSV", "READ_CSV_AUTO", "SNIFF_CSV", "READ_PARQUET", "PARQUET_SCAN", "PARQUET_METADATA", "PARQUET_SCHEMA", "PARQUET_FILE_METADATA",
+        "PARQUET_KV_METADATA", "READ_JSON", "READ_JSON_AUTO", "READ_JSON_OBJECTS", "READ_JSON_OBJECTS_AUTO", "READ_NDJSON", "READ_NDJSON_AUTO",
+        "READ_NDJSON_OBJECTS", "READ_TEXT", "READ_BLOB", "GLOB",
+    ];
+
+    /// <summary>A DuckDB statement with each relative path written where DuckDB reads a file by it made the full path in
+    /// <paramref name="folder"/>, which DuckDB would otherwise read from Passenger's own working folder: a string standing
+    /// as a table (after FROM or JOIN, at a query's own level), the first argument, or a list of them, of a function reading
+    /// files (<see cref="DuckDbFileFunctions"/>), and COPY's file, ATTACH's database, EXPORT's and IMPORT's folder. A path rooted, of the
+    /// home folder (~), or naming a scheme (s3://, :memory:) is left as written, as is a string anywhere else.</summary>
+    public static string Rooted(string statement, string folder)
+    {
+        // Its words and symbols (a quoted name standing for none) with their brackets' depth, and its strings, each in its place.
+        List<(string Word, int Start, int End, int Depth, bool Text)> items = [.. Tokens(statement, DatabaseKind.DuckDb).Select(t => (t.Quoted ? "\"" : t.Word, t.Start, t.End, t.Depth, false))];
+        for (int i = 0; i < statement.Length;)
+        {
+            if (Skipped(statement, i, DatabaseKind.DuckDb) is not { } past)
+            {
+                i++;
+                continue;
+            }
+            if (statement[i] == '\'' && past - i >= 2)
+            {
+                items.Add((statement[(i + 1)..(past - 1)].Replace("''", "'", StringComparison.Ordinal), i, past, -1, true));
+            }
+            i = past;
+        }
+        items.Sort((one, other) => one.Start.CompareTo(other.Start));
+        string first = items.Where(item => !item.Text).Select(item => item.Word).FirstOrDefault() ?? string.Empty;
+        System.Text.StringBuilder rooted = new(statement.Length);
+        int written = 0;
+        bool listed = false;
+        for (int at = 0; at < items.Count; at++)
+        {
+            (string word, int start, int end, _, bool text) = items[at];
+            string before = Word(at - 1);
+            listed = !text && word == "[" && before == "(" && DuckDbFileFunctions.Contains(Word(at - 2)) || listed && !(!text && word == "]");
+            bool path = text && (before is "FROM" or "JOIN" && Queried(at - 1)
+                || before == "(" && DuckDbFileFunctions.Contains(Word(at - 2))
+                || listed && before is "[" or ","
+                || first == "COPY" && before == "TO"
+                || first == "ATTACH" && before is "ATTACH" or "DATABASE" or "EXISTS"
+                || first is "EXPORT" or "IMPORT" && before == "DATABASE");
+            if (path && Relative(word))
+            {
+                rooted.Append(statement, written, start - written).Append('\'').Append(Path.Join(folder, word).Replace("'", "''", StringComparison.Ordinal)).Append('\'');
+                written = end;
+            }
+        }
+        return written == 0 ? statement : rooted.Append(statement, written, statement.Length - written).ToString();
+
+        // A word or symbol at a place, empty for a string or none.
+        string Word(int at) => at >= 0 && !items[at].Text ? items[at].Word : string.Empty;
+
+        // A FROM or JOIN of a query, at no bracket or in one a query opens, never a function's (EXTRACT(YEAR FROM …)).
+        bool Queried(int at)
+        {
+            int depth = items[at].Depth;
+            int open = items.FindLastIndex(at, item => !item.Text && item.Word == "(" && item.Depth == depth);
+            return depth == 0 || open >= 0 && Word(open + 1) is "SELECT" or "WITH" or "FROM" or "VALUES" or "TABLE" or "SUMMARIZE" or "PIVOT" or "UNPIVOT" or "(";
+        }
+
+        static bool Relative(string path) => path.Length > 0 && !Path.IsPathRooted(path) && !path.Contains(':', StringComparison.Ordinal) && !path.StartsWith('~');
+    }
+
     /// <summary>Where a string, quoted name or comment starting at <paramref name="at"/> ends, or null where none starts there.</summary>
     public static int? Skipped(string sql, int at, DatabaseKind kind)
     {

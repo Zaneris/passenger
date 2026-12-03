@@ -637,7 +637,7 @@ internal static partial class DatabaseClient
             try
             {
                 await using DbCommand command = connection.CreateCommand();
-                command.CommandText = values is null ? run : Bind(command, run, parameters[at], values, source.Kind);
+                command.CommandText = InFolder(source, values is null ? run : Bind(command, run, parameters[at], values, source.Kind));
                 command.Transaction = transaction;
                 command.CommandTimeout = 0;
                 using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
@@ -729,6 +729,11 @@ internal static partial class DatabaseClient
         return parameter;
     }
 
+    /// <summary>A statement as it is sent: DuckDB's with a relative path where it reads a file made the open folder's, once the
+    /// folder is trusted (<see cref="SqlText.Rooted"/>); any other as written.</summary>
+    private static string InFolder(DatabaseSource source, string statement) =>
+        source.Kind == DatabaseKind.DuckDb && DatabaseReach.Of(source) is { } folder ? SqlText.Rooted(statement, folder) : statement;
+
     /// <summary>A statement's plan as its database explains it without running it (<see cref="SqlPlans"/>), its parameters
     /// given the <paramref name="values"/> asked; SQL Server's asked of a session that only plans.</summary>
     internal static async Task<PlanStep> ExplainAsync(DatabaseSource source, string statement, IReadOnlyDictionary<string, string>? values, CancellationToken cancel)
@@ -744,7 +749,7 @@ internal static partial class DatabaseClient
         string asked = SqlPlans.Asked(statement, source.Kind);
         await using DbCommand command = connection.CreateCommand();
         command.CommandTimeout = 60;
-        command.CommandText = values is null ? asked : Bind(command, asked, SqlParameters.Of([asked], source.Kind)[0], values, source.Kind);
+        command.CommandText = InFolder(source, values is null ? asked : Bind(command, asked, SqlParameters.Of([asked], source.Kind)[0], values, source.Kind));
         DatabaseRows rows;
         await using (DbDataReader reader = await command.ExecuteReaderAsync(cancel))
         {

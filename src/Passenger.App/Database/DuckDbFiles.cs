@@ -3,8 +3,8 @@ using Passenger.Core;
 namespace Passenger.App.Database;
 
 /// <summary>The open folder's Parquet and CSV files as a DuckDB connection reads them: listed under a schema of their own by
-/// their paths from the folder, each read by its full path, as DuckDB reads nothing else (<see cref="DatabaseReach"/>), so a
-/// console reads one as <c>SELECT * FROM '/work/shop/sales/2026.parquet'</c> too.</summary>
+/// their paths from the folder, each read by its full path, as DuckDB reads nothing else (<see cref="DatabaseReach"/>), a
+/// console's <c>SELECT * FROM 'sales/2026.parquet'</c> made one (<see cref="SqlText.Rooted"/>).</summary>
 public static class DuckDbFiles
 {
     /// <summary>The schema the folder's files are listed under, a name no DuckDB catalog gives its own.</summary>
