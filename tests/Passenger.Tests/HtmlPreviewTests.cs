@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// draws: what the page is given and when, the text as the editor has it with the file's folder for its relative
 /// addresses, again once typing pauses and not before; off until the strip's toggle turns it on; the page kept from
 /// going elsewhere, the banner over it opening where it went only when asked; what Git leaves out below its folder
-/// refused it; and, where a window is seen, its folder's stylesheet and picture loaded.</summary>
+/// refused it; none given of a folder not trusted; and, where a window is seen, its folder's stylesheet and picture loaded.</summary>
 public sealed partial class HtmlPreviewTests : IDisposable
 {
     private const string Page = "<!doctype html>\n<html>\n  <head><link rel=\"stylesheet\" href=\"site.css\"></head>\n  <body><h1>Hello</h1></body>\n</html>\n";
@@ -25,8 +25,8 @@ public sealed partial class HtmlPreviewTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    /// <summary>An HTML page is given its text, served what its folder holds and Git keeps, and kept from going
-    /// elsewhere.</summary>
+    /// <summary>An HTML page is given its text, served what its folder holds and Git keeps, kept from going elsewhere, and
+    /// given nothing of a folder not trusted.</summary>
     [AvaloniaFact]
     public void An_html_page_is_served_its_own_folder_alone()
     {
@@ -38,6 +38,9 @@ public sealed partial class HtmlPreviewTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<HtmlPreviewTests>(nameof(An_HTML_page_is_kept_from_going_elsewhere_and_the_banner_over_it_opens_where_it_went_only_when_asked),
             test => test.An_HTML_page_is_kept_from_going_elsewhere_and_the_banner_over_it_opens_where_it_went_only_when_asked());
+        OpenWindows.CloseAll();
+        Flow.StepApart<HtmlPreviewTests>(nameof(An_HTML_page_of_a_folder_not_trusted_is_given_nothing_until_the_folder_is_trusted),
+            test => test.An_HTML_page_of_a_folder_not_trusted_is_given_nothing_until_the_folder_is_trusted());
     }
 
     /// <summary>Where a window is seen, an HTML page loads its folder's stylesheet and picture as it is
@@ -138,6 +141,36 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Ui.Click(preview.OpenLink);
         Ui.WaitFor(() => window.EditorArea.Active?.Path == other, () => $"the banner's Open in Editor to open {other}, not {window.EditorArea.Active?.Path}");
         Ui.WaitFor(() => preview.Given is not null && preview.Refused is null, () => $"the page of {other} given with nothing said over it, not '{preview.Refused}'");
+        window.Close();
+    }
+
+    /// <summary>A page's scripts are its folder's code: the page of a folder not trusted is given nothing, which its place
+    /// says, until the folder is trusted.</summary>
+    private void An_HTML_page_of_a_folder_not_trusted_is_given_nothing_until_the_folder_is_trusted()
+    {
+        string index = Path.Combine(folder, "index.html");
+        File.WriteAllText(index, Page);
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Assert.Null(window.OpenFile(index));
+        Ui.Settle();
+        EditorGroup group = window.EditorArea.ActiveGroup;
+        Ui.Click(group.PreviewToggle);
+        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("The toggle showed no page beside the HTML file");
+        if (HtmlPreview.WhyNone() is { } why)
+        {
+            window.Close();
+            Assert.Skip($"This system shows no page: {why}");
+        }
+        Ui.Settle();
+        Assert.True(preview.Given is null && preview.Loads == 0 && preview.Said == Refusals.Untrusted.Shown,
+            $"The page of a folder not trusted was given {preview.Loads} times, saying '{preview.Said}' in its place");
+
+        Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+        Ui.WaitFor(() => preview.Given is { } given && given.Html == Page && preview.Said is null,
+            () => $"the page given once the folder is trusted ({preview.Loads} given, '{preview.Said}' said in its place)");
         window.Close();
     }
 

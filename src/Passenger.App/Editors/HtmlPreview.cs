@@ -16,7 +16,8 @@ namespace Passenger.App.Editors;
 /// never leaves itself: where it would go elsewhere, by a link or its own script, the banner over it says where and opens
 /// it only when asked, a web page in the browser and a file of this machine in the editor; it says too what was not served
 /// to it. A page setting no background stands on a browser's white, whatever the window's look. A Linux without WebKitGTK
-/// 4.1 says so in the page's place; a window nobody sees is given the page with no web view to show it.</summary>
+/// 4.1 says so in the page's place, as does a file of a folder not trusted, whose page's scripts are its code
+/// (<see cref="WorkspaceTrust"/>); a window nobody sees is given the page with no web view to show it.</summary>
 public sealed class HtmlPreview : DockPanel
 {
     private static readonly Lazy<Words?> Lacking = new(() => OperatingSystem.IsLinux() && !Present("libwebkit2gtk-4.1.so.0") ? EditorWords.NoWebKitGtk : null);
@@ -35,6 +36,12 @@ public sealed class HtmlPreview : DockPanel
     private (Uri To, Action? Open, bool Never)? wentAway;
     private NativeWebView? view;
     private readonly FollowedDocument followed;
+
+    /// <summary>Whether this system shows no page (<see cref="WhyNone"/>), said in the page's place for good.</summary>
+    private readonly bool lacking;
+
+    /// <summary>Whether the file shown is of a folder not trusted, its page withheld and that said in its place.</summary>
+    private bool withheld;
 
     /// <summary>On Windows, what answers the web view's requests of the page and its folder; null elsewhere, before the
     /// web view is ready, and where WebView2 refused.</summary>
@@ -66,11 +73,37 @@ public sealed class HtmlPreview : DockPanel
         Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
         open = banner.Link(EditorWords.OpenWhereWent, () => wentAway?.Open?.Invoke());
         Children.Add(banner);
+        said.Margin = new Avalonia.Thickness(16);
         if (WhyNone() is { } why)
         {
+            lacking = true;
             said.Say(why);
-            said.Margin = new Avalonia.Thickness(16);
             Children.Add(said);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        WorkspaceTrust.Changed += OnTrustChanged;
+        FollowTrust();
+    }
+
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        WorkspaceTrust.Changed -= OnTrustChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnTrustChanged(object? sender, EventArgs e) => UiThread.Post(FollowTrust);
+
+    /// <summary>The file's page given again where its folder's trust no longer stands as it did when last given: shown once
+    /// trusted, withheld once its trust is taken back.</summary>
+    private void FollowTrust()
+    {
+        if (followed.Document is { } shown && !lacking && VisualRoot is not null && WorkspaceTrust.Trusts(shown.Path) == withheld)
+        {
+            IdeErrors.Observe(GiveAsync());
         }
     }
 
@@ -128,9 +161,19 @@ public sealed class HtmlPreview : DockPanel
     /// first for where it was scrolled to, unless the last one given has yet to load.</summary>
     private async Task GiveAsync()
     {
-        if (followed.Document is not { } shown || said.Parent is not null)
+        if (followed.Document is not { } shown || lacking)
         {
             return;
+        }
+        if (!WorkspaceTrust.Trusts(shown.Path))
+        {
+            Withhold();
+            return;
+        }
+        if (withheld)
+        {
+            withheld = false;
+            Children.Remove(said);
         }
         string folder = Path.GetDirectoryName(shown.Path) ?? shown.Path;
         Uri at = new(shown.Path);
@@ -277,10 +320,38 @@ public sealed class HtmlPreview : DockPanel
         Landed++;
     }
 
+    /// <summary>The page of a file of a folder not trusted is given nothing, the web view taken away with any page it held
+    /// (its scripts with it), and that said in its place; a give under way goes no further.</summary>
+    private void Withhold()
+    {
+        gives++;
+        Given = null;
+        held = null;
+        landing = false;
+        place = null;
+        notServed.Clear();
+        wentAway = null;
+        Tell();
+        if (view is not null)
+        {
+            Children.Remove(view);
+        }
+        said.Say(Refusals.Untrusted);
+        if (!withheld)
+        {
+            withheld = true;
+            Children.Add(said);
+        }
+    }
+
     private NativeWebView View()
     {
         if (view is not null)
         {
+            if (view.Parent is null)
+            {
+                Children.Add(view);
+            }
             return view;
         }
         view = new NativeWebView { Background = Avalonia.Media.Brushes.White };
