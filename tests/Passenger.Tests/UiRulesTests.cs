@@ -5717,6 +5717,38 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        line.Bind(TextBlock.FontFamilyProperty, line.GetResourceObservable(CodeFonts.Key));");
     }
 
+    /// <summary>A refusal reaches the status bar one way, through MainWindow.Refuse, which a screen reader hears at once as
+    /// every refusal is heard: one of Refusals' words told the status bar otherwise in the window's own code (its words set,
+    /// said politely, or said as an error) fails here, naming its line.</summary>
+    [Fact]
+    public void Every_refusal_the_status_bar_says_is_said_through_Refuse()
+    {
+        Regex past = new(@"\bstatus\.(?:Text\s*=|Say\(|Tell\()\s*Refusals\.|(?<![.\w])Say\(\s*Refusals\.");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && f.Text.Contains("partial class MainWindow", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
+            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal) && past.IsMatch(l.Text))
+            .Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(found.Length == 0, $"{found.Length} refusals reach the status bar past Refuse, so a screen reader hears them politely, after what it "
+            + $"was saying, where every refusal is heard at once: say each through Refuse:\n{string.Join("\n", found)}");
+        Assert.Matches(past, "            status.Text = Refusals.UsagesUnread(word.Name, failed.Why);");
+        Assert.DoesNotMatch(past, "            Refuse(Refusals.UsagesUnread(word.Name, failed.Why));");
+    }
+
+    /// <summary>A control's accessible name is words a person hears, in their language: one named by an identifier the code
+    /// keeps (a tab's id, a const string) reads the id to a screen reader in every language and fails here, naming its line.</summary>
+    [Fact]
+    public void No_accessible_name_is_an_identifier_the_code_keeps()
+    {
+        List<(string Path, string Text)> files = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))];
+        HashSet<string> constants = [.. files.SelectMany(f => Regex.Matches(f.Text, @"\bconst\s+string\s+(\w+)\s*=").Select(m => m.Groups[1].Value))];
+        Regex named = new(@"\bAutomationProperties\.SetName\(\s*[^,]+,\s*(\w+)\s*\)");
+        string[] found = [.. files.SelectMany(f => named.Matches(f.Text).Where(m => constants.Contains(m.Groups[1].Value)).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(constants.Count > 100, $"Only {constants.Count} constants were found: the search no longer reads them");
+        Assert.True(found.Length == 0, $"{found.Length} controls are named for a screen reader by an identifier the code keeps, which reads the same in "
+            + $"every language: name each in words through ShownWords:\n{string.Join("\n", found)}");
+        Assert.Matches(named, "        Avalonia.Automation.AutomationProperties.SetName(snapshots, SnapshotsTab);");
+    }
+
     /// <summary>Muted words are made one way, by the muted class (MutedText, or the class on a TextBlock of its own), so a
     /// change to how muted words look is made once: a TextBlock's foreground bound by hand to the muted colour fails here.</summary>
     [Gate]

@@ -96,7 +96,7 @@ public partial class MainWindow
         string version = GodotDocs.VersionOf((await BackgroundWork.Run(() => GodotLaunch.Found(godot)))?.Version);
         if (await assist.ShaderHelpAsync(shader, offset, version) is not ({ } page, { } name))
         {
-            Say(Refusals.NoShaderDocumentation);
+            Refuse(Refusals.NoShaderDocumentation);
             ActionWork.Tell(false, Refusals.NoShaderDocumentation);
             return;
         }

@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         if (Solution is not { } solution)
         {
-            status.Text = Refusals.NoSolution;
+            Refuse(Refusals.NoSolution);
             return null;
         }
         AspireOrchestrationDialog dialog = new(solution.Name, session.Workspace?.Projects ?? []);

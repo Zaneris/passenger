@@ -1,5 +1,4 @@
 using Passenger.App.Editors;
-using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -58,7 +57,18 @@ public partial class MainWindow
     private void FollowVim(CodeEditor editor)
     {
         editor.VimAsked += (_, request) => OnVimAsked(editor, request);
-        editor.VimSaid += (_, said) => status.Say(said.Text, said.Error ? ProblemSeverity.Error : null);
+        editor.VimSaid += (_, said) =>
+        {
+            // Vim's errors are refusals of what was typed, said as every refusal is.
+            if (said.Error)
+            {
+                Refuse(said.Text);
+            }
+            else
+            {
+                status.Say(said.Text, null);
+            }
+        };
         editor.VimJumped += (_, from) =>
         {
             if (editor == Editors.CodeEditor)
@@ -162,14 +172,14 @@ public partial class MainWindow
         };
         if (vimRunWork is not null)
         {
-            status.Say(WindowWords.VimRunsOneAtATime(named), ProblemSeverity.Error);
+            Refuse(WindowWords.VimRunsOneAtATime(named));
             return;
         }
         IReadOnlyList<string> commands = Vim.Bars(line);
         IReadOnlyList<VimStop> stops = VimStops(kind);
         if (stops.Count == 0)
         {
-            status.Say(WindowWords.VimNoPlaces(named), null);
+            Refuse(WindowWords.VimNoPlaces(named));
             return;
         }
         List<string> passed = [];

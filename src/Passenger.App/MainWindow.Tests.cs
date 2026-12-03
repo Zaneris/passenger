@@ -386,7 +386,7 @@ public partial class MainWindow
         {
             reload?.Hook.Dispose();
             recorder?.Dispose();
-            Say(Refusals.Unattached(Testing.TestingWords.TestsProgram, unattached));
+            Refuse(Refusals.Unattached(Testing.TestingWords.TestsProgram, unattached));
             return false;
         }
         CheckTestSession(running);

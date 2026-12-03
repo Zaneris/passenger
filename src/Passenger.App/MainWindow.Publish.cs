@@ -122,7 +122,7 @@ public partial class MainWindow
     {
         if (Folder is not { } open || Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is not { } model)
         {
-            status.Text = Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(project));
+            Refuse(Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(project)));
             return null;
         }
         if (PublishProfiles.WhyNot(model) is { } why)
@@ -149,7 +149,7 @@ public partial class MainWindow
     {
         if (Folder is not { } open)
         {
-            status.Text = Refusals.NoFolder;
+            Refuse(Refusals.NoFolder);
             return null;
         }
         Containers.ContainerEngine engine = session.Containers.Engine;

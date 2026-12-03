@@ -120,7 +120,7 @@ public partial class MainWindow
             BranchInfo? pushed = branch ?? (await vcs.LocalBranchesAsync()).FirstOrDefault(b => b.IsCurrent);
             if (pushed is null)
             {
-                status.Text = Refusals.Detached;
+                Refuse(Refusals.Detached);
                 reading.Tell(false, Refusals.Detached);
                 return;
             }

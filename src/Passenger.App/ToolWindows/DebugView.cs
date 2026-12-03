@@ -346,7 +346,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
         // The folder's snapshots, the newest first: Enter or a double click shows one as a past stop.
         snapshots = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = model.Snapshots };
-        Avalonia.Automation.AutomationProperties.SetName(snapshots, SnapshotsTab);
+        ShownWords.Set(snapshots, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.SnapshotsTab);
         ReusedRows.Use(snapshots, SnapshotRow);
         ListKeys.Act(snapshots, new ListActs
         {

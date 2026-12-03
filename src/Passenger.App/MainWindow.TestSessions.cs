@@ -190,7 +190,7 @@ public partial class MainWindow
         }
         else if (isTest)
         {
-            Say(Refusals.NoTestedType(name, name));
+            Refuse(Refusals.NoTestedType(name, name));
             return;
         }
         else

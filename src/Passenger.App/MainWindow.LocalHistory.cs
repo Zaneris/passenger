@@ -120,7 +120,7 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
         {
-            status.Text = Refusals.NoFolder;
+            Refuse(Refusals.NoFolder);
             return null;
         }
         string full = PathNames.Canonical(path);
@@ -141,7 +141,7 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history || Folder is not { } open)
         {
-            status.Text = Refusals.NoFolder;
+            Refuse(Refusals.NoFolder);
             return null;
         }
         using Working? reading = BeginWork(AppActions.RecentChanges, History.HistoryWords.ReadingRecentChanges);
@@ -168,7 +168,7 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history)
         {
-            status.Text = Refusals.NoFolder;
+            Refuse(Refusals.NoFolder);
             return null;
         }
         NamePopup popup = new(History.HistoryWords.PutLabelTitle, string.Empty, name =>

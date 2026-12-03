@@ -23,7 +23,7 @@ public partial class MainWindow
     {
         if (SolutionProject(project) is not { } model)
         {
-            status.Text = Refusals.NotOfFolder(Path.GetFileName(project));
+            Refuse(Refusals.NotOfFolder(Path.GetFileName(project)));
             return null;
         }
         if (DockerSupportWhyNot(project) is { } refused)

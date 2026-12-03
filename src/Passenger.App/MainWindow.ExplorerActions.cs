@@ -134,7 +134,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { } csharp)
         {
-            status.Text = Refusals.NoCSharp;
+            Refuse(Refusals.NoCSharp);
             return;
         }
         if (await csharp.Generated.CopyOfAsync(made) is { } copy)
@@ -143,7 +143,7 @@ public partial class MainWindow
         }
         else
         {
-            status.Text = Refusals.GeneratedNoLonger(Lsp.DocumentUris.GeneratedName(made) ?? made);
+            Refuse(Refusals.GeneratedNoLonger(Lsp.DocumentUris.GeneratedName(made) ?? made));
         }
     }
 
