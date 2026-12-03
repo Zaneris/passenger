@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.InteropServices;
@@ -30,24 +31,23 @@ public partial class ManagedDebugger
 
     private static string? GetEnumNameForValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString)
     {
-        IEnumerable<mdFieldDef> fields = metaDataImport.EnumFields(enumTypeDef);
-        foreach (mdFieldDef field in fields)
+        List<(string Name, object? Literal)> members = [];
+        foreach (mdFieldDef field in metaDataImport.EnumFields(enumTypeDef))
         {
             const CorFieldAttr requiredAttributesForEnumOption = CorFieldAttr.fdPublic | CorFieldAttr.fdStatic | CorFieldAttr.fdLiteral | CorFieldAttr.fdHasDefault;
             (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metaDataImport.GetFieldProps(field);
-            if ((fieldProps.pdwAttr & requiredAttributesForEnumOption) != requiredAttributesForEnumOption)
+            if ((fieldProps.pdwAttr & requiredAttributesForEnumOption) == requiredAttributesForEnumOption)
             {
-                continue;
-            }
-
-            object? fieldValue = GetLiteralValue(fieldProps.ppValue, fieldProps.pdwCPlusTypeFlag, fieldProps.pcchValue);
-            if (fieldValue?.ToString() == valueAsString)
-            {
-                return fieldProps.szField;
+                members.Add((fieldProps.szField, GetLiteralValue(fieldProps.ppValue, fieldProps.pdwCPlusTypeFlag, fieldProps.pcchValue)));
             }
         }
-        return null;
+        return NameOf(members, valueAsString);
     }
+
+    /// <summary>The first member whose value is written as the value is (<see cref="PrimitiveText"/>, in the invariant
+    /// culture); null where none is.</summary>
+    internal static string? NameOf(IEnumerable<(string Name, object? Literal)> members, string valueAsString) =>
+        members.FirstOrDefault(member => member.Literal is not null && Convert.ToString(member.Literal, CultureInfo.InvariantCulture) == valueAsString).Name;
 
     private static string GetFlagsEnumValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString)
     {
@@ -81,11 +81,11 @@ public partial class ManagedDebugger
             }
         }
         ulong parsed;
-        if (ulong.TryParse(valueAsString, out ulong unsigned))
+        if (ulong.TryParse(valueAsString, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong unsigned))
         {
             parsed = unsigned;
         }
-        else if (long.TryParse(valueAsString, out long signed))
+        else if (long.TryParse(valueAsString, NumberStyles.Integer, CultureInfo.InvariantCulture, out long signed))
         {
             parsed = unchecked((ulong)signed);
         }
