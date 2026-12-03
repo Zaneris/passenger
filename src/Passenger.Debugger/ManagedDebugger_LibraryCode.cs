@@ -6,8 +6,8 @@ namespace Passenger.Debugger;
 
 /// <summary>A document of a frame as the client may show it where its file is on no disk the client reads: its text by
 /// <see cref="Reference"/> where the symbols carry it (<see cref="ManagedDebugger.DocumentText"/>), the address its Source
-/// Link maps it to, and the hash of its text the symbols record.</summary>
-public sealed record LibrarySource(int? Reference, string? SourceLink, (string Algorithm, string Hash)? Checksum);
+/// Link maps it to, the hash of its text the symbols record, and the name of the assembly it is code of.</summary>
+public sealed record LibrarySource(int? Reference, string? SourceLink, (string Algorithm, string Hash)? Checksum, string? Assembly);
 
 /// <summary>Just My Code turned on or off as the program runs, and what a step or a stop into a library's code needs to
 /// show it: its documents' text and Source Link, and the debugger's long work (a decompile) said while it lasts.</summary>
@@ -65,7 +65,7 @@ public partial class ManagedDebugger
             reference = _sourceReferences.Count;
         }
         string? link = reader.SourceLinkOf(document);
-        LibrarySource? source = reference is null && link is null ? null : new LibrarySource(reference, link, reader.ChecksumOf(document));
+        LibrarySource? source = reference is null && link is null ? null : new LibrarySource(reference, link, reader.ChecksumOf(document), AssemblyNameOf(module));
         _librarySources[(module, document)] = source;
         return source;
     }

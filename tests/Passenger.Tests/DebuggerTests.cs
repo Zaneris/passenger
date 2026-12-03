@@ -219,10 +219,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
-    /// condition or a tracepoint, the Breakpoints window's exception breakpoints kept and stopping by type, condition and
-    /// handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's captures opened as past
-    /// stops, a recording stepped back through, an EF Core API recorded through thousands of requests, and a thread started
-    /// where .NET's trace of its start reads before its entry running, recorded or not.</summary>
+    /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
+    /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot
+    /// point's captures, a recording stepped back through, an EF Core API recorded through thousands of requests, and a
+    /// thread started where .NET's trace of its start reads before its entry, recorded or not.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -247,6 +247,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library and stops at a breakpoint set there", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a library's embedded code a step stops in is read for the project referencing its assembly", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -5030,6 +5036,75 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A program's tab of the Terminal window as it reads, scrollback and screen.</summary>
     private static string TerminalText(Passenger.App.Run.TerminalRun run) =>
         string.Join('\n', run.Session.Screen.Scrollback.Select(l => l.Text()).Concat(run.Session.Screen.Lines.Select(l => l.Text())));
+
+    /// <summary>A library built apart with its sources embedded in its PDB, on no disk, in a folder named as another project's
+    /// assembly, which a third project references: Force Step Into its method from a program referencing it stops in its code
+    /// as the debugger holds it, read-only, read for the program's project, never that third's, so Go to Declaration leads
+    /// to what the library declares in another file and Find Usages lists the program's call.</summary>
+    private void A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly()
+    {
+        string folder = TestFolders.Create("debug-embedded-");
+        string library = TestFolders.Create("debug-shapes-");
+        try
+        {
+            const string Project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n";
+            TestFolders.Write(library, "Shapes.csproj", Project + "    <EmbedAllSources>true</EmbedAllSources>\n    <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>\n  </PropertyGroup>\n</Project>\n");
+            TestFolders.Write(Path.Combine(library, "Tools"), "Circle.cs",
+                "namespace Shapes;\n\npublic sealed class Circle(double radius)\n{\n    public double Area()\n    {\n        return Units.Squared(radius) * 3;\n    }\n}\n");
+            TestFolders.Write(Path.Combine(library, "Tools"), "Units.cs", "namespace Shapes;\n\npublic static class Units\n{\n    public static double Squared(double value) => value * value;\n}\n");
+            Passenger.Core.ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => Passenger.Core.ChildProcesses.RunAsync(Passenger.Core.ChildProcesses.DotnetCommand(
+                ["build", Path.Combine(library, "Shapes.csproj"), "--output", Path.Combine(folder, "lib"), "-nologo"], library), limit: Restore.Limit.Scaled())),
+                "the library's build", Restore.Limit + TestFolders.Spare);
+            Assert.True(built.Succeeded, $"The library did not build: {built.Output}{built.Error}");
+            // Its sources on no disk, as a package's built elsewhere.
+            TestFolders.Delete(library);
+            TestFolders.Write(Path.Combine(folder, "Tools"), "Tools.csproj", Project + "  </PropertyGroup>\n</Project>\n");
+            TestFolders.Write(Path.Combine(folder, "Tools"), "Text.cs", "namespace Tools;\n\npublic static class Text\n{\n    public static string Loud(string text) => text.ToUpperInvariant();\n}\n");
+            TestFolders.Write(Path.Combine(folder, "Helpers"), "Helpers.csproj", Project + "  </PropertyGroup>\n"
+                + "  <ItemGroup>\n    <ProjectReference Include=\"../Tools/Tools.csproj\" />\n  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(Path.Combine(folder, "Viewer"), "Viewer.csproj", Project + "    <OutputType>Exe</OutputType>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n"
+                + "  <ItemGroup>\n    <Reference Include=\"Shapes\" HintPath=\"../lib/Shapes.dll\" />\n  </ItemGroup>\n</Project>\n");
+            string program = TestFolders.Write(Path.Combine(folder, "Viewer"), "Program.cs", "Shapes.Circle circle = new(2);\ndouble area = circle.Area();\nConsole.WriteLine(area);\n");
+            TestFolders.Write(folder, "Embedded.slnx", "<Solution>\n  <Project Path=\"Tools/Tools.csproj\" />\n  <Project Path=\"Helpers/Helpers.csproj\" />\n  <Project Path=\"Viewer/Viewer.csproj\" />\n</Solution>\n");
+            Restore.Run(Path.Combine(folder, "Embedded.slnx"));
+            MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+            window.OpenFile(program);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(new TextPosition(1, 0));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            StartDebugging(window);
+            DebugSession session = window.Debugger.Session!;
+            WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 1 }, "the stop at the call of the library's method");
+            Ui.Run(window, AppActions.ForceStepInto);
+            WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 2 } && window.EditorArea.Active?.Name == "Circle.cs", "Force Step Into's stop in the library's Area");
+            Passenger.App.Workspace.OpenDocument embedded = window.EditorArea.Active!;
+            Assert.True(embedded is { IsDecompiled: true, Text.IsReadOnly: true }, $"Force Step Into the library's Area showed {embedded.Path}, not its embedded code, read-only");
+
+            // Read for the program's project, which references the library, never Helpers, which references an assembly named Tools.
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the language server to load the solution");
+            Ui.PlaceAfter(editor, "Units.Squ");
+            Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Units.cs" && editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("Squared", StringComparison.Ordinal),
+                () => $"Go to Declaration on Units.Squared in the library's embedded {embedded.Name} to land on its declaration in Units.cs, where the window shows "
+                    + $"{window.EditorArea.Active?.Path}:{editor.CaretPosition.Line + 1}, saying {window.Status}");
+            window.EditorArea.Activate(embedded);
+            Ui.PlaceAfter(editor, "public double Are");
+            Ui.Run(window, AppActions.FindUsages);
+            string called = PathNames.Canonical(program);
+            Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == called),
+                () => $"Find Usages of Area in the library's embedded {embedded.Name} to list the program's call, where it lists "
+                    + $"{string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(Path.GetFileName))}, saying {window.Status}");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(library);
+            TestFolders.Delete(folder);
+        }
+    }
 
     /// <summary>A window on the folder with its Program.cs open: on Sum, the server the last window on it left, never saving
     /// what the test types, so the build stays the one the files were built into; on the test's own folder, with no C#

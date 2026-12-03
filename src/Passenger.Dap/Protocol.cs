@@ -196,6 +196,10 @@ public sealed record DapSource
 
     /// <summary>Passenger's own: the address the library's Source Link maps the document to, where its symbols have one.</summary>
     public string? SourceLink { get; init; }
+
+    /// <summary>Passenger's own: the name of the assembly whose code the document is, where the debugger gives its text or
+    /// its Source Link.</summary>
+    public string? Assembly { get; init; }
 }
 
 /// <summary>A document's hash, by the protocol's name of its algorithm (SHA256, SHA1, MD5) and in hex.</summary>

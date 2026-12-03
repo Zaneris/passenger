@@ -854,6 +854,7 @@ public sealed class DebugAdapter
             Name = Path.GetFileName(frame.Source),
             SourceReference = frame.Library?.Reference ?? 0,
             SourceLink = frame.Library?.SourceLink,
+            Assembly = frame.Library?.Assembly,
             Checksums = frame.Library?.Checksum is { } sum ? [new DapChecksum(sum.Algorithm, sum.Hash)] : null,
         } : null,
         PresentationHint = frame.IsUserCode ? null : FrameHints.Subtle,

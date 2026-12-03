@@ -19,8 +19,9 @@ public static class LibraryCode
     /// <summary>The document each file kept is of, by the file's path, as read or written this run.</summary>
     private static readonly ConcurrentDictionary<string, string> documents = new(PathNames.Comparer);
 
-    /// <summary>Where a frame's document is kept once written: its entry's folder and its path there; null for a document
-    /// the debugger can give no text of and no Source Link maps.</summary>
+    /// <summary>Where a frame's document is kept once written: its entry's folder and its path there, the entry named after
+    /// the assembly the document is code of (its folder's name where the debugger names none), as a library's code is read for
+    /// the project referencing that assembly; null for a document the debugger can give no text of and no Source Link maps.</summary>
     private static (string Kind, string Name, string Stamp, string Relative)? PlaceOf(DapSource source)
     {
         if (source.Path is not { Length: > 0 } document || (source.SourceReference is not > 0 && source.SourceLink is null))
@@ -34,7 +35,7 @@ public static class LibraryCode
         {
             return ("Decompiled", FileNames.Safe(decompiled.Assembly), stamp, string.Join('/', decompiled.Below.Select(FileNames.Safe)));
         }
-        string folder = parts.Length > 1 ? FileNames.Safe(parts[^2]) : "Library";
+        string folder = source.Assembly is { Length: > 0 } assembly ? FileNames.Safe(assembly) : parts.Length > 1 ? FileNames.Safe(parts[^2]) : "Library";
         return (source.SourceReference is > 0 ? "Embedded" : "SourceLink", folder, stamp, FileNames.Safe(parts[^1]));
     }
 

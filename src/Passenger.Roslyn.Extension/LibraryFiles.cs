@@ -69,7 +69,7 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
     /// <summary>Holds a file of Passenger's own copy of a library's code (a path as the server names it) in the library
     /// workspace, beside the other files of its entry (<paramref name="entry"/>, the folder one version of a library's files
     /// are kept in): its entry's project, made once, of the assembly named, compiled as the project of the solution's that
-    /// references an assembly of that name (else the first C# project) is, against the runtime's own assemblies of its
+    /// reaches an assembly of that name (<see cref="WrittenForAsync"/>) is, against the runtime's own assemblies of its
     /// frameworks (<see cref="RuntimeAssemblies"/>). False where the solution has no C# project.</summary>
     public async Task<bool> HoldAsync(MetadataAsSourceFileService service, Solution solution, string path, string entry, string? assembly, CancellationToken cancel)
     {
@@ -112,7 +112,8 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
             filePath: path, isGenerated: true).WithDesignTimeOnly(true);
 
     /// <summary>The solution's C# project a library's code is read as written for: the first referencing an assembly of its
-    /// name, else the first; null for none.</summary>
+    /// name, else the first running on a framework holding it (System.Private.CoreLib, which no reference pack names), else
+    /// the first, where no project reaches it; null for none.</summary>
     private static async Task<Project?> WrittenForAsync(Solution solution, string? assembly, CancellationToken cancel)
     {
         Project[] projects = [.. solution.Projects.Where(p => p.Language == LanguageNames.CSharp)];
@@ -125,6 +126,11 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
                 {
                     return project;
                 }
+            }
+            if (projects.FirstOrDefault(p => RuntimeAssemblies.Of(p)?.MetadataReferences.OfType<PortableExecutableReference>()
+                .Any(r => string.Equals(Path.GetFileNameWithoutExtension(r.FilePath), assembly, StringComparison.OrdinalIgnoreCase)) == true) is { } running)
+            {
+                return running;
             }
         }
         return projects.FirstOrDefault();
