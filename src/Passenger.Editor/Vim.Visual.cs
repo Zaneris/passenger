@@ -399,7 +399,7 @@ public sealed partial class Vim
             body.InsertRange(0, ["\"", named.ToString()]);
         }
         Command command = new(body, count, register, null, first, null);
-        if (first is "g" or "r" or "i" or "a" or "f" or "F" or "t" or "T" or "[" or "]" && at + 1 >= pending.Count)
+        if (first is "g" or "z" or "r" or "i" or "a" or "f" or "F" or "t" or "T" or "[" or "]" && at + 1 >= pending.Count)
         {
             return VimResult.Held;
         }

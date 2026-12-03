@@ -32,7 +32,7 @@ public sealed partial class Vim
     private static readonly HashSet<string> GMotions = ["g", "e", "E", "j", "k", "_", "*", "#"];
 
     /// <summary>The motions [ and ] begin: by sections ([[ ]] [] ][) and to an unmatched brace or parenthesis ([{ ]} [( ]).</summary>
-    private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])"];
+    private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "[z", "]z"];
 
     private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab];
 
@@ -131,6 +131,10 @@ public sealed partial class Vim
             {
                 (name, used) = ("g" + keys[i + 1], 2);
             }
+            if (name is null && !incomplete && first == "z" && i + 1 < keys.Count && FoldCommands.Contains(keys[i + 1]))
+            {
+                (name, used) = ("z" + keys[i + 1], 2);
+            }
             if (name is null && !incomplete && first == "r")
             {
                 if (i + 1 >= keys.Count)
@@ -225,16 +229,16 @@ public sealed partial class Vim
             string bracketed = key + keys[at + 1];
             return BracketMotions.Contains(bracketed) ? (bracketed, null, 2) : (null, null, 0);
         }
-        if (key is "g" or "f" or "F" or "t" or "T" or "'" or "`")
+        if (key is "g" or "z" or "f" or "F" or "t" or "T" or "'" or "`")
         {
             if (at + 1 >= keys.Count)
             {
                 incomplete = true;
                 return (null, null, 0);
             }
-            if (key == "g")
+            if (key is "g" or "z")
             {
-                return GMotions.Contains(keys[at + 1]) ? ("g" + keys[at + 1], null, 2) : (null, null, 0);
+                return (key == "g" ? GMotions : FoldMotions).Contains(keys[at + 1]) ? (key + keys[at + 1], null, 2) : (null, null, 0);
             }
             if (key is "'" or "`")
             {
@@ -282,6 +286,8 @@ public sealed partial class Vim
                 return EnterVisual(VimMode.VisualBlock, command.Count, text, selections, view, aims);
             case "gv":
                 return Reselect(text, view);
+            case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM":
+                return Folding(command, text, selections, view, aims);
             case "gJ":
                 return Joined(command, Join(text, selections, n, view, spaced: false), text, selections);
             case "R":
@@ -546,6 +552,12 @@ public sealed partial class Vim
             case "[[" or "]]" or "[]" or "][":
                 return VimMotions.Section(text, caret, n, forward: command.Name[0] == ']', closing: command.Name is "[]" or "][", operating,
                     casing: command.Operator is "g~" or "gu" or "gU", breakEnds);
+            case "zj" or "zk":
+                // To a fold's first line's start or the last line's of the one before, a closed fold's first line there.
+                return FoldStep(text, caret, n, down: command.Name == "zj", view) is { } stepped
+                    ? new VimTarget(text.GetLineStart(Shown(stepped).First), VimMotionKind.Linewise) : null;
+            case "[z" or "]z":
+                return FoldEdge(text, caret, n, end: command.Name == "]z", view) is { } edge ? new VimTarget(text.GetLineStart(edge), VimMotionKind.Exclusive) : null;
             case "[{" or "]}" or "[(" or "])":
                 return VimMotions.Unmatched(text, caret, n, command.Name[1] is '{' or '}' ? '{' : '(', command.Name[1] is '{' or '}' ? '}' : ')', forward: command.Name[0] == ']');
             case "(" or ")":

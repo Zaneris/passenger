@@ -126,133 +126,18 @@ public sealed partial class CodeEditor
         return (row, ChipLeft(span, ViewOf(text, span)) + ChipWidth(region) + (metrics.CharWidth / 2));
     }
 
-    /// <summary>The innermost region holding a line: its first line through its last.</summary>
-    private int RegionAround(int line, Func<FoldRegion, bool> which)
-    {
-        TextSnapshot text = document.Snapshot;
-        int best = -1;
-        for (int i = 0; i < FoldRegions.Count; i++)
-        {
-            FoldRegion region = FoldRegions[i];
-            int first = FoldLines.StartLineOf(text, region);
-            int last = FoldLines.EndLineOf(text, region);
-            if (last < 0 || !which(region))
-            {
-                continue;
-            }
-            if (line >= first && line <= last && last > first && (best < 0 || region.End - region.Start < FoldRegions[best].End - FoldRegions[best].Start))
-            {
-                best = i;
-            }
-        }
-        return best;
-    }
+    /// <summary>The folding actions, run as at the primary caret's line; false for any other.</summary>
+    private bool RunFolding(string action) => RunFolding(action, document.Snapshot.GetLineFromOffset(selections.Primary.Caret));
 
-    /// <summary>The folding actions; false for any other.</summary>
-    private bool RunFolding(string action)
+    /// <summary>A folding action run as at a line of the text (<see cref="FoldActions"/>); false for any other action.</summary>
+    private bool RunFolding(string action, int line)
     {
-        TextSnapshot text = document.Snapshot;
-        int line = text.GetLineFromOffset(selections.Primary.Caret);
-        switch (action)
+        if (FoldActions.Folded(document.Snapshot, FoldRegions, line, action) is not { } folded)
         {
-            case EditorActions.ToggleFold:
-                int around = RegionAround(line, _ => true);
-                if (around >= 0)
-                {
-                    SetFolded(i => i == around ? !FoldRegions[i].Folded : FoldRegions[i].Folded);
-                }
-                return true;
-            case EditorActions.Fold:
-                int open = RegionAround(line, r => !r.Folded);
-                if (open >= 0)
-                {
-                    SetFolded(i => i == open || FoldRegions[i].Folded);
-                }
-                return true;
-            case EditorActions.Unfold:
-                int shut = RegionAround(line, r => r.Folded);
-                if (shut >= 0)
-                {
-                    SetFolded(i => i != shut && FoldRegions[i].Folded);
-                }
-                return true;
-            case EditorActions.FoldAll:
-                SetFolded(_ => true);
-                return true;
-            case EditorActions.UnfoldAll:
-                SetFolded(_ => false);
-                return true;
-            case EditorActions.FoldToDefinitions:
-                SetFolded(i => FoldRegions[i].Folded || FoldRegions[i].Kind is FoldKind.Body or FoldKind.DocComment);
-                return true;
-            case EditorActions.FoldDocComments:
-                SetFolded(i => FoldRegions[i].Folded || FoldRegions[i].Kind == FoldKind.DocComment);
-                return true;
-            case EditorActions.UnfoldDocComments:
-                SetFolded(i => FoldRegions[i].Folded && FoldRegions[i].Kind != FoldKind.DocComment);
-                return true;
-            case EditorActions.UnfoldRecursively or EditorActions.FoldRecursively:
-                int at = RegionAround(line, _ => true);
-                if (at >= 0)
-                {
-                    bool fold = action == EditorActions.FoldRecursively;
-                    SetFolded(i => Holds(FoldRegions[at], FoldRegions[i]) ? fold : FoldRegions[i].Folded);
-                }
-                return true;
+            return false;
         }
-        if (Level(EditorActions.UnfoldToLevels, action) is int level)
-        {
-            int within = RegionAround(line, _ => true);
-            if (within >= 0)
-            {
-                int[] depths = Depths();
-                // The region at the caret is level 1, what it holds a level deeper at each step in.
-                SetFolded(i => Holds(FoldRegions[within], FoldRegions[i]) ? depths[i] - depths[within] + 1 > level : FoldRegions[i].Folded);
-            }
-            return true;
-        }
-        if (Level(EditorActions.UnfoldAllToLevels, action) is int deepest)
-        {
-            int[] depths = Depths();
-            SetFolded(i => depths[i] > deepest);
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>The level, from 1, an Expand to Level action of a list of them opens to; null for any other action.</summary>
-    private static int? Level(IReadOnlyList<string> levels, string action)
-    {
-        for (int i = 0; i < levels.Count; i++)
-        {
-            if (levels[i] == action)
-            {
-                return i + 1;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>Whether a region lies wholly inside another, or is it.</summary>
-    private static bool Holds(FoldRegion outer, FoldRegion inner) => outer.Start <= inner.Start && inner.End <= outer.End;
-
-    /// <summary>Each region's depth among the regions holding it, the outermost's 1: the regions run in the order they start,
-    /// each holder before what it holds.</summary>
-    private int[] Depths()
-    {
-        int[] depths = new int[FoldRegions.Count];
-        List<FoldRegion> holding = [];
-        for (int i = 0; i < FoldRegions.Count; i++)
-        {
-            FoldRegion region = FoldRegions[i];
-            while (holding.Count > 0 && !Holds(holding[^1], region))
-            {
-                holding.RemoveAt(holding.Count - 1);
-            }
-            holding.Add(region);
-            depths[i] = holding.Count;
-        }
-        return depths;
+        SetFolded(i => folded[i]);
+        return true;
     }
 
     /// <summary>Sets which regions are folded, carets in newly folded lines moved to their fold's first line.</summary>
