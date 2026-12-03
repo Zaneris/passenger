@@ -19,7 +19,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Database, ReadOnly = true), Description(
         "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
-        "With connection (its name): its databases and each schema's tables, views and routines; with table too ([schema.]name, or a routine's), " +
+        "With connection (its name): its databases and each schema's tables, views and routines, and the folder's files DuckDB reads by the paths a query names; with table too ([schema.]name, a routine's or a file's), " +
         "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), " +
         "any statement but a read refused. database reads another database of the connection's server.")]
     public Task<object> Database(string? connection = null, string? database = null, string? table = null, string? sql = null, int rows = 100,
@@ -61,7 +61,8 @@ public sealed partial class PassengerTools
             : await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel);
     });
 
-    /// <summary>A connection's databases, and each schema of the one it opens with its tables, views and routines.</summary>
+    /// <summary>A connection's databases, and each schema of the one it opens with its tables, views and routines, and the
+    /// folder's files DuckDB reads, each by the full path a query names it by.</summary>
     private static async Task<object> HoldsAsync(DatabaseSource source, CancellationToken cancel)
     {
         IReadOnlyList<string> databases = await Reading(() => DatabaseClient.DatabasesAsync(source, cancel), source);
@@ -69,16 +70,19 @@ public sealed partial class PassengerTools
         return new DatabaseHolds(source.Database, databases, [.. schemas.Select(s => new DatabaseSchemaInfo(s.Schema,
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Table).Select(o => o.Name)],
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.View).Select(o => o.Name)],
-            [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Routine).Select(o => o.Detail.Length > 0 ? $"{o.Name} ({o.Detail})" : o.Name)]))]);
+            [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Routine).Select(o => o.Detail.Length > 0 ? $"{o.Name} ({o.Detail})" : o.Name)],
+            s.Objects.Where(o => o.Kind == DatabaseObjectKind.File).Select(o => DuckDbFiles.PathOf(source.Folder, o.Name)).ToArray() is { Length: > 0 } files ? files : null))]);
     }
 
     /// <summary>A table's or view's columns, keys, indexes and triggers, or a routine, found by its name with or without its
-    /// schema; a view's, routine's and trigger's definition as Show DDL reads it, where its database speaks SQL.</summary>
+    /// schema, a folder's file DuckDB reads by its path too; a view's, routine's and trigger's definition as Show DDL reads
+    /// it, where its database speaks SQL.</summary>
     private static async Task<object> DescribeAsync(DatabaseSource source, string table, Func<string, string> mask, CancellationToken cancel)
     {
         IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await Reading(() => DatabaseClient.ObjectsAsync(source, cancel), source);
-        DatabaseObject[] objects = [.. schemas.SelectMany(s => s.Objects).Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View or DatabaseObjectKind.Routine)];
+        DatabaseObject[] objects = [.. schemas.SelectMany(s => s.Objects).Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View or DatabaseObjectKind.Routine or DatabaseObjectKind.File)];
         DatabaseObject found = objects.FirstOrDefault(o => o.Schema.Length > 0 && $"{o.Schema}.{o.Name}" == table) ?? objects.FirstOrDefault(o => o.Name == table)
+            ?? objects.FirstOrDefault(o => o.Kind == DatabaseObjectKind.File && PathNames.Same(DuckDbFiles.PathOf(source.Folder, o.Name), table))
             ?? objects.FirstOrDefault(o => $"{o.Schema}.{o.Name}".Equals(table, StringComparison.OrdinalIgnoreCase) || o.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"{source.Database} has no table, view or routine {table}");
         string name = found.Schema.Length > 0 ? $"{found.Schema}.{found.Name}" : found.Name;
@@ -95,7 +99,7 @@ public sealed partial class PassengerTools
         {
             triggers.Add(new DatabaseTriggerInfo(trigger.Name, trigger.Said, await Definition(new DatabaseObjectRef(DatabaseObjectKind.Trigger, found.Schema, trigger.Name, found.Name))));
         }
-        return new DatabaseTableInfo(name, found.Kind == DatabaseObjectKind.View ? "view" : "table",
+        return new DatabaseTableInfo(name, found.Kind switch { DatabaseObjectKind.View => "view", DatabaseObjectKind.File => "file", _ => "table" },
             [.. schema.Columns.Select(c => new DatabaseColumnInfo(c.Name, c.Type, c.Nullable ? null : false, c.Primary ? true : null, c.Generated ? true : null))],
             schema.Keys, [.. schema.Indexes.Select(i => i.Said)], triggers,
             found.Kind == DatabaseObjectKind.View ? await Definition(new DatabaseObjectRef(DatabaseObjectKind.View, found.Schema, found.Name)) : null);
@@ -149,8 +153,8 @@ public sealed partial class PassengerTools
             [.. r.Sets.Select(set => Rows(set, room / Math.Max(1, r.Sets.Count), mask))])).ToArray();
     }
 
-    /// <summary>A result set's rows as text within <paramref name="room"/> characters, a secret column's values masked, and
-    /// what it left out.</summary>
+    /// <summary>A result set's rows as text within <paramref name="room"/> characters, dates and times in ISO 8601 whatever the
+    /// person's own format, a secret column's values masked, and what it left out.</summary>
     private static DatabaseRowsInfo Rows(DatabaseRows set, int room, Func<string, string> mask)
     {
         bool[] secret = [.. set.Columns.Select(c => ContainerSecrets.Secret(c))];
@@ -163,6 +167,8 @@ public sealed partial class PassengerTools
             byte[] bytes => $"0x{Convert.ToHexString(bytes, 0, Math.Min(bytes.Length, 64))}{(bytes.Length > 64 ? "…" : string.Empty)}",
             DateTime at => at.ToString("O", CultureInfo.InvariantCulture),
             DateTimeOffset at => at.ToString("O", CultureInfo.InvariantCulture),
+            DateOnly day => day.ToString("O", CultureInfo.InvariantCulture),
+            TimeOnly time => time.ToString("O", CultureInfo.InvariantCulture),
             // A vector cut short keeps its type first, which says how many values it holds.
             DatabaseVector { Json.Length: > AgentAnswers.ValueLength } cut => $"{cut.Type} {AgentAnswers.Cut(cut.Json, AgentAnswers.ValueLength - cut.Type.Length - 1)}",
             _ => Convert.ToString(value, CultureInfo.InvariantCulture) is { } text && text.Length > AgentAnswers.ValueLength ? AgentAnswers.Cut(text, AgentAnswers.ValueLength)
@@ -194,8 +200,8 @@ public sealed record DatabaseConnectionInfo(string Name, string Kind, string Dat
 /// <summary>What a connection holds: the database it opened, the server's databases, and each schema's objects.</summary>
 public sealed record DatabaseHolds(string Database, IReadOnlyList<string> Databases, IReadOnlyList<DatabaseSchemaInfo> Schemas);
 
-/// <summary>A schema's tables, views and routines by name.</summary>
-public sealed record DatabaseSchemaInfo(string Schema, IReadOnlyList<string> Tables, IReadOnlyList<string> Views, IReadOnlyList<string> Routines);
+/// <summary>A schema's tables, views and routines by name, and the folder's files DuckDB reads by their full paths (null for none).</summary>
+public sealed record DatabaseSchemaInfo(string Schema, IReadOnlyList<string> Tables, IReadOnlyList<string> Views, IReadOnlyList<string> Routines, IReadOnlyList<string>? Files);
 
 /// <summary>A table, view or routine: its name, kind, columns, keys, indexes and triggers, and a view's or routine's definition.</summary>
 public sealed record DatabaseTableInfo(string Name, string Kind, IReadOnlyList<DatabaseColumnInfo> Columns, IReadOnlyList<string> Keys, IReadOnlyList<string> Indexes,

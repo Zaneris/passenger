@@ -50,8 +50,8 @@ public sealed class McpReachTests : McpRig
     /// <summary>An agent's database tool reads only what the open folder's connections hold and writes nothing: a
     /// connection's database file outside the folder is never opened, nor a DuckDB connection giving a setting of its own;
     /// on the folder's databases anything but a read is refused before it runs (a setting that would write a query log over
-    /// a file elsewhere among them) and DuckDB's lock refuses a file outside the folder or the network; the folder's file is
-    /// read by its full path.</summary>
+    /// a file elsewhere among them) and DuckDB's lock refuses a file outside the folder or the network; the folder's files
+    /// are listed and read by their full paths, a date in ISO 8601.</summary>
     private async Task An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing()
     {
         (string folder, string elsewhere, string secret) = WorkAndHome();
@@ -109,8 +109,17 @@ public sealed class McpReachTests : McpRig
         }
         Assert.True(answered.Count == 0, $"The database tool let an agent reach past the folder's own databases:\n{string.Join("\n", answered)}");
 
-        JsonElement sold = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = $"SELECT sum(sold) AS sold FROM '{Path.Combine(folder, "data", "sales.csv")}'" }))[0];
-        Assert.Equal("15", sold.GetProperty("sets")[0].GetProperty("rows")[0][0].GetString());
+        // The folder's files are listed by the paths a query reads them by, and a date comes back in ISO 8601.
+        string csv = Path.Combine(folder, "data", "sales.csv");
+        JsonElement holds = await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb" });
+        Assert.Contains(holds.GetProperty("schemas").EnumerateArray(), schema => schema.TryGetProperty("files", out JsonElement files) && files.ValueKind == JsonValueKind.Array && files.EnumerateArray().Any(f => f.GetString() == csv));
+        JsonElement sold = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = $"SELECT sum(sold) AS sold, min(day) AS first FROM '{csv}'" }))[0];
+        Assert.Equal(["15", "2024-01-03"], sold.GetProperty("sets")[0].GetProperty("rows")[0].EnumerateArray().Select(v => v.GetString()));
+        foreach (string named in new[] { "Folder files.data/sales.csv", csv })
+        {
+            JsonElement sales = await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["table"] = named });
+            Assert.Equal(["item", "sold", "day"], sales.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        }
         JsonElement columns = (await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = "PRAGMA table_info(Products)" }))[0];
         Assert.Contains("Name", columns.GetProperty("sets")[0].GetProperty("rows").EnumerateArray().Select(r => r[1].GetString()));
         Assert.Equal("# the person's own\n", File.ReadAllText(profile));
