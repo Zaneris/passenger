@@ -1400,12 +1400,13 @@ public sealed class LocalHistory
     }
 
     /// <summary>A file's bytes when the history keeps its content: text, and not too large; else null. A binary file is
-    /// read only as far as it takes to tell (<see cref="FileText.BinaryProbe"/>).</summary>
+    /// read only as far as it takes to tell (<see cref="FileText.BinaryProbe"/>); a FIFO, a device or a socket, whose read may
+    /// never end, never (<see cref="FileKinds"/>).</summary>
     private static byte[]? ReadKept(string file)
     {
         try
         {
-            if (new FileInfo(file).Length > FileText.KeptLimit)
+            if (FileKinds.Of(file) is not (null or FileKind.File) || new FileInfo(file).Length > FileText.KeptLimit)
             {
                 return null;
             }
