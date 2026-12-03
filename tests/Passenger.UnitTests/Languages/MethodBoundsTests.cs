@@ -4,9 +4,9 @@ using Passenger.Text;
 namespace Passenger.UnitTests.Languages;
 
 /// <summary>A frame stopped at a place of a C# file sees the method holding it, with that method's lambdas and local
-/// functions, and nothing else of the file: a hover evaluates a name there and nowhere else. Top-level statements are
-/// one method, a property's accessors are each their own, and a primary constructor's parameters and base call are its
-/// own text.</summary>
+/// functions, and nothing else of the file: a hover evaluates a name there and nowhere else. A frame stopped in a lambda or
+/// a local function sees only its own body, top-level statements are one method, a property's accessors are each their
+/// own, and a primary constructor's parameters and base call are its own text.</summary>
 public sealed class MethodBoundsTests
 {
     private const string Code = """
@@ -54,10 +54,13 @@ public sealed class MethodBoundsTests
     public void A_frame_sees_the_method_it_stopped_in_and_nothing_else_and_a_place_in_no_code_that_runs_is_in_none() => Cases.All(
         ("a frame sees the method it stopped in, its lambdas and local functions, and nothing else", () => Cases.Each(
         [
-            ("x * total", "Local(total)", true),
+            ("var total", "x * total", true),
+            ("x * total", "Local(total)", false),
+            ("value + total", "x * total", false),
             ("count = 1", "this(0)", true),
             ("count * 2", "value / 2", false),
-            ("count += more", "Again()", true),
+            ("Action add", "count -= more + 1", true),
+            ("count += more", "Again()", false),
             ("count += more", "count -= more;", false),
             ("Base(start)", "int start", true),
         ], row =>

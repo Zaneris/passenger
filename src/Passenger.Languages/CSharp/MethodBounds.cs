@@ -5,11 +5,11 @@ using Passenger.Text;
 
 namespace Passenger.Languages.CSharp;
 
-/// <summary>Where the method a debugger's frame stopped in is written in a C# file, read from its parse: the member holding
-/// the place it stopped at, with its lambdas and local functions; an accessor apart from its property's others; an
-/// expression-bodied property's body or a property's initializer alone; a field's declaration, its initializer; a primary
-/// constructor's parameters and base call; and every top-level statement of the file, which are one method. Only there
-/// does a name mean what an evaluation in that frame reads.</summary>
+/// <summary>Where the method a debugger's frame stopped in is written in a C# file, read from its parse: the lambda or local
+/// function holding the place it stopped at, the compiler's method of its own; else the member holding it, with its lambdas
+/// and local functions; an accessor apart from its property's others; an expression-bodied property's body or a property's
+/// initializer alone; a field's declaration, its initializer; a primary constructor's parameters and base call; and every
+/// top-level statement of the file, which are one method. Only there does a name mean what an evaluation in that frame reads.</summary>
 public static class MethodBounds
 {
     /// <summary>The method holding a place (line and column from zero, the editor's) of the file's text; null where the place
@@ -27,6 +27,8 @@ public static class MethodBounds
         {
             switch (node)
             {
+                case AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax:
+                    return Of(node.Span);
                 case AccessorDeclarationSyntax or BaseMethodDeclarationSyntax or BaseFieldDeclarationSyntax
                     or ArrowExpressionClauseSyntax { Parent: BasePropertyDeclarationSyntax } or EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax }:
                     return Of(node.Span);

@@ -3816,8 +3816,9 @@ public sealed partial class DebugController : IDisposable
                 document.Faded = [];
                 continue;
             }
-            int line = Current(document.Path, current.Line - 1);
-            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, line, values, past ? null : changedShown) : [];
+            TextPosition place = Current(document.Path, current);
+            int line = place.Line;
+            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, place, values, past ? null : changedShown) : [];
             // The code ahead a live stop won't run is faded, and the values its locals will take shown after their lines.
             document.Faded = past ? [] : FadedAhead(document, current);
             inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];

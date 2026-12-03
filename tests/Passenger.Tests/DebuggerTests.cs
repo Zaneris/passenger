@@ -134,6 +134,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a stop in a lambda shows values within its own body and lists what it captured never its closure as this", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_stop_in_a_lambda_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("edit breakpoint in a lambda sets its own and the lambda edited away leaves the line's, which stops at the statement", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.Edit_breakpoint_in_a_lambda_sets_its_own_and_the_lambda_edited_away_leaves_the_lines_which_stops_at_the_statement();
@@ -2888,6 +2894,40 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end, the lambda run three times");
         Assert.Contains("count 2", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
+    }
+
+    /// <summary>Async lambdas written a line each in top-level statements, each taking an n of its own, stopped in: the values
+    /// are shown within the stopped lambda's own body alone, never after the other lambda's n or the statements around it, and
+    /// Variables lists what a lambda captured, never the closure the compiler keeps it in as this, which one capturing
+    /// nothing has none of.</summary>
+    private void A_stop_in_a_lambda_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this()
+    {
+        const string First = "Func<int, Task<int>> first = async (int n) => { await Task.Yield(); return n + 1; };";
+        const string Second = "Func<int, Task<int>> second = async (int n) => n > limit ? await first(n) : n;";
+        Write("Program.cs", $"int limit = 2;\n{First}\n{Second}\nConsole.WriteLine(await first(1));\nConsole.WriteLine(await second(5));\n");
+        MainWindow window = Open();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(1, First.IndexOf("return", StringComparison.Ordinal)));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        editor.GoTo(new TextPosition(2, Second.IndexOf("n > limit", StringComparison.Ordinal) + 1));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        StartDebugging(window);
+        DebugSession session = window.Debugger.Session!;
+        WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "n") == "1", "the stop in the first lambda, which captures nothing");
+        Assert.True(Row(window, "this") is null, $"Stopped in a lambda capturing nothing, Variables lists {Listed()}, where it lists no closure as this");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "n") == "5", "the stop in the second lambda, which captures limit and first");
+        Ui.WaitFor(() => editor.LineAnnotations.Any(a => a.Line == 2 && a.Text.English == "n: 5"), () => $"n's value after the second lambda's line, where it shows {Shown()}");
+        Assert.True(Value(window, "limit") == "2" && Row(window, "first") is not null && Row(window, "this") is null,
+            $"Stopped in a lambda capturing limit and first, Variables lists {Listed()}, where it lists what it captured and no closure as this");
+        Assert.True(editor.LineAnnotations.Where(a => a.Look != LineAnnotationLook.Chip).All(a => a.Line == 2),
+            $"Stopped in the second lambda, the lines show {Shown()}, where its values are shown on its own line alone, none after the first lambda's n or the statements around them");
+        Ui.Run(window, AppActions.Stop);
+        WaitDebugging(window, () => session.State == DebugState.Ended, "the program's end");
+        window.Close();
+
+        string Listed() => string.Join(", ", window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value}"));
+        string Shown() => string.Join(", ", editor.LineAnnotations.Select(a => $"{a.Text.English} at line {a.Line + 1}"));
     }
 
     /// <summary>Edit Breakpoint with the caret in a lambda without a breakpoint of its own sets the lambda's to edit, beside

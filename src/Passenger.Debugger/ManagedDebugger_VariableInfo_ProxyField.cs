@@ -17,6 +17,13 @@ public partial class ManagedDebugger
             if (generatedNameKind is GeneratedNameKind.ThisProxyField)
             {
                 ICorDebugValue fieldCorDebugValue = objectValue.GetFieldValue(objectValue.Class, field);
+                // An async lambda's state machine holds its lambda's closure here, whose 'this' is the user's (none capturing nothing).
+                if (IsLambdaDisplayClass(fieldCorDebugValue))
+                {
+                    return fieldCorDebugValue.UnwrapDebugValueToObjectOrNull() is { } closure
+                        ? GetAsyncOrLambdaProxyFieldValue(fieldCorDebugValue, closure.Class.Module.GetMetaDataInterface<IMetaDataImport>())
+                        : null;
+                }
                 return fieldCorDebugValue;
             }
             else if (generatedNameKind is GeneratedNameKind.DisplayClassLocalOrField)

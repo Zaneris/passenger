@@ -94,11 +94,11 @@ public partial class ManagedDebugger
         return GeneratedNameParser.GetKind(typeName) is GeneratedNameKind.LambdaDisplayClass;
     }
 
-    /// Walks the compiler-generated closure chain starting at <paramref name="closureValue"/> (a closure or a state
-    /// machine), listing each one's fields, the variables it holds, and none of its properties. Parent closures are linked
-    /// via a field of kind <see cref="GeneratedNameKind.DisplayClassLocalOrField"/> (e.g. "&lt;&gt;8__1"), a closure's one
-    /// parent, or a state machine's closure of each scope with captures. A state machine's hoisted locals and closures
-    /// are taken only where <paramref name="inScope"/> holds their slots, when it is given.
+    /// Walks the compiler-generated closure chain from <paramref name="closureValue"/> (a closure or a state machine), listing
+    /// the variables each holds, none of its properties. Parent closures are linked by a field of kind <see
+    /// cref="GeneratedNameKind.DisplayClassLocalOrField"/> ("&lt;&gt;8__1"), a closure's one parent, or a state machine's closure
+    /// of each scope with captures; an async lambda's state machine's 'this' is its lambda's closure. A state machine's hoisted
+    /// locals and closures are taken only where <paramref name="inScope"/>, when given, holds their slots.
     private async Task AddClosureChainMembers(ICorDebugValue closureValue, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result,
         IReadOnlySet<int>? inScope = null)
     {
@@ -141,6 +141,24 @@ public partial class ManagedDebugger
             }
             await AddClosureChainMembers(holder.GetFieldValue(holder.Class, field), threadId, stackDepth, result);
         }
+        if (closureValue.UnwrapDebugValueToObjectOrNull() is { } machine && ThisProxyOf(machine, metadataImport) is { } own && IsLambdaDisplayClass(own))
+        {
+            await AddClosureChainMembers(own, threadId, stackDepth, result);
+        }
+    }
+
+    /// <summary>What a compiler-made class holds as its 'this' (a closure's the user's, an async lambda's state machine its
+    /// lambda's closure); null where it holds none.</summary>
+    private static ICorDebugValue? ThisProxyOf(ICorDebugObjectValue holder, IMetaDataImport metadataImport)
+    {
+        foreach (mdFieldDef field in metadataImport.EnumFields(holder.Class.Token))
+        {
+            if (GeneratedNameParser.GetKind(metadataImport.GetFieldProps(field).szField) is GeneratedNameKind.ThisProxyField)
+            {
+                return holder.GetFieldValue(holder.Class, field);
+            }
+        }
+        return null;
     }
 
     /// <summary>The variables a closure or state machine holds: its instance fields, each a captured or hoisted variable

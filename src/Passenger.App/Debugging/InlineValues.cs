@@ -9,46 +9,41 @@ using Passenger.Text;
 
 namespace Passenger.App.Debugging;
 
-/// <summary>Inline values: after each line of the stopped method, from its first line to the one it
-/// stopped on, the value of each local and parameter that line names, read from the frame's variables. A name
-/// that is a member of something else (the <c>count</c> of <c>list.count</c>) is not the local's.</summary>
+/// <summary>Inline values: after each line of the stopped method, from its first line to the one it stopped on, the value of
+/// each local and parameter that line names, read from the frame's variables. A name that is a member of something else
+/// (the <c>count</c> of <c>list.count</c>) is not the local's, nor is one outside the method, a lambda's or a local
+/// function's own body where it stopped in one (<see cref="MethodBounds"/>).</summary>
 public static class InlineValues
 {
     /// <summary>The longest value shown in full; a longer one is cut.</summary>
     private const int Longest = 60;
 
-    /// <summary>The values to show from the file's syntax, by the editor's lines (from zero), those a step changed
-    /// (<paramref name="changed"/>, by name) marked so.</summary>
-    public static IReadOnlyList<LineAnnotation> For(ParsedText syntax, int stopLine, IReadOnlyDictionary<string, string> values, IReadOnlySet<string>? changed = null)
+    /// <summary>The values to show from the file's syntax at a stop's place (the editor's line and column, from zero), by
+    /// the editor's lines, those a step changed (<paramref name="changed"/>, by name) marked so.</summary>
+    public static IReadOnlyList<LineAnnotation> For(ParsedText syntax, TextPosition stop, IReadOnlyDictionary<string, string> values, IReadOnlySet<string>? changed = null)
     {
         TextSnapshot text = syntax.Text;
-        if (values.Count == 0 || stopLine < 0 || stopLine >= text.LineCount)
+        if (values.Count == 0 || stop.Line < 0 || stop.Line >= text.LineCount)
         {
             return [];
         }
         SyntaxNode root = syntax.Root;
-        LineSpan stop = text.GetLine(stopLine);
-        string content = text.GetText(stop.Start, stop.Length);
-        int position = stop.Start + (content.Length - content.TrimStart().Length);
-        SyntaxNode? at = root.FindToken(Math.Min(position, Math.Max(0, root.FullSpan.End - 1))).Parent;
-        SyntaxNode? body = at?.AncestorsAndSelf().FirstOrDefault(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax
-            or AccessorDeclarationSyntax or AnonymousFunctionExpressionSyntax);
-        // Top-level statements are Main's body: from the first of them.
-        int start = body?.SpanStart ?? root.ChildNodes().OfType<GlobalStatementSyntax>().FirstOrDefault()?.SpanStart ?? stop.Start;
-        TextSpan span = TextSpan.FromBounds(Math.Min(start, stop.Start), stop.End);
-
+        LineSpan line = text.GetLine(stop.Line);
+        TextSpan span = MethodBounds.At(syntax, stop.Line, stop.Column) is { } method
+            ? TextSpan.FromBounds(method.Start, Math.Max(method.Start, Math.Min(line.End, method.End)))
+            : TextSpan.FromBounds(line.Start, line.End);
         Dictionary<int, List<string>> named = [];
         foreach (SyntaxToken token in root.DescendantTokens(span))
         {
-            if (!token.IsKind(SyntaxKind.IdentifierToken) || !values.ContainsKey(token.ValueText) || !NamesVariable(token))
+            if (!token.IsKind(SyntaxKind.IdentifierToken) || token.SpanStart < span.Start || !values.ContainsKey(token.ValueText) || !NamesVariable(token))
             {
                 continue;
             }
-            int line = text.GetLineFromOffset(token.SpanStart);
-            List<string> onLine = named.TryGetValue(line, out List<string>? list) ? list : named[line] = [];
-            if (!onLine.Contains(token.ValueText))
+            int onLine = text.GetLineFromOffset(token.SpanStart);
+            List<string> names = named.TryGetValue(onLine, out List<string>? list) ? list : named[onLine] = [];
+            if (!names.Contains(token.ValueText))
             {
-                onLine.Add(token.ValueText);
+                names.Add(token.ValueText);
             }
         }
         return [.. named.OrderBy(p => p.Key).SelectMany(p => p.Value.Select(name =>
