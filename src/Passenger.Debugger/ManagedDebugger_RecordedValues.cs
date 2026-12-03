@@ -19,9 +19,10 @@ namespace Passenger.Debugger;
 public partial class ManagedDebugger
 {
     /// <summary>A type as recorded values read it: its name, kind, own and base fields (each its name, offset, kind and type),
-    /// for an array its elements' kind and size, and for a record its printing's members (<see cref="PrintedMembers"/>).</summary>
+    /// for a one-dimensional array its elements' kind and size and where its first lies, as the runtime lays it out, and for a
+    /// record its printing's members (<see cref="PrintedMembers"/>).</summary>
     private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0,
-        IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null)
+        IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null, int FirstElement = 0)
     {
         /// <summary>For a value type, where its value lies in a box of it, past the box's type pointer; null for a reference
         /// type. Its fields' offsets are from the value's start.</summary>
@@ -30,7 +31,7 @@ public partial class ManagedDebugger
         /// <summary>For an enum, the metadata its members' names are read from, by which its value is shown.</summary>
         public (IMetaDataImport Metadata, mdTypeDef Token)? Enum { get; init; }
 
-        /// <summary>For an array of an enum, the enum's layout, by which each element is shown.</summary>
+        /// <summary>For an array of a value type (an enum, a struct), its elements' layout, by which each is shown.</summary>
         public ObjectLayout? Items { get; init; }
     }
 
@@ -323,7 +324,7 @@ public partial class ManagedDebugger
         if (layout.Element is CorElementType.SZARRAY or CorElementType.ARRAY && value.Bytes.Length >= 16)
         {
             int length = BinaryPrimitives.ReadInt32LittleEndian(value.Bytes.AsSpan(8));
-            return Row(name, ArrayText(layout, value.Bytes), layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length) : 0);
+            return Row(name, ArrayText(layout, value.Bytes), layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length, fresh) : 0);
         }
         return Row(name, Composed(capture, layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
     }
@@ -399,20 +400,28 @@ public partial class ManagedDebugger
         return $"{{{FieldTypeName(field)}}}";
     }
 
+    /// <summary>An array's element type's name, as its type's name writes it ("string" of "string[]").</summary>
+    private static string ElementTypeName(ObjectLayout array) => array.Name.EndsWith("[]", StringComparison.Ordinal) ? array.Name[..^2] : array.Name;
+
     /// <summary>Whether a value of an element type is a reference to an object.</summary>
     private static bool IsReference(CorElementType kind) =>
         kind is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST;
 
-    /// <summary>An array's first elements from its bytes, each a primitive's or an enum's text; other elements' kinds only by
-    /// their type.</summary>
-    private int ElementsOf(Capture capture, ObjectLayout layout, byte[] bytes, int length)
+    /// <summary>An array's first elements from its bytes, as many as were copied, each as Variables shows it: a primitive's
+    /// text, a value type's as <see cref="ValueRow"/> reads it (opening to a struct's members), a reference's object read at
+    /// the stop where <paramref name="fresh"/>.</summary>
+    private int ElementsOf(Capture capture, ObjectLayout layout, byte[] bytes, int length, bool fresh)
     {
         List<VariableInfo> rows = [];
-        for (int i = 0; i < length && layout.ElementSize > 0 && 16 + (i + 1) * layout.ElementSize <= bytes.Length && rows.Count < RecordedValues; i++)
+        int size = layout.ElementSize;
+        for (int i = 0; i < length && size > 0 && layout.FirstElement + (i + 1) * size <= bytes.Length && rows.Count < RecordedValues; i++)
         {
-            ReadOnlySpan<byte> element = bytes.AsSpan(16 + i * layout.ElementSize, layout.ElementSize);
-            rows.Add(layout.Items is { } items ? Row($"[{i}]", ValueText(items, element.ToArray()) ?? Unprinted, items.Name)
-                : Row($"[{i}]", PrimitiveText(layout.ElementOf, element), MetadataTypeNames.PrimitiveOf(layout.ElementOf)?.Keyword));
+            byte[] element = bytes[(layout.FirstElement + i * size)..(layout.FirstElement + (i + 1) * size)];
+            string name = $"[{i}]";
+            rows.Add(layout.Items is { } items ? ValueRow(capture, name, items, element, fresh)
+                : IsReference(layout.ElementOf) ? ReferenceAtStop(capture, name, ElementTypeName(layout), size == 8 ? BinaryPrimitives.ReadUInt64LittleEndian(element) : 0, fresh)
+                : PrimitiveSize(layout.ElementOf) is not null ? Row(name, PrimitiveText(layout.ElementOf, element), MetadataTypeNames.PrimitiveOf(layout.ElementOf)?.Keyword)
+                : NotRead(name, ElementTypeName(layout), DebuggerWords.RecordedNotCopied));
         }
         if (rows.Count < length)
         {
@@ -595,9 +604,14 @@ public partial class ManagedDebugger
             if (element is CorElementType.SZARRAY or CorElementType.ARRAY)
             {
                 CorElementType of = type.TryGetFirstTypeParameter(out ICorDebugType item) is Cor.S_OK && item.TryGetType(out CorElementType kind) is Cor.S_OK ? kind : CorElementType.END;
-                // An enum's elements are its underlying numbers, shown by its names.
-                ObjectLayout? items = of == CorElementType.VALUETYPE && IdOf(item) is ulong itemTable && LayoutOf(itemTable) is { Enum: not null } named ? named : null;
-                layout = new ObjectLayout(name, element, [], of, PrimitiveSize(items?.Fields is [{ } underlying] ? underlying.Kind : of) ?? 0) { Items = items };
+                // A value type's elements (an enum's, a struct's) are read by its own layout.
+                ObjectLayout? items = of == CorElementType.VALUETYPE && IdOf(item) is ulong itemTable ? LayoutOf(itemTable) : null;
+                // Where a one-dimensional array's elements lie and their size, as the runtime lays them out; another's are not listed.
+                COR_ARRAY_LAYOUT array = default;
+                bool arrayLaid = element == CorElementType.SZARRAY && (of != CorElementType.VALUETYPE || items is not null)
+                    && heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out array) is Cor.S_OK && array.numRanks == 1;
+                layout = arrayLaid ? new ObjectLayout(name, element, [], of, (int)array.elementSize, FirstElement: (int)array.firstElementOffset) { Items = items }
+                    : new ObjectLayout(name, element, [], of);
             }
             else
             {
