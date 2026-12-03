@@ -135,7 +135,7 @@ public sealed class CoverageView : DockPanel
             : measured.Files.Count == 0 ? ToolWindowWords.NoCoverage
             : ToolWindowWords.CoverageRan(LinesSaid(measured.Counts), BranchesSaid(measured.Counts));
         ShownWords.Set(summary, TextBlock.TextProperty, said is null || leftOut.Count == 0 ? said
-            : ToolWindowWords.NotMeasured(said, Words.Verbatim(string.Join("; ", leftOut))));
+            : ToolWindowWords.NotMeasured(said, Plural.Listed(Words.Names(leftOut))));
         summary.IsVisible = said is not null;
         List();
     }
@@ -245,11 +245,11 @@ public sealed class CoverageView : DockPanel
     }
 
     /// <summary>The lines run in words: "82% of lines (41 of 50)".</summary>
-    private static Words LinesSaid(CoverageCounts counts) => ToolWindowWords.LinesShare(CoverageCounts.Percent(counts.LineRate), counts.LinesRun, counts.Lines);
+    private static Words LinesSaid(CoverageCounts counts) => ToolWindowWords.LinesShare(CoverageCounts.Shown(counts.LineRate), counts.LinesRun, counts.Lines);
 
     /// <summary>The branches taken in words, or that there are none.</summary>
     private static Words BranchesSaid(CoverageCounts counts) => counts.Branches == 0 ? ToolWindowWords.NoBranches
-        : ToolWindowWords.BranchesShare(CoverageCounts.Percent(counts.BranchRate), counts.BranchesTaken, counts.Branches);
+        : ToolWindowWords.BranchesShare(CoverageCounts.Shown(counts.BranchRate), counts.BranchesTaken, counts.Branches);
 
     private static IEnumerable<CoverageRow> All(IEnumerable<CoverageRow> level) => level.SelectMany(r => All(r.Below).Prepend(r));
 
@@ -275,13 +275,13 @@ public sealed class CoverageView : DockPanel
                 ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), LinesSaid(counts), BranchesSaid(counts))
                 : ToolWindowWords.CoveredTip(node.FullName, LinesSaid(counts), BranchesSaid(counts)));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
-            Put(numbers[0], CoverageCounts.Percent(counts.LineRate), counts.LinesRun == 0);
-            Put(numbers[1], CoverageCounts.Percent(counts.BranchRate), counts.Branches == 0);
+            Put(numbers[0], CoverageCounts.Shown(counts.LineRate), counts.LinesRun == 0);
+            Put(numbers[1], CoverageCounts.Shown(counts.BranchRate), counts.Branches == 0);
         });
 
-        static void Put(TextBlock cell, string text, bool none)
+        static void Put(TextBlock cell, Words share, bool none)
         {
-            cell.Text = text;
+            ShownWords.Set(cell, TextBlock.TextProperty, share);
             cell.Classes.Set(StyleClasses.Muted, none);
         }
     }

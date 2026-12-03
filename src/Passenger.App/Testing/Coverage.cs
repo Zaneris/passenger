@@ -37,9 +37,18 @@ public readonly record struct CoverageCounts(int Lines, int LinesRun, int Branch
 
     public double? BranchRate => Branches == 0 ? null : (double)BranchesTaken / Branches;
 
-    /// <summary>A share as a person reads it, a whole percentage but for less than one short of whole: "—" for none.</summary>
+    /// <summary>A share as an agent reads it, a whole percentage but for less than one short of whole: "—" for none.</summary>
+    [EnglishOnly("CoverageCounts.Shown")]
     public static string Percent(double? rate) => rate is not { } value ? "—"
-        : value is > 0.99 and < 1 ? "99%" : value is > 0 and < 0.01 ? "<1%" : $"{Math.Round(value * 100, MidpointRounding.ToZero).ToString(CultureInfo.InvariantCulture)}%";
+        : value is > 0.99 and < 1 ? "99%" : value is > 0 and < 0.01 ? "<1%" : $"{Whole(value).ToString(CultureInfo.InvariantCulture)}%";
+
+    /// <summary>A share as a person reads it, a whole percentage in their language's form but for less than one short of
+    /// whole: "—" for none.</summary>
+    public static Words Shown(double? rate) => rate is not { } value ? Words.Verbatim("—")
+        : value is > 0 and < 0.01 ? TestingWords.UnderOnePercent(Numbers.Percent(1, 0)) : Numbers.Percent(value is > 0.99 and < 1 ? 99 : Whole(value), 0);
+
+    /// <summary>A share as a whole percentage, a part of one cut off, so none reads as all.</summary>
+    private static double Whole(double rate) => Math.Round(rate * 100, MidpointRounding.ToZero);
 
     /// <summary>The lines in words: "82% of lines (41 of 50)".</summary>
     public string LinesSaid => $"{Percent(LineRate)} of lines ({Numbers.Said(LinesRun)} of {Numbers.Said(Lines)})";

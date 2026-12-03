@@ -366,7 +366,7 @@
   </data>
   <data name="NotMeasured" xml:space="preserve">
     <value>{summary} Not measured: {projects}.</value>
-    <comment>The Coverage window's summary, then the projects a run with coverage could not measure, apart by semicolons.</comment>
+    <comment>The Coverage window's summary, then the projects a run with coverage could not measure, listed as a sentence lists them.</comment>
   </data>
   <data name="CoverageShownHere" xml:space="preserve">
     <value>{runWithCoverage} shows here which lines and branches the tests ran</value>

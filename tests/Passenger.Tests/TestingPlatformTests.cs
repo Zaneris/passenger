@@ -480,6 +480,19 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Ui.WaitFor(() => window.DockHost.IsShown(ToolWindowIds.Coverage), "the Coverage window brought forward by the run");
         CoverageView view = window.CoverageWindow;
         Assert.Equal("72% of lines (8 of 11), 75% of branches (3 of 4) run.", view.Summary);
+        // A person reading French reads each share as French writes a percentage.
+        UiLanguage.Put(UiLanguage.Of("fr", LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Settle();
+            string french = 0.72.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr"));
+            Assert.True(view.Summary.Contains($"{french} des lignes", StringComparison.Ordinal), $"The Coverage window's summary in French does not say {french} of lines, as French writes 72%: \"{view.Summary}\"");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Ui.Settle();
         view.ExpandAll();
         Ui.Settle();
         Assert.Equal(["Shapes 72% 8 of 11 75%", "  Shapes 72% 8 of 11 75%", "    Measure 72% 8 of 11 75%", "      Never 0% 0 of 3 —", "      Sign 100% 6 of 6 75%",

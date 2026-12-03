@@ -1018,7 +1018,7 @@ public sealed class TestController : IAsyncDisposable
     }
 
     /// <summary>The share of lines a run's tests ran, as words: "82% of lines (41 of 50)".</summary>
-    private static Words LinesOf(CoverageCounts counts) => TestingWords.Lines(CoverageCounts.Percent(counts.LineRate), counts.LinesRun, counts.Lines);
+    private static Words LinesOf(CoverageCounts counts) => TestingWords.Lines(CoverageCounts.Shown(counts.LineRate), counts.LinesRun, counts.Lines);
 
     /// <summary>Clauses said one after the other, apart by semicolons; null for none.</summary>
     private static Words? Joined(IEnumerable<Words> clauses) => clauses.Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Then(said, next));

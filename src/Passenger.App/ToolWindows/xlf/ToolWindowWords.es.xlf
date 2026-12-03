@@ -445,7 +445,7 @@
       <trans-unit id="NotMeasured">
         <source>{summary} Not measured: {projects}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{summary} Sin medir: {projects}.</target>
-        <note>The Coverage window's summary, then the projects a run with coverage could not measure, apart by semicolons.</note>
+        <note>The Coverage window's summary, then the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
       <trans-unit id="CoverageShownHere">
         <source>{runWithCoverage} shows here which lines and branches the tests ran</source>

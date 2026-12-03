@@ -919,6 +919,11 @@
         <target state="translated" state-qualifier="leveraged-mt">El SDK {sdk} no tiene vstest.console</target>
         <note>Why tests could not be found or run, a sentence the Tests window says. {sdk} the .NET SDK's version; vstest.console a program's name.</note>
       </trans-unit>
+      <trans-unit id="UnderOnePercent">
+        <source>&lt;{percent}</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;{percent}</target>
+        <note>A share of code tests ran that is more than none but less than one percent: {percent} is one percent as the language writes it (1%).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
