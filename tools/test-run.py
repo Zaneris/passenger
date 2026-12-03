@@ -23,6 +23,8 @@ import time
 from collections import Counter
 
 sys.dont_write_bytecode = True
+# Piped on Windows, stdout is the ANSI code page, which has no xunit's ↓ and ↑ under strings that differ.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 _spec = importlib.util.spec_from_file_location("test_shards", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                            "test-shards.py"))
 shards = importlib.util.module_from_spec(_spec)
