@@ -232,7 +232,7 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
         string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
         Assert.True(stop.Reason == StopReasons.Exception && said.Length >= 3 && said[^3] == "PriceAsync() returned 36" && said[^2].StartsWith("Fail(", StringComparison.Ordinal)
-            && said[^1].StartsWith("System.InvalidOperationException thrown", StringComparison.Ordinal)
+            && said[^1].StartsWith("InvalidOperationException thrown", StringComparison.Ordinal)
             && !said.Any(each => each.Contains("Main", StringComparison.Ordinal) && each.Contains("returned", StringComparison.Ordinal)),
             $"At Fail's unhandled throw ({stop.Reason}) the recording held {string.Join(" · ", said)}, where PriceAsync returned 36, then Fail was called and threw, "
             + "in Main's run though Main went on on another thread, and Main, which never returned, has no return");

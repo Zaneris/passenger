@@ -4057,12 +4057,13 @@ public sealed partial class DebugController : IDisposable
             : Words.Verbatim(type);
     }
 
-    /// <summary>An exception's type without its namespace.</summary>
-    private static string ShortType(ExceptionInfoResponse info)
-    {
-        string type = info.Details?.TypeName ?? info.ExceptionId.Replace("CLR/", "", StringComparison.Ordinal);
-        return type[(type.LastIndexOf('.') + 1)..];
-    }
+    /// <summary>An exception's type as C# writes it (<see cref="TypeNames.Short"/>), its full name its tip's and a copy's
+    /// (<see cref="FullType"/>).</summary>
+    private static string ShortType(ExceptionInfoResponse info) => TypeNames.Short(FullType(info));
+
+    /// <summary>An exception's type by its full name, as the debugger names it.</summary>
+    public static string FullType(ExceptionInfoResponse info) =>
+        info.Details?.FullTypeName ?? info.Details?.TypeName ?? info.ExceptionId.Replace("CLR/", "", StringComparison.Ordinal);
 
     private static string? MessageOf(ExceptionInfoResponse info) => info.Details?.Message ?? info.Description;
 

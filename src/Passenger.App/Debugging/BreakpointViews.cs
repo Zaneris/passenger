@@ -699,8 +699,8 @@ public sealed class BreakpointsWindow : UserControl
         found.Items.Clear();
         foreach (string type in ExceptionTypes.Matching(known, typed.Text ?? string.Empty).Take(200))
         {
-            string name = type[(type.LastIndexOf('.') + 1)..];
-            string space = type.Length > name.Length ? type[..(type.Length - name.Length - 1)] : string.Empty;
+            string name = TypeNames.Short(type);
+            string space = type.Length > name.Length && type.EndsWith(name, StringComparison.Ordinal) ? type[..(type.Length - name.Length - 1)] : string.Empty;
             found.Items.Add(new ListBoxItem
             {
                 Tag = type,
@@ -895,6 +895,13 @@ public sealed class BreakpointsWindow : UserControl
         {
             IdeErrors.Observe(ShowCode(code, line));
         }
+        TextBlock place = new() { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center };
+        if (breakpoint is ExceptionBreakpoint { Type: { } type })
+        {
+            // An exception's type as C# writes it, its full name in its tip.
+            place.Text = TypeNames.Short(type);
+            ShownWords.Set(place, ToolTip.TipProperty, Words.Verbatim(type));
+        }
         // Its code gives way first, then what it does, then its place, each cut at the row's edge.
         return new ListBoxItem
         {
@@ -902,7 +909,7 @@ public sealed class BreakpointsWindow : UserControl
             Content = new ShrinkingRow
             {
                 Spacing = Gaps.Small,
-                Children = { on, new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center }, what, code },
+                Children = { on, place, what, code },
             },
         };
     }

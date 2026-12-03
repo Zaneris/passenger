@@ -36,10 +36,10 @@ public class VariablesTests(ITestOutputHelper testOutputHelper)
             new() { VariablesReference = 0, Name = "myParam",               EvaluateName = "myParam",               Value = "13",                               Type = "long" },
             new() { VariablesReference = 0, Name = "myIntParam",            EvaluateName = "myIntParam",            Value = "6",                                Type = "int" },
             new() { VariablesReference = 0, Name = "myInt",                 EvaluateName = "myInt",                 Value = "4",                                Type = "int" },
-            new() { VariablesReference = 3, Name = "enumVar",               EvaluateName = "enumVar",               Value = "SecondValue",                      Type = "DebuggableConsoleApp.MyEnum" },
-            new() { VariablesReference = 4, Name = "enumWithFlagsVar",      EvaluateName = "enumWithFlagsVar",      Value = "FlagValue1 | FlagValue3",          Type = "DebuggableConsoleApp.MyEnumWithFlags" },
+            new() { VariablesReference = 0, Name = "enumVar",               EvaluateName = "enumVar",               Value = "SecondValue",                      Type = "DebuggableConsoleApp.MyEnum" },
+            new() { VariablesReference = 0, Name = "enumWithFlagsVar",      EvaluateName = "enumWithFlagsVar",      Value = "FlagValue1 | FlagValue3",          Type = "DebuggableConsoleApp.MyEnumWithFlags" },
             new() { VariablesReference = 0, Name = "nullableInt",           EvaluateName = "nullableInt",           Value = "null",                             Type = "int?" },
-            new() { VariablesReference = 5, Name = "structVar",             EvaluateName = "structVar",             Value = "{DebuggableConsoleApp.MyStruct}",  Type = "DebuggableConsoleApp.MyStruct" },
+            new() { VariablesReference = 3, Name = "structVar",             EvaluateName = "structVar",             Value = "{DebuggableConsoleApp.MyStruct}",  Type = "DebuggableConsoleApp.MyStruct" },
             new() { VariablesReference = 0, Name = "nullableIntWithVal",    EvaluateName = "nullableIntWithVal",    Value = "4",                                Type = "int?" },
             new() { VariablesReference = 0, Name = "nullableRefType",       EvaluateName = "nullableRefType",       Value = "null",                             Type = "DebuggableConsoleApp.MyClass" },
             new() { VariablesReference = 0, Name = "anotherVar",            EvaluateName = "anotherVar",            Value = "\"asdf\"",                         Type = "string" },
@@ -52,24 +52,6 @@ public class VariablesTests(ITestOutputHelper testOutputHelper)
         await debugProtocolHost.AssertStructMemberVariables(variables.Single(s => s.Name == "structVar").VariablesReference);
         await debugProtocolHost.AssertInstanceThisInstanceVariables(variables.Single(s => s.Name == "this").VariablesReference);
 
-        List<DapVariable> expectedEnumVariables =
-        [
-            new() {Name = "Static members", Value = "", Type = "", VariablesReference = 72, PresentationHint = new DapPresentationHint(PresentationHintKinds.Class)},
-            new() {Name = "value__", Value = "1", Type = "int", EvaluateName = "((int)enumVar)" },
-        ];
-
-        List<DapVariable>? enumNestedVariables = await debugProtocolHost.VariablesAsync(variables.Single(s => s.Name == "enumVar").VariablesReference);
-        enumNestedVariables.ShouldBeEquivalentToDebuggerVariables(expectedEnumVariables);
-
-        List<DapVariable> expectedEnumStaticMemberVariables =
-        [
-            new() { Name = "FirstValue", EvaluateName = "DebuggableConsoleApp.MyEnum.FirstValue", Value = "FirstValue", Type = "DebuggableConsoleApp.MyEnum" },
-            new() { Name = "SecondValue", EvaluateName = "DebuggableConsoleApp.MyEnum.SecondValue", Value = "SecondValue", Type = "DebuggableConsoleApp.MyEnum" },
-            new() { Name = "ThirdValue", EvaluateName = "DebuggableConsoleApp.MyEnum.ThirdValue", Value = "ThirdValue", Type = "DebuggableConsoleApp.MyEnum" },
-        ];
-
-        List<DapVariable>? enumStaticVariables = await debugProtocolHost.VariablesAsync(enumNestedVariables.Single(s => s.Name == "Static members").VariablesReference);
-        enumStaticVariables.ShouldBeEquivalentToDebuggerVariables(expectedEnumStaticMemberVariables);
         // TODO: Assert that none of the variable references are the same (other than 0)
 
         StoppedEvent stoppedEvent2 = await debugProtocolHost

@@ -309,17 +309,29 @@ public partial class ManagedDebugger
     public static CorDebugValueValueResult Get_CorDebugArrayValue_AsString(ICorDebugArrayValue corDebugArrayValue)
     {
         string typeName = GetCorDebugTypeFriendlyName(corDebugArrayValue.ExactType);
+        return new(typeName, ArrayShown(typeName, corDebugArrayValue.GetDimensions(corDebugArrayValue.Rank)), CorDebugValueFormatKind.None, null);
+    }
+
+    /// <summary>An array's text as Variables shows it, live or recorded: its element type, then its first brackets holding
+    /// each dimension's length, then the rest of its type's brackets ("int[2, 3]", "int[3][]").</summary>
+    private static string ArrayShown(string typeName, IReadOnlyList<uint> dimensions)
+    {
+        (string element, string rest) = ArrayParts(typeName);
+        return string.Create(CultureInfo.InvariantCulture, $"{element}[{string.Join(", ", dimensions)}]{rest}");
+    }
+
+    /// <summary>An array type's name in two, about its own brackets, the first after its element type's name: that name, and
+    /// the brackets after its own, an array's elements' own ("int" and "" of "int[,]", "int" and "[]" of "int[][]").</summary>
+    private static (string Element, string After) ArrayParts(string typeName)
+    {
         ReadOnlySpan<char> typeNameSpan = typeName.AsSpan();
         int arraySuffixStart = typeNameSpan.Length;
         while (arraySuffixStart > 0 && typeNameSpan[arraySuffixStart - 1] == ']')
         {
             arraySuffixStart = typeNameSpan[..arraySuffixStart].LastIndexOf('[');
         }
-        ReadOnlySpan<char> elementTypeName = typeNameSpan[..arraySuffixStart];
-        ReadOnlySpan<char> remainingArraySuffix = typeNameSpan[(arraySuffixStart + typeNameSpan[arraySuffixStart..].IndexOf(']') + 1)..];
-        uint[] dimensions = corDebugArrayValue.GetDimensions(corDebugArrayValue.Rank);
-        string value = $"{elementTypeName}[{string.Join(", ", dimensions)}]{remainingArraySuffix}";
-        return new(typeName, value, CorDebugValueFormatKind.None, null);
+        int own = typeNameSpan[arraySuffixStart..].IndexOf(']');
+        return own < 0 ? (typeName, string.Empty) : (typeName[..arraySuffixStart], typeName[(arraySuffixStart + own + 1)..]);
     }
 
     private CorDebugValueValueResult GetCorDebugBoxValue_Value_AsString(ICorDebugBoxValue corDebugBoxValue, bool escapeStringValue)

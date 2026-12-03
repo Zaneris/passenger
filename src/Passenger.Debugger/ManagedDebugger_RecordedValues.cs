@@ -7,6 +7,7 @@ using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
+using Passenger.Debugger.PresentationHintModels;
 using Passenger.Debugger.Recorder;
 
 namespace Passenger.Debugger;
@@ -20,8 +21,8 @@ namespace Passenger.Debugger;
 public partial class ManagedDebugger
 {
     /// <summary>A type as recorded values read it: its name, kind, own and base fields (each its name, offset, kind and type),
-    /// for a one-dimensional array its elements' kind and size and where its first lies, as the runtime lays it out, and for a
-    /// record its printing's members (<see cref="PrintedMembers"/>).</summary>
+    /// for an array its elements' kind and size and where its first lies, as the runtime lays it out, and for a record its
+    /// printing's members (<see cref="PrintedMembers"/>).</summary>
     private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0,
         IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null, int FirstElement = 0)
     {
@@ -34,6 +35,13 @@ public partial class ManagedDebugger
 
         /// <summary>For an array of a value type (an enum, a struct), its elements' layout, by which each is shown.</summary>
         public ObjectLayout? Items { get; init; }
+
+        /// <summary>For an array of more dimensions, how many it has and where their lengths lie, each's lowest index after
+        /// them; 0 for a one-dimensional array, whose length alone says its bounds.</summary>
+        public int Ranks { get; init; }
+
+        /// <inheritdoc cref="Ranks"/>
+        public int RankOffset { get; init; }
     }
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
@@ -324,16 +332,33 @@ public partial class ManagedDebugger
         }
         if (layout.Element is CorElementType.SZARRAY or CorElementType.ARRAY && value.Bytes.Length >= 16)
         {
-            int length = BinaryPrimitives.ReadInt32LittleEndian(value.Bytes.AsSpan(8));
-            return Row(name, ArrayText(layout, value.Bytes), layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length, fresh) : 0);
+            return Row(name, ArrayText(layout, value.Bytes), layout.Name, Bounds(layout, value.Bytes) is { } bounds && bounds.Lengths.All(length => length > 0)
+                ? ElementsOf(capture, layout, value.Bytes, bounds, fresh) : 0);
         }
         return Row(name, Composed(capture, layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
     }
 
-    /// <summary>An array's text from its first bytes, as Variables shows it: its element type and length ("int[3]"), one of
-    /// more dimensions its type in braces.</summary>
+    /// <summary>An array's text from its first bytes, as Variables shows it (<see cref="ArrayShown"/>): its element type and
+    /// each dimension's length ("int[3]", "int[2, 3]"); its type in braces where its bounds were not copied.</summary>
     private static string ArrayText(ObjectLayout layout, byte[] bytes) =>
-        layout.Name.EndsWith("[]", StringComparison.Ordinal) && bytes.Length >= 12 ? string.Create(CultureInfo.InvariantCulture, $"{layout.Name[..^2]}[{BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8))}]") : $"{{{layout.Name}}}";
+        Bounds(layout, bytes) is { } bounds ? ArrayShown(layout.Name, [.. bounds.Lengths.Select(length => (uint)length)]) : $"{{{layout.Name}}}";
+
+    /// <summary>An array's bounds from its bytes: each dimension's length and lowest index, a one-dimensional array's its
+    /// length from 0; null where they were not copied, or one of more dimensions not laid out.</summary>
+    private static (int[] Lengths, int[] Lowest)? Bounds(ObjectLayout layout, byte[] bytes)
+    {
+        if (layout.Element == CorElementType.SZARRAY)
+        {
+            return bytes.Length >= 12 ? ([BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8))], [0]) : null;
+        }
+        if (layout.Ranks == 0 || layout.RankOffset + 8 * layout.Ranks > bytes.Length)
+        {
+            return null;
+        }
+        int[] lengths = [.. Enumerable.Range(0, layout.Ranks).Select(rank => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(layout.RankOffset + 4 * rank)))];
+        int[] lowest = [.. Enumerable.Range(0, layout.Ranks).Select(rank => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(layout.RankOffset + 4 * (layout.Ranks + rank))))];
+        return (lengths, lowest);
+    }
 
     /// <summary>A string's text from its bytes: its length, then its characters, as many as were copied.</summary>
     private static string StringOf(byte[] bytes, bool cut)
@@ -401,8 +426,13 @@ public partial class ManagedDebugger
         return $"{{{FieldTypeName(field)}}}";
     }
 
-    /// <summary>An array's element type's name, as its type's name writes it ("string" of "string[]").</summary>
-    private static string ElementTypeName(ObjectLayout array) => array.Name.EndsWith("[]", StringComparison.Ordinal) ? array.Name[..^2] : array.Name;
+    /// <summary>An array's element type's name, as its type's name writes it ("string" of "string[]" and "string[,]", "int[]"
+    /// of "int[][]").</summary>
+    private static string ElementTypeName(ObjectLayout array)
+    {
+        (string element, string rest) = ArrayParts(array.Name);
+        return element + rest;
+    }
 
     /// <summary>Whether a value of an element type is a reference to an object.</summary>
     private static bool IsReference(CorElementType kind) =>
@@ -410,26 +440,65 @@ public partial class ManagedDebugger
 
     /// <summary>An array's first elements from its bytes, as many as were copied, each as Variables shows it: a primitive's
     /// text, a value type's as <see cref="ValueRow"/> reads it (opening to a struct's members), a reference's object read at
-    /// the stop where <paramref name="fresh"/>.</summary>
-    private int ElementsOf(Capture capture, ObjectLayout layout, byte[] bytes, int length, bool fresh)
+    /// the stop where <paramref name="fresh"/>; one of more dimensions listed as Variables lists a live one, each index of an
+    /// outer dimension a row ("[1, ...]") opening to the next dimension's, the last's elements ("[1, 2]") under them.</summary>
+    private int ElementsOf(Capture capture, ObjectLayout layout, byte[] bytes, (int[] Lengths, int[] Lowest) bounds, bool fresh)
     {
-        List<VariableInfo> rows = [];
-        int size = layout.ElementSize;
-        for (int i = 0; i < length && size > 0 && layout.FirstElement + (i + 1) * size <= bytes.Length && rows.Count < RecordedValues; i++)
-        {
-            byte[] element = bytes[(layout.FirstElement + i * size)..(layout.FirstElement + (i + 1) * size)];
-            string name = string.Create(CultureInfo.InvariantCulture, $"[{i}]");
-            rows.Add(layout.Items is { } items ? ValueRow(capture, name, items, element, fresh)
-                : IsReference(layout.ElementOf) ? ReferenceAtStop(capture, name, ElementTypeName(layout), size == 8 ? BinaryPrimitives.ReadUInt64LittleEndian(element) : 0, fresh)
-                : PrimitiveSize(layout.ElementOf) is not null ? Row(name, PrimitiveText(layout.ElementOf, element), MetadataTypeNames.PrimitiveOf(layout.ElementOf)?.Keyword)
-                : NotRead(name, ElementTypeName(layout), DebuggerWords.RecordedNotCopied));
-        }
-        if (rows.Count < length)
+        int listed = 0;
+        int reference = Dimension([], 0);
+        if (listed < bounds.Lengths.Aggregate(1L, (count, length) => count * length))
         {
             capture.Cut(DebuggerWords.RecordedNotCopied);
         }
-        capture.Count += rows.Count;
-        return rows.Count == 0 ? 0 : capture.Add(rows);
+        return reference;
+
+        // The rows of the dimension after the indices given, its first element the array's flat element at that place.
+        int Dimension(int[] indices, long first)
+        {
+            int dimension = indices.Length;
+            bool outer = dimension < bounds.Lengths.Length - 1;
+            long stride = bounds.Lengths.Skip(dimension + 1).Aggregate(1L, (count, length) => count * length);
+            List<VariableInfo> rows = [];
+            for (int i = 0; i < bounds.Lengths[dimension] && listed < RecordedValues; i++)
+            {
+                int[] at = [.. indices, bounds.Lowest[dimension] + i];
+                string name = $"[{string.Join(", ", at.Select(index => index.ToString(CultureInfo.InvariantCulture)))}{(outer ? ", ..." : string.Empty)}]";
+                if (outer)
+                {
+                    int inner = Dimension(at, first + i * stride);
+                    if (inner == 0)
+                    {
+                        break;
+                    }
+                    rows.Add(new VariableInfo { Name = name, Value = string.Empty, Type = string.Empty, VariablesReference = inner, PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual } });
+                    continue;
+                }
+                if (Element(name, first + i) is not { } element)
+                {
+                    break;
+                }
+                rows.Add(element);
+                listed++;
+            }
+            capture.Count += rows.Count;
+            return rows.Count == 0 ? 0 : capture.Add(rows);
+        }
+
+        // The array's flat element at a place, where it was copied whole.
+        VariableInfo? Element(string name, long index)
+        {
+            int size = layout.ElementSize;
+            long start = layout.FirstElement + index * size;
+            if (size <= 0 || start + size > bytes.Length)
+            {
+                return null;
+            }
+            byte[] element = bytes[(int)start..(int)(start + size)];
+            return layout.Items is { } items ? ValueRow(capture, name, items, element, fresh)
+                : IsReference(layout.ElementOf) ? ReferenceAtStop(capture, name, ElementTypeName(layout), size == 8 ? BinaryPrimitives.ReadUInt64LittleEndian(element) : 0, fresh)
+                : PrimitiveSize(layout.ElementOf) is not null ? Row(name, PrimitiveText(layout.ElementOf, element), MetadataTypeNames.PrimitiveOf(layout.ElementOf)?.Keyword)
+                : NotRead(name, ElementTypeName(layout), DebuggerWords.RecordedNotCopied);
+        }
     }
 
     /// <summary>A member's object, read at the stop where no garbage collection ran since it was recorded, as its row shows
@@ -607,11 +676,17 @@ public partial class ManagedDebugger
                 CorElementType of = type.TryGetFirstTypeParameter(out ICorDebugType item) is Cor.S_OK && item.TryGetType(out CorElementType kind) is Cor.S_OK ? kind : CorElementType.END;
                 // A value type's elements (an enum's, a struct's) are read by its own layout.
                 ObjectLayout? items = of == CorElementType.VALUETYPE && IdOf(item) is ulong itemTable ? LayoutOf(itemTable) : null;
-                // Where a one-dimensional array's elements lie and their size, as the runtime lays them out; another's are not listed.
+                // Where an array's elements lie and their size, as the runtime lays them out, and one of more dimensions its bounds.
                 COR_ARRAY_LAYOUT array = default;
-                bool arrayLaid = element == CorElementType.SZARRAY && (of != CorElementType.VALUETYPE || items is not null)
-                    && heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out array) is Cor.S_OK && array.numRanks == 1;
-                layout = arrayLaid ? new ObjectLayout(name, element, [], of, (int)array.elementSize, FirstElement: (int)array.firstElementOffset) { Items = items }
+                bool arrayLaid = (of != CorElementType.VALUETYPE || items is not null) && heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out array) is Cor.S_OK
+                    && (element == CorElementType.SZARRAY ? array.numRanks == 1 : array.numRanks >= 1 && array.rankSize == 4);
+                layout = arrayLaid
+                    ? new ObjectLayout(name, element, [], of, (int)array.elementSize, FirstElement: (int)array.firstElementOffset)
+                    {
+                        Items = items,
+                        Ranks = element == CorElementType.ARRAY ? (int)array.numRanks : 0,
+                        RankOffset = element == CorElementType.ARRAY ? (int)array.rankOffset : 0,
+                    }
                     : new ObjectLayout(name, element, [], of);
             }
             else

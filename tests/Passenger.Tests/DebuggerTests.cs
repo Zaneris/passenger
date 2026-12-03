@@ -533,12 +533,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Caught, "the exception caught shown as a past stop");
-        Assert.True((window.Debugger.MomentShown?.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException caught", 1),
+        Assert.True((window.Debugger.MomentShown?.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException caught", 1),
             $"The moment before Add's call is {window.Debugger.MomentShown?.Said.Format} at line {debug.Frames[0].Line}, where Main caught the exception at line 1");
         Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Thrown, "the exception thrown shown as a past stop");
         Assert.True((window.Debugger.MomentShown?.Said.Format, debug.Frames[0].Line, Row(window, DapRows.Exception)?.Value?.Contains("InvalidOperationException", StringComparison.Ordinal))
-            == ("System.InvalidOperationException thrown: no", 8, true),
+            == ("InvalidOperationException thrown: no", 8, true),
             $"The moment before it is {window.Debugger.MomentShown?.Said.Format} at line {debug.Frames[0].Line} with $exception {Row(window, DapRows.Exception)?.Value}, "
             + "where Fail threw it at line 8");
 
@@ -707,11 +707,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the exception's card to offer the call that threw it alone, and Step Back to the Throw to grey saying the stop is the throw, where it offers "
                 + $"{string.Join(", ", Offered())} and the step says {window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown ?? "nothing"}");
         StepBackOnce();
-        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException thrown: no", 8),
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException thrown: no", 8),
             $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where "
             + "Fail threw it at line 8 and Main's catch, the compiler's, caught nothing of the person's");
         ShownAfter(AppActions.StepBackToThrowingCall, "Fail()", "the call that threw");
-        ShownAfter(AppActions.StepBackToThrow, "System.InvalidOperationException thrown", "the throw again");
+        ShownAfter(AppActions.StepBackToThrow, "InvalidOperationException thrown", "the throw again");
         while (window.Debugger.MomentShown?.Said.Format.StartsWith("Show(", StringComparison.Ordinal) != true)
         {
             StepBackOnce();
@@ -1104,7 +1104,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(debug.Frames[0].Line == 6, $"The program first stopped at line {debug.Frames[0].Line}, {Debugged(window)}, where each catch is its own code's and it stops only at line 6");
             DebugView view = window.DebugWindow;
             Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-            string caught = DebuggerWords.MomentCaught("System.InvalidOperationException").English;
+            string caught = DebuggerWords.MomentCaught("InvalidOperationException").English;
             Ui.WaitFor(() => debug.TimelineRead?.Moments.Count(m => m.Kind == DapMomentKinds.Caught && m.Said.Format == caught) == 3,
                 () => $"the Timeline to keep the three catches as \"{caught}\", where it reads {string.Join(", ", debug.TimelineRead?.Moments.Where(m => m.Kind == DapMomentKinds.Caught).Select(m => m.Said.Format) ?? [])}");
             Ui.Run(window, AppActions.Resume);
@@ -1456,23 +1456,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"{said}…)'s call on {framework} shown as a past stop");
     }
 
-    /// <summary>A recorded program in a comma culture gives Show a nullable, a record of an enum's flags, a decimal, a char, a
-    /// nullable, a bool, a boxed number and a double, a bool and a char as objects, an enum's flags, .NET's enum, a decimal and a
-    /// string with escapes; Also a struct in a struct, an enum's number past its flags, a null nullable, a record struct, a
-    /// tuple, a generic struct, a double and an enum as objects and an enum's array; and Wide twenty values, a record struct's
-    /// and a struct's arrays among its first sixteen: stopped in each, each argument, its type and a struct's members or an
-    /// array's elements read in Variables as in the Timeline's call (Wide's last four said not kept), whose words carry each
-    /// as Variables shows it; the record's numbers read as the program writes them, a tuple's type and a frame's parameters' as
-    /// C# writes them.</summary>
+    /// <summary>A recorded program in a comma culture calls Show, Also and Wide with values of every kind (records, enums and
+    /// their flags, structs, tuples, boxed values, arrays of enums and structs, a two-dimensional array, twenty of them):
+    /// stopped in each, each argument, its type, whether it opens, and its members or elements (an enum's opening to nothing)
+    /// read in Variables as in the Timeline's call, Wide's last four said not kept, its words as Variables shows them; numbers
+    /// in the program's culture, a tuple's type and a frame's parameters as C# writes them.</summary>
     private void A_value_reads_the_same_in_variables_and_the_timeline()
     {
         Write("Program.cs", "System.Globalization.CultureInfo.CurrentCulture = new(\"de-DE\");\n"
             + "Show(11, new Order(7, Hue.Red | Hue.Blue, 2.5m, 'A', null, true, 3, 0.25), true, 'A', Hue.Red | Hue.Blue, DayOfWeek.Friday, 1.50m, \"a\\tb\\\"c\");\n"
-            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3]);\n"
+            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3], new[,] { { 1, 2 }, { 3, 4 } });\n"
             + "Wide(1, \"two\", [new Point(3, -4), new Point(5, 6)], [new Inner(7, 8)], (9, \"ten\"), 11.5m, 12.25, Hue.Green, true, 'N', 15L, 16, 17, 18, 19, 20, 21, 22, 23, 24);\n"
             + "Console.WriteLine(\"done\");\n"
             + "static void Show(int? count, Order order, object flag, object letter, Hue hue, DayOfWeek day, decimal price, string text)\n{\n    Console.WriteLine(count);\n}\n"
-            + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues)\n{\n    Console.WriteLine(odd);\n}\n"
+            + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues, int[,] grid)\n{\n    Console.WriteLine(odd);\n}\n"
             + "static void Wide(int one, string two, Point[] points, Inner[] inners, (int, string) pair, decimal price, double weight, Hue hue, bool flag, char letter, long big, "
             + "int? maybe, int m13, int m14, int m15, int m16, int m17, int m18, int m19, int m20)\n{\n    Console.WriteLine(one);\n}\n"
             + "[Flags] enum Hue { Red = 1, Green = 2, Blue = 4 }\nrecord Order(int Id, Hue Hue, decimal Price, char Grade, int? Rank, bool Paid, object Tag, double Weight);\n"
@@ -1484,7 +1481,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         (string Method, int Line, string[] Names)[] calls =
         [
             ("Show", 8, ["count", "order", "flag", "letter", "hue", "day", "price", "text"]),
-            ("Also", 12, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues"]),
+            ("Also", 12, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues", "grid"]),
             ("Wide", 16, wide),
         ];
         MainWindow window = Open();
@@ -1550,8 +1547,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             foreach (string name in names)
             {
                 VariableNode row = Row(window, name)!;
-                read.Add($"{name} = {row.Value} as {row.Type}");
-                if (name is "outer" or "point" or "box" or "hues" or "points" or "inners")
+                read.Add($"{name} = {row.Value} as {row.Type}{Opens(row)}");
+                if (name is "outer" or "point" or "box" or "hues" or "points" or "inners" or "grid")
                 {
                     Opened(row, name, where, read);
                 }
@@ -1568,14 +1565,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Await(window.BottomPanel.Debug.Tree.Expand(row), $"{path}'s members to open where it reads {where}");
             foreach (VariableNode member in window.BottomPanel.Debug.Tree.Rows.Where(r => r.Parent == row).ToList())
             {
-                read.Add($"{path}.{member.Name} = {member.Value} as {member.Type}");
-                // A struct held in a struct, and a struct array's first element.
-                if (member.Reference != 0 && (member.Name == "In" || member.Name == "[0]" && path is "points" or "inners"))
+                read.Add($"{path}.{member.Name} = {member.Value} as {member.Type}{Opens(member)}");
+                // A struct held in a struct, a struct array's first element, and each row of a two-dimensional array.
+                if (member.Reference != 0 && (member.Name == "In" || member.Name == "[0]" && path is "points" or "inners" || path == "grid"))
                 {
                     Opened(member, $"{path}.{member.Name}", where, read);
                 }
             }
         }
+
+        // Whether a row opens, as a person sees by its chevron.
+        static string Opens(VariableNode row) => row.Reference != 0 ? ", opening" : string.Empty;
     }
 
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
@@ -3726,12 +3726,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     private void An_exception_breakpoint_added_by_its_type_stops_where_that_type_is_thrown_as_its_condition_allows_and_at_no_other_type()
     {
         Write("Program.cs", "for (int turn = 1; turn <= 3; turn++)\n{\n    try\n    {\n        throw new ArgumentException($\"argument {turn}\");\n    }\n"
-            + "    catch (ArgumentException)\n    {\n    }\n    try\n    {\n        throw new InvalidOperationException($\"operation {turn}\");\n    }\n"
+            + "    catch (ArgumentException)\n    {\n    }\n    try\n    {\n        throw new InvalidOperationException($\"operation {turn}\", new FormatException(\"inner\"));\n    }\n"
             + "    catch (InvalidOperationException)\n    {\n    }\n}\nConsole.WriteLine(\"done\");\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
         ExceptionBreakpoint operation = AddException(window, breakpoints, "InvalidOperationEx", "System.InvalidOperationException");
+        // Its row names the type as C# writes it, its full name in its tip.
+        TextBlock named = ((ShrinkingRow)Row(breakpoints, operation.Location).Content!).Children.OfType<TextBlock>().First();
+        Assert.True(named.Text == "InvalidOperationException" && Equals(ToolTip.GetTip(named), "System.InvalidOperationException"),
+            $"The exception breakpoint's row reads {named.Text} with the tip {ToolTip.GetTip(named) ?? "none"}, where it names InvalidOperationException, its full name in its tip");
         // A new breakpoint on a type stops wherever it is thrown, however it is handled.
         Assert.Equal(ExceptionScenarios.All, operation.Scenarios);
         Ui.Click(breakpoints.GetVisualDescendants().OfType<TextBox>().First(t => t.PlaceholderText?.StartsWith("A C# condition", StringComparison.Ordinal) == true));
@@ -3750,6 +3754,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // The card names the method whose catch takes it as a link, which goes to that catch.
         Ui.WaitFor(() => window.ExceptionCardCatchLink is not null, () => $"the card's link to the catch: {window.ExceptionCardText ?? "no card"}");
         Assert.Equal("Program (top-level statements)", ((TextBlock)window.ExceptionCardCatchLink!.Content!).Text);
+        // Its type and its inner exception's as C# writes them, each full name in a tip.
+        object?[] tips = [.. window.ExceptionCardShown!.GetVisualDescendants().OfType<Control>().Select(c => ToolTip.GetTip(c)).Where(tip => tip is not null)];
+        Assert.True(window.ExceptionCardText!.Contains("\nInvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
+            && window.ExceptionCardText.Contains("\nInner exception\nFormatException: inner", StringComparison.Ordinal) && !window.ExceptionCardText.Contains("System.FormatException", StringComparison.Ordinal)
+            && tips.Contains("System.InvalidOperationException") && tips.Contains("System.FormatException"),
+            $"The card reads {window.ExceptionCardText} with the tips {string.Join(", ", tips)}, where it names the exception and its inner one as C# writes them, their full names in tips");
         Ui.Click(window.ExceptionCardCatchLink);
         Ui.WaitFor(() => editor.CaretPosition.Line is 13 or 14, () => $"the caret at the catch, line 14 or 15: it is on line {editor.CaretPosition.Line + 1}");
 

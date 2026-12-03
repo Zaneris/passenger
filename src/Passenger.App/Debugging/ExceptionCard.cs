@@ -13,11 +13,11 @@ using Passenger.Editor;
 namespace Passenger.App.Debugging;
 
 /// <summary>The exception a program stopped on, in a card under the line that threw it: its message whole, wrapping; first
-/// the steps back through the moments that led to the throw (<see cref="Offers"/>); then its type and how it was thrown
-/// (unhandled, or where it is caught), each inner exception in turn, and its stack trace as the debugger read it, each
-/// frame's place a link as the console's are (<see cref="ConsoleLinks"/>), its file named from the open folder. Placed at
-/// its line as every card is (<see cref="PopupPlacement"/>), held to the editor's width and, where the room under and over
-/// the line is short, its height, the rest scrolled.</summary>
+/// the steps back through the moments that led to the throw (<see cref="Offers"/>); then its type, as C# writes it with its
+/// full name in its tip, and how it was thrown (unhandled, or where it is caught), each inner exception in turn so, and its
+/// stack trace as the debugger read it, each frame's place a link as the console's are (<see cref="ConsoleLinks"/>), its
+/// file named from the open folder. Placed at its line as every card is (<see cref="PopupPlacement"/>), held to the
+/// editor's width and, where the room under and over the line is short, its height, the rest scrolled.</summary>
 internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
 {
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
@@ -69,6 +69,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         actions.Children.Add(copy);
         parts.Children.Add(actions);
         thrown = DebugController.Thrown(exception);
+        ShownWords.Set(thrownRow, ToolTip.TipProperty, Words.Verbatim(DebugController.FullType(exception)));
         caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said.Shown ?? catches.Method : null;
         caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? string.Create(CultureInfo.InvariantCulture, $"   at {caught.Method}() in {path}:line {line}") : null;
         parts.Children.Add(thrownRow);
@@ -76,11 +77,11 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         for (DapExceptionDetails? inner = details?.InnerException?.FirstOrDefault(); inner is not null; inner = inner.InnerException?.FirstOrDefault())
         {
             parts.Children.Add(Caption(DebuggingWords.InnerExceptionCaption));
-            parts.Children.Add(new SelectableWords
-            {
-                Text = string.IsNullOrEmpty(inner.Message) ? inner.FullTypeName ?? inner.TypeName : $"{inner.FullTypeName ?? inner.TypeName}: {inner.Message}",
-                TextWrapping = TextWrapping.Wrap,
-            });
+            string full = inner.FullTypeName ?? inner.TypeName ?? string.Empty;
+            string type = TypeNames.Short(full);
+            SelectableWords said = new() { Text = string.IsNullOrEmpty(inner.Message) ? type : $"{type}: {inner.Message}", TextWrapping = TextWrapping.Wrap };
+            ShownWords.Set(said, ToolTip.TipProperty, Words.Verbatim(full));
+            parts.Children.Add(said);
         }
         if (trace.Length > 0)
         {

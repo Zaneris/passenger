@@ -65,7 +65,9 @@ public partial class ManagedDebugger
         }
         RingValue? thrown = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? BytesOf(exception) : null;
         string? message = thrown is null ? null : ExceptionMessage(thrown);
-        Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(type) : message is null ? DebuggerWords.MomentThrown(type) : DebuggerWords.MomentThrownWith(type, Cut(message));
+        // The type as C# writes it, as Variables and the exception's card name it.
+        string shown = Core.TypeNames.Short(type);
+        Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(shown) : message is null ? DebuggerWords.MomentThrown(shown) : DebuggerWords.MomentThrownWith(shown, Cut(message));
         await KeepInFrameAsync(thread, frame, kind, said, capture =>
         {
             VariableInfo row = thrown is null ? NotRead(DapRows.Exception, type, DebuggerWords.RecordedNotCopied)

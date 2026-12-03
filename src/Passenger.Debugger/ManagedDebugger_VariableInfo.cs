@@ -333,6 +333,11 @@ public partial class ManagedDebugger
             {
                 return 0;
             }
+            // An enum reads by its names, which say all it holds, as a recorded one does.
+            if (type is CorElementType.VALUETYPE && objectValue.ExactType.Base is { } underlying && GetCorDebugTypeFriendlyName(underlying) == "System.Enum")
+            {
+                return 0;
+            }
 
             if (type is CorElementType.CLASS or CorElementType.VALUETYPE or CorElementType.SZARRAY or CorElementType.ARRAY)
             {
