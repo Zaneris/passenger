@@ -1043,12 +1043,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
     /// for the rest, which choosing reads and walks into, and says how many calls Tick left out past the 2,000 a second each
-    /// method records; and a step back there allocates on the window's thread what one after two calls does, the rows kept
-    /// and the choice moved, every moment listed or one method's calls with their overview and a column plotted.</summary>
+    /// method records, Tick's next call, two seconds on, recorded again; and a step back there allocates on the window's
+    /// thread what one after two calls does, the rows kept and the choice moved, every moment listed or one method's calls
+    /// with their overview and a column plotted.</summary>
     private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 0; i < 2; i++) { total += Tick(i); }\nConsole.WriteLine(total);\n"
-            + "for (int i = 0; i < 6000; i++) { total += Tick(i); }\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
+            + "for (int i = 0; i < 6000; i++) { total += Tick(i); } Thread.Sleep(2200); total += Tick(-1);\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 2);
         window.Debugger.Breakpoints.Toggle(Program, 4);
@@ -1068,6 +1069,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // 6,000 calls in well under two seconds, so at least 2,000 left out.
         Assert.True(read.LeftOut >= 2000 && view.TimelineWords?.Contains($"Past 2,000 calls a second a method records, {read.LeftOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} calls were left out, the most of Tick().", StringComparison.Ordinal) == true,
             $"The Timeline says {view.TimelineWords} of {read.LeftOut} calls left out, where Tick, called 6,000 times at once, left out at least 2,000 past its limit of 2,000 a second");
+        Assert.True(read.Moments.TakeLast(2).Select(m => m.Said.Format).SequenceEqual(["Tick(-1)", "Tick() returned -1"]),
+            $"The Timeline ends {string.Join(", ", read.Moments.TakeLast(2).Select(m => m.Said.Format))}, where Tick's call two seconds after those it left out, in a later second, is recorded with its return");
         Assert.True(read.Moments.Count == DebugModel.MomentsRead && view.MomentsList.Items.OfType<TimelineRow>().First() is { Place: TimelinePlace.Earlier } earlier
             && earlier.Count == read.Total - DebugModel.MomentsRead,
             $"The Timeline read {read.Moments.Count} of {read.Total} moments and lists {view.MomentsList.ItemCount} rows, where it reads its newest {DebugModel.MomentsRead}, an earlier row for the rest");

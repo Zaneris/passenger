@@ -251,8 +251,8 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
-    let moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
-    calls.enter(slot, index, moment, |ranges| values_of(calls, index, elt, ranges), &RuntimeHeap);
+    let moment = || Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
+    calls.enter(slot, index, platform::coarse_ticks(), frame, moment, |ranges| values_of(calls, index, elt, ranges), &RuntimeHeap);
 }
 
 /// A recorded call's values as the runtime hands them, their ranges put into `ranges`.
@@ -443,7 +443,7 @@ fn start(unknown: *mut c_void) -> Option<()> {
     region.set_u64(header::WALL_AT_LOAD, platform::wall_microseconds() as u64);
     region.set_u32(header::RUNTIME_MAJOR, major as u32);
     region.set_u32(header::FRAMES_READ, (frames && cfg!(any(target_arch = "aarch64", target_arch = "x86_64"))) as u32);
-    CALLS.set(Calls::new(region, frequency)).ok()?;
+    CALLS.set(Calls::new(region, platform::coarse_frequency())).ok()?;
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
         let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS;

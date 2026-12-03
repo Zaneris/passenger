@@ -1,4 +1,4 @@
-//! What the recorder asks of the system: the shared region by its name, a monotonic clock and the wall clock.
+//! What the recorder asks of the system: the shared region by its name, a monotonic clock, a coarse one and the wall clock.
 
 use core::ffi::c_void;
 
@@ -25,6 +25,17 @@ pub fn ticks() -> u64 {
 /// How many ticks make a second.
 pub fn tick_frequency() -> u64 {
     imp::tick_frequency()
+}
+
+/// A monotonic clock read at a fraction of `ticks`' cost, its ticks lagging it by up to a few milliseconds: what a method's
+/// limit of calls a second counts its windows by, at each call.
+pub fn coarse_ticks() -> u64 {
+    imp::coarse_ticks()
+}
+
+/// How many of `coarse_ticks`' ticks make a second.
+pub fn coarse_frequency() -> u64 {
+    imp::coarse_frequency()
 }
 
 /// Copies `length` bytes at `from` to `to` where every one of them can be read, never faulting where one cannot: false,
@@ -158,6 +169,15 @@ mod imp {
             }
             1_000_000_000u64 * base.denominator as u64 / base.numerator as u64
         }
+
+        /// The counter itself, which costs no call into the system.
+        pub fn coarse_ticks() -> u64 {
+            ticks()
+        }
+
+        pub fn coarse_frequency() -> u64 {
+            tick_frequency()
+        }
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -173,19 +193,33 @@ mod imp {
         }
 
         const MONOTONIC: i32 = 1;
+        /// The monotonic clock as of the system's last timer tick, which reads no counter.
+        const MONOTONIC_COARSE: i32 = 6;
+
+        fn read(clock: i32) -> u64 {
+            let mut time = Timespec { seconds: 0, nanoseconds: 0 };
+            unsafe { clock_gettime(clock, &mut time) };
+            time.seconds as u64 * 1_000_000_000 + time.nanoseconds as u64
+        }
 
         pub fn ticks() -> u64 {
-            let mut time = Timespec { seconds: 0, nanoseconds: 0 };
-            unsafe { clock_gettime(MONOTONIC, &mut time) };
-            time.seconds as u64 * 1_000_000_000 + time.nanoseconds as u64
+            read(MONOTONIC)
         }
 
         pub fn tick_frequency() -> u64 {
             1_000_000_000
         }
+
+        pub fn coarse_ticks() -> u64 {
+            read(MONOTONIC_COARSE)
+        }
+
+        pub fn coarse_frequency() -> u64 {
+            1_000_000_000
+        }
     }
 
-    pub use clock::{tick_frequency, ticks};
+    pub use clock::{coarse_frequency, coarse_ticks, tick_frequency, ticks};
 
     #[cfg(target_os = "macos")]
     mod memory {
@@ -272,6 +306,7 @@ mod imp {
         fn CloseHandle(handle: *mut c_void) -> i32;
         fn QueryPerformanceCounter(count: *mut i64) -> i32;
         fn QueryPerformanceFrequency(frequency: *mut i64) -> i32;
+        fn GetTickCount64() -> u64;
         fn GetCurrentProcess() -> *mut c_void;
         fn ReadProcessMemory(process: *mut c_void, from: *const c_void, to: *mut c_void, length: usize, read: *mut usize) -> i32;
         fn GetCurrentThreadStackLimits(low: *mut usize, high: *mut usize);
@@ -326,6 +361,15 @@ mod imp {
         let mut frequency = 0i64;
         unsafe { QueryPerformanceFrequency(&mut frequency) };
         if frequency > 0 { frequency as u64 } else { 1 }
+    }
+
+    /// Milliseconds since the system started, as of its last timer tick.
+    pub fn coarse_ticks() -> u64 {
+        unsafe { GetTickCount64() }
+    }
+
+    pub fn coarse_frequency() -> u64 {
+        1000
     }
 
     /// The system copies what is committed readable and answers an error for the rest.

@@ -58,14 +58,16 @@ pub struct Calls {
     pub region: Region,
     pub ring: Ring,
     pub threads: Threads,
-    /// The window of the limit, 2 to the power of this in ticks: a second or up to twice as long.
+    /// The window of the limit, 2 to the power of this in the coarse clock's ticks: a second or up to twice as long.
     window_shift: u32,
+    /// The coarse clock's ticks a second.
     frequency: u64,
     /// The limit as last read (high half) and the calls a window it allows (low half).
     limit: AtomicU64,
 }
 
 impl Calls {
+    /// The recorder over `region`, a method's limit counted in windows of the coarse clock, `frequency` ticks a second.
     pub fn new(region: Region, frequency: u64) -> Calls {
         let frequency = frequency.max(1);
         Calls {
@@ -94,14 +96,15 @@ impl Calls {
         allowed
     }
 
-    /// Whether a call of the function at `entry` is recorded now, counting it against its limit.
-    fn records(&self, entry: usize, time: u64) -> bool {
+    /// Whether a call of the function at `entry` made at `now` (the coarse clock's) is recorded, counting it against its
+    /// limit.
+    fn records(&self, entry: usize, now: u64) -> bool {
         let r = self.region;
         let state = r.state();
         if state & state::RECORDING == 0 {
             return false;
         }
-        let window = (time >> self.window_shift) as u32;
+        let window = (now >> self.window_shift) as u32;
         let count = if r.u32(entry + function::WINDOW) != window {
             r.set_u32(entry + function::WINDOW, window);
             1
@@ -136,21 +139,32 @@ impl Calls {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::STATE_MACHINE != 0
     }
 
-    /// A call of function `index` entered on `slot`; `read` puts its values' ranges into those it is given, asked only for
-    /// a call recorded (or a state machine's run begun while recording), as the runtime's reading them is most of a
-    /// recorded call's cost.
-    pub fn enter(&self, slot: Slot, index: u32, moment: Moment, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, heap: &dyn Heap) {
+    /// A call of function `index` entered on `slot` at `now` (the coarse clock's), its frame at `frame`; `moment` and
+    /// `read`, which puts its values' ranges into those it is given, are asked only for a call recorded (or a state
+    /// machine's run begun while recording), as the clock and the runtime's reading of the values are most of what a
+    /// recorded call costs beside the runtime's own hooks.
+    pub fn enter(
+        &self,
+        slot: Slot,
+        index: u32,
+        now: u64,
+        frame: u64,
+        moment: impl FnOnce() -> Moment,
+        read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values,
+        heap: &dyn Heap,
+    ) {
         let r = self.region;
         let entry = plans::entry(r, index);
         let depth = self.threads.depth_now(slot);
         if self.is_state_machine(entry) {
             let mut ranges = [Range::NONE; MOST_VALUES];
             let count = if r.state() & state::RECORDING != 0 { read(&mut ranges).count.min(MOST_VALUES) } else { 0 };
-            self.resumed(slot, index, moment, depth, &ranges[..count], heap);
+            self.resumed(slot, index, frame, moment, depth, &ranges[..count], heap);
             return;
         }
         let mut position = NO_POSITION;
-        if self.records(entry, moment.time) {
+        if self.records(entry, now) {
+            let moment = moment();
             let mut read_into = [Range::NONE; MOST_VALUES];
             let values = read(&mut read_into);
             let ranges = &read_into[..values.count.min(MOST_VALUES)];
@@ -197,7 +211,7 @@ impl Calls {
             };
             position = self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION);
         }
-        let open = Open { position, address: moment.frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
+        let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
         if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
                 deep.fetch_add(1, Ordering::Relaxed);
@@ -207,7 +221,7 @@ impl Calls {
 
     /// A state machine's run begun: its object, copied whole as far as twice an object's bytes, and the run opened as no
     /// call, so what it calls stands as deep as the call that started it, holding what finds the object again at its end.
-    fn resumed(&self, slot: Slot, index: u32, moment: Moment, depth: u16, ranges: &[Range], heap: &dyn Heap) {
+    fn resumed(&self, slot: Slot, index: u32, frame: u64, moment: impl FnOnce() -> Moment, depth: u16, ranges: &[Range], heap: &dyn Heap) {
         let r = self.region;
         let machine = match ranges.first() {
             Some(range) if range.length >= 8 && !range.start.is_null() => unsafe { (range.start as *const u64).read_unaligned() },
@@ -216,6 +230,7 @@ impl Calls {
         let mut position = NO_POSITION;
         let (mut holds, mut held) = (holding::NOTHING, 0);
         if r.state() & state::RECORDING != 0 && machine != 0 {
+            let moment = moment();
             let copied = [copy(value_kind::OBJECT, 0, 0, ranges[0], 2 * r.u32(header::OBJECT_BYTES), heap)];
             let head = Head {
                 kind: record_kind::RESUMED,
@@ -235,7 +250,7 @@ impl Calls {
                 (holds, held) = if handle != 0 { (holding::HANDLE, handle) } else { (holding::COLLECTIONS, r.u64(header::COLLECTIONS)) };
             }
         }
-        let open = Open { position, address: moment.frame, function: index, depth, recorded: false, this: machine, holds, held };
+        let open = Open { position, address: frame, function: index, depth, recorded: false, this: machine, holds, held };
         if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
             if holds == holding::HANDLE {
                 heap.let_go(held);
@@ -430,6 +445,11 @@ mod tests {
         Moment { time, frame: 0x1000 - time, return_address: 0xFEED, thread: 42 }
     }
 
+    /// A call of `index` entered at `time`, by both clocks, its frame where `at` places it.
+    fn enter(calls: &Calls, slot: Slot, index: u32, time: u64, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, heap: &dyn Heap) {
+        calls.enter(slot, index, time, at(time).frame, || at(time), read, heap);
+    }
+
     /// A hook's read of a call's values that finds them in `given`.
     fn given(given: &[Range]) -> impl FnOnce(&mut [Range; MOST_VALUES]) -> Values + '_ {
         move |ranges| {
@@ -502,7 +522,7 @@ mod tests {
         let object: [u64; 3] = [0xC1A55, 5, 6];
         let reference = (object.as_ptr() as u64).to_le_bytes();
         let ranges = [Range { start: number.as_ptr(), length: 4 }, Range { start: reference.as_ptr(), length: 8 }];
-        calls.enter(slot, 0, at(1), given(&ranges), &TestHeap::of(&|_| 24));
+        enter(&calls, slot, 0, 1, given(&ranges), &TestHeap::of(&|_| 24));
         let result = 12i32.to_le_bytes();
         calls.leave(slot, 0, || at(2), || Some(Range { start: result.as_ptr(), length: 4 }), &TestHeap::of(&nothing));
         let read = records(test.region, 0);
@@ -553,8 +573,8 @@ mod tests {
         let this = (machine.as_ptr() as u64).to_le_bytes();
         let sizes = |address: u64| if address == machine.as_ptr() as u64 { 32 } else { 24 };
         let heap = TestHeap::of(&sizes);
-        calls.enter(slot, 0, at(1), given(&[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }]), &heap);
-        calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
+        enter(&calls, slot, 0, 1, given(&[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }]), &heap);
+        enter(&calls, slot, index, 2, given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
         assert_eq!(calls.threads.depth_now(slot), 1, "a run adds no depth");
         calls.leave(slot, index, || at(3), || None, &heap);
         assert_eq!(heap.held_still(), 0, "the run's handle was held on past its end");
@@ -577,15 +597,16 @@ mod tests {
         let slot = calls.threads.take(42, 1).expect("a slot");
         let this = [0u8; 8];
         let ranges = [Range { start: this.as_ptr(), length: 8 }];
-        let (read, returned) = (core::cell::Cell::new(0), core::cell::Cell::new(0));
+        let (read, timed, returned) = (core::cell::Cell::new(0), core::cell::Cell::new(0), core::cell::Cell::new(0));
         for i in 0..10 {
             let reading = given(&ranges);
-            calls.enter(slot, 1, at(10 + i), |ranges| { read.set(read.get() + 1); reading(ranges) }, &TestHeap::of(&nothing));
+            let moment = || { timed.set(timed.get() + 1); at(10 + i) };
+            calls.enter(slot, 1, 10 + i, at(10 + i).frame, moment, |ranges| { read.set(read.get() + 1); reading(ranges) }, &TestHeap::of(&nothing));
             calls.leave(slot, 1, || { returned.set(returned.get() + 1); at(11 + i) }, || None, &TestHeap::of(&nothing));
         }
         let entry = plans::entry(test.region, 1);
         assert_eq!(test.region.u64(entry + function::LEFT_OUT), 7);
-        assert_eq!((read.get(), returned.get()), (3, 3), "a call past the limit had its values read, costing what a recorded one does");
+        assert_eq!((read.get(), timed.get(), returned.get()), (3, 3, 3), "a call past the limit had its values or its time read, costing what a recorded one does");
         assert_eq!(records(test.region, 0).len(), 6, "three calls and their returns");
         assert_eq!(calls.threads.depth_now(slot), 0, "every call closed, recorded or not");
     }
@@ -598,8 +619,8 @@ mod tests {
         let this = [0u8; 8];
         let ranges = [Range { start: this.as_ptr(), length: 8 }];
         let heap = TestHeap::of(&nothing);
-        calls.enter(slot, 1, at(1), given(&ranges), &heap);
-        calls.enter(slot, 1, at(2), given(&ranges), &heap);
+        enter(&calls, slot, 1, 1, given(&ranges), &heap);
+        enter(&calls, slot, 1, 2, given(&ranges), &heap);
         calls.unwound(slot, at(3), |function| function == 1, &heap);
         calls.unwound(slot, at(4), |function| function == 1, &heap);
         let read = records(test.region, 0);
@@ -630,7 +651,7 @@ mod tests {
             let slot = calls.threads.take(42, 1).expect("a slot");
             let start = r.u64(header::HEAD);
             let this = from.to_le_bytes();
-            calls.enter(slot, index, at(2), given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
+            enter(&calls, slot, index, 2, given(&[Range { start: this.as_ptr(), length: 8 }]), &heap);
             collected.set(true);
             heap.moved(from, to);
             if let Some(collections) = r.atomic64(header::COLLECTIONS) {
