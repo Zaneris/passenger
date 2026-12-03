@@ -1155,8 +1155,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>RecordedEdges catches what recursions throw, one deeper than a thread's calls are followed, gives a method a
     /// ref past a buffer's end, another a struct as an object, calls Go of two libraries in turn, each in a collectible load
     /// context unloaded before the next, given its argument as an object, then a method an object of a type unloaded after.
-    /// Debugged recording it runs as it does alone: each catch and the calls after it stand inside the catcher, the ref's call
-    /// says it was not read, each Go's calls hold their own values, each boxed value and the object read as given.</summary>
+    /// Debugged recording it runs as it does alone: each catch and the calls after it stand inside the catcher, the deep
+    /// calls none shown but counted, the ref unread, each Go's calls their own values, boxes and the object as given.</summary>
     private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
     {
         string folder = TestFolders.Create("edges-");
@@ -1223,6 +1223,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             string sides = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == shape).Select(r => $"{r.Name} = {r.Value}"));
             Assert.True((shape.Value, shape.Type, sides) == ("{Shape}", "Shape", "Sides = 4"),
                 $"Took's object, whose type unloaded with its assembly before the stop, reads {shape.Value} as {shape.Type} with {sides}, where it was given a Shape of 4 sides");
+            // Of Down's 525 calls, those past how deep a thread's are followed are none listed, all counted: together, all 525.
+            int down = Debugging.Helpers.Debuggees.Line("RecordedEdges", "static int Down(int n)");
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(down - 1, 14));
+            Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+            view.MomentsFilter = "Down";
+            Ui.WaitFor(() => debug.CallsRead is { Method.Name: "Down", First: 0 } read && read.Calls.Count == read.Total && read.Total > 0,
+                () => $"This Method at Down to read all its calls for the filter, where it read {debug.CallsRead?.Calls.Count} of {debug.CallsRead?.Total} of {debug.CallsRead?.Method?.Name}");
+            DapCall[] downs = [.. debug.CallsRead!.Calls];
+            TimelineResponse timeline = debug.TimelineRead!;
+            bool nested = downs.Zip(downs.Skip(1)).All(pair => pair.Second.Moment.Depth == pair.First.Moment.Depth + 1 || pair.Second.Moment.Depth == downs[0].Moment.Depth);
+            Assert.True(downs.Length + timeline.LeftOutDeep == 525 && timeline.LeftOutDeep > 0 && nested && downs.All(call => call.Ended == DapCallEnds.Threw),
+                $"The Timeline lists {downs.Length} calls of Down, at depths {string.Join(" ", downs.Select(call => call.Moment.Depth))}, ended "
+                + $"{string.Join(" ", downs.Select(call => call.Ended).Distinct())}, and says {timeline.LeftOutDeep} left out deeper than {timeline.DeepestFollowed}, where "
+                + "the program made 525, each inside the one before in its recursion and thrown out of: a call past those a thread's are followed to shown at a depth it "
+                + "never had, with no end, and counted as left out too");
+            string leftOut = $" {timeline.LeftOutDeep} calls weren't recorded: a recording follows a thread's calls {timeline.DeepestFollowed} deep.";
+            Assert.True(debug.TimelineSaid?.English.EndsWith(leftOut, StringComparison.Ordinal) == true,
+                $"The Timeline says \"{debug.TimelineSaid?.English}\", where it ends saying how many calls weren't recorded and how deep a recording follows a thread's calls");
+            view.MomentsFilter = string.Empty;
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program debugged recording to end");
             string said = debug.Console.Document.Snapshot.ToString();

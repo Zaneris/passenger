@@ -819,10 +819,10 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
     /// <summary>The method that left out the most calls, by its name; null where none did.</summary>
     public string? LeftOutMost { get; init; }
 
-    /// <summary>The calls left unrecorded as deeper than the <see cref="DeepestFollowed"/> recorded calls a thread's are followed to.</summary>
+    /// <summary>The calls left unrecorded, none of them listed, as deeper than a thread's are followed (<see cref="DeepestFollowed"/>).</summary>
     public long LeftOutDeep { get; init; }
 
-    /// <summary>How many recorded calls a thread's are followed to.</summary>
+    /// <summary>How deep a thread's calls are followed, one inside another.</summary>
     public int DeepestFollowed { get; init; }
 
     /// <summary>The methods none of whose calls were recorded, compiled past the <see cref="MostMethods"/> a recording follows.</summary>

@@ -143,7 +143,8 @@ impl Calls {
     /// A call of function `index` entered on `slot` at `now` (the coarse clock's), its frame at `frame`; `moment` and
     /// `read`, which puts its values' ranges into those it is given, are asked only for a call recorded (or a state
     /// machine's run begun while recording), as the clock and the runtime's reading of the values are most of what a
-    /// recorded call costs beside the runtime's own hooks.
+    /// recorded call costs beside the runtime's own hooks. A call deeper than the slot holds is left out whole, its return
+    /// closing no record, counted once (`Threads::deeper`) and never against its method's limit.
     pub fn enter(
         &self,
         slot: Slot,
@@ -155,6 +156,9 @@ impl Calls {
         heap: &dyn Heap,
     ) {
         let r = self.region;
+        if self.threads.deeper(slot, frame, &|handle| heap.let_go(handle)) {
+            return;
+        }
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
             self.threads.settle(slot, frame, &|handle| heap.let_go(handle));
@@ -170,11 +174,7 @@ impl Calls {
         let depth = self.threads.depth_now(slot);
         let position = if recorded { self.record_call(entry, index, depth, moment(), read, heap) } else { NO_POSITION };
         let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
-        if !self.threads.push(slot, open) {
-            if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
-                deep.fetch_add(1, Ordering::Relaxed);
-            }
-        }
+        self.threads.push(slot, open);
     }
 
     /// A recorded call's record, its values read by `read` and copied as its plan says: its position, NO_POSITION where
@@ -274,14 +274,7 @@ impl Calls {
             }
         }
         let open = Open { position, address: frame, function: index, depth, recorded: false, this: machine, holds, held };
-        if !self.threads.push(slot, open) {
-            if holds == holding::HANDLE {
-                heap.let_go(held);
-            }
-            if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
-                deep.fetch_add(1, Ordering::Relaxed);
-            }
-        }
+        self.threads.push(slot, open);
     }
 
     /// Where the object of a state machine's run lies as the run ends, by what its open call holds: 0 where that is not
@@ -670,6 +663,45 @@ mod tests {
         assert_eq!(r.u64(ring_at + read[3].0 as usize + record::LINK), read[0].0, "the last return closed another call than the recorded one");
         assert_eq!(r.u64(ring_at + read[3].0 as usize + record::TIME), 8, "the recorded call closed as its inner call, left out, returned");
         assert_eq!(open(), 0);
+    }
+
+    #[test]
+    fn a_call_deeper_than_its_thread_is_followed_is_left_out_whole_counted_once_and_never_against_its_limit() {
+        let (test, machine) = planned_machine();
+        let r = test.region;
+        r.set_u32(header::LIMIT, 5);
+        let calls = Calls::new(r, 1_000_000_000);
+        let slot = calls.threads.take(42, 1).expect("a slot");
+        let this = [0u8; 8];
+        let ranges = [Range { start: this.as_ptr(), length: 8 }];
+        let heap = TestHeap::of(&|_| 24);
+        // A recursion of 1 seven calls deep, a state machine's run inside it, on a thread whose slot holds four.
+        for time in 1..=7 {
+            enter(&calls, slot, 1, time, given(&ranges), &heap);
+        }
+        enter(&calls, slot, machine, 8, given(&ranges), &heap);
+        assert_eq!(r.u64(header::LEFT_OUT_DEEP), 4, "the calls deeper than the slot holds, each counted once");
+        assert_eq!(heap.held_still(), 0, "a run deeper than the slot holds took a handle");
+        calls.leave(slot, machine, || at(9), || None, &heap);
+        for time in 10..=16 {
+            calls.leave(slot, 1, || at(time), || None, &heap);
+        }
+        // Five calls a window: the four recorded and this one, the deeper ones never counted against the limit.
+        enter(&calls, slot, 1, 17, given(&ranges), &heap);
+        calls.leave(slot, 1, || at(18), || None, &heap);
+        assert_eq!(r.u64(plans::entry(r, 1) + function::LEFT_OUT), 0, "a call deeper than the slot holds was counted as past its method's limit");
+        let ring_at = r.u64(header::RING_OFFSET) as usize;
+        let read = records(r, 0);
+        let shown: Vec<(u8, u16)> = read.iter().map(|record| (record.1, r.u16(ring_at + record.0 as usize + record::DEPTH))).collect();
+        let (call, back) = (record_kind::CALL, record_kind::RETURN);
+        assert_eq!(
+            shown,
+            [(call, 0), (call, 1), (call, 2), (call, 3), (back, 3), (back, 2), (back, 1), (back, 0), (call, 0), (back, 0)],
+            "a call deeper than the slot holds was recorded, or a return closed another call than its own"
+        );
+        for (i, returned) in [(3, 4), (2, 5), (1, 6), (0, 7), (8, 9)] {
+            assert_eq!(r.u64(ring_at + read[returned].0 as usize + record::LINK), read[i].0, "a return linked to another call than its own");
+        }
     }
 
     #[test]

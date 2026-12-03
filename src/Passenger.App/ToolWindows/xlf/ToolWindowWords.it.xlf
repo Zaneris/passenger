@@ -821,9 +821,9 @@
         <note>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</note>
       </trans-unit>
       <trans-unit id="TimelineLeftOutDeep">
-        <source>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# chiamata è stata omessa} many {# di chiamate sono state omesse} other {# chiamate sono state omesse}}, oltre {depth, number} chiamate registrate in profondità su un thread.</target>
-        <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</note>
+        <source>{said} {count, plural, one {# call wasn't recorded} other {# calls weren't recorded}}: a recording follows a thread's calls {depth, number} deep.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# chiamata non è stata registrata} many {# di chiamate non sono state registrate} other {# chiamate non sono state registrate}}: una registrazione segue le chiamate di un thread fino a una profondità di {depth, number}.</target>
+        <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out, none of them shown, as they ran deeper than it follows a thread's calls ({depth}, calls one inside another).</note>
       </trans-unit>
       <trans-unit id="TimelineUnhooked">
         <source>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</source>

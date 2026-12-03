@@ -665,8 +665,8 @@
     <comment>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</comment>
   </data>
   <data name="TimelineLeftOutDeep" xml:space="preserve">
-    <value>{said} {count, plural, one {# call was} other {# calls were}} left out, deeper than {depth, number} recorded calls on one thread.</value>
-    <comment>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out as they ran deeper than it follows a thread's calls ({depth} of them).</comment>
+    <value>{said} {count, plural, one {# call wasn't recorded} other {# calls weren't recorded}}: a recording follows a thread's calls {depth, number} deep.</value>
+    <comment>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out, none of them shown, as they ran deeper than it follows a thread's calls ({depth}, calls one inside another).</comment>
   </data>
   <data name="TimelineUnhooked" xml:space="preserve">
     <value>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</value>
