@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Passenger.App.Database;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.App;
 
@@ -1417,18 +1419,56 @@ public partial class MainWindow
         databasesMoved = false;
         buildRun.RunningChanged += (_, _) => FollowRunningDatabases(next);
         next.Aspire.ConnectionsChanged += (_, _) => FollowRunningDatabases(next);
+        // Projects read or evaluated again may name connections a discovery before them could not read, as may a secrets file written.
         next.ProjectsEvaluated += (_, _) => Rediscover();
         next.WorkspaceChanged += (_, _) => Rediscover();
+        next.Secrets.Changed += _ => Rediscover();
 
-        // Projects read or evaluated again may name connections a discovery before them could not read.
         void Rediscover()
         {
-            if (session == next && Folder is not null && database is { Busy: false } && Dock.IsShown(ToolWindowIds.Database))
+            if (session == next)
             {
-                Request(AppActions.DatabaseRefresh);
+                DatabasesMayHaveMoved();
             }
         }
         UiThread.Post(DiscoverDatabasesIfShown);
+    }
+
+    /// <summary>What DB Deck found its connections in may have changed: found again now, quietly, where its window shows (first
+    /// found where they never were), else once it shows or an agent asks.</summary>
+    private void DatabasesMayHaveMoved()
+    {
+        if (Folder is null || database is not { } controller)
+        {
+            return;
+        }
+        if (Dock.IsShown(ToolWindowIds.Database))
+        {
+            if (!controller.Follow())
+            {
+                DiscoverDatabasesIfShown();
+            }
+        }
+        else if (controller.Discovered)
+        {
+            databasesMoved = true;
+        }
+    }
+
+    /// <summary>Files changed on disk among those DB Deck finds connections in: a file a found connection was read from, a
+    /// project's settings file or launch profiles, a DuckDB file or a file DuckDB reads come or gone; never a finding for
+    /// any other change.</summary>
+    private void DatabaseFilesChanged(FolderChanges changes)
+    {
+        if (database is not { } controller)
+        {
+            return;
+        }
+        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p) || controller.ReadFrom(p))
+            || changes.ComeOrGone.Any(p => PathNames.HasExtension(p, [".duckdb"]) || DuckDbFiles.Reads(p)))
+        {
+            DatabasesMayHaveMoved();
+        }
     }
 
     private void DiscoverDatabasesIfShown()

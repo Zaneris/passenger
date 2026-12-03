@@ -1235,6 +1235,46 @@ public sealed partial class DatabaseTests
                 Assert.True(Read("Agents") is var connected && connected != written && connected != "it answered",
                     $"Once the person connected Agents, the agent's read of it was still refused, or answered where nothing listens: {connected}");
             });
+            Flow.Step("the folder's connections are found again as their files change, no Refresh asked, one written anew keeping its console and the transaction open there", () =>
+            {
+                string settingsFile = Path.Combine(folder, "appsettings.json");
+                string Named() => string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} ({s.Database})"));
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Shop\":", "\"Added\":\"Data Source=added.db\",\n\"Shop\":", StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Added"), () => $"Added, written into appsettings.json, among DB Deck's connections with no Refresh asked: {Named()}");
+                DatabaseSource added = window.Database.Sources.Single(s => s.Name == "Added");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == added.Id));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == added.Id, "Added's console");
+                SqlConsole addedConsole = window.EditorArea.ActiveGroup.Console!.Console!;
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("added.db", "renamed.db", StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Added" && s.Database == "renamed.db"), () => $"Added written anew, found again: {Named()}");
+                Assert.True(window.Database.Sources.Single(s => s.Name == "Added").Id == added.Id && addedConsole.Connection == added.Id,
+                    "A connection written anew in its file was taken for another, its console left with none");
+
+                // Shop's console holds a change in its transaction as Shop is written anew: the transaction stays the console's.
+                DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == shop.Id));
+                Assert.True(window.Perform(AppActions.DatabaseConnect), $"Connect did not run: {window.Status}");
+                Ui.WaitFor(() => !window.Database.Busy && window.Database.IsConnected(shop), () => window.Database.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == shop.Id, "Shop's console");
+                SqlConsole held = window.EditorArea.ActiveGroup.Console!.Console!;
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                string? note = Scalar(folder, "SELECT Note FROM Products WHERE Id=3");
+                Run(window, "UPDATE Products SET Note='held anew' WHERE Id=3");
+                Assert.True(held.InTransaction, held.Said.English);
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Data Source=shop.db\"", "\"Data Source=shop.db;Cache=Shared\"", StringComparison.Ordinal));
+                Ui.WaitFor(() => !window.Database.IsConnected(shop), () => $"Shop written anew, found again: {window.Database.Said.English}");
+                Assert.True(window.Database.Sources.Single(s => s.Name == "Shop").Id == shop.Id && held.Connection == shop.Id && held.InTransaction,
+                    "Shop written anew in its file left its console's transaction, or the console, without it");
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !held.InTransaction && !held.Running, () => held.Said.English);
+                Assert.Equal(note, Scalar(folder, "SELECT Note FROM Products WHERE Id=3"));
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
+            });
         }
         finally
         {

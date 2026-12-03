@@ -88,6 +88,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
 
     public DatabaseSource? Find(Guid id) => Sources.FirstOrDefault(s => s.Id == id);
 
+    /// <summary>Whether a found connection was read from a file (a canonical path).</summary>
+    public bool ReadFrom(string path) => found.Any(s => s.FoundAs?.Files.Any(f => PathNames.Same(f, path)) == true);
+
     public void Stop()
     {
         UiThread.Check();
@@ -123,6 +126,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         asked.Clear();
         connected.Clear();
         persons.Clear();
+        finding = false;
+        followAgain = false;
+        foundSaid = null;
         foreach (SqlConsole console in consoles.Values)
         {
             console.Stop();
@@ -832,22 +838,133 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     /// <summary>Finds the folder's connections again, in its settings, run environments and running services, opening none.</summary>
     public Task RefreshAsync() => RunAsync(AppActions.DatabaseRefresh, DatabaseWords.FindingConnections, async cancel =>
     {
-        if (session is null)
+        if (session is not null)
         {
-            return true;
+            await FindAsync(session, quiet: false, cancel);
         }
-        IReadOnlyList<DatabaseSource> before = found;
-        IReadOnlyList<DatabaseSource> read = await DatabaseDiscovery.ReadAsync(session, cancel);
-        cancel.ThrowIfCancellationRequested();
-        IReadOnlyList<DatabaseSource> taken = [.. read.Where(s => !made.Any(m => m.Kind == s.Kind && m.ConnectionString == s.ConnectionString))
-            .Select(s => before.FirstOrDefault(old => old.Name == s.Name && old.Kind == s.Kind && old.ConnectionString == s.ConnectionString) is { } old ? s with { Id = old.Id } : s)];
-        found = [.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)];
-        connected.RemoveWhere(id => Find(id) is null);
-        catalogs.Clear();
-        Discovered = true;
-        Said = Sources.Count == 0 ? DatabaseWords.NoConnectionsFound : DatabaseWords.ConnectionsFound(Sources.Count);
         return true;
     }) ?? Task.CompletedTask;
+
+    /// <summary>The quiet finding under way (<see cref="Follow"/>); whether a finding reads the folder's files now, and whether
+    /// they changed again while it read.</summary>
+    private Task following = Task.CompletedTask;
+    private bool finding;
+    private bool followAgain;
+
+    /// <summary>What the explorer last said of the connections found, which a quiet finding says anew only while it shows.</summary>
+    private Words? foundSaid;
+
+    /// <summary>Finds the folder's connections again quietly as files they are read from changed: under no <see cref="Working"/>,
+    /// so nothing the person asks meanwhile is refused; a change while a finding reads finds them once more after it. False
+    /// where they were never found and no finding reads, which the first finding reads anyway.</summary>
+    public bool Follow()
+    {
+        UiThread.Check();
+        if (finding)
+        {
+            followAgain = true;
+            return true;
+        }
+        if (session is not { } reading || !Discovered)
+        {
+            return false;
+        }
+        following = FollowAsync(reading, lifetime.Token);
+        IdeErrors.Observe(following);
+        return true;
+    }
+
+    private async Task FollowAsync(ProjectSession reading, CancellationToken cancel)
+    {
+        try
+        {
+            await FindAsync(reading, quiet: true, cancel);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            // The folder closed or another took its place, which finds its own.
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException
+            or FormatException or DbException or TimeoutException)
+        {
+            IdeErrors.Write($"Database: the folder's connections were not found again as its files changed: {ContainerSecrets.InSaid(error.Message)}");
+        }
+    }
+
+    /// <summary>Reads the folder's connections and takes them in: one listed before keeps its id, by its name, kind and string,
+    /// else by where it was found (<see cref="DatabaseSource.FoundKey"/>), so its consoles and tabs follow it written anew, as
+    /// opened anew (a console's session once its transaction ends). A <paramref name="quiet"/> finding leaves what was read
+    /// of each connection it kept as it was (<see cref="CatalogOf"/>) and says only what a finding said before.</summary>
+    private async Task FindAsync(ProjectSession reading, bool quiet, CancellationToken cancel)
+    {
+        finding = true;
+        followAgain = false;
+        IReadOnlyList<DatabaseSource> read;
+        try
+        {
+            read = await DatabaseDiscovery.ReadAsync(reading, cancel);
+        }
+        finally
+        {
+            finding = false;
+        }
+        cancel.ThrowIfCancellationRequested();
+        if (session != reading)
+        {
+            return;
+        }
+        List<DatabaseSource> before = [.. found];
+        DatabaseSource[] fresh = [.. read.Where(s => !made.Any(m => m.Kind == s.Kind && m.ConnectionString == s.ConnectionString))];
+        Guid?[] kept = new Guid?[fresh.Length];
+        for (int at = 0; at < fresh.Length; at++)
+        {
+            if (before.FirstOrDefault(old => old.Name == fresh[at].Name && old.Kind == fresh[at].Kind && old.ConnectionString == fresh[at].ConnectionString) is { } same)
+            {
+                kept[at] = same.Id;
+                before.Remove(same);
+            }
+        }
+        HashSet<Guid> moved = [];
+        for (int at = 0; at < fresh.Length; at++)
+        {
+            if (kept[at] is null && fresh[at].Found is not null && before.FirstOrDefault(old => old.FoundKey == fresh[at].FoundKey) is { } written)
+            {
+                kept[at] = written.Id;
+                moved.Add(written.Id);
+                before.Remove(written);
+            }
+        }
+        IReadOnlyList<DatabaseSource> taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s)];
+        found = [.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)];
+        connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
+        SshTunnels.Close([.. moved]);
+        if (quiet)
+        {
+            foreach (Guid gone in catalogs.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())
+            {
+                catalogs.Remove(gone);
+            }
+        }
+        else
+        {
+            catalogs.Clear();
+        }
+        Discovered = true;
+        Words now = Sources.Count == 0 ? DatabaseWords.NoConnectionsFound : DatabaseWords.ConnectionsFound(Sources.Count);
+        if (!quiet || running is null && Said == foundSaid)
+        {
+            Said = now;
+        }
+        foundSaid = now;
+        if (quiet)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        if (followAgain)
+        {
+            Follow();
+        }
+    }
 
     /// <summary>The connection reaching a database: one listed with its kind and connection string, else <paramref name="wanted"/>
     /// listed with those found, kept until the folder's end where <paramref name="lasting"/> (a running service's goes with
@@ -888,8 +1005,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
                 .ToArray() is [var only] ? only : null);
     }
 
-    /// <summary>Ends once the operation under way has, at once with none.</summary>
-    public Task Idle => under is { IsCompleted: false } pending ? pending : Task.CompletedTask;
+    /// <summary>Ends once the operation under way has, and a quiet finding of the connections (<see cref="Follow"/>), at once with none.</summary>
+    public Task Idle => (under is { IsCompleted: false } pending ? pending : null, following.IsCompleted ? null : following) switch
+    {
+        (null, null) => Task.CompletedTask,
+        ({ } operation, null) => operation,
+        (null, { } quietly) => quietly,
+        ({ } operation, { } quietly) => Task.WhenAll(operation, quietly),
+    };
 
     /// <summary>Reads what the explorer shows under a connection, a database or a table, opening the connection as the person
     /// asked; null where it failed or was stopped, said in <see cref="Said"/>.</summary>
