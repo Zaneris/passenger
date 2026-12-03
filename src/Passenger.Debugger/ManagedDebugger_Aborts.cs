@@ -235,6 +235,7 @@ public partial class ManagedDebugger
         bool returned = false;
         try
         {
+            GoesButOn(thread);
             process.Continue(false);
             while (!returned && await reader.WaitToReadAsync(time.Token))
             {
@@ -261,7 +262,7 @@ public partial class ManagedDebugger
             if (!returned)
             {
                 // Held again, as the stop shows it: an event still queued holds it too, until its handler lets it go on.
-                int held = process.TryStop(0);
+                int held = TryStopProgram(process);
                 if (held is not Cor.S_OK)
                 {
                     _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The program could not be held again with the evaluation left running on thread {thread.Id}: 0x{held:X8}"));

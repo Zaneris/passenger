@@ -77,9 +77,28 @@ public sealed class RecorderRingTests
         {
             ProgramHolds holds = Held((100, 300), (500, 600));
             holds.Stopped(900);
-            bool[] held = [.. new long[] { 50, 100, 200, 300, 400, 550, 700, 900, 1000 }.Select(holds.HeldAt)];
+            bool[] held = [.. new long[] { 50, 100, 200, 300, 400, 550, 700, 900, 1000 }.Select(at => holds.HeldAt(at, 1))];
             Assert.True(held.SequenceEqual([false, true, true, false, false, true, false, true, true]),
                 $"Held at 50, 100, 200, 300, 400, 550, 700, 900 and 1000: {string.Join(", ", held)}, where holds ran from 100 to 300 and 500 to 600 and one from 900 is under way");
+        }),
+        ("an evaluation run with every thread let go holds its own thread alone, the others running the program's own code and time", () =>
+        {
+            // Stopped at 100; an evaluation on thread 7 lets every thread go at 200 and ends at 400, held there until 600.
+            ProgramHolds holds = new();
+            holds.Stopped(100);
+            holds.WentBut(7, 200);
+            holds.Returned(7, 400);
+            holds.Stopped(400);
+            holds.Went(600);
+            long[] times = [150, 300, 500, 700];
+            bool[] evaluating = [.. times.Select(at => holds.HeldAt(at, 7))];
+            bool[] other = [.. times.Select(at => holds.HeldAt(at, 8))];
+            Assert.True(evaluating.SequenceEqual([true, true, true, false]) && other.SequenceEqual([true, false, true, false]) && holds.HeldBefore(700) == 300,
+                $"Held at 150, 300, 500 and 700: on the evaluation's thread {string.Join(", ", evaluating)}, on another {string.Join(", ", other)}, {holds.HeldBefore(700)} "
+                + "held before 700, where the other thread ran its own code from 200 to 400, the program's own time, and the evaluation's thread did not");
+            holds.WentBut(9, 800);
+            holds.Fold();
+            Assert.True(holds.HeldAt(900, 9) && !holds.HeldAt(900, 8), "A thread still held apart for an evaluation running on was let go as the holds were folded");
         }),
         ("holds folded still count before every time after them", () =>
         {

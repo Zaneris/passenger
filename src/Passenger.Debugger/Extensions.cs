@@ -270,6 +270,10 @@ public static class Extensions
             {
                 evalStatus.HoldOthers(thread);
             }
+            else
+            {
+                evalStatus.GoesButOn(thread);
+            }
             process.Continue(false);
             letGo = System.Diagnostics.Stopwatch.GetTimestamp();
             if (!evalStatus.LetThreadsRun)
@@ -331,6 +335,7 @@ public static class Extensions
                 ended = await GiveUp() is not null;
                 if (!ended)
                 {
+                    evalStatus.HoldsAgain();
                     process.Stop(0);
                     evalStatus.Abandoned[thread.Id] = eval;
                     evalStatus.DueAt[thread.Id] = began + Ticks(EvaluationTimeout);
@@ -345,6 +350,7 @@ public static class Extensions
                 if (!ended)
                 {
                     // Left unfinished, held with the program as the IDE shows it; its end is let go whenever it comes.
+                    evalStatus.HoldsAgain();
                     process.Stop(0);
                     evalStatus.Abandoned[thread.Id] = eval;
                     evalStatus.DueAt.Remove(thread.Id);

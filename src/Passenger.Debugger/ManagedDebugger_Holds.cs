@@ -31,6 +31,17 @@ public partial class ManagedDebugger
         }
     }
 
+    /// <summary>An evaluation on the thread lets every thread go, as the person asked: the program's own code runs again on
+    /// the others, so its hold ends as the continue is asked, that thread held apart until the evaluation's end, where holds
+    /// are timed.</summary>
+    private void GoesButOn(ICorDebugThread thread)
+    {
+        if (TimesHolds)
+        {
+            _holds.WentBut(thread.Id, Stopwatch.GetTimestamp());
+        }
+    }
+
     /// <summary>Stops the running program (ICorDebug's Stop), its hold from now.</summary>
     private int TryStopProgram(ICorDebugProcess process)
     {
@@ -40,18 +51,23 @@ public partial class ManagedDebugger
 
     private void StopProgram(ICorDebugProcess process) => Marshal.ThrowExceptionForHR(TryStopProgram(process));
 
-    /// <summary>Lets the program go (ICorDebug's Continue): where its own code runs again, no evaluation under way, no queued
-    /// event handed over in its place and no other stop holding it, its hold ends as the continue is asked, where holds are
-    /// timed. A continue may answer once the program has run to its next event (on Linux), which held it again. With nothing
-    /// recorded, whose records alone ask when each hold was, the holds are summed as they end.</summary>
+    /// <summary>Lets the program go (ICorDebug's Continue): where its own code runs again (no evaluation under way but one run
+    /// with every thread let go), no queued event handed over in its place and no other stop holding it, its hold ends as the
+    /// continue is asked, where holds are timed, each thread an evaluation was left running on held apart. A continue may answer
+    /// once the program has run to its next event (on Linux), which held it again. With nothing recorded, whose records alone
+    /// ask when each hold was, the holds are summed as they end.</summary>
     private int TryContinueProgram(ICorDebugProcess process)
     {
-        bool lets = TimesHolds && !EvalStatus.IsRunning && !(process.TryHasQueuedCallbacks(null!, out bool queued) is Cor.S_OK && queued);
+        bool lets = TimesHolds && (!EvalStatus.IsRunning || EvalStatus.LetThreadsRun) && !(process.TryHasQueuedCallbacks(null!, out bool queued) is Cor.S_OK && queued);
         long asked = Stopwatch.GetTimestamp();
         int result = process.TryContinue(false);
         if (lets && result is Cor.S_OK && (process.TryIsRunning(out bool running) is Cor.S_OK && running || _holds.StoppedSince(asked)))
         {
             _holds.Went(asked);
+            foreach (int left in EvalStatus.Abandoned.Keys)
+            {
+                _holds.WentBut(left, asked);
+            }
             if (_recorder is null)
             {
                 _holds.Fold();
