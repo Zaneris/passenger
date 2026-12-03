@@ -109,6 +109,7 @@ public sealed class IdeErrorsTests : IDisposable
     {
         Flow.StepApart<IdeErrorsTests>("a language server that ends is started again each time with the open file and a log of its own beside the ides", t => t.A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides());
         Flow.StepApart<IdeErrorsTests>("opening another folder while csharp starts leaves only the new folders language server running", t => t.Opening_another_folder_while_csharp_starts_leaves_only_the_new_folders_language_server_running());
+        Flow.StepApart<IdeErrorsTests>("a window closed as its lone projects language server begins leaves none running", t => t.A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running());
         Flow.StepApart<IdeErrorsTests>("a language server that stops answering is reported not responding and started again", t => t.A_language_server_that_stops_answering_is_reported_not_responding_and_started_again());
         Flow.StepApart<IdeErrorsTests>("a language server at work past its check is waited for saying so and never started again", t => t.A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again());
         Flow.StepApart<IdeErrorsTests>("a request cancelled as its language server ends leaves no error once collected", t => t.A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected());
@@ -496,11 +497,12 @@ public sealed class IdeErrorsTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A folder without a solution has its projects found by a walk off the window's thread, and its language
-    /// server starts once that walk lands: a window closed before then starts none, which nothing would end.</summary>
+    /// <summary>A folder without a solution or a project at its top has its projects found by a walk off the window's thread,
+    /// and its language server starts once that walk lands: a window closed before then starts none, which nothing would end.</summary>
     private void A_window_closed_before_its_folders_projects_are_found_starts_no_language_server()
     {
-        WriteProgram(folder);
+        // Below the top, so the walk alone finds it.
+        WriteProgram(Directory.CreateDirectory(Path.Combine(folder, "App")).FullName);
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         window.OpenFolder(folder);
@@ -510,6 +512,22 @@ public sealed class IdeErrorsTests : IDisposable
         string[] started = ServerLogs();
         Assert.True(started.Length == 0,
             $"A language server started for the window after it had closed, which nothing ends before the IDE's own end: {string.Join(", ", started.Select(log => Processes.Describe(ServerOf(log))))}");
+    }
+
+    /// <summary>A folder holding one project at its top opens as that project, its language server begun with no walk to
+    /// wait for: a window closed as it begins ends it, leaving none running for a window that's gone.</summary>
+    private void A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running()
+    {
+        WriteProgram(folder);
+        MainWindow window = new() { Width = 1200, Height = 800 };
+        window.Show();
+        window.OpenFolder(folder);
+        Assert.True(window.CSharpService is not null, "The folder's lone project was not known before the walk for it landed, so no language server had begun as the window closed");
+        window.Close();
+        Ui.Settle();
+        int[] running = [.. ServerLogs().Select(ServerOf).Where(server => !Processes.Gone(server))];
+        Assert.True(running.Length == 0,
+            $"A language server begun for the window still runs after it closed, which nothing ends before the IDE's own end: {string.Join(", ", running.Select(Processes.Describe))}");
     }
 
     private void A_window_test_that_throws_right_after_opening_a_project_leaves_no_language_server_and_no_work_for_the_next()
