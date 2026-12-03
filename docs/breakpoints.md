@@ -83,12 +83,23 @@ it starts; an agent's `debug_start` with `record` false starts one recording not
 loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust, carried under `debugger/recorder/`),
 which copies each call of the person's code into memory the debugger shares with it, inside the program and with no
 stop. Measured in a two-processor Arm Linux VM, a recorded call costs about 0.27 µs (0.5 µs where it copies an object it
-was given or returns, 0.9 µs for an async method's call and its runs), an exception thrown and caught 1.1 ms where it
-takes 0.86 ms recording nothing (the debugger hears every exception either way), a web request through five recorded
-methods took 0.07 ms where it took 0.04 ms unrecorded, and a Godot game of 100 movers kept its 145 frames a second; a
-method past Settings' limit costs about 0.08 µs a call, and a program whose recording was turned off as it ran about
-0.07 µs, for the hooks it started with. Recording costs a program's start too, as .NET runs none of its precompiled
-(ReadyToRun) code while a profiler hooks calls, so the program compiles all it runs: in the same VM, from Debug's start,
+was given or returns, 0.8 µs where it copies a struct it is called on that lies in an array or an object, read through
+the system as memory that may not be readable, 0.9 µs for an async method's call and its runs), an exception thrown and
+caught 1.1 ms where it takes 0.86 ms recording nothing (the debugger hears every exception either way), a web request
+through five recorded methods took 0.07 ms where it took 0.04 ms unrecorded (5,000 in a row, their methods past the
+limit, answered in a median 0.16 ms either way), and a Godot game whose 1,000 movers make 6,000 calls a frame took 2.4
+ms a frame where it took 2.1 ms unrecorded. A call of a method past Settings' limit costs about 0.03 µs, and one while
+recording is turned off as much, for the hooks the program started with: .NET's own hooks take 0.018 µs of it however
+little they do, which no recorder escapes (.NET compiles the person's code for debugging, never again at a faster tier,
+so a method keeps the hooks it was first compiled with), and the recorder counts the call against its limit by a coarse
+clock and opens it on its thread only where an earlier call of its method is open there. 50 million calls of a method
+adding two numbers took 1.6 s where they took 0.12 s unrecorded (0.9 s with hooks that do nothing). Recording takes more
+of a thread's stack too: .NET gives a hooked method that returns a value a slot more in its frame, 16 bytes on Arm, and
+the hooks take about 1.2 KB at the deepest call, so a recursion of `n == 0 ? 0 : 1 + Down(n - 1)` went 21,680 levels
+deep on a 1 MB thread recorded (48 bytes a level) where it went 32,558 unrecorded (32 bytes), and a program that runs
+near its stack's end can overflow recorded alone. Recording costs a program's start too, as .NET runs none of its
+precompiled (ReadyToRun) code while a profiler hooks calls, so the program compiles all it runs: in the same VM, from
+Debug's start,
 a console program finished its first work (JSON, LINQ, a regex) after 0.41 s where it took 0.29 s unrecorded (0.39 s
 unrecorded with ReadyToRun off), and an ASP.NET minimal API answered its first request after 0.84 s where it took 0.52 s
 (0.76 s) and its second, a new route, in 54 ms where it took 24 ms; each reached Main at about the same moment either way,
