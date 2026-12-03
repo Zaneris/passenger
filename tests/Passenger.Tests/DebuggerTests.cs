@@ -193,7 +193,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>At a stop the Modules window lists the program's modules in the order they loaded, CoreLib first: the program's
     /// own with its version, its symbols loaded from its PDB and Just My Code's verdict that it is user code, compiled
-    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them and its Name title sorts them.</summary>
+    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its Name title sorts them and its
+    /// Version title sorts them by their versions' numbers.</summary>
     private void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict()
     {
         MainWindow window = Open();
@@ -219,6 +220,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         modules.Sort(0);
         Assert.Equal([.. modules.Rows.Select(m => m.Name).Order(StringComparer.OrdinalIgnoreCase)], modules.Rows.Select(m => m.Name));
+        // A version sorts by its numbers, so 9.0 comes before 10.0, never as text.
+        modules.Sort(1);
+        Assert.Equal([.. modules.Rows.Select(m => m.Version ?? string.Empty).Order(VersionOrder.Instance)], modules.Rows.Select(m => m.Version ?? string.Empty));
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();

@@ -128,21 +128,27 @@ public sealed class ModulesView : DockPanel
         table.IsVisible = rows.Count > 0;
     }
 
+    /// <summary>The modules in a column's order, by what it shows: a name or a path as written, a version by its numbers, and
+    /// the words of symbols and Just My Code as the person's language sorts them.</summary>
     private IEnumerable<DapModule> Ordered(IEnumerable<DapModule> modules, int column)
     {
         Func<DapModule, string> key = column switch
         {
             1 => m => m.Version ?? string.Empty,
-            2 => m => m.SymbolStatus ?? string.Empty,
-            3 => m => UserCode(m),
+            2 => m => SymbolsWords(m)?.Shown ?? string.Empty,
+            3 => m => UserCodeWords(m).Shown,
             4 => m => m.Path ?? string.Empty,
             _ => m => m.Name,
         };
-        return order.Descending ? modules.OrderByDescending(key, StringComparer.OrdinalIgnoreCase) : modules.OrderBy(key, StringComparer.OrdinalIgnoreCase);
+        IComparer<string> comparer = column switch
+        {
+            1 => VersionOrder.Instance,
+            2 or 3 => Collation.Shown,
+            4 => PathNames.Comparer,
+            _ => StringComparer.OrdinalIgnoreCase,
+        };
+        return order.Descending ? modules.OrderByDescending(key, comparer) : modules.OrderBy(key, comparer);
     }
-
-    /// <summary>Just My Code's verdict on a module in a word, as it sorts.</summary>
-    private static string UserCode(DapModule module) => module.IsUserCode == true ? "Yes" : "No";
 
     /// <summary>Just My Code's verdict on a module in a word, as its row says it.</summary>
     private static Words UserCodeWords(DapModule module) => module.IsUserCode == true ? ToolWindowWords.Yes : ToolWindowWords.No;
