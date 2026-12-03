@@ -478,6 +478,9 @@ public sealed partial class VimTests
         Pressing(["one two", "three four", "five"], 1, 5, "3iab<Esc>jgiX<Esc>0."),
         Pressing(["one two", "three four", "five"], 1, 5, "<C-v>jAab<Esc>jgiX<Esc>"),
         Pressing(["one two", "three four", "five"], 2, 1, "giX<Esc>"),
+        // Seeds 101003 and 101075: a delete of the line insert mode stopped on takes the place away, gi then inserting at the caret.
+        Pressing(["one two", "three four", "five six", "seven"], 2, 6, "iab<Esc>ddGgiX<Esc>"),
+        Pressing(["", "f"], 1, 1, "CXX  <Esc>mafxd'agi <Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
