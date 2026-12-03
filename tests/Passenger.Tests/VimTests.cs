@@ -401,6 +401,11 @@ public sealed partial class VimTests
         Sentences(["a. o. b.", "1", "", " oo"], 4, 2, "v08is"),
         // From an empty line, a step to another alone and the white owed undo each other: is takes the blank ending "a. b " as a step.
         Sentences(["a. b ", "", "o.", "", "1 2", "o. p q"], 6, 3, "vkk4is"),
+        // Carried back from a white's second blank or one ending its line, as reaches an empty line alone, not the blanks ending the line above it.
+        Sentences([" q. r.", "x  ", "", "a.  ", "a. b ", "o.  pp"], 6, 5, "vh4as"),
+        Sentences(["e! f", "  ", "a. b ", "", "o.", "a.  ", "  zz"], 7, 3, "v05as"),
+        Sentences(["  he b_c", "he b_c  a1.  x.  ", "", "he.  ", ""], 5, 1, "vk$h3as"),
+        Sentences(["", "  he.) ", "", "he b_c! a1 x?\"  ", ""], 5, 1, "vk$h3as"),
         // A count after :d and :y, its register before it and :d's flags around it, and none at 0.
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d a2<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
