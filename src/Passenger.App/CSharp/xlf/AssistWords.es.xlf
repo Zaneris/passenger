@@ -3531,6 +3531,16 @@ Click to toggle the increments at the ends of lines</source>
 Haga clic para mostrar u ocultar los incrementos al final de las líneas</target>
         <note>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</note>
       </trans-unit>
+      <trans-unit id="ComplexitySignpost">
+        <source>complexity {score, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">complejidad {score, number}</target>
+        <note>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, a short word for it, lowercase as the signposts' words are, and its score.</note>
+      </trans-unit>
+      <trans-unit id="ComplexitySignpostOf">
+        <source>complexity {score, number} ({function})</source>
+        <target state="translated" state-qualifier="leveraged-mt">complejidad {score, number} ({function})</target>
+        <note>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "complexity 3", and its name.</note>
+      </trans-unit>
       <trans-unit id="ServerToLoadRestored">
         <source>the C# language server to load {project} again with what its restore brought</source>
         <target state="translated" state-qualifier="leveraged-mt">que el servidor de lenguaje C# vuelva a cargar {project} con lo que trajo su restauración</target>

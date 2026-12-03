@@ -442,8 +442,8 @@ internal sealed class Signposts
             int score when score < settings.SignpostComplexityRedFrom => TokenKeys.Editor_Warning,
             _ => TokenKeys.Editor_Error,
         };
-        string label = shared ? $"{function.Score} ({function.Name})" : $"{function.Score}";
-        return new RowAboveWord(label, new ComplexityWord(function, version), dotBrush);
+        Words label = shared ? AssistWords.ComplexitySignpostOf(function.Score, Words.Verbatim(function.Name)) : AssistWords.ComplexitySignpost(function.Score);
+        return new RowAboveWord(label.Shown, new ComplexityWord(function, version), dotBrush);
     }
 
     /// <summary>The declarations with what their counts are kept by: their name, and which of the declarations of that name

@@ -1858,11 +1858,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             IEnumerable<(int Line, string Text)> Increments() => editor.LineAnnotations
                 .Where(a => a.Text.English.StartsWith('+')).Select(a => (a.Line, a.Text.English));
             Ui.WaitFor(() => editor.RowsAbove.Count == 2, () => $"Complexity signposts: {string.Join(", ", Scores())}");
-            Assert.Equal([("8", TokenKeys.Editor_Warning), ("21", TokenKeys.Editor_Error)], Scores());
+            // Each score says what it counts, as the usages beside it do.
+            Assert.Equal([("complexity 8", TokenKeys.Editor_Warning), ("complexity 21", TokenKeys.Editor_Error)], Scores());
             Assert.Empty(Increments());
 
             window.ApplySettings(complexityOnly with { SignpostComplexityMinimum = 0, SignpostComplexityYellowFrom = 9, SignpostComplexityRedFrom = 22 });
-            Assert.Equal([("0", TokenKeys.Editor_Fine), ("8", TokenKeys.Editor_Fine), ("21", TokenKeys.Editor_Warning)], Scores());
+            Assert.Equal([("complexity 0", TokenKeys.Editor_Fine), ("complexity 8", TokenKeys.Editor_Fine), ("complexity 21", TokenKeys.Editor_Warning)], Scores());
             window.ApplySettings(complexityOnly);
 
             LineAnnotation debuggerValue = new(2, "value: 1", LineAnnotationLook.Muted);
