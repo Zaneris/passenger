@@ -25,6 +25,9 @@ public sealed class TestController : IAsyncDisposable
     private string? folder;
     private IReadOnlyList<TestNode> lastRun = [];
 
+    /// <summary>Which of <see cref="lastRun"/>'s rows name their tests (<see cref="Choice.Named"/>).</summary>
+    private Func<TestNode, bool> lastNamed = NamesItsTests;
+
     /// <summary>The build, discovery or run under way, which Stop cancels whichever it is.</summary>
     private CancellationTokenSource? stopping;
 
@@ -303,11 +306,12 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>Run Until Failure: these rows' tests run again and again, built once, until one fails or Stop is
     /// pressed, each run counted as it goes; the failing run's results stay to read.</summary>
-    public Task<Words?> RunUntilFailureAsync(string workspace, IEnumerable<TestNode> rows) => UntilFailureAsync(workspace, new Choice([.. rows], null, null));
+    public Task<Words?> RunUntilFailureAsync(string workspace, IEnumerable<TestNode> rows) => UntilFailureAsync(workspace, new Choice([.. rows], null, null, NamesItsTests));
 
     /// <summary>Run Until Failure of the methods a match takes once the first run's build has ended
-    /// (<see cref="RunMatchingAsync"/>), those same methods run again after.</summary>
-    public Task<Words?> RunUntilFailureAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none) => UntilFailureAsync(workspace, new Choice(null, Methods(match), none));
+    /// (<see cref="RunMatchingAsync"/>), those same methods run again after, naming those <paramref name="named"/> takes.</summary>
+    public Task<Words?> RunUntilFailureAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none, Func<TestNode, bool>? named = null) =>
+        UntilFailureAsync(workspace, new Choice(null, Methods(match), none, named ?? NamesNone));
 
     private async Task<Words?> UntilFailureAsync(string workspace, Choice choice)
     {
@@ -319,7 +323,7 @@ public sealed class TestController : IAsyncDisposable
                 return problem;
             }
             List<TestNode> chosen = [.. lastRun];
-            choice = new Choice(chosen, null, null);
+            choice = new Choice(chosen, null, null, lastNamed);
             Runs = run;
             if (FirstFailed(chosen) is { } failed)
             {
@@ -349,21 +353,31 @@ public sealed class TestController : IAsyncDisposable
     private bool stopRequested;
 
     /// <summary>Runs tests: these rows' (all when none), after a build and a look for the tests built since, so a test
-    /// the code declares runs once it has been built.</summary>
+    /// the code declares runs once it has been built. A method's or a data row's row names its tests, a group's does not
+    /// (<see cref="Choice.Named"/>).</summary>
     public Task<Words?> RunAsync(string workspace, IEnumerable<TestNode>? rows = null, bool debug = false, bool build = true, bool cover = false) =>
-        RunChoiceAsync(workspace, new Choice(rows?.ToList(), null, null), debug, build, null, cover);
+        RunChoiceAsync(workspace, new Choice(rows?.ToList(), null, null, NamesItsTests), debug, build, null, cover);
 
     /// <summary>Runs the tree's methods a match takes as they stand once the build and the look for the tests it built have
     /// ended, the test projects' changed files read first: a test written since the tree was last made, or one only a
     /// runner finds, runs with them. <paramref name="none"/> says what is said when it takes none, given why the tests of
-    /// the projects concerned could not be found (null where they were).</summary>
-    public Task<Words?> RunMatchingAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none, bool debug = false, bool cover = false) =>
-        RunChoiceAsync(workspace, new Choice(null, Methods(match), none), debug, build: true, counted: null, cover);
+    /// the projects concerned could not be found (null where they were); <paramref name="named"/>, which of the methods it
+    /// takes it names (<see cref="Choice.Named"/>), none where it is null.</summary>
+    public Task<Words?> RunMatchingAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none, bool debug = false, bool cover = false,
+        Func<TestNode, bool>? named = null) =>
+        RunChoiceAsync(workspace, new Choice(null, Methods(match), none, named ?? NamesNone), debug, build: true, counted: null, cover);
 
     /// <summary>Runs the rows a pick takes from the tree's methods as they stand once the build and the look for the tests it
-    /// built have ended (<see cref="RunMatchingAsync"/>): a data row of a method alone, as an outline's example row.</summary>
-    public Task<Words?> RunPickedAsync(string workspace, Func<IReadOnlyList<TestNode>, List<TestNode>> pick, Func<Words?, Words> none, bool debug = false, bool cover = false) =>
-        RunChoiceAsync(workspace, new Choice(null, pick, none), debug, build: true, counted: null, cover);
+    /// built have ended (<see cref="RunMatchingAsync"/>): a data row of a method alone, as an outline's example row, which
+    /// names its tests where <paramref name="named"/> (<see cref="Choice.Named"/>).</summary>
+    public Task<Words?> RunPickedAsync(string workspace, Func<IReadOnlyList<TestNode>, List<TestNode>> pick, Func<Words?, Words> none, bool named, bool debug = false,
+        bool cover = false) =>
+        RunChoiceAsync(workspace, new Choice(null, pick, none, named ? NamesItsTests : NamesNone), debug, build: true, counted: null, cover);
+
+    /// <summary>Whether a row names its tests, as a method's and a data row's do where a person chose them.</summary>
+    private static bool NamesItsTests(TestNode row) => row.Kind is TestNodeKind.Method or TestNodeKind.Row;
+
+    private static bool NamesNone(TestNode row) => false;
 
     private static Func<IReadOnlyList<TestNode>, List<TestNode>> Methods(Func<TestNode, bool> match) => methods => [.. methods.Where(match)];
 
@@ -408,6 +422,10 @@ public sealed class TestController : IAsyncDisposable
                     : missed is null ? TestingWords.NoneOfTheseFound : TestingWords.NoneOfTheseFoundWhy(missed)));
             }
             List<TestNode> methods = [.. tests.Select(Tree.Node).OfType<TestNode>().Select(n => n.Kind == TestNodeKind.Row ? n.Parent! : n).Distinct()];
+            // An explicit test runs only where the choice names it: one a group takes in is left out, and said so.
+            HashSet<TestItem> named = new(chosen is null ? [] : Chosen(chosen.Where(choice.Named)), TestItem.ById);
+            List<TestItem> leftOut = [.. tests.Where(t => IsExplicit(t) && !named.Contains(t))];
+            List<TestItem> asked = leftOut.Count == 0 ? tests : [.. tests.Except(leftOut, TestItem.ById)];
             // A GoDotTest game none of whose scenes runs its tests is said before Godot starts, its start read as it stands.
             foreach (string game in tests.Select(t => t.Project).Distinct(StringComparer.Ordinal).Where(p => projects().Any(m => PathNames.Same(m.Path, p) && GoDotTests.Carried(m))))
             {
@@ -449,6 +467,7 @@ public sealed class TestController : IAsyncDisposable
                 }
             }
             lastRun = chosen ?? [];
+            lastNamed = choice.Named;
             RunMethods = methods;
             RunOutcomes = [];
             CoverageRun? coverage = cover && !debug ? await BackgroundWork.Run(CoverageRun.Begin, stop.Token) : null;
@@ -463,6 +482,8 @@ public sealed class TestController : IAsyncDisposable
                 Message?.Invoke(this, Counted(TestingWords.RunningTests(tests.Count)));
                 HashSet<TestOutcome> applied = new(ReferenceEqualityComparer.Instance);
                 void Apply(IReadOnlyList<TestOutcome> outcomes) => Tree.Apply(outcomes.Where(applied.Add));
+                IReadOnlyList<TestOutcome> leftOutcomes = RunSummary.LeftOut(leftOut);
+                Apply(leftOutcomes);
                 // Each test project's tests run with its launch profile's environment, so projects whose differ run apart.
                 Dictionary<string, IReadOnlyDictionary<string, string>> environments = tests.Select(t => t.Project).Distinct(StringComparer.Ordinal)
                     .ToDictionary(p => p, p => containerized.Contains(p) ? WithDockerHost(EnvironmentOf(p), dockerHost) : EnvironmentOf(p), StringComparer.Ordinal);
@@ -489,31 +510,35 @@ public sealed class TestController : IAsyncDisposable
                         stop.Token.ThrowIfCancellationRequested();
                     }
                 }
-                foreach (IGrouping<string, (TestItem Test, IReadOnlyDictionary<string, string> Environment)> group in tests
+                foreach (IGrouping<string, (TestItem Test, IReadOnlyDictionary<string, string> Environment)> group in asked
                     .Select(t => (Test: t, Environment: environments[t.Project]))
                     .GroupBy(t => string.Join('\n', t.Environment.Select(v => $"{v.Key}={v.Value}")), StringComparer.Ordinal))
                 {
-                    if (summary is { Canceled: true })
+                    foreach (List<TestItem> its in Requests([.. group.Select(t => t.Test)]))
                     {
-                        break;
+                        if (summary is { Canceled: true })
+                        {
+                            break;
+                        }
+                        Task<RunSummary> Run() => runner!.RunAsync(
+                            its,
+                            UiThread.Marshal<IReadOnlyList<TestOutcome>>(Apply),
+                            log: UiThread.Marshal(log),
+                            debugger: debug ? new DebugLauncher(this) : null,
+                            environment: group.First().Environment,
+                            godot: godotStart,
+                            coverage: coverage,
+                            cancel: stop.Token);
+                        RunSummary part = await PuttingBackAsync(GdUnit4Installs(its), Run);
+                        summary = summary is null ? part : summary.And(part);
                     }
-                    List<TestItem> its = [.. group.Select(t => t.Test)];
-                    Task<RunSummary> Run() => runner!.RunAsync(
-                        its,
-                        UiThread.Marshal<IReadOnlyList<TestOutcome>>(Apply),
-                        log: UiThread.Marshal(log),
-                        debugger: debug ? new DebugLauncher(this) : null,
-                        environment: group.First().Environment,
-                        godot: godotStart,
-                        coverage: coverage,
-                        cancel: stop.Token);
-                    RunSummary part = await PuttingBackAsync(GdUnit4Installs(its), Run);
-                    summary = summary is null ? part : summary.And(part);
                 }
+                // Every test chosen may be one left out.
+                summary ??= new RunSummary(TimeSpan.Zero, false, false, null);
                 // A runner may tell an outcome on another thread behind the run's end: every one is in before the end is.
-                Apply(summary!.Outcomes);
+                Apply(summary.Outcomes);
                 // Each test asked that told no result is shown not run, saying why.
-                summary = summary.Accounted(tests, IsExplicit);
+                summary = summary.Accounted(tests, leftOutcomes);
                 Apply(summary.Outcomes);
             }
             finally
@@ -720,7 +745,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The last run's tests again, after a build.</summary>
     public Task<Words?> RerunAsync(string workspace) =>
-        lastRun.Count == 0 ? RunAsync(workspace) : RunAsync(workspace, [.. lastRun]);
+        lastRun.Count == 0 ? RunAsync(workspace) : RunChoiceAsync(workspace, new Choice([.. lastRun], null, null, lastNamed), debug: false, build: true, counted: null);
 
     /// <summary>The tests that failed in their last run again, after a build; none failed is said to the action that asked.</summary>
     public Task<Words?> RerunFailedAsync(string workspace)
@@ -767,6 +792,15 @@ public sealed class TestController : IAsyncDisposable
             tests.AddRange(its.Where(seen.Add));
         }
         return tests;
+    }
+
+    /// <summary>The requests a runner is asked these tests in: those explicit apart from the rest where a test of their
+    /// project, as built for its framework, is not, as their framework runs an explicit test only beside other explicit tests.</summary>
+    private List<List<TestItem>> Requests(List<TestItem> tests)
+    {
+        HashSet<(string, string?)> mixed = [.. tests.Where(t => !IsExplicit(t)).Select(t => (t.Project, t.Framework))];
+        List<TestItem> apart = [.. tests.Where(t => IsExplicit(t) && mixed.Contains((t.Project, t.Framework)))];
+        return apart.Count == 0 ? [tests] : [[.. tests.Except(apart, TestItem.ById)], apart];
     }
 
     /// <summary>Whether a runner's test is one its code marks explicit, as the tree's method of it was read from the code.</summary>
@@ -1069,8 +1103,10 @@ public sealed class TestController : IAsyncDisposable
     }
 
     /// <summary>What a run runs: rows chosen (every test for none), or the rows a pick takes of the tree's methods once the
-    /// tests built are found, and what is said when that is none, given why the tests of the projects concerned could not be found.</summary>
-    private sealed record Choice(List<TestNode>? Rows, Func<IReadOnlyList<TestNode>, List<TestNode>>? Pick, Func<Words?, Words>? None);
+    /// tests built are found, and what is said when that is none, given why the tests of the projects concerned could not be
+    /// found; and which of its rows name their tests, as a person picks a test, where a group's (a class, a project, a
+    /// session, every test) asks for its tests as a whole: an explicit test runs only named.</summary>
+    private sealed record Choice(List<TestNode>? Rows, Func<IReadOnlyList<TestNode>, List<TestNode>>? Pick, Func<Words?, Words>? None, Func<TestNode, bool> Named);
 
     /// <summary>The debugger for a run: the runner's test host started under it, or attached to, on the UI thread, from
     /// when the run is the debugger session's rather than work a screenshot waits for.</summary>

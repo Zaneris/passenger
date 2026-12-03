@@ -2109,7 +2109,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Unit tests
 
     [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
-        "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does, each project " +
+        "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does (an explicit test only where filter reaches " +
+        "its own name, past its class's, as a person picks it), each project " +
         "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest's and NUnit's runners and TUnit; a Godot game's GUT " +
         "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +
@@ -2134,7 +2135,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Matched once built: a test written a moment ago, or one only a runner finds, is among them.
         Task<Words?> run = filter is null ? tests.RunAsync(folder, null, debug, cover: coverage)
             : tests.RunMatchingAsync(folder, m => m.FullName is { } name && name.Contains(filter, StringComparison.Ordinal),
-                unfound => Core.Words.Verbatim($"No test's name contains '{filter}'" + (unfound is null ? string.Empty : $": {unfound.English}")), debug, coverage);
+                unfound => Core.Words.Verbatim($"No test's name contains '{filter}'" + (unfound is null ? string.Empty : $": {unfound.English}")), debug, coverage,
+                named: m => m.FullName is { } name && Testing.TestItem.FilterNames(filter, name));
         if (debug)
         {
             // A debugged test's stop comes back to the agent; looked at every 50 ms: no pause of the test host is told.

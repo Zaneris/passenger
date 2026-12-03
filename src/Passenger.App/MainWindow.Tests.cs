@@ -291,11 +291,13 @@ public partial class MainWindow
         Passenger.Lsp.ServerLines? compiled = Bdd.FeatureChecks.IsFeature(path) ? CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path)) : null;
         RunTests(async () =>
         {
+            // A method at the caret names its tests, a type's are its group.
+            Func<Testing.TestNode, bool>? named = method is null ? null : _ => true;
             if (!untilFailure)
             {
-                return await running.Tests.RunMatchingAsync(workspace, Matches, None, debug, cover);
+                return await running.Tests.RunMatchingAsync(workspace, Matches, None, debug, cover, named);
             }
-            Words? stopped = await running.Tests.RunUntilFailureAsync(workspace, Matches, None);
+            Words? stopped = await running.Tests.RunUntilFailureAsync(workspace, Matches, None, named);
             if (session == running && !running.IsEnded && running.Tests.FirstFailed(running.Tests.RunMethods) is { } failed)
             {
                 Bottom.Tests.Choose(failed);
@@ -326,7 +328,7 @@ public partial class MainWindow
         RunTests(() => running.Tests.RunPickedAsync(workspace, methods => [.. methods
             .Where(test => test.Places.Any(at => PathNames.Same(at.Path, path) && outline.Holds(compiled is null ? at.Line : Testing.TestGutter.EditorLine(compiled, at.Line))))
             .SelectMany(test => test.Children.Where(c => c.Item is not null && Testing.TestGutter.Ran(c, row, rows)))],
-            unfound => Refusals.NoTestOf($"{outline.Method} [{row.Shown}]", unfound), debug, cover));
+            unfound => Refusals.NoTestOf($"{outline.Method} [{row.Shown}]", unfound), named: true, debug, cover));
     }
 
     /// <summary>A test host a runner would start, started under the debugger as a plan of its own (the runner built it, and

@@ -150,7 +150,7 @@
       <trans-unit id="NoTestRan">
         <source>No test ran: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई टेस्ट नहीं चला: {why}</target>
-        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} says why, apart by semicolons: each test project that gave none (RanNone, RanNoneOf), and the explicit tests asked (ExplicitAsked).</note>
+        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} says why, apart by semicolons: each test project that gave none (RanNone, RanNoneOf), and the explicit tests left out (ExplicitAsked).</note>
       </trans-unit>
       <trans-unit id="RanNone">
         <source>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</source>
@@ -168,14 +168,14 @@
         <note>Why a test in the Unit Tests window was not run: its test project as built for a framework ({project}, as "Calc.Tests (net10.0)") gave results for other tests asked of it and none for this one.</note>
       </trans-unit>
       <trans-unit id="ExplicitAsked">
-        <source>{tests, plural, one {{name} is explicit: it runs only when asked for alone or with other explicit tests} other {# tests are explicit: they run only when asked for alone or with other explicit tests}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} एक्सप्लिसिट है: यह तभी चलता है जब इसे अकेले या दूसरे एक्सप्लिसिट टेस्ट के साथ माँगा जाए} other {# टेस्ट एक्सप्लिसिट हैं: ये तभी चलते हैं जब इन्हें अकेले या दूसरे एक्सप्लिसिट टेस्ट के साथ माँगा जाए}}</target>
-        <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's [Explicit]), asked beside tests that are not, which their framework does not run then; {name} is the one test's name.</note>
+        <source>{tests, plural, one {{name} is explicit: it runs only when chosen by name} other {# tests are explicit: they run only when chosen by name}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} एक्सप्लिसिट है: यह तभी चलता है जब इसे नाम से चुना जाए} other {# टेस्ट एक्सप्लिसिट हैं: ये तभी चलते हैं जब इन्हें नाम से चुना जाए}}</target>
+        <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]) that a run of a group they are in (a class, a project, every test) left out, as none was chosen itself (its row, the method at the caret, an agent's filter naming it); {name} is the one test's name.</note>
       </trans-unit>
       <trans-unit id="ExplicitNotRun">
-        <source>The test is explicit: it runs only when asked for alone or with other explicit tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">यह टेस्ट एक्सप्लिसिट है: यह तभी चलता है जब इसे अकेले या दूसरे एक्सप्लिसिट टेस्ट के साथ माँगा जाए</target>
-        <note>Why a test in the Unit Tests window was not run: its code marks it explicit (xUnit's Explicit = true, NUnit's [Explicit]), and it was asked beside tests that are not.</note>
+        <source>The test is explicit: it runs only when chosen by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह टेस्ट एक्सप्लिसिट है: यह तभी चलता है जब इसे नाम से चुना जाए</target>
+        <note>Why a test in the Unit Tests window was not run: its code marks it explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]), and the run was of a group it is in (a class, a project, every test), where it was not chosen itself (its row, the method at the caret, an agent's filter naming it).</note>
       </trans-unit>
       <trans-unit id="StoppedBeforeIt">
         <source>The run was stopped before this test gave a result</source>
