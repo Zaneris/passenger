@@ -75,6 +75,17 @@ public sealed partial class FileTests : IDisposable
                     {
                         Assert.Skip("This step runs on Windows alone");
                     }
+                })),
+            ("a save on Windows keeps a files own access control list as it was and one its folder gives inherited", () => Flow.StepApart("a save on Windows keeps a files own access control list as it was and one its folder gives inherited", () => new FileTests(), t =>
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        t.A_save_on_Windows_keeps_a_files_own_access_control_list_as_it_was_and_one_its_folder_gives_inherited();
+                    }
+                    else
+                    {
+                        Assert.Skip("This step runs on Windows alone");
+                    }
                 }))));
     }
 
@@ -602,6 +613,46 @@ public sealed partial class FileTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A folder whose list marks what it gives as inherited, as a person's own folders are: one file in it the person
+    /// locked down, inheritance off and only they and the system let in, and one with only what the folder gives. Each saved
+    /// keeps its owner, entries and marks as they were, the first never opened to the folder's other users, the second
+    /// still following the folder.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private void A_save_on_Windows_keeps_a_files_own_access_control_list_as_it_was_and_one_its_folder_gives_inherited()
+    {
+        string me = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        string shared = Path.Combine(folder, "Shared");
+        Directory.CreateDirectory(shared);
+        System.Security.AccessControl.DirectorySecurity given = new();
+        given.SetSecurityDescriptorSddlForm($"D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{me})(A;OICI;FR;;;BU)", System.Security.AccessControl.AccessControlSections.Access);
+        new DirectoryInfo(shared).SetAccessControl(given);
+        string locked = Path.Combine(shared, "Locked.cs");
+        File.WriteAllText(locked, "class Locked { }\n");
+        System.Security.AccessControl.FileSecurity own = new();
+        own.SetSecurityDescriptorSddlForm($"D:PAI(A;;FA;;;SY)(A;;FA;;;{me})", System.Security.AccessControl.AccessControlSections.Access);
+        new FileInfo(locked).SetAccessControl(own);
+        string followed = Path.Combine(shared, "Followed.cs");
+        File.WriteAllText(followed, "class Followed { }\n");
+        string lockedBefore = Access(locked);
+        string followedBefore = Access(followed);
+        Assert.True(InheritedOnly(followed), $"The folder gave its new file a list of its own ({followedBefore}), so nothing here is only inherited");
+
+        MainWindow window = Open();
+        Edit(window, Path.Combine("Shared", "Locked.cs"), "public ");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+        Edit(window, Path.Combine("Shared", "Followed.cs"), "public ");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+
+        Assert.Equal("public class Locked { }\n", File.ReadAllText(locked));
+        Assert.Equal("public class Followed { }\n", File.ReadAllText(followed));
+        Assert.False(window.EditorArea.Documents.Any(d => d.IsModified), $"A file was not saved: {window.Status}");
+        Assert.True(Access(locked) == lockedBefore,
+            $"The save gave the locked-down file {Access(locked)} in place of its own {lockedBefore}, which lets the folder's other users read it");
+        Assert.True(InheritedOnly(followed) && Access(followed) == followedBefore,
+            $"The save gave a file whose list its folder gave {Access(followed)} in place of {followedBefore}, a list of its own that no change to the folder's reaches");
+        window.Close();
+    }
+
     private void A_read_only_file_is_never_written_by_a_save_and_its_first_edit_and_each_save_ask_to_make_it_writable()
     {
         // As Perforce or TFVC leave a file not checked out: macOS and Linux would let a save move a new file over it.
@@ -740,15 +791,35 @@ public sealed partial class FileTests : IDisposable
     /// <summary>DACL_SECURITY_INFORMATION: a file's access control list alone.</summary>
     private const uint DaclSecurityInformation = 0x4;
 
+    /// <summary>OWNER_SECURITY_INFORMATION: a file's owner.</summary>
+    private const uint OwnerSecurityInformation = 0x1;
+
+    /// <summary>A file's owner and access control list as stored, entries and marks, in the system's own words (SDDL).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string Access(string path) =>
+        Security(path, OwnerSecurityInformation | DaclSecurityInformation).GetSddlForm(System.Security.AccessControl.AccessControlSections.Owner | System.Security.AccessControl.AccessControlSections.Access);
+
+    /// <summary>Whether a file's list is all its folder gives: inheritance on and every entry marked inherited.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static bool InheritedOnly(string path) => Security(path, DaclSecurityInformation) is { } security
+        && !security.ControlFlags.HasFlag(System.Security.AccessControl.ControlFlags.DiscretionaryAclProtected)
+        && security.DiscretionaryAcl is { Count: > 0 } list && list.Cast<System.Security.AccessControl.GenericAce>().All(e => e.IsInherited);
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static System.Security.AccessControl.RawSecurityDescriptor Security(string path, uint asked)
+    {
+        byte[] descriptor = new byte[4096];
+        Assert.True(GetFileSecurity(path, asked, descriptor, (uint)descriptor.Length, out uint _),
+            $"{Path.GetFileName(path)}'s access control list could not be read: {System.Runtime.InteropServices.Marshal.GetLastPInvokeError()}");
+        return new System.Security.AccessControl.RawSecurityDescriptor(descriptor, 0);
+    }
+
     /// <summary>Whether a file's access control list, as stored, is neither marked auto-inherited nor holds an entry marked
     /// inherited, as one ReplaceFile writes always is.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static bool Unmarked(string path)
     {
-        byte[] descriptor = new byte[4096];
-        Assert.True(GetFileSecurity(path, DaclSecurityInformation, descriptor, (uint)descriptor.Length, out uint _),
-            $"{Path.GetFileName(path)}'s access control list could not be read: {System.Runtime.InteropServices.Marshal.GetLastPInvokeError()}");
-        System.Security.AccessControl.RawSecurityDescriptor security = new(descriptor, 0);
+        System.Security.AccessControl.RawSecurityDescriptor security = Security(path, DaclSecurityInformation);
         return !security.ControlFlags.HasFlag(System.Security.AccessControl.ControlFlags.DiscretionaryAclAutoInherited)
             && security.DiscretionaryAcl is { } list && list.Cast<System.Security.AccessControl.GenericAce>().All(e => !e.IsInherited);
     }
