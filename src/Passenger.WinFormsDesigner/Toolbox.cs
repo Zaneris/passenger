@@ -18,16 +18,16 @@ namespace Passenger.WinFormsDesigner;
 /// arguments, offered by its <c>[ToolboxItem]</c> and seen at design time, with its <c>[ToolboxBitmap]</c>'s picture.</summary>
 internal static class Toolbox
 {
-    private static readonly (string Group, string[] Names)[] Groups =
+    private static readonly (DesignerSaid Group, string[] Names)[] Groups =
     [
-        ("Common Controls", ["Button", "CheckBox", "CheckedListBox", "ComboBox", "DateTimePicker", "Label", "LinkLabel", "ListBox", "ListView", "MaskedTextBox",
+        (DesignerSays.CommonControls, ["Button", "CheckBox", "CheckedListBox", "ComboBox", "DateTimePicker", "Label", "LinkLabel", "ListBox", "ListView", "MaskedTextBox",
             "MonthCalendar", "NotifyIcon", "NumericUpDown", "PictureBox", "ProgressBar", "RadioButton", "RichTextBox", "TextBox", "ToolTip", "TreeView", "WebBrowser"]),
-        ("Containers", ["FlowLayoutPanel", "GroupBox", "Panel", "SplitContainer", "TabControl", "TableLayoutPanel"]),
-        ("Menus & Toolbars", ["ContextMenuStrip", "MenuStrip", "StatusStrip", "ToolStrip", "ToolStripContainer"]),
-        ("Data", ["BindingNavigator", "BindingSource", "DataGridView"]),
-        ("Components", ["ErrorProvider", "HelpProvider", "ImageList", "Timer"]),
-        ("Printing", ["PageSetupDialog", "PrintDialog", "PrintPreviewControl", "PrintPreviewDialog"]),
-        ("Dialogs", ["ColorDialog", "FolderBrowserDialog", "FontDialog", "OpenFileDialog", "SaveFileDialog"]),
+        (DesignerSays.Containers, ["FlowLayoutPanel", "GroupBox", "Panel", "SplitContainer", "TabControl", "TableLayoutPanel"]),
+        (DesignerSays.MenusAndToolbars, ["ContextMenuStrip", "MenuStrip", "StatusStrip", "ToolStrip", "ToolStripContainer"]),
+        (DesignerSays.Data, ["BindingNavigator", "BindingSource", "DataGridView"]),
+        (DesignerSays.Components, ["ErrorProvider", "HelpProvider", "ImageList", "Timer"]),
+        (DesignerSays.Printing, ["PageSetupDialog", "PrintDialog", "PrintPreviewControl", "PrintPreviewDialog"]),
+        (DesignerSays.Dialogs, ["ColorDialog", "FolderBrowserDialog", "FontDialog", "OpenFileDialog", "SaveFileDialog"]),
     ];
 
     /// <summary>Every item, Windows Forms' first; <paramref name="designed"/> (the class on the surface) is left out.</summary>
@@ -36,7 +36,7 @@ internal static class Toolbox
         Assembly forms = typeof(Form).Assembly;
         Dictionary<string, Type> framework = forms.GetExportedTypes().Where(Offered).ToDictionary(t => t.Name, StringComparer.Ordinal);
         List<ToolboxEntry> listed = [];
-        foreach ((string group, string[] names) in Groups)
+        foreach ((DesignerSaid group, string[] names) in Groups)
         {
             foreach (string name in names)
             {
@@ -46,7 +46,7 @@ internal static class Toolbox
                 }
             }
         }
-        listed.AddRange(framework.Values.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Entry(t, "More Controls")));
+        listed.AddRange(framework.Values.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Entry(t, DesignerSays.MoreControls)));
         foreach (Assembly assembly in Builds(project))
         {
             IEnumerable<Type> types;
@@ -58,7 +58,7 @@ internal static class Toolbox
             {
                 types = partly.Types.OfType<Type>();
             }
-            string group = $"{assembly.GetName().Name} Components";
+            DesignerSaid group = DesignerSays.AssemblyComponents(assembly.GetName().Name ?? string.Empty);
             listed.AddRange(types.Where(t => t != designed && !typeof(Form).IsAssignableFrom(t) && Offered(t)).OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Entry(t, group)));
         }
         return listed;
@@ -99,7 +99,7 @@ internal static class Toolbox
             && attributes[typeof(BrowsableAttribute)] is not BrowsableAttribute { Browsable: false };
     }
 
-    private static ToolboxEntry Entry(Type type, string group) => new(type.Name, type.AssemblyQualifiedName ?? type.FullName!, group)
+    private static ToolboxEntry Entry(Type type, DesignerSaid group) => new(type.Name, type.AssemblyQualifiedName ?? type.FullName!, group)
     {
         Png = Picture(type),
         Description = TypeDescriptor.GetAttributes(type)[typeof(DescriptionAttribute)] is DescriptionAttribute { Description: { Length: > 0 } said } ? said : null,

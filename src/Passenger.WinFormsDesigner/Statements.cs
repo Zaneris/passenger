@@ -46,7 +46,7 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
                     property.SetValue(at, values.Of(statement.Value!, property.PropertyType));
                     return;
                 }
-                PropertyInfo clr = at.GetType().GetProperty(last, BindingFlags.Public | BindingFlags.Instance) ?? throw new DesignerException($"{at.GetType().Name} has no {last}");
+                PropertyInfo clr = at.GetType().GetProperty(last, BindingFlags.Public | BindingFlags.Instance) ?? throw new DesignerException(DesignerSays.HasNo(at.GetType().Name, last));
                 clr.SetValue(at, values.Of(statement.Value!, clr.PropertyType));
                 return;
             case DesignerAct.Call:
@@ -55,22 +55,22 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
                 return;
             case DesignerAct.Hook:
                 (object hooked, string name) = Walked(Owner(statement), statement.Member!);
-                EventDescriptor raised = TypeDescriptor.GetEvents(hooked)[name] ?? throw new DesignerException($"{hooked.GetType().Name} has no event {name}");
+                EventDescriptor raised = TypeDescriptor.GetEvents(hooked)[name] ?? throw new DesignerException(DesignerSays.NoEvent(hooked.GetType().Name, name));
                 string handler = statement.Value switch
                 {
                     { Kind: DesignerValueKinds.Name, Name: { } group } => group[(group.LastIndexOf('.') + 1)..],
                     { Kind: DesignerValueKinds.New, Arguments: [{ Kind: DesignerValueKinds.Name, Name: { } group }] } => group[(group.LastIndexOf('.') + 1)..],
-                    _ => throw new DesignerException($"The designer hooks only a method of the class to {name}"),
+                    _ => throw new DesignerException(DesignerSays.HooksOnlyOwnMethod(name)),
                 };
                 place.Hook(hooked, raised, handler);
                 return;
             default:
-                throw new DesignerException("The designer does not read this statement");
+                throw new DesignerException(DesignerSays.StatementUnread);
         }
     }
 
     private object Owner(DesignerStatement statement) =>
-        statement.Target.Length == 0 ? root : named(statement.Target) ?? throw new DesignerException($"{statement.Target} is used before it is made");
+        statement.Target.Length == 0 ? root : named(statement.Target) ?? throw new DesignerException(DesignerSays.UsedBeforeMade(statement.Target));
 
     /// <summary>What a statement acts on and the member it names there: a component's, or the root's, or, for a path that
     /// starts at a local the code made (its resource manager), that local's.</summary>
@@ -87,7 +87,7 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
         foreach (string name in names[..^1])
         {
             at = (TypeDescriptor.GetProperties(at)[name] is { } property ? property.GetValue(at) : at.GetType().GetProperty(name)?.GetValue(at))
-                ?? throw new DesignerException($"{name} of {at.GetType().Name} is null");
+                ?? throw new DesignerException(DesignerSays.NullOf(name, at.GetType().Name));
         }
         return (at, names[^1]);
     }

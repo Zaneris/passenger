@@ -12,12 +12,16 @@ using Passenger.Editor;
 namespace Passenger.App.WinForms;
 
 /// <summary>A row of the Toolbox: a group, open or not, or an item under it with its picture.</summary>
-public sealed class ToolboxRow(string group, ToolboxEntry? entry) : Observable, ITreeRow
+public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observable, ITreeRow
 {
     private bool expanded;
     private Bitmap? picture;
 
-    public string Group { get; } = group;
+    /// <summary>The group it is of, by its heading's English, the same in every language.</summary>
+    public string Group { get; } = group.English;
+
+    /// <summary>The group's heading as the person reads it.</summary>
+    public Words Heading => group.Said;
 
     /// <summary>The item it lists; null for its group's row.</summary>
     public ToolboxEntry? Entry { get; } = entry;
@@ -156,10 +160,11 @@ public sealed class ToolboxView : DockPanel
         listed = entries;
         HashSet<string> closed = [.. top.Where(g => !g.IsExpanded).Select(g => g.Group)];
         top = [];
-        foreach (IGrouping<string, ToolboxEntry> group in entries.GroupBy(e => e.Group))
+        foreach (IGrouping<string, ToolboxEntry> group in entries.GroupBy(e => e.Group.English))
         {
-            ToolboxRow row = new(group.Key, null) { IsExpanded = !closed.Contains(group.Key) };
-            row.Below.AddRange(group.Select(e => new ToolboxRow(group.Key, e)));
+            DesignerSaid heading = group.First().Group;
+            ToolboxRow row = new(heading, null) { IsExpanded = !closed.Contains(group.Key) };
+            row.Below.AddRange(group.Select(e => new ToolboxRow(heading, e)));
             top.Add(row);
         }
         placeholder.Say(top.Count == 0 ? why ?? Refusals.NoFormDesign : null);
@@ -274,7 +279,7 @@ public sealed class ToolboxView : DockPanel
             chevron.IsOpen = shown.IsExpanded;
             row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             name.Classes.Set(StyleClasses.Strong, shown.Entry is null);
-            name.Text = shown.Entry?.Name ?? shown.Group;
+            ShownWords.Set(name, TextBlock.TextProperty, shown.Entry is { } item ? Words.Verbatim(item.Name) : shown.Heading);
             picture.Source = shown.Picture;
             picture.IsVisible = shown.Entry is not null;
             ShownWords.Set(row, ToolTip.TipProperty, shown.Entry is { } entry

@@ -15,20 +15,20 @@ internal sealed class Values(Types types, Func<string, object?> component)
     {
         DesignerValueKinds.Literal => Fit(Literal(value), wanted),
         DesignerValueKinds.Name => Fit(Named(value.Name!), wanted),
-        DesignerValueKinds.New => Made(value.Type is { } written ? Type(written) : wanted ?? throw Unread("new() of no type here"), value.Arguments ?? []),
+        DesignerValueKinds.New => Made(value.Type is { } written ? Type(written) : wanted ?? throw Unread(DesignerSays.UntypedNew), value.Arguments ?? []),
         DesignerValueKinds.Call => Fit(Called(value.Name!, value.Arguments ?? []), wanted),
-        DesignerValueKinds.Array => Array(value.Type is { } item ? Type(item) : wanted?.GetElementType() ?? throw Unread("an array of no type here"), value.Arguments ?? []),
+        DesignerValueKinds.Array => Array(value.Type is { } item ? Type(item) : wanted?.GetElementType() ?? throw Unread(DesignerSays.UntypedArray), value.Arguments ?? []),
         DesignerValueKinds.Cast => Fit(Of(value.Arguments![0]), Type(value.Type!)),
         DesignerValueKinds.Or => Ored(Of(value.Arguments![0], wanted), Of(value.Arguments![1], wanted)),
         DesignerValueKinds.Negate => Negated(Of(value.Arguments![0], wanted)),
         DesignerValueKinds.TypeOf => Type(value.Type!),
-        _ => throw Unread(value.Text ?? value.Kind),
+        _ => throw Unread(DesignerSays.CodeUnread(value.Text ?? value.Kind)),
     };
 
     /// <summary>A type by its written name, or why the code names none.</summary>
-    public Type Type(string written) => types.Find(written) ?? throw new DesignerException($"No type {written} is found (built the project yet?)");
+    public Type Type(string written) => types.Find(written) ?? throw new DesignerException(DesignerSays.NotFoundUntilBuilt(written));
 
-    private static DesignerException Unread(string what) => new($"The designer does not read {what}");
+    private static DesignerException Unread(DesignerSaid what) => new(what);
 
     private static object? Literal(DesignerValue value) => value.Type switch
     {
@@ -43,7 +43,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
         "float" => float.Parse(value.Text!, CultureInfo.InvariantCulture),
         "double" => double.Parse(value.Text!, CultureInfo.InvariantCulture),
         "decimal" => decimal.Parse(value.Text!, CultureInfo.InvariantCulture),
-        _ => throw Unread($"the literal {value.Text}"),
+        _ => throw Unread(DesignerSays.LiteralUnread(value.Text ?? string.Empty)),
     };
 
     /// <summary>A name: the root (<c>this</c>) or a component of the class, else a static member (an enum's member among them)
@@ -62,7 +62,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
                 return Read(Static(type, parts[split]), parts.AsSpan(split + 1));
             }
         }
-        throw new DesignerException($"{name} names no component of the form, nor anything a type has");
+        throw new DesignerException(DesignerSays.NamesNothing(name));
     }
 
     /// <summary>A type's static member: an enum's member, a static field or property.</summary>
@@ -75,7 +75,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
         const BindingFlags Statics = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
         return type.GetProperty(member, Statics) is { } property ? property.GetValue(null)
             : type.GetField(member, Statics) is { } field ? field.GetValue(null)
-            : throw new DesignerException($"{type.Name} has no {member}");
+            : throw new DesignerException(DesignerSays.HasNo(type.Name, member));
     }
 
     /// <summary>An object's properties read in turn.</summary>
@@ -85,7 +85,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
         foreach (string member in path)
         {
             at = at?.GetType().GetProperty(member, BindingFlags.Public | BindingFlags.Instance)?.GetValue(at)
-                ?? throw new DesignerException($"{member} is no property of {at?.GetType().Name ?? "null"}");
+                ?? throw new DesignerException(DesignerSays.NoPropertyOf(member, at?.GetType().Name ?? "null"));
         }
         return at;
     }
@@ -99,7 +99,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
                 return constructor.Invoke(given);
             }
         }
-        throw new DesignerException($"{type.Name} has no constructor taking {arguments.Count} such argument(s)");
+        throw new DesignerException(DesignerSays.NoConstructor(type.Name, arguments.Count));
     }
 
     private object? Called(string name, IReadOnlyList<DesignerValue> arguments)
@@ -107,7 +107,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
         int dot = name.LastIndexOf('.');
         if (dot < 0)
         {
-            throw new DesignerException($"{name}() calls a method of the class, which the designer does not run");
+            throw new DesignerException(DesignerSays.CallsOwnMethod(name));
         }
         string on = name[..dot];
         string method = name[(dot + 1)..];
@@ -123,7 +123,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
                 return candidate.Invoke(null, given);
             }
         }
-        throw new DesignerException($"{type.Name}.{method} takes no {arguments.Count} such argument(s)");
+        throw new DesignerException(DesignerSays.NoOverload($"{type.Name}.{method}", arguments.Count));
     }
 
     /// <summary>A method of an object (an interface's it implements too) called with arguments made for its parameters.</summary>
@@ -139,7 +139,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
                 return candidate.Invoke(on, given);
             }
         }
-        throw new DesignerException($"{on.GetType().Name}.{method} takes no {arguments.Count} such argument(s)");
+        throw new DesignerException(DesignerSays.NoOverload($"{on.GetType().Name}.{method}", arguments.Count));
     }
 
     /// <summary>Arguments made for a method's parameters, each converted to its parameter's type; null where one does not fit.</summary>
@@ -206,9 +206,16 @@ internal sealed class Values(Types types, Func<string, object?> component)
         decimal number => -number,
         short number => -number,
         sbyte number => -number,
-        _ => throw new DesignerException($"{value} is no number to negate"),
+        _ => throw new DesignerException(DesignerSays.NoNumber(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "null")),
     };
 }
 
-/// <summary>What the designer could not make of a statement, in its own words.</summary>
-internal sealed class DesignerException(string message) : Exception(message);
+/// <summary>What the designer could not make of a statement, or a change it refused, in its own words: their English its
+/// message, the words themselves what it answers (<see cref="Said"/>), which the window says in the person's language.</summary>
+internal sealed class DesignerException(DesignerSaid said) : Exception(said.English)
+{
+    public DesignerSaid Said { get; } = said;
+
+    /// <summary>What a failure says, as the designer answers it: its own words, else Windows Forms' or .NET's message as written.</summary>
+    public static DesignerSaid Of(Exception failure) => failure is DesignerException own ? own.Said : DesignerSays.AsWritten(failure.Message);
+}

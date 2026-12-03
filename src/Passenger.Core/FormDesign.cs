@@ -274,8 +274,9 @@ public static class DesignerChangeKinds
 }
 
 /// <summary>An item of the Toolbox: what it makes (its name, its type's full name with its assembly's), the group it is
-/// listed under, its picture (a PNG, 16 pixels square, none where its type gives none) and what it is for.</summary>
-public sealed record ToolboxEntry(string Name, string Type, string Group)
+/// listed under (its heading's words), its picture (a PNG, 16 pixels square, none where its type gives none) and what it is
+/// for.</summary>
+public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
 {
     public byte[]? Png { get; init; }
 
@@ -324,7 +325,7 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
-    public string? Message { get; init; }
+    public DesignerSaid? Message { get; init; }
 
     /// <summary>An edit's code (<see cref="DesignerChange"/>), none where it changed nothing the code says.</summary>
     public IReadOnlyList<DesignerChange>? Changes { get; init; }
@@ -392,7 +393,17 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 public sealed record DesignSnap(string Type, int At, string? Filter = null);
 
 /// <summary>What the designer could not make of a statement (by its place in the list sent) or of the form as a whole.</summary>
-public sealed record DesignNote(string Message, int? Statement = null);
+public sealed record DesignNote(DesignerSaid Message, int? Statement = null);
+
+/// <summary>Words the designer says for a person to read, made by <see cref="DesignerSays"/>: their English, which any reader
+/// takes as it is (an agent, a log), and their key in Core's FormDesignerWords with its arguments, which the window says in
+/// the person's language; no key for words said as written (Windows Forms' own, a program's, a name).</summary>
+public sealed partial record DesignerSaid(
+    [property: VerbatimWords("the designer's own English, another program's words, said as written where this build's resources lack their key")] string English,
+    string? Key = null, IReadOnlyList<DesignerSaidArgument>? Arguments = null);
+
+/// <summary>An argument of <see cref="DesignerSaid"/> by its name in the words' pattern: a number, or text as written.</summary>
+public sealed record DesignerSaidArgument(string Name, string? Text = null, double? Number = null);
 
 /// <summary>The designer's wire: its answers' type and how one is written.</summary>
 public static class FormDesignWire

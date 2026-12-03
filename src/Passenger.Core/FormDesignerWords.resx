@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CommonControls" xml:space="preserve">
+    <value>Common Controls</value>
+    <comment>A group of the Toolbox for Windows Forms' designs, as Windows Forms' designers have always headed it: the everyday controls.</comment>
+  </data>
+  <data name="Containers" xml:space="preserve">
+    <value>Containers</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: controls that hold others (panels, group boxes, tab controls).</comment>
+  </data>
+  <data name="MenusAndToolbars" xml:space="preserve">
+    <value>Menus &amp; Toolbars</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: menus, toolbars and status bars.</comment>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: data grids and bindings.</comment>
+  </data>
+  <data name="Components" xml:space="preserve">
+    <value>Components</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: components that draw nothing (timers, image lists).</comment>
+  </data>
+  <data name="Printing" xml:space="preserve">
+    <value>Printing</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: printing's dialogs and preview.</comment>
+  </data>
+  <data name="Dialogs" xml:space="preserve">
+    <value>Dialogs</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: the system's dialogs (open file, color, font).</comment>
+  </data>
+  <data name="MoreControls" xml:space="preserve">
+    <value>More Controls</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: the rest of Windows Forms' controls.</comment>
+  </data>
+  <data name="AssemblyComponents" xml:space="preserve">
+    <value>{assembly} Components</value>
+    <comment>A group of the Toolbox for Windows Forms' designs: a project's or a library's own components; {assembly} its assembly's name.</comment>
+  </data>
+  <data name="NoSurface" xml:space="preserve">
+    <value>{name} derives from {type}, no control: it has no surface to draw</value>
+    <comment>Why a Windows Forms design draws nothing: its class is no control; {name} the class, {type} its base type.</comment>
+  </data>
+  <data name="DidNotLoad" xml:space="preserve">
+    <value>{type} did not load on the design surface: {why}</value>
+    <comment>Why a Windows Forms design was not drawn: {type} the class's base type, {why} what Windows Forms said.</comment>
+  </data>
+  <data name="DrawnAsForm" xml:space="preserve">
+    <value>{type} is not found until the project is built: drawn as a Form</value>
+    <comment>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</comment>
+  </data>
+  <data name="NotFoundUntilBuilt" xml:space="preserve">
+    <value>{type} is not found until the project is built</value>
+    <comment>Why a Windows Forms design could not make a type of the project's that is not built yet; {type} the type as the code names it.</comment>
+  </data>
+  <data name="MadeNull" xml:space="preserve">
+    <value>{field} was made null</value>
+    <comment>A note on a Windows Forms design: a component's creation gave nothing; {field} its field.</comment>
+  </data>
+  <data name="FileUnread" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>A note or refusal of a Windows Forms design: a file (the form's .resx, a picture) could not be read; {file} its name, {why} the system's words.</comment>
+  </data>
+  <data name="NoPictureRead" xml:space="preserve">
+    <value>{file} holds no picture Windows Forms reads: {why}</value>
+    <comment>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</comment>
+  </data>
+  <data name="HooksOnlyOwnMethod" xml:space="preserve">
+    <value>The designer hooks only a method of the class to {name}</value>
+    <comment>A note on a Windows Forms design: a statement hooks an event to something other than the class's own method; {name} the event.</comment>
+  </data>
+  <data name="StatementUnread" xml:space="preserve">
+    <value>The designer does not read this statement</value>
+    <comment>A note on a Windows Forms design: a statement of its code the designer does not run.</comment>
+  </data>
+  <data name="UsedBeforeMade" xml:space="preserve">
+    <value>{name} is used before it is made</value>
+    <comment>A note on a Windows Forms design: a statement uses a component before the statement making it; {name} the component.</comment>
+  </data>
+  <data name="NullOf" xml:space="preserve">
+    <value>{name} of {type} is null</value>
+    <comment>A note on a Windows Forms design: a property a statement sets a part of holds nothing; {name} the property, {type} the type it is of.</comment>
+  </data>
+  <data name="CodeUnread" xml:space="preserve">
+    <value>The designer does not read {code}</value>
+    <comment>A note on a Windows Forms design: a value of its code the designer does not make; {code} the value as written.</comment>
+  </data>
+  <data name="LiteralUnread" xml:space="preserve">
+    <value>The designer does not read the literal {code}</value>
+    <comment>A note on a Windows Forms design: a literal of its code the designer does not make; {code} the literal as written.</comment>
+  </data>
+  <data name="UntypedNew" xml:space="preserve">
+    <value>The designer does not read new() of no type here</value>
+    <comment>A note on a Windows Forms design: a new() whose type the statement does not say.</comment>
+  </data>
+  <data name="UntypedArray" xml:space="preserve">
+    <value>The designer does not read an array of no type here</value>
+    <comment>A note on a Windows Forms design: an array whose items' type the statement does not say.</comment>
+  </data>
+  <data name="NamesNothing" xml:space="preserve">
+    <value>{name} names no component of the form, nor anything a type has</value>
+    <comment>A note on a Windows Forms design: a name the code uses is none the designer knows; {name} the name as written.</comment>
+  </data>
+  <data name="NoPropertyOf" xml:space="preserve">
+    <value>{member} is no property of {type}</value>
+    <comment>A note on a Windows Forms design: a property the code reads is not there; {member} the property, {type} the type of what it is read of (null where that is nothing).</comment>
+  </data>
+  <data name="NoConstructor" xml:space="preserve">
+    <value>{type} has no constructor taking {count, plural, one {# such argument} other {# such arguments}}</value>
+    <comment>A note on a Windows Forms design: no constructor of a type takes the arguments the code gives; {type} the type, {count} how many arguments.</comment>
+  </data>
+  <data name="NoOverload" xml:space="preserve">
+    <value>{method} has no overload taking {count, plural, one {# such argument} other {# such arguments}}</value>
+    <comment>A note on a Windows Forms design: no method of that name takes the arguments the code gives; {method} the method (Type.Method), {count} how many arguments.</comment>
+  </data>
+  <data name="CallsOwnMethod" xml:space="preserve">
+    <value>{name}() calls a method of the class, which the designer does not run</value>
+    <comment>A note on a Windows Forms design: a value the code makes by a method of the form's own class; {name} the method.</comment>
+  </data>
+  <data name="NoNumber" xml:space="preserve">
+    <value>{value} is no number to negate</value>
+    <comment>A note on a Windows Forms design: a minus sign before something that is no number; {value} what it is.</comment>
+  </data>
+  <data name="DesignersRefused" xml:space="preserve">
+    <value>Windows Forms' designers refused it: {why}</value>
+    <comment>Why a change of a Windows Forms design was refused; {why} what Windows Forms said.</comment>
+  </data>
+  <data name="MakesNo" xml:space="preserve">
+    <value>The designer makes no {kind}</value>
+    <comment>Why a change of a Windows Forms design was refused: the designer makes no change of that kind; {kind} the kind's name.</comment>
+  </data>
+  <data name="NoComponent" xml:space="preserve">
+    <value>The form has no component {name}</value>
+    <comment>Why a change of a Windows Forms design was refused: the component it names is gone; {name} its field.</comment>
+  </data>
+  <data name="NoControl" xml:space="preserve">
+    <value>The form has no control {name}</value>
+    <comment>Why a change of a Windows Forms design was refused: the control it names is gone; {name} its field.</comment>
+  </data>
+  <data name="ItemsOneAtATime" xml:space="preserve">
+    <value>Items are added to one component at a time</value>
+    <comment>Why a change of a Windows Forms design was refused: items were asked of several components at once.</comment>
+  </data>
+  <data name="MovedOneAtATime" xml:space="preserve">
+    <value>One item is moved at a time</value>
+    <comment>Why a change of a Windows Forms design was refused: several items were asked to move up or down at once.</comment>
+  </data>
+  <data name="ResizedOneAtATime" xml:space="preserve">
+    <value>One component is resized at a time</value>
+    <comment>Why a change of a Windows Forms design was refused: several components were asked to be resized at once.</comment>
+  </data>
+  <data name="NoItemType" xml:space="preserve">
+    <value>No type of item was named</value>
+    <comment>Why an item was not added to a Windows Forms design: the change named no type of item.</comment>
+  </data>
+  <data name="NoTypeToAdd" xml:space="preserve">
+    <value>No type to add was named</value>
+    <comment>Why a Toolbox item was not added to a Windows Forms design: the change named no type.</comment>
+  </data>
+  <data name="NoMemberNamed" xml:space="preserve">
+    <value>No property or event was named</value>
+    <comment>Why a change of a Windows Forms design was refused: it named no property or event.</comment>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>{type} is not found</value>
+    <comment>Why an item was not added to a Windows Forms design: its type is not found; {type} the type's name.</comment>
+  </data>
+  <data name="HasNo" xml:space="preserve">
+    <value>{type} has no {member}</value>
+    <comment>Why a Windows Forms design's change or statement was refused: a type lacks a property; {type} the type, {member} the property.</comment>
+  </data>
+  <data name="TakesNoItems" xml:space="preserve">
+    <value>{member} takes no items</value>
+    <comment>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</comment>
+  </data>
+  <data name="NoItemOfList" xml:space="preserve">
+    <value>{name} is no item of a list</value>
+    <comment>Why an item of a Windows Forms design was not moved up or down: it is in no list; {name} its field.</comment>
+  </data>
+  <data name="HoldsNoControls" xml:space="preserve">
+    <value>{name} holds no controls</value>
+    <comment>Why a Toolbox item was not added into a component of a Windows Forms design: the component holds none; {name} its field or the form's name.</comment>
+  </data>
+  <data name="NoToolboxItemsHere" xml:space="preserve">
+    <value>Windows Forms' container designer makes no Toolbox items here</value>
+    <comment>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</comment>
+  </data>
+  <data name="NotMade" xml:space="preserve">
+    <value>{type} was not made</value>
+    <comment>Why a Toolbox item was not added to a Windows Forms design: its type made nothing; {type} the type's name.</comment>
+  </data>
+  <data name="FormDoesNotMove" xml:space="preserve">
+    <value>The form itself does not move</value>
+    <comment>Why a move on a Windows Forms design was refused: the form itself was asked to move.</comment>
+  </data>
+  <data name="NoList" xml:space="preserve">
+    <value>{name} is no list</value>
+    <comment>Why a list of words was not given to a Windows Forms design's property: the property holds no list; {name} the property.</comment>
+  </data>
+  <data name="NoValueForPart" xml:space="preserve">
+    <value>{name} has no value to set a part of</value>
+    <comment>Why a part of a property of a Windows Forms design was not set: the property holds nothing; {name} the property.</comment>
+  </data>
+  <data name="NoParts" xml:space="preserve">
+    <value>{name} has no parts</value>
+    <comment>Why a part of a property of a Windows Forms design was not set: its value has none; {name} the property.</comment>
+  </data>
+  <data name="NoPart" xml:space="preserve">
+    <value>{name} has no part {part}</value>
+    <comment>Why a part of a property of a Windows Forms design was not set: its value has no part of that name; {name} the property, {part} the part.</comment>
+  </data>
+  <data name="TakesNoValue" xml:space="preserve">
+    <value>{name} takes no value</value>
+    <comment>Why a property of a Windows Forms design was not set: it can only be read; {name} the property.</comment>
+  </data>
+  <data name="NotAValue" xml:space="preserve">
+    <value>''{text}'' is no {type} for {name}: {why}</value>
+    <comment>Why a value typed for a property of a Windows Forms design was refused; {text} what was typed, {type} the property's type, {name} the property, {why} what Windows Forms said.</comment>
+  </data>
+  <data name="NoDefault" xml:space="preserve">
+    <value>{name} has no default to put back</value>
+    <comment>Why a property of a Windows Forms design was not reset: it has no default; {name} the property.</comment>
+  </data>
+  <data name="TakesNoPicture" xml:space="preserve">
+    <value>{name} takes no picture</value>
+    <comment>Why a picture was not given to a property of a Windows Forms design: the property is no picture's; {name} the property.</comment>
+  </data>
+  <data name="NoEvent" xml:space="preserve">
+    <value>{type} has no event {name}</value>
+    <comment>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</comment>
+  </data>
+  <data name="NoDelegate" xml:space="preserve">
+    <value>{name} is no delegate</value>
+    <comment>Why a handler was not written for an event of a Windows Forms design: its handler's type is no delegate; {name} the type.</comment>
+  </data>
+  <data name="NoProperty" xml:space="preserve">
+    <value>{type} has no property {name}</value>
+    <comment>Why a change of a Windows Forms design was refused: a type lacks a property; {type} the type, {name} the property.</comment>
+  </data>
+  <data name="NoSerializer" xml:space="preserve">
+    <value>Windows Forms has no serializer for {type}</value>
+    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms writes no code for the form's type; {type} the type.</comment>
+  </data>
+  <data name="CodeUnwritten" xml:space="preserve">
+    <value>Windows Forms could not write the form's code: {why}</value>
+    <comment>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</comment>
+  </data>
+  <data name="NoInitializeWritten" xml:space="preserve">
+    <value>Windows Forms wrote no InitializeComponent</value>
+    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms wrote no InitializeComponent method (code's name, kept as written).</comment>
+  </data>
+</root>

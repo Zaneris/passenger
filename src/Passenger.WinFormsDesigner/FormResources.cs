@@ -19,7 +19,7 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
     private readonly Dictionary<string, ResourceSet?> read = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Why the .resx could not be read, where it could not.</summary>
-    public string? Unread { get; private set; }
+    public DesignerSaid? Unread { get; private set; }
 
     /// <summary>The language the form is designed in, which its code's resources are read in; the invariant culture for its default.</summary>
     public CultureInfo Language { get; set; } = CultureInfo.InvariantCulture;
@@ -96,7 +96,7 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
         }
         catch (Exception unread) when (unread is ArgumentException or System.Xml.XmlException or InvalidOperationException or TypeLoadException or FormatException)
         {
-            Unread = $"{Path.GetFileName(request.ResourcesPath)} could not be read: {unread.Message}";
+            Unread = DesignerSays.FileUnread(Path.GetFileName(request.ResourcesPath) ?? string.Empty, unread.Message);
         }
         return found;
     }

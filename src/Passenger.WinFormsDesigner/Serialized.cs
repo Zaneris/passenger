@@ -32,17 +32,17 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
         {
             if (manager.GetSerializer(host.RootComponent.GetType(), typeof(TypeCodeDomSerializer)) is not TypeCodeDomSerializer serializer)
             {
-                throw new DesignerException($"Windows Forms has no serializer for {host.RootComponent.GetType().Name}");
+                throw new DesignerException(DesignerSays.NoSerializer(host.RootComponent.GetType().Name));
             }
             declared = serializer.Serialize(manager, host.RootComponent, host.Container.Components);
             if (manager.Errors.Count > 0)
             {
-                throw new DesignerException($"Windows Forms could not write the form's code: {string.Join("; ", manager.Errors.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()))}");
+                throw new DesignerException(DesignerSays.CodeUnwritten(string.Join("; ", manager.Errors.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()))));
             }
         }
         Dictionary<string, string> written = resources.Taken();
         CodeMemberMethod method = declared.Members.OfType<CodeMemberMethod>().FirstOrDefault(m => m.Name == "InitializeComponent")
-            ?? throw new DesignerException("Windows Forms wrote no InitializeComponent");
+            ?? throw new DesignerException(DesignerSays.NoInitializeWritten);
         HashSet<string> fields = [.. declared.Members.OfType<CodeMemberField>().Select(f => f.Name)];
         List<SerializedLine> lines = [];
         string? section = null;

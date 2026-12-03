@@ -31,7 +31,7 @@ internal static class Editing
         catch (Exception failed) when (failed is ArgumentException or InvalidOperationException or NotSupportedException or NullReferenceException
             or TargetInvocationException or InvalidCastException)
         {
-            throw new DesignerException($"Windows Forms' designers refused it: {(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed).Message}");
+            throw new DesignerException(DesignerSays.DesignersRefused((failed is TargetInvocationException { InnerException: { } inner } ? inner : failed).Message));
         }
         transaction.Commit();
         return (chosen, handler);
@@ -51,7 +51,7 @@ internal static class Editing
             DesignEditKinds.AddItem => ItemAdded(edit, host, root, types),
             DesignEditKinds.Order => Reordered(edit, host, root),
             DesignEditKinds.Picture => Each(edit, host, root, (component, member) => Inspecting.Picture(component, member, edit.Text ?? string.Empty)),
-            _ => throw new DesignerException($"The designer makes no {edit.Kind}"),
+            _ => throw new DesignerException(DesignerSays.MakesNo(edit.Kind)),
         };
     }
 
@@ -59,14 +59,14 @@ internal static class Editing
     /// columns, a tab control's pages), as its collection editor makes one: through the host, its designer setting it up.</summary>
     private static List<string> ItemAdded(DesignEdit edit, IDesignerHost host, Control root, Types types)
     {
-        IComponent owner = edit.Components is [var only] ? Components.Find(host, root, only) ?? throw new DesignerException($"The form has no component {only}")
-            : throw new DesignerException("Items are added to one component at a time");
-        string written = edit.Type ?? throw new DesignerException("No type of item was named");
-        Type type = types.Named(written) ?? throw new DesignerException($"{written.Split(',')[0]} is not found");
-        PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[edit.Member ?? string.Empty] ?? throw new DesignerException($"{owner.GetType().Name} has no {edit.Member}");
+        IComponent owner = edit.Components is [var only] ? Components.Find(host, root, only) ?? throw new DesignerException(DesignerSays.NoComponent(only))
+            : throw new DesignerException(DesignerSays.ItemsOneAtATime);
+        string written = edit.Type ?? throw new DesignerException(DesignerSays.NoItemType);
+        Type type = types.Named(written) ?? throw new DesignerException(DesignerSays.NotFound(written.Split(',')[0]));
+        PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[edit.Member ?? string.Empty] ?? throw new DesignerException(DesignerSays.HasNo(owner.GetType().Name, edit.Member ?? string.Empty));
         if (property.GetValue(owner) is not System.Collections.IList items)
         {
-            throw new DesignerException($"{edit.Member} takes no items");
+            throw new DesignerException(DesignerSays.TakesNoItems(edit.Member ?? string.Empty));
         }
         IComponent made = host.CreateComponent(type);
         if (made is ToolStripItem item)
@@ -91,9 +91,9 @@ internal static class Editing
     /// <summary>An item moved up or down its list, by as many places as the edit's X, no further than its ends.</summary>
     private static List<string> Reordered(DesignEdit edit, IDesignerHost host, Control root)
     {
-        IComponent item = edit.Components is [var only] ? Components.Find(host, root, only) ?? throw new DesignerException($"The form has no component {only}")
-            : throw new DesignerException("One item is moved at a time");
-        System.Collections.IList list = Components.ListOf(item) ?? throw new DesignerException($"{edit.Components[0]} is no item of a list");
+        IComponent item = edit.Components is [var only] ? Components.Find(host, root, only) ?? throw new DesignerException(DesignerSays.NoComponent(only))
+            : throw new DesignerException(DesignerSays.MovedOneAtATime);
+        System.Collections.IList list = Components.ListOf(item) ?? throw new DesignerException(DesignerSays.NoItemOfList(edit.Components[0]));
         int from = list.IndexOf(item);
         int to = Math.Clamp(from + edit.X, 0, list.Count - 1);
         if (from != to)
@@ -111,31 +111,31 @@ internal static class Editing
     /// <summary>A property's or an event's edit made to each component named.</summary>
     private static List<string> Each(DesignEdit edit, IDesignerHost host, Control root, Action<IComponent, string> made)
     {
-        string member = edit.Member ?? throw new DesignerException("No property or event was named");
+        string member = edit.Member ?? throw new DesignerException(DesignerSays.NoMemberNamed);
         foreach (string name in edit.Components)
         {
-            made(Components.Find(host, root, name) ?? throw new DesignerException($"The form has no component {name}"), member);
+            made(Components.Find(host, root, name) ?? throw new DesignerException(DesignerSays.NoComponent(name)), member);
         }
         return [.. edit.Components];
     }
 
     private static List<string> Added(DesignEdit edit, IDesignerHost host, Control root, Point origin, Types types)
     {
-        string written = edit.Type ?? throw new DesignerException("No type to add was named");
-        Type type = types.Named(written) ?? throw new DesignerException($"{written.Split(',')[0]} is not found (built the project yet?)");
+        string written = edit.Type ?? throw new DesignerException(DesignerSays.NoTypeToAdd);
+        Type type = types.Named(written) ?? throw new DesignerException(DesignerSays.NotFoundUntilBuilt(written.Split(',')[0]));
         Point at = new(origin.X + edit.X, origin.Y + edit.Y);
         Control container = edit.Parent is { } parent ? Control(host, root, parent) : ContainerAt(host, root, root, at);
         if (host.GetDesigner(container) is not ParentControlDesigner designer)
         {
-            throw new DesignerException($"{Name(container, root)} holds no controls");
+            throw new DesignerException(DesignerSays.HoldsNoControls(Name(container, root)));
         }
         // The container's designer makes it as a drop or a pick of the Toolbox does: placed, sized, its tab index and order set.
         MethodInfo create = typeof(ParentControlDesigner).GetMethod("CreateToolCore", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new DesignerException("Windows Forms' container designer makes no Toolbox items here");
+            ?? throw new DesignerException(DesignerSays.NoToolboxItemsHere);
         IComponent[] made = create.Invoke(designer, [Toolbox.ItemOf(type), at.X, at.Y, 0, 0, edit.Parent is null, false]) as IComponent[] ?? [];
         if (made.Length == 0)
         {
-            throw new DesignerException($"{type.Name} was not made");
+            throw new DesignerException(DesignerSays.NotMade(type.Name));
         }
         if (edit.Parent is null && made[0] is Control placed && placed.Parent is { } holder)
         {
@@ -152,7 +152,7 @@ internal static class Editing
             Control moved = Control(host, root, name);
             if (moved == root)
             {
-                throw new DesignerException("The form itself does not move");
+                throw new DesignerException(DesignerSays.FormDoesNotMove);
             }
             Point to = moved.Location + new Size(edit.X, edit.Y);
             if (into is not null && into != moved.Parent && !moved.Contains(into) && into != moved)
@@ -173,7 +173,7 @@ internal static class Editing
 
     private static List<string> Resized(DesignEdit edit, IDesignerHost host, Control root, Point origin, int bar)
     {
-        Control sized = Control(host, root, edit.Components is [var only] ? only : throw new DesignerException("One component is resized at a time"));
+        Control sized = Control(host, root, edit.Components is [var only] ? only : throw new DesignerException(DesignerSays.ResizedOneAtATime));
         if (sized == root)
         {
             Set(root, root is Form ? "ClientSize" : "Size", new Size(edit.Width, Math.Max(0, edit.Height - bar)));
@@ -243,10 +243,10 @@ internal static class Editing
     }
 
     private static void Set(object component, string property, object value) =>
-        (TypeDescriptor.GetProperties(component)[property] ?? throw new DesignerException($"{component.GetType().Name} has no {property}")).SetValue(component, value);
+        (TypeDescriptor.GetProperties(component)[property] ?? throw new DesignerException(DesignerSays.HasNo(component.GetType().Name, property))).SetValue(component, value);
 
     private static Control Control(IDesignerHost host, Control root, string name) => name.Length == 0 ? root
-        : Components.Find(host, root, name) as Control ?? throw new DesignerException($"The form has no control {name}");
+        : Components.Find(host, root, name) as Control ?? throw new DesignerException(DesignerSays.NoControl(name));
 
     private static string Name(Control control, Control root) => Components.NameOf(control, root);
 

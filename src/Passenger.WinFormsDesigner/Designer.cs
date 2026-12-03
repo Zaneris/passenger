@@ -34,7 +34,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         catch (DesignerException refused) when (request.Edit is not null)
         {
-            return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = refused.Message };
+            return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = refused.Said };
         }
     }
 
@@ -48,7 +48,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         Type based = request.Base is { } written ? types.Find(written) ?? Missing(written, notes) : typeof(Form);
         if (!typeof(Control).IsAssignableFrom(based))
         {
-            return new FormDesignReply { Kind = PreviewKinds.Nothing, Sequence = request.Sequence, Message = $"{name} derives from {based.Name}, no control: it has no surface to draw" };
+            return new FormDesignReply { Kind = PreviewKinds.Nothing, Sequence = request.Sequence, Message = DesignerSays.NoSurface(name, based.Name) };
         }
         surface = new DesignSurface();
         IServiceContainer services = (IServiceContainer)surface.GetService(typeof(IServiceContainer))!;
@@ -63,7 +63,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root)
         {
             string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()) ?? []);
-            return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = $"{based.Name} did not load on the design surface: {why}" };
+            return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
         }
         root.Site!.Name = name;
         Dictionary<string, object> made = new(StringComparer.Ordinal);
@@ -79,7 +79,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
                 or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
             {
-                notes.Add(new DesignNote((failed is TargetInvocationException { InnerException: { } inner } ? inner : failed).Message, i));
+                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
             }
         }
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
@@ -143,7 +143,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>The type drawn for a base type not found (the project not built yet): a form, said in a note.</summary>
     private static Type Missing(string written, List<DesignNote> notes)
     {
-        notes.Add(new DesignNote($"{written} is not found until the project is built: drawn as a Form"));
+        notes.Add(new DesignNote(DesignerSays.DrawnAsForm(written)));
         return typeof(Form);
     }
 
@@ -221,7 +221,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             {
                 return host.CreateComponent(type, field);
             }
-            object component = values.Of(made) ?? throw new DesignerException($"{field} was made null");
+            object component = values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
             if (component is IComponent sited)
             {
                 host.Container.Add(sited, field);

@@ -110,7 +110,7 @@ internal static class Inspecting
         PropertyDescriptor property = Property(component, name);
         if (property.GetValue(component) is not System.Collections.IList items)
         {
-            throw new DesignerException($"{name} is no list");
+            throw new DesignerException(DesignerSays.NoList(name));
         }
         string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
@@ -143,10 +143,10 @@ internal static class Inspecting
             property.SetValue(component, Converted(component, component, property, text, host));
             return;
         }
-        object value = property.GetValue(component) ?? throw new DesignerException($"{path[0]} has no value to set a part of");
+        object value = property.GetValue(component) ?? throw new DesignerException(DesignerSays.NoValueForPart(path[0]));
         Context context = new(component, property, host, component);
-        PropertyDescriptorCollection parts = property.Converter.GetProperties(context, value) ?? throw new DesignerException($"{path[0]} has no parts");
-        PropertyDescriptor part = parts[path[1]] ?? throw new DesignerException($"{path[0]} has no part {path[1]}");
+        PropertyDescriptorCollection parts = property.Converter.GetProperties(context, value) ?? throw new DesignerException(DesignerSays.NoParts(path[0]));
+        PropertyDescriptor part = parts[path[1]] ?? throw new DesignerException(DesignerSays.NoPart(path[0], path[1]));
         object? given = Converted(component, value, part, text, host);
         if (property.Converter.GetCreateInstanceSupported(context))
         {
@@ -164,7 +164,7 @@ internal static class Inspecting
     {
         if (property.IsReadOnly)
         {
-            throw new DesignerException($"{property.Name} takes no value");
+            throw new DesignerException(DesignerSays.TakesNoValue(property.Name));
         }
         try
         {
@@ -173,7 +173,7 @@ internal static class Inspecting
         catch (Exception unread) when (unread is FormatException or ArgumentException or NotSupportedException or InvalidCastException or OverflowException
             or InvalidOperationException)
         {
-            throw new DesignerException($"'{text}' is no {property.PropertyType.Name} for {property.Name}: {unread.Message}");
+            throw new DesignerException(DesignerSays.NotAValue(text, property.PropertyType.Name, property.Name, unread.Message));
         }
     }
 
@@ -188,7 +188,7 @@ internal static class Inspecting
                 property.SetValue(component, null);
                 return;
             }
-            throw new DesignerException($"{name} has no default to put back");
+            throw new DesignerException(DesignerSays.NoDefault(name));
         }
         property.ResetValue(component);
     }
@@ -199,7 +199,7 @@ internal static class Inspecting
         PropertyDescriptor property = Property(component, name);
         if (property.IsReadOnly || !IsPicture(property.PropertyType))
         {
-            throw new DesignerException($"{name} takes no picture");
+            throw new DesignerException(DesignerSays.TakesNoPicture(name));
         }
         byte[] bytes;
         try
@@ -208,7 +208,7 @@ internal static class Inspecting
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new DesignerException($"{Path.GetFileName(file)} could not be read: {unread.Message}");
+            throw new DesignerException(DesignerSays.FileUnread(Path.GetFileName(file), unread.Message));
         }
         try
         {
@@ -218,7 +218,7 @@ internal static class Inspecting
         }
         catch (Exception unread) when (unread is ArgumentException or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
         {
-            throw new DesignerException($"{Path.GetFileName(file)} holds no picture Windows Forms reads: {unread.Message}");
+            throw new DesignerException(DesignerSays.NoPictureRead(Path.GetFileName(file), unread.Message));
         }
     }
 
@@ -228,7 +228,7 @@ internal static class Inspecting
     /// it; its declaration as the form's code is to write it.</summary>
     public static string Hook(IComponent component, string name, string? handler, IEventBindingService events, Types types, bool nullable)
     {
-        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException($"{component.GetType().Name} has no event {name}");
+        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException(DesignerSays.NoEvent(component.GetType().Name, name));
         PropertyDescriptor hooked = events.GetEventProperty(raised);
         string method = handler ?? hooked.GetValue(component) as string ?? $"{(component.Site?.Name is { Length: > 0 } site ? site : component.GetType().Name)}_{raised.Name}";
         if (!Equals(hooked.GetValue(component), method))
@@ -240,7 +240,7 @@ internal static class Inspecting
 
     public static void Unhook(IComponent component, string name, IEventBindingService events)
     {
-        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException($"{component.GetType().Name} has no event {name}");
+        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException(DesignerSays.NoEvent(component.GetType().Name, name));
         events.GetEventProperty(raised).SetValue(component, null);
     }
 
@@ -248,7 +248,7 @@ internal static class Inspecting
     /// a reference type nullable where the delegate says so and the project annotates nullability.</summary>
     private static string Declared(Type handler, string method, Types types, bool nullable)
     {
-        MethodInfo invoke = handler.GetMethod("Invoke") ?? throw new DesignerException($"{handler.Name} is no delegate");
+        MethodInfo invoke = handler.GetMethod("Invoke") ?? throw new DesignerException(DesignerSays.NoDelegate(handler.Name));
         NullabilityInfoContext nullability = new();
         IEnumerable<string> parameters = invoke.GetParameters().Select(p =>
             $"{types.Spelled(p.ParameterType)}{(nullable && !p.ParameterType.IsValueType && nullability.Create(p).WriteState == NullabilityState.Nullable ? "?" : string.Empty)} {p.Name}");
@@ -256,7 +256,7 @@ internal static class Inspecting
     }
 
     private static PropertyDescriptor Property(IComponent component, string name) =>
-        TypeDescriptor.GetProperties(component)[name] ?? throw new DesignerException($"{component.GetType().Name} has no property {name}");
+        TypeDescriptor.GetProperties(component)[name] ?? throw new DesignerException(DesignerSays.NoProperty(component.GetType().Name, name));
 
     private static object? Read(PropertyDescriptor property, object component)
     {

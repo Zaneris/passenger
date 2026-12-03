@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia.Media.Imaging;
 using Passenger.App.Xaml;
 using Passenger.Core;
@@ -296,7 +295,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         if (reply.Kind == PreviewKinds.Error)
         {
-            return new DesignEdited(reply.Message is { } said ? Words.Verbatim(said) : Refusals.DesignChangesNothing, null);
+            return new DesignEdited(reply.Message?.Said ?? Refusals.DesignChangesNothing, null);
         }
         string? chosen = reply.Chosen is [var first, ..] ? first : null;
         string? handler = reply.Handler is { } declared ? declared[(declared.LastIndexOf(' ', declared.IndexOf('(')) + 1)..declared.IndexOf('(')] : null;
@@ -433,14 +432,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Status = Notes.Count == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(Notes.Count);
                 break;
             case PreviewKinds.Error:
-                Notes = [answer.Message is { } failed ? Words.Verbatim(failed) : FormWords.DidNotLoad];
+                Notes = [answer.Message?.Said ?? FormWords.DidNotLoad];
                 Status = FormWords.DidNotLoad;
                 break;
             default:
                 Frame = null;
                 Components = [];
                 Notes = [];
-                Status = answer.Message is { } said ? Words.Verbatim(said) : XamlWords.NothingToDraw;
+                Status = answer.Message?.Said ?? XamlWords.NothingToDraw;
                 break;
         }
         Changed?.Invoke(this, EventArgs.Empty);
@@ -449,8 +448,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>A note as the pane says it: at its statement's line in the designer code as it was sent.</summary>
     private static Words Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source)? read) =>
         note.Statement is int index && read is { } sent && index < sent.Source.Statements.Count
-            ? FormWords.AtLine(Words.Verbatim((sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1).ToString(CultureInfo.InvariantCulture)), Words.Verbatim(note.Message))
-            : Words.Verbatim(note.Message);
+            ? FormWords.AtLine(Numbers.Words(sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1), note.Message.Said)
+            : note.Message.Said;
 
     private void Ended(Words words)
     {

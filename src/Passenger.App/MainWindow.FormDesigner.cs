@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -610,7 +609,7 @@ public partial class MainWindow
         Number(chosen.X), Number(chosen.Y), Number(chosen.Width), Number(chosen.Height));
 
     /// <summary>A place or size of a design in units, as the screen reader is told it.</summary>
-    private static Words Number(double units) => Words.Verbatim(units.ToString("0", CultureInfo.InvariantCulture));
+    private static Words Number(double units) => Numbers.Words(units, 0);
 
     /// <summary>The designers run for the designs shown and the last hidden, as the previewers do (<see cref="FollowPreviewers"/>);
     /// every other one rests, its last frame kept.</summary>

@@ -103,7 +103,7 @@ internal static class Designed
     /// method, removed from the event; nothing is made.</summary>
     private sealed class Unhooking(Control root) : IStatementPlace
     {
-        public object Made(Type type, string field, DesignerValue made) => throw new DesignerException("A hook taken off makes nothing");
+        public object Made(Type type, string field, DesignerValue made) => throw new DesignerException(DesignerSays.AsWritten("A hook taken off makes nothing"));
 
         public void Hook(object on, EventDescriptor raised, string handler)
         {
@@ -113,7 +113,7 @@ internal static class Designed
             }
         }
 
-        public object Resources() => throw new DesignerException("A hook taken off makes nothing");
+        public object Resources() => throw new DesignerException(DesignerSays.AsWritten("A hook taken off makes nothing"));
     }
 
     /// <summary>A running form as designer code runs in it: a component made as the code makes it and kept in its field where
@@ -123,7 +123,7 @@ internal static class Designed
     {
         public object Made(Type type, string field, DesignerValue made)
         {
-            object component = values.Of(made) ?? throw new DesignerException($"{field} was made null");
+            object component = values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
             if (root.GetType().GetField(field, Fields) is { IsInitOnly: false } declared && declared.FieldType.IsInstanceOfType(component))
             {
                 declared.SetValue(root, component);
@@ -134,7 +134,7 @@ internal static class Designed
         public void Hook(object on, EventDescriptor raised, string handler)
         {
             Delegate called = Delegate.CreateDelegate(raised.EventType, root, handler, ignoreCase: false, throwOnBindFailure: false)
-                ?? throw new DesignerException($"{root.GetType().Name} has no method {handler} for {raised.Name}");
+                ?? throw new DesignerException(DesignerSays.AsWritten($"{root.GetType().Name} has no method {handler} for {raised.Name}"));
             // Hooked once, however many edits name it.
             raised.RemoveEventHandler(on, called);
             raised.AddEventHandler(on, called);

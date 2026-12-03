@@ -54,6 +54,7 @@
     <!-- Designer code read as the designer reads it and run as the designer runs it, so a form's designer edit reaches the app
          as it reaches the design (Hot Reload). -->
     <Compile Include="../Passenger.Core/FormDesign.cs" Link="FormDesign.cs" />
+    <Compile Include="../Passenger.Core/DesignerSays.cs" Link="DesignerSays.cs" />
     <Compile Include="../Passenger.WinFormsDesigner/Types.cs" Link="Types.cs" />
     <Compile Include="../Passenger.WinFormsDesigner/Values.cs" Link="Values.cs" />
     <Compile Include="../Passenger.WinFormsDesigner/Statements.cs" Link="Statements.cs" />

@@ -7,6 +7,7 @@ using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.App.WinForms;
@@ -506,6 +507,19 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         ToolboxView tools = window.ToolboxWindow;
         Ui.WaitFor(() => tools.Rows.Any(r => r.Entry?.Name == "Button"), () => $"the Toolbox to list a Button, not \"{tools.Said}\"");
         Assert.Contains(tools.Rows, r => r.Entry is null && r.Group == "Containers");
+        // The Toolbox's headings are Passenger's words, said in the pseudo-locale as every other, a project's name apart.
+        PseudoEnglish english = new();
+        english.Name("FormsTreeApp");
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            string[] headings = [.. tools.Rows.Where(r => r.Entry is null).Select(r => r.Heading.Shown).Where(h => english.English(h).Length > 0)];
+            Assert.True(headings.Length == 0, $"The Toolbox's group headings read in English in the pseudo-locale: {string.Join(" | ", headings)}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
         tools.Choose("Button");
         TreeList list = tools.GetVisualDescendants().OfType<TreeList>().Single();
         Ui.Settle();
@@ -648,6 +662,23 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => pane.Design.Notes.Any(n => n.English.StartsWith($"Line {line}: ", StringComparison.Ordinal) && n.English.Contains("Nonsense", StringComparison.Ordinal)),
             $"the design to say at line {line} that a button has no Nonsense, not \"{string.Join(" | ", pane.Design.Notes)}\"", TimeSpan.FromSeconds(30));
         Assert.Equal(40, Component(pane, "Count").X);
+        // The designer's own words are said in the person's language: in the pseudo-locale, none but the names reads as English.
+        PseudoEnglish english = new();
+        foreach (string name in (string[])["Button", "Nonsense"])
+        {
+            english.Name(name);
+        }
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Settle();
+            string[] read = [.. pane.Design.Notes.Select(n => n.Shown).Where(n => english.English(n).Length > 0)];
+            Assert.True(read.Length == 0, $"The design's notes read in English in the pseudo-locale, said as the designer wrote them: {string.Join(" | ", read)}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
         window.Close();
     }
 
