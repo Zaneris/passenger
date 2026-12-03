@@ -166,15 +166,19 @@ internal static class DatabaseReach
     }
 
     /// <summary>What a statement's failure says in Passenger's words where the lock refused it: DuckDB's file outside what it
-    /// reaches, named (a secret an address holds masked); SQLite's authorizer's refusal; null for any other.</summary>
-    internal static Words? Refused(Exception error)
+    /// reaches, named (a secret an address holds masked), one written inside the folder <paramref name="source"/> reaches said
+    /// to lead out of it, as DuckDB follows its links before it judges; SQLite's authorizer's refusal; null for any other.</summary>
+    internal static Words? Refused(Exception error, DatabaseSource? source = null)
     {
         const string Opening = "Permission Error: Cannot access ";
         const string Closing = "\" - file system operations are disabled by configuration";
         if (error is DuckDBException && error.Message.IndexOf(Opening, StringComparison.Ordinal) is int at and >= 0
             && error.Message.IndexOf('"', at + Opening.Length) is int open and >= 0 && error.Message.IndexOf(Closing, open + 1, StringComparison.Ordinal) is int close and >= 0)
         {
-            return Refusals.DuckDbFileOutside(Containers.ContainerSecrets.InSaid(error.Message[(open + 1)..close]));
+            string file = error.Message[(open + 1)..close];
+            return Path.IsPathFullyQualified(file) && source is not null && Of(source) is { } reach && PathNames.IsUnder(Path.GetFullPath(file), reach)
+                ? Refusals.DuckDbLinkOutside(Containers.ContainerSecrets.InSaid(file))
+                : Refusals.DuckDbFileOutside(Containers.ContainerSecrets.InSaid(file));
         }
         return error is SqliteException { SqliteErrorCode: SQLitePCL.raw.SQLITE_AUTH } ? Refusals.SqliteReachOutside : null;
     }

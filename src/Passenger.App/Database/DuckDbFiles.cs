@@ -18,10 +18,13 @@ public static class DuckDbFiles
     public static bool Reads(string path) => PathNames.HasExtension(path, [".parquet", ".csv", ".tsv"]);
 
     /// <summary>The folder's files DuckDB reads, by their paths from it in forward slashes, past build output, dependencies
-    /// and hidden folders.</summary>
+    /// and hidden folders, and links leading out of it, which DuckDB refuses.</summary>
     public static IReadOnlyList<string> Under(string folder) => !Directory.Exists(folder) ? []
-        : [.. PathNames.FilesUnder(folder, ProjectFolders.Enters).SelectMany(f => f.Files).Where(Reads).Take(Most)
+        : [.. PathNames.FilesUnder(folder, ProjectFolders.Enters).SelectMany(f => f.Files).Where(file => Reads(file) && Inside(file, folder)).Take(Most)
             .Select(file => PathNames.Relative(file, folder)).OfType<string>()];
+
+    /// <summary>Whether a file of the folder lies in it once its links are followed, as DuckDB judges what it reads.</summary>
+    private static bool Inside(string file, string folder) => PathNames.IsUnder(PathNames.Canonical(file), PathNames.Canonical(folder));
 
     /// <summary>The folder's DuckDB database files, by their full paths, and whether it holds a file DuckDB reads as a table,
     /// from one walk past build output, dependencies and hidden folders.</summary>
@@ -39,7 +42,7 @@ public static class DuckDbFiles
             {
                 databases.Add(file);
             }
-            files |= Reads(file);
+            files = files || Reads(file) && Inside(file, folder);
         }
         return (databases, files);
     }

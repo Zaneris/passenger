@@ -912,6 +912,11 @@
         <target state="translated" state-qualifier="leveraged-mt">DuckDB ਨੂੰ ਉਸ ਦੀ {setting} ਸੈਟਿੰਗ ਨਾਲ ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਗਿਆ, ਜਿਸ ਨੂੰ Passenger ਆਪ ਤੈਅ ਕਰਦਾ ਹੈ: ਉਸ ਨੂੰ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਵਿੱਚੋਂ ਹਟਾਓ</target>
         <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</note>
       </trans-unit>
+      <trans-unit id="DuckDbLinkOutside">
+        <source>{file} leads out of the open folder through a link, and DuckDB reads and writes files only inside it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਇੱਕ ਲਿੰਕ ਰਾਹੀਂ ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਤੋਂ ਬਾਹਰ ਲੈ ਜਾਂਦਾ ਹੈ, ਅਤੇ DuckDB ਸਿਰਫ਼ ਉਸ ਦੇ ਅੰਦਰ ਹੀ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹਦਾ ਅਤੇ ਲਿਖਦਾ ਹੈ</target>
+        <note>A DuckDB statement in DB Deck, the databases' tool window, refused because the file it names lies in the open folder by its path but is a link (or lies under one) leading to a file or folder outside it. {file} the file's full path as written.</note>
+      </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
         <target state="translated" state-qualifier="leveraged-mt">{connection} ਇੱਕ ਅਜਿਹੀ ਫ਼ਾਈਲ ਵਿੱਚ ਮਿਲਿਆ ਜਿਸ ਨੂੰ ਕਿਸੇ ਏਜੰਟ ਨੇ ਲਿਖਿਆ ਹੈ, ਇਸ ਲਈ ਉਹ ਤੁਹਾਡੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਨਾਲ ਏਜੰਟ ਵੱਲੋਂ ਚੁਣੇ ਸਰਵਰ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ: ਕੋਈ ਏਜੰਟ ਇਸ ਨੂੰ ਤਾਂ ਹੀ ਜੋੜਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਇਸ ਨੂੰ ਆਪ DB Deck ਵਿੱਚ ਜੋੜ ਚੁੱਕੇ ਹੋਵੋ</target>

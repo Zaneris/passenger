@@ -1051,7 +1051,7 @@ public sealed class DatabaseTests
                     DuckDbNative.Given = null;
                 }
             });
-            Flow.Step("a console's in-process database reaches files only inside the open folder, a relative path read there: outside it, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
+            Flow.Step("a console's in-process database reaches files only inside the open folder, a relative path read there: outside it, through a link, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
             {
                 // An agent opens what the person's double click opens, a table's data, as nothing there asks; a console stays the person's.
                 DatabaseSource stock = window.Database.Sources.Single(s => s.Kind == DatabaseKind.DuckDb);
@@ -1089,6 +1089,13 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == stock.Id, "stock.duckdb's console");
                 SqlConsole duck = window.EditorArea.ActiveGroup.Console!.Console!;
+                // A link in the folder leading out of it is refused as where it leads is, named by the path written.
+                bool links = !OperatingSystem.IsWindows();
+                if (links)
+                {
+                    File.CreateSymbolicLink(Path.Combine(inside, "secret-link.txt"), secret);
+                    Directory.CreateSymbolicLink(Path.Combine(inside, "out"), outside);
+                }
                 foreach ((string statement, string refused) in new[]
                 {
                     ($"SELECT content FROM read_text('{secret}')", Refusals.DuckDbFileOutside(secret).Shown),
@@ -1096,7 +1103,10 @@ public sealed class DatabaseTests
                     ($"COPY (SELECT 1 AS a) TO '{Path.Combine(outside, "copied.csv")}'", Refusals.DuckDbFileOutside(Path.Combine(outside, "copied.csv")).Shown),
                     ($"SET log_query_path = '{Path.Combine(outside, "log.txt")}'", "the configuration has been locked"),
                     ("LOAD httpfs", "Loading external extensions is disabled"),
-                })
+                }.Concat(links ? [
+                    ("SELECT content FROM read_text('secret-link.txt')", Refusals.DuckDbLinkOutside(Path.Join(inside, "secret-link.txt")).Shown),
+                    ("COPY (SELECT 1 AS a) TO 'out/copied.csv'", Refusals.DuckDbLinkOutside(Path.Join(inside, "out/copied.csv")).Shown),
+                ] : []))
                 {
                     Run(window, statement);
                     Assert.True(duck.Results is [{ Error: { } error }] && error.Shown.Contains(refused, StringComparison.Ordinal),

@@ -803,7 +803,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     /// database's lock refused it (<see cref="DatabaseReach.Refused"/>), else the database's or the system's own message, the
     /// connection's secrets masked.</summary>
     internal static Words Failure(Exception error, DatabaseSource? source) => RefusedException.Of(error) is { IsVerbatim: false } worded ? worded
-        : DatabaseReach.Refused(error) ?? Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
+        : DatabaseReach.Refused(error, source) ?? Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
 
     /// <summary>Says what an action the person asked came to.</summary>
     public void Tell(Words said)

@@ -739,6 +739,10 @@
     <value>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</value>
     <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</comment>
   </data>
+  <data name="DuckDbLinkOutside" xml:space="preserve">
+    <value>{file} leads out of the open folder through a link, and DuckDB reads and writes files only inside it</value>
+    <comment>A DuckDB statement in DB Deck, the databases' tool window, refused because the file it names lies in the open folder by its path but is a link (or lies under one) leading to a file or folder outside it. {file} the file's full path as written.</comment>
+  </data>
   <data name="AgentWroteConnection" xml:space="preserve">
     <value>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</value>
     <comment>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</comment>
