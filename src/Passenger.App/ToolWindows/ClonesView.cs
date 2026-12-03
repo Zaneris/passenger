@@ -165,7 +165,7 @@ public sealed class ClonesView : DockPanel
         }
         else
         {
-            placeholder.Say(found.Problem is { } problem ? Words.Verbatim(problem) : found.Sets.Count == 0 ? ToolWindowWords.NoClones : null);
+            placeholder.Say(found.Problem ?? (found.Sets.Count == 0 ? ToolWindowWords.NoClones : null));
         }
         Relist();
         list.SelectedItem = rows.FirstOrDefault();

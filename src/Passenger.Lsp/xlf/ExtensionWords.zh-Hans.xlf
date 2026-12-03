@@ -627,6 +627,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 已在 {project} 中</target>
         <note>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</note>
       </trans-unit>
+      <trans-unit id="SelectionInNoFile">
+        <source>The selection is in no C# file of the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选内容不在解决方案的任何 C# 文件中</target>
+        <note>Why Find Clones of Selection found nothing to look for, said in place of the clones.</note>
+      </trans-unit>
+      <trans-unit id="SelectionInNoStatement">
+        <source>The selection is in no statement: Find Clones of Selection compares statements</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选内容不在任何语句中：查找选定内容的克隆会比较语句</target>
+        <note>Why Find Clones of Selection found nothing to look for, said in place of the clones.</note>
+      </trans-unit>
       <trans-unit id="ClonesTwoOrMore">
         <source>A group of clones has two or more</source>
         <target state="translated" state-qualifier="leveraged-mt">一组克隆至少包含两个克隆</target>

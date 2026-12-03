@@ -355,6 +355,12 @@ public static class Wordings
 
     public static Wording FileAlreadyIn(string file, string project) => Of($"{file} is already in {project}", nameof(FileAlreadyIn), Text("file", file), Text("project", project));
 
+    // Find Clones of Selection.
+
+    public static Wording SelectionInNoFile => Of("The selection is in no C# file of the solution", nameof(SelectionInNoFile));
+
+    public static Wording SelectionInNoStatement => Of("The selection is in no statement: Find Clones of Selection compares statements", nameof(SelectionInNoStatement));
+
     // Extract Method from clones.
 
     public static Wording ClonesTwoOrMore => Of("A group of clones has two or more", nameof(ClonesTwoOrMore));

@@ -613,7 +613,7 @@ public sealed record ClonesFound(
     [property: JsonPropertyName("groups")] IReadOnlyList<CloneGroup> Groups,
     [property: JsonPropertyName("documents")] int Documents,
     [property: JsonPropertyName("total")] int Total,
-    [property: JsonPropertyName("problem")] string? Problem = null);
+    [property: JsonPropertyName("problem")] Wording? Problem = null);
 
 /// <summary>Runs of statements alike: the same text (<paramref name="Exact"/>, trivia aside) or the same but for names and
 /// literals, the share of their tokens written alike in every one of them (<paramref name="Alike"/>, a percent), and how many

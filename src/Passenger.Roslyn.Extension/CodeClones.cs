@@ -128,18 +128,18 @@ public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, 
         if (DocumentIdsOf(solution, selection.Path).Select(solution.GetDocument).OfType<Document>().FirstOrDefault() is not { } document
             || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root)
         {
-            return new ClonesFound([], documents.Count, 0, "The selection is in no C# file of the solution");
+            return new ClonesFound([], documents.Count, 0, Wordings.SelectionInNoFile);
         }
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         TextSpan span = TextSpan.FromBounds(WrittenPlaces.Offset(text, selection.Start), WrittenPlaces.Offset(text, selection.End));
         if (StatementRun(root, span, chosen: true) is not { Count: > 0 } statements)
         {
-            return new ClonesFound([], documents.Count, 0, "The selection is in no statement: Find Clones of Selection compares statements");
+            return new ClonesFound([], documents.Count, 0, Wordings.SelectionInNoStatement);
         }
         Statement[] asked = Lists(root, cancel).Select(list => Within(list, statements[0].SpanStart, statements[^1].Span.End)).FirstOrDefault(s => s.Length > 0) ?? [];
         if (asked.Length == 0)
         {
-            return new ClonesFound([], documents.Count, 0, "The selection is in no statement: Find Clones of Selection compares statements");
+            return new ClonesFound([], documents.Count, 0, Wordings.SelectionInNoStatement);
         }
         (ulong, ulong) key = new SequenceHashes(asked).Of(0, asked.Length);
         int own = documents.FindIndex(d => d.Document.FilePath is { } path && PathNames.Same(path, document.FilePath ?? string.Empty));

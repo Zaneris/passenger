@@ -69,7 +69,7 @@ public sealed partial class PassengerTools
             Math.Max(1, tokens), skipped, open, cancel), cancel);
         if (found.Problem is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         if (skipped > 0 && skipped >= found.Total)
         {

@@ -512,6 +512,14 @@
     <value>{file} is already in {project}</value>
     <comment>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</comment>
   </data>
+  <data name="SelectionInNoFile" xml:space="preserve">
+    <value>The selection is in no C# file of the solution</value>
+    <comment>Why Find Clones of Selection found nothing to look for, said in place of the clones.</comment>
+  </data>
+  <data name="SelectionInNoStatement" xml:space="preserve">
+    <value>The selection is in no statement: Find Clones of Selection compares statements</value>
+    <comment>Why Find Clones of Selection found nothing to look for, said in place of the clones.</comment>
+  </data>
   <data name="ClonesTwoOrMore" xml:space="preserve">
     <value>A group of clones has two or more</value>
     <comment>Why Extract Method from clones is refused.</comment>

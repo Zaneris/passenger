@@ -11,14 +11,14 @@ namespace Passenger.App.CSharp;
 /// <summary>What a search for code clones found: each group listed, the most code repeated first, in the editor's places;
 /// how many groups it found in all (<paramref name="Total"/>), those past the most one answer lists too; how many files it
 /// read, how long it took, and what it looked through, or why it could not look (a selection holding no statement).</summary>
-public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Total, int Files, TimeSpan Took, Words Searched, string? Problem = null)
+public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Total, int Files, TimeSpan Took, Words Searched, Words? Problem = null)
 {
     /// <summary>What the search went without: what the C# language server had still to take in when the wait for it ran
     /// out (a file written a moment before, a project changed); null for nothing.</summary>
     public Words? Without { get; init; }
 
     /// <summary>What the search came to, as the status bar and the window say it.</summary>
-    public Words Said => Problem is { } problem ? Words.Verbatim(problem) : Without is { } without ? Clauses.Then(Came, without.Uncapitalized()) : Came;
+    public Words Said => Problem ?? (Without is { } without ? Clauses.Then(Came, without.Uncapitalized()) : Came);
 
     /// <summary>What the search came to alone.</summary>
     private Words Came => Sets.Count == 0
@@ -68,7 +68,7 @@ internal static class CloneSearch
         TimeSpan took = Stopwatch.GetElapsedTime(began);
         if (found.Problem is { } problem)
         {
-            return new FoundClones([], 0, found.Documents, took, searched, problem);
+            return new FoundClones([], 0, found.Documents, took, searched, problem.Said);
         }
         Dictionary<string, (string Path, ServerLines? Lines)> files = new(StringComparer.Ordinal);
         List<CloneSet> sets = [];
