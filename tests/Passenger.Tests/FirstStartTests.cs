@@ -60,6 +60,7 @@ public sealed class FirstStartTests : IDisposable
             Assert.True(Chosen(page) == "Passenger", $"The theme in force, Passenger's own, is not the one marked, which is {Chosen(page)}");
             Assert.True(page.IsKeyboardFocusWithin, "The question does not have the keys, so the person's arrows and Enter go elsewhere");
             Color passengers = Ui.Pixel(window, Bare);
+            Point heading = Heading(window, page);
 
             Ui.Press(window, "RIGHT");
             Assert.True(page.Tiles[1].IsKeyboardFocusWithin, "Right did not move the keys from Passenger's tile to Cubicle's");
@@ -68,6 +69,7 @@ public sealed class FirstStartTests : IDisposable
             Assert.Equal(Cubicle, Themes.Look);
             Assert.Equal(FirstStartView.Screen.DarkOrLight, page.Shown);
             Assert.Equal(["Dark", "Light"], Names(page));
+            Assert.True(Heading(window, page) == heading, $"The heading moved from {heading} to {Heading(window, page)} as dark or light was asked, where it stands still between the questions");
             Color cubicles = Ui.Pixel(window, Bare);
             Assert.True(cubicles != passengers && cubicles == Token(window, TokenKeys.Editor_Background),
                 $"Dark or light is not asked in Cubicle, just chosen: its ground is {cubicles}, where Passenger's was {passengers}");
@@ -83,6 +85,7 @@ public sealed class FirstStartTests : IDisposable
 
             Assert.Equal(FirstStartView.Screen.Keymap, page.Shown);
             Assert.Equal(["Visual Studio", "VS Code", "IntelliJ IDEA", "Emacs"], Names(page));
+            Assert.True(Heading(window, page) == heading, $"The heading moved from {heading} to {Heading(window, page)} as the keymap was asked, where it stands still between the questions");
             Assert.True(Chosen(page) == "Visual Studio" && page.Tiles[0].IsKeyboardFocusWithin,
                 $"The keymap in force, Visual Studio's, is not the one marked and with the keys: {Chosen(page)} is");
             Assert.True(page.Tiles[3].GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Passenger.Editor.Shortcut.Parse("control X , control F").Display()),
@@ -331,6 +334,14 @@ public sealed class FirstStartTests : IDisposable
         FirstStartView? page = window.FirstStart;
         Assert.True(page is { IsEffectivelyVisible: true }, "The window shows no first start's question");
         return page!;
+    }
+
+    /// <summary>Where the question's heading stands in the window.</summary>
+    private static Point Heading(MainWindow window, FirstStartView page)
+    {
+        Ui.Settle();
+        TextBlock title = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains(StyleClasses.WelcomeTitle));
+        return title.TranslatePoint(default, window) ?? throw new InvalidOperationException("The heading is not in the window");
     }
 
     private static string[] Names(FirstStartView page) => [.. page.Tiles.Select(t => Avalonia.Automation.AutomationProperties.GetName(t) ?? string.Empty)];

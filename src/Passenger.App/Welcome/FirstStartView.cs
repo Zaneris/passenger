@@ -56,8 +56,10 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         Image mark = new() { Classes = { StyleClasses.WelcomeMark }, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Passenger/Assets/passenger.png"))) };
         RenderOptions.SetBitmapInterpolationMode(mark, BitmapInterpolationMode.HighQuality);
         Grid hero = new() { Classes = { StyleClasses.WelcomeHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        // Both at the hero's top, so the heading stands still whether a question's words take one line or two.
+        mark.VerticalAlignment = VerticalAlignment.Top;
         hero.Children.Add(mark);
-        hero.Children.Add(new StackPanel { [Grid.ColumnProperty] = 1, VerticalAlignment = VerticalAlignment.Center, Children = { title, about } });
+        hero.Children.Add(new StackPanel { [Grid.ColumnProperty] = 1, VerticalAlignment = VerticalAlignment.Top, Children = { title, about } });
 
         systemChosen.Bind(PathIcon.DataProperty, systemChosen.GetResourceObservable(IconKeys.Check));
         system = new Button
@@ -81,10 +83,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         foot.Children.Add(back);
 
         StackPanel page = new() { Classes = { StyleClasses.FirstStartPage }, Children = { hero, tiles, system, vim, foot } };
-        // As tall as the view at least, so the page stands in its middle; on a shorter view it scrolls.
-        Panel middle = new() { Children = { page } };
+        HeldTop middle = new() { Child = page };
         ScrollViewer scroller = new() { Content = middle };
-        scroller.SizeChanged += (_, e) => middle.MinHeight = e.NewSize.Height;
+        scroller.SizeChanged += (_, e) => middle.Resize(e.NewSize.Height);
         Content = scroller;
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) =>
@@ -115,6 +116,40 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             pictures.Clear();
         };
         Show(Screen.Theme);
+    }
+
+    /// <summary>The page in the middle of the view, as tall as the view at least, its top held where the first question
+    /// shown at the view's height put it, so the heading stands still from one question to the next; a page taller than the
+    /// view starts at its top and scrolls.</summary>
+    private sealed class HeldTop : Decorator
+    {
+        private double view;
+        private double? top;
+
+        /// <summary>The view's height changed: the page's top is found again from the question shown.</summary>
+        public void Resize(double height)
+        {
+            view = height;
+            top = null;
+            InvalidateMeasure();
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            if (Child is not { } page)
+            {
+                return default;
+            }
+            page.Measure(availableSize.WithHeight(double.PositiveInfinity));
+            double held = top ??= Math.Max(0, (view - page.DesiredSize.Height) / 2);
+            return new Size(page.DesiredSize.Width, Math.Max(view, held + page.DesiredSize.Height));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Child?.Arrange(new Rect(0, top ?? 0, finalSize.Width, Child.DesiredSize.Height));
+            return finalSize;
+        }
     }
 
     /// <summary>The page's three questions.</summary>
