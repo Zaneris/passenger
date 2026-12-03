@@ -116,6 +116,35 @@ public sealed class SqlTextTests
             ("MySQL's executable comment runs: INTO OUTFILE in one writes a file", DatabaseKind.MySql, "SELECT 1 /*! INTO OUTFILE '/tmp/demo.txt' */ FROM DUAL",
                 SqlEffect.ChangesData),
         }, row => Assert.Equal(row.Effect, SqlText.EffectOf(row.Sql, row.Kind)), row => row.Holds);
+        // Every kind of statement each engine running in Passenger's own process has, an agent's query taking the reads alone.
+        Cases.Each(new (DatabaseKind Kind, SqlEffect Effect, string[] Statements)[]
+        {
+            (DatabaseKind.DuckDb, SqlEffect.Reads, ["SELECT 1", "WITH a AS (SELECT 1) SELECT * FROM a", "VALUES (1)", "TABLE t", "FROM t", "SUMMARIZE t",
+                "PIVOT t ON x USING sum(y)", "UNPIVOT t ON a, b", "DESCRIBE t", "SHOW TABLES", "EXPLAIN SELECT 1", "PRAGMA table_info('t')", "PRAGMA show_tables",
+                "PRAGMA version", "SELECT * FROM read_csv('/work/a.csv')", "SELECT * FROM query_table('t')"]),
+            (DatabaseKind.DuckDb, SqlEffect.Session, ["SET threads = 1", "SET log_query_path = '/x'", "RESET threads", "SET VARIABLE v = 1", "USE memory",
+                "PREPARE p AS SELECT 1", "DEALLOCATE p", "SELECT setseed(0.5)"]),
+            (DatabaseKind.DuckDb, SqlEffect.Transaction, ["BEGIN", "BEGIN TRANSACTION", "COMMIT", "ROLLBACK", "ABORT"]),
+            (DatabaseKind.DuckDb, SqlEffect.ChangesData, ["INSERT INTO t VALUES (1)", "UPDATE t SET a = 1", "DELETE FROM t", "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+                "COPY t TO '/x.csv'", "COPY t FROM '/x.csv'", "EXPORT DATABASE '/x'", "IMPORT DATABASE '/x'", "LOAD httpfs", "CALL pragma_version()", "EXECUTE p",
+                "UPDATE EXTENSIONS", "FORCE CHECKPOINT", "SELECT * FROM query('SELECT 1')", "SELECT write_log('x')", "SELECT * FROM truncate_duckdb_logs()",
+                "SELECT * FROM arrow_scan(1, 2, 3)", "SELECT * FROM json_execute_serialized_sql('x')", "SELECT nextval('s')"]),
+            (DatabaseKind.DuckDb, SqlEffect.ChangesSchema, ["CREATE TABLE t (a INT)", "CREATE MACRO m(a) AS a", "CREATE SECRET s (TYPE s3)", "ALTER TABLE t ADD COLUMN b INT",
+                "DROP TABLE t", "TRUNCATE t", "COMMENT ON TABLE t IS 'x'", "ATTACH '/x.duckdb' AS x", "DETACH x", "INSTALL httpfs", "FORCE INSTALL httpfs", "CHECKPOINT",
+                "VACUUM", "ANALYZE", "SET GLOBAL threads = 1", "PRAGMA enable_profiling", "PRAGMA memory_limit = '1GB'", "PRAGMA import_database('/x')",
+                "PRAGMA copy_database('a', 'b')", "SELECT * FROM enable_logging(storage := 'file')", "SELECT * FROM enable_profiling()", "SELECT * FROM checkpoint()",
+                "SELECT * FROM disable_peg_parser()"]),
+            (DatabaseKind.Sqlite, SqlEffect.Reads, ["SELECT 1", "WITH a AS (SELECT 1) SELECT * FROM a", "VALUES (1)", "EXPLAIN QUERY PLAN SELECT 1", "PRAGMA table_info(t)",
+                "PRAGMA main.index_list(t)", "PRAGMA foreign_keys", "PRAGMA user_version", "PRAGMA integrity_check"]),
+            (DatabaseKind.Sqlite, SqlEffect.Transaction, ["BEGIN", "BEGIN IMMEDIATE", "COMMIT", "END", "ROLLBACK", "SAVEPOINT a", "RELEASE a"]),
+            (DatabaseKind.Sqlite, SqlEffect.ChangesData, ["INSERT INTO t VALUES (1)", "REPLACE INTO t VALUES (1)", "UPDATE t SET a = 1", "DELETE FROM t",
+                "INSERT INTO t VALUES (1) ON CONFLICT DO NOTHING", "SELECT writefile('/x', 'y')", "SELECT readfile('/x')", "SELECT * FROM fsdir('/')", "SELECT edit('x')"]),
+            (DatabaseKind.Sqlite, SqlEffect.ChangesSchema, ["CREATE TABLE t (a)", "CREATE VIRTUAL TABLE f USING fts5(a)", "ALTER TABLE t RENAME TO u", "DROP VIEW v",
+                "ATTACH '/x.db' AS x", "DETACH x", "VACUUM", "VACUUM INTO '/x.db'", "REINDEX", "ANALYZE", "PRAGMA user_version = 7", "PRAGMA user_version(7)",
+                "PRAGMA writable_schema(1)", "PRAGMA journal_mode(WAL)", "PRAGMA temp_store_directory('/tmp')", "PRAGMA optimize", "PRAGMA wal_checkpoint",
+                "PRAGMA incremental_vacuum", "PRAGMA frobnicate", "SELECT load_extension('/x.dylib')", "SELECT fts3_tokenizer('t', x'00')"]),
+        }, row => Assert.Equal([.. row.Statements.Select(_ => row.Effect)], row.Statements.Select(s => SqlText.EffectOf(s, row.Kind))),
+            row => $"{row.Kind}'s statements that are {row.Effect}: {string.Join("; ", row.Statements.Where(s => SqlText.EffectOf(s, row.Kind) != row.Effect))} not");
         Cases.Each(new (string Holds, string Run, string[] Words)[]
         {
             ("redis-cli's words: a double quote's escapes read, a single quote's taken as written", "SET k \"a b\\n\\x41\" 'c\\d'", ["SET", "k", "a b\nA", "c\\d"]),

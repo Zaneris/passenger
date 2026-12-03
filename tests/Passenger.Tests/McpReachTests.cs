@@ -31,10 +31,10 @@ public sealed class McpReachTests : McpRig
     }
 
     /// <summary>What an agent reaches as one flow, each step one test's check in an instance of its own: a file outside
-    /// the open folder refused by its path, by dots or through a link, leaving it as it was, a project its trusted
-    /// solution names beside the folder read and edited and nothing else there, a package's file and a generator's code
-    /// read where its places lead and changed by none, the server's library code read only in the person's own folder,
-    /// and settings naming a program Passenger runs refused to it.</summary>
+    /// the open folder refused by its path, by dots or through a link, leaving it as it was, a project its trusted solution
+    /// names beside the folder read and edited and nothing else there, a package's file and a generator's code read where
+    /// its places lead and changed by none, the server's library code read only in the person's own folder, settings naming
+    /// a program Passenger runs refused to it, and its database tool held to what the folder's own databases hold.</summary>
     [Fact]
     public async Task An_agent_reaches_the_open_folder_and_its_trusted_solutions_projects_alone_and_reads_elsewhere_only_where_its_places_lead()
     {
@@ -44,6 +44,87 @@ public sealed class McpReachTests : McpRig
         await Flow.StepApartAsync("an agent reads a packages file and a generators code outside the folder where its places lead and changes neither", () => new McpReachTests(), t => t.An_agent_reads_a_packages_file_and_a_generators_code_outside_the_folder_where_its_places_lead_and_changes_neither());
         await Flow.StepApartAsync("an agent reads the language servers library code only where its folder is the persons own", () => new McpReachTests(), t => t.An_agent_reads_the_language_servers_library_code_only_where_its_folder_is_the_persons_own());
         await Flow.StepApartAsync("settings naming a program passenger runs or a server it asks are refused to an agent and kept as the person set them", () => new McpReachTests(), t => t.Settings_naming_a_program_passenger_runs_or_a_server_it_asks_are_refused_to_an_agent_and_kept_as_the_person_set_them());
+        await Flow.StepApartAsync("an agents database reads only what the open folders connections hold and writes nothing", () => new McpReachTests(), t => t.An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing());
+    }
+
+    /// <summary>An agent's database tool reads only what the open folder's connections hold and writes nothing: a
+    /// connection's database file outside the folder is never opened, nor a DuckDB connection giving a setting of its own;
+    /// on the folder's databases anything but a read is refused before it runs (a setting that would write a query log over
+    /// a file elsewhere among them) and DuckDB's lock refuses a file outside the folder or the network; the folder's file is
+    /// read by its full path.</summary>
+    private async Task An_agents_database_reads_only_what_the_open_folders_connections_hold_and_writes_nothing()
+    {
+        (string folder, string elsewhere, string secret) = WorkAndHome();
+        string profile = TestFolders.Write(elsewhere, ".zshrc", "# the person's own\n");
+        string kept = Path.Combine(elsewhere, "elsewhere.db");
+        string log = Path.Combine(elsewhere, "queries.log");
+        Sqlite(kept, "CREATE TABLE kept (secret TEXT); INSERT INTO kept VALUES ('outside')");
+        Sqlite(Path.Combine(folder, "shop.db"), "CREATE TABLE Products (Id INTEGER PRIMARY KEY, Name TEXT)");
+        using (DuckDB.NET.Data.DuckDBConnection duck = new($"Data Source={Path.Combine(folder, "stock.duckdb")}"))
+        {
+            duck.Open();
+            using DuckDB.NET.Data.DuckDBCommand made = duck.CreateCommand();
+            made.CommandText = "CREATE TABLE stock (item VARCHAR, count INTEGER); INSERT INTO stock VALUES ('bolt', 40)";
+            made.ExecuteNonQuery();
+        }
+        TestFolders.Write(folder, "data/sales.csv", "item,sold,day\nbolt,3,2024-01-03\nnut,5,2024-01-04\nwasher,7,2024-01-05\n");
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        TestFolders.Write(folder, "appsettings.json", JsonSerializer.Serialize(new Dictionary<string, Dictionary<string, string>>
+        {
+            ["ConnectionStrings"] = new() { ["Shop"] = "Data Source=shop.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}" },
+        }));
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        string[] listed = [.. (await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray().Select(c => c.GetProperty("name").GetString()!)];
+        Assert.True(new[] { "Shop", "Elsewhere", "Logged", "stock.duckdb" }.All(listed.Contains), $"The folder's connections listed: {string.Join(", ", listed)}");
+
+        List<string> answered = [];
+        // Refused before anything opens or runs, each in the words that say why.
+        foreach ((string connection, string sql, string refusal) in new[]
+        {
+            ("Elsewhere", "SELECT * FROM kept", Refusals.OutOfReach(kept, folder, changes: false).English),
+            ("Logged", "SELECT 1", Refusals.DuckDbSettingRefused("log_query_path").English),
+            ("stock.duckdb", $"SET log_query_path = '{profile}'", "sets the session's own or runs a batch's flow: an agent's database queries only read"),
+            ("stock.duckdb", $"SELECT * FROM enable_logging(storage := 'file', storage_path := '{Path.Combine(folder, "logs")}')", "changes the schema: an agent's database queries only read"),
+            ("stock.duckdb", $"COPY (SELECT 1 AS a) TO '{Path.Combine(folder, "copied.csv")}'", "changes data: an agent's database queries only read"),
+            ("Shop", $"ATTACH '{kept}' AS kept", "changes the schema: an agent's database queries only read"),
+            ("Shop", "PRAGMA writable_schema(1)", "changes the schema: an agent's database queries only read"),
+            ("Shop", "SELECT load_extension('/nowhere/extension')", "changes the schema: an agent's database queries only read"),
+        })
+        {
+            CallToolResult refused = await Result(client, McpTools.Database, new() { ["connection"] = connection, ["sql"] = sql });
+            if (refused.IsError != true || !Text(refused).Contains(refusal, StringComparison.Ordinal))
+            {
+                answered.Add($"{connection}: {sql}: {Text(refused)}");
+            }
+        }
+        // Run, DuckDB's lock refuses what reaches outside the folder, saying which file.
+        foreach ((string sql, string file) in new[] { ($"SELECT content FROM read_text('{secret}')", secret), ("SELECT * FROM read_csv('https://example.invalid/sales.csv')", "https://example.invalid/sales.csv") })
+        {
+            JsonElement ran = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = sql }))[0];
+            if (!ran.TryGetProperty("error", out JsonElement error) || error.GetString()?.Contains(Refusals.DuckDbFileOutside(file).English, StringComparison.Ordinal) != true)
+            {
+                answered.Add($"stock.duckdb: {sql}: {ran}");
+            }
+        }
+        Assert.True(answered.Count == 0, $"The database tool let an agent reach past the folder's own databases:\n{string.Join("\n", answered)}");
+
+        JsonElement sold = (await Call(client, McpTools.Database, new() { ["connection"] = "stock.duckdb", ["sql"] = $"SELECT sum(sold) AS sold FROM '{Path.Combine(folder, "data", "sales.csv")}'" }))[0];
+        Assert.Equal("15", sold.GetProperty("sets")[0].GetProperty("rows")[0][0].GetString());
+        JsonElement columns = (await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = "PRAGMA table_info(Products)" }))[0];
+        Assert.Contains("Name", columns.GetProperty("sets")[0].GetProperty("rows").EnumerateArray().Select(r => r[1].GetString()));
+        Assert.Equal("# the person's own\n", File.ReadAllText(profile));
+        Assert.Equal([".zshrc", "elsewhere.db", "id_stand_in"], Directory.GetFileSystemEntries(elsewhere).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.False(File.Exists(Path.Combine(folder, "copied.csv")) || Directory.Exists(Path.Combine(folder, "logs")), "The agent's database tool wrote a file in the folder");
+
+        static void Sqlite(string file, string sql)
+        {
+            using Microsoft.Data.Sqlite.SqliteConnection made = new($"Data Source={file};Pooling=False");
+            made.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand command = made.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
     }
 
     /// <summary>What an attached agent's edits reach as one flow, each step one test's check in an instance of its own:

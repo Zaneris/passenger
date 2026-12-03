@@ -429,7 +429,8 @@ public static class SqlText
     /// <summary>What a run (a statement, or SQL Server's batch) does to its database: the most any of its statements does, a
     /// statement of a kind not known taken as changing data. A word that begins a statement counts wherever one stands
     /// (a data-modifying CTE, a batch's statements without semicolons), but not as a name: after a dot or AS, before a comma,
-    /// FROM or an operator. EXPLAIN reads unless it ANALYZEs, which runs what it explains.</summary>
+    /// FROM or an operator. EXPLAIN reads unless it ANALYZEs, which runs what it explains; a PRAGMA reads only where its
+    /// engine's pragma of that name reads; a call of a function doing more than reading counts as what it does.</summary>
     public static SqlEffect EffectOf(string run, DatabaseKind kind)
     {
         // Cosmos DB's SQL only reads; MongoDB's shell and Redis's commands say what each does; PartiQL and CQL read as SQL.
@@ -500,7 +501,53 @@ public static class SqlText
         };
     }
 
-    private static readonly HashSet<string> ReadingWords = ["(", "SELECT", "WITH", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "PRAGMA", "HELP"];
+    private static readonly HashSet<string> ReadingWords = ["(", "SELECT", "WITH", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "HELP"];
+
+    /// <summary>DuckDB's own reads: SUMMARIZE, a query written from its FROM, PIVOT and UNPIVOT.</summary>
+    private static readonly HashSet<string> DuckDbReadingWords = ["SUMMARIZE", "FROM", "PIVOT", "UNPIVOT"];
+
+    /// <summary>SQLite's pragmas that, given nothing, read what they name; any other, or one given a value, changes it.</summary>
+    private static readonly HashSet<string> SqliteReadingPragmas =
+    [
+        "ANALYSIS_LIMIT", "APPLICATION_ID", "AUTO_VACUUM", "AUTOMATIC_INDEX", "BUSY_TIMEOUT", "CACHE_SIZE", "CACHE_SPILL", "CELL_SIZE_CHECK",
+        "CHECKPOINT_FULLFSYNC", "COLLATION_LIST", "COMPILE_OPTIONS", "DATA_STORE_DIRECTORY", "DATA_VERSION", "DATABASE_LIST", "DEFER_FOREIGN_KEYS",
+        "ENCODING", "FOREIGN_KEY_CHECK", "FOREIGN_KEYS", "FREELIST_COUNT", "FULLFSYNC", "FUNCTION_LIST", "HARD_HEAP_LIMIT", "IGNORE_CHECK_CONSTRAINTS",
+        "INTEGRITY_CHECK", "JOURNAL_MODE", "JOURNAL_SIZE_LIMIT", "LEGACY_ALTER_TABLE", "LOCKING_MODE", "MAX_PAGE_COUNT", "MMAP_SIZE", "MODULE_LIST",
+        "PAGE_COUNT", "PAGE_SIZE", "PRAGMA_LIST", "QUERY_ONLY", "QUICK_CHECK", "READ_UNCOMMITTED", "RECURSIVE_TRIGGERS", "REVERSE_UNORDERED_SELECTS",
+        "SCHEMA_VERSION", "SECURE_DELETE", "SOFT_HEAP_LIMIT", "STATS", "SYNCHRONOUS", "TABLE_LIST", "TEMP_STORE", "TEMP_STORE_DIRECTORY", "THREADS",
+        "TRUSTED_SCHEMA", "USER_VERSION", "WAL_AUTOCHECKPOINT", "WRITABLE_SCHEMA",
+    ];
+
+    /// <summary>SQLite's pragmas that read what their argument names, written as a call: table_info(orders).</summary>
+    private static readonly HashSet<string> SqliteAskingPragmas =
+        ["TABLE_INFO", "TABLE_XINFO", "TABLE_LIST", "INDEX_INFO", "INDEX_XINFO", "INDEX_LIST", "FOREIGN_KEY_LIST", "FOREIGN_KEY_CHECK", "INTEGRITY_CHECK", "QUICK_CHECK"];
+
+    /// <summary>DuckDB's pragmas that, given nothing, read; every other changes a setting or the database.</summary>
+    private static readonly HashSet<string> DuckDbReadingPragmas =
+        ["DATABASE_LIST", "SHOW_TABLES", "SHOW_TABLES_EXPANDED", "SHOW_DATABASES", "VERSION", "PLATFORM", "DATABASE_SIZE", "FUNCTIONS", "COLLATIONS", "USER_AGENT", "METADATA_INFO"];
+
+    /// <summary>DuckDB's pragmas that read what their argument names, written as a call: table_info('orders').</summary>
+    private static readonly HashSet<string> DuckDbAskingPragmas = ["TABLE_INFO", "SHOW", "STORAGE_INFO", "METADATA_INFO"];
+
+    /// <summary>The functions a statement may call that do more than read, by the engine running them in Passenger's own
+    /// process, and what each does: DuckDB's that set its logging, profiling or parser, checkpoint, write its log, run SQL
+    /// or plans the statement does not show, or read memory by its address; SQLite's that load code or read and write files.</summary>
+    private static readonly Dictionary<DatabaseKind, Dictionary<string, SqlEffect>> DoingFunctions = new()
+    {
+        [DatabaseKind.DuckDb] = new()
+        {
+            ["ENABLE_LOGGING"] = SqlEffect.ChangesSchema, ["DISABLE_LOGGING"] = SqlEffect.ChangesSchema, ["ENABLE_PROFILING"] = SqlEffect.ChangesSchema,
+            ["DISABLE_PROFILING"] = SqlEffect.ChangesSchema, ["ENABLE_PEG_PARSER"] = SqlEffect.ChangesSchema, ["DISABLE_PEG_PARSER"] = SqlEffect.ChangesSchema,
+            ["CHECKPOINT"] = SqlEffect.ChangesSchema, ["FORCE_CHECKPOINT"] = SqlEffect.ChangesSchema, ["TRUNCATE_DUCKDB_LOGS"] = SqlEffect.ChangesData,
+            ["WRITE_LOG"] = SqlEffect.ChangesData, ["SETSEED"] = SqlEffect.Session, ["QUERY"] = SqlEffect.ChangesData,
+            ["JSON_EXECUTE_SERIALIZED_SQL"] = SqlEffect.ChangesData, ["ARROW_SCAN"] = SqlEffect.ChangesData, ["ARROW_SCAN_DUMB"] = SqlEffect.ChangesData,
+        },
+        [DatabaseKind.Sqlite] = new()
+        {
+            ["LOAD_EXTENSION"] = SqlEffect.ChangesSchema, ["FTS3_TOKENIZER"] = SqlEffect.ChangesSchema, ["READFILE"] = SqlEffect.ChangesData,
+            ["WRITEFILE"] = SqlEffect.ChangesData, ["FSDIR"] = SqlEffect.ChangesData, ["EDIT"] = SqlEffect.ChangesData,
+        },
+    };
 
     private static readonly HashSet<string> SessionWords =
     [
@@ -525,7 +572,7 @@ public static class SqlText
         ["FROM", "AS", "AND", "OR", "IS", "IN", "NOT", "LIKE", "BETWEEN", "THEN", "ELSE", "END", "WHEN", "ASC", "DESC", "OVER", "COLLATE", "ESCAPE"];
 
     /// <summary>The effect of the statement of tokens <paramref name="first"/> to <paramref name="end"/>, by its first word and
-    /// the statements standing inside it.</summary>
+    /// the statements and calls standing inside it.</summary>
     private static SqlEffect StatementEffect(List<Token> tokens, int first, int end, DatabaseKind kind)
     {
         Token lead = tokens[first];
@@ -553,25 +600,50 @@ public static class SqlText
                 }
                 return runs && inner < end ? StatementEffect(tokens, inner, end, kind) : SqlEffect.Reads;
             case "PRAGMA":
-                return tokens.Skip(first).Take(end - first).Any(t => t.Word is "=" or "OPTIMIZE" or "INCREMENTAL_VACUUM" or "WAL_CHECKPOINT") ? SqlEffect.ChangesSchema : SqlEffect.Reads;
+                return PragmaEffect(tokens, first, end, kind);
             case "SET" when next is "GLOBAL" or "PERSIST" or "PERSIST_ONLY":
                 return SqlEffect.ChangesSchema;
             case "BEGIN" when kind == DatabaseKind.SqlServer && next is not ("TRAN" or "TRANSACTION" or "DISTRIBUTED"):
                 own = SqlEffect.Session;
                 break;
             default:
-                own = ReadingWords.Contains(word) ? SqlEffect.Reads : SessionWords.Contains(word) ? SqlEffect.Session
+                own = ReadingWords.Contains(word) || kind == DatabaseKind.DuckDb && DuckDbReadingWords.Contains(word) ? SqlEffect.Reads
+                    : SessionWords.Contains(word) ? SqlEffect.Session
                     : TransactionWords.Contains(word) ? SqlEffect.Transaction : SqlEffect.ChangesData;
                 break;
         }
         for (int t = first + 1; t < end; t++)
         {
             SqlEffect? inside = StartsStatement(tokens, t, end) ? SchemaWords.Contains(tokens[t].Word) ? SqlEffect.ChangesSchema : SqlEffect.ChangesData
-                : SelectsInto(tokens, t, end) ?? TakesFromSequence(tokens, t, end);
+                : SelectsInto(tokens, t, end) ?? TakesFromSequence(tokens, t, end) ?? Calls(tokens, t, end, kind);
             own = (SqlEffect)Math.Max((int)own, (int)(inside ?? own));
         }
         return own;
     }
+
+    /// <summary>What a PRAGMA does, by its name (past its schema's) and the engine's: one given nothing reads where it reads
+    /// what it names, one written as a call where it reads what its argument names; any other, one given a value with =
+    /// among them, changes what it names.</summary>
+    private static SqlEffect PragmaEffect(List<Token> tokens, int first, int end, DatabaseKind kind)
+    {
+        int at = first + 2 < end && tokens[first + 2].Word == "." ? first + 3 : first + 1;
+        string name = at < end ? tokens[at].Word.ToUpperInvariant() : string.Empty;
+        string after = at + 1 < end ? tokens[at + 1].Word : string.Empty;
+        (HashSet<string> reading, HashSet<string> asking) = kind switch
+        {
+            DatabaseKind.Sqlite => (SqliteReadingPragmas, SqliteAskingPragmas),
+            DatabaseKind.DuckDb => (DuckDbReadingPragmas, DuckDbAskingPragmas),
+            _ => ([], []),
+        };
+        bool reads = after.Length == 0 ? reading.Contains(name) : after == "(" && asking.Contains(name);
+        return reads ? SqlEffect.Reads : SqlEffect.ChangesSchema;
+    }
+
+    /// <summary>What a call at token <paramref name="t"/> of a function doing more than reading does (<see cref="DoingFunctions"/>),
+    /// whatever schema names it; null for any other word.</summary>
+    private static SqlEffect? Calls(List<Token> tokens, int t, int end, DatabaseKind kind) =>
+        t + 1 < end && tokens[t + 1].Word == "(" && DoingFunctions.TryGetValue(kind, out Dictionary<string, SqlEffect>? doing)
+            && doing.TryGetValue(tokens[t].Quoted ? tokens[t].Word.ToUpperInvariant() : tokens[t].Word, out SqlEffect effect) ? effect : null;
 
     /// <summary>Whether the words at token <paramref name="t"/> take a sequence's next value or set it (NEXT VALUE FOR, nextval(…),
     /// setval(…), Snowflake's seq.NEXTVAL), which no transaction's rollback gives back: a change of data.</summary>

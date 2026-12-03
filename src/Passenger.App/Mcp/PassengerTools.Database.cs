@@ -10,7 +10,8 @@ namespace Passenger.App.Mcp;
 
 /// <summary>DB Deck's connections for an agent, read-only by design: its connections, what one holds, a table's
 /// columns and keys, and a query's rows, each read on a connection of its own held to reading (the database's read-only
-/// session where it has one, in a transaction rolled back), a statement that would change anything refused before it runs.</summary>
+/// session where it has one, in a transaction rolled back), a statement that is not a read refused before any runs, and a
+/// database file outside the agent's reach (<see cref="AgentReach"/>) never opened.</summary>
 public sealed partial class PassengerTools
 {
     /// <summary>The most rows a query answers.</summary>
@@ -19,8 +20,8 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.Database, ReadOnly = true), Description(
         "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
         "With connection (its name): its databases and each schema's tables, views and routines; with table too ([schema.]name, or a routine's), " +
-        "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), a statement that changes data or schema " +
-        "or begins or ends a transaction refused. database reads another database of the connection's server.")]
+        "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), " +
+        "any statement but a read refused. database reads another database of the connection's server.")]
     public Task<object> Database(string? connection = null, string? database = null, string? table = null, string? sql = null, int rows = 100,
         CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
@@ -42,6 +43,12 @@ public sealed partial class PassengerTools
         if (window.WhyNotOpened(named) is { } why)
         {
             throw new InvalidOperationException(why.English);
+        }
+        // A database file as its engine opens it, a relative path from Passenger's own working folder.
+        if (DatabaseKinds.IsFile(named.Kind) && DatabaseKinds.FileOf(named.Kind, named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
+            && Path.GetFullPath(file) is var full && !(FoundPaths.Askable(full, Session.Folder is { } open ? [open] : []) && Reaches(PathNames.Canonical(full), changes: false)))
+        {
+            throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
         }
         // Read-only on the database's side too: PostgreSQL's and MySQL's sessions, SQLite's file opened to read.
         DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
@@ -95,7 +102,8 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
-    /// column whose name says it holds a secret masked; a statement that would change anything refused before any runs.</summary>
+    /// column whose name says it holds a secret masked; a statement that is not a read (a setting or a batch's flow too)
+    /// refused before any runs.</summary>
     private static async Task<object> QueryAsync(DatabaseSource source, string sql, int most, Func<string, string> mask, CancellationToken cancel)
     {
         List<string> runs = SqlText.Runs(sql, source.Kind);
@@ -105,10 +113,11 @@ public sealed partial class PassengerTools
         }
         foreach (string run in runs)
         {
-            if (SqlText.EffectOf(run, source.Kind) is var effect and > SqlEffect.Session)
+            if (SqlText.EffectOf(run, source.Kind) is var effect and > SqlEffect.Reads)
             {
                 throw new RefusedException(Refusals.AgentsQueryWrites(mask(AgentAnswers.Line(run.ReplaceLineEndings(" "), 1)), effect switch
                 {
+                    SqlEffect.Session => "sets the session's own or runs a batch's flow",
                     SqlEffect.Transaction => "begins or ends a transaction",
                     SqlEffect.ChangesData => "changes data",
                     _ => "changes the schema",
