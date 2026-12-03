@@ -607,6 +607,18 @@ public sealed partial class CodeEditor
             }
         }
 
+        /// <summary>The editor's fold regions in the text it shows; none in any other.</summary>
+        public IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text) =>
+            ReferenceEquals(text, editor.document.Snapshot) ? FoldActions.Lines(text, editor.FoldRegions) : [];
+
+        public void RunFolding(TextSnapshot text, int line, string action)
+        {
+            if (ReferenceEquals(text, editor.document.Snapshot))
+            {
+                editor.RunFolding(action, line);
+            }
+        }
+
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {
             double height = editor.metrics.LineHeight;

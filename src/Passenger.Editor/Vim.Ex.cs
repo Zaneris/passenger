@@ -153,7 +153,9 @@ public sealed partial class Vim
                 wantedFor = null;
                 return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));
             case "norm" or "norma" or "normal":
-                return Normally(range is null ? null : (first, end), args.TrimStart(), text, selections);
+                // One line named is the one line run on, a closed fold's or not; two take a fold at either end whole.
+                int one = range is { } alone ? Math.Clamp(alone.Last, 0, last) : caretLine;
+                return Normally(range is null ? null : bothEnds ? (first, end) : (one, one), args.TrimStart(), text, selections);
             case "action":
                 return trimmed.Length > 0 ? Asked(VimRequestKind.Action, trimmed) : Said(VimWords.ActionNeedsName);
         }
@@ -170,6 +172,7 @@ public sealed partial class Vim
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
+        LandStop(text, view);
         VimResult result = OneEx(line, text, selections, view);
         Registers.LastCommand = typed;
         return result;

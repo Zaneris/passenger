@@ -32,16 +32,16 @@ public sealed partial class Vim
     private static readonly HashSet<string> GMotions = ["g", "e", "E", "j", "k", "_", "*", "#"];
 
     /// <summary>The motions [ and ] begin: by sections ([[ ]] [] ][) and to an unmatched brace or parenthesis ([{ ]} [( ]).</summary>
-    private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])"];
+    private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "[z", "]z"];
 
     private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab];
 
     /// <summary>The commands that change the text, or begin insert or replace mode, without an operator: refused alone where the
     /// text refuses changes (x and its kind are operators' and refused by the operator).</summary>
-    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
+    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
 
     /// <summary>The commands g begins that are neither motions nor operators.</summary>
-    private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I"];
+    private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I", "i"];
 
     /// <summary>The command the keys make, null where they make none; <paramref name="incomplete"/> while more keys may
     /// still make one.</summary>
@@ -130,6 +130,10 @@ public sealed partial class Vim
             if (name is null && !incomplete && first == "g" && i + 1 < keys.Count && GCommands.Contains(keys[i + 1]))
             {
                 (name, used) = ("g" + keys[i + 1], 2);
+            }
+            if (name is null && !incomplete && first == "z" && i + 1 < keys.Count && FoldCommands.Contains(keys[i + 1]))
+            {
+                (name, used) = ("z" + keys[i + 1], 2);
             }
             if (name is null && !incomplete && first == "r")
             {
@@ -225,16 +229,16 @@ public sealed partial class Vim
             string bracketed = key + keys[at + 1];
             return BracketMotions.Contains(bracketed) ? (bracketed, null, 2) : (null, null, 0);
         }
-        if (key is "g" or "f" or "F" or "t" or "T" or "'" or "`")
+        if (key is "g" or "z" or "f" or "F" or "t" or "T" or "'" or "`")
         {
             if (at + 1 >= keys.Count)
             {
                 incomplete = true;
                 return (null, null, 0);
             }
-            if (key == "g")
+            if (key is "g" or "z")
             {
-                return GMotions.Contains(keys[at + 1]) ? ("g" + keys[at + 1], null, 2) : (null, null, 0);
+                return (key == "g" ? GMotions : FoldMotions).Contains(keys[at + 1]) ? (key + keys[at + 1], null, 2) : (null, null, 0);
             }
             if (key is "'" or "`")
             {
@@ -282,6 +286,8 @@ public sealed partial class Vim
                 return EnterVisual(VimMode.VisualBlock, command.Count, text, selections, view, aims);
             case "gv":
                 return Reselect(text, view);
+            case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM":
+                return Folding(command, text, selections, view, aims);
             case "gJ":
                 return Joined(command, Join(text, selections, n, view, spaced: false), text, selections);
             case "R":
@@ -328,6 +334,9 @@ public sealed partial class Vim
                 return Insert(text, selections.With(s => Selection.At(TextNavigation.IndentEnd(text, VimMotions.LineOf(text, s.Caret)))), command, "I", view);
             case "gI":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)), command, "gI", view);
+            case "gi":
+                // Where insert mode last stopped (the mark ^), else at the caret; . types again at its caret, as i.
+                return Insert(text, view.Mark('^', text) is { } stopped ? SelectionSet.Single(stopped) : selections, command with { Keys = ["i"] }, "i", view);
             case "A":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A", view);
             case "o" or "O":
@@ -438,7 +447,8 @@ public sealed partial class Vim
     /// <summary>Opens the closed fold a motion took a cursor to from <paramref name="from"/>, where the motion opens one.</summary>
     private void OpenLanded(string motion, TextSnapshot text, int from, int to, IVimView view)
     {
-        if (folded.Count == 0)
+        // Keys a macro or :normal presses open none, as Vim's 'foldopen' passes over keys not typed.
+        if (folded.Count == 0 || Playing)
         {
             return;
         }
@@ -542,6 +552,12 @@ public sealed partial class Vim
             case "[[" or "]]" or "[]" or "][":
                 return VimMotions.Section(text, caret, n, forward: command.Name[0] == ']', closing: command.Name is "[]" or "][", operating,
                     casing: command.Operator is "g~" or "gu" or "gU", breakEnds);
+            case "zj" or "zk":
+                // To a fold's first line's start or the last line's of the one before, a closed fold's first line there.
+                return FoldStep(text, caret, n, down: command.Name == "zj", view) is { } stepped
+                    ? new VimTarget(text.GetLineStart(Shown(stepped).First), VimMotionKind.Linewise) : null;
+            case "[z" or "]z":
+                return FoldEdge(text, caret, n, end: command.Name == "]z", view) is { } edge ? new VimTarget(text.GetLineStart(edge), VimMotionKind.Exclusive) : null;
             case "[{" or "]}" or "[(" or "])":
                 return VimMotions.Unmatched(text, caret, n, command.Name[1] is '{' or '}' ? '{' : '(', command.Name[1] is '{' or '}' ? '}' : ')', forward: command.Name[0] == ']');
             case "(" or ")":
@@ -557,6 +573,39 @@ public sealed partial class Vim
                 return Line(text, Math.Clamp(view.LineShown(text, at, n), 0, VimMotions.LastLine(text, breakEnds)));
         }
         return null;
+    }
+
+    /// <summary>The closed fold a caret stands in, from its first line's start to its last line's last character, which
+    /// words take as their first; null outside one.</summary>
+    private (int Start, int Last)? FoldUnit(TextSnapshot text, int caret)
+    {
+        (int first, int last) = Shown(text.GetLineFromOffset(Math.Min(caret, text.Length)));
+        return last > first ? (text.GetLineStart(first), LastCharacter(text, last)) : null;
+    }
+
+    /// <summary>An object's text with a closed fold at its start taken whole from its first line's start, and one at its
+    /// end to its last line's end, but for an exclusive end at a later line's start, which ends at the line before
+    /// whatever folds it, as do lines made whole of one; paragraphs' lines take a fold at either end. An object of
+    /// nothing is as it is.</summary>
+    private VimSpan Unfolded(TextSnapshot text, VimSpan span, bool paragraphs)
+    {
+        if (folded.Count == 0 || (!span.Linewise && span.End <= span.Start))
+        {
+            return span;
+        }
+        (int first, int firstLast) = Shown(text.GetLineFromOffset(span.Start));
+        int start = firstLast > first ? text.GetLineStart(first) : span.Start;
+        if (span.Linewise)
+        {
+            return span with { Start = start, End = paragraphs ? text.GetLineStart(Shown(text.GetLineFromOffset(span.End)).Last) : span.End };
+        }
+        LineSpan endLine = VimMotions.LineOf(text, span.End);
+        if (span.End == endLine.Start && endLine.Line > text.GetLineFromOffset(span.Start))
+        {
+            return span with { Start = start };
+        }
+        (int lastFirst, int last) = Shown(text.GetLineFromOffset(span.End - 1));
+        return span with { Start = start, End = last > lastFirst ? Math.Max(span.End, text.GetLine(last).End) : span.End };
     }
 
     /// <summary>A line's last character, its start where it is empty.</summary>
@@ -640,19 +689,20 @@ public sealed partial class Vim
         }
         if (command.Name is "i" or "a")
         {
-            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds) is not { } found)
+            (bool inner, bool big, bool words) = (command.Name == "i", command.Argument == "W", command.Argument is "w" or "W");
+            // Words from a closed fold take it whole as their first.
+            (int Start, int Last)? unit = words ? FoldUnit(text, caret) : null;
+            if (VimTextObjects.Of(text, caret, command.Argument!, inner, n, breakEnds, unit) is not { } around)
             {
-                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) : null;
+                ranOutAt = words ? VimTextObjects.WordsRanOut(text, caret, n, inner, big, breakEnds, unit) : null;
                 return null;
             }
+            VimSpan found = Unfolded(text, around, paragraphs: command.Argument == "p");
             // A sentence or words taken as whole lines still leave a yank or a change of case where they began.
             VimSpan taken = command.Argument == "s" ? VimTextObjects.EndingInFirstColumn(text, found) : found;
-            bool words = command.Argument is "w" or "W";
-            int landing = words && found.Linewise
-                ? VimTextObjects.WordsStart(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) ?? found.Start
-                : found.Start;
+            int landing = words && found.Linewise ? VimTextObjects.WordsStart(text, caret, n, inner, big, breakEnds, unit) ?? found.Start : found.Start;
             // Words that end before their last place take an empty line's place no more than any other exclusive end.
-            return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds));
+            return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, inner, big, breakEnds, unit));
         }
         (int caretFirst, int caretLast) = Shown(text.GetLineFromOffset(caret));
         if (op == "c" && command.Name is "w" or "W" && (caretLast > caretFirst || (caret < text.Length && VimMotions.KindAt(text, caret, bigWord: true) != 0)))
@@ -678,9 +728,9 @@ public sealed partial class Vim
 
     /// <summary>Where a forced operator's motion, object or doubled operator begins and ends before the force turns it: the
     /// doubled operator as _ (to its last line's first non-blank, a yank's in the caret's column), an object from its start
-    /// to its last character (to its end for a sentence or a quote, its last line's start for paragraphs), cw to its word's
-    /// end, and a motion's end at a line's end from that line (w's last word, l from the last character) on its last
-    /// character, inclusive; null where it fails.</summary>
+    /// to its last character (to its end for a sentence or a quote, its last line's start for paragraphs, as walked for
+    /// words), cw to its word's end, and a motion's end at a line's end from that line (w's last word, l from the last
+    /// character) on its last character, inclusive; null where it fails.</summary>
     private (int From, VimTarget To)? Unforced(Command command, string op, TextSnapshot text, int caret, IVimView view)
     {
         int n = Math.Max(command.Count, 1);
@@ -697,10 +747,17 @@ public sealed partial class Vim
         }
         if (command.Name is "i" or "a")
         {
-            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds) is not { } found)
+            // Words from a closed fold take it whole as their first, but as a block's corners.
+            (int Start, int Last)? unit = command.Argument is "w" or "W" && command.Forced != VimKeys.CtrlV ? FoldUnit(text, caret) : null;
+            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds, unit) is not { } found)
             {
-                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) : null;
+                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds, unit) : null;
                 return null;
+            }
+            if (command.Argument is "w" or "W" && VimTextObjects.WordsTaken(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds, unit) is var (start, end, before))
+            {
+                // Words go from the places walked over, their end at a later line's start as it is, for the force to turn.
+                return (start, new VimTarget(end, before ? VimMotionKind.Exclusive : VimMotionKind.Inclusive));
             }
             LineSpan last = VimMotions.LineOf(text, found.End);
             if (command.Name == "i" && command.Argument is "(" or ")" or "b" or "{" or "}" or "B" or "[" or "]" or "<" or ">"
@@ -719,8 +776,7 @@ public sealed partial class Vim
                 // A sentence ending the text ends on its last character.
                 return (found.Start, new VimTarget(VimMotions.StepBack(text, lastLine.End), VimMotionKind.Inclusive));
             }
-            bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start
-                || (command.Argument is "w" or "W" && VimTextObjects.WordsExclusive(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds));
+            bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start;
             return exclusive ? (found.Start, new VimTarget(found.End, VimMotionKind.Exclusive))
                 : (found.Start, new VimTarget(LastTaken(text, found.End), VimMotionKind.Inclusive));
         }
@@ -772,7 +828,9 @@ public sealed partial class Vim
         // An exclusive end at a later line's start ends at the line before, whatever folds that line.
         bool foldEnds = target.Offset > caret && stopLast > stopFirst
             && !(target.Kind == VimMotionKind.Exclusive && stop == VimMotions.LineOf(text, stop).Start && text.GetLineFromOffset(stop) > text.GetLineFromOffset(caret));
-        if (target.Offset > caret)
+        // l and Space from a line's last character, where an operator's goes no further, take that character alone.
+        bool stuck = command.Name is "l" or " " && target.Offset == VimMotions.LineOf(text, caret).End && TextNavigation.NextGrapheme(text, caret) >= target.Offset;
+        if (target.Offset > caret && !stuck)
         {
             // Forward, a closed fold the caret stands in, or the motion ends in, is taken whole to its last line's end.
             start = caretLast > caretFirst ? text.GetLineStart(caretFirst) : start;

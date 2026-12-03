@@ -87,11 +87,11 @@ public sealed partial class VimTests
             + $"person whose fingers know Vim finds it otherwise. The smallest case of the first {shrunk.Count}:\n" + string.Join("\n", shrunk));
     }
 
-    /// <summary>A closed fold is one line to Vim mode as to Vim: j and k, w, b, e, { and } go over it, o, O, p and P open
-    /// and put below the last line it hides or above its first, every operator over lines and every one forward over
-    /// characters takes it whole, as an ex command's lines do, J joins the lines it hides, each visual mode takes it whole
-    /// at either end of a stretch, and a horizontal move, a paragraph's and a search open it. Each case runs through Vim's
-    /// own loop, as typed keys do, since a stretch takes its folds whole and a move opens one only there.</summary>
+    /// <summary>A closed fold is one line to Vim mode as to Vim: j and k, w, b, e, { and } go over it, o, O, p and P put
+    /// below or above it, every operator over lines, forward over characters or over an object takes it whole, as an ex
+    /// command's lines do, J joins its lines, each visual mode takes it whole, a horizontal move, a paragraph's and a
+    /// search open it, and z opens, closes and moves over folds. Each case runs through Vim's own loop, as typed keys do,
+    /// since a stretch takes its folds whole and a move opens one only there.</summary>
     [Fact]
     public async Task Vim_mode_takes_a_closed_fold_as_one_line_as_vim_does()
     {
@@ -154,6 +154,8 @@ public sealed partial class VimTests
             (2, 1, ":5d<CR>"), (2, 1, ":2,3d<CR>"), (2, 1, ":4,7d<CR>"), (3, 5, ":.,+1d<CR>"), (3, 5, ":.+1d<CR>"), (2, 1, ":3,4+2d<CR>"),
             (3, 5, ":y<CR>"), (3, 5, ":t.<CR>"), (2, 1, ":7m4<CR>"), (3, 5, ":m0<CR>"), (2, 1, ":2,3><CR>"), (3, 5, ":j<CR>"), (2, 1, ":3j<CR>"),
             (3, 5, ":s/x/z/<CR>"), (2, 1, ":g/x/d<CR>"), (2, 1, ":5<CR>"),
+            // A case begins with no pattern of the cases before it, a substitute's either, so n, N and dn find nothing to go to.
+            (3, 5, "n"), (3, 5, "dn"), (7, 5, "N"),
             // Block mode takes a fold whole as the other visual modes do, j and k keeping the column they aim for.
             (3, 5, "<C-v>d"), (3, 5, "<C-v>k"), (3, 5, "<C-v>j"), (2, 1, "<C-v>jd"), (7, 5, "<C-v>kd"), (7, 5, "<C-v>kk"), (7, 5, "<C-v>kj"),
             (2, 1, "<C-v>jIz<Esc>"), (3, 5, "<C-v>Az<Esc>"), (2, 1, "<C-v>j$d"), (7, 5, "<C-v>kl"), (7, 5, "vkk"), (1, 4, "vjjk"),
@@ -182,7 +184,31 @@ public sealed partial class VimTests
             (2, 1, ":d 3<CR>"), (3, 5, ":d 2<CR>j"), (7, 5, ":d 5<CR>"), (2, 1, ":y 3<CR>p"),
             // An operator forced characterwise, linewise or blockwise takes a fold it begins in whole.
             (3, 5, "dvj"), (3, 5, "dVw"), (3, 5, "d<C-v>j"), (7, 5, "dvk"), (7, 5, "d<C-v>k"),
+            // An object on a fold takes it whole, words going on from its end as from one word, and one of nothing takes nothing.
+            (3, 10, "diw"), (3, 10, "yiw"), (3, 10, "d2iw"), (3, 5, "ya("), (3, 10, "di("), (3, 10, "gUiw"), (3, 5, "ciwz<Esc>"), (3, 5, "yv2iw"),
+            // :3normal runs on line 3 alone and :3,3normal on the fold; keys :normal presses open no fold, j aiming on at the column it aimed at.
+            (3, 5, ":3normal Az<CR>"), (3, 5, ":3,3normal Az<CR>"), (3, 5, ":.normal Az<CR>"), (2, 1, ":4normal 0<CR>j"), (7, 5, ":2normal j<CR>"),
+            // Where insert mode stopped is where gi inserts, opening the fold there.
+            (3, 5, "iq<Esc>zcjgiz<Esc>"),
         }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
+        // A paragraph's lines take a fold at either end; a sentence's at its start and at an end within a line.
+        Folding(Paragraphs, [(2, 5)], 2, 1, "dip"),
+        Folding(Paragraphs, [(2, 5)], 2, 1, "y3aw"),
+        Folding(Paragraphs, [(2, 5)], 2, 1, "yis"),
+        Folding(["x", "a. b c", "d", "e. f", "g"], [(2, 3)], 2, 4, "yis"),
+        Folding(["x", "a. b c", "d", "e. f", "g"], [(2, 3)], 2, 1, "yas"),
+        Folding(["  a {", "  (b", "  c)", "  }", "z"], [(1, 4)], 1, 3, "di{"),
+        // x, dl, s and Space from a fold's line's last character take that character alone.
+        .. new[] { "x", "dl", "sq<Esc>", "d ", "2x" }.Select(keys => Folding(["x", "{", "  a", "}", "z"], [(2, 4)], 2, 1, keys)),
+        // z opens and closes folds as the editor's folding does at the line the caret's fold shows on; zj, zk, [z and ]z move over them.
+        .. new (int Line, int Column, string Keys)[]
+        {
+            (3, 5, "zo"), (3, 5, "2zo"), (3, 5, "zO"), (3, 5, "zOzc"), (3, 5, "zOjzC"), (3, 5, "zA"), (3, 5, "zozA"), (3, 5, "zOzA"), (3, 5, "zv"), (3, 5, "za"),
+            (3, 5, "zOjza"), (3, 5, "zRzM"), (3, 5, "zoggjzO"), (3, 5, "zRggjjj2zc"), (3, 5, "zRgg2zj"), (3, 5, "zRGdzk"), (3, 5, "zRggyzj"), (3, 5, "zRjj[z"),
+            (3, 5, "zRjjd]z"), (3, 5, "zRjj2]z"), (3, 5, "zR[z"),
+        }.Select(c => Folding(Methods, [(3, 6), (7, 10), (1, 11)], c.Line, c.Column, c.Keys) with { ComparesFolds = true }),
+        .. new (int Line, int Column, string Keys)[] { (3, 5, "zj"), (3, 5, "zoj"), (3, 5, "zozcj"), (3, 5, "zaza"), (7, 5, "zk"), (7, 5, "zkzj"), (2, 1, "2zj") }
+            .Select(c => Folding(Methods, [(3, 6), (7, 10)], c.Line, c.Column, c.Keys) with { ComparesFolds = true }),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
         .. new (int Line, int Column, string Keys)[]
         {
@@ -225,6 +251,9 @@ public sealed partial class VimTests
     {
         public IReadOnlyList<(int First, int Last)> Folds { get; init; } = [];
 
+        /// <summary>Whether the folds the keys leave closed are compared too, for keys that open and close them.</summary>
+        public bool ComparesFolds { get; init; }
+
         public IEnumerable<string> Keys => Commands.SelectMany(command => command.Keys);
 
         /// <summary>Whether a command of the case uses what <paramref name="use"/> names.</summary>
@@ -260,6 +289,9 @@ public sealed partial class VimTests
         /// <summary>The first line of the closed fold Vim's cursor stands in, null where it stands in none.</summary>
         public int? Fold { get; init; }
 
+        /// <summary>The closed folds no closed fold holds, each from its first line to its last (from 1).</summary>
+        public IReadOnlyList<(int First, int Last)> Closed { get; init; } = [];
+
         /// <summary>What Passenger's side came through on its way (<see cref="Observe"/>); none of Vim's.</summary>
         public IReadOnlySet<string> Seen { get; init; } = new HashSet<string>();
     }
@@ -280,6 +312,10 @@ public sealed partial class VimTests
         if (vim.Cursor != passenger.Cursor && !hidden)
         {
             differences.Add($"the cursor: Vim's at {vim.Cursor}, Passenger's at {passenger.Cursor}");
+        }
+        if (vimCase.ComparesFolds && !vim.Closed.SequenceEqual(passenger.Closed))
+        {
+            differences.Add($"the closed folds: Vim's {string.Join(", ", vim.Closed)}, Passenger's {string.Join(", ", passenger.Closed)}");
         }
         if (vim.Visual != passenger.Visual)
         {
@@ -428,6 +464,23 @@ public sealed partial class VimTests
         // Seed 81005: ]] from a } line's start takes its character forced characterwise, and from past it a block back to that start.
         Pressing(["}1"], 1, 1, "yv]]"),
         Pressing(["}ab"], 1, 3, "y<C-v>]]"),
+        // Words forced with a count over a line's end or an empty line go from the places walked, the force turning their end.
+        Pressing(["{", ""], 1, 1, "dv2iw"),
+        Pressing(["a", "", "b"], 1, 1, "dv2iw"),
+        Pressing(["a", "", "b"], 1, 1, "dV2iw"),
+        Pressing(["x", "  a b", "", "  c"], 2, 3, "dv4iw"),
+        Pressing(["a b", "", "c d"], 1, 3, "dv3aw"),
+        // Seeds 61075 and 91038: lines put over a block cutting a control character's mark go below the line its cursor stands on.
+        Pressing([" !", "\u0001 ", ""], 2, 1, "V3_2(y<C-v>]]f(p"),
+        Pressing(["        ", "    b_c \u001b", ""], 1, 6, "Sa<Esc><C-v>Gp"),
+        // gi inserts where insert mode last stopped, a count typing it again and . typing at the caret; with none, at the caret.
+        Pressing(["one two", "three four", "five"], 1, 5, "iab<Esc>0xjgiX<Esc>"),
+        Pressing(["one two", "three four", "five"], 1, 5, "3iab<Esc>jgiX<Esc>0."),
+        Pressing(["one two", "three four", "five"], 1, 5, "<C-v>jAab<Esc>jgiX<Esc>"),
+        Pressing(["one two", "three four", "five"], 2, 1, "giX<Esc>"),
+        // Seeds 101003 and 101075: a delete of the line insert mode stopped on takes the place away, gi then inserting at the caret.
+        Pressing(["one two", "three four", "five six", "seven"], 2, 6, "iab<Esc>ddGgiX<Esc>"),
+        Pressing(["", "f"], 1, 1, "CXX  <Esc>mafxd'agi <Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -572,10 +625,10 @@ public sealed partial class VimTests
             case 3:
                 string op = Pick(random, ["d", "y", "c", ">", "<", "g~", "gu", "gU"]);
                 keys.AddRange(Each(register + count + op));
+                // Now and then v, V or CTRL-V forcing the motion or object characterwise, linewise or blockwise.
+                keys.AddRange(random.Next(3) == 0 ? [Pick(random, ["v", "V", VimKeys.CtrlV])] : []);
                 if (random.Next(2) == 0)
                 {
-                    // Now and then v, V or CTRL-V forcing the motion characterwise, linewise or blockwise.
-                    keys.AddRange(random.Next(3) == 0 ? [Pick(random, ["v", "V", VimKeys.CtrlV])] : []);
                     keys.AddRange(Motion(random, text));
                 }
                 else
@@ -700,10 +753,11 @@ public sealed partial class VimTests
               silent %delete _
               call setline(1, c.lines)
               call cursor(c.line, c.col)
-              delmarks a-z
+              delmarks!
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor
+              silent! s/\%0l//e
               let @/ = ''
               call setcharsearch({'char': ''})
               silent! call feedkeys(c.keys, 'xt')
@@ -769,7 +823,16 @@ public sealed partial class VimTests
               for r in s:registers
                 let regs[r] = [getreg(r), getregtype(r)]
               endfor
-              call add(s:results, {'lines': getline(1, '$'), 'cursor': getpos('.')[1:2], 'fold': foldclosed('.'), 'visual': s:visual, 'registers': regs})
+              let closed = []
+              let l = 1
+              while l <= line('$')
+                if foldclosed(l) == l
+                  call add(closed, [l, foldclosedend(l)])
+                  let l = foldclosedend(l)
+                endif
+                let l += 1
+              endwhile
+              call add(s:results, {'lines': getline(1, '$'), 'cursor': getpos('.')[1:2], 'fold': foldclosed('.'), 'closed': closed, 'visual': s:visual, 'registers': regs})
             endfunction
             function! Next()
               let s:at += 1
@@ -788,13 +851,12 @@ public sealed partial class VimTests
                 execute f[0] . ',' . f[1] . 'fold'
               endfor
               call cursor(c.line, c.col)
-              delmarks a-z
+              delmarks!
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor
-              let @/ = ''
               call setcharsearch({'char': ''})
-              call feedkeys(c.keys . "\<Cmd>call Left()\<CR>\<Cmd>call Ended()\<CR>\<Esc>\<Cmd>call Next()\<CR>", 't')
+              call feedkeys("\<Cmd>silent! s/\\%0l//e\<CR>\<Cmd>let @/ = ''\<CR>" . c.keys . "\<Cmd>call Left()\<CR>\<Cmd>call Ended()\<CR>\<Esc>\<Cmd>call Next()\<CR>", 't')
             endfunction
             call Next()
             """);
@@ -802,7 +864,11 @@ public sealed partial class VimTests
             limit: VimLimit.Scaled());
         Assert.True(File.Exists(results), $"Vim wrote no results for the fold cases, so nothing could be compared (it exited with {ran.ExitCode}): {ran.Error}");
         using JsonDocument read = JsonDocument.Parse(await File.ReadAllTextAsync(results));
-        List<VimEnd> ends = [.. read.RootElement.EnumerateArray().Select(end => FromVim(end) with { Fold = JsonMembers.Number(end, "fold") is int fold and > 0 ? fold : null })];
+        List<VimEnd> ends = [.. read.RootElement.EnumerateArray().Select(end => FromVim(end) with
+        {
+            Fold = JsonMembers.Number(end, "fold") is int fold and > 0 ? fold : null,
+            Closed = [.. JsonMembers.Items(end, "closed").Select(closed => Place([.. closed.EnumerateArray()]))],
+        })];
         Assert.True(ends.Count == cases.Count, $"Vim gave {ends.Count} results for {cases.Count} fold cases");
         return ends;
     }
@@ -866,7 +932,12 @@ public sealed partial class VimTests
         List<string> lines = [.. (all.EndsWith('\n') ? all[..^1] : all).Split('\n')];
         Dictionary<char, (string, string)> registers = Registers.ToDictionary(name => name, name => vim.Registers.Get(name) is { } held
             ? (held.Text, held.Blockwise ? "block" : held.Linewise ? "V" : "v") : (string.Empty, string.Empty));
-        return new VimEnd(lines, PlaceOf(text, carets.Primary.Caret), visual, registers) { Seen = seen };
+        // A fold's hidden lines are those after its first line.
+        return new VimEnd(lines, PlaceOf(text, carets.Primary.Caret), visual, registers)
+        {
+            Seen = seen,
+            Closed = [.. view.Folded(text).Select(hidden => (hidden.First, hidden.Last + 1))],
+        };
     }
 
     private static (int Line, int Column) PlaceOf(TextSnapshot text, int offset)
@@ -900,7 +971,7 @@ public sealed partial class VimTests
             {
                 // What the key did lands before the keys it presses, as the editor follows a result before replaying.
                 (text, carets) = Applied(result, text, carets, view);
-                (text, carets) = Drive(vim, text, carets, replay, view, seen);
+                (text, carets) = Played(vim, text, carets, replay, view, seen);
                 continue;
             }
             if (result.Request is { Kind: VimRequestKind.Commands, Path: { } line })
@@ -911,7 +982,7 @@ public sealed partial class VimTests
                     seen.UnionWith(ran.Action is not null || ran.Request is not null ? [Asked] : []);
                     if (ran.Replay is { } keysOf)
                     {
-                        (text, carets) = Drive(vim, text, carets, keysOf, view, seen);
+                        (text, carets) = Played(vim, text, carets, keysOf, view, seen);
                     }
                     (text, carets) = Applied(ran, text, carets, view);
                     carets = Vim.Settled(text, carets, view.KeepsFinalLineBreak);
@@ -945,6 +1016,22 @@ public sealed partial class VimTests
         }
         Observe(text, seen);
         return (text, carets);
+    }
+
+    /// <summary>Keys a result presses (a macro's, :normal's) driven as the editor presses them, as played, not typed.</summary>
+    private static (TextSnapshot Text, SelectionSet Carets) Played(Vim vim, TextSnapshot text, SelectionSet carets, IEnumerable<string> keys, VimTextView view,
+        HashSet<string> seen)
+    {
+        bool playing = vim.Playing;
+        vim.Playing = true;
+        try
+        {
+            return Drive(vim, text, carets, keys, view, seen);
+        }
+        finally
+        {
+            vim.Playing = playing;
+        }
     }
 
     /// <summary>A key that asked the host for what only a window does.</summary>

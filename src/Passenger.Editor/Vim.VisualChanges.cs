@@ -32,6 +32,8 @@ public sealed partial class Vim
         (int left, int right) = block ? BlockSpan(text, regions[0], view) : (0, 0);
         int top = text.GetLineFromOffset(regions[0].Low);
         int bottom = text.GetLineFromOffset(regions[0].High);
+        // The line the block's cursor stands on, read before a character its edge cuts is made spaces, which moves offsets.
+        int cursorLine = text.GetLineFromOffset(regions[0].Cursor);
         List<Region> taken = regions;
         Mode = VimMode.Normal;
         shownVisual = null;
@@ -173,7 +175,7 @@ public sealed partial class Vim
             }
             if (op is "p" or "P")
             {
-                return PutOver(acting, op == "P", text, stretches, carets, block, view, (top, bottom, left, right), block ? text.GetLineFromOffset(taken[0].Cursor) : bottom);
+                return PutOver(acting, op == "P", text, stretches, carets, block, view, (top, bottom, left, right), block ? cursorLine : bottom);
             }
             return Act(acting, basic, stretches, text, carets, view, block && !lines, (top, bottom, left, right));
         }

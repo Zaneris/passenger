@@ -57,9 +57,17 @@ public interface IVimView
     /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
     IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text);
 
-    /// <summary>Opens the closed fold <paramref name="line"/> of <paramref name="text"/> shows or hides; nothing where
-    /// none does.</summary>
+    /// <summary>Opens the closed fold <paramref name="line"/> of <paramref name="text"/> shows or hides, and any holding
+    /// it; nothing where none does.</summary>
     void OpenFold(TextSnapshot text, int line);
+
+    /// <summary>The fold regions of <paramref name="text"/>, open or closed, in the order they start: each from the line it
+    /// shows on to its last, and whether it is closed.</summary>
+    IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text);
+
+    /// <summary>Runs one of the editor's folding actions (<see cref="FoldActions"/>) as at line <paramref name="line"/> of
+    /// <paramref name="text"/>.</summary>
+    void RunFolding(TextSnapshot text, int line, string action);
 }
 
 /// <summary>A view of the text with no screen: every line one row, and every line shown but those its closed folds hide
@@ -70,9 +78,9 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// column it was set in.</summary>
     private readonly Dictionary<char, (int At, int LineStart, int Column)> marks = [];
 
-    /// <summary>The closed folds: from the end of the line each shows on to the end of the last line it hides, carried
-    /// through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
-    private List<(int Start, int End)> folds = [];
+    /// <summary>The fold regions, closed or opened: from the end of the line each shows on to the end of its last line,
+    /// carried through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
+    private List<FoldRegion> folds = [];
 
     public string? LineComment { get; init; }
 
@@ -121,19 +129,19 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// <summary>Folds and closes lines <paramref name="first"/> to <paramref name="last"/> of <paramref name="text"/>:
     /// the first shown, the rest hidden behind it.</summary>
     public void Fold(TextSnapshot text, int first, int last) =>
-        folds = [.. folds.Append((Start: text.GetLine(first).End, End: text.GetLine(last).End)).OrderBy(f => f.Start)];
+        folds = [.. folds.Append(new FoldRegion(text.GetLine(first).End, text.GetLine(last).End, string.Empty, Folded: true)).OrderBy(f => f.Start).ThenByDescending(f => f.End)];
 
     public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text)
     {
         List<(int First, int Last)> hidden = [];
-        foreach ((int start, int end) in folds)
+        foreach (FoldRegion fold in folds)
         {
-            if (start > end || end > text.Length)
+            if (!fold.Folded || fold.Start > fold.End || fold.End > text.Length)
             {
                 continue;
             }
-            int first = text.GetLineFromOffset(start) + 1;
-            int last = text.GetLineFromOffset(end);
+            int first = text.GetLineFromOffset(fold.Start) + 1;
+            int last = text.GetLineFromOffset(fold.End);
             if (last >= first)
             {
                 TextEditing.Join(hidden, first, last);
@@ -143,7 +151,17 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     }
 
     public void OpenFold(TextSnapshot text, int line) =>
-        folds.RemoveAll(f => f.End <= text.Length && text.GetLineFromOffset(f.Start) <= line && line <= text.GetLineFromOffset(f.End));
+        folds = [.. folds.Select(f => f.End <= text.Length && text.GetLineFromOffset(f.Start) <= line && line <= text.GetLineFromOffset(f.End) ? f with { Folded = false } : f)];
+
+    public IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text) => FoldActions.Lines(text, folds);
+
+    public void RunFolding(TextSnapshot text, int line, string action)
+    {
+        if (FoldActions.Folded(text, folds, line, action) is { } folded)
+        {
+            folds = [.. folds.Select((f, i) => f with { Folded = folded[i] })];
+        }
+    }
 
     /// <summary>The marks carried through edits made to the text (sorted, in the old text's coordinates), as an editor's
     /// anchors carry them: one in text taken out lands where it was taken. Each then keeps the column it reached on a
@@ -151,9 +169,9 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after)
     {
         // A fold whose last lines a change took ends at the end of the line before them, as a region ends at a line's end.
-        folds = [.. folds.Select(f => (TextEditing.MapOffset(f.Start, edits, afterInsertions: true), TextEditing.MapOffset(f.End, edits, afterInsertions: false)))
-            .Select(f => f.Item2 > f.Item1 && f.Item2 <= after.Length && VimMotions.LineOf(after, f.Item2) is { Line: > 0 } line && line.Start == f.Item2
-                ? (f.Item1, after.GetLine(line.Line - 1).End) : f)];
+        folds = [.. folds.Select(f => f with { Start = TextEditing.MapOffset(f.Start, edits, afterInsertions: true), End = TextEditing.MapOffset(f.End, edits, afterInsertions: false) })
+            .Select(f => f.End > f.Start && f.End <= after.Length && VimMotions.LineOf(after, f.End) is { Line: > 0 } line && line.Start == f.End
+                ? f with { End = after.GetLine(line.Line - 1).End } : f)];
         foreach (char name in marks.Keys.ToList())
         {
             (int at, int lineStart, int column) = marks[name];

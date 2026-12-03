@@ -175,6 +175,9 @@ public sealed partial class Vim
     /// <summary>The marks a mark command sets, which a delete of their line erases.</summary>
     private const string Marked = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+    /// <summary>The marks a delete of their line erases: those a mark command sets and where insert mode last stopped.</summary>
+    private const string Erased = Marked + "^";
+
     /// <summary>The marks a join carries along: those a mark command sets and the visual stretch's.</summary>
     private const string JoinedMarks = Marked + "'<>[]";
 
@@ -182,7 +185,7 @@ public sealed partial class Vim
     /// own (a change's but its first, which it keeps), any other the lines between its ends.</summary>
     private static void EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view)
     {
-        foreach (char name in Marked)
+        foreach (char name in Erased)
         {
             if (view.Mark(name, text) is { } at && text.GetLineFromOffset(at) is int line
                 && stretches.Any(s => s.Lines ? line >= s.First + (change ? 1 : 0) && line <= s.Last : line > s.First && line < s.Last))
