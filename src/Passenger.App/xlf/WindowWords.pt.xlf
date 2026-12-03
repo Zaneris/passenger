@@ -1777,6 +1777,21 @@ Torná-los graváveis?</target>
         <target state="translated" state-qualifier="leveraged-mt">Substituir</target>
         <note>The button replacing a file or folder of the same name with what is pasted.</note>
       </trans-unit>
+      <trans-unit id="ReplacingForGoodAsked">
+        <source>{name} is too large for Undo to keep, and the Trash cannot take it ({why}), so replacing it cannot be undone. Replace it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} é grande demais para Desfazer guardar, e a Lixeira não pode recebê-lo ({why}), então substituí-lo não pode ser desfeito. Substituir?</target>
+        <note>The question before an export replaces a file ({name}) where it or the export is larger than Undo keeps and the file cannot go to the Trash; {why} is the system's words or OtherLinksShareIt. Its button is ReplaceAnswer.</note>
+      </trans-unit>
+      <trans-unit id="OtherLinksShareIt">
+        <source>other hard links share it</source>
+        <target state="translated" state-qualifier="leveraged-mt">outros links físicos o compartilham</target>
+        <note>Why a file cannot go to the Trash as an export replaces it: other hard links name the same file, which the export writes into. Said inside ReplacingForGoodAsked.</note>
+      </trans-unit>
+      <trans-unit id="KeptPastUndo">
+        <source>it was kept, as replacing it could not be undone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele foi mantido, pois substituí-lo não poderia ser desfeito</target>
+        <note>Why an export wrote nothing: the person kept the file there, which it would have replaced past Undo. Said after "{file} was not written:".</note>
+      </trans-unit>
       <trans-unit id="NotMoved">
         <source>{name} could not be moved: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível mover {name}: {why}</target>

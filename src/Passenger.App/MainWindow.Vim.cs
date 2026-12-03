@@ -326,7 +326,7 @@ public partial class MainWindow
     private async Task SaveThenCloseAsync()
     {
         ActionContext asked = Editors.Active is { } file ? TabContext(Editors.ActiveGroup, file) : Context();
-        if (asked.File is { IsModified: true })
+        if (asked.Shown is { IsModified: true })
         {
             await SaveExplicitly(all: false);
         }

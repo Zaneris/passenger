@@ -517,7 +517,7 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Changed elsewhere", Scalar(folder, "SELECT Name FROM Products WHERE Id = 1"));
                 Assert.Equal("a note", Scalar(folder, "SELECT Note FROM Products WHERE Id = 2"));
             });
-            Flow.Step("a table, a filtered table and a result export to CSV, JSON and SQL inserts, one over a CSV of the folder is one command of Undo with Local History keeping what it held, a million rows streamed holding a row at a time, and Stop leaves the file as it was", () =>
+            Flow.Step("a table, a filtered table and a result export to CSV, JSON and SQL inserts, one over a CSV of the folder is one command of Undo with Local History keeping what it held, a million rows streamed holding a row at a time, Stop leaves the file as it was, and one over a CSV larger than Local History keeps is undone from the Trash", () =>
             {
                 string exports = TestFolders.Create("database-exports-");
                 List<string> told = Told(window);
@@ -543,6 +543,10 @@ public sealed partial class DatabaseTests
                 Filter(window, "product 1");
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 16 }, "Products whose names hold product 1");
                 Tab<CellGrid>(window, "DatabaseTabResults").Focus();
+                // The table's tab is shown, but no file: an action on the file shown greys, one on the tab stays.
+                ActionContext shown = window.Actions.Context();
+                Assert.True((window.Actions.WhyNot(AppActions.ShowFilePath, shown)?.Shown, window.Actions.WhyNot(AppActions.CloseTab, shown)?.Shown) == (Refusals.NoFile.Shown, null),
+                    $"With the table's tab shown, File Path says {window.Actions.WhyNot(AppActions.ShowFilePath, shown)?.Shown ?? "nothing"} and Close Tab {window.Actions.WhyNot(AppActions.CloseTab, shown)?.Shown ?? "nothing"}");
                 Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run from the table");
                 dialog = Dialog<DatabaseExportDialog>(window);
                 Field<ComboBox>(dialog, "ExportFormat").SelectedIndex = (int)ExportFormat.Json;
@@ -637,6 +641,53 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => told.Contains("Export stopped: big.csv is as it was"), () => string.Join("; ", told));
                 Assert.Equal(written, new FileInfo(big).Length);
                 Assert.Empty(Directory.GetFiles(exports, "*" + FileText.SaveSuffix));
+
+                // Over a CSV larger than Local History keeps: Undo brings the one there back from the Trash, Redo puts it there again.
+                string trash = TestFolders.Create("database-trash-");
+                Trash.Folder = trash;
+                Func<string, string, string, Task<bool>> confirms = window.Confirm;
+                window.Confirm = (_, _, _) => Task.FromResult(true);
+                try
+                {
+                    string large = Path.Combine(exports, "large.csv");
+                    using (StreamWriter writer = new(large))
+                    {
+                        for (int row = 0; row < 1_400_000; row++)
+                        {
+                            writer.Write("kept,by,the,person,30\n");
+                        }
+                    }
+                    long largeHeld = new FileInfo(large).Length;
+                    Assert.True(largeHeld > FileText.KeptLimit, $"large.csv holds {largeHeld:N0} bytes, no more than Local History keeps");
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Products"));
+                    Ui.ChooseFromMenu(tree, "Export Data…");
+                    dialog = Dialog<DatabaseExportDialog>(window);
+                    Field<ComboBox>(dialog, "ExportFormat").SelectedIndex = (int)ExportFormat.Csv;
+                    Field<TextBox>(dialog, "ExportFile").Text = large;
+                    Ui.ClickButton(dialog, "Export");
+                    Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 105 rows of Products to large.csv", StringComparison.Ordinal)), () => string.Join("; ", told));
+                    Assert.Equal("Id,Name,Note", File.ReadLines(large).First());
+                    Passenger.App.Editors.CommandHistory.Command replaced = window.EditorArea.Commands.ToUndo(null)
+                        ?? throw new Xunit.Sdk.XunitException($"The export over large.csv left no command for Undo to take back: {window.Status}");
+                    Assert.True(replaced.Name.English == "Export Data" && Directory.GetFiles(trash).Select(f => new FileInfo(f).Length).SequenceEqual([largeHeld]),
+                        $"The export over large.csv is {replaced.Name.English} for Undo and the Trash holds {string.Join(", ", Directory.GetFiles(trash).Select(f => $"{Path.GetFileName(f)} ({new FileInfo(f).Length:N0} bytes)"))}");
+                    long exportLength = new FileInfo(large).Length;
+                    window.ExplorerView.Reveal(Path.Combine(folder, "Program.cs"));
+                    Ui.Settle();
+                    Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name == "Program.cs"));
+                    Ui.Run(window, EditorActions.Undo);
+                    Ui.WaitFor(() => File.Exists(large) && new FileInfo(large).Length == largeHeld && Directory.GetFiles(trash).Select(f => new FileInfo(f).Length).SequenceEqual([exportLength]),
+                        () => $"Undo of the export to bring large.csv back from the Trash, the export going there: {window.Status}");
+                    Ui.Run(window, EditorActions.Redo);
+                    Ui.WaitFor(() => File.Exists(large) && new FileInfo(large).Length == exportLength && Directory.GetFiles(trash).Select(f => new FileInfo(f).Length).SequenceEqual([largeHeld]),
+                        () => $"Redo of the export to put large.csv in the Trash again and the export back: {window.Status}");
+                    Assert.Equal("Id,Name,Note", File.ReadLines(large).First());
+                }
+                finally
+                {
+                    window.Confirm = confirms;
+                    Trash.Folder = null;
+                }
             });
             Flow.Step("a CSV imports into an existing table by its columns' names, a JSON file into a new table typed from its rows, and the first refused row writes nothing", () =>
             {

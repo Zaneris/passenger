@@ -348,30 +348,32 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>Writes a file whole as <paramref name="fill"/> makes its bytes in <paramref name="encoding"/> (an export's rows),
     /// never held whole, as <see cref="Save"/> writes, through a temporary file put in its place where <paramref name="placing"/>,
-    /// told the bytes written, runs the put it is given (in a command of Undo): a read-only file refused, its metadata kept,
-    /// Local History told what it held and holds (<see cref="KeptLimit"/>). A failure or a stop of the fill's is thrown, the
-    /// file left as it was, as it is where the put never runs.</summary>
-    public static Task WriteAsync(string path, Encoding encoding, Func<Stream, Task> fill, Func<long, Action, Task> placing)
+    /// told the bytes written, runs the put it is given (in a command of Undo), told where the file it replaces went if set
+    /// aside first (the Trash): a read-only file refused, its metadata kept, Local History told what it held and holds (<see
+    /// cref="KeptLimit"/>). A failure or a stop of the fill's is thrown, the file left as it was, as where the put never runs.</summary>
+    public static Task WriteAsync(string path, Encoding encoding, Func<Stream, Task> fill, Func<long, Action<string?>, Task> placing)
     {
         string target = Path.GetFullPath(AtomicFile.Target(path));
         bool moved = false;
+        string? aside = null;
         return AtomicFile.WriteAsync(target, fill, ModeOf(target), SaveSuffix, (temporary, at) =>
         {
             moved = true;
-            if (OperatingSystem.IsMacOS() && File.Exists(at))
+            if (OperatingSystem.IsMacOS() && (aside ?? at) is var had && File.Exists(had))
             {
-                MacFileMetadata.Copy(at, temporary, encoding);
+                MacFileMetadata.Copy(had, temporary, encoding);
             }
             Placing?.Invoke(temporary);
             Over(temporary, at);
-        }, (written, put) => placing(written, () =>
+        }, (written, put) => placing(written, setAside =>
         {
+            aside = setAside;
             Writing?.Invoke(path);
             if (new FileInfo(target) is { Exists: true, IsReadOnly: true })
             {
                 throw new ReadOnlyFileException(path);
             }
-            byte[]? before = Wrote is not null && File.Exists(target) ? Before(target) : null;
+            byte[]? before = Wrote is not null && File.Exists(aside ?? target) ? Before(aside ?? target) : null;
             put();
             if (!moved && OperatingSystem.IsMacOS())
             {

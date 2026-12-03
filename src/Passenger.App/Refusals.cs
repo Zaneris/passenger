@@ -371,14 +371,18 @@ public static partial class Refusals
     /// <summary>Why the file shown cannot be saved (the one a diff's tab edits, <see cref="Workspace.OpenDocument.Saves"/>): none is
     /// shown, it is read-only, or it has nothing to save.</summary>
     public static Words? NeedsUnsaved(ActionContext context) =>
-        context.File?.Saves is not { } file ? NoFile : file.ReadOnlyWhy ?? (file.IsModified ? null : IsSaved(file.Name));
+        context.Shown?.Saves is not { } file ? NoFile : file.ReadOnlyWhy ?? (file.IsModified ? null : IsSaved(file.Name));
 
-    /// <summary>Why an action on the file shown cannot run: none is shown.</summary>
+    /// <summary>Why an action on the file shown cannot run: none is shown, or a tab of no file is (<see cref="ActionContext.File"/>).</summary>
     public static Words? NeedsFile(ActionContext context) => context.File is null ? NoFile : null;
 
-    /// <summary>Why a line of the file shown cannot be acted on: none is shown, or its tab holds no lines (a preview, a workbook).</summary>
+    /// <summary>Why an action on the tab shown, of a file or of none (<see cref="ActionContext.Shown"/>), cannot run: none is shown.</summary>
+    public static Words? NeedsTab(ActionContext context) => context.Shown is null ? NoFile : null;
+
+    /// <summary>Why a line of the file shown cannot be acted on: none is shown, or its tab holds no lines (a preview, a workbook,
+    /// a tab of no file), said as what it shows.</summary>
     public static Words? NeedsLines(ActionContext context) =>
-        context.File is not { } file ? NoFile : file.HoldsText ? null : ShownWithNoLines(file.Name, file.ShownAs ?? Words.Verbatim(string.Empty));
+        context.Shown is not { } shown ? NoFile : shown.HoldsText ? null : ShownWithNoLines(shown.Name, shown.ShownAs ?? Words.Verbatim(string.Empty));
 
     /// <summary>A 32-bit program debugged where the debugger's 32-bit host, which a release downloads the first time one is
     /// (<see cref="Debugging.X86DebuggerSource"/>), could not be had, and why: its download failed, did not match the

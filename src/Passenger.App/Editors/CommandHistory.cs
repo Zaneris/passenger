@@ -1235,9 +1235,10 @@ public sealed class CommandHistory
             return null;
         }
 
-        /// <summary>A file or folder the command made by copying another, at its path now, kept as each file in it was left
-        /// (<see cref="MadeFolders.Stamps"/>, read off the window's thread), never its bytes: its Undo moves it to the Trash
-        /// while it is as the copy left it, and its Redo moves it back from there.</summary>
+        /// <summary>A file or folder the command made by copying another, or wrote whole too large for Undo to hold its text (an
+        /// export), at its path now, kept as each file in it was left (<see cref="MadeFolders.Stamps"/>, read off the window's
+        /// thread), never its bytes: its Undo moves it to the Trash while it is as the command left it, and its Redo moves it
+        /// back from there.</summary>
         public async Task CopiedAsync(string path)
         {
             // Kept before the read, so an Undo meanwhile waits for the command.

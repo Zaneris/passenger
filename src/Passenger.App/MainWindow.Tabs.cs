@@ -67,7 +67,7 @@ public partial class MainWindow
         actions.Add(new IdeAction(A.PreviousTab, ActionTitles.PreviousTab, ActionGroups.EditorTabs, c => StepTab(c, -1)) { WhyNot = WhyNotStepTab, Menus = [new MenuPlace(TabsMenu, 0, 1)], FromTerminal = true });
         actions!.Add(new IdeAction(A.PinTab, ActionTitles.PinTab, ActionGroups.EditorTabs, c => TabOf(c)!.Value.Group.Pin(TabOf(c)!.Value.File, !Pinned(c)))
         {
-            WhyNot = Refusals.NeedsFile,
+            WhyNot = Refusals.NeedsTab,
             Menus = [new MenuPlace(TabsMenu, 0, 2)],
             TitleIn = c => Pinned(c) ? ActionTitles.UnpinTab : ActionTitles.PinTab,
         });
@@ -75,7 +75,7 @@ public partial class MainWindow
         // The split worked in loses its tab; the file stays open in any other.
         actions.Add(new IdeAction(A.CloseTab, ActionTitles.CloseTab, ActionGroups.Ide, c => Editors.CloseTab(TabOf(c)!.Value.Group, TabOf(c)!.Value.File))
         {
-            WhyNot = Refusals.NeedsFile,
+            WhyNot = Refusals.NeedsTab,
             Menus = [new MenuPlace("File", 1, 2), new MenuPlace(TabsMenu, 1, 0)],
             TitleIn = c => c.Tab is null ? ActionTitles.CloseTab : ActionTitles.CloseTabInMenu,
         });
@@ -83,7 +83,7 @@ public partial class MainWindow
             c => Closes(c, (tab, _) => tab.Document != TabOf(c)!.Value.File, WindowWords.NoOtherUnpinnedTab), (1, 1));
         Tab(A.CloseAllTabs, ActionTitles.CloseAllTabs, c => Editors.CloseAllTabs(TabOf(c)!.Value.Group), c => Closes(c, (_, _) => true, WindowWords.EveryTabPinned), (1, 2));
         Tab(A.CloseUnpinned, ActionTitles.CloseUnpinned, c => Editors.CloseUnpinned(c.Tab?.Group),
-            c => Refusals.NeedsFile(c) ?? ((c.Tab is { } tab ? [tab.Group] : Editors.Groups).Any(g => EditorArea.Unpinned(g, (_, _) => true).Count > 0) ? null : WindowWords.EveryTabPinned), (1, 3));
+            c => Refusals.NeedsTab(c) ?? ((c.Tab is { } tab ? [tab.Group] : Editors.Groups).Any(g => EditorArea.Unpinned(g, (_, _) => true).Count > 0) ? null : WindowWords.EveryTabPinned), (1, 3));
         Tab(A.CloseTabsLeft, ActionTitles.CloseTabsLeft, c => Editors.CloseToSide(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, left: true),
             c => Closes(c, (_, index) => index < IndexOf(c), WindowWords.NoUnpinnedTabLeft), (1, 4));
         Tab(A.CloseTabsRight, ActionTitles.CloseTabsRight, c => Editors.CloseToSide(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, left: false),
@@ -105,8 +105,8 @@ public partial class MainWindow
         Tab(A.PreviousSplit, ActionTitles.PreviousSplit, _ => Editors.StepSplit(-1), _ => NotSplit(null), (2, 6), ["Previous Splitter"]);
 
         // The Window menu keeps these two after its Editor Tabs.
-        Add(A.MoveToOppositeGroup, ActionTitles.MoveToOppositeGroup, ActionGroups.EditorTabs, c => Editors.MoveToOpposite(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), c => Refusals.NeedsFile(c) ?? NotSplit(c), ("Window", 2, 0));
-        Add(A.OpenInNewWindow, ActionTitles.OpenInNewWindow, ActionGroups.EditorTabs, c => Editors.OpenInNewWindow(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), Refusals.NeedsFile, ("Window", 2, 1));
+        Add(A.MoveToOppositeGroup, ActionTitles.MoveToOppositeGroup, ActionGroups.EditorTabs, c => Editors.MoveToOpposite(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), c => Refusals.NeedsTab(c) ?? NotSplit(c), ("Window", 2, 0));
+        Add(A.OpenInNewWindow, ActionTitles.OpenInNewWindow, ActionGroups.EditorTabs, c => Editors.OpenInNewWindow(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), Refusals.NeedsTab, ("Window", 2, 1));
 
         actions.Add(new IdeAction(A.RestoreDefaultLayout, ActionTitles.RestoreDefaultLayout, ActionGroups.ToolWindows, _ => Dock.RestoreDefault())
         {
@@ -115,14 +115,14 @@ public partial class MainWindow
         });
 
         Words? Closes(ActionContext c, Func<EditorTab, int, bool> which, Words none) =>
-            Refusals.NeedsFile(c) ?? (EditorArea.Unpinned(TabOf(c)!.Value.Group, which).Count > 0 ? null : none);
+            Refusals.NeedsTab(c) ?? (EditorArea.Unpinned(TabOf(c)!.Value.Group, which).Count > 0 ? null : none);
 
         int IndexOf(ActionContext c) => TabOf(c)!.Value.Group.Tabs.Select(t => t.Document).ToList().IndexOf(TabOf(c)!.Value.File);
 
         Words? NotSplit(ActionContext? c) => Editors.IsSplit(c is null ? Editors.ActiveGroup : GroupOf(c)) ? null : WindowWords.EditorNotSplit;
 
         // A tool window's view stands in one place, so its tab moves between groups but is never shown twice.
-        Words? Splits(ActionContext c) => Refusals.NeedsFile(c) ?? (TabOf(c)?.File.Tool is { } tool ? WindowWords.ShownInOnePlace(tool.Window.Title) : null);
+        Words? Splits(ActionContext c) => Refusals.NeedsTab(c) ?? (TabOf(c)?.File.Tool is { } tool ? WindowWords.ShownInOnePlace(tool.Window.Title) : null);
     }
 
     /// <summary>The theme's default layout as the dock's default, once every tool window is added: what the window opens on
@@ -153,7 +153,7 @@ public partial class MainWindow
 
     /// <summary>The tab an action acts on: the one whose menu it was chosen from, else the one the active group shows.</summary>
     private (EditorGroup Group, OpenDocument File)? TabOf(ActionContext context) =>
-        context.Tab ?? (context.File is { } file ? (Editors.ActiveGroup, file) : null);
+        context.Tab ?? (context.Shown is { } shown ? (Editors.ActiveGroup, shown) : null);
 
     private EditorGroup GroupOf(ActionContext context) => context.Tab?.Group ?? Editors.ActiveGroup;
 
@@ -179,7 +179,7 @@ public partial class MainWindow
         }
     }
 
-    private Words? WhyNotStepTab(ActionContext context) => TabsWithKeys(context) is null ? Refusals.NeedsFile(context) : null;
+    private Words? WhyNotStepTab(ActionContext context) => TabsWithKeys(context) is null ? Refusals.NeedsTab(context) : null;
 
     /// <summary>The tabs of what has the keys: those of the nearest part holding them (the Terminal's shells), else the
     /// first of the tool window with them, its header's before its view's; null where the editors have them.</summary>

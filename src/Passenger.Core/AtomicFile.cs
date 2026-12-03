@@ -156,6 +156,10 @@ public static partial class AtomicFile
         }
     }
 
+    /// <summary>Whether a write of a file goes into the file itself, as another hard link names it (macOS and Linux), where
+    /// a write puts a new file in its place. Reads the disk.</summary>
+    public static bool WritesInPlace(string path) => !OperatingSystem.IsWindows() && UnixFileMetadata.Of(Path.GetFullPath(path)) is { Links: > 1 };
+
     /// <summary>A temporary file written whole put in its file's place, or written into it where another hard link names it.</summary>
     private static void Place(string temporary, string path, string full, Replaced replaced, UnixFileMode? mode, Action<string, string> put)
     {

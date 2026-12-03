@@ -132,9 +132,13 @@ public partial class MainWindow
     /// <summary>The find bar Find Next and Find Previous go on in: a console's with the keys, a diff window's, else the editors'.</summary>
     private Editors.FindBar FindGoesOn(ActionContext context) => ConsoleFind(context) ?? DiffWindowOf(context)?.Find ?? Editors.FindBar;
 
-    /// <summary>Why Find Next and Find Previous go nowhere: only the editors' bar is at hand, and no file is open.</summary>
+    /// <summary>Why Find Next and Find Previous go nowhere: only the editors' bar is at hand, and it finds in nothing shown.</summary>
     private Words? WhyFindGoesNowhere(ActionContext context) =>
-        ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : Refusals.NeedsFile(context);
+        ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
+
+    /// <summary>Why the editors' find bar finds in nothing shown: no file is shown, nor a diff's tab, whose sides it finds in
+    /// (<see cref="Editors.EditorArea.FindBar"/>).</summary>
+    private static Words? NeedsFindBar(ActionContext context) => context.Shown?.Diff is not null ? null : Refusals.NeedsFile(context);
 
     /// <summary>The diff of the diff window the keys are in (one of its own over the IDE's), whose Find is its own; null
     /// elsewhere, a diff's tab among them, whose Find is the editors'.</summary>
@@ -271,16 +275,16 @@ public partial class MainWindow
                 Editors.ShowFind(replace: false);
             }
         }, c => c.ToolWindow?.Id is ToolWindowIds.Tests or ToolWindowIds.Problems or ToolWindowIds.StepLibrary or ToolWindowIds.Coverage or ToolWindowIds.Modules || c.ToolWindow?.Id == ToolWindowIds.Explorer && Explorer.Tree.Root is not null || ConsoleFind(c) is not null
-            || DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 0));
+            || DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
-            c => DiffWindowOf(c) is not null ? null : Refusals.NeedsFile(c), ("Edit/Find", 0, 1));
+            c => DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));
         Add(A.FindPrevious, ActionTitles.FindPrevious, ActionGroups.Ide, c => FindGoesOn(c).Previous(), WhyFindGoesNowhere, ("Edit/Find", 0, 3));
-        Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: true), Refusals.NeedsFile, ("Edit/Find", 0, 4));
-        Add(A.FindPreviousWordAtCaret, ActionTitles.FindPreviousWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: false), Refusals.NeedsFile,
+        Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: true), NeedsFindBar, ("Edit/Find", 0, 4));
+        Add(A.FindPreviousWordAtCaret, ActionTitles.FindPreviousWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: false), NeedsFindBar,
             ("Edit/Find", 0, 5));
-        Add(A.FindInSelection, ActionTitles.FindInSelection, ActionGroups.Ide, _ => Editors.FindBar.ToggleInSelection(), Refusals.NeedsFile, ("Edit/Find", 0, 6));
-        Add(A.IncrementalSearch, ActionTitles.IncrementalSearch, ActionGroups.Ide, _ => Editors.FindBar.OpenEmpty(), Refusals.NeedsFile, ("Edit/Find", 0, 7));
+        Add(A.FindInSelection, ActionTitles.FindInSelection, ActionGroups.Ide, _ => Editors.FindBar.ToggleInSelection(), NeedsFindBar, ("Edit/Find", 0, 6));
+        Add(A.IncrementalSearch, ActionTitles.IncrementalSearch, ActionGroups.Ide, _ => Editors.FindBar.OpenEmpty(), NeedsFindBar, ("Edit/Find", 0, 7));
         Add(A.FindInFiles, ActionTitles.FindInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: false, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 0));
         Add(A.ReplaceInFiles, ActionTitles.ReplaceInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: true, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 1));
         Add(A.ExtendSelection, ActionTitles.ExtendSelection, ActionGroups.Editor, _ => ExtendSelection(), Refusals.NeedsFile, ("Edit", 2, 1));
@@ -436,7 +440,7 @@ public partial class MainWindow
                 InEditor = true,
                 WhyNot = context => ExplorerEdits(id, context) ? WhyNotOnRow(id, context)
                     : context.Focused is SelectableWords words && WordsEdits.ContainsKey(id) ? WhyNotInWords(words, id)
-                    : context.File is null && context.Focused is not (TextBox or CodeEditor) ? Refusals.NoFile
+                    : context.Shown is null && context.Focused is not (TextBox or CodeEditor) ? Refusals.NoFile
                     : id is E.Undo or E.Redo && TableSteps(context) is { } table ? table.WhyNotStep(id == E.Redo)
                     : E.IsChange(id) ? ChangeRefused(id, context) : null,
                 TitleIn = id == E.Delete ? context => DeleteTitle(context) ?? title : null,
@@ -462,7 +466,7 @@ public partial class MainWindow
         : context.ReadOnlyWhy)?.Shown;
 
     /// <summary>The table whose changes not yet written Undo and Redo step through: the one shown, unless a box of its has the keys.</summary>
-    private static Database.DatabaseTableTab? TableSteps(ActionContext context) => context.Focused is TextBox ? null : context.File?.DatabaseTable;
+    private static Database.DatabaseTableTab? TableSteps(ActionContext context) => context.Focused is TextBox ? null : context.Shown?.DatabaseTable;
 
     private void Edit(string action, ActionContext context)
     {

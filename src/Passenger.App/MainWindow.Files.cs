@@ -950,10 +950,10 @@ public partial class MainWindow
     }
 
     /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes off the window's
-    /// thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command of Undo, whose texts Undo
-    /// holds, where neither it nor the file it replaces is larger than Local History keeps, else as a change none takes back;
-    /// Local History given the old bytes, an open file taking the new. Null once written, else why not (its folder gone, it
-    /// read-only, or the window's writes refusing); a failure or a stop of the fill's, the disk's too, is thrown.</summary>
+    /// thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command of Undo: one holding
+    /// texts where neither file is larger than Local History keeps, else one keeping them as a delete does (<see
+    /// cref="ReplaceWholeAsync"/>). Null once written, else why not (its folder gone, it read-only, the window's writes
+    /// refusing, or the person keeping a file Undo could not bring back); a failure of the fill's or the disk's is thrown.</summary>
     private async Task<Words?> ExportAsync(Words command, string path, Encoding encoding, Func<Stream, Task> fill)
     {
         if (await WhyNotExportedAsync(path) is { } refused)
@@ -963,16 +963,95 @@ public partial class MainWindow
         Words? placed = null;
         await BackgroundWork.Run(() => FileText.WriteAsync(path, encoding, fill, async (written, put) =>
         {
-            bool kept = written <= FileText.KeptLimit && !(File.Exists(path) && new FileInfo(path).Length > FileText.KeptLimit);
-            placed = await UiThread.InvokeAsync(() => kept ? ChangeFileAsync(command, [path], Put) : ChangeFileAsync([path], Put, null));
+            string target = PathNames.Canonical(path);
+            bool kept = written <= FileText.KeptLimit && !(File.Exists(target) && new FileInfo(target).Length > FileText.KeptLimit);
+            placed = await UiThread.InvokeAsync(() => kept ? ChangeFileAsync(command, [path], Put) : ReplaceWholeAsync(command, target, put));
 
             Words? Put()
             {
-                put();
+                put(null);
                 return null;
             }
         }));
         return placed;
+    }
+
+    /// <summary>A file the person named put in place by <paramref name="put"/> where it, or the file it replaces, is larger
+    /// than Local History keeps, so no Undo holds their texts: one command of Undo all the same, the file there first moved to
+    /// the Trash as a delete moves it and the new one kept as it was left, never its bytes (<see cref="TrashedWholeAsync"/>).
+    /// One the Trash cannot take (refused, or another hard link naming it, as the write goes into it) is replaced past Undo
+    /// only once the person says so, asked before it is. Null once written, else why not.</summary>
+    private async Task<Words?> ReplaceWholeAsync(Words command, string target, Action<string?> put)
+    {
+        (Words? problem, Words? unkept) = await TrashedWholeAsync(command, target, put);
+        if (unkept is null)
+        {
+            return problem;
+        }
+        return await ConfirmAsync(command, WindowWords.ReplacingForGoodAsked(Path.GetFileName(target), unkept), WindowWords.ReplaceAnswer, null)
+            ? await ChangeFileAsync([target], () =>
+            {
+                put(null);
+                return null;
+            }, null)
+            : WindowWords.KeptPastUndo;
+    }
+
+    /// <summary>A file put in place by <paramref name="put"/> as one command of Undo whose files are kept as a delete keeps
+    /// them: the file there moved to the Trash (<see cref="CommandHistory.Recording.Deleted"/>) and the new one kept as it was
+    /// left (<see cref="CommandHistory.Recording.CopiedAsync"/>), so Undo moves the new one to the Trash and brings the old
+    /// back, and Redo the other way. Why it was refused, all of it taken back, or why the file there cannot go to the Trash,
+    /// nothing done; both null once written.</summary>
+    private async Task<(Words? Problem, Words? Unkept)> TrashedWholeAsync(Words command, string target, Action<string?> put)
+    {
+        using CommandHistory.Recording made = Editors.Commands.Record(command);
+        if ((await made.ClearAsync([target]) ?? SaveBeforeWriting([target])) is { } refused)
+        {
+            return (refused, null);
+        }
+        Words? unkept = null;
+        Words? problem;
+        try
+        {
+            problem = Following([target], () =>
+            {
+                Trashed? went = null;
+                if (File.Exists(target))
+                {
+                    if (AtomicFile.WritesInPlace(target))
+                    {
+                        unkept = WindowWords.OtherLinksShareIt;
+                        return null;
+                    }
+                    try
+                    {
+                        went = Trash.Move(target);
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    {
+                        unkept = RefusedException.Of(error);
+                        return null;
+                    }
+                    made.Deleted(target, went);
+                }
+                put(went?.At);
+                FollowWritten([target]);
+                return (Words?)null;
+            });
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            problem = RefusedException.Of(error);
+        }
+        if (problem is not null)
+        {
+            return (await made.TakenBackAsync(problem), null);
+        }
+        if (unkept is null)
+        {
+            await made.CopiedAsync(target);
+        }
+        return (null, unkept);
     }
 
     /// <summary>Why an export may not write a file, asked before it writes a byte: its folder gone, or the file read-only,

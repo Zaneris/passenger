@@ -1426,6 +1426,18 @@ Make them writable?</value>
     <value>Replace</value>
     <comment>The button replacing a file or folder of the same name with what is pasted.</comment>
   </data>
+  <data name="ReplacingForGoodAsked" xml:space="preserve">
+    <value>{name} is too large for Undo to keep, and the Trash cannot take it ({why}), so replacing it cannot be undone. Replace it?</value>
+    <comment>The question before an export replaces a file ({name}) where it or the export is larger than Undo keeps and the file cannot go to the Trash; {why} is the system's words or OtherLinksShareIt. Its button is ReplaceAnswer.</comment>
+  </data>
+  <data name="OtherLinksShareIt" xml:space="preserve">
+    <value>other hard links share it</value>
+    <comment>Why a file cannot go to the Trash as an export replaces it: other hard links name the same file, which the export writes into. Said inside ReplacingForGoodAsked.</comment>
+  </data>
+  <data name="KeptPastUndo" xml:space="preserve">
+    <value>it was kept, as replacing it could not be undone</value>
+    <comment>Why an export wrote nothing: the person kept the file there, which it would have replaced past Undo. Said after "{file} was not written:".</comment>
+  </data>
   <data name="NotMoved" xml:space="preserve">
     <value>{name} could not be moved: {why}</value>
     <comment>Why a file or folder was not moved.</comment>

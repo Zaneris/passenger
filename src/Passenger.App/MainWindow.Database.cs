@@ -272,7 +272,7 @@ public partial class MainWindow
             {
                 WhyNot = _ => Editors.Active?.DatabaseTable is not { } table ? Refusals.NoDatabaseTable : why(table) ?? PersonsOwn(),
                 Menus = [new MenuPlace("Tools/Database", 2, at)],
-                TitleIn = named is null ? null : context => context.File?.DatabaseTable is { HoldsDocuments: true } tab ? named(tab.Noun) : title,
+                TitleIn = named is null ? null : context => context.Shown?.DatabaseTable is { HoldsDocuments: true } tab ? named(tab.Noun) : title,
             });
         }
 
@@ -443,7 +443,7 @@ public partial class MainWindow
     private ActionContext DatabaseContext()
     {
         ActionContext now = actions!.Context();
-        return new ActionContext(now.File, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
+        return new ActionContext(now.Shown, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
     }
 
     /// <summary>Sign Out: the sign-in Passenger keeps for the chosen connection forgotten, its Entra ID account's (every
@@ -971,7 +971,7 @@ public partial class MainWindow
         {
             return new ExportFrom(chosen, null, null);
         }
-        if (context.File?.DatabaseTable is { } table)
+        if (context.Shown?.DatabaseTable is { } table)
         {
             return new ExportFrom(null, table, null);
         }
@@ -1066,7 +1066,7 @@ public partial class MainWindow
 
     private ImportTo? ImportOf(ActionContext context)
     {
-        if (context.ToolWindow?.Id != ToolWindowIds.Database && context.File?.DatabaseTable is { } shown && database?.Find(shown.Connection) is { } connection)
+        if (context.ToolWindow?.Id != ToolWindowIds.Database && context.Shown?.DatabaseTable is { } shown && database?.Find(shown.Connection) is { } connection)
         {
             return new ImportTo(connection, shown.Database, shown.Table.Schema, shown.Table);
         }
