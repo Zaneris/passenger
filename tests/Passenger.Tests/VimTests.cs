@@ -449,6 +449,9 @@ public sealed partial class VimTests
         Pressing(["a", "", "b"], 1, 1, "dV2iw"),
         Pressing(["x", "  a b", "", "  c"], 2, 3, "dv4iw"),
         Pressing(["a b", "", "c d"], 1, 3, "dv3aw"),
+        // Seeds 61075 and 91038: lines put over a block cutting a control character's mark go below the line its cursor stands on.
+        Pressing([" !", "\u0001 ", ""], 2, 1, "V3_2(y<C-v>]]f(p"),
+        Pressing(["        ", "    b_c \u001b", ""], 1, 6, "Sa<Esc><C-v>Gp"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
