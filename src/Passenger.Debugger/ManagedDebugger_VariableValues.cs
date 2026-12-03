@@ -564,7 +564,7 @@ public partial class ManagedDebugger
         {
             CorElementType.VOID => "void",
             CorElementType.BOOLEAN => room[0] != 0 ? "true" : "false",
-            CorElementType.CHAR => BinaryPrimitives.ReadInt16LittleEndian(room) is var v ? string.Create(CultureInfo.InvariantCulture, $"{v} '{(char)v}'") : throw new UnreachableException(),
+            CorElementType.CHAR => BinaryPrimitives.ReadUInt16LittleEndian(room) is var v ? string.Create(CultureInfo.InvariantCulture, $"{v} '{(char)v}'") : throw new UnreachableException(),
             CorElementType.I1 => ((sbyte)room[0]).ToString(CultureInfo.InvariantCulture),
             CorElementType.I2 => BinaryPrimitives.ReadInt16LittleEndian(room).ToString(CultureInfo.InvariantCulture),
             CorElementType.I4 => BinaryPrimitives.ReadInt32LittleEndian(room).ToString(CultureInfo.InvariantCulture),
