@@ -87,18 +87,23 @@ public partial class MainWindow
             Add(Sub("Git", Item(A.Annotate), Item(A.ShowDiff), Item(A.CompareWithRevision), Item(A.CompareWithBranch), Item(A.GetFromBranch), separator,
                 Item(A.ShowHistory), Item(A.ShowHistoryForSelection), separator, Item(A.RollbackLines)));
         }
-        ContextMenu menu = new() { ItemsSource = items, PlacementTarget = editor };
-        if (at is null)
+        OpenInEditor(new ContextMenu { ItemsSource = items }, editor, atPointer: at is not null);
+
+        static MenuEntry Item(string action) => new(action);
+        static MenuEntry Sub(string title, params MenuEntry[] entries) => new(null, title, entries);
+    }
+
+    /// <summary>Opens a menu an editor asks for: at the pointer that asked, or from the keyboard under the caret's line.</summary>
+    private void OpenInEditor(ContextMenu menu, CodeEditor editor, bool atPointer)
+    {
+        menu.PlacementTarget = editor;
+        if (!atPointer)
         {
-            // From the keyboard: under the caret's line.
             Point caret = editor.PointOf(editor.Selections.Primary.Caret);
             menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
             menu.PlacementRect = new Rect(caret, new Size(1, editor.LineHeight));
         }
         Open(menu, editor);
-
-        static MenuEntry Item(string action) => new(action);
-        static MenuEntry Sub(string title, params MenuEntry[] entries) => new(null, title, entries);
     }
 
     /// <summary>The menu key (Shift+F10): the menu of the place with the focus, in whichever of the IDE's windows it was

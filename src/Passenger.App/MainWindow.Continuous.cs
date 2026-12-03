@@ -37,7 +37,7 @@ public partial class MainWindow
             Words = ["Covering Tests", "Show Covering Tests", "Tests Covering Line"],
         });
         Editors.Opened += (_, document) => MarkReach(session, document);
-        Editors.ForEachGutter(gutter => gutter.Coverage.Asked = (line, mark) => ShowReachMenu(gutter.Editor, mark, line));
+        Editors.ForEachGutter(gutter => gutter.Coverage.Asked = (line, mark) => ShowReachMenu(gutter.Editor, mark, line, atPointer: true));
         // Work begun or ended (a build, a run of tests, a debugger's or profiler's start, a round's stage) may move its standing.
         work.Changed += (_, _) => session.Continuous.MachineChanged();
         Bottom.Tests.ContinuousRequested += (_, _) =>
@@ -121,11 +121,12 @@ public partial class MainWindow
             && of.Continuous.Map.Marks(document.Path, TestReachState.LinesOf(document.Text.Snapshot.ToString())) is { Count: > 0 } marks
             ? new ReachedLines(document.Text, marks) : null;
 
-    /// <summary>The menu on a line's mark: the tests that run the line, each with how it last ended, going to its code, and
-    /// Run These Tests.</summary>
-    private bool ShowReachMenu(CodeEditor editor, ReachedLine mark, int line)
+    /// <summary>The tests running a line, one menu wherever it is asked for: at the pointer from a press on the line's mark,
+    /// under the caret's line from Tests Running This Line…. The line's tests, each with how it last ended, going to its code,
+    /// and Run These Tests, greyed with why while they cannot run; a mark no test runs says so.</summary>
+    private bool ShowReachMenu(CodeEditor editor, ReachedLine mark, int line, bool atPointer)
     {
-        MenuFlyout menu = new();
+        ContextMenu menu = new();
         List<TestNode> nodes = [.. mark.Tests.Select(MethodOf).OfType<TestNode>()];
         if (mark.Tests.Length == 0)
         {
@@ -136,48 +137,30 @@ public partial class MainWindow
             menu.Items.Add(ToolWindows.ListMenus.Heading(TestingWords.LineRunBy(LineNumber(line), mark.Tests.Length)));
             foreach (string identity in mark.Tests)
             {
-                (Words shown, _, TestNode? node) = ReachedTestOf(identity);
+                (Words shown, TestNode? node) = ReachedTestOf(identity);
                 menu.Items.Add(ToolWindows.ListMenus.Item(shown, () => GoToTestCode(node)));
             }
             menu.Items.Add(new Separator());
             menu.Items.Add(ToolWindows.ListMenus.Item(TestingWords.RunTheseTests(nodes.Count), () => RunTests(() => session.Tests.RunAsync(Folder!, nodes)), WhyNotRunReached(nodes)));
         }
         ReachMenu = menu;
-        menu.Placement = PlacementMode.Pointer;
-        menu.ShowAt(editor, showAtPointer: true);
+        OpenInEditor(menu, editor, atPointer);
         return true;
     }
 
-    /// <summary>Tests Running This Line…: the tests continuous testing maps to the caret's line, offered at the caret as its
-    /// mark's menu offers them, each with how it last ended going to its code, and Run These Tests.</summary>
+    /// <summary>Tests Running This Line…: the menu of the caret's line's mark (<see cref="ShowReachMenu"/>), under the line.</summary>
     private void ShowTestsAtCaret(ActionContext context)
     {
         int line = context.Caret.Line;
-        if (context.File?.Reach?.At(line) is not { Tests.Length: > 0 } mark)
+        if (context.File?.Reach?.At(line) is { Tests.Length: > 0 } mark)
         {
-            return;
+            ShowReachMenu(context.Editor, mark, line, atPointer: false);
         }
-        List<TestNode> nodes = [.. mark.Tests.Select(MethodOf).OfType<TestNode>()];
-        List<CSharp.Choice> choices = [.. mark.Tests.Select(ReachedTestOf).Select(test => new CSharp.Choice(test.Shown, test.Class, (Action)(() => GoToTestCode(test.Node))))];
-        choices.Add(new CSharp.Choice(TestingWords.RunTheseTests(nodes.Count), WhyNotRunReached(nodes) ?? Words.Verbatim(string.Empty), (Action)(() =>
-        {
-            if (WhyNotRunReached(nodes) is { } why)
-            {
-                Refuse(why);
-                return;
-            }
-            RunTests(() => session.Tests.RunAsync(Folder!, nodes));
-        })));
-        Assist.OfferAtCaret(TestingWords.LineRunBy(LineNumber(line), mark.Tests.Length), choices, chosen =>
-        {
-            (chosen?.Value as Action)?.Invoke();
-            return Task.CompletedTask;
-        });
     }
 
-    /// <summary>A test a line's mark names, in the words its mark's menu says it in (with how it last ended), its class, and
-    /// the method the window's tree has of it, if any.</summary>
-    private (Words Shown, Words Class, TestNode? Node) ReachedTestOf(string identity)
+    /// <summary>A test a line's mark names, in the words its mark's menu says it in (with how it last ended), and the method
+    /// the window's tree has of it, if any.</summary>
+    private (Words Shown, TestNode? Node) ReachedTestOf(string identity)
     {
         TestNode? node = MethodOf(identity);
         string[] named = ContinuousTests.Named(identity).Method.Split('.');
@@ -188,7 +171,7 @@ public partial class MainWindow
             TestState.Skipped => "skipped",
             _ => "other",
         };
-        return (TestingWords.ReachedTest(state, node?.Name ?? named[^1]), Words.Verbatim(named.Length > 1 ? named[^2] : string.Empty), node);
+        return (TestingWords.ReachedTest(state, node?.Name ?? named[^1]), node);
     }
 
     /// <summary>Goes to a test method's code, where the tree knows its file.</summary>
@@ -204,8 +187,8 @@ public partial class MainWindow
     private Words? WhyNotRunReached(List<TestNode> nodes) =>
         session.Tests.IsBusy ? TestingWords.AlreadyRunning : nodes.Count == 0 ? TestingWords.NoneInWindow : null;
 
-    /// <summary>The tests menu of a line's mark last opened.</summary>
-    public MenuFlyout? ReachMenu { get; private set; }
+    /// <summary>The menu of the tests running a line last opened, from its mark or the caret.</summary>
+    public ContextMenu? ReachMenu { get; private set; }
 
     /// <summary>A test method of the tree by the identity continuous testing maps it by.</summary>
     private TestNode? MethodOf(string identity)

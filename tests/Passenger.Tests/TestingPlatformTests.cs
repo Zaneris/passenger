@@ -374,18 +374,20 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         CodeEditor editor = window.EditorArea.CodeEditor;
         double x = Enumerable.Range(0, 400).First(x => editor.IsOnGutterColumn(editor.Gutter!.Coverage, new Avalonia.Point(x, 0))) + 3;
         Ui.Click(editor, new Avalonia.Point(x, editor.PointOf(document.Text.Snapshot.GetLineStart(12)).Y + (editor.LineHeight / 2)));
-        Assert.Equal(["Line 13, run by 1 test", "Signs_a_negative (passed)", "Run This Test"],
-            Assert.IsType<MenuFlyout>(window.ReachMenu).Items.OfType<MenuItem>().Select(i => i.Header as string));
-        window.ReachMenu!.Hide();
-        // Tests Running This Line offers the same at the caret, greyed with why on a line no test runs.
+        ContextMenu pressed = window.ReachMenu ?? throw new Xunit.Sdk.XunitException("A press on line 13's mark opened no menu of its tests");
+        string[] Said(ContextMenu menu) => [.. menu.Items.OfType<MenuItem>().Select(i => $"{i.Header}{(ToolTip.GetTip(i) is string why ? $" (greyed: {why})" : string.Empty)}")];
+        Assert.Equal(["Line 13, run by 1 test", "Signs_a_negative (passed)", "Run This Test"], Said(pressed));
+        Assert.True(pressed.IsOpen && pressed.Placement == PlacementMode.Pointer, $"The mark's menu opened {(pressed.IsOpen ? $"at {pressed.Placement}" : "shut")}, not at the pointer");
+        pressed.Close();
+        // Tests Running This Line opens the same menu under the caret's line, greyed with why on a line no test runs.
         editor.GoTo(new TextPosition(17, 8));
         Assert.Equal("Continuous testing has mapped no test to line 18", window.Actions.WhyNot(AppActions.TestsAtLine, window.Actions.Context())?.Shown);
         editor.GoTo(new TextPosition(12, 8));
         Assert.True(window.Perform(AppActions.TestsAtLine));
         Ui.Settle();
-        Assert.True(window.Assist.OfferedTitle == "Line 13, run by 1 test" && window.Assist.Offered.SequenceEqual(["Signs_a_negative (passed)", "Run This Test"]),
-            $"Tests Running This Line offered {window.Assist.OfferedTitle}: [{string.Join(", ", window.Assist.Offered)}]");
-        Ui.Press(window, "ESCAPE");
+        Assert.True(window.ReachMenu is { IsOpen: true, Placement: PlacementMode.BottomEdgeAlignedLeft } atCaret && !ReferenceEquals(atCaret, pressed) && Said(atCaret).SequenceEqual(Said(pressed)),
+            $"Tests Running This Line opened [{string.Join(", ", window.ReachMenu is { } shown ? Said(shown) : [])}], not the mark's menu under the caret's line");
+        window.ReachMenu.Close();
         // An agent's tests_list of the line answers from the same map.
         string reaching = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(path: shapes, line: 13),
             "the tests an agent asks run line 13").Content[0]).Text;
