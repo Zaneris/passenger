@@ -105,15 +105,15 @@ public sealed class TestsView : DockPanel
                 }
             },
         });
-        ListMenus.Attach(tree, () => tree.SelectedItem is not TestNode chosen ? [] :
+        ListMenus.Attach(tree, () => tree.SelectedItem is not TestNode chosen || ActionItem is not { } item ? [] :
         [
-            ListMenus.Keyed(ToolWindowWords.RunTestsItem, AppActions.RunTests, () => RunRequested?.Invoke(this, false)),
-            ListMenus.Keyed(ToolWindowWords.DebugTestsItem, AppActions.DebugTests, () => RunRequested?.Invoke(this, true)),
-            ListMenus.Keyed(ToolWindowWords.RunUntilFailure, AppActions.RunTestsUntilFailure, () => UntilFailureRequested?.Invoke(this, EventArgs.Empty)),
-            ListMenus.Keyed(ToolWindowWords.RunWithCoverage, AppActions.CoverTests, () => Request(AppActions.CoverTests)),
+            item(AppActions.RunTests),
+            item(AppActions.DebugTests),
+            item(AppActions.RunTestsUntilFailure),
+            item(AppActions.CoverTests),
             new Separator(),
-            ListMenus.Keyed(ToolWindowWords.NewTestSession, AppActions.NewTestSession, () => Request(AppActions.NewTestSession)),
-            ListMenus.Keyed(ToolWindowWords.AppendToSession, AppActions.AppendToTestSession, () => Request(AppActions.AppendToTestSession)),
+            item(AppActions.NewTestSession),
+            item(AppActions.AppendToTestSession),
             ListMenus.Remove(model.Shown is { } session ? ToolWindowWords.RemoveFromSession(session.Name) : ToolWindowWords.RemoveFromSessionNone, TakeOutChosen,
                 model.Shown is null ? Refusals.NoSessionShown : null),
             new Separator(),
@@ -172,7 +172,7 @@ public sealed class TestsView : DockPanel
         Border topBar = ToolBars.Top(bar);
         ShowFilters();
         ShowPlaceholder();
-        stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ToolWindowWords.StopTests, Request);
+        stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ActionTitles.StopTests, Request);
         stop.IsEnabled = false;
         continuous = ToolButtons.Toggle(IconKeys.History, ActionTitles.ContinuousTesting);
         ActionTips.Set(continuous, AppActions.ContinuousTesting, ActionTitles.ContinuousTesting);
@@ -184,14 +184,14 @@ public sealed class TestsView : DockPanel
         };
         Border leftBar = ToolBars.Side(
             ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, ActionTitles.RunAllTests, Request),
-            ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, ToolWindowWords.RunSelectedTests, Request),
-            ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, ToolWindowWords.DebugSelectedTests, Request),
+            ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, ActionTitles.RunTests, Request),
+            ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, ActionTitles.DebugTests, Request),
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             continuous,
             ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, ActionTitles.RerunFailedTests, Request),
             stop);
         sessionTabs.Chosen += (_, key) => model.ShowSession(key as TestSession);
-        Button runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, ToolWindowWords.RunCurrentSession, Request);
+        Button runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, ActionTitles.RunTestSession, Request);
         DockPanel.SetDock(runSession, Dock.Right);
         sessionBar = ToolBars.Top(new DockPanel
         {
@@ -313,11 +313,9 @@ public sealed class TestsView : DockPanel
 
     private void Request(string action) => ActionRequested?.Invoke(this, action);
 
-    /// <summary>The rows chosen to run (false) or debug (true), from their menu.</summary>
-    public event EventHandler<bool>? RunRequested;
-
-    /// <summary>The rows chosen to run until one fails, from their menu.</summary>
-    public event EventHandler? UntilFailureRequested;
+    /// <summary>An item of the rows' menu for one of the window's actions, as the window's menus show it (its title where the
+    /// menu opens, its keys, greyed with why it cannot run), run on the rows chosen; given by the window.</summary>
+    public Func<string, MenuItem>? ActionItem { get; set; }
 
     /// <summary>Chooses a row and shows its details (a failed test's output), opening what holds it.</summary>
     public void Choose(TestNode node)

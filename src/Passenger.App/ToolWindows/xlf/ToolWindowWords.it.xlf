@@ -1919,36 +1919,6 @@ Hold {key} to select multiple filters</source>
 Tenere premuto {key} per selezionare più filtri</target>
         <note>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</note>
       </trans-unit>
-      <trans-unit id="RunTestsItem">
-        <source>Run</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui</target>
-        <note>A test's menu item: the tests chosen run.</note>
-      </trans-unit>
-      <trans-unit id="DebugTestsItem">
-        <source>Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui il debug</target>
-        <note>A test's menu item: the tests chosen run under the debugger.</note>
-      </trans-unit>
-      <trans-unit id="RunUntilFailure">
-        <source>Run Until Failure</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui fino a un errore</target>
-        <note>A test's menu item: the tests chosen run again and again until one fails.</note>
-      </trans-unit>
-      <trans-unit id="RunWithCoverage">
-        <source>Run with Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui con copertura</target>
-        <note>A test's menu item: the tests chosen run, what code they cover recorded.</note>
-      </trans-unit>
-      <trans-unit id="NewTestSession">
-        <source>New Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuova sessione</target>
-        <note>A test's menu item: a session of the tests chosen, in a tab of its own.</note>
-      </trans-unit>
-      <trans-unit id="AppendToSession">
-        <source>Append to Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungi alla sessione</target>
-        <note>A test's menu item: the tests chosen added to the session shown.</note>
-      </trans-unit>
       <trans-unit id="RemoveFromSession">
         <source>Remove from {session}</source>
         <target state="translated" state-qualifier="leveraged-mt">Rimuovi da {session}</target>
@@ -1963,26 +1933,6 @@ Tenere premuto {key} per selezionare più filtri</target>
         <source>Filter tests</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtra test</target>
         <note>The accessible name of the Tests window's search.</note>
-      </trans-unit>
-      <trans-unit id="StopTests">
-        <source>Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arresta</target>
-        <note>The tip of the Tests window's button stopping the tests running.</note>
-      </trans-unit>
-      <trans-unit id="RunSelectedTests">
-        <source>Run Selected Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui test selezionati</target>
-        <note>The tip of the Tests window's button running the tests chosen.</note>
-      </trans-unit>
-      <trans-unit id="DebugSelectedTests">
-        <source>Debug Selected Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui il debug dei test selezionati</target>
-        <note>The tip of the Tests window's button running the tests chosen under the debugger.</note>
-      </trans-unit>
-      <trans-unit id="RunCurrentSession">
-        <source>Run Current Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui la sessione corrente</target>
-        <note>The tip of the Tests window's button running the tests of the session shown.</note>
       </trans-unit>
       <trans-unit id="CloseTestSession">
         <source>Close Session</source>

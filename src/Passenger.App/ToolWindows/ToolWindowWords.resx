@@ -1542,30 +1542,6 @@
 Hold {key} to select multiple filters</value>
     <comment>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</comment>
   </data>
-  <data name="RunTestsItem" xml:space="preserve">
-    <value>Run</value>
-    <comment>A test's menu item: the tests chosen run.</comment>
-  </data>
-  <data name="DebugTestsItem" xml:space="preserve">
-    <value>Debug</value>
-    <comment>A test's menu item: the tests chosen run under the debugger.</comment>
-  </data>
-  <data name="RunUntilFailure" xml:space="preserve">
-    <value>Run Until Failure</value>
-    <comment>A test's menu item: the tests chosen run again and again until one fails.</comment>
-  </data>
-  <data name="RunWithCoverage" xml:space="preserve">
-    <value>Run with Coverage</value>
-    <comment>A test's menu item: the tests chosen run, what code they cover recorded.</comment>
-  </data>
-  <data name="NewTestSession" xml:space="preserve">
-    <value>New Session</value>
-    <comment>A test's menu item: a session of the tests chosen, in a tab of its own.</comment>
-  </data>
-  <data name="AppendToSession" xml:space="preserve">
-    <value>Append to Session</value>
-    <comment>A test's menu item: the tests chosen added to the session shown.</comment>
-  </data>
   <data name="RemoveFromSession" xml:space="preserve">
     <value>Remove from {session}</value>
     <comment>A test's menu item: the tests chosen taken out of the session shown, {session} its name.</comment>
@@ -1577,22 +1553,6 @@ Hold {key} to select multiple filters</value>
   <data name="FilterTests" xml:space="preserve">
     <value>Filter tests</value>
     <comment>The accessible name of the Tests window's search.</comment>
-  </data>
-  <data name="StopTests" xml:space="preserve">
-    <value>Stop</value>
-    <comment>The tip of the Tests window's button stopping the tests running.</comment>
-  </data>
-  <data name="RunSelectedTests" xml:space="preserve">
-    <value>Run Selected Tests</value>
-    <comment>The tip of the Tests window's button running the tests chosen.</comment>
-  </data>
-  <data name="DebugSelectedTests" xml:space="preserve">
-    <value>Debug Selected Tests</value>
-    <comment>The tip of the Tests window's button running the tests chosen under the debugger.</comment>
-  </data>
-  <data name="RunCurrentSession" xml:space="preserve">
-    <value>Run Current Session</value>
-    <comment>The tip of the Tests window's button running the tests of the session shown.</comment>
   </data>
   <data name="CloseTestSession" xml:space="preserve">
     <value>Close Session</value>

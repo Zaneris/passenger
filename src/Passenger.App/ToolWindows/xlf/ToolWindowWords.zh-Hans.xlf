@@ -1919,36 +1919,6 @@ Hold {key} to select multiple filters</source>
 按住 {key} 可选择多个筛选器</target>
         <note>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</note>
       </trans-unit>
-      <trans-unit id="RunTestsItem">
-        <source>Run</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行</target>
-        <note>A test's menu item: the tests chosen run.</note>
-      </trans-unit>
-      <trans-unit id="DebugTestsItem">
-        <source>Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">调试</target>
-        <note>A test's menu item: the tests chosen run under the debugger.</note>
-      </trans-unit>
-      <trans-unit id="RunUntilFailure">
-        <source>Run Until Failure</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行直到失败</target>
-        <note>A test's menu item: the tests chosen run again and again until one fails.</note>
-      </trans-unit>
-      <trans-unit id="RunWithCoverage">
-        <source>Run with Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行并收集覆盖率</target>
-        <note>A test's menu item: the tests chosen run, what code they cover recorded.</note>
-      </trans-unit>
-      <trans-unit id="NewTestSession">
-        <source>New Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">新建会话</target>
-        <note>A test's menu item: a session of the tests chosen, in a tab of its own.</note>
-      </trans-unit>
-      <trans-unit id="AppendToSession">
-        <source>Append to Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">追加到会话</target>
-        <note>A test's menu item: the tests chosen added to the session shown.</note>
-      </trans-unit>
       <trans-unit id="RemoveFromSession">
         <source>Remove from {session}</source>
         <target state="translated" state-qualifier="leveraged-mt">从 {session} 中移除</target>
@@ -1963,26 +1933,6 @@ Hold {key} to select multiple filters</source>
         <source>Filter tests</source>
         <target state="translated" state-qualifier="leveraged-mt">筛选测试</target>
         <note>The accessible name of the Tests window's search.</note>
-      </trans-unit>
-      <trans-unit id="StopTests">
-        <source>Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">停止</target>
-        <note>The tip of the Tests window's button stopping the tests running.</note>
-      </trans-unit>
-      <trans-unit id="RunSelectedTests">
-        <source>Run Selected Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行所选测试</target>
-        <note>The tip of the Tests window's button running the tests chosen.</note>
-      </trans-unit>
-      <trans-unit id="DebugSelectedTests">
-        <source>Debug Selected Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">调试所选测试</target>
-        <note>The tip of the Tests window's button running the tests chosen under the debugger.</note>
-      </trans-unit>
-      <trans-unit id="RunCurrentSession">
-        <source>Run Current Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行当前会话</target>
-        <note>The tip of the Tests window's button running the tests of the session shown.</note>
       </trans-unit>
       <trans-unit id="CloseTestSession">
         <source>Close Session</source>

@@ -184,7 +184,16 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             window.Tests.Tree.Toggle(flaky);
         }
         tree.SelectedItem = window.Tests.Tree.Rows.First(r => r.Name == "Flaky");
-        Ui.ChooseFromMenu(tree, "Run Until Failure");
+        // The rows' menu names each of the window's actions as every other menu does, by its title in the window's registry.
+        string[] titled = [.. new[] { AppActions.RunTests, AppActions.DebugTests, AppActions.RunTestsUntilFailure, AppActions.CoverTests, AppActions.NewTestSession, AppActions.AppendToTestSession }
+            .Select(id => window.Actions[id]!.Title.Shown)];
+        string[] listed = [.. tree.ContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string ?? string.Empty).Take(titled.Length)];
+        Assert.True(listed.SequenceEqual(titled), $"The Unit Tests rows' menu named its actions [{string.Join(", ", listed)}], not as the window titles them [{string.Join(", ", titled)}]");
+        string[] untitled = [.. Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(window.BottomPanel.Tests).OfType<Button>()
+            .Where(b => b is not ToggleButton && ActionButtons.GetAction(b) is { } id && ActionTips.Of(b)?.StartsWith(window.Actions[id]!.Title.Shown, StringComparison.Ordinal) != true)
+            .Select(b => $"{ActionButtons.GetAction(b)}: {ActionTips.Of(b)}")];
+        Assert.True(untitled.Length == 0, $"The Unit Tests window's toolbar names actions otherwise than the window titles them: {string.Join("; ", untitled)}");
+        Ui.ChooseFromMenu(tree, "Run Unit Tests Until Failure");
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Flaky")?.State == TestState.Failed, "the run that fails", TimeSpan.FromSeconds(180));
         Assert.Equal(3, window.Tests.Runs);
         Assert.Equal("Flaky failed on run 3", window.Status);
@@ -1016,7 +1025,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             window.Tests.Tree.Toggle(exiting);
         }
         tree.SelectedItem = Method(window, "Exits");
-        Ui.ChooseFromMenu(tree, "Run Until Failure");
+        Ui.ChooseFromMenu(tree, "Run Unit Tests Until Failure");
         Ui.WaitFor(() => window.Status?.StartsWith("Run 1 broke off: ", StringComparison.Ordinal) == true || window.Tests.Runs > 1,
             () => $"Run Until Failure to stop after its run broken off; it says '{window.Status}'", TimeSpan.FromSeconds(120));
         Assert.True(window.Tests.Runs == 1, $"Run Until Failure went on to run {window.Tests.Runs} after its first run broke off");

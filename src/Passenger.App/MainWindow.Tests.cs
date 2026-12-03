@@ -42,12 +42,7 @@ public partial class MainWindow
             Session = Bottom.TestTree.Shown?.Name,
         });
         Bottom.Tests.ActionRequested += (_, action) => Request(action);
-        Bottom.Tests.RunRequested += (_, debugging) =>
-        {
-            IReadOnlyList<Testing.TestNode> chosen = Bottom.Tests.Selected;
-            RunTests(() => session.Tests.RunAsync(Folder!, chosen, debugging));
-        };
-        Bottom.Tests.UntilFailureRequested += (_, _) => RunUntilFailure(Bottom.Tests.Selected);
+        Bottom.Tests.ActionItem = id => RowMenuItem(id, TestsContext);
         Bottom.Tests.GoToRequested += (_, node) =>
         {
             if (node.Path is { } path && File.Exists(path))
@@ -55,6 +50,13 @@ public partial class MainWindow
                 NavigateTo(PathNames.Canonical(path), new TextPosition(Math.Max(0, node.Line - 1), 0));
             }
         };
+    }
+
+    /// <summary>Where the Unit Tests window's row menu runs its actions: on the rows chosen, as with the keys in the window.</summary>
+    private ActionContext TestsContext()
+    {
+        ActionContext now = actions!.Context();
+        return new ActionContext(now.Shown, now.Editor, Bottom.Tests, Dock[ToolWindowIds.Tests], now.Debugging);
     }
 
     /// <summary>A session's test runner says what it does in the status bar and the Unit Tests window while it is the
