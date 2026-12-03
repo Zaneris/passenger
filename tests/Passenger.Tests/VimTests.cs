@@ -182,7 +182,18 @@ public sealed partial class VimTests
             (2, 1, ":d 3<CR>"), (3, 5, ":d 2<CR>j"), (7, 5, ":d 5<CR>"), (2, 1, ":y 3<CR>p"),
             // An operator forced characterwise, linewise or blockwise takes a fold it begins in whole.
             (3, 5, "dvj"), (3, 5, "dVw"), (3, 5, "d<C-v>j"), (7, 5, "dvk"), (7, 5, "d<C-v>k"),
+            // An object on a fold takes it whole, words going on from its end as from one word, and one of nothing takes nothing.
+            (3, 10, "diw"), (3, 10, "yiw"), (3, 10, "d2iw"), (3, 5, "ya("), (3, 10, "di("), (3, 10, "gUiw"), (3, 5, "ciwz<Esc>"), (3, 5, "yv2iw"),
         }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
+        // A paragraph's lines take a fold at either end; a sentence's at its start and at an end within a line.
+        Folding(Paragraphs, [(2, 5)], 2, 1, "dip"),
+        Folding(Paragraphs, [(2, 5)], 2, 1, "y3aw"),
+        Folding(Paragraphs, [(2, 5)], 2, 1, "yis"),
+        Folding(["x", "a. b c", "d", "e. f", "g"], [(2, 3)], 2, 4, "yis"),
+        Folding(["x", "a. b c", "d", "e. f", "g"], [(2, 3)], 2, 1, "yas"),
+        Folding(["  a {", "  (b", "  c)", "  }", "z"], [(1, 4)], 1, 3, "di{"),
+        // x, dl, s and Space from a fold's line's last character take that character alone.
+        .. new[] { "x", "dl", "sq<Esc>", "d ", "2x" }.Select(keys => Folding(["x", "{", "  a", "}", "z"], [(2, 4)], 2, 1, keys)),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
         .. new (int Line, int Column, string Keys)[]
         {
@@ -428,6 +439,12 @@ public sealed partial class VimTests
         // Seed 81005: ]] from a } line's start takes its character forced characterwise, and from past it a block back to that start.
         Pressing(["}1"], 1, 1, "yv]]"),
         Pressing(["}ab"], 1, 3, "y<C-v>]]"),
+        // Words forced with a count over a line's end or an empty line go from the places walked, the force turning their end.
+        Pressing(["{", ""], 1, 1, "dv2iw"),
+        Pressing(["a", "", "b"], 1, 1, "dv2iw"),
+        Pressing(["a", "", "b"], 1, 1, "dV2iw"),
+        Pressing(["x", "  a b", "", "  c"], 2, 3, "dv4iw"),
+        Pressing(["a b", "", "c d"], 1, 3, "dv3aw"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -572,10 +589,10 @@ public sealed partial class VimTests
             case 3:
                 string op = Pick(random, ["d", "y", "c", ">", "<", "g~", "gu", "gU"]);
                 keys.AddRange(Each(register + count + op));
+                // Now and then v, V or CTRL-V forcing the motion or object characterwise, linewise or blockwise.
+                keys.AddRange(random.Next(3) == 0 ? [Pick(random, ["v", "V", VimKeys.CtrlV])] : []);
                 if (random.Next(2) == 0)
                 {
-                    // Now and then v, V or CTRL-V forcing the motion characterwise, linewise or blockwise.
-                    keys.AddRange(random.Next(3) == 0 ? [Pick(random, ["v", "V", VimKeys.CtrlV])] : []);
                     keys.AddRange(Motion(random, text));
                 }
                 else

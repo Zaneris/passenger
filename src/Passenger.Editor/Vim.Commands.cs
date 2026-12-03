@@ -559,6 +559,39 @@ public sealed partial class Vim
         return null;
     }
 
+    /// <summary>The closed fold a caret stands in, from its first line's start to its last line's last character, which
+    /// words take as their first; null outside one.</summary>
+    private (int Start, int Last)? FoldUnit(TextSnapshot text, int caret)
+    {
+        (int first, int last) = Shown(text.GetLineFromOffset(Math.Min(caret, text.Length)));
+        return last > first ? (text.GetLineStart(first), LastCharacter(text, last)) : null;
+    }
+
+    /// <summary>An object's text with a closed fold at its start taken whole from its first line's start, and one at its
+    /// end to its last line's end, but for an exclusive end at a later line's start, which ends at the line before
+    /// whatever folds it, as do lines made whole of one; paragraphs' lines take a fold at either end. An object of
+    /// nothing is as it is.</summary>
+    private VimSpan Unfolded(TextSnapshot text, VimSpan span, bool paragraphs)
+    {
+        if (folded.Count == 0 || (!span.Linewise && span.End <= span.Start))
+        {
+            return span;
+        }
+        (int first, int firstLast) = Shown(text.GetLineFromOffset(span.Start));
+        int start = firstLast > first ? text.GetLineStart(first) : span.Start;
+        if (span.Linewise)
+        {
+            return span with { Start = start, End = paragraphs ? text.GetLineStart(Shown(text.GetLineFromOffset(span.End)).Last) : span.End };
+        }
+        LineSpan endLine = VimMotions.LineOf(text, span.End);
+        if (span.End == endLine.Start && endLine.Line > text.GetLineFromOffset(span.Start))
+        {
+            return span with { Start = start };
+        }
+        (int lastFirst, int last) = Shown(text.GetLineFromOffset(span.End - 1));
+        return span with { Start = start, End = last > lastFirst ? Math.Max(span.End, text.GetLine(last).End) : span.End };
+    }
+
     /// <summary>A line's last character, its start where it is empty.</summary>
     private static int LastCharacter(TextSnapshot text, int line) => text.GetLine(line) is var span && span.Length > 0 ? VimMotions.StepBack(text, span.End) : span.Start;
 
@@ -640,19 +673,20 @@ public sealed partial class Vim
         }
         if (command.Name is "i" or "a")
         {
-            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds) is not { } found)
+            (bool inner, bool big, bool words) = (command.Name == "i", command.Argument == "W", command.Argument is "w" or "W");
+            // Words from a closed fold take it whole as their first.
+            (int Start, int Last)? unit = words ? FoldUnit(text, caret) : null;
+            if (VimTextObjects.Of(text, caret, command.Argument!, inner, n, breakEnds, unit) is not { } around)
             {
-                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) : null;
+                ranOutAt = words ? VimTextObjects.WordsRanOut(text, caret, n, inner, big, breakEnds, unit) : null;
                 return null;
             }
+            VimSpan found = Unfolded(text, around, paragraphs: command.Argument == "p");
             // A sentence or words taken as whole lines still leave a yank or a change of case where they began.
             VimSpan taken = command.Argument == "s" ? VimTextObjects.EndingInFirstColumn(text, found) : found;
-            bool words = command.Argument is "w" or "W";
-            int landing = words && found.Linewise
-                ? VimTextObjects.WordsStart(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) ?? found.Start
-                : found.Start;
+            int landing = words && found.Linewise ? VimTextObjects.WordsStart(text, caret, n, inner, big, breakEnds, unit) ?? found.Start : found.Start;
             // Words that end before their last place take an empty line's place no more than any other exclusive end.
-            return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds));
+            return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, inner, big, breakEnds, unit));
         }
         (int caretFirst, int caretLast) = Shown(text.GetLineFromOffset(caret));
         if (op == "c" && command.Name is "w" or "W" && (caretLast > caretFirst || (caret < text.Length && VimMotions.KindAt(text, caret, bigWord: true) != 0)))
@@ -678,9 +712,9 @@ public sealed partial class Vim
 
     /// <summary>Where a forced operator's motion, object or doubled operator begins and ends before the force turns it: the
     /// doubled operator as _ (to its last line's first non-blank, a yank's in the caret's column), an object from its start
-    /// to its last character (to its end for a sentence or a quote, its last line's start for paragraphs), cw to its word's
-    /// end, and a motion's end at a line's end from that line (w's last word, l from the last character) on its last
-    /// character, inclusive; null where it fails.</summary>
+    /// to its last character (to its end for a sentence or a quote, its last line's start for paragraphs, as walked for
+    /// words), cw to its word's end, and a motion's end at a line's end from that line (w's last word, l from the last
+    /// character) on its last character, inclusive; null where it fails.</summary>
     private (int From, VimTarget To)? Unforced(Command command, string op, TextSnapshot text, int caret, IVimView view)
     {
         int n = Math.Max(command.Count, 1);
@@ -697,10 +731,17 @@ public sealed partial class Vim
         }
         if (command.Name is "i" or "a")
         {
-            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds) is not { } found)
+            // Words from a closed fold take it whole as their first, but as a block's corners.
+            (int Start, int Last)? unit = command.Argument is "w" or "W" && command.Forced != VimKeys.CtrlV ? FoldUnit(text, caret) : null;
+            if (VimTextObjects.Of(text, caret, command.Argument!, command.Name == "i", n, breakEnds, unit) is not { } found)
             {
-                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds) : null;
+                ranOutAt = command.Argument is "w" or "W" ? VimTextObjects.WordsRanOut(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds, unit) : null;
                 return null;
+            }
+            if (command.Argument is "w" or "W" && VimTextObjects.WordsTaken(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds, unit) is var (start, end, before))
+            {
+                // Words go from the places walked over, their end at a later line's start as it is, for the force to turn.
+                return (start, new VimTarget(end, before ? VimMotionKind.Exclusive : VimMotionKind.Inclusive));
             }
             LineSpan last = VimMotions.LineOf(text, found.End);
             if (command.Name == "i" && command.Argument is "(" or ")" or "b" or "{" or "}" or "B" or "[" or "]" or "<" or ">"
@@ -719,8 +760,7 @@ public sealed partial class Vim
                 // A sentence ending the text ends on its last character.
                 return (found.Start, new VimTarget(VimMotions.StepBack(text, lastLine.End), VimMotionKind.Inclusive));
             }
-            bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start
-                || (command.Argument is "w" or "W" && VimTextObjects.WordsExclusive(text, caret, n, command.Name == "i", command.Argument == "W", breakEnds));
+            bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start;
             return exclusive ? (found.Start, new VimTarget(found.End, VimMotionKind.Exclusive))
                 : (found.Start, new VimTarget(LastTaken(text, found.End), VimMotionKind.Inclusive));
         }
@@ -772,7 +812,9 @@ public sealed partial class Vim
         // An exclusive end at a later line's start ends at the line before, whatever folds that line.
         bool foldEnds = target.Offset > caret && stopLast > stopFirst
             && !(target.Kind == VimMotionKind.Exclusive && stop == VimMotions.LineOf(text, stop).Start && text.GetLineFromOffset(stop) > text.GetLineFromOffset(caret));
-        if (target.Offset > caret)
+        // l and Space from a line's last character, where an operator's goes no further, take that character alone.
+        bool stuck = command.Name is "l" or " " && target.Offset == VimMotions.LineOf(text, caret).End && TextNavigation.NextGrapheme(text, caret) >= target.Offset;
+        if (target.Offset > caret && !stuck)
         {
             // Forward, a closed fold the caret stands in, or the motion ends in, is taken whole to its last line's end.
             start = caretLast > caretFirst ? text.GetLineStart(caretFirst) : start;
