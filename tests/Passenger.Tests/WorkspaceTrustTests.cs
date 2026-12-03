@@ -115,8 +115,9 @@ public sealed class WorkspaceTrustTests
     }
 
     /// <summary>Beside the toolbar's Build and Run, what would build or run a folder not trusted is refused too: Build for
-    /// XAML Preview greys, a build asked of the window any other way (an editor's Play, a preview's) is refused before MSBuild
-    /// reads the project, and a compose service's run icon runs nothing, refused before Compose is asked.</summary>
+    /// XAML Preview greys and the preview starts no previewer, a build asked of the window any other way (an editor's Play,
+    /// a preview's) is refused before MSBuild reads the project, and a compose service's run icon runs nothing, refused
+    /// before Compose is asked.</summary>
     private void A_folder_not_trusted_builds_and_runs_nothing_of_its_own_from_a_XAML_preview_or_a_compose_files_run_icon()
     {
         string folder = PathNames.Canonical(TestFolders.Create("untrusted-beside-"));
@@ -155,6 +156,10 @@ public sealed class WorkspaceTrustTests
             Assert.Null(window.OpenFile(view));
             Ui.Settle();
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.BuildForPreview, window.Actions.Context())?.Shown);
+            // Nor does its preview start a previewer on what the folder holds built, saying why in its place.
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview was refused: {window.Status}");
+            Ui.WaitFor(() => window.PreviewOf(window.EditorArea.Active!)?.Status.Shown == Refusals.Untrusted.Shown,
+                () => $"the XAML preview to say the folder is not trusted, not '{window.PreviewOf(window.EditorArea.Active!)?.Status.Shown}'");
             Passenger.App.Run.BuildOutcome? outcome = null;
             window.Build(Passenger.App.Run.BuildKind.Build, then: ended => outcome = ended);
             Ui.Settle();
