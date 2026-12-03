@@ -1475,6 +1475,10 @@
     <value>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</value>
     <comment>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</comment>
   </data>
+  <data name="ThrownAtStop" xml:space="preserve">
+    <value>The program stopped where this exception was thrown: the stop shows the values it was thrown with</value>
+    <comment>Step Back to the Throw at a stop on an exception thrown in the stopped frame at its statement, so the stop itself stands at the throw, with the frame's values as it was thrown, where the throw's recorded moment keeps only the exception.</comment>
+  </data>
   <data name="RecordsDotnet" xml:space="preserve">
     <value>Calls are recorded by Passenger's .NET debugger alone</value>
     <comment>The Timeline and Restart to Record where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>

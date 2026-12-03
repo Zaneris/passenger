@@ -176,7 +176,9 @@ Stopped on an exception (one left unhandled, or one an exception breakpoint stop
 card under the line that threw it offers first the moments that led to it, where the recording holds its throw: Step
 Back to the Throw shows the moment it was thrown, and Step Back to the Call That Threw the recorded call it was thrown
 in, with its arguments as they were (actions Find Action and an agent's `ide_action` run too,
-`app.debug.stepBackToThrow` and `app.debug.stepBackToThrowingCall`).
+`app.debug.stepBackToThrow` and `app.debug.stepBackToThrowingCall`). Thrown where the program stopped, at the stop's own
+statement, the stop is the throw, showing the frame's values as it was thrown: there Step Back to the Throw greys saying
+so, and from a moment stepped back to it shows the throw's.
 
 While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
 values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists

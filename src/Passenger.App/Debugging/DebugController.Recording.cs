@@ -262,19 +262,32 @@ public sealed partial class DebugController
     /// stop's exception offers (<see cref="ThrowMoments.Steps"/>); null at any other stop, or before its moments are read.</summary>
     public ThrowMoments? Throw { get; private set; }
 
-    /// <summary>The exception's offer at a stop on one, from the moments read there; none from none.</summary>
+    /// <summary>The exception's offer at a stop on one, from the moments read there, placed at the stop once it is read
+    /// (<see cref="PlaceThrow"/>); none from none.</summary>
     private void ShowThrow(DebugSession session, TimelineResponse? read)
     {
-        Throw = read is not null && session.StopReason == StopReasons.Exception ? ThrowMoments.In(read.Moments) : null;
+        Throw = read is not null && session.StopReason == StopReasons.Exception ? ThrowMoments.In(read.Moments)?.At(Stop?.Top) : null;
         view.ShowThrow(Throw);
     }
 
+    /// <summary>The exception's offer placed at the stop now read, where its moments were read before it.</summary>
+    private void PlaceThrow()
+    {
+        if (Throw is { } thrown)
+        {
+            Throw = thrown.At(Stop?.Top);
+            view.ShowThrow(Throw);
+        }
+    }
+
     /// <summary>Why a step back to the throw of the exception stopped on (or to the call it was thrown in) goes nowhere: no
-    /// stop on an exception, a program that records nothing, or none of its throw recorded once read; null where it goes.</summary>
+    /// stop on an exception, a program that records nothing, none of its throw recorded once read, or, from the live stop,
+    /// the throw's one the stop itself stands at; null where it goes.</summary>
     private Words? WhyNotStepBackToThrow(bool call) => NotPaused() ?? (Session!.StopReason != StopReasons.Exception ? Refusals.NotOnException
         : Session.RecordsNothing ?? (!Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : ReadAtStop is { } read && MomentSteps.Throw(read.Moments) is null ? Refusals.ThrowUnrecorded
         : call && ReadAtStop is { } whole && MomentSteps.Throw(whole.Moments) is (_, null) ? Refusals.NoCallHolding
+        : !call && MomentShown is null && Throw is { AtStop: true } ? Refusals.ThrownAtStop
         : null));
 
     /// <summary>Shows the moment the exception stopped on was thrown, or the recorded call it was thrown in; refused, says why.</summary>
@@ -294,6 +307,10 @@ public sealed partial class DebugController
         if (call && found.Call is null)
         {
             return Refusals.NoCallHolding;
+        }
+        if (!call && MomentShown is null && ThrowMoments.In(read.Moments)?.At(Stop?.Top) is { AtStop: true })
+        {
+            return Refusals.ThrownAtStop;
         }
         await ShowMomentAsync(session, read.Moments[call ? found.Call!.Value : found.Thrown]);
         return null;

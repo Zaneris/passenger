@@ -1832,6 +1832,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum lançamento desta exceção foi gravado: ela foi lançada fora do próprio código do programa e não passou por ele</target>
         <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
       </trans-unit>
+      <trans-unit id="ThrownAtStop">
+        <source>The program stopped where this exception was thrown: the stop shows the values it was thrown with</source>
+        <target state="translated" state-qualifier="leveraged-mt">O programa parou onde esta exceção foi lançada: a parada mostra os valores com que ela foi lançada</target>
+        <note>Step Back to the Throw at a stop on an exception thrown in the stopped frame at its statement, so the stop itself stands at the throw, with the frame's values as it was thrown, where the throw's recorded moment keeps only the exception.</note>
+      </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">As chamadas são gravadas somente pelo depurador .NET do Passenger</target>

@@ -3505,6 +3505,7 @@ public sealed partial class DebugController : IDisposable
         {
             stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
+            PlaceThrow();
             view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? $"{Path.GetFileName(stoppedIn)}:{top.Line}" : top.Name);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);

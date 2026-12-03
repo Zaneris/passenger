@@ -694,10 +694,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, "the moment before shown");
         }
-        // The exception's card offers the moments that led to it first: its throw, and the call that threw it.
-        string?[] Offered() => window.ExceptionCardShown is { } card ? [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).Take(2)] : [];
-        Ui.WaitFor(() => Offered().SequenceEqual([AppActions.StepBackToThrow, AppActions.StepBackToThrowingCall]),
-            () => $"the exception's card to offer its throw and the call that threw it first, where it offers {string.Join(", ", Offered())}");
+        // The exception's card offers the call that threw it; Fail threw it where the program stopped, so none to the throw, which greys there.
+        string[] Offered() => window.ExceptionCardShown is { } card ? [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).OfType<string>()] : [];
+        Ui.WaitFor(() => Offered() is [AppActions.StepBackToThrowingCall]
+            && window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown == Refusals.ThrownAtStop.Shown,
+            () => $"the exception's card to offer the call that threw it alone, and Step Back to the Throw to grey saying the stop is the throw, where it offers "
+                + $"{string.Join(", ", Offered())} and the step says {window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown ?? "nothing"}");
         StepBackOnce();
         Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException thrown: no", 8),
             $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where "
@@ -3314,11 +3316,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>One program of calls stepped through: a step over a call lists what it returned at the top of Variables, which
-    /// a watch names and the next step's calls replace; then Smart Step Into marks the next line's calls in the order they
-    /// run, and Enter steps into the one chosen. Resumed, the program ends in an exception the runtime throws, which stops it
-    /// at the line that threw it, named there and in the status bar, and is listed in Variables as $exception, which opens
-    /// to its members and a watch reads.</summary>
+    /// <summary>A step over a call lists what it returned atop Variables, which a watch names and the next step's calls replace;
+    /// Smart Step Into marks the next line's calls in the order they run, and Enter steps into the one chosen. Resumed, the
+    /// program stops on an exception the runtime throws, at its line, named there and in the status bar, as $exception in
+    /// Variables, opening to its members, read by a watch; its card offers no step back to the throw the stop stands at.
+    /// Stopped while a moment before the stop is shown, the moment goes with the session.</summary>
     private void A_step_over_a_call_lists_what_it_returned_smart_step_into_steps_into_the_call_chosen_and_an_exception_stop_names_the_exception_at_its_line()
     {
         Write("Program.cs", "int total = Add(2, 3);\nConsole.WriteLine(Describe(total));\nint nested = Outer(Inner());\nConsole.WriteLine(nested);\nConsole.WriteLine(\"done\");\n"
@@ -3390,12 +3392,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("IndexOutOfRangeException (unhandled)", thrown.Text.English);
         Assert.Contains(new LineAnnotation(7, "index: 5", LineAnnotationLook.Muted), editor.LineAnnotations);
         Assert.Contains("paused on IndexOutOfRangeException (unhandled): Index was outside", window.Status, StringComparison.Ordinal);
-        // Its message whole in a card under the line, the step back to its throw first, then how it was thrown and its stack, linked.
+        // Its message whole in a card under the line, the call that threw it first, never the throw the stop stands at, its stack linked.
         Ui.WaitFor(() => window.ExceptionCardLinks.Count > 0, () => $"the exception's card under its line, its frame a link: {window.ExceptionCardText ?? "no card"}");
         Border card = window.ExceptionCardShown!;
         Assert.StartsWith("Index was outside the bounds of the array.\nIndexOutOfRangeException (unhandled)\nStack trace\n   at Program.", window.ExceptionCardText, StringComparison.Ordinal);
-        Ui.WaitFor(() => card.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsVisible) is { } first && ActionButtons.GetAction(first) == AppActions.StepBackToThrow,
-            () => $"the card's first action to step back to the throw, recorded with nothing turned on, where it is {card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).FirstOrDefault() ?? "none"}");
+        string?[] Offered() => [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).OfType<string>()];
+        Ui.WaitFor(() => view.ThrowShown is { AtStop: true } && Offered() is [AppActions.StepBackToThrowingCall, ..] && !Offered().Contains(AppActions.StepBackToThrow),
+            () => $"the card's first action to step back to the call that threw, recorded with nothing turned on, and none to the throw the stop stands at, where it offers {string.Join(", ", Offered())}");
+        Assert.Equal(Refusals.ThrownAtStop.Shown, window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown);
         Point placed = card.TranslatePoint(default, editor) ?? default;
         double lineTop = editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y;
         Assert.True(placed.Y >= lineTop + editor.LineHeight && lineTop >= 0 && editor.ScrollOffset.Y > 0 && placed.X + card.Bounds.Width <= editor.Bounds.Width,

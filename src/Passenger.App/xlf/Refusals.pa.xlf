@@ -1832,6 +1832,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਐਕਸੈਪਸ਼ਨ ਦਾ ਕੋਈ throw ਰਿਕਾਰਡ ਨਹੀਂ ਹੈ: ਇਹ ਪ੍ਰੋਗਰਾਮ ਦੇ ਆਪਣੇ ਕੋਡ ਤੋਂ ਬਾਹਰ throw ਹੋਇਆ ਅਤੇ ਉਸ ਵਿੱਚੋਂ ਨਹੀਂ ਲੰਘਿਆ</target>
         <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
       </trans-unit>
+      <trans-unit id="ThrownAtStop">
+        <source>The program stopped where this exception was thrown: the stop shows the values it was thrown with</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਉੱਥੇ ਹੀ ਰੁਕਿਆ ਹੈ ਜਿੱਥੇ ਇਹ ਐਕਸੈਪਸ਼ਨ throw ਹੋਇਆ ਸੀ: ਠਹਿਰਾਅ ਉਹ ਮੁੱਲ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਨਾਲ ਇਹ throw ਹੋਇਆ ਸੀ</target>
+        <note>Step Back to the Throw at a stop on an exception thrown in the stopped frame at its statement, so the stop itself stands at the throw, with the frame's values as it was thrown, where the throw's recorded moment keeps only the exception.</note>
+      </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਸਿਰਫ਼ Passenger ਦਾ .NET ਡੀਬੱਗਰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ</target>
