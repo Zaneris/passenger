@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -76,7 +77,7 @@ public static class GodotScripts
                 File.Exists, File.ReadAllText) is { } port
             && await OwnEditorAsync(project, port, logFolder, cancel) is { } own)
         {
-            IdeErrors.Write($"GDScript: the Godot editor open on {project} answers on port {port}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"GDScript: the Godot editor open on {project} answers on port {port}"));
             return own;
         }
         if (!headless)
@@ -131,7 +132,7 @@ public static class GodotScripts
         }
         if (session.Server.OtherFolder is { } other)
         {
-            IdeErrors.Write($"GDScript: the Godot editor on port {port} is open on {other}, not {project}, so Passenger starts its own");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"GDScript: the Godot editor on port {port} is open on {other}, not {project}, so Passenger starts its own"));
             await session.DisposeAsync();
             return null;
         }
@@ -864,7 +865,7 @@ public static class GodotScripts
                     unmade.Clear();
                     pending.Clear();
                 }
-                IdeErrors.Write($"GDScript: the person's own Godot editor (process {editor}) runs on {Project}, so {Plural.Listed([.. made.Select(p => Path.GetRelativePath(Project, p))])} "
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"GDScript: the person's own Godot editor (process {editor}) runs on {Project}, so {Plural.Listed([.. made.Select(p => Path.GetRelativePath(Project, p))])} ")
                     + "and what else is made there are its, kept");
                 return;
             }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -409,7 +410,7 @@ public sealed class LanguageServer : IAsyncDisposable
         Action<IReadOnlyList<WorkspaceDocumentDiagnosticReport>> streamed, CancellationToken cancel = default, IReadOnlyDictionary<string, string>? frameworks = null,
         Action? analysed = null)
     {
-        string token = $"passenger-workspace-diagnostic-{Interlocked.Increment(ref partialResults)}";
+        string token = string.Create(CultureInfo.InvariantCulture, $"passenger-workspace-diagnostic-{Interlocked.Increment(ref partialResults)}");
         client.Partials[token] = report =>
         {
             if (report is { Items.Count: > 0 })
@@ -485,7 +486,7 @@ public sealed class LanguageServer : IAsyncDisposable
         List<string> arguments =
         [
             "--stdio", "--logLevel", "Information", "--telemetryLevel", "off",
-            "--extensionLogDirectory", logFolder, "--clientProcessId", Environment.ProcessId.ToString(),
+            "--extensionLogDirectory", logFolder, "--clientProcessId", Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
         ];
         if (File.Exists(RoslynExtension.Assembly))
         {
@@ -494,7 +495,7 @@ public sealed class LanguageServer : IAsyncDisposable
         // On the runtime Passenger runs on, whatever the machine has: with no .NET at all, a lone file still has its help.
         ProcessStartInfo start = ChildProcesses.ConservingMemory(ChildProcesses.NamingDotnet(ChildProcesses.HelperCommand(server, arguments), folder));
         // A server's MSBuild nodes are its own: a restart ends them, which would cut short a build that took one up.
-        start.Environment[MSBuildNames.NodeHandshakeSalt] += $"-server-{Interlocked.Increment(ref started)}";
+        start.Environment[MSBuildNames.NodeHandshakeSalt] += string.Create(CultureInfo.InvariantCulture, $"-server-{Interlocked.Increment(ref started)}");
         if (stateCache is not null)
         {
             // Its restores take the dotnet its PATH finds first: the folder's, though no window has put it on Passenger's yet.
@@ -575,7 +576,7 @@ public sealed class LanguageServer : IAsyncDisposable
         ServerLog log;
         try
         {
-            log = process is null ? ServerLog.Begin(start.LogFolder, $"port{port}") : ServerLog.Begin(start.LogFolder, process.Id);
+            log = process is null ? ServerLog.Begin(start.LogFolder, string.Create(CultureInfo.InvariantCulture, $"port{port}")) : ServerLog.Begin(start.LogFolder, process.Id);
         }
         catch
         {
@@ -604,7 +605,7 @@ public sealed class LanguageServer : IAsyncDisposable
         SocketStream stream = new(socket.GetStream());
         TracedStream input = new(stream, process?.Id ?? port, "-->", static () => Trace);
         TracedStream output = new(stream, process?.Id ?? port, "<--", static () => Trace, across: input);
-        string who = process is null ? $"the server on port {port}" : $"{Named(process.StartInfo)}, process {process.Id} on port {port}";
+        string who = process is null ? string.Create(CultureInfo.InvariantCulture, $"the server on port {port}") : string.Create(CultureInfo.InvariantCulture, $"{Named(process.StartInfo)}, process {process.Id} on port {port}");
         return await ConnectedAsync(process, socket, who, input, output, log, heard, start.Folder, start.LogFolder, start.Capabilities, start.InitializationOptions,
             null, start.Configuration ?? (_ => null), start.Content, start.TellsRootPath, cancel).ConfigureAwait(false);
     }
@@ -697,7 +698,7 @@ public sealed class LanguageServer : IAsyncDisposable
         }
         Task errorsHeard = HearErrorsAsync(process, log);
         UnawaitedWork.Observe(errorsHeard);
-        return await ConnectedAsync(process, null, $"{Named(process.StartInfo)}, process {process.Id}", input, output, log, errorsHeard, folder, logFolder, capabilities,
+        return await ConnectedAsync(process, null, string.Create(CultureInfo.InvariantCulture, $"{Named(process.StartInfo)}, process {process.Id}"), input, output, log, errorsHeard, folder, logFolder, capabilities,
             initializationOptions, options, configure, content, false, cancel).ConfigureAwait(false);
     }
 

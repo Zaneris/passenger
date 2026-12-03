@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 
@@ -66,7 +67,7 @@ public partial class ManagedDebugger
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.NoStatementThere));
         }
         int safe = frame.TryCanSetIP(checked((uint)ilOffset));
-        _logger?.Invoke($"Set Next Statement on thread {threadId} to IL_{ilOffset:X4}: the runtime says 0x{safe:X8}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Set Next Statement on thread {threadId} to IL_{ilOffset:X4}: the runtime says 0x{safe:X8}"));
         if (safe is not (Cor.S_OK or FromPartWay))
         {
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(WhyNotThere(safe, info.Thread)));

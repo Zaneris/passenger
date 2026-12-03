@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Passenger.Core;
 using Passenger.Dap;
@@ -256,11 +257,11 @@ public partial class ManagedDebugger
         {
             return new DataBreakpointAnswer(null, DebuggerWords.DataNotOnHeap(name));
         }
-        DataTarget target = new($"data:{++_lastDataId}", heap.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION), offset, size, description, read)
+        DataTarget target = new(string.Create(CultureInfo.InvariantCulture, $"data:{++_lastDataId}"), heap.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION), offset, size, description, read)
         {
             Shown = Shown(member),
         };
-        _logger?.Invoke($"Data {target.Id}: {description.English}, {size} bytes at +{offset} of the object at 0x{objectAddress:X} (thread {threadId.Value})");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data {target.Id}: {description.English}, {size} bytes at +{offset} of the object at 0x{objectAddress:X} (thread {threadId.Value})"));
         _dataTargets.Add(target);
         return new DataBreakpointAnswer(target.Id, description);
     }
@@ -461,7 +462,7 @@ public partial class ManagedDebugger
         DataWatch? watch = target is null ? null : _dataWatches.FirstOrDefault(w => w.Target == target);
         if (target is null || watch is null)
         {
-            _logger?.Invoke($"A write caught on thread {thread.Id} is no data breakpoint's now");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"A write caught on thread {thread.Id} is no data breakpoint's now"));
             Continue(clearVariables: false);
             return;
         }

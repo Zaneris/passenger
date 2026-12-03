@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -61,7 +62,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     {
         this.console = console;
         this.takesInput = takesInput;
-        ownNodes = builds ? $"-builds-{Interlocked.Increment(ref runnersOfBuilds)}" : null;
+        ownNodes = builds ? string.Create(CultureInfo.InvariantCulture, $"-builds-{Interlocked.Increment(ref runnersOfBuilds)}") : null;
         tellLine = line => Line?.Invoke(this, line);
         console.Written += OnWritten;
     }

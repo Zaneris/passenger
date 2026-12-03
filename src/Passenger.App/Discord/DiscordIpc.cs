@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.App.Discord;
 
 /// <summary>Where Passenger looks for the Discord app on this computer and how often: the places Discord's own libraries
@@ -26,7 +28,7 @@ public sealed record DiscordIpc(IReadOnlyList<string> Places)
 
     /// <summary>The endpoints to try, in order: each number from 0, in each place.</summary>
     public IEnumerable<string> Endpoints() =>
-        Enumerable.Range(0, 10).SelectMany(number => Places.Select(place => $"{place}-{number}"));
+        Enumerable.Range(0, 10).SelectMany(number => Places.Select(place => string.Create(CultureInfo.InvariantCulture, $"{place}-{number}")));
 
     private static string Parse(string text) => OperatingSystem.IsWindows()
         ? text.Contains('\\') || text.Contains('/') ? throw Malformed(text) : text

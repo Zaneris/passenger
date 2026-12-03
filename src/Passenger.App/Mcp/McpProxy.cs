@@ -217,10 +217,10 @@ public sealed partial class McpProxy
 
     /// <summary>The file in a socket folder that says a process is an agent's relay, and the folder it works in, so an update
     /// of the app it runs from finds it, whether or not it joined a window (<see cref="Updates.Updater.Others"/>).</summary>
-    internal static string RelayFile(string sockets, int processId) => Path.Combine(sockets, $"{processId}.relay");
+    internal static string RelayFile(string sockets, int processId) => Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{processId}.relay"));
 
     /// <summary>The file in a socket folder in which an update says why it ends a relay, which the relay passes on to its agent.</summary>
-    internal static string EndingFile(string sockets, int processId) => Path.Combine(sockets, $"{processId}.ending");
+    internal static string EndingFile(string sockets, int processId) => Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{processId}.ending"));
 
     /// <summary>Writes this relay's <see cref="RelayFile"/>, and gives it, or null where the socket folder cannot be made,
     /// which leaves an update to name the relay as a program in its way.</summary>
@@ -297,14 +297,14 @@ public sealed partial class McpProxy
 
     /// <summary>The file in a socket folder by which an update installing the app a relay runs from orders it to follow
     /// (<see cref="Follow"/>), naming the process installing it; gone once the updated app is in place.</summary>
-    internal static string FollowFile(string sockets, int processId) => Path.Combine(sockets, $"{processId}.follow");
+    internal static string FollowFile(string sockets, int processId) => Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{processId}.follow"));
 
     /// <summary>The file in a socket folder that says a following relay has let go of the app, waiting in a shell for the
     /// updated one.</summary>
-    internal static string HeldFile(string sockets, int processId) => Path.Combine(sockets, $"{processId}.held");
+    internal static string HeldFile(string sockets, int processId) => Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{processId}.held"));
 
     /// <summary>The file in a socket folder a following relay hands its agent's session over in, the user's alone.</summary>
-    internal static string SessionFile(string sockets, int processId) => Path.Combine(sockets, $"{processId}.session");
+    internal static string SessionFile(string sockets, int processId) => Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{processId}.session"));
 
     /// <summary>Orders a relay to follow the update this process installs: its calls wait for the updated app's windows
     /// from now on, and SIGTERM has it hand its session over and let go of the app (<see cref="Follow"/>).</summary>
@@ -839,7 +839,7 @@ public sealed partial class McpProxy
     {
         if (processId is int pid)
         {
-            throw new NotJoined($"Passenger {pid} has no window an agent can join. Open {here} in it, or attach without a process id to have Passenger open it.");
+            throw new NotJoined(string.Create(CultureInfo.InvariantCulture, $"Passenger {pid} has no window an agent can join. Open {here} in it, or attach without a process id to have Passenger open it."));
         }
         if (!Directory.Exists(here))
         {

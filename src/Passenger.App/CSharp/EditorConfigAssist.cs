@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages;
@@ -220,7 +221,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         return items;
 
         static (CompletionItem, IReadOnlyList<Words>) Glob(string glob, Words what, int rank, int count) =>
-            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Detail = AssistWords.FileCount(count).Shown, SortText = $"{rank:D5}" },
+            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Detail = AssistWords.FileCount(count).Shown, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D5}") },
                 [AssistWords.GlobHereNow(Words.Verbatim($"[{glob}]"), what, count)]);
     }
 
@@ -251,7 +252,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         return items;
 
         static CompletionItem Key(string name, string detail, int rank) =>
-            new() { Label = name, Kind = CompletionItemKind.Property, Detail = detail, SortText = $"{rank}{name}" };
+            new() { Label = name, Kind = CompletionItemKind.Property, Detail = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{name}") };
     }
 
     /// <summary>The values a key takes where it is typed: its own, a severity after a code style value's colon, or a
@@ -282,7 +283,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             Label = v,
             Kind = CompletionItemKind.EnumMember,
             Detail = string.Equals(v, fallback, StringComparison.OrdinalIgnoreCase) ? AssistWords.DefaultValue.Shown : null,
-            SortText = $"{i:D3}",
+            SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D3}"),
         }), (IReadOnlyList<Words>)[]))];
     }
 

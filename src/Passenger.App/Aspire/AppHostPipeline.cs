@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Passenger.Core;
 
@@ -81,7 +82,7 @@ public static partial class AppHostPipeline
             return VersionUnknown;
         }
         return version < FirstListing
-            ? VersionListsNoSteps(hostingVersion, $"{FirstListing.Major}.{FirstListing.Minor}")
+            ? VersionListsNoSteps(hostingVersion, string.Create(CultureInfo.InvariantCulture, $"{FirstListing.Major}.{FirstListing.Minor}"))
             : null;
     }
 

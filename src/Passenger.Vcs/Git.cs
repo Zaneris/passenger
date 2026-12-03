@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Passenger.Core;
@@ -1032,7 +1033,7 @@ public sealed partial class Git
     /// cannot run here (git-lfs not installed); null when the stage has none.</summary>
     private async Task<byte[]?> StageAsync(int stage, string path)
     {
-        string name = $":{stage}:{Relative(path)}";
+        string name = string.Create(CultureInfo.InvariantCulture, $":{stage}:{Relative(path)}");
         return await BytesAsync(Root, ["cat-file", "--filters", name]) ?? await BytesAsync(Root, ["cat-file", "blob", name]);
     }
 
@@ -1260,7 +1261,7 @@ public sealed partial class Git
     /// notes'). Read and parsed off the caller's thread.</summary>
     public Task<IReadOnlyList<CommitInfo>> LogAsync(int most = LogLength, IReadOnlyList<string>? revisions = null)
     {
-        string[] arguments = ["log", "--topo-order", $"--max-count={most}", CommitFormat, .. LogRevisions(revisions), "--"];
+        string[] arguments = ["log", "--topo-order", string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), CommitFormat, .. LogRevisions(revisions), "--"];
         return BackgroundWork.Run<IReadOnlyList<CommitInfo>>(async () =>
         {
             using GitOutput log = await OutputOfAsync(Root, arguments);
@@ -1429,11 +1430,11 @@ public sealed partial class Git
     public async Task<IReadOnlyList<HistoryCommit>> HistoryAsync(HistoryScope scope, int most = 2000)
     {
         string relative = Relative(scope.From ?? scope.Path);
-        string count = $"--max-count={most}";
+        string count = string.Create(CultureInfo.InvariantCulture, $"--max-count={most}");
         if (scope.IsLines)
         {
             // -L takes no pathspec: its file is whatever follows the range. The prefixes are set, whatever diff.noprefix says.
-            return await HistoriesAsync(["-c", "core.quotePath=false", "log", $"-L{scope.FirstLine + 1},{scope.LastLine + 1}:{relative}",
+            return await HistoriesAsync(["-c", "core.quotePath=false", "log", string.Create(CultureInfo.InvariantCulture, $"-L{scope.FirstLine + 1},{scope.LastLine + 1}:{relative}"),
                 "--no-color", "--src-prefix=a/", "--dst-prefix=b/", HistoryFormat, count, "HEAD"], PatchFile);
         }
         // Literal: a name with brackets or a star is that file alone, never a pattern.
@@ -2793,7 +2794,7 @@ public sealed partial class Git
         ? await RunAsync(Root, ["stash", "drop", Place(now)])
         : Gone(stash);
 
-    private static string Place(StashInfo stash) => $"stash@{{{stash.Index}}}";
+    private static string Place(StashInfo stash) => string.Create(CultureInfo.InvariantCulture, $"stash@{{{stash.Index}}}");
 
     private static GitResult Gone(StashInfo stash) =>
         GitResult.Refusal(GitWords.StashGone(Words.Verbatim(stash.Message)));

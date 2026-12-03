@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -290,7 +291,7 @@ public sealed class HierarchyView : DockPanel
             chevron.IsOpen = row.IsExpanded;
             name.Text = row.Node.Item.Name;
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            detail.Text = $"{row.Node.Item.Detail}  {System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}";
+            detail.Text = string.Create(CultureInfo.InvariantCulture, $"{row.Node.Item.Detail}  {System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");
         });
     }
 }

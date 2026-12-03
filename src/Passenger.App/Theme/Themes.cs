@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -394,7 +395,7 @@ public static class Themes
         }
         // Depths cycle through as many brace colours as the theme and the scheme give, from three to six.
         Passenger.Languages.CSharp.BraceLevels.InForce = Passenger.Languages.CSharp.BraceLevels.Given(level =>
-            ((ThemeFile?[])[theme, scheme]).Any(file => file is not null && Gives(file, $"Syntax.Brace{level}")));
+            ((ThemeFile?[])[theme, scheme]).Any(file => file is not null && Gives(file, string.Create(CultureInfo.InvariantCulture, $"Syntax.Brace{level}"))));
         ThemeLanguages.Use(theme, scheme);
         ThemeBackdrops.Use(theme, images);
         ThemeFonts fonts = theme?.Fonts ?? ThemeFonts.None;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -388,7 +389,7 @@ internal static partial class GodotSource
         {
             { SpecialType: SpecialType.System_Boolean } => ((int)GodotType.Bool, 0L, string.Empty),
             INamedTypeSymbol { TypeKind: TypeKind.Enum } named => ((int)GodotType.Int, named.GetAttributes().Any(a => a.AttributeClass?.Name == "FlagsAttribute") ? 6L : 2L,
-                string.Join(",", named.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue).Select(f => $"{f.Name}:{Convert.ToInt64(f.ConstantValue, System.Globalization.CultureInfo.InvariantCulture)}"))),
+                string.Join(",", named.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue).Select(f => string.Create(CultureInfo.InvariantCulture, $"{f.Name}:{Convert.ToInt64(f.ConstantValue, System.Globalization.CultureInfo.InvariantCulture)}")))),
             { SpecialType: SpecialType.System_Byte or SpecialType.System_SByte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32
                 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 } => ((int)GodotType.Int, 0L, string.Empty),
             { SpecialType: SpecialType.System_Single or SpecialType.System_Double } => ((int)GodotType.Float, 0L, string.Empty),

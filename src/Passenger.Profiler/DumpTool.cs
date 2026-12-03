@@ -80,7 +80,7 @@ internal static class DumpTool
 
     internal static string Named(string folder, int processId)
     {
-        string dump = Path.Combine(folder, $"{Prefix}{Environment.ProcessId}-{processId}-{Guid.NewGuid().ToString("N")[..8]}.dmp");
+        string dump = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{Prefix}{Environment.ProcessId}-{processId}-{Guid.NewGuid().ToString("N")[..8]}.dmp"));
         UnderWay[dump] = true;
         return dump;
     }

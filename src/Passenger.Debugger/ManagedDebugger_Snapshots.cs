@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -108,7 +109,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error) || error is InvalidOperationException or ArgumentException)
         {
-            _logger?.Invoke($"The snapshot of breakpoint {point.Id} was cut short: {error}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The snapshot of breakpoint {point.Id} was cut short: {error}"));
             capture.Cut(DebuggerWords.CutAfterFailedRead(DebuggerException.Of(error)));
         }
         finally
@@ -116,7 +117,7 @@ public partial class ManagedDebugger
             EvalStatus.ImplicitOff = wasOff;
         }
         _taken = new Snapshot(point.Id, threadId, ThreadNameOf(thread), DateTimeOffset.Now, Stopwatch.GetElapsedTime(came), frames, capture.Values, asked, capture.Said);
-        _logger?.Invoke($"Snapshot of breakpoint {point.Id} on thread {threadId}: {capture.Count} values in {Core.Durations.Said(_taken.Paused)}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Snapshot of breakpoint {point.Id} on thread {threadId}: {capture.Count} values in {Core.Durations.Said(_taken.Paused)}"));
     }
 
     /// <summary>Tells the capture the hit just handled took, once the program has gone on from it.</summary>

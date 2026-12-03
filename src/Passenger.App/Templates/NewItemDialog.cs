@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -371,11 +372,11 @@ public sealed class NewItemDialog : IdeWindow
             return name;
         }
         int n = 1;
-        while (taken.Contains($"{name}{n}"))
+        while (taken.Contains(string.Create(CultureInfo.InvariantCulture, $"{name}{n}")))
         {
             n++;
         }
-        return $"{name}{n}";
+        return string.Create(CultureInfo.InvariantCulture, $"{name}{n}");
     }
 
     private void ShowCommand() =>

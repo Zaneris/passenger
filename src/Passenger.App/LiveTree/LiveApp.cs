@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -493,7 +494,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// uninspected.</summary>
     private static (string Socket, Socket? Listener, Words? Problem) Listen(Words name)
     {
-        string socket = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.inspector";
+        string socket = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.inspector");
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
         {

@@ -4,13 +4,14 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Passenger.Analyzers;
 
-/// <summary>PSG0011: a number written in the culture of the machine the code runs on: a float, double or decimal, or a whole
-/// number in a format that sets thousands, a fraction, a percent or an exponent apart, formatted with no provider, a null
-/// one or the current culture's, as a hole of an interpolated string, by its ToString, joined to a string by +, or written
-/// by a StringBuilder, TextWriter, Console or Convert; and any number given the current culture by name. A whole number
-/// with no such format reads alike in every culture, and a provider the code chose itself passes, as does a string made
-/// as a FormattableString, whose culture is chosen where it is written out. Looked at wherever Numbers can be reached but
-/// in a test project (one that reaches xunit's Fact).</summary>
+/// <summary>PSG0011: a number written in the culture of the machine the code runs on: a float, double or decimal, a whole
+/// number in a format that sets thousands, a fraction, a percent or an exponent apart, or one that can be negative, whose
+/// minus sign is the culture's, formatted with no provider, a null one or the current culture's, as a hole of an
+/// interpolated string, by its ToString, joined to a string by +, or written by a StringBuilder, TextWriter, Console or
+/// Convert; and any number given the current culture by name. An unsigned whole number or a constant one not negative, with
+/// no such format, and any in hexadecimal or binary read alike in every culture; a provider the code chose itself passes,
+/// as does a string made as a FormattableString, whose culture is chosen where it is written out. Looked at wherever
+/// Numbers can be reached but in a test project (one that reaches xunit's Fact).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passenger.Core.Numbers", OperationKind.Interpolation,
     OperationKind.InterpolatedStringAppendFormatted, OperationKind.Invocation, OperationKind.Binary, OperationKind.CompoundAssignment)
@@ -61,7 +62,7 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
             {
                 return null;
             }
-            return Flagged(type, Format(format), given);
+            return Flagged(value, type, Format(format), given);
         }
 
         /// <summary>A number's ToString, or a write that formats one.</summary>
@@ -71,38 +72,34 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
             IOperation? given = call.Arguments.FirstOrDefault(a => Symbols.Same(a.Parameter?.Type, provider))?.Value;
             if (method.Name == "ToString" && Number(call.Instance) is { } type)
             {
-                return Flagged(type, Format(Named(call, "format")), new Given(given));
+                return Flagged(call.Instance, type, Format(Named(call, "format")), new Given(given));
             }
             bool writes = method.ContainingType is { } home && (method.Name is "Append" or "Insert" && Symbols.Same(home, builder)
                 || method.Name is "Write" or "WriteLine" && (Derives(home, writer) || Symbols.Same(home, console))
                 || method.Name == "ToString" && Symbols.Same(home, convert));
-            if (!writes)
+            // What is written is the value: a count, an index or a base beside it is not.
+            if (!writes || method.Parameters.Any(p => p.Name == "toBase")
+                || call.Arguments.FirstOrDefault(a => a.Parameter?.Name == "value") is not { Parameter.Type: { } parameter } argument
+                || Number(parameter) is not { } written)
             {
                 return null;
             }
-            foreach (IArgumentOperation argument in call.Arguments)
-            {
-                if (argument.Parameter?.Type is { } parameter && Number(parameter) is { } written && Flagged(written, null, new Given(given)) is { } flagged)
-                {
-                    return flagged;
-                }
-            }
-            return null;
+            return Flagged(argument.Value, Number(argument.Value) ?? written, null, new Given(given));
         }
 
         /// <summary>One side of a string joined by +.</summary>
-        public object[]? Joined(IOperation side) => Number(side) is { } type ? Flagged(type, null, new Given(null)) : null;
+        public object[]? Joined(IOperation side) => Number(side) is { } type ? Flagged(side, type, null, new Given(null)) : null;
 
-        /// <summary>The words of the rule's message where <paramref name="type"/> in <paramref name="format"/>, given
-        /// <paramref name="given"/>, is written in the machine's culture; null where it is not.</summary>
-        private object[]? Flagged(ITypeSymbol type, string? format, Given given)
+        /// <summary>The words of the rule's message where <paramref name="value"/>, of <paramref name="type"/>, in
+        /// <paramref name="format"/>, given <paramref name="given"/>, is written in the machine's culture; null where it is not.</summary>
+        private object[]? Flagged(IOperation? value, ITypeSymbol type, string? format, Given given)
         {
             if (!Machines(given.Provider))
             {
                 return null;
             }
             bool named = given.Provider is not null && Unwrapped(given.Provider) is IPropertyReferenceOperation;
-            if (!named && !Floating(type) && !SetsApart(format))
+            if (!named && !Floating(type) && !SetsApart(format) && !(Signed(type) && Signs(format) && !NeverNegative(value)))
             {
                 return null;
             }
@@ -179,6 +176,10 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
         private bool Floating(ITypeSymbol type) => type.SpecialType is SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal
             || Symbols.Same(type, half);
 
+        /// <summary>Whether a whole number of <paramref name="type"/> can be negative, so takes its minus sign from the culture.</summary>
+        private static bool Signed(ITypeSymbol type) => type.SpecialType is SpecialType.System_SByte or SpecialType.System_Int16 or SpecialType.System_Int32
+            or SpecialType.System_Int64 or SpecialType.System_IntPtr;
+
         /// <summary>Whether a type is <paramref name="home"/> or derives from it.</summary>
         private static bool Derives(INamedTypeSymbol type, INamedTypeSymbol? home)
         {
@@ -218,6 +219,15 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
         { ConstantValue: { HasValue: true, Value: null } } => null,
         _ => "?",
     };
+
+    /// <summary>Whether <paramref name="value"/> is a constant that is not negative, which no culture writes a sign for.</summary>
+    private static bool NeverNegative(IOperation? value) => Unwrapped(value)?.ConstantValue is { HasValue: true, Value: { } constant }
+        && constant is sbyte or short or int or long && Convert.ToInt64(constant, System.Globalization.CultureInfo.InvariantCulture) >= 0;
+
+    /// <summary>Whether a negative whole number written in <paramref name="format"/> takes its minus sign from the culture: in
+    /// every format but hexadecimal and binary (X, B), which write its bits, and in one made as the code runs, which may be any.</summary>
+    private static bool Signs(string? format) => format is null or "" or "?" || !(char.IsLetter(format[0]) && format.Skip(1).All(char.IsDigit)
+        && format.Length <= 4 && "XxBb".IndexOf(format[0]) >= 0);
 
     /// <summary>Whether a whole number written in <paramref name="format"/> takes a separator, a percent or an exponent
     /// from the culture: a standard format of N, C, P, E or F, a custom one holding a comma, a point, a percent, a per mille

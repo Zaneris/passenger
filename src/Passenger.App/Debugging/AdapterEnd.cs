@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Pipelines;
 using Passenger.Core;
 using Passenger.Dap;
@@ -59,9 +60,9 @@ public sealed class ProcessEnd : AdapterEnd
 
     public override int Id => process.Id;
 
-    public override string Name => $"adapter {process.Id}";
+    public override string Name => string.Create(CultureInfo.InvariantCulture, $"adapter {process.Id}");
 
-    public override string Described => $"process {process.Id}";
+    public override string Described => string.Create(CultureInfo.InvariantCulture, $"process {process.Id}");
 
     public override Stream ToAdapter => process.StandardInput.BaseStream;
 

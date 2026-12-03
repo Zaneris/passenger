@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
@@ -239,7 +240,7 @@ internal sealed partial class RuntimeThreads(int processId)
     {
         try
         {
-            return File.ReadAllText($"/proc/{processId}/task/{threadId}/comm").TrimEnd('\n');
+            return File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{processId}/task/{threadId}/comm")).TrimEnd('\n');
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

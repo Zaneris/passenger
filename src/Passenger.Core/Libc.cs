@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -84,7 +85,7 @@ public static partial class Libc
         {
             try
             {
-                return new FileInfo($"/proc/{process}/exe").LinkTarget;
+                return new FileInfo(string.Create(CultureInfo.InvariantCulture, $"/proc/{process}/exe")).LinkTarget;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
@@ -157,7 +158,7 @@ public partial class ManagedDebugger
         Core.UnawaitedWork.Observe(EndedLaunchAsync(launchExit, _launchFiles));
         int processId = launch.ProcessId;
 
-        _logger?.Invoke($"Process created suspended with PID: {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process created suspended with PID: {processId}"));
 
         _exited.Reset();
         try
@@ -175,7 +176,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error)
         {
-            _logger?.Invoke($"Taking hold of process {processId} failed: {error}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Taking hold of process {processId} failed: {error}"));
             // A program that ended meanwhile is why, whatever the debugger was refused on the way.
             await Task.WhenAny(launchExit, Task.Delay(TimeSpan.FromMilliseconds(500)));
             Core.Words? ended = launchExit.IsCompletedSuccessfully && launchExit.Result is int code ? ExitCodes.Words(code) : null;
@@ -186,7 +187,7 @@ public partial class ManagedDebugger
         _isAttached = true;
         ConfigureExceptionCallbacks();
 
-        _logger?.Invoke($"Successfully attached to process: {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Successfully attached to process: {processId}"));
         OnProcessStarted?.Invoke(processId, launchInfo.Program);
         SendAllBreakpointEvents();
         return;
@@ -226,7 +227,7 @@ public partial class ManagedDebugger
 
     public bool RemoveBreakpoint(int id)
     {
-        _logger?.Invoke($"RemoveBreakpoint: {id}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"RemoveBreakpoint: {id}"));
         BreakpointManager.BreakpointInfo? bp = _breakpointManager.GetBreakpoint(id);
         if (bp is null)
         {
@@ -244,7 +245,7 @@ public partial class ManagedDebugger
         {
             if (binding.CorBreakpoint.TryActivate(false) is int deactivated and < 0)
             {
-                _logger?.Invoke($"Error deactivating breakpoint {bp.Id}: 0x{deactivated:X8}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Error deactivating breakpoint {bp.Id}: 0x{deactivated:X8}"));
             }
         }
     }
@@ -308,7 +309,7 @@ public partial class ManagedDebugger
     public void Attach(int processId, bool justMyCode, bool hotReload = false, string? recorder = null)
     {
         EnsureNoProcessBeingDebugged();
-        _logger?.Invoke($"Storing attach target: {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Storing attach target: {processId}"));
         if (recorder is not null)
         {
             OpenRecorder(recorder, processId);
@@ -349,10 +350,10 @@ public partial class ManagedDebugger
             return;
         }
         string? why = await DiagnosticClientHelper.ResumeAsync(target, within).ConfigureAwait(false);
-        _logger?.Invoke(why is null ? $"Let process {target} go: the debugger did not take hold of it" : $"Process {target}, not taken hold of, was not let go: {why}");
+        _logger?.Invoke(why is null ? string.Create(CultureInfo.InvariantCulture, $"Let process {target} go: the debugger did not take hold of it") : string.Create(CultureInfo.InvariantCulture, $"Process {target}, not taken hold of, was not let go: {why}"));
         if (why is not null && Core.DotnetProcesses.Runs(target))
         {
-            OnConsole?.Invoke($"Process {target} was not let go ({why}): a .NET program held at its start waits there until a debugger attaches to it or it is stopped.\n");
+            OnConsole?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process {target} was not let go ({why}): a .NET program held at its start waits there until a debugger attaches to it or it is stopped.\n"));
         }
     }
 
@@ -403,7 +404,7 @@ public partial class ManagedDebugger
         }
         catch (Exception gone) when (gone is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            _logger?.Invoke($"Process {processId}, not taken hold of, could not be ended: {gone.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process {processId}, not taken hold of, could not be ended: {gone.Message}"));
         }
     }
 
@@ -534,7 +535,7 @@ public partial class ManagedDebugger
                 return null;
             }
             bool unsafePoint = thread.TryGetUserState(out CorDebugUserState state) is Cor.S_OK && (state & CorDebugUserState.USER_UNSAFE_POINT) != 0;
-            _logger?.Invoke($"Paused on thread {thread.Id} in {FrameTold(caller)}{(transition ? ", below a transition into native code" : string.Empty)}, {state}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Paused on thread {thread.Id} in {FrameTold(caller)}{(transition ? ", below a transition into native code" : string.Empty)}, {state}"));
             return transition || unsafePoint ? caller : null;
         }
         return null;
@@ -545,7 +546,7 @@ public partial class ManagedDebugger
     /// forced one (Force Step Into and Over) steps without Just My Code and passes every breakpoint by.</summary>
     public async Task Step(int threadId, StepType type, bool force = false)
     {
-        _logger?.Invoke($"{type} on thread {threadId}{(force ? ", forced" : string.Empty)}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"{type} on thread {threadId}{(force ? ", forced" : string.Empty)}"));
         _lastStep = type;
         ICorDebugThread thread = SteppingThread(threadId).Thread;
         if (_stepper is not null || _stepAfterEvaluation is not null)
@@ -598,7 +599,7 @@ public partial class ManagedDebugger
     /// (<see cref="BreakpointHits.Reconcile"/>). Those no longer asked for are let go, and the new ones bound.</summary>
     public List<BreakpointManager.BreakpointInfo> SetBreakpoints(string filePath, BreakpointRequest[] breakpoints)
     {
-        _logger?.Invoke($"SetBreakpoints: {filePath}, breakpoints: {string.Join(",", breakpoints.Select(b => $"L{b.Line} {(b.Column is not null ? $"C{b.Column}" : null)} {(b.Condition is not null ? $"[{b.Condition}]" : null)}{(b.HitCondition is not null ? $" hits {b.HitCondition}" : null)}"))}");
+        _logger?.Invoke($"SetBreakpoints: {filePath}, breakpoints: {string.Join(",", breakpoints.Select(b => string.Create(CultureInfo.InvariantCulture, $"L{b.Line} {(b.Column is not null ? string.Create(CultureInfo.InvariantCulture, $"C{b.Column}") : null)} {(b.Condition is not null ? $"[{b.Condition}]" : null)}{(b.HitCondition is not null ? $" hits {b.HitCondition}" : null)}")))}");
 
         (BreakpointManager.BreakpointInfo? Kept, int Hits)[] matched = BreakpointHits.Reconcile(breakpoints, _breakpointManager.GetBreakpointsForFile(filePath), b => b.Request,
             static (was, now) => was.Line == now.Line && was.Column == now.Column, out List<BreakpointManager.BreakpointInfo> gone);
@@ -609,7 +610,7 @@ public partial class ManagedDebugger
         {
             if (matched[i].Kept is { } same)
             {
-                _logger?.Invoke($"Breakpoint {same.Id} at {filePath}:{breakpoints[i].Line} kept as it was, {Numbers.Said(same.HitCount)} hits in");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint {same.Id} at {filePath}:{breakpoints[i].Line} kept as it was, {Numbers.Said(same.HitCount)} hits in"));
                 result.Add(same);
                 continue;
             }
@@ -651,7 +652,7 @@ public partial class ManagedDebugger
         {
             if (matched[i].Kept is { } same)
             {
-                _logger?.Invoke($"Function breakpoint {same.Id} on {same.FunctionName} kept as it was, {Numbers.Said(same.HitCount)} hits in");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Function breakpoint {same.Id} on {same.FunctionName} kept as it was, {Numbers.Said(same.HitCount)} hits in"));
                 result.Add(same);
                 continue;
             }
@@ -868,7 +869,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Frame {frameId} could not be read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Frame {frameId} could not be read: {error.Message}"));
             return new StackFrameInfo
             {
                 Id = frameId,
@@ -1324,7 +1325,7 @@ public partial class ManagedDebugger
                 int stopResult = _process.TryStop(0);
                 if (stopResult is not (Cor.S_OK or Cor.CORDBG_E_PROCESS_TERMINATED))
                 {
-                    _logger?.Invoke($"Error stopping process before terminating it: {stopResult}");
+                    _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Error stopping process before terminating it: {stopResult}"));
                 }
             }
             // Taken while it runs: one attached to leaves them as one launched does, ended as it is.
@@ -1376,7 +1377,7 @@ public partial class ManagedDebugger
             int hResult = _process.TryStop(0);
             if (hResult is not (Cor.S_OK or Cor.CORDBG_E_PROCESS_TERMINATED))
             {
-                _logger?.Invoke($"Error stopping process during disconnect: {hResult}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Error stopping process during disconnect: {hResult}"));
             }
         }
         await EndAsync(letGo: true, within).ConfigureAwait(false);
@@ -1401,7 +1402,7 @@ public partial class ManagedDebugger
     /// time. Once one cannot be run, or implicit evaluation is off, none after it is, and the description says why.</summary>
     public async Task<ExceptionInfo> ExceptionInfo(ThreadId threadId)
     {
-        _logger?.Invoke($"ExceptionInfo for thread {threadId.Value}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"ExceptionInfo for thread {threadId.Value}"));
         RequireStop();
         ICorDebugThread thread = _process!.GetThread(threadId.Value);
         if (thread.TryGetCurrentException(out ICorDebugValue? currentException) is not Cor.S_OK)

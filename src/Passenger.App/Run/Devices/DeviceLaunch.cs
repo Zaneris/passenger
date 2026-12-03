@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Passenger.App.Debugging;
 using Passenger.Core;
@@ -362,7 +363,7 @@ public static class DeviceLaunches
                     return (null, null, DeviceWords.NoRelayForward);
                 }
                 placed = placed with { Ports = [.. placed.Ports, port] };
-                session = new RelaySession($"127.0.0.1:{port}", port, token, app.Deployed(abi), abi, linked);
+                session = new RelaySession(string.Create(CultureInfo.InvariantCulture, $"127.0.0.1:{port}"), port, token, app.Deployed(abi), abi, linked);
                 if (HeldPuts is { } held)
                 {
                     await held();
@@ -387,7 +388,7 @@ public static class DeviceLaunches
                 // Named before adb is asked, so a stop as it makes the reverse takes it out too, as does the watchdog.
                 placed = placed with { Reversed = [handlers.Socket] };
                 Making(app, Reverse, $"{DeviceSockets.Address}{handlers.Socket}", made: true);
-                ChildResult reversed = await AndroidDevices.AdbAsync(app.Adb, app.On(Reverse, $"{DeviceSockets.Address}{handlers.Socket}", $"tcp:{handlers.Port}"), cancel);
+                ChildResult reversed = await AndroidDevices.AdbAsync(app.Adb, app.On(Reverse, $"{DeviceSockets.Address}{handlers.Socket}", string.Create(CultureInfo.InvariantCulture, $"tcp:{handlers.Port}")), cancel);
                 if (!reversed.Succeeded)
                 {
                     // Where the reverse fails, the hook reaches nothing and the app runs on, its update handlers uncalled.
@@ -432,10 +433,10 @@ public static class DeviceLaunches
         ChildResult forward = await AndroidDevices.AdbAsync(app.Adb, app.On(Forward, "tcp:0", $"{DeviceSockets.Address}{socket}"), CancellationToken.None);
         int? port = int.TryParse(forward.Output.Trim(), System.Globalization.CultureInfo.InvariantCulture, out int made) ? made : null;
         IdeLog.Write(IdeLog.Ide, port is null ? $"adb could not forward a port to {DeviceSockets.Address}{socket} on {app.Serial}: {forward.Said}"
-            : $"adb forwarded tcp:{port} to {DeviceSockets.Address}{socket} on {app.Serial}");
+            : string.Create(CultureInfo.InvariantCulture, $"adb forwarded tcp:{port} to {DeviceSockets.Address}{socket} on {app.Serial}"));
         if (port is not null)
         {
-            Making(app, Forward, $"tcp:{port}", made: true);
+            Making(app, Forward, string.Create(CultureInfo.InvariantCulture, $"tcp:{port}"), made: true);
         }
         return port;
     }
@@ -465,7 +466,7 @@ public static class DeviceLaunches
             }
             foreach (int port in put.Ports)
             {
-                if (Gone(app, await RemoveAsync(app, Forward, $"tcp:{port}")))
+                if (Gone(app, await RemoveAsync(app, Forward, string.Create(CultureInfo.InvariantCulture, $"tcp:{port}"))))
                 {
                     return;
                 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Languages.CSharp;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -440,10 +441,10 @@ public static class TypeRename
             switch (at)
             {
                 case TypeDeclarationSyntax { TypeParameterList: { } parameters } type:
-                    names.Insert(0, $"{type.Identifier.ValueText}`{parameters.Parameters.Count}");
+                    names.Insert(0, string.Create(CultureInfo.InvariantCulture, $"{type.Identifier.ValueText}`{parameters.Parameters.Count}"));
                     break;
                 case DelegateDeclarationSyntax { TypeParameterList: { } parameters } type:
-                    names.Insert(0, $"{type.Identifier.ValueText}`{parameters.Parameters.Count}");
+                    names.Insert(0, string.Create(CultureInfo.InvariantCulture, $"{type.Identifier.ValueText}`{parameters.Parameters.Count}"));
                     break;
                 case BaseNamespaceDeclarationSyntax space:
                     names.Insert(0, space.Name.ToString());

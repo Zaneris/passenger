@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -149,7 +150,7 @@ public static partial class PublishProfiles
         string stem = container ? "ContainerProfile" : "FolderProfile";
         for (int number = 0; ; number++)
         {
-            string name = number == 0 ? stem : $"{stem}{number}";
+            string name = number == 0 ? stem : string.Create(CultureInfo.InvariantCulture, $"{stem}{number}");
             if (!existing.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 return name;

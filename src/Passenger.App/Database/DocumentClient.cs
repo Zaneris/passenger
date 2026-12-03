@@ -405,7 +405,7 @@ internal static class DocumentClient
     /// <summary>A client's failure in a line: Cosmos DB's status and the first line of its message, no secret of the
     /// connection said; a refusal's own words.</summary>
     private static Words Said(Exception failed, DatabaseSource source) => failed is CosmosException cosmos
-        ? Words.Verbatim(Containers.ContainerSecrets.InSaid($"{(int)cosmos.StatusCode} {cosmos.StatusCode}: {cosmos.ResponseBody?.Split('\n')[0] ?? cosmos.Message.Split('\n')[0]}", known: [source.ConnectionString]))
+        ? Words.Verbatim(Containers.ContainerSecrets.InSaid(string.Create(CultureInfo.InvariantCulture, $"{(int)cosmos.StatusCode} {cosmos.StatusCode}: {cosmos.ResponseBody?.Split('\n')[0] ?? cosmos.Message.Split('\n')[0]}"), known: [source.ConnectionString]))
         : DatabaseController.Failure(failed, source);
 
     private static async Task<bool> IsCollectionAsync(MongoClient client, string database, string name, CancellationToken cancel)

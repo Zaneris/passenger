@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -155,7 +156,7 @@ public sealed class GodotKeepPreview : Border
         foreach (GodotKept one in kept)
         {
             StackPanel block = new() { Spacing = Gaps.Hair };
-            string at = $"{Path.GetFileName(one.File)}:{one.Line + 1}";
+            string at = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(one.File)}:{one.Line + 1}");
             block.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = one.Before is null ? GodotWording.LineAdded(at) : Words.Verbatim(at) });
             if (one.Before is { } before)
             {

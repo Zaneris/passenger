@@ -196,8 +196,8 @@ internal static class StackTraceText
         public string GetByReferenceType(string elementType) => elementType + "&";
         public string GetFunctionPointerType(MethodSignature<string> signature) => "IntPtr";
         public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments) => genericType;
-        public string GetGenericMethodParameter(Context genericContext, int index) => index < genericContext.MethodParameters.Length ? genericContext.MethodParameters[index] : $"!!{index}";
-        public string GetGenericTypeParameter(Context genericContext, int index) => index < genericContext.TypeParameters.Length ? genericContext.TypeParameters[index] : $"!{index}";
+        public string GetGenericMethodParameter(Context genericContext, int index) => index < genericContext.MethodParameters.Length ? genericContext.MethodParameters[index] : string.Create(CultureInfo.InvariantCulture, $"!!{index}");
+        public string GetGenericTypeParameter(Context genericContext, int index) => index < genericContext.TypeParameters.Length ? genericContext.TypeParameters[index] : string.Create(CultureInfo.InvariantCulture, $"!{index}");
         public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) => unmodifiedType;
         public string GetPinnedType(string elementType) => elementType;
         public string GetPointerType(string elementType) => elementType + "*";

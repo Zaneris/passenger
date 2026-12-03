@@ -1,3 +1,4 @@
+using System.Globalization;
 using static Passenger.App.ThemeColours;
 
 namespace Passenger.App;
@@ -188,13 +189,13 @@ public static class VsCodeColours
             uint before = brace1;
             for (int level = 1; level <= 6; level++)
             {
-                uint? named = Colour(colors, $"editorBracketHighlight.foreground{level}") is { } own && own >> 24 != 0 ? own : null;
+                uint? named = Colour(colors, string.Create(CultureInfo.InvariantCulture, $"editorBracketHighlight.foreground{level}")) is { } own && own >> 24 != 0 ? own : null;
                 if (level > 3 && named is null)
                 {
                     break;
                 }
                 before = named ?? before;
-                syntax[$"Brace{level}"] = Over(before, ground);
+                syntax[string.Create(CultureInfo.InvariantCulture, $"Brace{level}")] = Over(before, ground);
             }
         }
         if (Colour(colors, "textLink.foreground") is { } link)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -49,7 +50,7 @@ public sealed partial record SimulatorApp : IDeviceApp
             return (put, null, null);
         }
         string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        RelaySession session = new($"127.0.0.1:{listens}", listens, token, Bundle, RuntimeIdentifier, null)
+        RelaySession session = new(string.Create(CultureInfo.InvariantCulture, $"127.0.0.1:{listens}"), listens, token, Bundle, RuntimeIdentifier, null)
         {
             Given = RelayVariables(Path.Combine(Carried, RelayFile), listens, token),
         };

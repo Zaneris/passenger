@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 
 namespace Passenger.Core;
 
@@ -22,7 +23,7 @@ public sealed class ApartScheduler : TaskScheduler, IDisposable
         this.threads = threads;
         for (int each = 1; each <= threads; each++)
         {
-            ApartThreads.Start($"{name} {each}", Serve);
+            ApartThreads.Start(string.Create(CultureInfo.InvariantCulture, $"{name} {each}"), Serve);
         }
     }
 

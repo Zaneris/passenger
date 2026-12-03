@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -30,7 +31,7 @@ internal static class CloneExtraction
         public TextSpan Span => TextSpan.FromBounds(Statements[0].SpanStart, Statements[^1].Span.End);
 
         /// <summary>The clone's file and first line, as a refusal names it.</summary>
-        public string Where => $"{Path.GetFileName(Document.FilePath)}:{Line}";
+        public string Where => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(Document.FilePath)}:{Line}");
 
         public bool Declares(ISymbol symbol) => symbol.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == Statements[0].SyntaxTree && Span.Contains(r.Span));
 
@@ -54,7 +55,7 @@ internal static class CloneExtraction
         {
             if (await RegionAsync(solution, run, cancel).ConfigureAwait(false) is not { } region)
             {
-                return Changes.Refused(Wordings.CloneGone($"{Path.GetFileName(run.Path)}:{run.Start.Line + 1}"));
+                return Changes.Refused(Wordings.CloneGone(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(run.Path)}:{run.Start.Line + 1}")));
             }
             regions.Add(region);
         }
@@ -427,7 +428,7 @@ internal static class CloneExtraction
                 name = kind;
                 for (int n = 2; !taken.Add(name); n++)
                 {
-                    name = kind + n;
+                    name = kind + n.ToString(CultureInfo.InvariantCulture);
                 }
                 byValues[key] = name;
                 parameters.Add(new Parameter(name, shown, values));
@@ -444,7 +445,7 @@ internal static class CloneExtraction
         string chosen = name;
         for (int n = 2; first.Type!.GetMembers(chosen).Length > 0 || regions.Any(r => r.Model.LookupSymbols(r.Span.Start, name: chosen).Length > 0); n++)
         {
-            chosen = name + n;
+            chosen = name + n.ToString(CultureInfo.InvariantCulture);
         }
         return chosen;
     }

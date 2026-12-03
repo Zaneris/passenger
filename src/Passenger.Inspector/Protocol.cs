@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -717,7 +718,7 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
     {
         if (held.Count != elements.Count)
         {
-            throw new JsonException($"An app's tree said what {held.Count} of its {elements.Count} elements held");
+            throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree said what {held.Count} of its {elements.Count} elements held"));
         }
         List<Element> roots = [];
         // The elements whose children are still to come, outermost first, with how many are left.
@@ -738,7 +739,7 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
                 open[^1].Children.Add(done);
             }
         }
-        return open.Count == 0 ? roots : throw new JsonException($"An app's tree ended with {open.Count} of its elements short of what they held");
+        return open.Count == 0 ? roots : throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree ended with {open.Count} of its elements short of what they held"));
     }
 }
 

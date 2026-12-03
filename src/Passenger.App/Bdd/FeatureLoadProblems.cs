@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
@@ -36,7 +37,7 @@ internal static partial class FeatureLoadProblems
         ReqnrollConfig config = ReqnrollConfig.In(folder);
         FeatureReading reading = FeatureReading.Read(text, GherkinDialects.Default(config.FeatureLanguage));
         return reading.Errors.FirstOrDefault(e => e.NoFeature) is { } none
-            ? problem with { Message = $"{file}({none.Line + 1},{none.Column + 1}): {config.NoFeatureWhy(reading)}" }
+            ? problem with { Message = string.Create(CultureInfo.InvariantCulture, $"{file}({none.Line + 1},{none.Column + 1}): {config.NoFeatureWhy(reading)}") }
             : said;
     }
 

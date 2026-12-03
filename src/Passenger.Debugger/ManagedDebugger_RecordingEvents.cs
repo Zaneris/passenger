@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -59,7 +60,7 @@ public partial class ManagedDebugger
         if (kind == MomentKind.Caught && FindModule(frame.Function.Module) is { } module
             && module.MetadataReader.IsCompilersCatch(frame.Function.Token, (int)offset, module.MetadataReader.VersionOf(frame)))
         {
-            _logger?.Invoke($"Recording: an exception the compiler's catch takes on thread {thread.Id} is kept as no moment, the person's code catching nothing there");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Recording: an exception the compiler's catch takes on thread {thread.Id} is kept as no moment, the person's code catching nothing there"));
             return;
         }
         RingValue? thrown = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? BytesOf(exception) : null;

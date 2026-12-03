@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Passenger.Core;
@@ -69,7 +70,7 @@ public static class AzureServers
                 string text = await answer.Content.ReadAsStringAsync(cancel);
                 if (!answer.IsSuccessStatusCode)
                 {
-                    throw new DatabaseClientException(Refusals.AzureRefused(page.AbsolutePath, JsonMessage(text) ?? $"{(int)answer.StatusCode} {answer.ReasonPhrase}"));
+                    throw new DatabaseClientException(Refusals.AzureRefused(page.AbsolutePath, JsonMessage(text) ?? string.Create(CultureInfo.InvariantCulture, $"{(int)answer.StatusCode} {answer.ReasonPhrase}")));
                 }
                 using JsonDocument read = JsonDocument.Parse(text);
                 items.AddRange(JsonMembers.Items(read.RootElement, "value").Select(i => i.Clone()));

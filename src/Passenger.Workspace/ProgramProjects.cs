@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
 using Passenger.Core;
@@ -81,7 +82,7 @@ public static class ProgramProjects
             return name;
         }
         string file = JsonMembers.Text(location, "Path") is { } path ? Path.GetFileName(path) : name;
-        return JsonMembers.Number(JsonMembers.Object(JsonMembers.Object(location, "Span"), "Start"), "Line") is { } line ? $"{file}({line + 1})" : file;
+        return JsonMembers.Number(JsonMembers.Object(JsonMembers.Object(location, "Span"), "Start"), "Line") is { } line ? string.Create(CultureInfo.InvariantCulture, $"{file}({line + 1})") : file;
     }
 
     /// <summary>The C# files the project compiles that a directive named by its path (no wildcard nor property in it), and

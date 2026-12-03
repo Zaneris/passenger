@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Containers;
 using Passenger.App.Mcp;
 using Passenger.App.Templates;
@@ -2273,7 +2274,7 @@ public sealed class VcsController : IDisposable
         // Git keeps no record of an unstash that stopped for conflicts: the stash names their sides until they are resolved.
         if (Conflicts.Count == 0 && await repository.StashNowAsync(stash) is { } now)
         {
-            unstashed = $"stash@{{{now.Index}}}";
+            unstashed = string.Create(CultureInfo.InvariantCulture, $"stash@{{{now.Index}}}");
         }
         readsBeforeUnstash = long.MaxValue;
         try

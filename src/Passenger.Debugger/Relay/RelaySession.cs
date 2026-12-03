@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
@@ -572,7 +573,7 @@ internal sealed unsafe partial class RelaySession
         (int trips, double waited) = _link.TakeTally();
         KeyValuePair<string, int>[] most = [.. _tally.OrderByDescending(each => each.Value).Take(8)];
         _tally.Clear();
-        _log($"Relay since the last Continue: {Numbers.Said(trips)} round trips, {Numbers.Fixed(waited, 0)} ms waiting, {Numbers.Said(ObjectsHeld)} objects held; most carried: {string.Join(", ", most.Select(each => $"{each.Key} {each.Value}"))}");
+        _log($"Relay since the last Continue: {Numbers.Said(trips)} round trips, {Numbers.Fixed(waited, 0)} ms waiting, {Numbers.Said(ObjectsHeld)} objects held; most carried: {string.Join(", ", most.Select(each => string.Create(CultureInfo.InvariantCulture, $"{each.Key} {each.Value}")))}");
     }
 
     // ---- Callbacks ------------------------------------------------------------------------------------------------
@@ -595,21 +596,21 @@ internal sealed unsafe partial class RelaySession
             int taken = kinds[i] switch { 'o' => 16, 'i' => 8, _ => 4 };
             if (body.Length - at < taken)
             {
-                return $"its callback's arguments end at byte {body.Length}, short of its argument {i + 1}";
+                return string.Create(CultureInfo.InvariantCulture, $"its callback's arguments end at byte {body.Length}, short of its argument {i + 1}");
             }
             if (kinds[i] is 's' or 'b')
             {
                 int length = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(at));
                 if (length < 0 || body.Length - at - 4 < length || (kinds[i] == 's' && length % 2 != 0))
                 {
-                    return $"its callback's argument {i + 1} names {length} bytes, in {body.Length - at - 4} left of its frame";
+                    return string.Create(CultureInfo.InvariantCulture, $"its callback's argument {i + 1} names {length} bytes, in {body.Length - at - 4} left of its frame");
                 }
                 taken += length;
                 // The number is a ULONG32 the relay sends in 64 bits: the engine reads its low half alone.
                 if (kinds[i] == 'b' && (i + 1 >= kinds.Length || kinds[i + 1] != 'i' || body.Length - at - taken < 8
                     || (uint)BinaryPrimitives.ReadUInt64LittleEndian(body.AsSpan(at + taken)) != (uint)length))
                 {
-                    return $"its callback's block of {length} bytes is not the size its next argument says";
+                    return string.Create(CultureInfo.InvariantCulture, $"its callback's block of {length} bytes is not the size its next argument says");
                 }
             }
             at += taken;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Text.RegularExpressions;
@@ -89,7 +90,7 @@ public partial class ManagedDebugger
         List<ModuleMetadataReader.CallSite> calls = [.. module.MetadataReader.CallSites(token, start, end, version)
             .Where(call => call.Offset > ip || (call.Offset == ip && mapping.HasFlag(CorDebugMappingResult.MAPPING_EXACT)))];
 
-        _logger?.Invoke($"Step-in calls of IL_{start:X4}..IL_{end:X4}, lines {points[at].StartLine}-{points[last].EndLine}: {calls.Count}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Step-in calls of IL_{start:X4}..IL_{end:X4}, lines {points[at].StartLine}-{points[last].EndLine}: {calls.Count}"));
         string? path = ModuleMetadataReader.DocumentOf(points[at]);
         SyntaxTree? source = path is not null && FoundPaths.Askable(path) && File.Exists(path)
             ? CodeBrackets.Parse(SourceText.From(File.ReadAllText(path)), CodeBrackets.Defining(preprocessorSymbols ?? [], languageVersion).WithDocumentationMode(DocumentationMode.None))
@@ -448,7 +449,7 @@ public partial class ManagedDebugger
     /// chosen method's first line. Refused, saying why, when the program has gone on since, or the thread cannot step.</summary>
     public async Task StepIntoTarget(int threadId, int targetId)
     {
-        _logger?.Invoke($"Smart Step Into target {targetId} on thread {threadId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Smart Step Into target {targetId} on thread {threadId}"));
         ArgumentNullException.ThrowIfNull(_process);
         if (!_stepInTargets.TryGetValue(targetId, out StepInPlan? plan) || plan.ThreadId != threadId)
         {

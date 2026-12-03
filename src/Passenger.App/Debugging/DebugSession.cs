@@ -1751,7 +1751,7 @@ public sealed class DebugSession
     /// <summary>What a file's breakpoints ask of the debugger, at their built lines, to tell a change worth sending.</summary>
     private string Signature(string path) => breakpoints.Muted ? "muted" :
         Signatures.Of([.. breakpoints.In(path).Where(b => b.Enabled).Select(b => Signatures.Of(
-            lines.IsBuilt(path, b.Line) ? $"{lines.ToBuilt(path, b.Line)}" : $"new {b.Line}", b.Attribute, b.Column ?? b.AttributeColumn, b.Condition, b.HitCondition, b.LogMessage, b.Suspend,
+            lines.IsBuilt(path, b.Line) ? string.Create(CultureInfo.InvariantCulture, $"{lines.ToBuilt(path, b.Line)}") : string.Create(CultureInfo.InvariantCulture, $"new {b.Line}"), b.Attribute, b.Column ?? b.AttributeColumn, b.Condition, b.HitCondition, b.LogMessage, b.Suspend,
             b.Key, b.WaitsFor?.Key, b.Temporary, b.Snapshot is null, b.Snapshot?.Captures, b.Snapshot?.Limit))]);
 
     /// <summary>The exception breakpoints that are on, as the protocol's exception options, but those whose scenarios never stop
@@ -2028,7 +2028,7 @@ public sealed class DebugSession
     /// <summary>A property breakpoint's condition as the debugger is given it, on the one method every such breakpoint
     /// stops in: its own id, then the person's condition, which a message about it names whole.</summary>
     public static string EngineCondition(PropertyBreakpoint breakpoint) =>
-        $"breakpoint == {breakpoint.Id}" + (breakpoint.Condition is { } condition ? $" && ({condition})" : string.Empty);
+        string.Create(CultureInfo.InvariantCulture, $"breakpoint == {breakpoint.Id}") + (breakpoint.Condition is { } condition ? $" && ({condition})" : string.Empty);
 
     /// <summary>What the debugger said of XAML Binding Errors: until an Avalonia or WPF app's inspector has loaded, it has nowhere
     /// to stop, which is no fault of the breakpoint.</summary>
@@ -2102,7 +2102,7 @@ public sealed class DebugSession
         (int line, int? column) = XamlElementPlace?.Invoke(breakpoint.Path, breakpoint.Line, breakpoint.Attribute, breakpoint.Column ?? breakpoint.AttributeColumn)
             ?? (breakpoint.Line, null);
         string file = breakpoint.Path.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
-        return $"line == {lines.ToBuilt(breakpoint.Path, line) + 1}" + (column is int at ? $" && column == {at}" : string.Empty) + $" && file == \"{file}\""
+        return string.Create(CultureInfo.InvariantCulture, $"line == {lines.ToBuilt(breakpoint.Path, line) + 1}") + (column is int at ? string.Create(CultureInfo.InvariantCulture, $" && column == {at}") : string.Empty) + $" && file == \"{file}\""
             + (breakpoint.Condition is { } condition ? $" && ({condition})" : string.Empty);
     }
 

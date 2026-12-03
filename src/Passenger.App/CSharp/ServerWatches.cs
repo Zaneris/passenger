@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
@@ -226,7 +227,7 @@ public sealed class ServerWatches : IDisposable
         stopped.ForEach(w => w.Dispose());
         if (stopped.Count > 0)
         {
-            IdeErrors.Write($"C# language server (process {server.ProcessId}): no longer watched for it, as {Plural.Listed([.. folders])} {Plural.Agreeing(folders.Count, "goes or moves", "go or move")}: "
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}): no longer watched for it, as {Plural.Listed([.. folders])} {Plural.Agreeing(folders.Count, "goes or moves", "go or move")}: ")
                 + string.Join(", ", stopped.Select(w => w.Top)));
         }
         return (new LettingGo(this, folders), Task.WhenAll(stopped.Select(w => w.Stopped)));
@@ -446,7 +447,7 @@ public sealed class ServerWatches : IDisposable
             }
             if (started.Count > 0 || stopped.Count > 0)
             {
-                IdeErrors.Write($"C# language server (process {server.ProcessId}): {Plural.Of(Watching.Count, "folder")} watched for it beside the folder's watcher"
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}): {Plural.Of(Watching.Count, "folder")} watched for it beside the folder's watcher")
                     + (started.Count > 0 ? $"; from now on {string.Join(", ", started.Select(w => w.Top))}" : string.Empty)
                     + (stopped.Count > 0 ? $"; no longer {string.Join(", ", stopped.Select(w => w.Top))}" : string.Empty));
             }
@@ -629,7 +630,7 @@ public sealed class ServerWatches : IDisposable
                 return;
             }
         }
-        IdeErrors.Write($"C# language server (process {server.ProcessId}): {at} cannot be watched for it, so it hears nothing changed there: {why}");
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}): {at} cannot be watched for it, so it hears nothing changed there: {why}"));
     }
 
     /// <summary>Tells the server on the thread pool after what was told before from the same watcher, the folder's (none)
@@ -718,7 +719,7 @@ public sealed class ServerWatches : IDisposable
 
         protected override bool WalksApart => Apart;
 
-        protected override string Shown => $"C# language server (process {owner.server.ProcessId}): the watcher of {Top}";
+        protected override string Shown => string.Create(CultureInfo.InvariantCulture, $"C# language server (process {owner.server.ProcessId}): the watcher of {Top}");
 
         protected override bool FoundFromStart => true;
 

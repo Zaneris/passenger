@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using Passenger.Core;
 
@@ -185,7 +186,7 @@ public static class GodotExports
         foreach ((string name, long size) in chosen.OrderBy(c => c.Name == VersionFile ? 1 : 0))
         {
             cancel.ThrowIfCancellationRequested();
-            stage($"Installing {name} ({Sizes.Said(size)}), {++done} of {Numbers.Said(chosen.Count)}");
+            stage(string.Create(CultureInfo.InvariantCulture, $"Installing {name} ({Sizes.Said(size)}), {++done} of {Numbers.Said(chosen.Count)}"));
             ZipArchiveEntry entry = zip.GetEntry(Inside + name)!;
             AtomicFile.Write(Path.Combine(folder, name), stream => Copy(entry, stream, cancel), null, AtomicFile.Temporary, AtomicFile.Move);
         }

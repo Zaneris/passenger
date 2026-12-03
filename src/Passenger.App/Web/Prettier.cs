@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Passenger.App.Settings;
@@ -220,7 +221,7 @@ public sealed class PrettierService : IAsyncDisposable
                 // After a line that is not this request's answer, every answer would be the request's before: the runner goes.
                 End(running);
                 string said = line[..Math.Min(line.Length, 200)];
-                IdeErrors.Write($"Prettier's runner (process {running.ProcessId}) wrote what is not its answer for {path}, so it was ended: {said}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Prettier's runner (process {running.ProcessId}) wrote what is not its answer for {path}, so it was ended: {said}"));
                 return new PrettierAnswer(Error: WebWords.PrettierWroteOther(Path.GetFileName(path), said));
             }
             if (!running.Timed)
@@ -328,7 +329,7 @@ public sealed class PrettierService : IAsyncDisposable
             {
                 if (said.Length > 0)
                 {
-                    IdeErrors.Write($"Prettier runner (process {id}): {Containers.ContainerSecrets.InSaid(said)}");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Prettier runner (process {id}): {Containers.ContainerSecrets.InSaid(said)}"));
                 }
             }));
             return new Runner(process, node);

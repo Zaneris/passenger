@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Text;
 
@@ -1022,10 +1023,10 @@ public sealed class TerminalScreen
                     }
                     break;
                 case 'n' when Raw(0) == 6:
-                    Reply?.Invoke($"\x1b[?{CursorRow + 1};{CursorColumn + 1}R");
+                    Reply?.Invoke(string.Create(CultureInfo.InvariantCulture, $"\x1b[?{CursorRow + 1};{CursorColumn + 1}R"));
                     break;
                 case 'u' when intermediates == 0:
-                    Reply?.Invoke($"\x1b[?{KeyboardFlags}u");
+                    Reply?.Invoke(string.Create(CultureInfo.InvariantCulture, $"\x1b[?{KeyboardFlags}u"));
                     break;
                 case 'J':
                     EraseDisplay(Raw(0));
@@ -1197,7 +1198,7 @@ public sealed class TerminalScreen
                 }
                 else if (Raw(0) == 6)
                 {
-                    Reply?.Invoke($"\x1b[{CursorRow + 1 - (originMode ? top : 0)};{column + 1}R");
+                    Reply?.Invoke(string.Create(CultureInfo.InvariantCulture, $"\x1b[{CursorRow + 1 - (originMode ? top : 0)};{column + 1}R"));
                 }
                 break;
             case 'r':
@@ -1218,7 +1219,7 @@ public sealed class TerminalScreen
                 RestoreCursor();
                 break;
             case 't' when Raw(0) == 18:
-                Reply?.Invoke($"\x1b[8;{Rows};{Columns}t");
+                Reply?.Invoke(string.Create(CultureInfo.InvariantCulture, $"\x1b[8;{Rows};{Columns}t"));
                 break;
         }
     }

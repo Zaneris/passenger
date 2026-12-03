@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -283,7 +284,7 @@ public static partial class ChildProcesses
         start.Environment[MSBuildNames.UseServer] = "0";
         // No other build takes up a node of the IDE's, to have it ended under it when the IDE ends.
         start.Environment.TryGetValue(MSBuildNames.NodeHandshakeSalt, out string? salt);
-        start.Environment[MSBuildNames.NodeHandshakeSalt] = $"{salt}passenger-{Environment.ProcessId}";
+        start.Environment[MSBuildNames.NodeHandshakeSalt] = string.Create(CultureInfo.InvariantCulture, $"{salt}passenger-{Environment.ProcessId}");
         // Set by dotnet test for what it runs: each node would hold the command's output open as its own.
         start.Environment.Remove(MSBuildNames.EnsureStdOutForTaskProcesses);
         // An SDK's own, from a Passenger started under one (dotnet run, dotnet test): the command finds the SDK its folder picks.
@@ -365,7 +366,7 @@ public static partial class ChildProcesses
                 OwnStreams.AddOrUpdate(process, started);
                 process.EnableRaisingEvents = true;
                 process.Exited += (_, _) => OnExited(process, start, command, began, answers);
-                PassengerLog.Write($"Started {Path.GetFileName(start.FileName)} (process {process.Id}) on a desktop of its own: {why}");
+                PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Started {Path.GetFileName(start.FileName)} (process {process.Id}) on a desktop of its own: {why}"));
             }
             else
             {
@@ -1247,7 +1248,7 @@ public sealed record ChildStart(int ProcessId, string Command, string Folder)
     public ProcessStartInfo? Start { get; init; }
 
     public override string ToString() =>
-        $"Process {ProcessId} started{(Folder.Length > 0 ? $" in {Folder}" : string.Empty)}: {(Start is { } start ? ChildProcesses.Shown(start) : Command)}";
+        string.Create(CultureInfo.InvariantCulture, $"Process {ProcessId} started{(Folder.Length > 0 ? $" in {Folder}" : string.Empty)}: {(Start is { } start ? ChildProcesses.Shown(start) : Command)}");
 }
 
 /// <summary>A child's end: its process, the command as it ran, its exit code and how long it ran, whether the IDE ended it,
@@ -1263,5 +1264,5 @@ public sealed record ChildEnd(int ProcessId, string Command, int ExitCode, TimeS
     public bool Notable => !EndedByIde && ((ExitCode != 0 && !Answered) || Time >= TimeSpan.FromSeconds(1));
 
     public override string ToString() =>
-        $"Process {ProcessId} {(EndedByIde ? "ended by the IDE, " : string.Empty)}exited with code {ExitCode} after {Durations.Said(Time)}: {(Start is { } start ? ChildProcesses.Shown(start) : Command)}";
+        string.Create(CultureInfo.InvariantCulture, $"Process {ProcessId} {(EndedByIde ? "ended by the IDE, " : string.Empty)}exited with code {ExitCode} after {Durations.Said(Time)}: {(Start is { } start ? ChildProcesses.Shown(start) : Command)}");
 }

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.Workspace.GDScript;
 
 /// <summary>Godot's analyzer's errors of a call it makes as it reads the script, every argument a constant (reduce_call):
@@ -77,7 +79,7 @@ public sealed partial class GDScriptAnalyzer
                 {
                     if (code <= 0 || (code & 0xFFFFF800) == 0xD800 || code > 0x10FFFF)
                     {
-                        Said(0, $"{code} is not a valid character code.");
+                        Said(0, string.Create(CultureInfo.InvariantCulture, $"{code} is not a valid character code."));
                     }
                 }
                 else if (code < 0 || code > uint.MaxValue)

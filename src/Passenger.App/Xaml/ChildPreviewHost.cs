@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading.Channels;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -74,7 +75,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
     internal static async Task<(PreviewedBuild Build, string Shadow)?> CopyAsync(Action<Words> say, string built)
     {
         say(XamlWords.Copying(Words.Verbatim(Path.GetFileName(built))));
-        string shadow = Path.Combine(Copies, $"{Environment.ProcessId}-{Guid.NewGuid():N}");
+        string shadow = Path.Combine(Copies, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid():N}"));
         try
         {
             PreviewedBuild copied = await BackgroundWork.Run(() =>
@@ -228,7 +229,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 if (starting is { } clock)
                 {
                     starting = null;
-                    IdeErrors.Write($"Preview of {Path.GetFileName(Preview.Document.Document.Path)}: first frame {frame.PixelSize.Width}x{frame.PixelSize.Height} after {clock.ElapsedMilliseconds} ms");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Preview of {Path.GetFileName(Preview.Document.Document.Path)}: first frame {frame.PixelSize.Width}x{frame.PixelSize.Height} after {clock.ElapsedMilliseconds} ms"));
                 }
                 Preview.Frame = frame;
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);

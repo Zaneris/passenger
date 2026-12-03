@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace Passenger.Core;
@@ -71,7 +72,7 @@ public static class BackgroundWork
         lock (Scopes)
         {
             return [.. Scopes.Select(s => (s.Where, s.Since))
-                .Concat(Begun.SelectMany(b => b.Value.Select(l => (Where: $"{Path.GetFileName(b.Key)}:{l.Line}", l.Since))))
+                .Concat(Begun.SelectMany(b => b.Value.Select(l => (Where: string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(b.Key)}:{l.Line}"), l.Since))))
                 .OrderBy(h => h.Since)
                 .Select(h => ($"background work begun at {h.Where}", h.Since))];
         }
@@ -281,7 +282,7 @@ public static class BackgroundWork
 
         public long Since { get; } = InFlight.Watched ? Stopwatch.GetTimestamp() : 0;
 
-        public string Where => $"{Path.GetFileName(file)}:{line}";
+        public string Where => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(file)}:{line}");
 
         public void Dispose()
         {

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.App.Run;
 
 /// <summary>A copy of a game, or one project of a multi-project configuration: the configuration that starts it side by side
@@ -15,9 +17,9 @@ public static partial class GameCopies
     [VerbatimWords("a run's name, by which its tab and an agent's tools find it")]
     public static string Name(string configuration, int copy, IEnumerable<string>? others = null)
     {
-        string name = copy <= 1 ? configuration : $"{configuration} #{copy}";
+        string name = copy <= 1 ? configuration : string.Create(CultureInfo.InvariantCulture, $"{configuration} #{copy}");
         HashSet<string> taken = [.. others ?? []];
-        for (string longer = $"{configuration} (copy {copy})"; copy > 1 && taken.Contains(name); longer += $" (copy {copy})")
+        for (string longer = string.Create(CultureInfo.InvariantCulture, $"{configuration} (copy {copy})"); copy > 1 && taken.Contains(name); longer += string.Create(CultureInfo.InvariantCulture, $" (copy {copy})"))
         {
             name = longer;
         }

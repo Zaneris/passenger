@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace Passenger.Core;
@@ -27,7 +28,7 @@ public static class UnawaitedWork
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
     /// <summary>The words for the place work was given to be observed, as a frame of a stack reads them.</summary>
-    public static string ObservedAt(string member, string file, int line) => $"{member} in {file}:line {line}, where its task was observed";
+    public static string ObservedAt(string member, string file, int line) => string.Create(CultureInfo.InvariantCulture, $"{member} in {file}:line {line}, where its task was observed");
 
     /// <summary>An error's words for a log: the exception whole; one never thrown (a timed wait's, a task's set by hand)
     /// carries no stack, so the place it was observed follows it as its one frame.</summary>

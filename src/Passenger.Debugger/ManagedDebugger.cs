@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Channels;
@@ -473,7 +474,7 @@ public partial class ManagedDebugger
         {
             handle.TryDispose();
         }
-        _logger?.Invoke($"The evaluation given up on thread {thread.Id} has returned; its end is let go");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation given up on thread {thread.Id} has returned; its end is let go"));
         return thread;
     }
 
@@ -551,7 +552,7 @@ public partial class ManagedDebugger
                 e = new DebuggerErrorCorDebugManagedCallbackEventArgs(held, HeldFailure, 0);
             }
             stepping = StepsOn(e);
-            _logger?.Invoke($"Event: {e.GetType().Name}{(DispatchThread(e) is int thread ? $" on thread {thread}" : "")}"
+            _logger?.Invoke($"Event: {e.GetType().Name}{(DispatchThread(e) is int thread ? string.Create(CultureInfo.InvariantCulture, $" on thread {thread}") : "")}"
                 + (e is DebuggerErrorCorDebugManagedCallbackEventArgs error ? $": 0x{error.ErrorHR:X8}, code {error.ErrorCode}" : ""));
             if (Failure is not null && e is not (ExitProcessCorDebugManagedCallbackEventArgs or DebuggerErrorCorDebugManagedCallbackEventArgs))
             {
@@ -691,7 +692,7 @@ public partial class ManagedDebugger
     private void StopForFailure(HandlingFailed failed)
     {
         ICorDebugThread thread = failed.Thread;
-        _logger?.Invoke($"Thread {thread.Id} stops where it stands for {failed.Reason}: {failed.Why.English}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {thread.Id} stops where it stands for {failed.Reason}: {failed.Why.English}"));
         EndStepForStop();
         SourceInfo? source = null;
         try
@@ -700,7 +701,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Where thread {thread.Id} stands could not be read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Where thread {thread.Id} stands could not be read: {error.Message}"));
         }
         Say($"{(failed.Reason == StopReasons.Step ? "The step" : "The program")} stopped where its thread stands, as {failed.Why.English}");
         ReportStop(thread.Id, failed.Reason, source?.FilePath, source?.StartLine ?? 0, source?.StartColumn ?? 0, null, failed.Why);
@@ -718,7 +719,7 @@ public partial class ManagedDebugger
     /// the process is the engine's. A failure answers the request with its reason.</summary>
     private async Task PerformAttach(int processId, Func<Process, Task, CancellationToken, Task> resume)
     {
-        _logger?.Invoke($"Attaching to process: {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attaching to process: {processId}"));
         Process process;
         try
         {
@@ -736,7 +737,7 @@ public partial class ManagedDebugger
         catch (Exception error)
         {
             process.Dispose();
-            _logger?.Invoke($"Attaching to process {processId} failed: {error}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attaching to process {processId} failed: {error}"));
             // A program held at its start, which the attach never let go, runs on undebugged rather than wait there for good.
             await ReleaseHeldTargetAsync().ConfigureAwait(false);
             throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error)), error);
@@ -753,7 +754,7 @@ public partial class ManagedDebugger
         _attachedId = processId;
         ConfigureExceptionCallbacks();
 
-        _logger?.Invoke($"Attached to process: {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attached to process: {processId}"));
         OnAttached?.Invoke(processId);
         SendAllBreakpointEvents();
 
@@ -768,7 +769,7 @@ public partial class ManagedDebugger
         {
             corDebug.Initialize();
             corDebug.SetManagedHandler(_callbacks);
-            _logger?.Invoke($"Taking hold of process {processId}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Taking hold of process {processId}"));
             try
             {
                 return corDebug.DebugActiveProcess(processId, false);
@@ -809,7 +810,7 @@ public partial class ManagedDebugger
         _throughRelay = true;
         _attachedId = processId;
         ConfigureExceptionCallbacks();
-        _logger?.Invoke($"Attached through the relay to process {processId}");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attached through the relay to process {processId}"));
         OnAttached?.Invoke(processId);
         SendAllBreakpointEvents();
     }
@@ -933,7 +934,7 @@ public partial class ManagedDebugger
         int result = process8.TryEnableExceptionCallbacksOutsideOfMyCode(!_justMyCode);
         if (result is not Cor.S_OK)
         {
-            _logger?.Invoke($"Unable to configure exception callbacks outside user code: {result}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Unable to configure exception callbacks outside user code: {result}"));
         }
     }
 
@@ -1052,7 +1053,7 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        _logger?.Invoke($"The evaluation on thread {thread} is left running: the step goes on once it returns");
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The evaluation on thread {thread} is left running: the step goes on once it returns"));
         _stepAfterEvaluation = (thread, type);
         return true;
     }
@@ -1389,7 +1390,7 @@ public partial class ManagedDebugger
         ICorDebugILFrame? below = JustMyCodeNow ? null : AboveShownCaller(thread, frame);
         if (stepType is StepType.StepOut && below is not null)
         {
-            _logger?.Invoke($"Stepper set on thread {thread.Id}: out of {FrameTold(frame)}, whose caller is native code, as out of {FrameTold(below)}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: out of {FrameTold(frame)}, whose caller is native code, as out of {FrameTold(below)}"));
             return BeginStep(Intercepting(below.CreateStepper()), thread, below, justMyCode: false, stepper => stepper.StepOut());
         }
         bool justMyCode = JustMyCodeNow && _asyncStepper?.SeesFrameLeave(thread, frame) is not true;
@@ -1397,7 +1398,7 @@ public partial class ManagedDebugger
         {
             if (stepType == StepType.StepOut)
             {
-                _logger?.Invoke($"Stepper set on thread {thread.Id}: out of {FrameTold(frame)}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: out of {FrameTold(frame)}"));
                 stepper.StepOut();
                 return;
             }
@@ -1405,11 +1406,11 @@ public partial class ManagedDebugger
             // A module the debugger could not read has no lines: the step is the runtime's own, an instruction's.
             if ((through ?? StepRangeOf(ilFrame)) is not var (start, end))
             {
-                _logger?.Invoke($"Stepper set on thread {thread.Id}: {stepType} an instruction of {FrameTold(frame)}, which has no lines");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: {stepType} an instruction of {FrameTold(frame)}, which has no lines"));
                 stepper.Step(stepIn);
                 return;
             }
-            _logger?.Invoke($"Stepper set on thread {thread.Id}: {stepType} IL_{start:X4} to IL_{end:X4} of {FrameTold(frame)}{(justMyCode ? ", Just My Code" : "")}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: {stepType} IL_{start:X4} to IL_{end:X4} of {FrameTold(frame)}{(justMyCode ? ", Just My Code" : "")}"));
             COR_DEBUG_STEP_RANGE range = new() { startOffset = checked((uint)start), endOffset = checked((uint)end) };
             stepper.StepRange(stepIn, [range], 1);
         });
@@ -1556,7 +1557,7 @@ public partial class ManagedDebugger
         bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : DebuggerWords.NoModuleYet);
         if (!held)
         {
-            _logger?.Invoke($"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found"));
         }
         return false;
     }
@@ -1598,14 +1599,14 @@ public partial class ManagedDebugger
             bp.Verified = true;
             bp.Message = null;
 
-            _logger?.Invoke($"Breakpoint bound at {bp.FilePath}:{line} -> resolved to line {resolved.StartLine}, IL offset {resolved.ILOffset}"
-                + (resolved.BindOffset != resolved.ILOffset ? $" (bound at {resolved.BindOffset}, where the JIT maps code)" : string.Empty) + $" in method 0x{resolved.MethodToken:X} of {module.ModuleName}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint bound at {bp.FilePath}:{line} -> resolved to line {resolved.StartLine}, IL offset {resolved.ILOffset}")
+                + (resolved.BindOffset != resolved.ILOffset ? string.Create(CultureInfo.InvariantCulture, $" (bound at {resolved.BindOffset}, where the JIT maps code)") : string.Empty) + $" in method 0x{resolved.MethodToken:X} of {module.ModuleName}");
             return (true, null);
         }
         catch (Exception ex)
         {
             // One module's failure to bind the breakpoint is its own, said on it, never the binding of those beside it.
-            _logger?.Invoke($"Error binding breakpoint at {bp.FilePath}:{line} in {module.ModuleName}: {ex}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Error binding breakpoint at {bp.FilePath}:{line} in {module.ModuleName}: {ex}"));
             return (false, DebuggerWords.CouldNotBind(DebuggerException.Of(ex)));
         }
     }
@@ -1885,7 +1886,7 @@ public partial class ManagedDebugger
             inDispatch.Insert(0, stopped);
             if (backToStop && !_stopShown && runsOff)
             {
-                _logger?.Invoke($"Letting go: thread {stopped} goes back to its stop as its evaluation given up there returns, and is run off it");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Letting go: thread {stopped} goes back to its stop as its evaluation given up there returns, and is run off it"));
             }
         }
         // The client's time for the let-go, and where each held thread stands before anything below runs it, the stop's as it came.
@@ -1934,7 +1935,7 @@ public partial class ManagedDebugger
 
                 if (hResult is not Cor.S_OK)
                 {
-                    _logger?.Invoke($"Failed to deactivate breakpoint {bp.Id}: {hResult}");
+                    _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Failed to deactivate breakpoint {bp.Id}: {hResult}"));
                 }
             }
         }

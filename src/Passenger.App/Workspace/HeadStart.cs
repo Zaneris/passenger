@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Host;
@@ -133,7 +134,7 @@ public sealed class HeadStart
                     }
                 }
             });
-            IdeErrors.Write($"Project host (process {host.ProcessId}) evaluated {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
             lock (complete)
             {
                 return new ProjectModelCache { Sdk = host.Sdk, Projects = new(complete, StringComparer.Ordinal) };
@@ -168,7 +169,7 @@ public sealed class HeadStart
                     }
                 }
             });
-            IdeErrors.Write($"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
             lock (built)
             {
                 return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Projects = new(built, StringComparer.Ordinal) };
@@ -193,7 +194,7 @@ public sealed class HeadStart
         }
         RoslynSession started = await RoslynSession.StartAsync(Folder, read.Solution?.Path, [.. read.Projects.Select(p => p.Path)], CSharpService.LogFolder, stop.Token,
             options, server => server.HoldSaid(), feed: new Feed(this), stateCache: CSharpService.ServerCache);
-        IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) started ahead for {Folder} "
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) started ahead for {Folder} ")
             + $"{Durations.Said(Stopwatch.GetElapsedTime(began))} after the folder was named, loading its projects");
         return started;
     }

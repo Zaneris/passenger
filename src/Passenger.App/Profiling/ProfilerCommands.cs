@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Docking;
@@ -917,7 +918,7 @@ public sealed class ProfilerCommands
             // A container's program, by its id there, recorded there through the debugger's own map of its paths.
             if (debugging is { Elsewhere: true, Place: { } place, ProcessStarted: { IsCompletedSuccessfully: true } started })
             {
-                string program = place.Program ?? $"process {started.Result}";
+                string program = place.Program ?? string.Create(CultureInfo.InvariantCulture, $"process {started.Result}");
                 DotnetProcess there = new(started.Result, program, string.Empty, string.Empty, true) { Container = place.Where };
                 return new AttachTarget(there.Id, debugged.Name, FileName(Path.GetFileNameWithoutExtension(program))) { Elsewhere = there, Paths = place.Paths };
             }

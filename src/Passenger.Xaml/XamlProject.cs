@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
@@ -40,7 +41,7 @@ public sealed record XamlFileSummary(string Path, string? Class, IReadOnlyList<R
 
     /// <summary>What the summary says, as one string, to tell whether a new one says anything new.</summary>
     public string Signature => signature ??= string.Join('|', [Class ?? string.Empty, Root?.ToString() ?? string.Empty, IsApplication.ToString(), ForeignIncludes.ToString(),
-        .. Resources.Select(r => $"{r.Key}:{r.ElementName}:{r.Variant}:{r.Colour}:{r.KeyRange.Start}:{r.ElementRange.End}"),
+        .. Resources.Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Key}:{r.ElementName}:{r.Variant}:{r.Colour}:{r.KeyRange.Start}:{r.ElementRange.End}")),
         .. Includes, .. Names.Select(n => $"{n.Name}:{n.Element}"), .. StyleClasses, .. ThemeGroups.Select(g => string.Join(',', g.Variants))]);
 
     private string? signature;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -21,7 +22,7 @@ public partial class GoToLinePopup : UserControl, IAnswers<TextPosition?>
         this.lastLine = lineCount;
         ShownWords.Set(Heading, TextBlock.TextProperty, NavigationWords.GoToLine);
         ShownWords.Set(Query, AutomationProperties.NameProperty, NavigationWords.GoToLine);
-        Query.Text = $"{current.Line + 1}:{current.Column + 1}";
+        Query.Text = string.Create(CultureInfo.InvariantCulture, $"{current.Line + 1}:{current.Column + 1}");
         Query.AddHandler(KeyDownEvent, OnQueryKeyDown, RoutingStrategies.Tunnel);
         Dispatcher.UIThread.Post(() =>
         {

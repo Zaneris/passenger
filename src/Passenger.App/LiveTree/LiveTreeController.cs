@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Debugging;
@@ -374,7 +375,7 @@ public sealed partial class LiveTreeController
             return;
         }
         IReadOnlyList<Godot.GodotGame> games = session is { LiveApp: null } current ? current.Games : [];
-        string[] names = [.. games.Select(g => games.Count(other => other.Name == g.Name) > 1 && g.ProcessId is int pid ? $"{g.Name} ({pid})" : g.Name)];
+        string[] names = [.. games.Select(g => games.Count(other => other.Name == g.Name) > 1 && g.ProcessId is int pid ? string.Create(CultureInfo.InvariantCulture, $"{g.Name} ({pid})") : g.Name)];
         view.ShowSources(names, app is Godot.GodotGame game ? games.ToList().IndexOf(game) : -1);
     }
 

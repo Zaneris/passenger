@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -23,7 +24,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
     {
         static string Variant(TemplateVariant v) =>
             $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description.English}:"
-            + string.Join(',', v.Options.Select(o => $"{o.Name}={o.Default}/{o.Label}/{o.Kind}/{o.Choices.Count}/{o.EnabledWhen}/{o.Through}"));
+            + string.Join(',', v.Options.Select(o => string.Create(CultureInfo.InvariantCulture, $"{o.Name}={o.Default}/{o.Label}/{o.Kind}/{o.Choices.Count}/{o.EnabledWhen}/{o.Through}")));
         static string Type(string family, ProjectTemplate t) =>
             $"{family}|{t.TypeName}|{t.Name}|{string.Join(',', t.ShortNames)}|{t.IsSolution}|{t.Pack?.Id}|{t.DefaultName}|{string.Join(';', t.Variants.Select(Variant))}";
         IEnumerable<string> types = families.SelectMany(f => f.Types.Select(t => Type(f.Name, t)));

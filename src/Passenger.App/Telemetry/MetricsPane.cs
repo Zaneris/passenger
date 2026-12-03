@@ -91,7 +91,7 @@ public sealed class MetricsPane : DockPanel
             Say(none ?? Words.Verbatim(string.Empty));
             return;
         }
-        string next = $"{shown}\n{program}\n{where?.Where}";
+        string next = string.Create(CultureInfo.InvariantCulture, $"{shown}\n{program}\n{where?.Where}");
         if (next == key)
         {
             return;

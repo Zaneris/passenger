@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
@@ -171,7 +172,7 @@ internal sealed class TestsCache(string path)
         public string Next()
         {
             int number = Reader.Read7BitEncodedInt();
-            return number >= 0 && number < All.Length ? All[number] : throw new InvalidDataException($"String {number} of {Numbers.Said(All.Length)} in the cache of tests");
+            return number >= 0 && number < All.Length ? All[number] : throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"String {number} of {Numbers.Said(All.Length)} in the cache of tests"));
         }
     }
 

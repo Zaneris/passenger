@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Passenger.App.State;
 using Passenger.App.Workspace;
@@ -188,7 +189,7 @@ public sealed class LineBreakpoint(string path, int line, string? attribute = nu
     /// <summary>Whether it is on part of its line: an attribute or a lambda.</summary>
     public bool OnPart => Attribute is not null || Column is not null;
 
-    public override string Location => $"{System.IO.Path.GetFileName(Path)}:{Line + 1}{(Column is int at ? $":{at + 1}" : string.Empty)}"
+    public override string Location => string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(Path)}:{Line + 1}{(Column is int at ? string.Create(CultureInfo.InvariantCulture, $":{at + 1}") : string.Empty)}")
         + (Attribute is { } on ? $" {on}" : string.Empty);
 }
 

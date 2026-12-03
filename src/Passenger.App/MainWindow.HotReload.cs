@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
 using Passenger.App.Run;
@@ -585,7 +586,7 @@ public partial class MainWindow
         foreach (Run.Problem rude in outcome.Problems.Where(p => p.Path is not null))
         {
             Lsp.LspPosition at = CSharp.ServerPlaces.ServerPositionOf(CSharp.ServerPlaces.TextOf(Editors, rude.Path!), rude.Position);
-            tab.Console.Append($"{rude.Path}({at.Line + 1},{at.Character + 1}): {(rude.Severity == Run.ProblemSeverity.Error ? "error" : "warning")} {rude.Code}: {rude.Message}\n");
+            tab.Console.Append(string.Create(CultureInfo.InvariantCulture, $"{rude.Path}({at.Line + 1},{at.Character + 1}): {(rude.Severity == Run.ProblemSeverity.Error ? "error" : "warning")} {rude.Code}: {rude.Message}\n"));
         }
         Say(said, outcome.Problems.Count > 0 ? HotReloadPlace : null);
         return true;

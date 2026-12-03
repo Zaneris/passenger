@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -107,7 +108,7 @@ public static class WorkloadAnswers
                 key.Append(entry.FullName);
                 if (entry is FileInfo file)
                 {
-                    key.Append('|').Append(file.Length).Append('|').Append(file.LastWriteTimeUtc.Ticks);
+                    key.Append('|').Append(file.Length.ToString(CultureInfo.InvariantCulture)).Append('|').Append(file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture));
                 }
                 key.Append('\n');
             }

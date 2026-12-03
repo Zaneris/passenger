@@ -354,7 +354,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         }
         if (width <= 0 || height <= 0 || rgba.Length != (long)width * height * 4)
         {
-            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim($"{rgba.Length} bytes for {width}x{height} pixels")));
+            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Numbers.Said(rgba.Length)} bytes for {width}x{height} pixels"))));
         }
         byte[] png = await BackgroundWork.Run(() => Png(rgba, width, height));
         return new UnityPicture(png, width, height, JsonMembers.Number(answer, "viewWidth") ?? width, JsonMembers.Number(answer, "viewHeight") ?? height);

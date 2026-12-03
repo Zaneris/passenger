@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Host;
 using Passenger.Text;
 using Passenger.Xaml.Syntax;
@@ -385,7 +386,7 @@ public static class MSBuildCompletion
                 {
                     start = MSBuildSyntax.EntryAt(text, start, Math.Max(offset, content.End), offset).Range.Start;
                 }
-                return new MSBuildCompletionList(start, [.. values.Select((v, i) => new MSBuildItem(v.Value, MSBuildItemKind.Value, v.Value, v.Detail) { SortText = $"{i:D4}" })], ".-");
+                return new MSBuildCompletionList(start, [.. values.Select((v, i) => new MSBuildItem(v.Value, MSBuildItemKind.Value, v.Value, v.Detail) { SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D4}") })], ".-");
             case MSBuildRole.Metadata when element.Parent is { } item:
                 if (MSBuildSyntax.PackageItems.Contains(item.LocalName) && element.LocalName is MSBuildNames.Version or MSBuildNames.VersionOverride && PackageOf(item, text) is { } id)
                 {
@@ -459,7 +460,7 @@ public static class MSBuildCompletion
                 items.AddRange(known.DistinctBy(k => k.Name, StringComparer.OrdinalIgnoreCase).Select(k =>
                     new MSBuildItem(k.Name, MSBuildItemKind.PropertyReference, k.Name + close, Shorten(k.Value), context.Schema.Properties.GetValueOrDefault(k.Name)?.Documentation)
                     {
-                        SortText = $"{k.Rank}{k.Name}",
+                        SortText = string.Create(CultureInfo.InvariantCulture, $"{k.Rank}{k.Name}"),
                     }));
                 break;
             case '@':
@@ -550,7 +551,7 @@ public static class MSBuildCompletion
 
     /// <summary>A name's place in the list: the common ones first, in their own order, then the rest by rank and name.</summary>
     private static string Ranked(string[] common, string name, int rank) =>
-        Array.IndexOf(common, name) is var at and >= 0 ? $"0{at:D3}" : $"{rank}{name}";
+        Array.IndexOf(common, name) is var at and >= 0 ? string.Create(CultureInfo.InvariantCulture, $"0{at:D3}") : string.Create(CultureInfo.InvariantCulture, $"{rank}{name}");
 
     private static string? Shorten(string? value) =>
         value is null || value.Trim().Length == 0 ? null : TextCuts.To(MSBuildNavigation.Shown(value), 48);

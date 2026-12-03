@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -261,7 +262,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     catch (SshHostKeyException asked)
                     {
                         Progress(null);
-                        string place = asked.Port == 22 ? asked.Host : $"{asked.Host}:{asked.Port}";
+                        string place = asked.Port == 22 ? asked.Host : string.Create(CultureInfo.InvariantCulture, $"{asked.Host}:{asked.Port}");
                         Words question = (asked.Changed ? (Func<Words, Words, Words, Words>)DatabaseWords.HostKeyChanged : DatabaseWords.HostKeyNew)(place, asked.Kind, asked.Fingerprint);
                         ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
                         if (!await trust.ShowDialog<bool>(this))
@@ -799,7 +800,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             string original = new SqlConnectionStringBuilder(initial.ConnectionString).DataSource;
             if (!original.Contains(',', StringComparison.Ordinal) && original == written && number == 1433) { return original; }
         }
-        return $"{written},{number}";
+        return string.Create(CultureInfo.InvariantCulture, $"{written},{number}");
     }
 
     private static void MarkConnection(string text)

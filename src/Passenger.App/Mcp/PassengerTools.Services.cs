@@ -196,7 +196,7 @@ public sealed partial class PassengerTools
     private async Task<RunResult> ComposeServiceUpAsync(string service, int waitSeconds, CancellationToken cancel)
     {
         ContainerRun run = Builds.Containers ?? throw new InvalidOperationException($"The container run that runs {service} has ended");
-        AgentCall.Say($"Waiting up to {Math.Max(0, waitSeconds)} s for {service} to be up");
+        AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Waiting up to {Math.Max(0, waitSeconds)} s for {service} to be up"));
         IReadOnlyList<ServiceState> states = await ComposeStatesAsync(run, now => now.FirstOrDefault(s => s.Service == service) is { } it
             && (it.IsUp || it.HasEnded), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         string output = await ComposeLogAsync(run, service, 200, cancel);
@@ -364,7 +364,7 @@ public sealed partial class PassengerTools
             : resource.IsUp ? $"{name} of {run} is up"
             : resource.HasEnded ? $"{name} of {run} ended: {resource.State}{(resource.ExitCode is { } code ? $" ({ExitCodes.Said(code)})" : string.Empty)}"
             : resource.Failed ? $"{name} of {run} failed: {resource.State}"
-            : $"{name} of {run} is not up within {Math.Max(0, waitSeconds)} s: {resource.State ?? "Unknown"}{(resource.Health is { } said ? $" ({said})" : string.Empty)}";
+            : string.Create(CultureInfo.InvariantCulture, $"{name} of {run} is not up within {Math.Max(0, waitSeconds)} s: {resource.State ?? "Unknown"}{(resource.Health is { } said ? $" ({said})" : string.Empty)}");
         status += $"\n{listed} of {run}:\n{string.Join('\n', all.Select(s => $"  {s}"))}" + string.Concat(notes.Select(note => $"\nNote: {note}"));
         return new RunResult(resource is not null && !resource.HasEnded && !resource.Failed, resource is { HasEnded: true } ? resource.ExitCode : null, status, output);
     }

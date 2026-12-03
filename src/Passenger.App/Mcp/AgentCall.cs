@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Passenger.Core;
@@ -263,7 +264,7 @@ public sealed class AgentCall : IAsyncDisposable
     {
         if (traced)
         {
-            IdeLog.Write(IdeLog.Mcp, $"[{where} call {number} {Tool}] {what}");
+            IdeLog.Write(IdeLog.Mcp, string.Create(CultureInfo.InvariantCulture, $"[{where} call {number} {Tool}] {what}"));
         }
     }
 }

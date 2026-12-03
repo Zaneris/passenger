@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -271,7 +272,7 @@ public sealed class CoverageView : DockPanel
             name.Classes.Set(StyleClasses.Strong, node.Kind == CoverageNodeKind.Project);
             CoverageCounts counts = node.Counts;
             ShownWords.Set(row, ToolTip.TipProperty, node.Path is { } path
-                ? ToolWindowWords.CoveredAtTip(node.FullName, $"{Path.GetFileName(path)}:{node.Line}", LinesSaid(counts), BranchesSaid(counts))
+                ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), LinesSaid(counts), BranchesSaid(counts))
                 : ToolWindowWords.CoveredTip(node.FullName, LinesSaid(counts), BranchesSaid(counts)));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             Put(numbers[0], CoverageCounts.Percent(counts.LineRate), counts.LinesRun == 0);

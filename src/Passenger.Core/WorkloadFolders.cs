@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.Core;
 
 /// <summary>Where a .NET installation in <see cref="Root"/> keeps the workloads of an SDK it runs: in its own folder, and,
@@ -70,7 +72,7 @@ public sealed record WorkloadFolders(string Root, string? UserLocal)
         {
             return null;
         }
-        return Path.Combine(root, "metadata", "workloads", $"{major}.{minor}.{patch / 100 * 100}", Marker);
+        return Path.Combine(root, "metadata", "workloads", string.Create(CultureInfo.InvariantCulture, $"{major}.{minor}.{patch / 100 * 100}"), Marker);
     }
 
     /// <summary>The folder the SDK keeps a person's own .dotnet under, as <paramref name="variable"/> reads the environment:

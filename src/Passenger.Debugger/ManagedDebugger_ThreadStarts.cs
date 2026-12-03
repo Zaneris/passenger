@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
 
@@ -43,7 +44,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"The frames of thread {thread.Id} could not be read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The frames of thread {thread.Id} could not be read: {error.Message}"));
             return true;
         }
     }
@@ -106,7 +107,7 @@ public partial class ManagedDebugger
             return;
         }
         _leftAtTheirStarts = null;
-        if (await LetPastThenHoldAsync(process, threads, named, $"as an evaluation on thread {evaluating.Id} was let go").ConfigureAwait(false))
+        if (await LetPastThenHoldAsync(process, threads, named, string.Create(CultureInfo.InvariantCulture, $"as an evaluation on thread {evaluating.Id} was let go")).ConfigureAwait(false))
         {
             _startsClearAt = _continued;
         }
@@ -120,7 +121,7 @@ public partial class ManagedDebugger
     {
         if (_process is { } process)
         {
-            await LetPastThenHoldAsync(process, [thread], named, $"made during an evaluation on thread {evaluating}").ConfigureAwait(false);
+            await LetPastThenHoldAsync(process, [thread], named, string.Create(CultureInfo.InvariantCulture, $"made during an evaluation on thread {evaluating}")).ConfigureAwait(false);
         }
     }
 
@@ -137,7 +138,7 @@ public partial class ManagedDebugger
         foreach (ICorDebugThread thread in threads)
         {
             Hold(thread, when);
-            _logger?.Invoke($"Held: thread {thread.Id}, {when}, {(starting.Contains(thread) ? "still at" : "past")} its first instruction");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: thread {thread.Id}, {when}, {(starting.Contains(thread) ? "still at" : "past")} its first instruction"));
         }
         process.TryContinue(false);
         return starting.Count == 0;
@@ -177,7 +178,7 @@ public partial class ManagedDebugger
                 return false;
             }
         }
-        string now = string.Join(", ", given.Select(thread => $"{thread.Id} in {StandTold(thread)}"));
+        string now = string.Join(", ", given.Select(thread => string.Create(CultureInfo.InvariantCulture, $"{thread.Id} in {StandTold(thread)}")));
         _logger?.Invoke(starting.Count == 0
             ? $"Let past their first instruction, settled, {when}, in {Plural.Of(goes, "go", "goes")}: threads {named}, now {now}"
             : $"Not yet past their first instruction and settled, {when}, {(came ? "an event come" : "the tries spent")} after {Plural.Of(goes, "go", "goes")}: threads {string.Join(", ", starting.Select(thread => thread.Id))} of {named}");
@@ -201,7 +202,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Each thread given and where it stands, read while the program is held.</summary>
-    private string StartsTold(IEnumerable<ICorDebugThread> threads) => string.Join(", ", threads.Select(thread => $"{thread.Id} ({StandTold(thread)})"));
+    private string StartsTold(IEnumerable<ICorDebugThread> threads) => string.Join(", ", threads.Select(thread => string.Create(CultureInfo.InvariantCulture, $"{thread.Id} ({StandTold(thread)})")));
 
     /// <summary>The method a thread's innermost frame runs, as the call stack names it, or native code.</summary>
     private string StandTold(ICorDebugThread thread)

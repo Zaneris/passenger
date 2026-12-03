@@ -285,7 +285,7 @@ public static partial class DotnetProcesses
         try
         {
             environment = OperatingSystem.IsMacOS() ? MacStarted(id).Environment
-                : OperatingSystem.IsLinux() ? File.ReadAllText($"/proc/{id}/environ").Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                : OperatingSystem.IsLinux() ? File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/environ")).Split('\0', StringSplitOptions.RemoveEmptyEntries)
                 : [];
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
@@ -387,7 +387,7 @@ public static partial class DotnetProcesses
 
     private static string? RuntimeLinux(int id)
     {
-        foreach (string line in File.ReadLines($"/proc/{id}/maps"))
+        foreach (string line in File.ReadLines(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/maps")))
         {
             // A mapped file's path is the line's last field and its only slashes.
             if (line.EndsWith("/libcoreclr.so", StringComparison.Ordinal))
@@ -931,7 +931,7 @@ public static partial class DotnetProcesses
 
     private static DotnetProcess? ReadLinux(int id, long? started)
     {
-        string folder = $"/proc/{id}";
+        string folder = string.Create(CultureInfo.InvariantCulture, $"/proc/{id}");
         if (started is long expected && ProcStat.Of(id)?.Started != expected)
         {
             return null;
@@ -999,7 +999,7 @@ public static partial class DotnetProcesses
             return new DotnetProcess(id, id.ToString(CultureInfo.InvariantCulture), string.Empty, string.Empty, false);
         }
         string? executable = Kernel32.ExecutableOf(process);
-        string name = executable is not null ? Path.GetFileName(executable) : $"{id}";
+        string name = executable is not null ? Path.GetFileName(executable) : string.Create(CultureInfo.InvariantCulture, $"{id}");
         (string user, bool mine) = Owner(process);
         return new DotnetProcess(id, name, WindowsCommandLine(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
     }

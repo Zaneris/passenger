@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -191,7 +192,7 @@ public sealed class FramesView : DockPanel
             name.Text = shown.Cost.Name;
             name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
             ShownWords.Set(name, ToolTip.TipProperty, shown.Cost.Control is { } control
-                ? Words.Verbatim($"{control.FullType}{(control.File is { } file ? $"\n{Path.GetFileName(file)}:{LineOf?.Invoke(control) ?? control.Line}" : string.Empty)}")
+                ? Words.Verbatim($"{control.FullType}{(control.File is { } file ? string.Create(CultureInfo.InvariantCulture, $"\n{Path.GetFileName(file)}:{LineOf?.Invoke(control) ?? control.Line}") : string.Empty)}")
                 : ProfilingWords.ControlsOfType(shown.Cost.Controls.Count));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             LayoutWork work = shown.Cost.Work;

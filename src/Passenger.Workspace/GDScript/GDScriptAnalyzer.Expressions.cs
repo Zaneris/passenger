@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using K = Passenger.Workspace.GDScript.GDScriptTokenKind;
 
@@ -1353,11 +1354,11 @@ public sealed partial class GDScriptAnalyzer
         }
         if (call.Arguments.Count < parameters.Count - defaults)
         {
-            Error(context, call, $"Too few arguments for \"{name}()\" call. Expected at least {parameters.Count - defaults} but received {call.Arguments.Count}.");
+            Error(context, call, string.Create(CultureInfo.InvariantCulture, $"Too few arguments for \"{name}()\" call. Expected at least {parameters.Count - defaults} but received {call.Arguments.Count}."));
         }
         if (!varargs && call.Arguments.Count > parameters.Count)
         {
-            Error(context, call.Arguments[parameters.Count], $"Too many arguments for \"{name}()\" call. Expected at most {parameters.Count} but received {call.Arguments.Count}.");
+            Error(context, call.Arguments[parameters.Count], string.Create(CultureInfo.InvariantCulture, $"Too many arguments for \"{name}()\" call. Expected at most {parameters.Count} but received {call.Arguments.Count}."));
         }
         for (int i = 0; i < call.Arguments.Count && i < parameters.Count; i++)
         {
@@ -1370,7 +1371,7 @@ public sealed partial class GDScriptAnalyzer
             ConstantConverted(call.Arguments[i], given, wanted, "pass", context);
             if (!TypeCompatible(wanted, given, implicitly: true) && !TypeCompatible(given, wanted))
             {
-                Error(context, call.Arguments[i], $"Invalid argument for \"{name}()\" function: argument {i + 1} should be \"{wanted}\" but is \"{given}\".");
+                Error(context, call.Arguments[i], string.Create(CultureInfo.InvariantCulture, $"Invalid argument for \"{name}()\" function: argument {i + 1} should be \"{wanted}\" but is \"{given}\"."));
             }
         }
     }

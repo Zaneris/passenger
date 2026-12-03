@@ -36,10 +36,10 @@ public static partial class StepSnippets
                 continue;
             }
             expression.Append(cucumber ? part.Cucumber : part.Regex);
-            string name = part.Name ?? $"p{parameters.Count}";
+            string name = part.Name ?? string.Create(CultureInfo.InvariantCulture, $"p{parameters.Count}");
             while (!names.Add(name))
             {
-                name += parameters.Count;
+                name += parameters.Count.ToString(CultureInfo.InvariantCulture);
             }
             parameters.Add((part.Type, name));
         }
@@ -108,11 +108,11 @@ public static partial class StepSnippets
             return name;
         }
         int number = 2;
-        while (used.Contains(name + number))
+        while (used.Contains(name + number.ToString(CultureInfo.InvariantCulture)))
         {
             number++;
         }
-        return name + number;
+        return name + number.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>A literal part of a Cucumber Expression: what Cucumber reads as syntax escaped.</summary>

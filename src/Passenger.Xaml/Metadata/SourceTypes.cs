@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -391,13 +392,13 @@ public sealed class SourceTypes
             case IdentifierNameSyntax identifier:
                 return identifier.Identifier.Text == "var" ? TypeRef.Named("System.Object") : new TypeRef(identifier.Identifier.ValueText, [], Scope: scope);
             case TupleTypeSyntax tuple:
-                return new TypeRef($"System.ValueTuple`{tuple.Elements.Count}", [.. tuple.Elements.Select(e => Reference(e.Type, scope, depth + 1))]);
+                return new TypeRef(string.Create(CultureInfo.InvariantCulture, $"System.ValueTuple`{tuple.Elements.Count}"), [.. tuple.Elements.Select(e => Reference(e.Type, scope, depth + 1))]);
             default:
                 return TypeRef.Named("System.Object");
         }
     }
 
-    private static string Arity(string name, int arity) => arity == 0 ? name : $"{name}`{arity}";
+    private static string Arity(string name, int arity) => arity == 0 ? name : string.Create(CultureInfo.InvariantCulture, $"{name}`{arity}");
 
     /// <summary>A name as metadata has it: without the <c>global::</c> it may be written with, the <c>@</c> that escapes a
     /// keyword among its parts, or the generic arguments of a written one.</summary>

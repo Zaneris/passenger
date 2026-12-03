@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
@@ -324,7 +325,7 @@ internal static class GodotChecks
         foreach (Connected connected in all.Where(OfIt))
         {
             int line = scenes.Files[connected.Scene].Text[..connected.Connection.Section.Start].Count(c => c == '\n') + 1;
-            GDScriptPlace at = new($"{Path.GetFileName(scenes.FileOf(connected.Scene) ?? connected.Scene)}:{line}", 0, 0, GodotWording.SceneConnectionNamesIt);
+            GDScriptPlace at = new(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(scenes.FileOf(connected.Scene) ?? connected.Scene)}:{line}"), 0, 0, GodotWording.SceneConnectionNamesIt);
             string method = connected.Connection.Method;
             if (connected.Connection.Bound > 0 || connected.Connection.Unbinds > 0)
             {
@@ -557,7 +558,7 @@ internal static class GodotChecks
     private static Finding? Connection(GodotScenes scenes, GodotCodeRequest asked, GodotCodeFound found, GodotClassFound type, Connected connected)
     {
         GodotConnection connection = connected.Connection;
-        string where = $"{System.IO.Path.GetFileName(connected.Scene)}:{connection.Section.Line + 1}";
+        string where = string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(connected.Scene)}:{connection.Section.Line + 1}");
         string from = connection.From == "." ? connected.From?.Name ?? connection.From : connection.From;
         int methodAt = IndexOf(asked.Methods, MethodAsked(connected));
         int signalAt = IndexOf(asked.Signals, SignalAsked(connected));
@@ -611,7 +612,7 @@ internal static class GodotChecks
                     {
                         continue;
                     }
-                    string where = $"{System.IO.Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}";
+                    string where = string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}");
                     Words? message = null;
                     if (resolved.Found is not { } target)
                     {
@@ -975,7 +976,7 @@ internal static class GodotChecks
                 foreach (GodotScriptDeclared member in declared.Members.Where(m => kinds.Contains(m.Kind)))
                 {
                     int line = lines is null ? 1 : lines.GetLineFromOffset(member.Start) + 1;
-                    names.Add(new GodotDefined(member.Name, Words.Code(Keyword(member.Kind)), [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, $"{shown}:{line}")]));
+                    names.Add(new GodotDefined(member.Name, Words.Code(Keyword(member.Kind)), [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, string.Create(CultureInfo.InvariantCulture, $"{shown}:{line}"))]));
                 }
             }
         }
@@ -1147,7 +1148,7 @@ internal static class GodotChecks
                         continue;
                     }
                     yield return new Finding(type.At, type.End, true,
-                        GodotWording.SetsMissingProperty($"{System.IO.Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}", property.Key, node.Name, type.Name))
+                        GodotWording.SetsMissingProperty(string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}"), property.Key, node.Name, type.Name))
                     {
                         Offer = ExportOffer(scenes, node, file, property),
                     };
@@ -1166,7 +1167,7 @@ internal static class GodotChecks
         }
         int at = IndexOf(asked.Signals, SignalAsked(connected));
         return at >= 0 && at < found.Signals.Count && found.Signals[at] is { } signal
-            ? [.. signal.Parameters.Select((type, i) => (i < signal.Names.Count ? Snake(signal.Names[i]) : $"arg{i}", ScriptType(type)))]
+            ? [.. signal.Parameters.Select((type, i) => (i < signal.Names.Count ? Snake(signal.Names[i]) : string.Create(CultureInfo.InvariantCulture, $"arg{i}"), ScriptType(type)))]
             : null;
     }
 
@@ -1183,7 +1184,7 @@ internal static class GodotChecks
         IReadOnlyList<string> binds = connection.Section.Attribute("binds")?.Value is { } bound ? [.. Items(file.Written(bound)).Select(v => TypeOfValue(v) ?? string.Empty)] : [];
         IEnumerable<(string Name, string Type)> given = signal is null ? [] : signal.Take(Math.Max(0, signal.Count - connection.Unbinds));
         IEnumerable<(string Name, string Type)> source = connection.AppendsSource ? [("source", connected.From?.Type ?? string.Empty)] : [];
-        IEnumerable<(string Name, string Type)> extra = source.Concat(binds.Select((type, i) => ($"extra_arg_{i}", type)));
+        IEnumerable<(string Name, string Type)> extra = source.Concat(binds.Select((type, i) => (string.Create(CultureInfo.InvariantCulture, $"extra_arg_{i}"), type)));
         return new GodotScriptFunction(script, connection.Method, [.. given.Concat(extra).Select(p => p.Type.Length == 0 ? p.Name : $"{p.Name}: {p.Type}")]);
     }
 
@@ -1506,7 +1507,7 @@ internal static class GodotChecks
     public static string Place(GodotScenes scenes, string scene, GodotTreeNode node)
     {
         (string declaring, Passenger.Workspace.GodotNode declared) = node.Written.LastOrDefault(w => w.Scene == scene) is { Node: not null } own ? own : node.Declared;
-        return $"{System.IO.Path.GetFileName(declaring)}:{declared.Section.Line + 1}";
+        return string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(declaring)}:{declared.Section.Line + 1}");
     }
 
     /// <summary>Whether a scene's own sections give a node its script, rather than an instance bringing it in.</summary>

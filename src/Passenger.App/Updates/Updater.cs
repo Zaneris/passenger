@@ -265,7 +265,7 @@ public abstract class Updater
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                IdeErrors.Write($"Updates: the agent's relay (process {relay}) was not told the update is in place, and waits up to two minutes for it: {error.Message}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the agent's relay (process {relay}) was not told the update is in place, and waits up to two minutes for it: {error.Message}"));
             }
         }
     }
@@ -283,7 +283,7 @@ public abstract class Updater
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            IdeErrors.Write($"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) cannot be told to follow the update: {error.Message}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) cannot be told to follow the update: {error.Message}"));
             return false;
         }
     }
@@ -317,7 +317,7 @@ public abstract class Updater
             if (SpinWait.SpinUntil(() => Mcp.McpProxy.LetGo(relay.ProcessId) || Libc.Signal(relay.ProcessId, 0) != 0, left > TimeSpan.Zero ? left : TimeSpan.Zero)
                 && Mcp.McpProxy.LetGo(relay.ProcessId))
             {
-                IdeErrors.Write($"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) let go of the app to install Passenger {version}, "
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) let go of the app to install Passenger {version}, ")
                     + "and starts again from it as its agent's session");
             }
             else if (Libc.Signal(relay.ProcessId, 0) == 0)
@@ -363,7 +363,7 @@ public abstract class Updater
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                IdeErrors.Write($"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) ends without being told why: {error.Message}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) ends without being told why: {error.Message}"));
             }
             try
             {
@@ -392,11 +392,11 @@ public abstract class Updater
                         process.WaitForExit(limit);
                         how = $"killed, still running {Durations.Said(limit)} after it was told to end";
                     }
-                    IdeErrors.Write($"Updates: ended the agent's relay on {relay.Folder} (process {relay.ProcessId}) to install Passenger {version}: {how}");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: ended the agent's relay on {relay.Folder} (process {relay.ProcessId}) to install Passenger {version}: {how}"));
                 }
                 catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
-                    IdeErrors.Write($"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) could not be ended: {error.Message}");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Updates: the agent's relay on {relay.Folder} (process {relay.ProcessId}) could not be ended: {error.Message}"));
                 }
             }
         }

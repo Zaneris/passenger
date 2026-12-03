@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Passenger.App.Run;
@@ -441,7 +442,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 {
                     if (session is { } replacing)
                     {
-                        IdeErrors.Write($"C# language server (process {asked.Server.ProcessId}) was replaced by process {replacing.Server.ProcessId} as its source generators' run "
+                        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {asked.Server.ProcessId}) was replaced by process {replacing.Server.ProcessId} as its source generators' run ")
                             + "after its load was waited for: agents' questions wait for the new server's load instead");
                     }
                     return;
@@ -461,7 +462,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     if (latest)
                     {
                         RanOutReading = (Reading(unread[0]), Stopwatch.GetTimestamp());
-                        IdeErrors.Write($"C# language server (process {asked.Server.ProcessId}) still held {unread[0]} otherwise than the disk {Durations.Said(InputsUnheard)} after its load: "
+                        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {asked.Server.ProcessId}) still held {unread[0]} otherwise than the disk {Durations.Said(InputsUnheard)} after its load: ")
                             + "agents' questions waiting for it are refused, and those after no longer wait for it");
                     }
                     return;
@@ -515,7 +516,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             {
                 return null;
             }
-            IdeErrors.Write($"C# language server (process {asked.Server.ProcessId}) did not say whether its source generators ran after its load ({refused.Reason}): "
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {asked.Server.ProcessId}) did not say whether its source generators ran after its load ({refused.Reason}): ")
                 + "agents' questions no longer wait for them");
             return null;
         }
@@ -1664,7 +1665,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 {
                     started.Server.Feed = Feed;
                 }
-                IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) started ahead taken up for {opening.Folder}, {loading.English} {(started.IsLoaded ? "loaded" : "loading")}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) started ahead taken up for {opening.Folder}, {loading.English} {(started.IsLoaded ? "loaded" : "loading")}"));
                 IdeErrors.Observe(TimeFirstColoursAsync(started, began, cancel));
                 IdeErrors.Observe(TimeActiveFileAsync(started, began));
             }
@@ -1676,7 +1677,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 started.Server.ReplaceOptions(options);
                 loadAgain = taken.LoadAgain;
                 handed = taken.Watches;
-                IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) taken up warm for {opening.Folder}, {loading.English} loaded{(loadAgain ? ", to load again" : string.Empty)}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) taken up warm for {opening.Folder}, {loading.English} loaded{(loadAgain ? ", to load again" : string.Empty)}"));
             }
             else
             {
@@ -1698,7 +1699,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     if (!cancel.IsCancellationRequested)
                     {
                         string copy = begun.Server.ServerCopy is { } from ? $", run from its copy in {from}" : string.Empty;
-                        IdeErrors.Write($"C# language server (process {begun.Server.ProcessId}) started for {opening.Folder} in {Durations.Said(Stopwatch.GetElapsedTime(began))}{copy}, loading {loading.English}");
+                        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {begun.Server.ProcessId}) started for {opening.Folder} in {Durations.Said(Stopwatch.GetElapsedTime(began))}{copy}, loading {loading.English}"));
                     }
                     return begun;
                 }, cancel);
@@ -1737,7 +1738,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             EventHandler<BusySpell> onBusy = (_, spell) => UiThread.Post(() => OnBusy(started, spell));
             EventHandler<LongWait> onWaited = (_, wait) =>
             {
-                IdeErrors.Write($"C# language server (process {started.Server.ProcessId}): {wait.Asked}: {wait.Conversation}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}): {wait.Asked}: {wait.Conversation}"));
                 UiThread.Post(() => OnWaitedLong(started, wait));
             };
             started.Loaded += onLoaded;
@@ -1826,7 +1827,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 if (!loaded.Task.IsCompleted && !gone.Task.IsCompleted && session == started)
                 {
                     late = true;
-                    IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) had not loaded {loading.English} after {Durations.Said(slow)}, and goes on loading it");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) had not loaded {loading.English} after {Durations.Said(slow)}, and goes on loading it"));
                     Words still = AssistWords.StillLoading(loading, Durations.Words(slow));
                     SetState(still);
                     LoadRanLong?.Invoke(this, new ServerSaid(still, ProblemSeverity.Warning));
@@ -1841,7 +1842,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     return;
                 }
             }
-            IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) loaded {loading.English} in {Durations.Said(Stopwatch.GetElapsedTime(began))}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) loaded {loading.English} in {Durations.Said(Stopwatch.GetElapsedTime(began))}"));
             ConnectLoaded(started);
             loadedAt = (started, Stopwatch.GetTimestamp());
             SetState(AssistWords.CSharpReady);
@@ -1917,7 +1918,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             // The server's own project for files no project holds yet is restored as it is made: not a problem of the person's.
             if (message.Type == MessageType.Error || (message.Type == MessageType.Warning && !CanonicalProject.IsAbout(message.Message)))
             {
-                IdeErrors.Write($"C# language server (process {server.ProcessId}) {(message.Type == MessageType.Error ? "error" : "warning")}: {message.Message}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}) {(message.Type == MessageType.Error ? "error" : "warning")}: {message.Message}"));
             }
             if (message.Type == MessageType.Error)
             {
@@ -1942,12 +1943,12 @@ public sealed partial class CSharpService : IAsyncDisposable
         };
         EventHandler<LogMessageParams> shown = (_, message) =>
         {
-            IdeErrors.Write($"C# language server (process {server.ProcessId}) says: {message.Message}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {server.ProcessId}) says: {message.Message}"));
             UiThread.Post(() => OnShown(server, message));
         };
         EventHandler<WorkProgress> progressed = (_, progress) => UiThread.Post(() => OnProgress(server, progress));
         // Said as it is heard, from its start on: one that ends before the window listens (OnExited) is in the log all the same.
-        EventHandler<string> ended = (_, why) => IdeErrors.Write($"The C# language server (process {server.ProcessId}) ended: {why}");
+        EventHandler<string> ended = (_, why) => IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The C# language server (process {server.ProcessId}) ended: {why}"));
         server.Logged += logged;
         server.Shown += shown;
         server.Progressed += progressed;
@@ -2341,7 +2342,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         await Task.WhenAny(started.FirstColours, Task.Delay(TimeSpan.FromMinutes(10), ended));
         if (started.FirstColours.IsCompleted && !disposed && session == started)
         {
-            IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) gave an open file its colours {Durations.Said(Stopwatch.GetElapsedTime(began))} after it was started");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) gave an open file its colours {Durations.Said(Stopwatch.GetElapsedTime(began))} after it was started"));
         }
     }
 
@@ -2367,7 +2368,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 (long Asked, long Came) diagnosed = lsp.Diagnosed;
                 if (coloured.Asked >= inProject && diagnosed.Asked >= inProject)
                 {
-                    IdeErrors.Write($"C# language server (process {started.Server.ProcessId}) had {open.Name} in {placed.Project} {Durations.Said(Stopwatch.GetElapsedTime(began, placed.At))}, its colours {Durations.Said(Stopwatch.GetElapsedTime(began, coloured.Came))} and its diagnostics {Durations.Said(Stopwatch.GetElapsedTime(began, diagnosed.Came))} after it was started");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) had {open.Name} in {placed.Project} {Durations.Said(Stopwatch.GetElapsedTime(began, placed.At))}, its colours {Durations.Said(Stopwatch.GetElapsedTime(began, coloured.Came))} and its diagnostics {Durations.Said(Stopwatch.GetElapsedTime(began, diagnosed.Came))} after it was started"));
                     return;
                 }
             }
@@ -2431,7 +2432,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             return;
         }
-        IdeErrors.Write($"The C# language server (process {hung.Server.ProcessId}) is not responding: {why}");
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The C# language server (process {hung.Server.ProcessId}) is not responding: {why}"));
         hung.Server.Kill();
         hangs++;
         Replace(hung, workspace, AssistWords.ServerNotResponding);
@@ -2447,11 +2448,11 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         if (spell.Over)
         {
-            IdeErrors.Write($"C# language server (process {busy.Server.ProcessId}) is no longer busy: {spell.Asked}");
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {busy.Server.ProcessId}) is no longer busy: {spell.Asked}"));
             Unbusy();
             return;
         }
-        IdeErrors.Write($"C# language server (process {busy.Server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}");
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {busy.Server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}"));
         busySaid = true;
         Busy?.Invoke(this, new ServerSaid(AssistWords.ServerBusy(Words.Verbatim(spell.Asked)), ProblemSeverity.Warning));
     }

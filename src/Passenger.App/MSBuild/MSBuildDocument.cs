@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -141,7 +142,7 @@ public sealed class MSBuildDocument : IDisposable
                     Items = [.. found.Select((p, i) => new MSBuildItem(p.Id, MSBuildItemKind.Package, p.Id, p.Version, p.Description.Length > 0 ? p.Description : null)
                     {
                         Package = new PackageChoice(p.Id, p.Version),
-                        SortText = $"{i:D4}",
+                        SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D4}"),
                     })],
                 };
             }
@@ -164,7 +165,7 @@ public sealed class MSBuildDocument : IDisposable
                         _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease.Shown : null,
                     };
                     string said = string.Join("\n", Card(Advise(known, ask.Id, v)?.Message, deprecation is null ? [] : Told(ask.Id, v, deprecation)).Select(l => l.Shown));
-                    return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? said : null) { SortText = $"{i:D4}" };
+                    return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? said : null) { SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D4}") };
                 })],
             };
         }

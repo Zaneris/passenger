@@ -835,24 +835,24 @@ internal static partial class DatabaseClient
         {
             await HeldAsync(key, changed.Read);
             (string Column, object? Read, string? Text)[] set = [.. changed.Written.OrderBy(w => w.Key).Select(w => (columns[w.Key], changed.Read[w.Key], w.Value))];
-            await WriteAsync($"UPDATE {table} SET {string.Join(", ", set.Select((c, i) => $"{Quote(source.Kind, c.Column)}=@v{i}"))} WHERE {Where(keys)}", key, set);
+            await WriteAsync($"UPDATE {table} SET {string.Join(", ", set.Select((c, i) => string.Create(CultureInfo.InvariantCulture, $"{Quote(source.Kind, c.Column)}=@v{i}")))} WHERE {Where(keys)}", key, set);
         }
         foreach (AddedRow added in edits.Added)
         {
             (string Column, object? Read, string? Text)[] given = [.. added.Written.OrderBy(w => w.Key).Select(w => (columns[w.Key], Like(w.Key), w.Value))];
             await using DbCommand command = Command(given.Length == 0
                 ? source.Kind == DatabaseKind.MySql ? $"INSERT INTO {table} () VALUES ()" : $"INSERT INTO {table} DEFAULT VALUES"
-                : $"INSERT INTO {table} ({string.Join(", ", given.Select(g => Quote(source.Kind, g.Column)))}) VALUES ({string.Join(", ", given.Select((_, i) => $"@v{i}"))})");
+                : $"INSERT INTO {table} ({string.Join(", ", given.Select(g => Quote(source.Kind, g.Column)))}) VALUES ({string.Join(", ", given.Select((_, i) => string.Create(CultureInfo.InvariantCulture, $"@v{i}")))})");
             for (int i = 0; i < given.Length; i++)
             {
-                Written(command, $"@v{i}", given[i].Read, given[i].Text);
+                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), given[i].Read, given[i].Text);
             }
             Place(command);
             await command.ExecuteNonQueryAsync(cancel);
         }
         await transaction.CommitAsync(cancel);
 
-        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => $"{Quote(source.Kind, name)}=@k{i}"));
+        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => string.Create(CultureInfo.InvariantCulture, $"{Quote(source.Kind, name)}=@k{i}")));
 
         DbCommand Command(string sql)
         {
@@ -867,7 +867,7 @@ internal static partial class DatabaseClient
         {
             for (int i = 0; i < key.Values.Length; i++)
             {
-                Add(command, $"@k{i}", key.Values[i]);
+                Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i]);
             }
         }
 
@@ -906,7 +906,7 @@ internal static partial class DatabaseClient
             await using DbCommand command = Command(sql);
             for (int i = 0; i < set.Length; i++)
             {
-                Written(command, $"@v{i}", set[i].Read, set[i].Text);
+                Written(command, string.Create(CultureInfo.InvariantCulture, $"@v{i}"), set[i].Read, set[i].Text);
             }
             Keyed(command, key);
             Place(command);

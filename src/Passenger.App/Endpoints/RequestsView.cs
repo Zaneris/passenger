@@ -277,7 +277,7 @@ public sealed class RequestsView : DockPanel
                 : command.Reads is { } reads ? EndpointWords.Reads(reads, time) : EndpointWords.Milliseconds(time));
             slow.IsVisible = command.Slow;
             repeated.IsVisible = command.Repeated;
-            ((TextBlock)repeated.Child!).Text = command.Repeated ? $"×{command.Runs}" : string.Empty;
+            ((TextBlock)repeated.Child!).Text = command.Repeated ? string.Create(CultureInfo.InvariantCulture, $"×{command.Runs}") : string.Empty;
             text.Text = string.Join(' ', command.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             ToolTip.SetTip(Line, command.Parameters is { Length: > 0 } parameters ? command.Text + "\n" + parameters : command.Text);
         }

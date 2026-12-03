@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -33,7 +34,7 @@ public static class KnownHosts
     /// <paramref name="key"/> its blob as the server sent it.</summary>
     public static KnownHostKey Judge(string text, string host, int port, string kind, byte[] key)
     {
-        string name = port == 22 ? host : $"[{host}]:{port}";
+        string name = port == 22 ? host : string.Create(CultureInfo.InvariantCulture, $"[{host}]:{port}");
         string written = Convert.ToBase64String(key);
         KnownHostKey said = KnownHostKey.Unknown;
         foreach (string raw in text.Split('\n'))

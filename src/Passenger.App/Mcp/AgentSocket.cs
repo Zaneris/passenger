@@ -50,7 +50,7 @@ public sealed class AgentSocket : IDisposable
         // The folder is the user's alone: nobody else reaches the IDE through it.
         string folder = McpHost.OwnSocketFolder();
         McpHost.RemoveStale();
-        string path = System.IO.Path.Combine(folder, $"{Environment.ProcessId}-{Interlocked.Increment(ref opened)}.sock");
+        string path = System.IO.Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref opened)}.sock"));
         // Only a dead Passenger that had this process's number leaves one by this name.
         File.Delete(path);
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

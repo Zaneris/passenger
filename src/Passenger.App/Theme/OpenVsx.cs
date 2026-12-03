@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Passenger.App.Theme;
 using Passenger.Core;
@@ -70,7 +71,7 @@ public static class OpenVsx
             _ => ("downloadCount", "desc"),
         };
         string query = words.Trim().Length == 0 ? string.Empty : $"query={Uri.EscapeDataString(words.Trim())}&";
-        return new Uri(Registry, $"api/-/search?{query}category={Category}&sortBy={by}&sortOrder={direction}&size={PageSize}&offset={offset}");
+        return new Uri(Registry, string.Create(CultureInfo.InvariantCulture, $"api/-/search?{query}category={Category}&sortBy={by}&sortOrder={direction}&size={PageSize}&offset={offset}"));
     }
 
     /// <summary>A page of its themes for some words, in an order, or why not.</summary>

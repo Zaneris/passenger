@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using Passenger.Core;
@@ -159,7 +160,7 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     {
         DisplayName = parts.Method,
         Said = result.Message,
-        StackTrace = result is { Status: "fail", Line: > 0 } ? $"   at {test.Method}() in {script}:line {result.Line}" : null,
+        StackTrace = result is { Status: "fail", Line: > 0 } ? string.Create(CultureInfo.InvariantCulture, $"   at {test.Method}() in {script}:line {result.Line}") : null,
         Output = result.Output,
     };
 

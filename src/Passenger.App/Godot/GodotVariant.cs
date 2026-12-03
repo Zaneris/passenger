@@ -477,7 +477,7 @@ public static class GodotVariant
             case GodotType.Nil or GodotType.String or GodotType.StringName or GodotType.NodePath:
                 for (int n = 1; ; n++)
                 {
-                    string text = n == 1 ? "key" : $"key {n}";
+                    string text = n == 1 ? "key" : string.Create(CultureInfo.InvariantCulture, $"key {n}");
                     yield return type switch
                     {
                         GodotType.StringName => new GodotName(text),

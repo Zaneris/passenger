@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
@@ -237,7 +238,7 @@ public sealed class XamlFile
     /// its name and that many type parameters (MAUI's <c>&lt;OnPlatform x:TypeArguments="x:Double"&gt;</c>).</summary>
     public ClrType? TypeOf(XmlElement element) =>
         element.IsPropertyElement ? null : types.GetOrAdd(element, e => (IsBindingElement(e) ? ResolveType(e, BindingMade(e), extension: true) : null)
-            ?? (Directive(e, "TypeArguments") is { } generic ? ResolveType(e, $"{e.Name}`{Arity(generic.Value)}") : null) ?? ResolveType(e, e.Name));
+            ?? (Directive(e, "TypeArguments") is { } generic ? ResolveType(e, string.Create(CultureInfo.InvariantCulture, $"{e.Name}`{Arity(generic.Value)}")) : null) ?? ResolveType(e, e.Name));
 
     /// <summary>How many type arguments an <c>x:TypeArguments</c> value gives, a nested generic's own not counted, nor what
     /// an argument's <c>{x:Type}</c> holds.</summary>

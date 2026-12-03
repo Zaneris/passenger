@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 using Passenger.Text;
@@ -235,7 +236,7 @@ public sealed class GodotDefinitions
         List<GodotDefined> numbered = [];
         for (int number = 1; number <= LayerCount(layers); number++)
         {
-            string key = $"{layers}/layer_{number}";
+            string key = string.Create(CultureInfo.InvariantCulture, $"{layers}/layer_{number}");
             string shown = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (named?.Property(key) is { Value.Text: { Length: > 0 } name } property && project.Value is { } file)
             {
@@ -746,7 +747,7 @@ public sealed class GodotDefinitions
 
     /// <summary>A place as a definition's list shows it: its file's name and line, and the node it is on where it is on
     /// one.</summary>
-    private static string Placed(string file, int line, string? node = null) => node is null ? $"{file}:{line + 1}" : $"{file}:{line + 1}, {node}";
+    private static string Placed(string file, int line, string? node = null) => node is null ? string.Create(CultureInfo.InvariantCulture, $"{file}:{line + 1}") : string.Create(CultureInfo.InvariantCulture, $"{file}:{line + 1}, {node}");
 
     /// <summary>A place's line (from zero) in its file.</summary>
     public int LineOf(string res, int offset) =>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -134,7 +135,7 @@ internal sealed class GodotIdeLink : IAsyncDisposable
                 ? await GodotIdeClient.ConnectAsync(port, Patience, CancellationToken.None) : null;
             if (client is not null)
             {
-                IdeErrors.Write($"Godot: the editor open on {project} answers on port {client.Port}");
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Godot: the editor open on {project} answers on port {client.Port}"));
             }
             lock (gate)
             {

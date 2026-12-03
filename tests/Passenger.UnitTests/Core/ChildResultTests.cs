@@ -18,7 +18,8 @@ public class ChildResultTests
         ("A child that gave no answer is quoted by its exit code and first line its words said whole", A_child_that_gave_no_answer_is_quoted_by_its_exit_code_and_first_line_its_words_said_whole),
         ("A long failure is cut to its first forty lines counting the rest", A_long_failure_is_cut_to_its_first_forty_lines_counting_the_rest),
         ("A secret of several lines is masked whole before its lines are joined", A_secret_of_several_lines_is_masked_whole_before_its_lines_are_joined),
-        ("A childs end says how long it ran in the ides digits under a culture writing a decimal comma", A_childs_end_says_how_long_it_ran_in_the_ides_digits_under_a_culture_writing_a_decimal_comma));
+        ("A childs end says how long it ran and its exit code in the ides digits under a culture writing a decimal comma or a minus sign of its own",
+            A_childs_end_says_how_long_it_ran_and_its_exit_code_in_the_ides_digits_under_a_culture_writing_a_decimal_comma_or_a_minus_sign_of_its_own));
 
     private void The_first_line_is_the_first_that_says_anything_trimmed() => Cases.Each<(string words, string first)>(
     [
@@ -88,16 +89,21 @@ public class ChildResultTests
         Assert.True(said == "invalid interpolation: SIGNING_KEY=•••••• is not valid", $"A PEM key compose echoed was shown, its lines joined before the mask could find it: {said}");
     }
 
-    /// <summary>A child's line for the log says how long it ran in the IDE's digits, whatever the person's culture writes.</summary>
-    private void A_childs_end_says_how_long_it_ran_in_the_ides_digits_under_a_culture_writing_a_decimal_comma()
+    /// <summary>A child's line for the log says how long it ran and its exit code in the IDE's digits, whatever the person's
+    /// culture writes: a German decimal comma, a Swedish minus sign (U+2212) before a crash's negative code.</summary>
+    private void A_childs_end_says_how_long_it_ran_and_its_exit_code_in_the_ides_digits_under_a_culture_writing_a_decimal_comma_or_a_minus_sign_of_its_own()
     {
         CultureInfo was = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
         try
         {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             string line = new ChildEnd(7, "dotnet build", 1, TimeSpan.FromMilliseconds(1500)).ToString();
             Assert.True(line == "Process 7 exited with code 1 after 1.5 s: dotnet build",
                 $"A child's end under a German culture was logged as \"{line}\": its time read one way there and another in every other line");
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+            string crashed = new ChildEnd(7, "dotnet build", -1073741819, TimeSpan.FromMilliseconds(1500)).ToString();
+            Assert.True(crashed == "Process 7 exited with code -1073741819 after 1.5 s: dotnet build",
+                $"A child's end under a Swedish culture was logged as \"{crashed}\": its code's minus sign is no minus a program or an agent reads");
         }
         finally
         {

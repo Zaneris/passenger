@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Avalonia;
@@ -112,7 +113,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         string folder = Path.GetDirectoryName(output)!;
         string name = Path.GetFileNameWithoutExtension(output);
         ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", "--runtimeconfig", Path.Combine(folder, name + ".runtimeconfig.json"),
-            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", $"tcp-bson://127.0.0.1:{port}/", "--method", "avalonia-remote",
+            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{port}/"), "--method", "avalonia-remote",
             "--session-id", Guid.NewGuid().ToString("N"), output], folder);
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -258,7 +259,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 if (starting is { } clock)
                 {
                     starting = null;
-                    IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: first frame {frame.Width}x{frame.Height} after {clock.ElapsedMilliseconds} ms");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Preview of {Path.GetFileName(preview.Document.Document.Path)}: first frame {frame.Width}x{frame.Height} after {clock.ElapsedMilliseconds} ms"));
                 }
                 // Unanswered while a load is on its way: its new window counts frames from one and would take this answer as its own.
                 if (unanswered.Count == 0)

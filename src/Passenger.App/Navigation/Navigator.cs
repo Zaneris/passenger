@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Threading;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
@@ -414,7 +415,7 @@ public sealed class Navigator
         {
             if (Lsp.DocumentUris.GeneratedName(symbol.Location.Uri) is { } made)
             {
-                return new SymbolRow(symbol.Name, Container(symbol.ContainerName), NavigationWords.GeneratedPlace(made, $"{symbol.Location.Range.Start.Line + 1}"), symbol.Kind, made,
+                return new SymbolRow(symbol.Name, Container(symbol.ContainerName), NavigationWords.GeneratedPlace(made, string.Create(CultureInfo.InvariantCulture, $"{symbol.Location.Range.Start.Line + 1}")), symbol.Kind, made,
                     new TextPosition(symbol.Location.Range.Start.Line, symbol.Location.Range.Start.Character))
                 {
                     ServerPosition = symbol.Location.Range.Start,
@@ -461,7 +462,7 @@ public sealed class Navigator
     private static SymbolRow SymbolRowOf(Lsp.SymbolInformation symbol, string path, string? root, TextPosition at)
     {
         string where = PathNames.Shown(path, root);
-        return new SymbolRow(symbol.Name, Container(symbol.ContainerName), $"{where}:{at.Line + 1}", symbol.Kind, path, at)
+        return new SymbolRow(symbol.Name, Container(symbol.ContainerName), string.Create(CultureInfo.InvariantCulture, $"{where}:{at.Line + 1}"), symbol.Kind, path, at)
         {
             ServerPosition = symbol.Location.Range.Start,
         };

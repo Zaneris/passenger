@@ -523,7 +523,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
     private void TellPastItsTime(Interpretation run, CilInstruction next, CilInstruction? stepped, TimeSpan took)
     {
         string last = stepped is { } step ? $", {step.OpCode.Name} at IL_{step.Offset:X4} having taken {Durations.Said(took)}" : "";
-        debugger.Log($"The expression on thread {run.Context.ThreadId.Value} is past its {Durations.Said(Extensions.EvaluationTimeout)} before {next.OpCode.Name} at IL_{next.Offset:X4}{last}: "
+        debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The expression on thread {run.Context.ThreadId.Value} is past its {Durations.Said(Extensions.EvaluationTimeout)} before {next.OpCode.Name} at IL_{next.Offset:X4}{last}: ")
             + run.Time.Spent(Stopwatch.GetElapsedTime(run.Began)));
         debugger.EvalStatus.TellThreads?.Invoke(run.Context.Thread);
     }

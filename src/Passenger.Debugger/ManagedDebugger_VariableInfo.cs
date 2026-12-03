@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.InteropServices;
@@ -233,7 +234,7 @@ public partial class ManagedDebugger
             string? parameterName = metadataImport!.TryGetParamForMethodIndex(corDebugFunction.Token, checked((uint)(index + 1)), out mdParamDef paramDef) is Cor.S_OK
                 ? metadataImport.GetParamProps(paramDef).szName
                 : null;
-            string? argumentName = parameterName ?? $"arg_{index}";
+            string? argumentName = parameterName ?? string.Create(CultureInfo.InvariantCulture, $"arg_{index}");
             if (argumentName is null)
             {
                 continue;
@@ -664,7 +665,7 @@ public partial class ManagedDebugger
                     {
                         null => "null",
                         bool b => b.ToString().ToLowerInvariant(),
-                        char c => $"{(int)c} '{c}'",
+                        char c => string.Create(CultureInfo.InvariantCulture, $"{(int)c} '{c}'"),
                         string str => SymbolDisplay.FormatLiteral(str, quote: true),
                         _ => literalValue.ToString()!
                     };

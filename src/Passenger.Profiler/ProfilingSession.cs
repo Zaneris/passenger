@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
+using System.Globalization;
 using Microsoft.Diagnostics.NETCore.Client;
 using Passenger.Core;
 
@@ -136,8 +137,8 @@ public sealed class ProfilingSession : IAsyncDisposable
         string trace = TraceIn(folder, target.Name, Named);
         // Named for this process first, so a later Passenger takes away one a crash left; never .sock, which agents look for.
         string port = OperatingSystem.IsWindows()
-            ? $"passenger-profile-{Environment.ProcessId}-{Guid.NewGuid():N}"
-            : Path.Combine(sockets, $"{Environment.ProcessId}-{Guid.NewGuid().ToString("N")[..8]}.profiler");
+            ? string.Create(CultureInfo.InvariantCulture, $"passenger-profile-{Environment.ProcessId}-{Guid.NewGuid():N}")
+            : Path.Combine(sockets, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid().ToString("N")[..8]}.profiler"));
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(TimeSpan.FromSeconds(30));
         Task<DiagnosticsClientConnector?> connecting = DiagnosticsClientConnector.FromDiagnosticPort(port, limit.Token)!;
@@ -477,7 +478,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             string trace = Path.Combine(folder, $"{name}-{stamp}.nettrace");
             for (int again = 2; File.Exists(trace); again++)
             {
-                trace = Path.Combine(folder, $"{name}-{stamp}-{again}.nettrace");
+                trace = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{stamp}-{again}.nettrace"));
             }
             return make(trace);
         }

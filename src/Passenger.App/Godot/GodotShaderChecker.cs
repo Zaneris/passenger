@@ -48,7 +48,7 @@ internal sealed record GodotShaderUniform(string Name, GodotType Type, long Hint
             GodotShaderLanguage.DataType.Int or GodotShaderLanguage.DataType.Uint when uniform.Hint == GodotShaderLanguage.Hint.Enum =>
                 (GodotType.Int, GodotHints.Enum, string.Join(',', uniform.HintEnumNames)),
             GodotShaderLanguage.DataType.Int or GodotShaderLanguage.DataType.Uint => (GodotType.Int, GodotHints.Range, uniform.Hint == GodotShaderLanguage.Hint.Range ? range
-                : uniform.Type == GodotShaderLanguage.DataType.Uint ? $"0,{uint.MaxValue}" : $"{int.MinValue},{int.MaxValue}"),
+                : uniform.Type == GodotShaderLanguage.DataType.Uint ? $"0,{uint.MaxValue}" : string.Create(CultureInfo.InvariantCulture, $"{int.MinValue},{int.MaxValue}")),
             GodotShaderLanguage.DataType.Ivec2 or GodotShaderLanguage.DataType.Uvec2 => (array ? GodotType.PackedInt32Array : GodotType.Vector2I, 0L, ""),
             GodotShaderLanguage.DataType.Ivec3 or GodotShaderLanguage.DataType.Uvec3 => (array ? GodotType.PackedInt32Array : GodotType.Vector3I, 0L, ""),
             GodotShaderLanguage.DataType.Ivec4 or GodotShaderLanguage.DataType.Uvec4 => (array ? GodotType.PackedInt32Array : GodotType.Vector4I, 0L, ""),

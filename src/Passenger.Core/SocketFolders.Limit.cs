@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Passenger.Core;
@@ -15,5 +16,5 @@ public static partial class SocketFolders
 
     /// <summary>Why a path does not fit, in words: how long it is and what fits.</summary>
     public static string TooLong(string path) =>
-        $"its path {path} is {Encoding.UTF8.GetByteCount(path)} bytes, past the {PathLimit - 1} a Unix socket's address holds here";
+        string.Create(CultureInfo.InvariantCulture, $"its path {path} is {Encoding.UTF8.GetByteCount(path)} bytes, past the {PathLimit - 1} a Unix socket's address holds here");
 }

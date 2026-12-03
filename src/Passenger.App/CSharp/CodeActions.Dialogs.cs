@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
@@ -293,7 +294,7 @@ internal sealed partial class CodeActions
         // Counted by file: a file made is its creation and its text, which the edit counts apart.
         Words edited = Refusals.EditedMeanwhile(done(made.Changes.Count - dropped.Count), dropped);
         Words said = unchanged.Count == 0 ? edited
-            : AssistWords.UsesLeft(edited, unchanged.Count, unchanged.Select(use => AssistWords.UseLeftAt(Words.Verbatim($"{Path.GetFileName(use.Path)}:{use.Line}"), use.Why))
+            : AssistWords.UsesLeft(edited, unchanged.Count, unchanged.Select(use => AssistWords.UseLeftAt(Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(use.Path)}:{use.Line}")), use.Why))
                 .Reverse().Aggregate((rest, first) => ExtensionWords.Apart(first, rest)));
         return new RefactorOutcome(said, null, files, dropped) { Unchanged = unchanged };
     }

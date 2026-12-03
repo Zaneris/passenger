@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using Avalonia;
 using Passenger.Core;
 using Passenger.Text;
@@ -693,7 +694,7 @@ public sealed class TestTree
         string unique = name;
         for (int number = 2; sessions.Any(s => s.Name == unique); number++)
         {
-            unique = $"{name} ({number})";
+            unique = string.Create(CultureInfo.InvariantCulture, $"{name} ({number})");
         }
         TestSession made = new(unique, tests);
         sessions.Add(made);
@@ -707,7 +708,7 @@ public sealed class TestTree
         string unique = name;
         for (int number = 2; sessions.Any(s => s != session && s.Name == unique); number++)
         {
-            unique = $"{name} ({number})";
+            unique = string.Create(CultureInfo.InvariantCulture, $"{name} ({number})");
         }
         session.Name = unique;
         ViewChanged?.Invoke(this, EventArgs.Empty);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -468,7 +469,7 @@ public sealed class CodeAssist
             TextSnapshot? open = ServerPlaces.TextOf(context.Editors, path);
             if (await BackgroundWork.Run(() => Peeked(open ?? ServerPlaces.Read(path), path, place.Range.Start), cancel) is { } peeked)
             {
-                card.AddText($"{PathNames.Shown(path, root)}:{peeked.Line + 1}");
+                card.AddText(string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(path, root)}:{peeked.Line + 1}"));
                 card.AddCode(peeked.Code, Passenger.Languages.Language.ForPath(path));
             }
         }
@@ -535,7 +536,7 @@ public sealed class CodeAssist
             return named;
         }
         string path = folder is not null && PathNames.Relative(file.Path, folder) is { } relative ? relative : file.Path;
-        return $"{path}:{file.Text.Snapshot.GetLineFromOffset(Math.Min(caret, file.Text.Snapshot.Length)) + 1}";
+        return string.Create(CultureInfo.InvariantCulture, $"{path}:{file.Text.Snapshot.GetLineFromOffset(Math.Min(caret, file.Text.Snapshot.Length)) + 1}");
     }
 
     /// <summary>Show File Path: the file shown and each folder above it, in a list at the caret; the one chosen is shown in

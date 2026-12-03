@@ -304,7 +304,7 @@ public sealed class CoverageReport
             XElement written = new("line", new XAttribute("number", line.Line), new XAttribute("hits", line.Hits), new XAttribute("branch", line.Branches > 0 ? "True" : "False"));
             if (line.Branches > 0)
             {
-                written.Add(new XAttribute("condition-coverage", $"{line.BranchesTaken * 100 / line.Branches}% ({line.BranchesTaken}/{line.Branches})"));
+                written.Add(new XAttribute("condition-coverage", string.Create(CultureInfo.InvariantCulture, $"{line.BranchesTaken * 100 / line.Branches}% ({line.BranchesTaken}/{line.Branches})")));
             }
             return written;
         }

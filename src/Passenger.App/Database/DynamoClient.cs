@@ -164,17 +164,17 @@ internal static class DynamoClient
                 int at = 0;
                 foreach ((int column, string? text) in row.Written)
                 {
-                    names[$"#a{at}"] = page.Columns[column];
-                    values[$":w{at}"] = Written(text, row.Read[column]);
-                    sets.Add($"#a{at} = :w{at}");
+                    names[string.Create(CultureInfo.InvariantCulture, $"#a{at}")] = page.Columns[column];
+                    values[string.Create(CultureInfo.InvariantCulture, $":w{at}")] = Written(text, row.Read[column]);
+                    sets.Add(string.Create(CultureInfo.InvariantCulture, $"#a{at} = :w{at}"));
                     if (row.Read[column] is AbsentField)
                     {
-                        holds.Add($"attribute_not_exists(#a{at})");
+                        holds.Add(string.Create(CultureInfo.InvariantCulture, $"attribute_not_exists(#a{at})"));
                     }
                     else if (row.Read[column] is not JsonText)
                     {
-                        values[$":r{at}"] = Held(row.Read[column]);
-                        holds.Add($"#a{at} = :r{at}");
+                        values[string.Create(CultureInfo.InvariantCulture, $":r{at}")] = Held(row.Read[column]);
+                        holds.Add(string.Create(CultureInfo.InvariantCulture, $"#a{at} = :r{at}"));
                     }
                     at++;
                 }
@@ -201,10 +201,10 @@ internal static class DynamoClient
                     {
                         continue;
                     }
-                    names[$"#a{column}"] = page.Columns[column];
+                    names[string.Create(CultureInfo.InvariantCulture, $"#a{column}")] = page.Columns[column];
                     if (read[column] is AbsentField)
                     {
-                        holds.Add($"attribute_not_exists(#a{column})");
+                        holds.Add(string.Create(CultureInfo.InvariantCulture, $"attribute_not_exists(#a{column})"));
                         continue;
                     }
                     if (!now.TryGetValue(page.Columns[column], out AttributeValue? held))
@@ -213,13 +213,13 @@ internal static class DynamoClient
                     }
                     if (read[column] is null)
                     {
-                        values[$":r{column}"] = new AttributeValue { S = "NULL" };
-                        holds.Add($"attribute_type(#a{column}, :r{column})");
+                        values[string.Create(CultureInfo.InvariantCulture, $":r{column}")] = new AttributeValue { S = "NULL" };
+                        holds.Add(string.Create(CultureInfo.InvariantCulture, $"attribute_type(#a{column}, :r{column})"));
                         continue;
                     }
-                    values[$":r{column}"] = held.B is not null && read[column] is string base64 && ImportTypes.TryConvert(base64, typeof(byte[]), out object bytes)
+                    values[string.Create(CultureInfo.InvariantCulture, $":r{column}")] = held.B is not null && read[column] is string base64 && ImportTypes.TryConvert(base64, typeof(byte[]), out object bytes)
                         ? new AttributeValue { B = new MemoryStream((byte[])bytes) } : Held(read[column]);
-                    holds.Add($"#a{column} = :r{column}");
+                    holds.Add(string.Create(CultureInfo.InvariantCulture, $"#a{column} = :r{column}"));
                 }
                 writes.Add(new TransactWriteItem
                 {

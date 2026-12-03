@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Text;
 using Passenger.Core;
@@ -59,14 +60,14 @@ internal static class DeviceMetadata
             int taken = 8 + ((end + 4) & ~3);
             if (end < 0 || taken > header.Length)
             {
-                return $"its stream header {i + 1} of {Numbers.Said(streams)} runs past its end";
+                return string.Create(CultureInfo.InvariantCulture, $"its stream header {i + 1} of {Numbers.Said(streams)} runs past its end");
             }
             string said = Encoding.Latin1.GetString(header.Slice(8, end));
             ulong offset = BinaryPrimitives.ReadUInt32LittleEndian(header);
             ulong size = BinaryPrimitives.ReadUInt32LittleEndian(header[4..]);
             if (offset + size > (ulong)metadata.Length)
             {
-                return $"its stream {said} of {size} bytes at {offset} runs past its end at {metadata.Length}";
+                return string.Create(CultureInfo.InvariantCulture, $"its stream {said} of {size} bytes at {offset} runs past its end at {metadata.Length}");
             }
             if (Array.Find(s_refused, each => Ascii.EqualsIgnoreCase(said, each)) is { } refused)
             {

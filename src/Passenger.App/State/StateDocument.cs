@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -643,7 +644,7 @@ internal static class StateFile
         string bad = file + ".bad";
         for (int n = 2; File.Exists(bad); n++)
         {
-            bad = $"{file}.{n}.bad";
+            bad = string.Create(CultureInfo.InvariantCulture, $"{file}.{n}.bad");
         }
         string why = Why(reason).English;
         try

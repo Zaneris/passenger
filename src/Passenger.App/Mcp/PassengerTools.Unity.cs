@@ -68,7 +68,7 @@ public sealed partial class PassengerTools
         {
             Content = [ImageContentBlock.FromBytes(picture.Png, "image/png"), new TextContentBlock
             {
-                Text = $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}",
+                Text = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}"),
             }],
         };
     }
@@ -162,7 +162,7 @@ public sealed partial class PassengerTools
     private static string PointSaid(UnityPlayMode play, JsonElement done)
     {
         string at = string.Create(CultureInfo.InvariantCulture, $"{JsonMembers.Value(done, "x")?.GetDouble() ?? 0:0.#},{JsonMembers.Value(done, "y")?.GetDouble() ?? 0:0.#}");
-        string view = $"{play.Name}'s {JsonMembers.Number(done, "width")}x{JsonMembers.Number(done, "height")} Game view";
+        string view = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s {JsonMembers.Number(done, "width")}x{JsonMembers.Number(done, "height")} Game view");
         return JsonMembers.Text(done, "on") is { } on ? $"{on} at {at} of {view}" : $"at {at} of {view}";
     }
 

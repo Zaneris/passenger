@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Passenger.App.Editors;
 using Passenger.App.Godot;
@@ -302,7 +303,7 @@ internal sealed partial class CSharpAssist
                 if (section.Section.Property(name) is { } property && seen.Add((written, section.Section.Start)))
                 {
                     GodotFile file = scenes.Files[written];
-                    set.Add($"{Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}, {node.Name}: {Shortened(file.Written(property.Value))}");
+                    set.Add(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(written)}:{file.LineOf(property.KeyStart) + 1}, {node.Name}: {Shortened(file.Written(property.Value))}"));
                 }
             }
         }
@@ -311,7 +312,7 @@ internal sealed partial class CSharpAssist
             if (file.Resource is { } resource && scripts.Contains(file.External(resource.Property("script")?.Value is { Call: "ExtResource", Text: { } id } ? id : null)?.Path)
                 && resource.Property(name) is { } property)
             {
-                set.Add($"{Path.GetFileName(res)}:{file.LineOf(property.KeyStart) + 1}: {Shortened(file.Written(property.Value))}");
+                set.Add(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(res)}:{file.LineOf(property.KeyStart) + 1}: {Shortened(file.Written(property.Value))}"));
             }
         }
         return set;

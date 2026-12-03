@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.Core;
@@ -201,7 +202,7 @@ public static partial class ConfigurationFiles
                 case JsonText.Kind.Array:
                     for (int i = 0; i < node.Items.Count; i++)
                     {
-                        Walk(node.Items[i], $"{prefix}:{i}", node.Items[i].Start, node.Items[i].End);
+                        Walk(node.Items[i], string.Create(CultureInfo.InvariantCulture, $"{prefix}:{i}"), node.Items[i].Start, node.Items[i].End);
                     }
                     break;
                 default:

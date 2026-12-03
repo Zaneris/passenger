@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
@@ -316,7 +317,7 @@ public partial class MainWindow
         }
         // A run is named once, in the words the person reads as it starts.
         string named = GodotWording.GameInGodot(Words.Verbatim(GodotGameName(peer.Project))).Shown;
-        string name = peer.Games.Count == 0 ? named : $"{named} #{peer.Games.Count + 1}";
+        string name = peer.Games.Count == 0 ? named : string.Create(CultureInfo.InvariantCulture, $"{named} #{peer.Games.Count + 1}");
         GodotGame game = GodotGame.Relay(name, peer.Project, peer.Godot,
             (body, _) => peer.TellAsync("send", new JsonObject { ["session"] = id, ["message"] = Convert.ToBase64String(body) }));
         game.EditorScene = peer.EditedScene;

@@ -1873,9 +1873,9 @@ public sealed class NewProjectDialog : IdeWindow
     {
         for (int n = 1; ; n++)
         {
-            if (free($"{name}{n}"))
+            if (free(string.Create(CultureInfo.InvariantCulture, $"{name}{n}")))
             {
-                return $"{name}{n}";
+                return string.Create(CultureInfo.InvariantCulture, $"{name}{n}");
             }
         }
     }

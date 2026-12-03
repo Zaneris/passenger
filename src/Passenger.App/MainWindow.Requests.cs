@@ -145,7 +145,7 @@ public partial class MainWindow
                 // A service not yet started, or one its tools cannot reach, is followed once it can be.
             }
         }
-        return [.. targets.DistinctBy(t => t.Place is null ? $"process {t.Process}" : t.Key)];
+        return [.. targets.DistinctBy(t => t.Place is null ? string.Create(CultureInfo.InvariantCulture, $"process {t.Process}") : t.Key)];
     }
 
     /// <summary>Follows the programs due (none while the window is hidden), letting go of those no longer due, one pass at a
@@ -289,7 +289,7 @@ public partial class MainWindow
             if (request.Route is { } route)
             {
                 said.Append(" -> ").Append(RouteRequests.Title(route)).Append(", ").Append(route.Handler)
-                    .Append(route.HandlerPath is { } handler ? $" ({PathNames.Shown(handler, session.Folder)}:{(route.HandlerAt?.Line ?? route.At.Line) + 1})" : string.Empty);
+                    .Append(route.HandlerPath is { } handler ? string.Create(CultureInfo.InvariantCulture, $" ({PathNames.Shown(handler, session.Folder)}:{(route.HandlerAt?.Line ?? route.At.Line) + 1})") : string.Empty);
             }
             if (request.HasRepeats)
             {

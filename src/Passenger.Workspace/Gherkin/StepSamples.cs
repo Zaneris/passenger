@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using CucumberExpressions.Ast;
@@ -176,7 +177,7 @@ public static partial class StepSamples
                 writer.Text(" ");
             }
             int index = Enumerable.Range(0, binding.Parameters.Count)
-                .FirstOrDefault(p => words[i] == binding.Parameters[p].Name.ToUpperInvariant() || words[i] == $"P{p}", -1);
+                .FirstOrDefault(p => words[i] == binding.Parameters[p].Name.ToUpperInvariant() || words[i] == string.Create(CultureInfo.InvariantCulture, $"P{p}"), -1);
             if (index >= 0)
             {
                 writer.Hole($"[{TypeWords(binding.Parameters[index].Type)}]");

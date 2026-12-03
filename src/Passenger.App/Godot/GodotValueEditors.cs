@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -183,7 +184,7 @@ public sealed class GodotItemsEditor : Border
         Grid row = new() { ColumnDefinitions = new ColumnDefinitions("32,*,Auto") };
         object asked = rowsNow[index];
         TextBlock at = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Code }, Text = index.ToString(System.Globalization.CultureInfo.InvariantCulture), VerticalAlignment = VerticalAlignment.Center };
-        Control field = Opens(Listed[index], $"{name}[{index}]", asked, Replaced) is { } opens ? opens
+        Control field = Opens(Listed[index], string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), asked, Replaced) is { } opens ? opens
             : Field(Listed[index], asked, text => InTurn(asked, now => SetItemAsync(now, text)));
         Grid.SetColumn(field, 1);
         Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveItem(index), () => Remove(asked));
@@ -361,7 +362,7 @@ public sealed class GodotItemsEditor : Border
         (object? read, Words? wanted) = await ReadAsync(of, itemType != GodotType.Nil, text);
         if (wanted is not null)
         {
-            Refused(LiveTreeWords.PropertyTakesValue($"{name}[{index}]", wanted));
+            Refused(LiveTreeWords.PropertyTakesValue(string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), wanted));
             return;
         }
         List<object?> changed = [.. Listed];

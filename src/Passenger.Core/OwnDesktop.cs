@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
@@ -28,7 +29,7 @@ public static partial class OwnDesktop
     [VerbatimWords("a system call's refusal starting an app on a desktop of its own, which only a Passenger nobody sees makes and its agent or log reads")]
     public static OwnDesktopStart Start(ProcessStartInfo start, bool suspended)
     {
-        string name = $"passenger-{Environment.ProcessId}-{Interlocked.Increment(ref made)}";
+        string name = string.Create(CultureInfo.InvariantCulture, $"passenger-{Environment.ProcessId}-{Interlocked.Increment(ref made)}");
         nint desktop = CreateDesktopW(name, 0, 0, 0, GenericAll, 0);
         if (desktop == 0)
         {

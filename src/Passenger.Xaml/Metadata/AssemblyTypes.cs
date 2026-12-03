@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -644,10 +645,10 @@ public sealed class AssemblyTypes
         public TypeRef GetGenericInstantiation(TypeRef genericType, ImmutableArray<TypeRef> typeArguments) => genericType with { Arguments = typeArguments };
 
         public TypeRef GetGenericMethodParameter(GenericContext genericContext, int index) =>
-            new(index < genericContext.Method.Count ? genericContext.Method[index] : $"!!{index}", [], IsGenericParameter: true);
+            new(index < genericContext.Method.Count ? genericContext.Method[index] : string.Create(CultureInfo.InvariantCulture, $"!!{index}"), [], IsGenericParameter: true);
 
         public TypeRef GetGenericTypeParameter(GenericContext genericContext, int index) =>
-            new(index < genericContext.Type.Count ? genericContext.Type[index] : $"!{index}", [], IsGenericParameter: true);
+            new(index < genericContext.Type.Count ? genericContext.Type[index] : string.Create(CultureInfo.InvariantCulture, $"!{index}"), [], IsGenericParameter: true);
 
         public TypeRef GetModifiedType(TypeRef modifier, TypeRef unmodifiedType, bool isRequired) => unmodifiedType;
 

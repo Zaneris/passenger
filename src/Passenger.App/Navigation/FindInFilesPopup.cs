@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -652,7 +653,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             {
                 inlines.Add(runs[inlines.Count]);
             }
-            where.Text = $"{line.Name} {line.Line + 1}";
+            where.Text = string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}");
             ToolTip.SetTip(row, line.Path);
 
             void Piece(string said, bool bold)

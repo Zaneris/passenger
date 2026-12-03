@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App.Run.Devices;
@@ -36,7 +37,7 @@ public static partial class MacCatalystApps
             string own = SocketFolders.Own(State.StateStore.DefaultRoot);
             into = sandboxed ? Path.Combine(MacCatalystApp.ContainerTemporary(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), package),
                     MacCatalystApp.CarriedName(Environment.ProcessId, start))
-                : Path.Combine(own, $"{Environment.ProcessId}-{start}.catalyst");
+                : Path.Combine(own, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{start}.catalyst"));
             pipes = Path.Combine(own, MacCatalystApp.PipesName(Environment.ProcessId, start));
         }
         catch (Exception unowned) when (unowned is IOException or UnauthorizedAccessException)

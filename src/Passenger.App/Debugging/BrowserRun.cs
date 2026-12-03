@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.Core;
@@ -74,7 +75,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
             say($"{debugging.Browser.Name} started{(PassengerApp.ShowsNoWindow ? " headless" : string.Empty)} for debugging, on a profile of Passenger's own");
             (proxy, int proxyPort) = await StartProxyAsync(debugging.Proxy, port, cancel);
             string target = await PageTargetAsync(port, cancel);
-            CdpConnection page = await CdpConnection.ConnectAsync(new Uri($"ws://127.0.0.1:{proxyPort}/devtools/page/{target}"),
+            CdpConnection page = await CdpConnection.ConnectAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"ws://127.0.0.1:{proxyPort}/devtools/page/{target}")),
                 line => IdeLog.Write(IdeLog.Debugger, $"[browser] {line}"), cancel);
             return new BrowserRun(browser, proxy, page, apart);
         }
@@ -266,7 +267,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     /// <summary>The proxy started against the browser's port, once it says where it listens.</summary>
     private static async Task<(Process Proxy, int Port)> StartProxyAsync(string assembly, int browserPort, CancellationToken cancel)
     {
-        ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", assembly, "--DevToolsUrl", $"http://127.0.0.1:{browserPort}", "--OwnerPid", $"{Environment.ProcessId}"],
+        ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", assembly, "--DevToolsUrl", string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{browserPort}"), "--OwnerPid", string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}")],
             Path.GetDirectoryName(assembly));
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -306,7 +307,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     /// <summary>The id of the browser's one page, the blank one it started on.</summary>
     private static async Task<string> PageTargetAsync(int port, CancellationToken cancel)
     {
-        using HttpRequestMessage asked = OutboundHttp.Request(HttpMethod.Get, new Uri($"http://127.0.0.1:{port}/json/list"));
+        using HttpRequestMessage asked = OutboundHttp.Request(HttpMethod.Get, new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}/json/list")));
         using HttpResponseMessage answer = await Http.SendAsync(asked, cancel);
         answer.EnsureSuccessStatusCode();
         using JsonDocument targets = JsonDocument.Parse(await answer.Content.ReadAsStreamAsync(cancel));

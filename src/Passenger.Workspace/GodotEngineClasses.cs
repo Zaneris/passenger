@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
@@ -171,7 +172,7 @@ public sealed class GodotEngineClasses
         }
         MethodSignature<string> signature = invoke.DecodeSignature(new TypeNames(named), null);
         List<string> names = [.. invoke.GetParameters().Select(metadata.GetParameter).Where(p => p.SequenceNumber > 0).OrderBy(p => p.SequenceNumber).Select(p => metadata.GetString(p.Name))];
-        return [.. signature.ParameterTypes.Select((type, i) => (i < names.Count ? names[i] : $"arg{i}", type))];
+        return [.. signature.ParameterTypes.Select((type, i) => (i < names.Count ? names[i] : string.Create(CultureInfo.InvariantCulture, $"arg{i}"), type))];
     }
 
     /// <summary>A parameter's type as GDScript writes it: an engine class by its Godot name, C#'s numbers, strings and truths

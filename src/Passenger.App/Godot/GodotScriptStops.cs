@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Dap;
 using Passenger.Workspace;
 
@@ -108,14 +109,14 @@ public static class GodotScriptValues
     /// for a plain value, or for an object, whose properties the game is asked for.</summary>
     public static IReadOnlyList<(string Name, string? Expression, object? Value)> Inside(object? value, string? expression) => value switch
     {
-        List<object?> items => [.. items.Select((item, i) => ($"[{i}]", Indexed(expression, $"{i}"), item))],
+        List<object?> items => [.. items.Select((item, i) => (string.Create(CultureInfo.InvariantCulture, $"[{i}]"), Indexed(expression, string.Create(CultureInfo.InvariantCulture, $"{i}")), item))],
         GodotDictionary dictionary => [.. dictionary.Entries.Select(e => (GodotVariant.Shown(e.Key, quoted: true), Indexed(expression, GodotVariant.Shown(e.Key, quoted: true)), e.Value))],
         GodotMath math when Components(math.Type) is { } names && names.Length == math.Values.Count =>
             [.. names.Select((name, i) => (name, expression is null ? null : $"{expression}.{name}", Component(math, i)))],
-        string[] strings => [.. strings.Select((s, i) => ($"[{i}]", Indexed(expression, $"{i}"), (object?)s))],
+        string[] strings => [.. strings.Select((s, i) => (string.Create(CultureInfo.InvariantCulture, $"[{i}]"), Indexed(expression, string.Create(CultureInfo.InvariantCulture, $"{i}")), (object?)s))],
         byte[] => [],
-        GodotPackedMath packed => [.. packed.Items.Select((item, i) => ($"[{i}]", Indexed(expression, $"{i}"), (object?)item))],
-        Array packed => [.. packed.Cast<object?>().Select((item, i) => ($"[{i}]", Indexed(expression, $"{i}"), item is int n ? (long)n : item))],
+        GodotPackedMath packed => [.. packed.Items.Select((item, i) => (string.Create(CultureInfo.InvariantCulture, $"[{i}]"), Indexed(expression, string.Create(CultureInfo.InvariantCulture, $"{i}")), (object?)item))],
+        Array packed => [.. packed.Cast<object?>().Select((item, i) => (string.Create(CultureInfo.InvariantCulture, $"[{i}]"), Indexed(expression, string.Create(CultureInfo.InvariantCulture, $"{i}")), item is int n ? (long)n : item))],
         _ => [],
     };
 
@@ -160,7 +161,7 @@ public static class GodotScriptBreakpoints
     /// as <c>%20</c> (the list takes none), apart by commas; null for none.</summary>
     public static string? Argument(IEnumerable<(string Resource, int Line)> breakpoints)
     {
-        string[] each = [.. breakpoints.Select(b => $"{b.Resource.Replace(" ", "%20", StringComparison.Ordinal)}:{b.Line}")];
+        string[] each = [.. breakpoints.Select(b => string.Create(CultureInfo.InvariantCulture, $"{b.Resource.Replace(" ", "%20", StringComparison.Ordinal)}:{b.Line}"))];
         return each.Length == 0 ? null : string.Join(',', each);
     }
 

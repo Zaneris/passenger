@@ -87,11 +87,11 @@ public static class GodotInputEvents
                 return Modifiers(fields) + KeyName(code) + (physical != 0 ? " (physical)" : string.Empty);
             case "InputEventMouseButton":
                 long button = Number("button_index");
-                string named = button > 0 && button < MouseButtons.Length ? MouseButtons[button] : $"Mouse Button {button}";
+                string named = button > 0 && button < MouseButtons.Length ? MouseButtons[button] : string.Create(CultureInfo.InvariantCulture, $"Mouse Button {button}");
                 return Modifiers(fields) + named + (fields.TryGetValue("double_click", out string? twice) && twice == "true" ? " (double-click)" : string.Empty);
             case "InputEventJoypadButton":
                 long index = Number("button_index");
-                return index >= 0 && index < JoypadButtons.Length ? $"Joypad {JoypadButtons[index]}" : $"Joypad Button {index}";
+                return index >= 0 && index < JoypadButtons.Length ? $"Joypad {JoypadButtons[index]}" : string.Create(CultureInfo.InvariantCulture, $"Joypad Button {index}");
             case "InputEventJoypadMotion":
                 long axis = Number("axis");
                 bool negative = fields.TryGetValue("axis_value", out string? value) && value.TrimStart().StartsWith('-');
@@ -103,7 +103,7 @@ public static class GodotInputEvents
                     3 => negative ? "Joypad Right Stick Up" : "Joypad Right Stick Down",
                     4 => "Joypad Left Trigger",
                     5 => "Joypad Right Trigger",
-                    _ => $"Joypad Axis {axis} {(negative ? "-" : "+")}",
+                    _ => string.Create(CultureInfo.InvariantCulture, $"Joypad Axis {axis} {(negative ? "-" : "+")}"),
                 };
             default:
                 return type.StartsWith("InputEvent", StringComparison.Ordinal) ? type["InputEvent".Length..] : type;
@@ -119,14 +119,14 @@ public static class GodotInputEvents
             return n switch
             {
                 > 0 when n < SpecialKeys.Length => SpecialKeys[n],
-                >= 0x1C and <= 0x3E => $"F{n - 0x1B}",
+                >= 0x1C and <= 0x3E => string.Create(CultureInfo.InvariantCulture, $"F{n - 0x1B}"),
                 0x42 => "Menu",
                 0x81 => "Kp Multiply",
                 0x82 => "Kp Divide",
                 0x83 => "Kp Subtract",
                 0x84 => "Kp Period",
                 0x85 => "Kp Add",
-                >= 0x86 and <= 0x8F => $"Kp {n - 0x86}",
+                >= 0x86 and <= 0x8F => string.Create(CultureInfo.InvariantCulture, $"Kp {n - 0x86}"),
                 _ => $"Key {code.ToString(CultureInfo.InvariantCulture)}",
             };
         }

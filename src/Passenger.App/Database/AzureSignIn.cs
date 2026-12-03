@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Identity.Client;
@@ -208,12 +209,12 @@ public static class AzureSignIn
             int pieces = (kept.Length + Piece - 1) / Piece;
             for (int at = 0; at < pieces; at++)
             {
-                SystemCredentials.Store(CredentialService, $"cache.{at}", kept.Substring(at * Piece, Math.Min(Piece, kept.Length - at * Piece)));
+                SystemCredentials.Store(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}"), kept.Substring(at * Piece, Math.Min(Piece, kept.Length - at * Piece)));
             }
             int had = int.TryParse(SystemCredentials.Read(CredentialService, "cache"), out int count) ? count : 0;
             for (int at = pieces; at < had; at++)
             {
-                SystemCredentials.Forget(CredentialService, $"cache.{at}");
+                SystemCredentials.Forget(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}"));
             }
             SystemCredentials.Store(CredentialService, "cache", pieces.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
@@ -228,7 +229,7 @@ public static class AzureSignIn
         StringBuilder kept = new();
         for (int at = 0; at < pieces; at++)
         {
-            if (SystemCredentials.Read(CredentialService, $"cache.{at}") is not { } piece)
+            if (SystemCredentials.Read(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}")) is not { } piece)
             {
                 return null;
             }

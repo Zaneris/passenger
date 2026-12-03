@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -184,7 +185,7 @@ public partial class ExplorerView : UserControl
     /// chosen, and the filter as it was.</summary>
     public void Refresh()
     {
-        static string Key(ExplorerNode row) => (row.Kind == NodeKind.SolutionFolder ? row.SolutionPath : row.Path) ?? $"{row.Owner}/{row.Depth}/{row.Kind}/{row.Name}";
+        static string Key(ExplorerNode row) => (row.Kind == NodeKind.SolutionFolder ? row.SolutionPath : row.Path) ?? string.Create(CultureInfo.InvariantCulture, $"{row.Owner}/{row.Depth}/{row.Kind}/{row.Name}");
         // The rows open are those open before the filter, which it opens again over them.
         Tree.Unfilter();
         HashSet<string> open = new(Tree.Rows.Where(r => r.IsExpanded).Select(Key), StringComparer.Ordinal);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using K = Passenger.Workspace.GDScript.GDScriptTokenKind;
 
 namespace Passenger.Workspace.GDScript;
@@ -82,7 +83,7 @@ internal sealed partial class GDScriptParser
                 }
                 else if (start && begun.TryGetValue(upper, out int line))
                 {
-                    yield return new GDScriptError($"Warning \"{upper}\" is already being ignored by \"@warning_ignore_start\" at line {line}.", from, to);
+                    yield return new GDScriptError(string.Create(CultureInfo.InvariantCulture, $"Warning \"{upper}\" is already being ignored by \"@warning_ignore_start\" at line {line}."), from, to);
                 }
                 else if (start)
                 {
@@ -981,7 +982,7 @@ internal sealed partial class GDScriptParser
                 GDScriptIdentifier identifier = ParseIdentifier();
                 if (elements.TryGetValue(identifier.Name, out int was))
                 {
-                    PushError($"Name \"{identifier.Name}\" was already in this enum (at line {LineOf(was)}).", identifier);
+                    PushError(string.Create(CultureInfo.InvariantCulture, $"Name \"{identifier.Name}\" was already in this enum (at line {LineOf(was)})."), identifier);
                 }
                 elements[identifier.Name] = previous.Start;
                 GDScriptExpression? value = null;
@@ -1188,12 +1189,12 @@ internal sealed partial class GDScriptParser
     {
         if (!known.Varargs && annotation.Arguments.Count > known.Arguments)
         {
-            PushError($"Annotation \"{annotation.Name}\" requires at most {known.Arguments} arguments, but {annotation.Arguments.Count} were given.");
+            PushError(string.Create(CultureInfo.InvariantCulture, $"Annotation \"{annotation.Name}\" requires at most {known.Arguments} arguments, but {annotation.Arguments.Count} were given."));
             return false;
         }
         if (annotation.Arguments.Count < known.Arguments - known.Defaults)
         {
-            PushError($"Annotation \"{annotation.Name}\" requires at least {known.Arguments - known.Defaults} arguments, but {annotation.Arguments.Count} were given.");
+            PushError(string.Create(CultureInfo.InvariantCulture, $"Annotation \"{annotation.Name}\" requires at least {known.Arguments - known.Defaults} arguments, but {annotation.Arguments.Count} were given."));
             return false;
         }
         if (annotation.Name is "@icon" or "@warning_ignore_start" or "@warning_ignore_restore")
@@ -1202,7 +1203,7 @@ internal sealed partial class GDScriptParser
             {
                 if (annotation.Arguments[i] is not GDScriptLiteral { Kind: GDScriptLiteralKind.String })
                 {
-                    PushError($"Argument {i + 1} of annotation \"{annotation.Name}\" must be a string literal.", annotation.Arguments[i]);
+                    PushError(string.Create(CultureInfo.InvariantCulture, $"Argument {i + 1} of annotation \"{annotation.Name}\" must be a string literal."), annotation.Arguments[i]);
                     return false;
                 }
             }

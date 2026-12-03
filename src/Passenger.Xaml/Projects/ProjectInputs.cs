@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis.CSharp;
@@ -467,7 +468,7 @@ public sealed record ProjectInputs(
     /// the newest of any. A target's platform is not part of the pack's folder.</summary>
     private static IEnumerable<string> FrameworkAssemblies(WorkloadFolders? dotnet, Assets read, string pack, string? version, string? profile)
     {
-        string target = FrameworkNames.VersionOf(read.Framework) is { Major: >= 5 } net ? $"net{net.Major}.{net.Minor}" : read.Framework;
+        string target = FrameworkNames.VersionOf(read.Framework) is { Major: >= 5 } net ? string.Create(CultureInfo.InvariantCulture, $"net{net.Major}.{net.Minor}") : read.Framework;
         foreach ((string id, string downloaded) in read.Downloads.Where(d => string.Equals(d.Id, pack, StringComparison.OrdinalIgnoreCase)))
         {
             foreach (string folder in read.PackageFolders)

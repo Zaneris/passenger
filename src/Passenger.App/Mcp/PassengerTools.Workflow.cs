@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using ModelContextProtocol.Server;
 using Passenger.App.Database;
 using Passenger.App.Migrations;
@@ -338,7 +339,7 @@ public sealed partial class PassengerTools
             && (Editors.Find(full) is { HoldsText: true } open ? open.Text.Snapshot : Passenger.App.Editors.EditorArea.Read(full)) is { } text
             && lastAsked >= text.LineCount)
         {
-            throw new ArgumentException($"{Relative(full)} has {Plural.Of(text.LineCount, "line")}, as editor_text numbers them: endLine {lastAsked + 1} is past its end", nameof(endLine));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} has {Plural.Of(text.LineCount, "line")}, as editor_text numbers them: endLine {lastAsked + 1} is past its end"), nameof(endLine));
         }
         // Read now, so a rename made a moment ago is followed to where the last commit has the file.
         await Session.Vcs.RefreshAsync();
@@ -366,7 +367,7 @@ public sealed partial class PassengerTools
                     return [.. read.Skip(at + 1).Take(most)];
                 }
             }
-            throw new ArgumentException($"{before} is no commit of the history vcs_log lists{(path is null ? string.Empty : $" of {path}{(lines is null ? string.Empty : $" lines {startLine} to {endLine}")}")}", nameof(before));
+            throw new ArgumentException($"{before} is no commit of the history vcs_log lists{(path is null ? string.Empty : $" of {path}{(lines is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" lines {startLine} to {endLine}"))}")}", nameof(before));
         }
 
         static string ReadOn(VcsCommit last) => $"before {last.Hash} reads on";
@@ -463,7 +464,7 @@ public sealed partial class PassengerTools
             {
                 throw new InvalidOperationException(byCommit
                     ? $"No stash in the list has commit {commit}: it was popped or dropped since the list was read, or never was a stash"
-                    : $"No stash {index}; there are {Numbers.Said(before.Count)}");
+                    : string.Create(CultureInfo.InvariantCulture, $"No stash {index}; there are {Numbers.Said(before.Count)}"));
             }
             // Refused before anything is saved: a stash or unstash of a file stored through a filter that cannot run here.
             if (action == "push")
@@ -744,7 +745,7 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException("The workspace changed while starting the resource profiler");
         }
-        AgentCall.Say(seconds is { } lasting ? $"Profiling for {Math.Clamp(lasting, 1, 3600)} s" : "Profiling until the program ends (10 minutes at most)");
+        AgentCall.Say(seconds is { } lasting ? string.Create(CultureInfo.InvariantCulture, $"Profiling for {Math.Clamp(lasting, 1, 3600)} s") : "Profiling until the program ends (10 minutes at most)");
         Passenger.Profiler.ProfilingSession running = Session.Profiling!;
         // An Avalonia app's inspector, which records its frames; null for any other program.
         LiveTree.LiveApp? inspected = Session.ProfiledApp;
@@ -828,7 +829,7 @@ public sealed partial class PassengerTools
             string file = PathNames.Canonical(at.File);
             // The PDB's line is its compiler's, counted apart from the editor's in a file holding a break only it counts.
             return PathNames.IsUnder(file, folder)
-                ? $"{Relative(file)}:{CSharp.ServerPlaces.PositionOfCompiled(file, texts(file), new Lsp.LspPosition(at.Line - 1, 0)).Line + 1}"
+                ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{CSharp.ServerPlaces.PositionOfCompiled(file, texts(file), new Lsp.LspPosition(at.Line - 1, 0)).Line + 1}")
                 : null;
         }
 
@@ -899,7 +900,7 @@ public sealed partial class PassengerTools
         double[] times = [.. frames.Select(f => f.FrameMs).Order()];
         return new GameFramesInfo(frames.Count, Math.Round(Passenger.Profiler.UiFrames.Percentile(times, 0.5), 2), Math.Round(times[^1], 2),
             Math.Round(frames.Sum(f => Math.Max(0, f.FrameMs - f.ProcessMs)), 1), Math.Round(frames.Sum(f => f.ScriptMs), 1), Math.Round(joined.FrameMs.Sum(), 1),
-            [.. game.Spots(frames).Take(top).Select(s => new ScriptFunctionInfo(s.Function.Name, s.Function.IsEngineCall ? null : $"{s.Function.File}:{s.Function.Line}",
+            [.. game.Spots(frames).Take(top).Select(s => new ScriptFunctionInfo(s.Function.Name, s.Function.IsEngineCall ? null : string.Create(CultureInfo.InvariantCulture, $"{s.Function.File}:{s.Function.Line}"),
                 s.Calls, Math.Round(s.SelfMs, 2), Math.Round(s.TotalMs, 2)))],
             [.. joined.CSharp.Take(top).Select(m => new ProfileFrame(m.Name, (int)Math.Round(m.Total * joined.SampleMs), (int)Math.Round(m.Self * joined.SampleMs)))])
         {
@@ -918,7 +919,7 @@ public sealed partial class PassengerTools
             .. game.CallRoots(within.GameFrames, within.Samples > 0 ? within.Joined(within.GameFrames).FrameMs : [], period)];
         Passenger.Profiler.CallNode? costliest = Profiling.ProfilerView.Costliest(roots);
         return new SlowFrameInfo(frame.Number, Math.Round(frame.FrameMs, 2), costliest?.Name, costliest is null ? null : costliest.Script is not null ? "GDScript" : "C#",
-            costliest is null ? 0 : Math.Round(costliest.Self * period, 2), costliest?.Script is { } function ? $"{function.File}:{function.Line}" : null);
+            costliest is null ? 0 : Math.Round(costliest.Self * period, 2), costliest?.Script is { } function ? string.Create(CultureInfo.InvariantCulture, $"{function.File}:{function.Line}") : null);
     }
 
     /// <summary>An Avalonia app's frames as the profile tool says them, the heaviest controls first; for an app the
@@ -957,7 +958,7 @@ public sealed partial class PassengerTools
 
         ControlLayoutInfo Layout(Passenger.Profiler.LayoutCost c) => new(c.Name, c.Work.Measures, Math.Round(c.Work.MeasureMs, 1),
             c.Work.Arranges, Math.Round(c.Work.ArrangeMs, 1), Math.Round(c.Work.SelfMs, 1),
-            c.Control?.File is { } file ? $"{Relative(file)}:{LiveTree.AppPlaces.LineOf(c.Control, texts)}" : null);
+            c.Control?.File is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{LiveTree.AppPlaces.LineOf(c.Control, texts)}") : null);
     }
 
     // The terminal

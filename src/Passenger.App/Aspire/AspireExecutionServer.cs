@@ -453,7 +453,7 @@ public sealed class AspireExecutionServer : IAsyncDisposable
                 }
             }
             lifetime.Token.ThrowIfCancellationRequested();
-            await context.CommitCreateAsync($"http://localhost:{Port}/run_session/{sessionId}", lifetime.Token).ConfigureAwait(false);
+            await context.CommitCreateAsync(string.Create(CultureInfo.InvariantCulture, $"http://localhost:{Port}/run_session/{sessionId}"), lifetime.Token).ConfigureAwait(false);
         }
         catch
         {

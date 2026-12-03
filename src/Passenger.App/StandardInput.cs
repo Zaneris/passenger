@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Passenger.Core;
@@ -64,7 +65,7 @@ internal static partial class StandardInput
     }
 
     private static void Unmade() =>
-        IdeErrors.Write($"The standard input could not be made the null device (error {Marshal.GetLastPInvokeError()}): a program started may read what was given there");
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The standard input could not be made the null device (error {Marshal.GetLastPInvokeError()}): a program started may read what was given there"));
 
     [LibraryImport("kernel32.dll")]
     private static partial nint GetCurrentProcess();

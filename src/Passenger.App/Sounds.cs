@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -33,7 +34,7 @@ public static partial class Sounds
         try
         {
             FileInfo source = new(file);
-            string key = $"{PathNames.Canonical(file)}\n{source.Length}\n{source.LastWriteTimeUtc.Ticks}";
+            string key = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Canonical(file)}\n{source.Length}\n{source.LastWriteTimeUtc.Ticks}");
             string wav = Path.Combine(cache, $"{FileNames.Hash(key, 24)}.wav");
             if (!File.Exists(wav))
             {

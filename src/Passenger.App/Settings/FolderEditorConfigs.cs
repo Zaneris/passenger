@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Text;
@@ -117,7 +118,7 @@ public sealed class EditorConfigLines
     public IReadOnlyList<string> Shortly(EditorConfigOver over)
     {
         IReadOnlyList<string> lines = Of(over);
-        return lines.Count <= Most ? lines : [.. lines.Take(Most - 1), $"and {lines.Count - (Most - 1)} more"];
+        return lines.Count <= Most ? lines : [.. lines.Take(Most - 1), string.Create(CultureInfo.InvariantCulture, $"and {lines.Count - (Most - 1)} more")];
     }
 
     /// <summary>A file name of each of a language's patterns, standing for its files in a folder with none of them yet.</summary>

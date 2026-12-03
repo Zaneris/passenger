@@ -1,3 +1,4 @@
+using System.Globalization;
 using static Passenger.App.ThemeColours;
 
 namespace Passenger.App;
@@ -202,7 +203,7 @@ public static class ThemePalettes
         uint[] lanes = [p.Blue, p.Green, p.Yellow, p.Purple, p.Red, p.Cyan];
         for (int i = 0; i < lanes.Length; i++)
         {
-            t[$"Graph.{i}"] = Legible(lanes[i], [panel], 2.2, dark);
+            t[string.Create(CultureInfo.InvariantCulture, $"Graph.{i}")] = Legible(lanes[i], [panel], 2.2, dark);
         }
         t["Vcs.Ref"] = Mix(panel, text, 0.1);
         t["Vcs.RefText"] = Legible(Mix(text, muted, 0.5), [t["Vcs.Ref"]], Text, dark);
@@ -227,8 +228,8 @@ public static class ThemePalettes
         t["Terminal.Ansi0"] = G("Terminal.Ansi0", dark ? Mix(editor, text, 0.2) : Shift(text, -0.1));
         for (int i = 1; i <= ansi.Length; i++)
         {
-            t[$"Terminal.Ansi{i}"] = G($"Terminal.Ansi{i}", dark ? ansi[i - 1] : Legible(ansi[i - 1], [terminal], 3.0, dark));
-            t[$"Terminal.Ansi{i + 8}"] = G($"Terminal.Ansi{i + 8}", Shift(t[$"Terminal.Ansi{i}"], up));
+            t[string.Create(CultureInfo.InvariantCulture, $"Terminal.Ansi{i}")] = G(string.Create(CultureInfo.InvariantCulture, $"Terminal.Ansi{i}"), dark ? ansi[i - 1] : Legible(ansi[i - 1], [terminal], 3.0, dark));
+            t[string.Create(CultureInfo.InvariantCulture, $"Terminal.Ansi{i + 8}")] = G(string.Create(CultureInfo.InvariantCulture, $"Terminal.Ansi{i + 8}"), Shift(t[string.Create(CultureInfo.InvariantCulture, $"Terminal.Ansi{i}")], up));
         }
         t["Terminal.Ansi7"] = G("Terminal.Ansi7", Mix(muted, text, 0.3));
         t["Terminal.Ansi8"] = G("Terminal.Ansi8", Mix(editor, text, 0.42));
@@ -313,9 +314,9 @@ public static class ThemePalettes
         {
             t[$"Syntax.{kind}"] = Legible(syntax.TryGetValue(kind, out uint colour) ? Opaque(colour) : Fallback(kind), RowKinds.Contains(kind) ? [.. code, row] : code, Text, dark);
         }
-        for (int level = 4; level <= 6 && syntax.TryGetValue($"Brace{level}", out uint brace); level++)
+        for (int level = 4; level <= 6 && syntax.TryGetValue(string.Create(CultureInfo.InvariantCulture, $"Brace{level}"), out uint brace); level++)
         {
-            t[$"Syntax.Brace{level}"] = Legible(Opaque(brace), code, Text, dark);
+            t[string.Create(CultureInfo.InvariantCulture, $"Syntax.Brace{level}")] = Legible(Opaque(brace), code, Text, dark);
         }
         t["Syntax.Excluded"] = Mix(editor, text, 0.35);
 

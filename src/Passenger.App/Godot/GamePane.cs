@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Passenger.App.ToolWindows;
@@ -168,7 +169,7 @@ public sealed partial class GamePane : Border, IOwnKeys
             }
             if (!told)
             {
-                IdeLog.Write(IdeLog.Ide, $"Game window: {started.Name}'s window is {at.Width}x{at.Height} at {at.X},{at.Y}; held on {place.Width}x{place.Height} at {place.X},{place.Y} again");
+                IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: {started.Name}'s window is {at.Width}x{at.Height} at {at.X},{at.Y}; held on {place.Width}x{place.Height} at {place.X},{place.Y} again"));
                 told = true;
             }
             windows.Hold(found, place, shown: true);

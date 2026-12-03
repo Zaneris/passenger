@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -276,7 +277,7 @@ public sealed class MarkdownPreview : ScrollViewer
             {
                 // A second heading of the same words is GitHub's "-1", a third "-2".
                 string slug = Slugs.GetValue(heading, static read => Markdown.Slug(Markdown.Plain(Markdown.Inlines(read.Text))));
-                anchor = taken.TryGetValue(slug, out int count) ? $"{slug}-{count}" : slug;
+                anchor = taken.TryGetValue(slug, out int count) ? string.Create(CultureInfo.InvariantCulture, $"{slug}-{count}") : slug;
                 taken[slug] = count + 1;
             }
             read[i] = new MarkdownBlocks.Entry(i, placed[i], anchor, kept);

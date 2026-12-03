@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using Passenger.App.CSharp;
@@ -187,7 +188,7 @@ public sealed partial class PassengerTools
         }
         if (describe)
         {
-            return Described(kind, $"{kind} at {Relative(document.Path)}:{line}:{column}", new { Options = new { Name = refactoring == CSharp.GDScriptRefactoring.ExtractFunction ? "new_function" : "value" } });
+            return Described(kind, string.Create(CultureInfo.InvariantCulture, $"{kind} at {Relative(document.Path)}:{line}:{column}"), new { Options = new { Name = refactoring == CSharp.GDScriptRefactoring.ExtractFunction ? "new_function" : "value" } });
         }
         string? name = given is { } options ? JsonMembers.Text(options, refactoring == CSharp.GDScriptRefactoring.Move ? "script" : "name") : null;
         if (refactoring == CSharp.GDScriptRefactoring.Move)
@@ -445,7 +446,7 @@ public sealed partial class PassengerTools
             if (uses.Count > 0 && !anyway)
             {
                 throw new InvalidOperationException($"Safe Delete left {what} where it is: it has {Plural.Of(uses.Count, "usage")} that would no longer compile "
-                    + $"once it is deleted ({string.Join("; ", uses.Select(u => $"{u.Path}:{u.Line}: {u.Text}"))}). Fix them first, or give options {{\"deleteAnyway\": true}}");
+                    + $"once it is deleted ({string.Join("; ", uses.Select(u => string.Create(CultureInfo.InvariantCulture, $"{u.Path}:{u.Line}: {u.Text}")))}). Fix them first, or give options {{\"deleteAnyway\": true}}");
             }
             return Applied("safe_delete", await window.Assist.Actions.DeleteAsync(doomed)) with { Usages = uses.Count > 0 ? uses : null };
         }
@@ -619,7 +620,7 @@ public sealed partial class PassengerTools
         ? throw new RefusedException(problem)
         : new RefactorAnswer(kind, made.Said.English, [.. made.Files.Select(f => new RefactorFile(Relative(f.Path), Words(f.Change), f.Lines, To: f.To is { } to ? Relative(to) : null))],
             [.. made.Left.Select(name => $"{name}: {Refusals.EditedMeanwhile(1).English}, so it was left as it is"),
-                .. made.Unchanged.Select(use => $"{Relative(use.Path)}:{use.Line}:{use.Column}: {use.Why.English}, so it was left as it is")]);
+                .. made.Unchanged.Select(use => string.Create(CultureInfo.InvariantCulture, $"{Relative(use.Path)}:{use.Line}:{use.Column}: {use.Why.English}, so it was left as it is"))]);
 
     /// <summary>What a refactoring did to a file, as an agent reads it ("moved").</summary>
     private static string Words(RefactoredChange change) => JsonNamingPolicy.CamelCase.ConvertName(change.ToString());

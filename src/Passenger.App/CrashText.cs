@@ -13,7 +13,7 @@ public static partial class CrashText
     private const string Time = "yyyy-MM-dd HH:mm:ss.fff";
 
     public static string Of(object thrown, DateTime at, int process, string version) =>
-        $"{at.ToString(Time, CultureInfo.InvariantCulture)} [{process}] Passenger {version} {Ended}{Environment.NewLine}{thrown}{Environment.NewLine}";
+        string.Create(CultureInfo.InvariantCulture, $"{at.ToString(Time, CultureInfo.InvariantCulture)} [{process}] Passenger {version} {Ended}{Environment.NewLine}{thrown}{Environment.NewLine}");
 
     /// <summary>The crash a file's text keeps, its time the text's own, else <paramref name="written"/>; null for a text
     /// keeping none.</summary>

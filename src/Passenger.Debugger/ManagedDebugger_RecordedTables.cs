@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -110,12 +111,12 @@ public partial class ManagedDebugger
             if (agreed is [var shape])
             {
                 _tableShape = shape;
-                _logger?.Invoke($"Method tables hold their class at {shape.Slot}, a class its table at {shape.Back}, an instantiation's canonical table marked {shape.Tag}");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Method tables hold their class at {shape.Slot}, a class its table at {shape.Back}, an instantiation's canonical table marked {shape.Tag}"));
             }
             else
             {
                 _tableShapeRefused = true;
-                _logger?.Invoke($"The runtime's tables agree on {agreed.Count} shapes, so no method table read from a recording is trusted");
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The runtime's tables agree on {agreed.Count} shapes, so no method table read from a recording is trusted"));
             }
             return _tableShape;
         }

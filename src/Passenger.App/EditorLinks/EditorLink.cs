@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -129,7 +130,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         Projects = projects;
         int port = ((IPEndPoint)started.LocalEndpoint).Port;
         string listings = Listings;
-        string listing = Path.Combine(listings, $"{Environment.ProcessId}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(4))}.json");
+        string listing = Path.Combine(listings, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(4))}.json"));
         Listing = listing;
         string text = EditorWire.ListingText([.. projects, .. spellings], port, token, reply, Environment.ProcessId, Product.Program);
         await BackgroundWork.Run(() =>
@@ -201,7 +202,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
                 peer.Dispose();
                 if (welcomed)
                 {
-                    IdeErrors.Write($"The editor {peer.Editor} on {peer.Project} let go of its link");
+                    IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The editor {peer.Editor} on {peer.Project} let go of its link"));
                     UiThread.Post(() =>
                     {
                         EditorGone?.Invoke(this, peer);
@@ -295,7 +296,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         peer.Editor = JsonMembers.Number(hello, "editor") ?? 0;
         JsonObject welcome = Welcome(peer, hello);
         peer.Welcomed = true;
-        IdeErrors.Write($"The editor {peer.Editor} on {project} linked");
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The editor {peer.Editor} on {project} linked"));
         return welcome;
     }
 

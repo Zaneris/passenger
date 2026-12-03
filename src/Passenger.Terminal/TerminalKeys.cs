@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Input;
 
 namespace Passenger.Terminal;
@@ -170,9 +171,9 @@ public static class TerminalKeys
     /// <summary>A key's sequence: CSI number;modifiers and its final, the modifiers left out with none held, and the
     /// number too where it is 1 and the final a letter.</summary>
     private static string Csi(int number, char final, int held) =>
-        held != 0 ? $"\x1b[{number};{held + 1}{final}"
+        held != 0 ? string.Create(CultureInfo.InvariantCulture, $"\x1b[{number};{held + 1}{final}")
         : number == 1 && final is not ('u' or '~') ? $"\x1b[{final}"
-        : $"\x1b[{number}{final}";
+        : string.Create(CultureInfo.InvariantCulture, $"\x1b[{number}{final}");
 
     /// <summary>The number of a key that types, held with Ctrl or Alt: its unshifted character, the letter for a
     /// letter in any layout and a US layout's for the rest, or the keypad's own number for a keypad key.</summary>

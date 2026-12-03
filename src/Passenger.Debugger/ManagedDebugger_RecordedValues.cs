@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Microsoft.CodeAnalysis.CSharp;
@@ -199,7 +200,7 @@ public partial class ManagedDebugger
         }
         string prefix = layout.Element == CorElementType.CLASS ? "m_" : string.Empty;
         List<string> members = [];
-        for (int i = 1; i <= 7 && FieldNamed(layout, $"{prefix}Item{i}") is { } item; i++)
+        for (int i = 1; i <= 7 && FieldNamed(layout, string.Create(CultureInfo.InvariantCulture, $"{prefix}Item{i}")) is { } item; i++)
         {
             members.Add(FieldText(capture, item, bytes, fresh, nesting));
         }
@@ -332,7 +333,7 @@ public partial class ManagedDebugger
     /// <summary>An array's text from its first bytes, as Variables shows it: its element type and length ("int[3]"), one of
     /// more dimensions its type in braces.</summary>
     private static string ArrayText(ObjectLayout layout, byte[] bytes) =>
-        layout.Name.EndsWith("[]", StringComparison.Ordinal) && bytes.Length >= 12 ? $"{layout.Name[..^2]}[{BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8))}]" : $"{{{layout.Name}}}";
+        layout.Name.EndsWith("[]", StringComparison.Ordinal) && bytes.Length >= 12 ? string.Create(CultureInfo.InvariantCulture, $"{layout.Name[..^2]}[{BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8))}]") : $"{{{layout.Name}}}";
 
     /// <summary>A string's text from its bytes: its length, then its characters, as many as were copied.</summary>
     private static string StringOf(byte[] bytes, bool cut)
@@ -417,7 +418,7 @@ public partial class ManagedDebugger
         for (int i = 0; i < length && size > 0 && layout.FirstElement + (i + 1) * size <= bytes.Length && rows.Count < RecordedValues; i++)
         {
             byte[] element = bytes[(layout.FirstElement + i * size)..(layout.FirstElement + (i + 1) * size)];
-            string name = $"[{i}]";
+            string name = string.Create(CultureInfo.InvariantCulture, $"[{i}]");
             rows.Add(layout.Items is { } items ? ValueRow(capture, name, items, element, fresh)
                 : IsReference(layout.ElementOf) ? ReferenceAtStop(capture, name, ElementTypeName(layout), size == 8 ? BinaryPrimitives.ReadUInt64LittleEndian(element) : 0, fresh)
                 : PrimitiveSize(layout.ElementOf) is not null ? Row(name, PrimitiveText(layout.ElementOf, element), MetadataTypeNames.PrimitiveOf(layout.ElementOf)?.Keyword)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Passenger.Core;
 using Passenger.Text;
@@ -113,7 +114,7 @@ public sealed partial class Vim
         List<string> keys = [.. pending];
         pending.Clear();
         int count = prompt == ':' && keys.Count > 0 ? int.Parse(string.Concat(keys), System.Globalization.CultureInfo.InvariantCulture) : 0;
-        string text = count > 1 ? $".,.+{count - 1}" : count == 1 ? "." : start;
+        string text = count > 1 ? string.Create(CultureInfo.InvariantCulture, $".,.+{count - 1}") : count == 1 ? "." : start;
         commandLine = (prompt, new StringBuilder(text), prompt == ':' ? [] : keys, 0);
         return VimResult.Held;
     }

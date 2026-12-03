@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -176,7 +177,7 @@ public sealed class UpdateHandlerHook : IDisposable
         {
             return null;
         }
-        string socket = at ?? $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.handlers";
+        string socket = at ?? string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.handlers");
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
         {

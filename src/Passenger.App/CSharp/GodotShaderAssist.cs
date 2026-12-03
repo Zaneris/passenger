@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Godot;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -113,7 +114,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         string? type = shader.Type;
         GodotShaderType? kind = table.TypeOf(type);
         void Add(string label, CompletionItemKind itemKind, string detail, Words said, int rank) =>
-            items.Add((new CompletionItem { Label = label, Kind = itemKind, Detail = detail, FilterText = label, SortText = $"{rank}{label}" }, said));
+            items.Add((new CompletionItem { Label = label, Kind = itemKind, Detail = detail, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{label}") }, said));
         switch (spot)
         {
             case GodotShaderSpot.ShaderType:

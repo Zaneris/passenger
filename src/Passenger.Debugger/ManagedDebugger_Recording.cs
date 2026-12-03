@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Core;
@@ -160,7 +161,7 @@ public partial class ManagedDebugger
         }
         if (_recorder.ProcessId is not 0 and int other && other != processId)
         {
-            _logger?.Invoke($"The recorder's region {name} was taken by process {other}, not {processId}, so the program records nothing");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The recorder's region {name} was taken by process {other}, not {processId}, so the program records nothing"));
             _recorder.Dispose();
             _recorder = null;
             return;
@@ -728,7 +729,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"Recording: the frames above a moment's on thread {thread.Id} were not read: {error.Message}");
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Recording: the frames above a moment's on thread {thread.Id} were not read: {error.Message}"));
             return 0;
         }
         int matched = 0;

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.Workspace.GDScript;
 
 /// <summary>Godot's analyzer's errors of indexing, iterating and typed collections written out (reduce_subscript,
@@ -81,7 +83,7 @@ public sealed partial class GDScriptAnalyzer
             }
             else if (range.Arguments.Count > 3)
             {
-                Error(context, range, $"Invalid call for \"range()\" function. Expected at most 3 arguments, {range.Arguments.Count} given.");
+                Error(context, range, string.Create(CultureInfo.InvariantCulture, $"Invalid call for \"range()\" function. Expected at most 3 arguments, {range.Arguments.Count} given."));
             }
             element = GDScriptType.Builtin("int");
             list = GDScriptType.Builtin("Array");

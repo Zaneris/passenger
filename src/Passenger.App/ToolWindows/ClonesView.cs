@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -223,7 +224,7 @@ public sealed class ClonesView : DockPanel
             {
                 ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(clone.Shown(folder)));
                 ShownWords.Set(detail, TextBlock.TextProperty, Words.Verbatim(clone.Member));
-                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim($"{clone.Path}:{clone.Start.Line + 1}–{clone.End.Line + 1}\n{clone.Member}"));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{clone.Path}:{clone.Start.Line + 1}–{clone.End.Line + 1}\n{clone.Member}")));
             }
             else
             {

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Passenger.Core;
 using Passenger.Text;
@@ -315,7 +316,7 @@ public static class Program
 
     /// <summary>What a tree says, to compare two: each member's kind, name and place, and each error.</summary>
     private static string Shape(GDScriptTree tree) =>
-        string.Join("\n", tree.Members.Select(m => $"{m.Node.GetType().Name} {Name(m.Node)} {m.Start}-{m.End}").Concat(tree.Errors.Select(e => $"! {e.Start}-{e.End} {e.Message}")));
+        string.Join("\n", tree.Members.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Node.GetType().Name} {Name(m.Node)} {m.Start}-{m.End}")).Concat(tree.Errors.Select(e => string.Create(CultureInfo.InvariantCulture, $"! {e.Start}-{e.End} {e.Message}"))));
 
     private static string? Name(GDScriptNode node) => node switch
     {

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -188,7 +189,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     private async Task<TerminalSession> NewSessionAsync(string? at, bool focus)
     {
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
-        string name = ++opened == 1 ? "Local" : $"Local ({opened})";
+        string name = ++opened == 1 ? "Local" : string.Create(CultureInfo.InvariantCulture, $"Local ({opened})");
         TerminalTab tab = new(session, name, title: opened == 1 ? ToolWindowWords.LocalShell : ToolWindowWords.LocalShellCounted(opened));
         tabs.Add(tab);
         Show(tab, focus);

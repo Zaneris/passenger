@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Passenger.Core;
 
@@ -184,7 +185,7 @@ public static partial class Trash
         string where = string.Join('/', full.Split('/').Select(Uri.EscapeDataString));
         for (int copy = 1; ; copy++)
         {
-            string kept = copy == 1 ? name : $"{name}.{copy}";
+            string kept = copy == 1 ? name : string.Create(CultureInfo.InvariantCulture, $"{name}.{copy}");
             string target = Path.Combine(files, kept);
             string record = Path.Combine(info, kept + ".trashinfo");
             if (Path.Exists(target))

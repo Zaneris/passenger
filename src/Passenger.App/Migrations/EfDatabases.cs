@@ -118,12 +118,12 @@ public static class EfDatabases
                     ConnectionServer.Written(("ServiceURL", $"http://{host}:{Number(port)}"), ("Region", "us-east-1"), ("AccessKey", "local"), ("SecretKey", "local"))),
                 "mongo" => (27017, ["MongoDB.Driver"], (host, port) => "mongodb://"
                     + (Told("MONGO_INITDB_ROOT_USERNAME") is { } root ? $"{Uri.EscapeDataString(root)}:{Uri.EscapeDataString(Told("MONGO_INITDB_ROOT_PASSWORD") ?? string.Empty)}@" : string.Empty)
-                    + $"{host}:{port}/{Told("MONGO_INITDB_DATABASE") ?? string.Empty}" + (Told("MONGO_INITDB_ROOT_USERNAME") is null ? string.Empty : "?authSource=admin")),
+                    + string.Create(CultureInfo.InvariantCulture, $"{host}:{port}/{Told("MONGO_INITDB_DATABASE") ?? string.Empty}") + (Told("MONGO_INITDB_ROOT_USERNAME") is null ? string.Empty : "?authSource=admin")),
                 // Every emulator signs in with the one key its documentation gives; the older one serves HTTPS on its own certificate.
                 _ when image.Contains("azure-cosmos-emulator", StringComparison.OrdinalIgnoreCase) => (8081, ["Microsoft.Azure.Cosmos"], (host, port) =>
                     image.Contains("vnext", StringComparison.OrdinalIgnoreCase) && !string.Equals(Told("PROTOCOL"), "https", StringComparison.OrdinalIgnoreCase)
-                        ? $"AccountEndpoint=http://{host}:{port}/;AccountKey={CosmosEmulatorKey}"
-                        : $"AccountEndpoint=https://{host}:{port}/;AccountKey={CosmosEmulatorKey};DisableServerCertificateValidation=True"),
+                        ? string.Create(CultureInfo.InvariantCulture, $"AccountEndpoint=http://{host}:{port}/;AccountKey={CosmosEmulatorKey}")
+                        : string.Create(CultureInfo.InvariantCulture, $"AccountEndpoint=https://{host}:{port}/;AccountKey={CosmosEmulatorKey};DisableServerCertificateValidation=True")),
                 _ when Default(service) == 3306 => (3306, ["MySqlConnector"], (host, port) => ConnectionServer.Written(("Server", host), ("Port", Number(port)),
                     ("Database", Told("MYSQL_DATABASE", "MARIADB_DATABASE") ?? string.Empty),
                     ("User ID", Told("MYSQL_ROOT_PASSWORD", "MARIADB_ROOT_PASSWORD") is null ? Told("MYSQL_USER", "MARIADB_USER") ?? "root" : "root"),
@@ -136,7 +136,7 @@ public static class EfDatabases
             }
             endpoint ??= (await run.Engine.StateAsync(cancel: cancel)).Endpoint ?? string.Empty;
             string host = Host(published.Link, endpoint.Length > 0 ? endpoint : null);
-            found.Add((service.Name, kind.Write(host, published.Port), kind.Packages, $"{service.Name} at {host}:{published.Port}"));
+            found.Add((service.Name, kind.Write(host, published.Port), kind.Packages, string.Create(CultureInfo.InvariantCulture, $"{service.Name} at {host}:{published.Port}")));
         }
         return found;
     }
@@ -206,7 +206,7 @@ public static class EfDatabases
         string host = Host(published.Link, endpoint);
         // SQL Server's port follows its host after a comma.
         return server.At(host, published.Port, besideHost: Kind(service) == "sqlserver") is { } moved
-            ? (moved, $"{service.Name} at {host}:{published.Port}") : (null, service.Name);
+            ? (moved, string.Create(CultureInfo.InvariantCulture, $"{service.Name} at {host}:{published.Port}")) : (null, service.Name);
     }
 
     /// <summary>The port a service's port is published on on the engine's machine, as Compose says it (<c>compose port</c>,

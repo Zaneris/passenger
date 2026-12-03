@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Lsp;
@@ -46,7 +47,7 @@ public sealed record CloneSet(bool Exact, int Alike, int Statements, int Tokens,
 public sealed record ClonePlace(string Path, TextPosition Start, TextPosition End, string Member, CloneRun Run)
 {
     /// <summary>Its file and lines, the file as the open folder shows it ("Shop/Calc.cs:12–20").</summary>
-    public string Shown(string? folder) => $"{PathNames.Shown(Path, folder)}:{Start.Line + 1}–{End.Line + 1}";
+    public string Shown(string? folder) => string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(Path, folder)}:{Start.Line + 1}–{End.Line + 1}");
 }
 
 /// <summary>A search for code clones through Passenger's extension in the C# language server (<see cref="Handlers.CodeClones"/>),
