@@ -352,6 +352,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a conditional breakpoint in a recorded method leaves its calls' times and how long before the stop a moment was the program's own", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("a query's lambdas run thousands of times past what a recording keeps leave the calls made before them within reach", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach();
@@ -809,6 +815,73 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        window.Close();
+    }
+
+    /// <summary>Price and Cost do the same, eight times in turn, Price's every call held by its breakpoint's condition until the
+    /// eighth stops: each of Price's calls took the program less than the debugger held it, as only the breakpoint's own trap
+    /// and resume stay in, marked held; Cost's, unheld, are none; and the moments before the stop were that long before it as
+    /// the program ran, the holds left out, the newest as the step back's banner says it.</summary>
+    private void A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own()
+    {
+        Write("Program.cs", "for (int i = 1; i <= 8; i++)\n{\n    Order order = new(i, i * 2);\n    Cost(order);\n    Price(order);\n}\n"
+            + "decimal Price(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30)\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
+            + "decimal Cost(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30)\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
+            + "record Order(int Id, int Quantity);\n");
+        MainWindow window = Open();
+        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.Id == 8", null);
+        StartDebugging(window);
+        DebugModel debug = window.BottomPanel.Debug;
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 10
+            && Value(window, "order")?.Contains("Id = 8", StringComparison.Ordinal) == true, "the stop in Price's eighth call");
+        DebugView view = window.DebugWindow;
+        CodeEditor code = window.EditorArea.CodeEditor;
+        List<CallRow> Rows() => [.. view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null)];
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        code.GoTo(new TextPosition(17, 8));
+        Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Cost", () => $"This Method at Cost to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
+        List<DapCall> costs = [.. Rows().Select(r => r.Call!)];
+        Assert.True(costs.All(c => c.Ended == DapCallEnds.Returned && c.Milliseconds is not null && c.Held == 0),
+            $"Cost's calls ended {string.Join(", ", costs.Select(c => $"{c.Ended} in {c.Milliseconds} ms held {c.Held} ms"))}, where each returned, no breakpoint of its own holding it");
+        double slowest = costs.Max(c => c.Milliseconds!.Value);
+        code.GoTo(new TextPosition(8, 8));
+        Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Price", () => $"This Method at Price to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
+        List<CallRow> prices = Rows();
+        foreach (CallRow row in prices.Take(7))
+        {
+            DapCall call = row.Call!;
+            Assert.True(call.Ended == DapCallEnds.Returned && call.Held > 0 && call.Milliseconds < call.Held,
+                $"Price's call {call.Moment.Said.Format} {call.Ended}, taking {call.Milliseconds} ms of its own with {call.Held} ms held left out, where it took less than "
+                + $"its hold, Cost's slowest taking {slowest} ms: the time the debugger held the program for its condition counts as Price's");
+            RowIcon? mark = Ui.Row(view.CallsList, row).GetVisualDescendants().OfType<RowIcon>().FirstOrDefault(icon => icon.DataKey == IconKeys.Pause);
+            string tip = ToolWindowWords.CallHeldTip(Durations.Words(TimeSpan.FromMilliseconds(call.Milliseconds!.Value)), Durations.Words(TimeSpan.FromMilliseconds(call.Held))).Shown;
+            Assert.True(mark is { IsVisible: true, Parent: Grid marked } && Equals(ToolTip.GetTip(marked), tip),
+                $"Price's call {call.Moment.Said.Format}, held {call.Held} ms, is {(mark?.IsVisible == true ? "marked" : "unmarked")} with the tip {(mark?.Parent is Grid at ? ToolTip.GetTip(at) : null) ?? "none"}, "
+                + $"where it is marked held with the tip {tip}");
+        }
+        Assert.Equal(DapCallEnds.Running, prices[^1].Call!.Ended);
+        // Before the stop: Price's eighth call a moment before, Cost's first by what the program ran since, every hold left out.
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+        Ui.WaitFor(() => debug.TimelineRead is { Stopped: not null } && debug.Moments.Count > 0, "the stop's timeline read");
+        double stopped = debug.TimelineRead!.Stopped!.Value;
+        DapMoment newest = debug.Moments[^1];
+        DapMoment first = debug.Moments.First(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Cost(", StringComparison.Ordinal));
+        double held = prices.Take(7).Sum(r => r.Call!.Held);
+        double ran = costs.Sum(c => c.Milliseconds!.Value) + prices.Take(7).Sum(r => r.Call!.Milliseconds!.Value);
+        Assert.True(newest.Said.Format.StartsWith("Price(Order { Id = 8", StringComparison.Ordinal)
+            && newest.Before(stopped).TotalMilliseconds <= slowest + prices[^2].Call!.Held / 2,
+            $"The newest moment, {newest.Said.Format}, was {newest.Before(stopped).TotalMilliseconds} ms before the stop, where Price's eighth call was within half "
+            + $"its seventh's hold, {prices[^2].Call!.Held} ms, of Cost's slowest call: the condition's hold of the stop counts as the program's");
+        Assert.True(first.Before(stopped).TotalMilliseconds <= ran + held / 2,
+            $"Cost's first call was {first.Before(stopped).TotalMilliseconds} ms before the stop, where the calls after it ran {ran} ms of the program's own and the debugger "
+            + $"held it {held} ms more, left out");
+        // The step back's banner says how long before the stop the newest moment was as the Timeline does.
+        Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == newest.Index, "Price's eighth call shown as a past stop");
+        Banner past = view.GetVisualDescendants().OfType<Banner>().Single(b => b.Said?.StartsWith("Moment ", StringComparison.Ordinal) == true);
+        Assert.EndsWith($" · {Durations.Words(newest.Before(stopped)).Shown} before the stop", past.Said, StringComparison.Ordinal);
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
     }
 

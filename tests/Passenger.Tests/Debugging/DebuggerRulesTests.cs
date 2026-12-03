@@ -201,6 +201,23 @@ public sealed class DebuggerRulesTests
             || around is MethodDeclarationSyntax method && describing.Contains(method.Identifier.ValueText));
     }
 
+    /// <summary>The program is stopped and let go only through ManagedDebugger's StopProgram and ContinueProgram, which time
+    /// how long the debugger holds it, so a recorded time leaves that out; but in an evaluation's own run, inside a hold, and
+    /// as the session ends, when nothing more is read of a recording.</summary>
+    [Fact]
+    public void The_program_is_stopped_and_let_go_only_through_StopProgram_and_ContinueProgram()
+    {
+        HashSet<string> apart = ["RunEvalAsync", "LetPastThenHoldAsync", "LetPastTheirStartsAsync", "LetAbandonedReturnAsync", "RunOffDispatch", "EndAbandonedEvaluations",
+            "ContinueEveryHold", "TerminateAsync", "LetGoAsync", "EndAsync"];
+        List<string> found = Written(["src", "Passenger.Debugger"], "src/Passenger.Debugger/ManagedDebugger_Holds.cs", node =>
+            node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Stop" or "TryStop" or "Continue" or "TryContinue" } }
+                && !(node.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault() is MethodDeclarationSyntax method && apart.Contains(method.Identifier.ValueText))
+                ? node.ToString()
+                : null);
+        Assert.True(found.Count == 0, $"{found.Count} places stop or let go of the program past StopProgram and ContinueProgram, so the time the debugger holds it "
+            + $"there counts as the program's in a recorded call's time and how long before the stop a moment was:\n{string.Join("\n", found)}");
+    }
+
     [Fact]
     public void The_recorders_layout_is_the_debuggers()
     {
