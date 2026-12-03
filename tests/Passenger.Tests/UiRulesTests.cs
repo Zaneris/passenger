@@ -4970,17 +4970,90 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true };");
     }
 
-    /// <summary>A tool window's filter gives its Down to the list it narrows through ListKeys.Below, so every filter hands
-    /// the keys over one way: a field's own Down handler giving a list the keys fails here, naming its line.</summary>
+    /// <summary>Every tool window's filter is the one piece: given its keys over its list by ListFilter (Down into the list,
+    /// Enter acting there, Escape emptying it, typing on the list going on in it) and placed in its bar by ToolBars, held to
+    /// its room in a bar at the bar's inset. A filter of Find's keys not given to ListFilter, or one given keys, a margin or a
+    /// place of its own, and text typed on a list handed to a field by hand, each fails here, naming its line.</summary>
     [Fact]
-    public void Every_filters_Down_reaches_its_list_through_ListKeys_Below()
+    public void Every_tool_windows_filter_is_the_one_ListFilter_in_the_one_bar()
     {
-        Regex byHand = new(@"\.KeyDown\s*\+=\s*\(_,\s*e\)\s*=>\s*\{\s*if\s*\(\s*e\.Key\s*==\s*Key\.Down\b[^}]*ListKeys\.Hold\(");
-        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ListKeys.cs", StringComparison.Ordinal))
-            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
-        Assert.True(found.Length == 0, $"{found.Length} filters hand Down to their lists by hand, so which row takes the keys drifts from filter to filter: "
-            + $"give each ListKeys.Below(filter, list):\n{string.Join("\n", found)}");
-        Assert.Matches(byHand, "        filter.KeyDown += (_, e) =>\n        {\n            if (e.Key == Key.Down && list!.ItemCount > 0)\n            {\n                ListKeys.Hold(list, chooseFirst: true);");
+        Regex finding = new(@"\b(\w+)\s*=\s*(?:Passenger\.App\.)?SearchBox\.Finding\(");
+        Regex over = new(@"\bListFilter\.Over\(\s*(\w+)\s*,");
+        Regex typedOn = new(@"\.Text\s*\+=\s*e\.Text\b");
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ListFilter.cs", StringComparison.Ordinal)))
+        {
+            HashSet<string> given = [.. over.Matches(text).Select(m => m.Groups[1].Value)];
+            foreach (Match made in finding.Matches(text))
+            {
+                if (!given.Contains(made.Groups[1].Value))
+                {
+                    found.Add($"{path}:{LineOf(text, made.Index)}: {made.Groups[1].Value} is a filter of Find's keys no ListFilter.Over gives its keys");
+                }
+            }
+            foreach (string filter in given.Concat(finding.Matches(text).Select(m => m.Groups[1].Value)).Distinct())
+            {
+                Regex own = new($@"\b{filter}\.(?:Margin\s*=|KeyDown\s*\+=|AddHandler\()|\bToolBars\.Top\(\s*{filter}\s*\)|\b{filter}\[Grid\.");
+                found.AddRange(own.Matches(text).Select(m => $"{path}:{LineOf(text, m.Index)}: {m.Value}"));
+                if (!text.Contains($"ToolBars.Filter({filter})", StringComparison.Ordinal) && !text.Contains("ToolBars.Flow(", StringComparison.Ordinal))
+                {
+                    found.Add($"{path}: {filter} stands in a bar not made by ToolBars.Filter or ToolBars.Flow");
+                }
+            }
+            found.AddRange(typedOn.Matches(text).Select(m => $"{path}:{LineOf(text, m.Index)}: {m.Value}"));
+        }
+        Assert.True(found.Count == 0, $"{found.Count} tool windows' filters are their own, so their room, their keys and what typing on their list does "
+            + $"drift from the others': give each its keys by ListFilter.Over and its place by ToolBars.Filter or ToolBars.Flow:\n{string.Join("\n", found)}");
+        Assert.Matches(typedOn, "                search.Text += e.Text;");
+    }
+
+    /// <summary>Every tree indents its rows one way, ListRow.Indent's step a level from where a list's rows start, with no
+    /// inset of its own: a level's indent worked out anywhere else fails here, naming its line.</summary>
+    [Fact]
+    public void Every_trees_indent_is_ListRows_one_step_a_level_from_one_inset()
+    {
+        Regex byHand = new(@"\*\s*Gaps\.Indent\b|\bGaps\.Indent\s*\*|\bRowExpander\.Column\s*\*|\*\s*RowExpander\.Column\b");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ListRow.cs", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
+            .Where(l => byHand.IsMatch(l.Text)).Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(found.Length == 0, $"{found.Length} trees indent their rows by hand, so a level steps and a tree starts otherwise than every "
+            + $"other tree: give each row ListRow.Indent(depth):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            line.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);");
+        Assert.Matches(byHand, "            line.Margin = new Thickness(RowExpander.Column * node.Depth, 0, Gaps.Normal, 0);");
+    }
+
+    /// <summary>A row's detail beside its name (a framework, a kind and uses, the member a clone is in) is ListRow.BesideText,
+    /// muted at the caption's size a normal step after the name: muted words given a step before them by hand fail here,
+    /// naming their line.</summary>
+    [Fact]
+    public void Every_rows_detail_beside_its_name_is_ListRows_beside_text()
+    {
+        Regex stepBefore = new(@"\bMargin\s*=\s*new Thickness\(Gaps\.\w+, 0, 0, 0\)");
+        Regex mutedThenStep = new(@"TextBlock (\w+) = MutedText\.(?:Of|Caption)\([^;]*;\s*\1\.Margin\s*=\s*new Thickness\(Gaps\.\w+, 0, 0, 0\)");
+        static bool Caption(string statement) => statement.Contains("StyleClasses.Muted", StringComparison.Ordinal) && statement.Contains("StyleClasses.Caption", StringComparison.Ordinal);
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ListRow.cs", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split(';').Where(statement => Caption(statement) && stepBefore.IsMatch(statement)).Select(statement => $"{f.Path}: {statement.Trim()}")
+                .Concat(mutedThenStep.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}")))];
+        Assert.True(found.Length == 0, $"{found.Length} rows make the detail beside their name by hand, so its size and its step from the name drift "
+            + $"from every other row's: make each with ListRow.BesideText:\n{string.Join("\n", found)}");
+        Assert.Matches(mutedThenStep, "        TextBlock detail = MutedText.Of(string.Empty);\n        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);");
+    }
+
+    /// <summary>Every list of code symbols marks each with its kind's badge one way (SymbolBadge shown by KindBadges, or the
+    /// symbol popups' own row Structure lists by), so a type reads as a type in Coverage, Code Metrics, the dependency map
+    /// and Hierarchy as it does in Structure and Go to Symbol: such a list without it fails here, naming the list.</summary>
+    [Fact]
+    public void Every_list_of_code_symbols_marks_each_with_its_kinds_badge()
+    {
+        string[] lists = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs", "/DependencyMap/DependencyMapView.cs", "/ToolWindows/HierarchyView.cs"];
+        Regex badged = new(@"\bSymbolBadge\s+(\w+)\s*=\s*SymbolBadge\.Of\(\);[\s\S]*\b\1\.Show\([^;]*\bKindBadges\.Of\(");
+        (string Path, string Text)[] files = [.. UiFiles()];
+        string[] found = [.. lists.Where(list => !files.Any(f => f.Path.EndsWith(list, StringComparison.Ordinal) && badged.IsMatch(f.Text)))
+            .Select(list => $"{list} lists code symbols with no SymbolBadge shown by KindBadges")];
+        Assert.True(found.Length == 0, $"{found.Length} lists of code symbols mark their kinds otherwise than Structure and Go to Symbol, or not at all: "
+            + $"give each row a SymbolBadge shown by KindBadges:\n{string.Join("\n", found)}");
+        Assert.Contains(files, f => f.Path.EndsWith("/ToolWindows/StructureView.cs", StringComparison.Ordinal) && f.Text.Contains("SymbolPopup.ReusedRow", StringComparison.Ordinal));
+        Assert.Matches(badged, "        SymbolBadge badge = SymbolBadge.Of();\n        x\n            badge.Show(row.Kind is { } kind ? KindBadges.Of(kind) : null);");
     }
 
     /// <summary>A menu's item is made by the shared pieces (ListMenus, MenuChoice, and the window's action menus in

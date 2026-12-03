@@ -630,7 +630,7 @@ public sealed class TelemetryView : IDisposable
         TextBlock words = new() { VerticalAlignment = VerticalAlignment.Center };
         return new ShrinkingRow { Height = ListRow.Height, Children = { words } }.Showing<RunItem<T>>(item =>
         {
-            words.Margin = new Thickness((depth?.Invoke(item.Data) ?? 0) * Gaps.Indent, 0, 0, 0);
+            words.Margin = ListRow.Indent(depth?.Invoke(item.Data) ?? 0);
             ShownWords.Set(words, TextBlock.TextProperty, text(item.Data));
         });
     }

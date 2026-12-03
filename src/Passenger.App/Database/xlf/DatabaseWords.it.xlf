@@ -895,6 +895,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Ancora nulla è stato eseguito su questa connessione</target>
         <note>A query console's history tab with no statement run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadFits">
+        <source>Nothing read so far fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla di quanto letto finora corrisponde al filtro</target>
+        <note>DB Deck's tree where its filter's words name none of the rows read so far (a connection's tables are read as it is opened).</note>
+      </trans-unit>
       <trans-unit id="NoHistoryMatch">
         <source>No statement run here holds these words</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessuna istruzione eseguita qui contiene queste parole</target>

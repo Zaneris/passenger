@@ -20,6 +20,7 @@ public sealed record CodeMetricsProject(
 
 public sealed record CodeMetricsNode(
     [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("values")] CodeMetricsValues Values,
     [property: JsonPropertyName("source")] CodeMetricsSource? Source,
     [property: JsonPropertyName("children")] IReadOnlyList<CodeMetricsNode> Children);

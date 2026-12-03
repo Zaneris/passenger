@@ -151,7 +151,7 @@ public sealed class TestsView : DockPanel
         // Above the tree: what changes it, then a filter for each outcome; the search on the right.
         search = SearchBox.Finding(ToolWindowWords.FilterTests);
         TypedText.Hear(search, () => model.SearchFor(search.Text ?? string.Empty));
-        search.KeyDown += OnSearchKey;
+        ListFilter.Over(search, tree);
         groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, ShowGroupBy);
         all = Filter(IconKeys.TestAll, TokenKeys.Icon, ToolWindowWords.AllTests, out allCount);
         all.Click += (_, _) =>
@@ -160,16 +160,7 @@ public sealed class TestsView : DockPanel
             // A click toggles the button itself; what it shows is what was chosen.
             ShowFilters();
         };
-        ToolFlow bar = new()
-        {
-            Margin = new Thickness(Gaps.Small, Gaps.Hair),
-            Children =
-            {
-                groupBy,
-                ToolBars.Rule(),
-                all,
-            },
-        };
+        ToolFlow bar = ToolBars.Flow(groupBy, ToolBars.Rule(), all);
         foreach ((TestState state, Words name, string icon, string brush) in Filters)
         {
             ToggleButton button = Filter(icon, brush, name, out TextBlock count);
@@ -562,28 +553,6 @@ public sealed class TestsView : DockPanel
         menu.Closed += (_, _) => OpenMenu = OpenMenu == menu ? null : OpenMenu;
         menu.Open(groupBy);
     }
-
-    /// <summary>The search's keys: Down or Enter goes to the tree, Escape empties the search, then goes there, or with no
-    /// test there is left to the window (to the editor).</summary>
-    private void OnSearchKey(object? sender, KeyEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Key.Escape when !string.IsNullOrEmpty(search.Text):
-                search.Text = string.Empty;
-                e.Handled = true;
-                break;
-            case Key.Down or Key.Enter or Key.Escape:
-                if (tree.SelectedItem is null && Model.Rows.Count > 0)
-                {
-                    tree.SelectedIndex = 0;
-                }
-                Control? row = tree.SelectedItem is { } chosen ? tree.ContainerFromItem(chosen) : null;
-                e.Handled = (row ?? tree).Focus() || e.Key != Key.Escape;
-                break;
-        }
-    }
-
 
     /// <summary>A row of the tree for whichever node the list gives its container, handed another as the list scrolls: it
     /// follows its node's changes only while it is shown, and lets go of them when the list takes it away or gives it

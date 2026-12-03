@@ -32,8 +32,8 @@ public sealed class ExplorerFilterTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    /// <summary>A filter shows the files named with their folders in either view, says where it names none, opens one
-    /// and gives the tree back on Escape, and one letter over twenty thousand files costs what it shows, as one flow,
+    /// <summary>A filter shows the files named with their folders in either view, says where it names none, opens one by
+    /// Enter, takes what is typed on the tree and gives the tree back on Escape, and one letter over twenty thousand files costs what it shows, as one flow,
     /// each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void The_Explorers_filter_shows_the_files_named_and_gives_the_tree_back()
@@ -66,8 +66,10 @@ public sealed class ExplorerFilterTests : IDisposable
         Ui.Press(window, "DOWN");
         Assert.True(explorer.Rows().IsKeyboardFocusWithin && explorer.Selected?.Name == "Order.cs",
             $"Down in the filter left {explorer.Selected?.Name} chosen and the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name}, where the tree takes them on the first file");
+        Ui.Click(Filter(window));
         Ui.Press(window, "ENTER");
-        Assert.Equal(At("Shop.App/Models/Order.cs"), window.EditorArea.Active?.Path);
+        Assert.True(window.EditorArea.Active?.Path == At("Shop.App/Models/Order.cs"),
+            $"Enter in the filter opened {window.EditorArea.Active?.Path}, where it does what Enter on the tree's first file does, opening Order.cs");
 
         Ui.Click(Filter(window));
         Ui.Press(window, "ESCAPE");
@@ -75,6 +77,14 @@ public sealed class ExplorerFilterTests : IDisposable
             $"Escape in the filter left \"{explorer.FilterText}\" in it and the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name}");
         Assert.Equal(before, Shown(explorer));
         Assert.Equal("Order.cs", explorer.Selected?.Name);
+
+        // Words typed on the tree go on in its filter, which takes the keys, and Escape gives them back.
+        window.KeyTextInput("line");
+        Ui.Settle();
+        Assert.True(explorer.FilterText == "line" && Filter(window).IsKeyboardFocusWithin && Shown(explorer).Any(r => r.Trim() == "OrderLine.cs") && !Shown(explorer).Any(r => r.Trim() == "Orders.cs"),
+            $"Typing on the tree left \"{explorer.FilterText}\" in the filter, the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name} and the rows {string.Join(", ", Shown(explorer))}");
+        Ui.Press(window, "ESCAPE");
+        Assert.True(explorer.FilterText.Length == 0 && explorer.Rows().IsKeyboardFocusWithin, $"Escape after typing on the tree left \"{explorer.FilterText}\" in the filter");
         window.Close();
     }
 

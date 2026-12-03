@@ -370,13 +370,13 @@ public sealed class StashesView : DockPanel
     {
         RowExpander chevron = RowExpander.Of<StashNode>(Toggle);
         TextBlock message = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = new() { Classes = { StyleClasses.Caption, StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        TextBlock detail = ListRow.BesideText();
         ShrinkingRow stashLine = new() { Height = ListRow.Height, Children = { chevron, message, detail } };
         ChangedFileRow file = new();
         Panel row = new() { Children = { stashLine, file.Line } };
         return row.Showing<StashNode>(node =>
         {
-            row.Margin = new Thickness(node.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(node.Depth);
             stashLine.IsVisible = node.File is null;
             file.Line.IsVisible = node.File is not null;
             if (node.File is { } changed)

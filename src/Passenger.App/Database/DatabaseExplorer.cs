@@ -140,7 +140,7 @@ public sealed class DatabaseExplorer : DockPanel
             ToolButtons.Of(AppActions.DatabaseOpenTable, IconKeys.DatabaseTable, ActionTitles.DatabaseOpenTable, Request),
             ToolBars.Gap(),
             stop);
-        Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { search } });
+        Border top = ToolBars.Filter(search);
         SetDock(said, Dock.Bottom);
         copyCode = signingIn.Copy(DatabaseWords.CopyCode);
         Children.Add(side);
@@ -170,31 +170,8 @@ public sealed class DatabaseExplorer : DockPanel
             Remove = () => OnConnection(AppActions.DatabaseConnectionRemove),
         });
         ListMenus.Attach(list, Menu);
-        list.AddHandler(TextInputEvent, (_, e) =>
-        {
-            if (!string.IsNullOrEmpty(e.Text) && !e.Text.Any(char.IsControl))
-            {
-                search.Focus();
-                search.Text += e.Text;
-                search.CaretIndex = search.Text?.Length ?? 0;
-                e.Handled = true;
-            }
-        }, RoutingStrategies.Tunnel);
         TypedText.Hear(search, Filter);
-        search.KeyDown += (_, e) =>
-        {
-            if (ListKeys.Move(list, e))
-            {
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape && search.Text is { Length: > 0 })
-            {
-                TypedText.Set(search, string.Empty);
-                Filter();
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
+        ListFilter.Over(search, list);
         controller.Changed += (_, _) => Show();
         Show();
     }
@@ -557,8 +534,15 @@ public sealed class DatabaseExplorer : DockPanel
         }
         ShownWords.Set(said, TextBlock.TextProperty, controller.Said);
         GreyStop();
-        empty.Say(controller.Discovered ? DatabaseWords.NoConnectionsYet : DatabaseWords.FindingFolderConnections);
-        empty.IsVisible = roots.Count == 0;
+        SayEmpty();
+    }
+
+    /// <summary>What the tree says in place of rows: that the filter leaves none, else that there is no connection yet.</summary>
+    private void SayEmpty()
+    {
+        bool narrowed = roots.Count > 0 && rows.Count == 0;
+        empty.Say(narrowed ? DatabaseWords.NothingReadFits : controller.Discovered ? DatabaseWords.NoConnectionsYet : DatabaseWords.FindingFolderConnections);
+        empty.IsVisible = roots.Count == 0 || narrowed;
     }
 
     /// <summary>A connection's rows read since marked otherwise read through it as it is marked now, a read-only one's held so.</summary>
@@ -598,6 +582,7 @@ public sealed class DatabaseExplorer : DockPanel
         {
             list.SelectedItem = rows.FirstOrDefault(r => Named(r).Contains(query, StringComparison.OrdinalIgnoreCase));
         }
+        SayEmpty();
 
         bool Match(DatabaseNode node, List<DatabaseNode> into)
         {
@@ -623,9 +608,7 @@ public sealed class DatabaseExplorer : DockPanel
     {
         RowGlyphs glyphs = new();
         TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = MutedText.Of(string.Empty);
-        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        detail.VerticalAlignment = VerticalAlignment.Center;
+        TextBlock detail = ListRow.BesideText();
         Border production = Tags.Said(DatabaseWords.ProductionTag, TokenKeys.Error);
         Border readOnly = Tags.Said(DatabaseWords.ReadOnlyTag);
         production.Margin = readOnly.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
@@ -645,7 +628,7 @@ public sealed class DatabaseExplorer : DockPanel
         };
         return line.Showing<DatabaseNode>(node =>
         {
-            line.Margin = new Thickness(RowExpander.Column * node.Depth, 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(node.Depth);
             glyphs.HasChevron = node.Expands;
             glyphs.Turned = node.IsExpanded;
             glyphs.IconKey = node.IconKey;

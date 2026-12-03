@@ -185,13 +185,14 @@ public sealed partial class NuGetView : DockPanel
         (projectSearch, projectFilters, projectsHeader) = MakeProjectsHeader();
         // Inside the search, so the bar's parts keep their room at the window's least width.
         filters.Inside(search);
-        Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { search, chooser, prerelease, refresh, updateSelected, updateAll, status } });
+        Border top = ToolBars.Top(ToolBars.Flow(search, chooser, prerelease, refresh, updateSelected, updateAll, status));
 
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
         };
         ReusedRows.Use(list, Row);
+        ListFilter.Over(search, list);
         list.SelectionChanged += (_, _) =>
         {
             EnableActions();

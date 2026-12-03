@@ -1438,7 +1438,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         return row.Showing<ITreeRow>(item =>
         {
             setting = true;
-            row.Margin = new Thickness(Gaps.Tight + (item.Depth * Gaps.Indent), 0, 0, 0);
+            row.Margin = ListRow.Indent(item.Depth);
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
             branchLine.IsVisible = item is CommitBranch;

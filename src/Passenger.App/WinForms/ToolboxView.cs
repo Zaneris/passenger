@@ -71,10 +71,9 @@ public sealed class ToolboxView : DockPanel
     public ToolboxView()
     {
         TypedText.Hear(filter, Relist);
-        filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        Children.Add(ToolBars.Top(filter));
+        Children.Add(ToolBars.Filter(filter));
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
-        ListKeys.Below(filter, list, () => rows.FirstOrDefault(r => r.Entry is not null));
+        ListFilter.Over(filter, list, () => rows.FirstOrDefault(r => r.Entry is not null));
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<ToolboxRow>(list, Toggle, row =>
         {
@@ -213,6 +212,10 @@ public sealed class ToolboxView : DockPanel
         {
             ListKeys.Hold(list);
         }
+        if (top.Count > 0)
+        {
+            placeholder.Say(rows.Count == 0 ? FormWords.NothingFits : null);
+        }
         placeholder.IsVisible = rows.Count == 0;
         list.IsVisible = rows.Count > 0;
         if (rows.Count == 0 && top.Count > 0)
@@ -277,7 +280,7 @@ public sealed class ToolboxView : DockPanel
         {
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
-            row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(shown.Depth);
             name.Classes.Set(StyleClasses.Strong, shown.Entry is null);
             ShownWords.Set(name, TextBlock.TextProperty, shown.Entry is { } item ? Words.Verbatim(item.Name) : shown.Heading);
             picture.Source = shown.Picture;

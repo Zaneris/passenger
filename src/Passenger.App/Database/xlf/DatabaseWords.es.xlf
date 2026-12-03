@@ -895,6 +895,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Todavía no se ha ejecutado nada en esta conexión</target>
         <note>A query console's history tab with no statement run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadFits">
+        <source>Nothing read so far fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada de lo leído hasta ahora coincide con el filtro</target>
+        <note>DB Deck's tree where its filter's words name none of the rows read so far (a connection's tables are read as it is opened).</note>
+      </trans-unit>
       <trans-unit id="NoHistoryMatch">
         <source>No statement run here holds these words</source>
         <target state="translated" state-qualifier="leveraged-mt">Ninguna instrucción ejecutada aquí contiene estas palabras</target>

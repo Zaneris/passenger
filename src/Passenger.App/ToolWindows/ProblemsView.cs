@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Run;
@@ -34,7 +33,7 @@ public sealed class ProblemsView : DockPanel
     public ProblemsView(ProblemsModel model)
     {
         this.model = model;
-        ToolFlow bar = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair) };
+        ToolFlow bar = ToolBars.Flow();
         foreach (ProblemsTab tab in Enum.GetValues<ProblemsTab>())
         {
             tabs.Add(tab, Words.Verbatim(string.Empty));
@@ -44,7 +43,6 @@ public sealed class ProblemsView : DockPanel
         search = SearchBox.Finding(ToolWindowWords.FilterProblems);
         search.Text = model.Filter.Text;
         TypedText.Hear(search, () => model.Filter = model.Filter with { Text = (search.Text ?? string.Empty).Trim() });
-        search.KeyDown += OnSearchKey;
         StackPanel shown = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center };
         foreach ((ProblemSeverity severity, Words tip, string icon, string brush) in Severities)
         {
@@ -61,6 +59,7 @@ public sealed class ProblemsView : DockPanel
             ItemsSource = model.ShownRows,
         };
         ReusedRows.Use(list, Row);
+        ListFilter.Over(search, list, () => model.Rows.FirstOrDefault(r => r.Problem is not null));
         empty = new EmptyState();
         // The list comes first among the parts, so the window's action gives it the keys and Find's give them the filter.
         Grid.SetRow(topBar, 0);
@@ -144,27 +143,6 @@ public sealed class ProblemsView : DockPanel
         search.SelectAll();
     }
 
-    /// <summary>The filter's keys: Escape empties it, then gives the list the keys, as Down and Enter do, on the row chosen
-    /// or the first.</summary>
-    private void OnSearchKey(object? sender, KeyEventArgs e)
-    {
-        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Down or Key.Enter or Key.Escape))
-        {
-            return;
-        }
-        e.Handled = true;
-        if (e.Key == Key.Escape && !string.IsNullOrEmpty(search.Text))
-        {
-            search.Text = string.Empty;
-            return;
-        }
-        if (list.SelectedItem is null && model.Rows.FirstOrDefault(r => r.Problem is not null) is { } first)
-        {
-            list.SelectedItem = first;
-        }
-        ListKeys.Hold(list);
-    }
-
     private void Choose()
     {
         if (list.SelectedItem is ProblemRow { Problem: { } problem })
@@ -181,8 +159,7 @@ public sealed class ProblemsView : DockPanel
         TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center };
         Button open = new() { Classes = { StyleClasses.Link }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock after = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = new() { Classes = { StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        detail.Classes.Add(StyleClasses.Muted);
+        TextBlock detail = ListRow.BesideText();
         ShrinkingRow panel = new() { Height = ListRow.Height, Children = { icon, text, open, after, detail } };
         open.Click += (_, e) =>
         {
@@ -205,7 +182,7 @@ public sealed class ProblemsView : DockPanel
 
         void Draw(ProblemRow row)
         {
-            panel.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            panel.Margin = ListRow.Indent(row.Depth);
             Problem? problem = row.Problem;
             icon.IsVisible = problem is not null;
             int kind = problem is null ? -1 : Array.FindIndex(Severities, s => s.Severity == problem.Severity);

@@ -311,7 +311,7 @@ public sealed class GameFramesView : DockPanel
             ShownWords.Set(name, TextBlock.TextProperty, shown.Name);
             name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
             ShownWords.Set(place, TextBlock.TextProperty, shown.Place ?? Words.Verbatim(string.Empty));
-            named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            named.Margin = ListRow.Indent(shown.Depth);
             FramesTable.PutMs(numbers[0], shown.Own);
             FramesTable.PutMs(numbers[1], shown.All);
             FramesTable.PutCount(numbers[2], shown.Calls);

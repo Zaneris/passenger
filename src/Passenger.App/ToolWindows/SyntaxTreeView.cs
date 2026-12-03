@@ -279,7 +279,7 @@ internal sealed class SyntaxTreeView : Panel
         };
         return line.Showing<Row>(row =>
         {
-            line.Margin = new Thickness(row.Depth * Gaps.Indent, 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             glyphs.HasChevron = row.Expands;
             glyphs.Turned = row.IsExpanded;
             glyphs.IconKey = row.Icon;

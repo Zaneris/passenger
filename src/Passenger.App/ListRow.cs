@@ -23,6 +23,24 @@ public static class ListRow
     /// row's end.</summary>
     public static readonly Thickness Detail = new(Gaps.Wide, 0, Gaps.Tight, 0);
 
+    /// <summary>A detail beside a row's name, following it (a project's framework, a node's kind and uses): a normal step
+    /// after the name.</summary>
+    public static readonly Thickness Beside = new(Gaps.Normal, 0, 0, 0);
+
+    /// <summary>A tree row's indent, in every tree: <see cref="Gaps.Indent"/> for each level under its top, whose rows start
+    /// where a list's rows do (<see cref="TextStart"/>) with no inset of their own.</summary>
+    public static Thickness Indent(int depth) => new(depth * Gaps.Indent, 0, 0, 0);
+
+    /// <summary>A row's detail beside its name as every row shows it: muted at the caption's size, a normal step after the
+    /// name (<see cref="Beside"/>), cut with an ellipsis where the row has no room for it.</summary>
+    public static TextBlock BesideText() => new()
+    {
+        Classes = { StyleClasses.Muted, StyleClasses.Caption },
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = Beside,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+    };
+
     /// <summary>A row's detail as every row shows it: muted at the caption's size, docked at the row's end
     /// (<see cref="Detail"/>), cut with an ellipsis where the row has no room for it.</summary>
     public static TextBlock DetailText() => new()

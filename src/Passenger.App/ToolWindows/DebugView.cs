@@ -263,7 +263,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
         // Enter or a double click shows a moment as a past stop, as choosing it does.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
-        ListKeys.Below(momentsFilter, () => model.TimelineShows == TimelineShows.Calls ? calls : moments);
+        ListFilter.Over(momentsFilter, [calls, moments], () => model.TimelineShows == TimelineShows.Calls ? calls : moments);
         ShownWords.Set(moments, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.TimelineTab);
         ReusedRows.Use(moments, MomentRow);
         TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
@@ -291,21 +291,18 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             FilterCalls();
             ShowTimelineSaid();
         });
-        momentsFilter.Margin = new Thickness(0, 0, Gaps.Tight, 0);
         HearCalls();
         // What it lists and how many beside the filter, on one line, so a docked window's rows go to the list.
         timelineSaid = new TextBlock
         {
-            [Grid.ColumnProperty] = 1,
             Margin = new Thickness(0, 0, Gaps.Normal, 0),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
         };
         timelineSaid.Classes.Add(StyleClasses.Caption);
         timelineSaid.Classes.Add(StyleClasses.Muted);
-        momentsFilter[Grid.ColumnProperty] = 2;
-        timelineBar = ToolBars.Top(new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,*"), Margin = new Thickness(Gaps.Small, 0, 0, 0),
-            Children = { timelineViews, timelineSaid, momentsFilter } });
+        ToolFlow.SetFills(timelineSaid, new ToolLayout.Fills(0));
+        timelineBar = ToolBars.Top(ToolBars.Flow(timelineViews, timelineSaid, momentsFilter));
         // Given way to the values, it keeps its bar and cuts what it has no room for, never drawing it over the bar or them.
         timelinePane = new DockPanel { ClipToBounds = true, Children = { timelineBar, overview, trend, new Panel { ClipToBounds = true, Children = { callsTable, moments, noMoments } } } };
         // Where its height changes, the charts it has room for.
@@ -542,11 +539,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         RowExpander chevron = RowExpander.Of<TimelineRow>(ToggleMoment);
         RowIcon mark = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock said = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = After();
+        TextBlock where = ListRow.BesideText();
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, said, where } };
         return row.Showing<TimelineRow>(shown =>
         {
-            row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(shown.Depth);
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
             (mark.DataKey, mark.ForegroundKey) = MarkOf(shown);
@@ -848,21 +845,13 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         moments.Retell();
     }
 
-    /// <summary>The muted words a row's own are followed by (where and when), a step after them.</summary>
-    private static TextBlock After() => new()
-    {
-        Classes = { StyleClasses.Caption, StyleClasses.Muted },
-        Margin = new Thickness(Gaps.Normal, 0, 0, 0),
-        VerticalAlignment = VerticalAlignment.Center,
-    };
-
     /// <summary>A snapshot's row: its point and number, what its point reads at each (its Also read, "total = 6"), then when,
     /// on which thread and how long the program was held, muted; so a snapshot point reads as a log, none opened.</summary>
     private Control SnapshotRow()
     {
         TextBlock point = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock read = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = After();
+        TextBlock when = ListRow.BesideText();
         ShrinkingRow row = new() { Height = ListRow.Height, Spacing = Gaps.Normal, Children = { point, read, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
@@ -1153,14 +1142,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     {
         RowExpander chevron = RowExpander.Of<FrameRow>(ToggleFold);
         TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = After();
+        TextBlock where = ListRow.BesideText();
         // Its place gives way first, then its name, each ending in an ellipsis.
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
         return row.Showing<FrameRow>(shown =>
         {
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
-            row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(shown.Depth);
             method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
             if (shown.Frame is not { } frame)
             {

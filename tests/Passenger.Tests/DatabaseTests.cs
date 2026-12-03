@@ -102,26 +102,43 @@ public sealed partial class DatabaseTests
                 Assert.Equal(window.Database.Said.English, Explorer(window).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "DatabaseStatus").Text);
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")));
             });
-            Flow.Step("typing in the tree filters the rows read to those whose names hold the words, and Escape lists them all with the keys on the row chosen", () =>
+            Flow.Step("typing in the tree filters the rows read to those whose names hold the words, Down gives the tree the keys on the first, "
+                + "a filter naming none says nothing read fits, and Escape lists them all with the keys on the row chosen", () =>
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+                TextBox search = Explorer(window).GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DatabaseSearch");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
                 Ui.Settle();
                 Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
                 window.KeyTextInput("ord");
-                Assert.Equal("ord", Explorer(window).GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DatabaseSearch").Text);
+                Ui.Settle();
+                Assert.True(search.Text == "ord" && search.IsKeyboardFocusWithin, $"Typing in the tree left \"{search.Text}\" in the filter, the keys with {window.FocusManager?.GetFocusedElement()}");
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Orders");
                 Assert.DoesNotContain(Explorer(window).Rows, r => r.Title == "Products");
-                // The Orders connection, below its table: every row back, it stands lower than it did among those filtered.
+                DatabaseNode first = Assert.IsType<DatabaseNode>(Explorer(window).Chosen);
                 Ui.Press(window, "DOWN");
-                DatabaseNode orders = Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Orders");
-                Assert.Same(orders, Explorer(window).Chosen);
+                Assert.True(window.FocusManager?.GetFocusedElement() is ListBoxItem { DataContext: DatabaseNode held } && held == first,
+                    $"Down in the filter left the keys with {window.FocusManager?.GetFocusedElement()}, where the tree takes them on {first.Title}, the first row it names");
+
+                window.KeyTextInput("zzz");
+                Ui.Settle();
+                Passenger.App.ToolWindows.EmptyState none = Explorer(window).GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Single();
+                Assert.True(search.Text == "ordzzz" && none.IsEffectivelyVisible && none.Text == DatabaseWords.NothingReadFits.Shown,
+                    $"A filter naming no row read, \"{search.Text}\", left the tree saying {(none.IsEffectivelyVisible ? none.Text : "nothing")}");
+
+                for (int typed = 0; typed < 3; typed++)
+                {
+                    Ui.Press(window, "BACK_SPACE");
+                }
+                Ui.Settle();
+                Assert.False(none.IsEffectivelyVisible, $"The tree still says nothing fits once the filter, \"{search.Text}\", names rows again");
                 Ui.Press(window, "ESCAPE");
+                Ui.Settle();
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Products");
                 object? keys = window.FocusManager?.GetFocusedElement();
-                Assert.True(keys is ListBoxItem { DataContext: DatabaseNode on } && on == orders && Explorer(window).Chosen == orders,
-                    $"Escape in the filter left the keys on {(keys as ListBoxItem)?.DataContext ?? keys} and {Explorer(window).Chosen?.Title} chosen, "
-                    + "where every row is listed again and the keys go to the Orders connection's row, still chosen");
+                Assert.True(search.Text?.Length == 0 && keys is ListBoxItem { DataContext: DatabaseNode on } && on == Explorer(window).Chosen,
+                    $"Escape in the filter left \"{search.Text}\" in it and the keys on {(keys as ListBoxItem)?.DataContext ?? keys} with {Explorer(window).Chosen?.Title} chosen, "
+                    + "where every row is listed again and the keys go back to the row chosen");
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {

@@ -32,12 +32,11 @@ public sealed class ModulesView : DockPanel
     public ModulesView()
     {
         TypedText.Hear(filter, List);
-        filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        Children.Add(ToolBars.Top(filter));
+        Children.Add(ToolBars.Filter(filter));
         titles = ColumnTitles.Of(Columns, [ToolWindowWords.NameColumn, ToolWindowWords.VersionColumn, ToolWindowWords.SymbolsColumn, ToolWindowWords.UserCodeColumn,
             ToolWindowWords.PathColumn], ColumnTitles.OverList).Sorting(Sort);
         list = new ListBox { Classes = { StyleClasses.Tree } };
-        ListKeys.Below(filter, list);
+        ListFilter.Over(filter, list);
         ReusedRows.Use(list, Row);
         ListMenus.Attach(list, () => list.SelectedItem is not DapModule chosen ? [] :
         [

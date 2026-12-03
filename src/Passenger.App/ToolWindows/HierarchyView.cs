@@ -275,20 +275,15 @@ public sealed class HierarchyView : DockPanel
     {
         RowExpander chevron = RowExpander.Of<HierarchyRow>(Toggle);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = new()
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(Gaps.Wide, 0, 0, 0),
-            Classes = { StyleClasses.Caption },
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        detail.Classes.Add(StyleClasses.Muted);
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, name, detail } };
+        TextBlock detail = ListRow.BesideText();
+        SymbolBadge badge = SymbolBadge.Of();
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, badge.Badge, name, detail } };
         return line.Showing<HierarchyRow>(row =>
         {
-            line.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
+            badge.Show(KindBadges.Of(row.Node.Item.Kind));
             name.Text = row.Node.Item.Name;
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
             detail.Text = string.Create(CultureInfo.InvariantCulture, $"{row.Node.Item.Detail}  {System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");

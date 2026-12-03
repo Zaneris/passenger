@@ -210,15 +210,14 @@ public sealed class ClonesView : DockPanel
         RowExpander chevron = RowExpander.Of<CloneRow>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock detail = MutedText.Of(string.Empty);
-        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+        TextBlock detail = ListRow.BesideText();
         DockPanel.SetDock(name, Dock.Left);
         DockPanel row = new() { Children = { chevron, name, detail } };
         return row.Showing<CloneRow>(shown =>
         {
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
-            row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(shown.Depth);
             name.Classes.Set(StyleClasses.Strong, shown.Clone is null);
             if (shown.Clone is { } clone)
             {

@@ -724,6 +724,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Nothing has run on this connection yet</value>
     <comment>A query console's history tab with no statement run.</comment>
   </data>
+  <data name="NothingReadFits" xml:space="preserve">
+    <value>Nothing read so far fits the filter</value>
+    <comment>DB Deck's tree where its filter's words name none of the rows read so far (a connection's tables are read as it is opened).</comment>
+  </data>
   <data name="NoHistoryMatch" xml:space="preserve">
     <value>No statement run here holds these words</value>
     <comment>A query console's history tab where the filter's words match no statement.</comment>

@@ -726,7 +726,7 @@ public sealed class FindView : DockPanel
         ShrinkingRow panel = new() { Height = ListRow.Height, Children = { number, chevron, icon, label, count } };
         return panel.Showing<FindRow>(row =>
         {
-            panel.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            panel.Margin = ListRow.Indent(row.Depth);
             bool usage = row.Usage is not null;
             number.IsVisible = usage;
             ShownWords.Set(number, TextBlock.TextProperty, usage ? row.DetailSaid : null);

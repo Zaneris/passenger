@@ -478,7 +478,7 @@ public sealed partial class SettingsDialog : IdeWindow
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, name } };
         return row.Showing<PageRow>(page =>
         {
-            row.Margin = new Thickness(page.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(page.Depth);
             chevron.Expands = page.Expands;
             chevron.IsOpen = page.IsExpanded;
             ShownWords.Set(name, TextBlock.TextProperty, NameOf(page.Page));

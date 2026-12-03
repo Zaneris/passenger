@@ -278,8 +278,7 @@ public sealed class MigrationsView : DockPanel
         TextBlock state = MutedText.Of(string.Empty);
         state.Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = MutedText.Of(string.Empty);
-        when.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+        TextBlock when = ListRow.BesideText();
         DockPanel line = new() { Height = ListRow.Height, Children = { state, name, when } };
         SetDock(state, Dock.Right);
         DockPanel.SetDock(name, Dock.Left);
@@ -307,8 +306,7 @@ public sealed class MigrationsView : DockPanel
         ReusedRows.Use(chooser, () =>
         {
             ProjectLabel shown = new();
-            TextBlock note = MutedText.Of(string.Empty);
-            note.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+            TextBlock note = ListRow.BesideText();
             ShrinkingRow row = new() { Children = { shown, note } };
             AutomationProperties.SetLabeledBy(row, shown);
             return row.Showing<object>(item =>

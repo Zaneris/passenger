@@ -190,7 +190,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
             ShownWords.Set(detail, TextBlock.TextProperty, symbol.Detail);
             detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             detail.Margin = new Thickness(symbol.Detail?.Shown.StartsWith(':') == true ? 0 : Gaps.Normal, 0, 0, 0);
-            row.Margin = new Thickness(symbol.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(symbol.Depth);
         });
     }
 

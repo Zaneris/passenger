@@ -165,7 +165,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
         && !Value.StartsWith($"{TypeNames.Short(t)} {{", StringComparison.Ordinal)
         && !(t.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(t[..^1], StringComparison.Ordinal)) ? $"{{{TypeNames.Short(t)}}} " : string.Empty;
 
-    public Thickness Indent => new(Depth * Gaps.Indent, 0, 0, 0);
+    public Thickness Indent => ListRow.Indent(Depth);
     public List<VariableNode>? Children { get; set; }
 
     public bool IsExpanded

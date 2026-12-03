@@ -63,16 +63,15 @@ public sealed class CoverageView : DockPanel
         // Its own wrapped line under the filter, as the window is often narrow beside the editor.
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         DockPanel.SetDock(summary, Dock.Top);
-        filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Children.Add(ToolBars.Side(
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, ActionTitles.ExportCoverage, Request),
             ToolButtons.Of(AppActions.ClearCoverage, IconKeys.Clear, ActionTitles.ClearCoverage, Request)));
-        Children.Add(ToolBars.Top(filter));
+        Children.Add(ToolBars.Filter(filter));
         Children.Add(summary);
         titles = ColumnTitles.OfNumbers((ToolWindowWords.NameColumn, 0), (ToolWindowWords.LinesColumn, LinesWidth), (ToolWindowWords.BranchesColumn, BranchesWidth)).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
-        ListKeys.Below(filter, list);
+        ListFilter.Over(filter, list);
         ReusedRows.Use(list, Row);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
@@ -260,7 +259,8 @@ public sealed class CoverageView : DockPanel
         RowExpander chevron = RowExpander.Of<CoverageRow>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        DockPanel named = new() { Children = { chevron, name } };
+        SymbolBadge badge = SymbolBadge.Of();
+        DockPanel named = new() { Children = { chevron, badge.Badge, name } };
         TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
         return row.Showing<CoverageRow>(shown =>
@@ -270,11 +270,12 @@ public sealed class CoverageView : DockPanel
             chevron.IsOpen = shown.IsExpanded;
             name.Text = node.Name;
             name.Classes.Set(StyleClasses.Strong, node.Kind == CoverageNodeKind.Project);
+            badge.Show(KindBadges.Of(node.Kind));
             CoverageCounts counts = node.Counts;
             ShownWords.Set(row, ToolTip.TipProperty, node.Path is { } path
                 ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), LinesSaid(counts), BranchesSaid(counts))
                 : ToolWindowWords.CoveredTip(node.FullName, LinesSaid(counts), BranchesSaid(counts)));
-            named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            named.Margin = ListRow.Indent(shown.Depth);
             Put(numbers[0], CoverageCounts.Shown(counts.LineRate), counts.LinesRun == 0);
             Put(numbers[1], CoverageCounts.Shown(counts.BranchRate), counts.Branches == 0);
         });

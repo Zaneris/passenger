@@ -1595,7 +1595,7 @@ public sealed class ExplorerNode : Observable, ITreeRow
     public bool IsVcsUnversioned => change is ChangeKind.Unversioned;
     public bool IsVcsConflicted => change is ChangeKind.Conflicted;
 
-    public Thickness Indent => new(Depth * Gaps.Indent, 0, 0, 0);
+    public Thickness Indent => ListRow.Indent(Depth);
     public double Opacity => IsDimmed || IsCut ? ListRow.Dimmed : 1;
     public string IconKey => FileIcons.KeyFor(this);
     public string IconBrushKey => FileIcons.BrushKeyFor(this);

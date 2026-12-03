@@ -52,15 +52,11 @@ internal sealed class CodeMetricsView : Panel
         TypedText.Hear(filter, Relist);
         DockPanel named = new() { Children = { scopeName, summary } };
         ToolFlow.SetFills(named, new ToolLayout.Fills(120));
-        Border context = ToolBars.Top(new ToolFlow
-        {
-            Margin = new Thickness(Gaps.Normal, Gaps.Hair, Gaps.Small, Gaps.Hair),
-            Children = { named, filter },
-        });
+        Border context = ToolBars.Top(ToolBars.Flow(named, filter));
         titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
             .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
-        ListKeys.Below(filter, list);
+        ListFilter.Over(filter, list);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
@@ -251,14 +247,16 @@ internal sealed class CodeMetricsView : Panel
         RowExpander chevron = RowExpander.Of<Row>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        DockPanel label = new() { Children = { chevron, name } };
+        SymbolBadge badge = SymbolBadge.Of();
+        DockPanel label = new() { Children = { chevron, badge.Badge, name } };
         TextBlock[] numbers = [.. Metrics.Select(_ => ColumnTitles.Number())];
         Grid grid = titles.Row([label, .. numbers]);
         return grid.Showing<Row>(row =>
         {
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
-            label.Margin = new Thickness(row.Depth * Gaps.Indent, 0, 0, 0);
+            label.Margin = ListRow.Indent(row.Depth);
+            badge.Show(row.Kind is { } kind ? KindBadges.Of(kind) : null);
             Put(name, row.Name, ReferenceEquals(row, totals));
             ShownWords.Set(name, ToolTip.TipProperty, row.ProjectPath is { } path ? Words.Verbatim(path) : null);
             for (int i = 0; i < numbers.Length; i++)
@@ -276,19 +274,22 @@ internal sealed class CodeMetricsView : Panel
     }
 
     private sealed class Row(Words name, CodeMetricsValues values, int depth, IReadOnlyList<CodeMetricsNode> children,
-        string? projectPath = null, CodeMetricsSource? source = null) : Observable, ITreeRow
+        string? projectPath = null, CodeMetricsSource? source = null, string? kind = null) : Observable, ITreeRow
     {
         private bool expanded;
         private IReadOnlyList<Row>? rows;
 
         public Words Name { get; } = name;
+
+        /// <summary>Its symbol's kind as the server names it; null for a project or the totals.</summary>
+        public string? Kind { get; } = kind;
         public CodeMetricsValues Values { get; } = values;
         public string? ProjectPath { get; } = projectPath;
         public CodeMetricsSource? Source { get; } = source;
         public int Depth { get; } = depth;
         public bool Expands => children.Count > 0;
         public IReadOnlyList<Row> Children => rows ??= [.. children.Select(child => new Row(
-            child.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(child.Name), child.Values, Depth + 1, child.Children, source: child.Source))];
+            child.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(child.Name), child.Values, Depth + 1, child.Children, source: child.Source, kind: child.Kind))];
 
         /// <summary>The rows under it made so far: none until it is first opened.</summary>
         public IReadOnlyList<Row> Made => rows ?? [];

@@ -646,7 +646,7 @@ public sealed class MemoryView : DockPanel
         ShrinkingRow step = new() { Children = { chevron, text, root } };
         return step.Showing<RetentionRow>(row =>
         {
-            step.Margin = new Thickness(row.Depth * Gaps.Indent, 0, 0, 0);
+            step.Margin = ListRow.Indent(row.Depth);
             chevron.Expands = row.Node.Children.Count > 0;
             chevron.IsOpen = row.IsExpanded;
             text.IsVisible = row.Node.Root is null;

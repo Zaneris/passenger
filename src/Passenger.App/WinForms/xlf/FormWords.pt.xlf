@@ -159,6 +159,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{property}: um item por linha</target>
         <note>Over a list property's items box; {property} is the property's name.</note>
       </trans-unit>
+      <trans-unit id="NothingFits">
+        <source>No item fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum item corresponde ao filtro</target>
+        <note>The Toolbox where its filter's words name none of the design's items.</note>
+      </trans-unit>
       <trans-unit id="FilterToolbox">
         <source>Filter the Toolbox</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtrar Caixa de Ferramentas</target>

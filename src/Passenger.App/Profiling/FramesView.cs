@@ -194,7 +194,7 @@ public sealed class FramesView : DockPanel
             ShownWords.Set(name, ToolTip.TipProperty, shown.Cost.Control is { } control
                 ? Words.Verbatim($"{control.FullType}{(control.File is { } file ? string.Create(CultureInfo.InvariantCulture, $"\n{Path.GetFileName(file)}:{LineOf?.Invoke(control) ?? control.Line}") : string.Empty)}")
                 : ProfilingWords.ControlsOfType(shown.Cost.Controls.Count));
-            named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
+            named.Margin = ListRow.Indent(shown.Depth);
             LayoutWork work = shown.Cost.Work;
             FramesTable.PutMs(numbers[0], work.SelfMs);
             FramesTable.PutCount(numbers[1], work.Measures);

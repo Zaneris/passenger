@@ -766,7 +766,7 @@ public sealed class ProfilerView : DockPanel
         ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, share, method.Row } };
         return line.Showing<CallRow>(row =>
         {
-            line.Margin = new Thickness(row.Depth * Gaps.Indent, 0, 0, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             chevron.Expands = row.Node.Children.Count > 0;
             chevron.IsOpen = row.IsExpanded;
             Words percent = row.Whole > 0 ? Numbers.Percent(100.0 * row.Node.Total / row.Whole, 1).PaddedLeft(6) : Words.Verbatim(string.Empty);

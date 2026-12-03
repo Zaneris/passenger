@@ -172,15 +172,12 @@ public sealed class LiveTreeView : DockPanel
         }
         tabs.Chosen += (_, page) => ShowPage(page);
         filter = SearchBox.Of(LiveTreeWords.FilterProperties);
-        filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         TypedText.Hear(filter, ShowProperties);
         defaults = Segments.Toggle(LiveTreeWords.Defaults);
         defaults[ShownWords.TipProperty] = LiveTreeWords.DefaultsTip;
         defaults.Click += (_, _) => ShowProperties();
-        DockPanel filterRow = new() { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Hair, Gaps.Normal, Gaps.Small) };
-        DockPanel.SetDock(defaults, Dock.Right);
-        filterRow.Children.Add(defaults);
-        filterRow.Children.Add(filter);
+        ToolFlow filterRow = ToolBars.Flow(filter, ToolFlow.Spring(), defaults);
+        filterRow[DockProperty] = Dock.Top;
         properties = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -188,6 +185,7 @@ public sealed class LiveTreeView : DockPanel
         };
         columns = new PropertyColumns(properties);
         ReusedRows.Use(properties, PropertyRow);
+        ListFilter.Over(filter, properties);
         ListKeys.Act(properties, new ListActs
         {
             Open = () =>
@@ -906,8 +904,9 @@ public sealed class LiveTreeView : DockPanel
         RowExpander chevron = RowExpander.Of<LiveTreeRow>(Toggle);
         TextBlock type = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock name = Colored(new TextBlock { Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, TokenKeys.Syntax_Field);
-        TextBlock classes = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        TextBlock deeper = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [ShownWords.TextProperty] = LiveTreeWords.MoreInside };
+        TextBlock classes = ListRow.BesideText();
+        TextBlock deeper = ListRow.BesideText();
+        deeper[ShownWords.TextProperty] = LiveTreeWords.MoreInside;
         deeper[ShownWords.TipProperty] = LiveTreeWords.ReadLevelsDeep(Element.DeepestNesting);
         ShrinkingRow.SetKeepsWidth(deeper, true);
         ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, type, name, classes, deeper } };
@@ -918,7 +917,7 @@ public sealed class LiveTreeView : DockPanel
             chevron.IsOpen = row.IsExpanded;
             type.Text = element.Type;
             type.Classes.Set(StyleClasses.Muted, element.FromTemplate);
-            line.Margin = new Thickness(Gaps.Small + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             ListRow.Dim(line, !element.Visible);
             name.IsVisible = element.Name is { Length: > 0 };
             name.Text = name.IsVisible ? $"#{element.Name}" : null;

@@ -268,7 +268,7 @@ public sealed class FormProperties : DockPanel
         {
             Add(design.Properties.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
         }
-        columns.Fit(now.Select(r => (r.Shown, (r.Depth * Gaps.Indent) + RowExpander.Column)));
+        columns.Fit(now.Select(r => (r.Shown, ListRow.Indent(r.Depth).Left + RowExpander.Column)));
         string? chosen = Chosen?.Name;
         if (Rows.Count == now.Count && Rows.Select(r => r.Name).SequenceEqual(now.Select(r => r.Name)))
         {
@@ -430,7 +430,7 @@ public sealed class FormProperties : DockPanel
             showing = true;
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
-            grid.Named.Margin = new Thickness(row.Depth * Gaps.Indent, 0, Gaps.Normal, 0);
+            grid.Named.Margin = ListRow.Indent(row.Depth);
             grid.Label.Text = row.Shown;
             grid.Label.Classes.Set(StyleClasses.Strong, row.Property?.Set == true || row.Event?.Handler is not null);
             string text = row.Property?.Text ?? row.Event?.Handler ?? string.Empty;

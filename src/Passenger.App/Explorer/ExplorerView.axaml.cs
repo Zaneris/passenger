@@ -58,8 +58,8 @@ public partial class ExplorerView : UserControl
     /// anew; null while the filter is empty.</summary>
     private ExplorerFilter.Matches? matched;
 
-    /// <summary>Down or Enter pressed in the filter before its answer landed, which then chooses the first file shown.</summary>
-    private bool chooseFirst;
+    /// <summary>What Down or Enter pressed in the filter before its answer landed does once it has.</summary>
+    private Action? onLanded;
 
     public ExplorerView()
     {
@@ -68,8 +68,7 @@ public partial class ExplorerView : UserControl
         ShownWords.Set(ViewName, TextBlock.TextProperty, ExplorerWords.SolutionView);
         ShownWords.Set(OwnTitle, TextBlock.TextProperty, ToolWindowTitles.Explorer);
         Hint.Say(ExplorerWords.NothingOpen);
-        filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        filterBar = ToolWindows.ToolBars.Top(filter);
+        filterBar = ToolWindows.ToolBars.Filter(filter);
         filterBar.IsVisible = false;
         Body.Children.Add(filterBar);
         more.Margin = new Thickness(Gaps.Group, Gaps.Small);
@@ -77,8 +76,8 @@ public partial class ExplorerView : UserControl
         Body.Children.Add(more);
         filtering = new Debounce(FilterPause, MatchAsync);
         TypedText.Hear(filter, Filtered);
-        filter.KeyDown += OnFilterKey;
         Rows.ItemsSource = Tree.Rows;
+        ToolWindows.ListFilter.Over(filter, Rows, () => Tree.Rows.FirstOrDefault(r => r.IsFile), WhenLanded);
         ReusedRows.Use(Rows, Row);
         // Every key the keymap gives an action (Rename, Delete, the clipboard's) is the window's, run on the chosen row.
         TreeKeys.Attach<ExplorerNode>(Rows, Tree.Toggle, Open);
@@ -492,7 +491,7 @@ public partial class ExplorerView : UserControl
         {
             answered = ask;
             matched = null;
-            chooseFirst = false;
+            onLanded = null;
             Unnarrow();
             return;
         }
@@ -512,10 +511,10 @@ public partial class ExplorerView : UserControl
         answered = ask;
         matched = found;
         Narrow();
-        if (chooseFirst)
+        if (onLanded is { } then)
         {
-            chooseFirst = false;
-            ChooseFirstFile();
+            onLanded = null;
+            then();
         }
     }
 
@@ -553,15 +552,6 @@ public partial class ExplorerView : UserControl
         ShowHint();
     }
 
-    /// <summary>The first file shown chosen, where no row is.</summary>
-    private void ChooseFirstFile()
-    {
-        if (Selected is null && Tree.Rows.FirstOrDefault(r => r.IsFile) is { } first)
-        {
-            Rows.SelectedItem = first;
-        }
-    }
-
     /// <summary>The hint over the rows: nothing open, or a filter that leaves no file.</summary>
     private void ShowHint()
     {
@@ -584,35 +574,21 @@ public partial class ExplorerView : UserControl
         }
     }
 
-    /// <summary>The filter's keys: Down or Enter takes the rows' keys, on the row chosen or the first file shown; Escape
-    /// empties it and gives the rows their keys back, on every row again.</summary>
-    private void OnFilterKey(object? sender, KeyEventArgs e)
+    /// <summary>Runs what comes next once the rows follow the filter's text: at once where they do, else once its answer
+    /// lands, asked for now where typing has yet to pause.</summary>
+    private void WhenLanded(Action then)
     {
-        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Down or Key.Enter or Key.Escape))
+        if (!filtering.IsWaiting && answered == asked)
         {
+            then();
             return;
         }
-        if (e.Key == Key.Escape)
+        onLanded = then;
+        if (filtering.IsWaiting)
         {
-            TypedText.Set(filter, string.Empty);
-            Filtered();
+            filtering.Stop();
+            IdeErrors.Observe(MatchAsync());
         }
-        else if (filtering.IsWaiting || answered != asked)
-        {
-            // The answer is yet to land: the first file it shows is chosen once it does.
-            chooseFirst = true;
-            if (filtering.IsWaiting)
-            {
-                filtering.Stop();
-                IdeErrors.Observe(MatchAsync());
-            }
-        }
-        else
-        {
-            ChooseFirstFile();
-        }
-        FocusRows();
-        e.Handled = true;
     }
 
     /// <summary>Opens the folders down to a file and selects its row. A file the Solution view does not show yet (one just
@@ -674,7 +650,7 @@ public partial class ExplorerView : UserControl
         ErrorName name = new() { VerticalAlignment = VerticalAlignment.Center };
         // How version control says the file changed, as its name's colour does (ChangedFileRow's letter).
         TextBlock change = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Normal, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        TextBlock detail = ListRow.BesideText();
         ShrinkingRow.SetKeepsWidth(glyphs, true);
         ShrinkingRow.SetKeepsWidth(change, true);
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, change, detail } };

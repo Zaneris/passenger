@@ -895,6 +895,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Auf dieser Verbindung wurde noch nichts ausgeführt</target>
         <note>A query console's history tab with no statement run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadFits">
+        <source>Nothing read so far fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts bisher Gelesenes entspricht dem Filter</target>
+        <note>DB Deck's tree where its filter's words name none of the rows read so far (a connection's tables are read as it is opened).</note>
+      </trans-unit>
       <trans-unit id="NoHistoryMatch">
         <source>No statement run here holds these words</source>
         <target state="translated" state-qualifier="leveraged-mt">Keine hier ausgeführte Anweisung enthält diese Wörter</target>

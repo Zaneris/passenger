@@ -68,7 +68,7 @@ public sealed class CodeMetrics : IExtensionWorkspaceMessageHandler<CodeMetricsR
                 break;
             }
         }
-        return new(name, ValuesOf(metrics), source, [.. metrics.Children.Select(child => NodeOf(child, files, cancel))]);
+        return new(name, SymbolKinds.Of(symbol), ValuesOf(metrics), source, [.. metrics.Children.Select(child => NodeOf(child, files, cancel))]);
     }
 
     /// <summary>Use one identity for a referenced type even when different projects see it through different compilations.</summary>

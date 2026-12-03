@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">simbolo</target>
         <note>A node's kind where it is none of the others.</note>
       </trans-unit>
+      <trans-unit id="NoNodeFits">
+        <source>No node fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun nodo corrisponde al filtro</target>
+        <note>The map's tree where its filter's words name none of the nodes read.</note>
+      </trans-unit>
       <trans-unit id="FilterNodes">
         <source>Filter nodes</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtra nodi</target>
@@ -260,7 +265,12 @@
       <trans-unit id="RowDetail">
         <source>{kind} · uses {uses, number} · used by {used, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind} · usa {uses, number} · usato da {used, number}</target>
-        <note>A node's row after its name: its kind and how many nodes it uses and are using it.</note>
+        <note>A node's row's tip after its name: its kind and how many nodes it uses and are using it.</note>
+      </trans-unit>
+      <trans-unit id="RowUses">
+        <source>uses {uses, number} · used by {used, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">usa {uses, number} · usato da {used, number}</target>
+        <note>A node's row after its name and its kind's badge: how many nodes it uses and how many are using it.</note>
       </trans-unit>
       <trans-unit id="RowTip">
         <source>{name}: {detail}</source>

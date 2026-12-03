@@ -75,7 +75,8 @@ public sealed class HistoryTab : DockPanel
         filter = SearchBox.Of(isFolder ? HistoryWords.SearchByFileName : HistoryWords.SearchByContent);
         TypedText.Hear(filter, () => IdeErrors.Observe(FilterAsync()));
         Button revert = ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelectedAndLater, () => IdeErrors.Observe(RevertAsync()));
-        Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { filter, revert } });
+        Border top = ToolBars.Top(ToolBars.Flow(filter, revert));
+        ListFilter.Over(filter, list);
 
         Control right = diffHost;
         if (isFolder)

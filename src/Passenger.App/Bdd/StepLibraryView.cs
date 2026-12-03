@@ -33,12 +33,11 @@ public sealed class StepLibraryView : DockPanel
     public StepLibraryView(Func<string, MenuItem> item)
     {
         list = new ListBox { Classes = { StyleClasses.Tree } };
-        filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         TypedText.Hear(filter, List);
-        ListKeys.Below(filter, list);
+        ListFilter.Over(filter, list);
         filters = new FilterMenu(BddWords.FilterDefinitions, FilterItems);
         filters.Inside(filter);
-        Children.Add(ToolBars.Top(filter));
+        Children.Add(ToolBars.Filter(filter));
 
         ReusedRows.Use(list, Row);
         // Enter writes the chosen phrase into the feature, which a stray double click never does: that goes to its method.
@@ -208,8 +207,7 @@ public sealed class StepLibraryView : DockPanel
     private Control Row()
     {
         TextBlock title = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock count = MutedText.Of(string.Empty);
-        count.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        TextBlock count = ListRow.BesideText();
         ShrinkingRow.SetKeepsWidth(count, true);
         ShrinkingRow heading = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { title, count } };
         Panel row = new();
@@ -298,8 +296,7 @@ public sealed class StepLibraryView : DockPanel
     private static (DockPanel Line, Action<StepHook> Show) HookRow()
     {
         TextBlock when = new() { VerticalAlignment = VerticalAlignment.Center, [DockPanel.DockProperty] = Dock.Left };
-        TextBlock method = MutedText.Caption(string.Empty);
-        method.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+        TextBlock method = ListRow.BesideText();
         Border tags = StepTags(out TextBlock tagWords);
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Page, 0, Gaps.Normal, 0), Children = { tags, when, method } };
         return (line, hook =>

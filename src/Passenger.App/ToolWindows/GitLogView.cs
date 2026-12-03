@@ -129,14 +129,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
 
         filter = SearchBox.Of(ToolWindowWords.FilterCommits);
-        filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         ShownWords.Set(filter, ToolTip.TipProperty, ToolWindowWords.FilterCommitsTip);
         TypedText.Hear(filter, Filter);
         Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action));
         // The Branch filter, shown while the log is filtered to a branch, its x showing every branch again.
         branchFilter = new FilterChip(ToolWindowWords.ClearBranchFilter) { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         branchFilter.Cleared += (_, _) => FilterBranch(null, all: true);
-        Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { filter, branchFilter, refresh } });
+        Border top = ToolBars.Top(ToolBars.Flow(filter, branchFilter, refresh));
+        ListFilter.Over(filter, list);
 
         Grid right = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         HairlineDivider between = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };

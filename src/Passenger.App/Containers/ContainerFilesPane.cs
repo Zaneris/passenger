@@ -351,7 +351,7 @@ public sealed class ContainerFilesPane : DockPanel
             icon.DataKey = file.IsFolder ? open.Contains(file.Path) ? IconKeys.FolderOpen : IconKeys.Explorer : IconKeys.DocumentText;
             name.Text = file.Name;
             ToolTip.SetTip(name, file.Path);
-            row.Margin = new Thickness(Gaps.Normal + (file.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            row.Margin = ListRow.Indent(file.Depth);
         });
     }
 }

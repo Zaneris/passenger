@@ -250,7 +250,7 @@ public sealed class RunRowView : DockPanel
     {
         RunRow? was = shown;
         shown = row;
-        Margin = new Thickness(Gaps.Small + (row.Depth * Gaps.Indent), 0, Gaps.Small, 0);
+        Margin = ListRow.Indent(row.Depth);
         chevron.Expands = row.Expands;
         chevron.IsOpen = row.Expanded;
         dot.IsVisible = !row.Heading && row.State != RunState.None;

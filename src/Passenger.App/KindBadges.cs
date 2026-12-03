@@ -87,6 +87,35 @@ public static class KindBadges
         _ => BadgeKind.Other,
     };
 
+    /// <summary>The badge of a symbol of a kind as the language server's extension names it (a record's as a class's or a
+    /// struct's, a delegate's as a class's); none for a project or a kind it names no badge for.</summary>
+    public static BadgeKind? Of(string kind) => kind switch
+    {
+        "namespace" => BadgeKind.Namespace,
+        "class" or "record" or "delegate" => BadgeKind.Class,
+        "interface" => BadgeKind.Interface,
+        "struct" or "record struct" => BadgeKind.Struct,
+        "enum" => BadgeKind.Enum,
+        "enum member" => BadgeKind.EnumMember,
+        "method" or "constructor" => BadgeKind.Method,
+        "operator" => BadgeKind.Operator,
+        "property" => BadgeKind.Property,
+        "field" => BadgeKind.Field,
+        "constant" => BadgeKind.Constant,
+        "event" => BadgeKind.Event,
+        _ => null,
+    };
+
+    /// <summary>The badge of a row a coverage report measured: a type's a class's, a member's a method's, as the report
+    /// measures them; none for a project.</summary>
+    public static BadgeKind? Of(Testing.CoverageNodeKind kind) => kind switch
+    {
+        Testing.CoverageNodeKind.Namespace => BadgeKind.Namespace,
+        Testing.CoverageNodeKind.Type => BadgeKind.Class,
+        Testing.CoverageNodeKind.Member => BadgeKind.Method,
+        _ => null,
+    };
+
     /// <summary>The badge of a completion item of the protocol's kind, read as its symbol's kind is: a variable a local's, a
     /// constructor a method's.</summary>
     public static BadgeKind Of(CompletionItemKind? kind) => kind switch

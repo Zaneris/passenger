@@ -9,6 +9,9 @@ namespace Passenger.App.ToolWindows;
 /// <see cref="Rule"/> or <see cref="Gap"/>. UiRulesTests fails a bar or a bar's rule built by hand.</summary>
 public static class ToolBars
 {
+    /// <summary>Where a top bar's parts stand inside it: a normal step from its sides, a hair from its top and its rule.</summary>
+    public static readonly Thickness Inset = new(Gaps.Normal, Gaps.Hair);
+
     /// <summary>The top bar's height: a control's (Passenger.ControlHeight, 28: a tab, a field, a button, a drop-down) with
     /// 2 above and below, the least that holds the tallest part a bar has without crowding it, as most bars were.</summary>
     public const double Height = 32;
@@ -24,6 +27,19 @@ public static class ToolBars
         bar.Bind(Border.BorderBrushProperty, bar.GetResourceObservable(TokenKeys.Divider));
         return bar;
     }
+
+    /// <summary>A top bar's parts, side by side where they fit and in rows where they don't (<see cref="ToolFlow"/>), at
+    /// the bar's <see cref="Inset"/>; a filter among them held to its room in a bar (<see cref="SearchBox.InBar"/>).</summary>
+    public static ToolFlow Flow(params Control[] parts)
+    {
+        ToolFlow flow = new() { Margin = Inset };
+        flow.Children.AddRange(parts);
+        return flow;
+    }
+
+    /// <summary>A top bar holding a list's filter alone (<see cref="ListFilter"/>), at its start and held to its room in a
+    /// bar as it is beside other parts, however wide the window.</summary>
+    public static Border Filter(TextBox filter) => Top(Flow(filter, ToolFlow.Spring()));
 
     /// <summary>A top bar over an editor (a table's, a XAML preview's), on a tool window's ground, which tells it from the
     /// editor's by shade.</summary>

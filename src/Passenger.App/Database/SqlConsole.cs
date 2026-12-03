@@ -295,14 +295,10 @@ public sealed class SqlConsoleView : DockPanel
     {
         RowGlyphs glyphs = new() { IconKey = IconKeys.DatabasePlan };
         TextBlock operation = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = MutedText.Of(string.Empty);
-        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        detail.VerticalAlignment = VerticalAlignment.Center;
+        TextBlock detail = ListRow.BesideText();
         Border costliest = Tags.Said(DatabaseWords.CostliestTag, TokenKeys.Warning);
         costliest.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        TextBlock figures = MutedText.Of(string.Empty);
-        figures.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
-        figures.VerticalAlignment = VerticalAlignment.Center;
+        TextBlock figures = ListRow.BesideText();
         // Narrowed, the detail gives way first, then the step; its mark stays whole.
         ShrinkingRow.SetKeepsWidth(costliest, true);
         ShrinkingRow words = new() { Children = { operation, costliest, detail } };
@@ -319,7 +315,7 @@ public sealed class SqlConsoleView : DockPanel
         };
         return line.Showing<PlanRow>(row =>
         {
-            line.Margin = new Thickness(RowExpander.Column * row.Depth, 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             glyphs.HasChevron = row.Expands;
             glyphs.Turned = row.IsExpanded;
             ShownWords.Set(operation, TextBlock.TextProperty, ContainerSecrets.InSaid(row.Step.Operation));
@@ -352,11 +348,8 @@ public sealed class SqlConsoleView : DockPanel
     private static Control HistoryRow()
     {
         TextBlock statement = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock outcome = MutedText.Of(string.Empty);
-        outcome.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
-        outcome.VerticalAlignment = VerticalAlignment.Center;
+        TextBlock outcome = ListRow.DetailText();
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { outcome, statement } };
-        SetDock(outcome, Avalonia.Controls.Dock.Right);
         return line.Showing<SqlRan>(row =>
         {
             string first = row.Statement.Trim().Split('\n')[0].Trim();

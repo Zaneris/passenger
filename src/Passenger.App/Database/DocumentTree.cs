@@ -138,16 +138,10 @@ public sealed class DocumentTree : DockPanel
     {
         RowGlyphs glyphs = new();
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock value = MutedText.Of(string.Empty);
-        value.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        value.VerticalAlignment = VerticalAlignment.Center;
-        value.TextTrimming = TextTrimming.CharacterEllipsis;
-        TextBlock kind = MutedText.Of(string.Empty);
-        kind.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
-        kind.VerticalAlignment = VerticalAlignment.Center;
+        TextBlock value = ListRow.BesideText();
+        TextBlock kind = ListRow.DetailText();
         DockPanel line = new() { Height = ListRow.Height, Children = { glyphs, kind, name, value } };
         SetDock(glyphs, Avalonia.Controls.Dock.Left);
-        SetDock(kind, Avalonia.Controls.Dock.Right);
         SetDock(name, Avalonia.Controls.Dock.Left);
         glyphs.ChevronPressed += (_, e) =>
         {
@@ -159,7 +153,7 @@ public sealed class DocumentTree : DockPanel
         };
         return line.Showing<DocumentRow>(row =>
         {
-            line.Margin = new Thickness(RowExpander.Column * row.Depth, 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             glyphs.HasChevron = row.Expands;
             glyphs.Turned = row.IsExpanded;
             glyphs.IconKey = row.Kind switch

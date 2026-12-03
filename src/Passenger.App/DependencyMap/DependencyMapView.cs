@@ -61,6 +61,7 @@ public sealed class DependencyMapView : DockPanel
     private readonly FilterMenu kinds;
     private readonly HashSet<string> hidden = new(StringComparer.Ordinal);
     private readonly EmptyState placeholder = new();
+    private readonly EmptyState noneFits = new(MapWords.NoNodeFits) { IsVisible = false };
     private readonly TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextTrimming = TextTrimming.CharacterEllipsis };
     private IReadOnlyList<MapEdge> shown = [];
 
@@ -77,7 +78,6 @@ public sealed class DependencyMapView : DockPanel
         Picture.Chose += (_, node) => Choose(node, fromPicture: true);
         Picture.Toggled += (_, node) => Toggle(node);
         Picture.Opened += (_, node) => GoToRequested?.Invoke(this, node);
-        filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         TypedText.Hear(filter, ListRows);
         kinds = new FilterMenu(MapWords.KindsShown, () => [.. DependencyKinds.All.Select(kind => (Control)ListMenus.Toggle(MapWords.KindShown(kind), !hidden.Contains(kind), on =>
         {
@@ -94,24 +94,18 @@ public sealed class DependencyMapView : DockPanel
         }))]);
         kinds.Inside(filter);
         // Each part its own, so a narrow window wraps the zoom's buttons under the filter rather than over it.
-        Children.Add(ToolBars.Top(new ToolFlow
-        {
-            Margin = new Thickness(Gaps.Normal, Gaps.Hair),
-            Spacing = Gaps.Hair,
-            Children =
-            {
-                filter,
-                ToolFlow.Spring(),
-                ToolButtons.Of(IconKeys.ZoomIn, ActionTips.Named(SharedWords.ZoomIn, KeyWords.Of(ZoomedPicture.ZoomInKey)), Picture.ZoomIn),
-                ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomedPicture.ZoomOutKey)), Picture.ZoomOut),
-                ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ZoomedPicture.ActualSizeKey)), Picture.ActualSize),
-                ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, Picture.Fit),
-                ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())),
-            },
-        }));
+        Children.Add(ToolBars.Top(ToolBars.Flow(
+            filter,
+            ToolFlow.Spring(),
+            ToolButtons.Of(IconKeys.ZoomIn, ActionTips.Named(SharedWords.ZoomIn, KeyWords.Of(ZoomedPicture.ZoomInKey)), Picture.ZoomIn),
+            ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomedPicture.ZoomOutKey)), Picture.ZoomOut),
+            ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ZoomedPicture.ActualSizeKey)), Picture.ActualSize),
+            ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, Picture.Fit),
+            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())))));
 
         tree = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(tree, Row);
+        ListFilter.Over(filter, tree);
         TreeKeys.Attach<MapRow>(tree, row => Toggle(row.Node), row =>
         {
             GoToRequested?.Invoke(this, row.Node);
@@ -144,7 +138,7 @@ public sealed class DependencyMapView : DockPanel
         DockPanel side = new();
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel edges = new() { Children = { heading, edgeList } };
-        PaneSplit lists = new(tree, edges, "3*,1,2*");
+        PaneSplit lists = new(new Panel { Children = { tree, noneFits } }, edges, "3*,1,2*");
         lists.SetPresentation(stack: true, onlySecond: false);
         side.Children.Add(lists);
         Panel drawn = new() { Children = { Picture, placeholder } };
@@ -489,6 +483,7 @@ public sealed class DependencyMapView : DockPanel
         }
         tree.SelectedItem = was is not null && rows.Contains(was) ? was : Chosen is { } chosen && rowOf.TryGetValue(chosen, out MapRow? now) ? now : null;
         tree.Retell();
+        noneFits.IsVisible = words.Length > 0 && rows.Count == 0;
     }
 
     /// <summary>A node chosen: ringed in the picture, its row chosen in the tree, and its edges listed.</summary>
@@ -527,25 +522,20 @@ public sealed class DependencyMapView : DockPanel
     {
         RowExpander chevron = RowExpander.Of<MapRow>(row => Toggle(row.Node));
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock detail = new()
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(Gaps.Wide, 0, 0, 0),
-            Classes = { StyleClasses.Caption, StyleClasses.Muted },
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, name, detail } };
+        TextBlock detail = ListRow.BesideText();
+        SymbolBadge badge = SymbolBadge.Of();
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, badge.Badge, name, detail } };
         return line.Showing<MapRow>(row =>
         {
-            line.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
+            line.Margin = ListRow.Indent(row.Depth);
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
+            badge.Show(KindBadges.Of(row.Node.Kind));
             name.Text = row.Node.Name;
             (IReadOnlyList<MapEdge> uses, IReadOnlyList<MapEdge> used) = MapGraph.Crossing(row.Node, shown);
-            Words said = MapWords.RowDetail(MapWords.NodeKind(row.Node.Kind), uses.Count, used.Count);
-            ShownWords.Set(detail, TextBlock.TextProperty, said);
-            // Cut short where the pane is narrow, as a list's rows are, the whole row is its tip.
-            ShownWords.Set(line, ToolTip.TipProperty, MapWords.RowTip(Core.Words.Verbatim(row.Node.Name), said));
+            ShownWords.Set(detail, TextBlock.TextProperty, MapWords.RowUses(uses.Count, used.Count));
+            // Cut short where the pane is narrow, as a list's rows are, the whole row with its kind in words is its tip.
+            ShownWords.Set(line, ToolTip.TipProperty, MapWords.RowTip(Core.Words.Verbatim(row.Node.Name), MapWords.RowDetail(MapWords.NodeKind(row.Node.Kind), uses.Count, used.Count)));
         });
     }
 

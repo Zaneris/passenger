@@ -104,7 +104,7 @@ public static class CheckRows
         CheckBox check = Box();
         check.Focusable = false;
         ProjectLabel name = new();
-        TextBlock detail = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock detail = ListRow.BesideText();
         DockPanel.SetDock(check, Dock.Left);
         DockPanel.SetDock(name, Dock.Left);
         DockPanel row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { check, name, detail } };

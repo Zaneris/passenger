@@ -152,7 +152,6 @@ public sealed class BranchesPanel : DockPanel
             _ => [],
         });
         search = SearchBox.Of(ToolWindowWords.FilterBranches);
-        search.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         TypedText.Hear(search, Show);
         newBranch = ToolButtons.Of(IconKeys.Add, ActionTitles.NewBranch, () => Request(NewBranchRequested, WhyNotFrom));
         update = ToolButtons.Of(IconKeys.Update, ToolWindowWords.UpdateSelected, () =>
@@ -172,7 +171,8 @@ public sealed class BranchesPanel : DockPanel
         });
         navigate = ToolButtons.Of(IconKeys.Locate, ToolWindowWords.NavigateToBranch, () => Request(NavigateRequested, WhyNotFrom));
         Border strip = ToolBars.Side(newBranch, update, delete, favorite, navigate);
-        Border top = ToolBars.Top(search);
+        Border top = ToolBars.Filter(search);
+        ListFilter.Over(search, list);
         Children.Add(strip);
         Children.Add(top);
         Children.Add(list);
@@ -749,7 +749,7 @@ public sealed class BranchesPanel : DockPanel
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, name, tracked } };
         return row.Showing<BranchNode>(node =>
         {
-            row.Margin = new Thickness(node.Depth * Gaps.Indent, 0, 0, 0);
+            row.Margin = ListRow.Indent(node.Depth);
             chevron.Expands = node.IsGroup;
             chevron.IsOpen = node.IsExpanded;
             mark.IsVisible = node.Kind is BranchNodeKind.Ref or BranchNodeKind.Head or BranchNodeKind.Worktree;
