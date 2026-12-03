@@ -567,16 +567,20 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>A row's mark, its icon and colour by the theme's keys: none for the rows round the moments.</summary>
     private static (string? Icon, string? Colour) MarkOf(TimelineRow row) => row.Place switch
     {
-        TimelinePlace.Live => (IconKeys.Pause, null),
-        TimelinePlace.Moment => row.Moment!.Kind switch
-        {
-            DapMomentKinds.Call => (IconKeys.StepInto, null),
-            DapMomentKinds.Return => (IconKeys.StepOut, null),
-            DapMomentKinds.Thrown => (IconKeys.Error, TokenKeys.Error),
-            DapMomentKinds.Caught => (IconKeys.Problems, TokenKeys.Error),
-            _ => (IconKeys.Breakpoints, null),
-        },
+        TimelinePlace.Live => (IconKeys.Pause, TokenKeys.Icon),
+        TimelinePlace.Moment => KindMark(row.Moment!.Kind),
         _ => (null, null),
+    };
+
+    /// <summary>A moment's kind's mark, its icon and colour by the theme's keys, as its row and the overview's lane show it:
+    /// an exception thrown or caught in the error's colour, a call, a return and a breakpoint passed in the icons'.</summary>
+    public static (string Icon, string Colour) KindMark(string kind) => kind switch
+    {
+        DapMomentKinds.Call => (IconKeys.StepInto, TokenKeys.Icon),
+        DapMomentKinds.Return => (IconKeys.StepOut, TokenKeys.Icon),
+        DapMomentKinds.Thrown => (IconKeys.Error, TokenKeys.Error),
+        DapMomentKinds.Caught => (IconKeys.Problems, TokenKeys.Error),
+        _ => (IconKeys.Breakpoints, TokenKeys.Icon),
     };
 
     /// <summary>How long before the stop a moment was recorded, the program's own time, as its row says it ("−600 ms").</summary>

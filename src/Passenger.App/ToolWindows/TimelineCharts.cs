@@ -101,6 +101,12 @@ public sealed class TimelineOverview : TimelineChart
     private const double LaneHeight = 6;
     private const double LaneGap = Gaps.Hair;
 
+    /// <summary>The breakpoints passed lane's colour and the exceptions', each its moments' rows' mark's.</summary>
+    internal static readonly string PassedColour = DebugView.KindMark(DapMomentKinds.Passed).Colour;
+
+    /// <inheritdoc cref="PassedColour"/>
+    internal static readonly string ErrorsColour = DebugView.KindMark(DapMomentKinds.Thrown).Colour;
+
     private readonly Chart chart;
 
     /// <summary>The lanes' swatches, calls, breakpoints passed and exceptions, each named by its tip.</summary>
@@ -110,7 +116,7 @@ public sealed class TimelineOverview : TimelineChart
     {
         Height = 3 * LaneHeight + 2 * LaneGap;
         StackPanel marks = new() { Spacing = LaneGap, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-        foreach (string colour in new[] { TokenKeys.Accent, TokenKeys.Editor_Breakpoint, TokenKeys.Error })
+        foreach (string colour in new[] { TokenKeys.Accent, PassedColour, ErrorsColour })
         {
             // Each lane's swatch, in its colour, names it in its tip.
             Border swatch = new() { Width = 2 * LaneHeight, Height = LaneHeight, Margin = new Thickness(0, 0, Gaps.Small, 0) };
@@ -207,8 +213,8 @@ public sealed class TimelineOverview : TimelineChart
             int bins = read.Calls.Count;
             int most = Math.Max(1, read.Calls.Max());
             IBrush calls = Tokens.Brush(this, TokenKeys.Accent);
-            IBrush passed = Tokens.Brush(this, TokenKeys.Editor_Breakpoint);
-            IBrush errors = Tokens.Brush(this, TokenKeys.Error);
+            IBrush passed = Tokens.Brush(this, PassedColour);
+            IBrush errors = Tokens.Brush(this, ErrorsColour);
             for (int bin = 0; bin < bins; bin++)
             {
                 if (read.Calls[bin] == 0 && read.Passed[bin] == 0 && read.Errors[bin] == 0)

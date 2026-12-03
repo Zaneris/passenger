@@ -609,6 +609,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             == ("1 2 3 4", "10 20 27 36", "4 calls of Price"),
             $"Price's calls read {string.Join(" ", Calls().Select(c => c.Values.Single()))} returning {string.Join(" ", Calls().Select(c => c.Result))} under {view.TimelineWords}, "
             + "where it was called with 1 to 4, returned 10, 20, 27 and 36, and the Timeline says so");
+        // The overview's lanes for breakpoints passed and exceptions take the colours their rows mark those moments in.
+        Avalonia.Media.Color Token(string key) => view.TryFindResource(key, view.ActualThemeVariant, out object? found) && found is Avalonia.Media.ISolidColorBrush brush ? brush.Color : default;
+        Avalonia.Media.Color[] lanes = [.. view.Overview.GetVisualDescendants().OfType<Border>().Where(b => b.Width == b.Height * 2).Select(b => (b.Background as Avalonia.Media.ISolidColorBrush)?.Color ?? default)];
+        Assert.True(lanes.Length == 3 && lanes[1] == Token(DebugView.KindMark(DapMomentKinds.Passed).Colour) && lanes[2] == Token(DebugView.KindMark(DapMomentKinds.Thrown).Colour)
+            && lanes[1] == Token(TokenKeys.Icon),
+            $"The overview's lanes are {string.Join(", ", lanes)}, where breakpoints passed take the icons' colour their rows mark them in, {Token(TokenKeys.Icon)}, and exceptions the error's");
         // At the docked window's own height the rows come first: room for five under their titles, the overview over them.
         Assert.True(view.CallsList.Bounds.Height >= DebugView.RowsKept * ListRow.Height && view.Overview.IsEffectivelyVisible,
             $"The calls list is {view.CallsList.Bounds.Height} high with the overview {(view.Overview.IsEffectivelyVisible ? "shown" : "hidden")}, "
