@@ -212,8 +212,9 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     break;
                 case "--language":
                     string tag = Value(args, ref i, flag);
+                    // The pseudo-locales are taken but never offered: they are a translator's check, not a language to read.
                     language = UiLanguage.Of(tag, Settings.LanguageSetting.Carried) ?? throw new MalformedException(CommandLineWords.LanguageTakes(
-                        Words.Verbatim(string.Join(", ", Settings.LanguageSetting.Values.OfType<string>().Append(UiLanguage.PseudoTag).Append(UiLanguage.MirroredTag))), Words.Verbatim(tag)));
+                        Words.Verbatim(string.Join(", ", Settings.LanguageSetting.Values.OfType<string>())), Words.Verbatim(tag)));
                     break;
                 case "--screenshot":
                     shot = Value(args, ref i, flag);
