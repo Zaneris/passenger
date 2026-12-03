@@ -1084,10 +1084,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>RecordedEdges catches what recursions throw, one deeper than a thread's calls are followed, gives a method a
-    /// ref past a buffer's end, another a struct as an object, then calls Go of two libraries in turn, each in a collectible
-    /// load context unloaded before the next, given its argument as an object, the system mapping one where the other lay.
-    /// Debugged recording it runs as it does alone: the catcher's calls after each throw stand inside it, the ref's call says
-    /// it was not read, each Go's calls hold their own values, and each boxed value reads as Variables reads it.</summary>
+    /// ref past a buffer's end, another a struct as an object, calls Go of two libraries in turn, each in a collectible load
+    /// context unloaded before the next, given its argument as an object, then gives a method an object of a type unloaded
+    /// after. Debugged recording it runs as it does alone: the catcher's calls after each throw stand inside it, the ref's
+    /// call says it was not read, each Go's calls hold their own values, each boxed value and the object read as given.</summary>
     private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
     {
         string folder = TestFolders.Create("edges-");
@@ -1142,10 +1142,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             string members = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == spot).Select(r => $"{r.Name} = {r.Value}"));
             Assert.True((spot.Value, spot.Type, members) == ("{Spot}", "Spot", "X = 3, Y = -4"),
                 $"Told's boxed struct reads {spot.Value} as {spot.Type} with {members}, where it was given a Spot of X 3 and Y -4");
+            // An object of a type its collectible assembly took with it as it unloaded reads as it was given, read as it unloaded.
+            Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith("Took(", StringComparison.Ordinal) == true)));
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith("Took(", StringComparison.Ordinal) == true && Row(window, "shape") is not null, "Took's call shown as a past stop");
+            VariableNode shape = Row(window, "shape")!;
+            Ui.Await(debug.Tree.Expand(shape), "the unloaded type's object's members to open");
+            string sides = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == shape).Select(r => $"{r.Name} = {r.Value}"));
+            Assert.True((shape.Value, shape.Type, sides) == ("{Shape}", "Shape", "Sides = 4"),
+                $"Took's object, whose type unloaded with its assembly before the stop, reads {shape.Value} as {shape.Type} with {sides}, where it was given a Shape of 4 sides");
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program debugged recording to end");
             string said = debug.Console.Document.Snapshot.ToString();
-            Assert.True(said.Contains("round 3 unloaded", StringComparison.Ordinal) && said.Contains("done", StringComparison.Ordinal),
+            Assert.True(said.Contains("round 3 unloaded", StringComparison.Ordinal) && said.Contains("made True", StringComparison.Ordinal) && said.Contains("done", StringComparison.Ordinal),
                 $"Debugged recording, the program did not run to its end as it does alone; its console says:\n{said}");
         }
         finally

@@ -409,6 +409,7 @@ public partial class ManagedDebugger
         ICorDebugModule corModule = unloadModuleEvent.Module;
         if (LetGoOfEvaluationModule(corModule) || FindModule(corModule, reread: false) is not { } moduleInfo)
         {
+            RecordingUnloaded(null);
             Continue(clearVariables: false);
             return;
         }

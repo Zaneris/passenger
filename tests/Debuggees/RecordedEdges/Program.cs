@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
@@ -6,7 +7,8 @@ using System.Runtime.Loader;
 // Recursions throwing to a catch, one deeper than the recorder follows a thread's calls; a ref to an int just past a
 // buffer whose next page cannot be read, given to a method that never reads it; a struct given as an object; then two
 // libraries, each loaded into a collectible load context unloaded before the next, so the system may map one where the
-// other lay, each given its argument as an object (a long boxed). Recorded, the program runs as it does alone.
+// other lay, each given its argument as an object (a long boxed); then an object of a type made in a collectible
+// assembly, given to a method before the assembly unloads. Recorded, the program runs as it does alone.
 Console.WriteLine($"after throws {Thrown(520)} {Thrown(3)}");
 unsafe
 {
@@ -30,6 +32,7 @@ for (int round = 0; round < 4; round++)
     }
     lay.Add(at);
 }
+Console.WriteLine($"made {Made()}");
 Console.WriteLine("done");
 
 static int Peek(ref int at) => 1;
@@ -52,6 +55,34 @@ static int Thrown(int depth)
 static int Down(int n) => n == 0 ? throw new InvalidOperationException("deep") : 1 + Down(n - 1);
 
 static int After(int n) => n;
+
+// Whether the collectible assembly a Shape was made in, one given to Took, unloaded.
+[MethodImpl(MethodImplOptions.NoInlining)]
+static bool Made()
+{
+    WeakReference made = Shaped();
+    for (int i = 0; i < 20 && made.IsAlive; i++)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+    return !made.IsAlive;
+}
+
+// A Shape of 4 sides, its type made in a collectible assembly, given to Took: the assembly, held by nothing after.
+[MethodImpl(MethodImplOptions.NoInlining)]
+static WeakReference Shaped()
+{
+    AssemblyBuilder built = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("RecordedShapes"), AssemblyBuilderAccess.RunAndCollect);
+    TypeBuilder shape = built.DefineDynamicModule("RecordedShapes").DefineType("Shape", TypeAttributes.Public);
+    shape.DefineField("Sides", typeof(int), FieldAttributes.Public);
+    object made = Activator.CreateInstance(shape.CreateType())!;
+    made.GetType().GetField("Sides")!.SetValue(made, 4);
+    Took(made);
+    return new WeakReference(built);
+}
+
+static int Took(object shape) => 1;
 
 // Where a page that can be read ends, the page after it reserved and unreadable.
 static unsafe int* PastEnd()

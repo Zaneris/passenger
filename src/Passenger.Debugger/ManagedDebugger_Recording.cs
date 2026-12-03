@@ -221,14 +221,17 @@ public partial class ManagedDebugger
         _logger?.Invoke(planned is not null ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
 
-    /// <summary>A module unloading, at its event's stop: a planned one's calls read into moments while its metadata is at
-    /// hand, then its plan let go on both sides, so a module loaded where its image lay records by its own plan alone; and
-    /// every method table read so far forgotten, as its types' may be freed (<see cref="ForgetTables"/>).</summary>
-    private void RecordingUnloaded(ModuleInfo module)
+    /// <summary>A module unloading (null for one the debugger never read), at its event's stop, which the runtime sends before
+    /// it frees the module's types: what the ring holds read into moments while every type it names is loaded and a planned
+    /// module's metadata at hand, then a planned one's plan let go on both sides, so a module loaded where its image lay
+    /// records by its own plan alone; and every method table read so far forgotten, as its types' may be freed
+    /// (<see cref="ForgetTables"/>).</summary>
+    private void RecordingUnloaded(ModuleInfo? module)
     {
-        if (_recorder is { } region && _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is { Value: not null } unloaded)
+        ReadRecorded();
+        if (_recorder is { } region && module is not null
+            && _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is { Value: not null } unloaded)
         {
-            ReadRecorded();
             RecorderPlans.Unloaded(region, unloaded.Key);
             _plannedModules.Remove(unloaded.Key);
         }
