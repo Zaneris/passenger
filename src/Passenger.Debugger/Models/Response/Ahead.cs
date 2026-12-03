@@ -9,5 +9,5 @@ public sealed record AheadRead(string Path, IReadOnlyList<AheadSpan> WontRun, IR
 /// <summary>A piece of code a stop's method won't run.</summary>
 public sealed record AheadSpan(int Line, int Column, int EndLine, int EndColumn);
 
-/// <summary>The value a local will hold after a line ahead runs.</summary>
+/// <summary>The value a local will hold after a line ahead runs, or after the stop's own line runs from the stop.</summary>
 public sealed record AheadValue(int Line, string Name, string Value);

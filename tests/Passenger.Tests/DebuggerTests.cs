@@ -2227,7 +2227,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>A stop above ifs and a switch whose conditions read a hidden base field, a float's sum, an unsigned value made
     /// real and a local fades each else not taken, and the switch's other sections, shows the value a local ahead will take,
-    /// and leaves both branches of an if comparing or testing a method's result as they are; debug_state names the lines faded.</summary>
+    /// and leaves both branches of an if comparing or testing a method's result as they are; debug_state names the lines faded.
+    /// A stop's own line shows what it will give a local: after its value now where it assigns one, in place of the
+    /// unassigned default where it declares one.</summary>
     private void A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead()
     {
         const string Source = "int mode = 2;\nstring name = \"tea\"; Base hidden = new Derived();\nif (hidden.Status > 0)\n{\n    name += \" shown\";\n}\nelse\n{\n"
@@ -2244,6 +2246,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.True(window.Settings.GreyCodeAhead, "A stop does not grey the code ahead it won't run by default");
         window.Debugger.Breakpoints.Toggle(Program, 2);
+        window.Debugger.Breakpoints.Toggle(Program, Line("\"coffee\""));
+        window.Debugger.Breakpoints.Toggle(Program, Line("int doubled"));
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the stop above the if");
         Ui.WaitFor(() => editor.Faded.Count > 0, "the code the stop won't run faded");
@@ -2261,9 +2265,23 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"debug_state said the lines {string.Join(", ", told.WontRun ?? [])} won't run, where they hold line {water}'s water and line {one}'s one, not line {check}'s checked");
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.Faded.Count > 0, "the code ahead faded again after the step");
+        // A line assigning name shows its value now and the one it will take; one declaring doubled, the one ahead alone.
+        Ahead(Line("\"coffee\""), "name: \"tea shown\" → \"coffee\"", "name", "the stop assigning name");
+        Ahead(Line("int doubled"), "doubled → 4", "doubled", "the stop declaring doubled");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State != DebugState.Paused && editor.Faded.Count == 0, "the faded code cleared as the program runs on");
         window.Close();
+
+        void Ahead(int line, string shown, string name, string what)
+        {
+            int stops = window.Debugger.Session!.Stops;
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } session && session.Stops > stops
+                && editor.LineAnnotations.Any(a => a.Line == line && a.Text.English == shown),
+                () => $"{what} to show {shown} after its line, where it shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == line).Select(a => a.Text.English))}");
+            Assert.True(editor.LineAnnotations.Count(a => a.Line == line && a.Text.English.StartsWith(name, StringComparison.Ordinal)) == 1,
+                $"At {what} its line shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == line).Select(a => a.Text.English))}, where it names {name} once");
+        }
 
         // Whether an agent's path:line or path:first-last names a line.
         static bool Covered(IReadOnlyList<string> said, int line) => said.Any(entry => entry[(entry.LastIndexOf(':') + 1)..].Split('-') is var bounds
@@ -2328,7 +2346,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         Assert.Contains(new LineAnnotation(0, "total: 0", LineAnnotationLook.Muted), editor.LineAnnotations);
         Assert.Contains(new LineAnnotation(1, "i: 1", LineAnnotationLook.Muted), editor.LineAnnotations);
-        Assert.Contains(new LineAnnotation(3, "total: 0", LineAnnotationLook.Muted), editor.LineAnnotations);
+        // The stop's own line shows total now and what the line gives it as it runs from the stop, never a later turn's.
+        Ui.WaitFor(() => editor.LineAnnotations.Contains(new LineAnnotation(3, "total: 0 → 1", LineAnnotationLook.Muted)),
+            () => $"the stop's line to show total now and the 1 it is about to take, where it shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == 3).Select(a => a.Text.English))}");
         Assert.DoesNotContain(editor.LineAnnotations, a => a.Line > 3);
         LineAnnotation began = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.Chip);
         Assert.True(began.Line == 3 && began.Text.English.EndsWith(" since debugging began", StringComparison.Ordinal),
@@ -2761,7 +2781,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("0", Value(window, "total"));
         Assert.Contains(new LineMark(4, LineMarkKind.BreakpointBound), editor.LineMarks);
         Assert.Contains(new LineMark(4, LineMarkKind.ExecutionPoint), editor.LineMarks);
-        Assert.Contains(new LineAnnotation(4, "total: 0", LineAnnotationLook.Muted), editor.LineAnnotations);
+        Ui.WaitFor(() => editor.LineAnnotations.Contains(new LineAnnotation(4, "total: 0 → 1", LineAnnotationLook.Muted)),
+            () => $"total now and the value its line gives it after the stop's line, where it shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == 4).Select(a => a.Text.English))}");
         // The debugger names the compiler's line 9; the frame's row, and the stack copied from it, the editor's 5.
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
         Assert.Equal(9, view.Frames[0].Line);

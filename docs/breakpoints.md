@@ -205,7 +205,9 @@ At a stop, Passenger's .NET debugger reads its top frame's method on from where 
 holds (locals, arguments, fields, constants and operators, read as a snapshot reads them, running none of the program's
 code), each branch taken as those values decide, and the editor fades the code it won't run: an if's other branch, a
 switch's other sections, a loop that won't turn, what an early return or a throw skips. The values its locals will take
-on the lines ahead are shown after those lines, as inline values are. A condition only a call could answer (a method, a
+on the lines ahead are shown after those lines, as inline values are, and on the stop's own line after an arrow: after
+the value a local has now where the line assigns it again (`total: 10 → 15`), in its place where the line declares it
+(`score → 60`), as a local has no value of its own until its declaration runs. A condition only a call could answer (a method, a
 property with a body) leaves the rest of the method as it is, never guessed. It is read again at every stop and step and
 cleared once the program runs on; Settings › Build, Run and Debug › Debugger's Gray the code a stop won't run turns it off. An agent's `debug_state`
 names the lines in `wontRun` and the values in `valuesAhead`.

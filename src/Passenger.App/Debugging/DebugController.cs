@@ -3818,10 +3818,11 @@ public sealed partial class DebugController : IDisposable
             }
             TextPosition place = Current(document.Path, current);
             int line = place.Line;
-            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, place, values, past ? null : changedShown) : [];
-            // The code ahead a live stop won't run is faded, and the values its locals will take shown after their lines.
+            // The code ahead a live stop won't run is faded, the values its locals will take after their lines, the stop's in its own.
+            (IReadOnlyList<LineAnnotation> after, IReadOnlyDictionary<string, string> here) = past ? ([], new Dictionary<string, string>()) : ValuesAhead(document, current, line);
+            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, place, values, past ? null : changedShown, here) : [];
             document.Faded = past ? [] : FadedAhead(document, current);
-            inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];
+            inline = [.. inline, .. after];
             // A recorded return's value on its line, before the values its arguments had.
             inline = returned is { } value ? [new LineAnnotation(line, value, LineAnnotationLook.Chip), .. inline] : inline;
             // Its message is the card's under the line, which the line names by its type and how it was thrown.

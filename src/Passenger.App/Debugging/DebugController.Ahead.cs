@@ -102,15 +102,28 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>The values the frame's locals will take on the lines ahead of its stop, after those lines.</summary>
-    private IReadOnlyList<LineAnnotation> ValuesAhead(OpenDocument document, DapStackFrame current, int stopLine)
+    /// <summary>The values the frame's locals will take on the lines ahead of its stop, after those lines, and on the stop's
+    /// own line, by name, which its inline values show beside the values now (<see cref="InlineValues.For"/>).</summary>
+    private (IReadOnlyList<LineAnnotation> After, IReadOnlyDictionary<string, string> Here) ValuesAhead(OpenDocument document, DapStackFrame current, int stopLine)
     {
+        Dictionary<string, string> here = [];
         if (aheadShown is not { } ahead || ahead.Frame.Id != current.Id)
         {
-            return [];
+            return ([], here);
         }
-        return [.. ahead.Read.Values
-            .Select(value => new LineAnnotation(Current(document.Path, value.Line - 1), $"{value.Name}: {InlineValues.Cut(value.Value)}", LineAnnotationLook.Muted))
-            .Where(annotation => annotation.Line > stopLine)];
+        List<LineAnnotation> after = [];
+        foreach (DapAheadValue value in ahead.Read.Values)
+        {
+            int line = Current(document.Path, value.Line - 1);
+            if (line == stopLine)
+            {
+                here[value.Name] = value.Value;
+            }
+            else if (line > stopLine)
+            {
+                after.Add(new LineAnnotation(line, $"{value.Name}: {InlineValues.Cut(value.Value)}", LineAnnotationLook.Muted));
+            }
+        }
+        return (after, here);
     }
 }

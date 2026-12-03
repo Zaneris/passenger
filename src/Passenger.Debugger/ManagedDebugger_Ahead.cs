@@ -12,7 +12,7 @@ namespace Passenger.Debugger;
 /// (locals, arguments, fields, constants and operators, read as a snapshot reads them, running nothing), each branch taken
 /// as those values decide, until the method returns or a value can only be known by running code (a call's result, a branch
 /// on one). What that path never reaches, nor any path on from where it could no longer tell (handlers included), won't
-/// run; the values its locals take on the way are kept by line.</summary>
+/// run; the values its locals take on the way are kept by line, the stop's own line's as it runs from the stop.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>How many instructions the path is followed for, a loop's turns included, before it is no longer told.</summary>
@@ -76,6 +76,8 @@ public partial class ManagedDebugger
         /// <summary>Whether code the path could not follow ran, which may have changed any field.</summary>
         private bool heapMoved;
         private readonly List<(int Offset, int Local, Held Value)> stored = [];
+        /// <summary>How many of <see cref="stored"/> the path made before it first left the stop's line.</summary>
+        private int storedAtStop = -1;
 
         public AheadRead? Read()
         {
@@ -100,10 +102,20 @@ public partial class ManagedDebugger
             }
             HashSet<int> visited = [];
             int? unsure = null;
+            int? stopLine = LineOf(points, ip);
+            Dictionary<int, int> lineAt = [];
+            foreach (ModuleMetadataReader.Point point in points.Where(p => !p.IsHidden))
+            {
+                lineAt.TryAdd(point.Offset, point.StartLine);
+            }
             for (int steps = 0; ; steps++)
             {
                 CilInstruction instruction = code[at];
                 visited.Add(instruction.Offset);
+                if (storedAtStop < 0 && lineAt.TryGetValue(instruction.Offset, out int line) && line != stopLine)
+                {
+                    storedAtStop = stored.Count;
+                }
                 int? next = steps < MostAheadSteps ? Step(instruction, code, at, regions) : null;
                 if (next is not int goes)
                 {
@@ -124,7 +136,7 @@ public partial class ManagedDebugger
             // From where it could no longer tell, anything reachable may run; a handler may run wherever the path went.
             HashSet<int> mayRun = Reached(unsure is int from ? [from] : [], code, index, regions, visited);
             List<AheadSpan> wontRun = WontRun(points, code, ahead, visited, mayRun);
-            return new AheadRead(path, wontRun, ValuesAhead(points), unsure is int stoppedAt && LineOf(points, stoppedAt) is int line ? line : null);
+            return new AheadRead(path, wontRun, ValuesAhead(points, stopLine), unsure is int stoppedAt && LineOf(points, stoppedAt) is int unsureLine ? unsureLine : null);
         }
 
         /// <summary>Runs one instruction: the offset the path goes on at, -1 where the method returns, null where it can no
@@ -809,13 +821,16 @@ public partial class ManagedDebugger
         private static int? LineOf(IReadOnlyList<ModuleMetadataReader.Point> points, int offset) =>
             points.LastOrDefault(p => !p.IsHidden && p.Offset <= offset) is { Document: not null } point ? point.StartLine : null;
 
-        /// <summary>The last value each named local of a number, a bool, a char or a string takes on each line the path runs.</summary>
-        private List<AheadValue> ValuesAhead(IReadOnlyList<ModuleMetadataReader.Point> points)
+        /// <summary>The last value each named local of a number, a bool, a char or a string takes on each line the path runs; on
+        /// the stop's line, as it runs from the stop, before the path first leaves it, never on a later turn of a loop.</summary>
+        private List<AheadValue> ValuesAhead(IReadOnlyList<ModuleMetadataReader.Point> points, int? stopLine)
         {
             Dictionary<(int Line, string Name), string> shown = [];
-            foreach ((int offset, int local, Held value) in stored)
+            int first = storedAtStop < 0 ? stored.Count : storedAtStop;
+            foreach ((int at, (int offset, int local, Held value)) in stored.Index())
             {
-                if (LineOf(points, offset) is not int line || module.MetadataReader.GetLocalVariableName(token, local, offset, version) is not { } name
+                if (LineOf(points, offset) is not int line || line == stopLine && at >= first
+                    || module.MetadataReader.GetLocalVariableName(token, local, offset, version) is not { } name
                     || debugger.TryLocalOf(frame, local) is not { } declared || Said(declared.Type, value) is not { } said)
                 {
                     continue;
