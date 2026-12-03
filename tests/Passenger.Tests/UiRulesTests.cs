@@ -5749,6 +5749,41 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(named, "        Avalonia.Automation.AutomationProperties.SetName(snapshots, SnapshotsTab);");
     }
 
+    /// <summary>What work came to is told in the status bar (Working.Tell, a refusal through Refuse), and what a list or a
+    /// page of rows comes to is said at its top (MutedText.Summary): a muted line docked at a tool window's or a tab's foot
+    /// repeats the status bar, or says a summary where no other says one, and goes stale beside it. One outside a dialog or
+    /// a popup fails here, naming its line.</summary>
+    [Fact]
+    public void No_muted_line_stands_at_a_panes_foot_beside_the_status_bar()
+    {
+        Regex docked = new(@"\bSetDock\(\s*(\w+)\s*,\s*Dock\.Bottom\s*\)");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !Regex.IsMatch(f.Path, @"(?:Dialog|Popups?)\.cs$"))
+            .SelectMany(f => docked.Matches(f.Text).Where(m => Muted(m.Groups[1].Value).IsMatch(f.Text)).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(found.Length == 0, $"{found.Length} panes keep a muted line at their foot beside the status bar: tell what work came to through "
+            + $"Working.Tell or Refuse, and say a list's summary at its top through MutedText.Summary:\n{string.Join("\n", found)}");
+        Assert.Matches(Muted("status"), "    private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };");
+        Assert.Matches(Muted("said"), "    private readonly TextBlock said = MutedText.Wrapped(string.Empty);");
+
+        // A control of that name made as muted words.
+        static Regex Muted(string name) => new($@"\b{name}\s*=\s*(?:MutedText\.\w+\(|new\s+(?:WrappingWords|TextBlock)\s*(?:\(\))?\s*\{{[^;]*StyleClasses\.Muted)");
+    }
+
+    /// <summary>Every grid in an editor tab (a table's data, a console's results, a CSV's or a workbook's table) stands on one
+    /// page, TablePage: its bars all of one kind, shaded over the editor, and the grid under them edge to edge. A source making
+    /// a grid outside a dialog that frames it, or lays a bar over it other than TablePage's, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_grid_in_an_editor_tab_stands_on_a_TablePage()
+    {
+        Regex makes = new(@"\bnew\s+CellGrid\b|\bCellGrid\s+\w+\s*(?:\{\s*get;\s*\}\s*)?=\s*new\b");
+        Regex own = new(@"\bStyleClasses\.Framed\b|\bToolBars\.(?:Top|OverEditor)\(");
+        List<(string Path, string Text)> grids = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("Dialog.cs", StringComparison.Ordinal)
+            && !f.Path.EndsWith("/CellGrid.cs", StringComparison.Ordinal) && makes.IsMatch(f.Text))];
+        string[] found = [.. grids.SelectMany(f => own.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(grids.Count >= 3, $"Only {grids.Count} sources make a grid outside a dialog: the search no longer finds the table tab, the console and the table viewer");
+        Assert.True(found.Length == 0, $"{found.Length} grids of an editor tab are framed or under a bar of their own kind, so one grid runs edge to edge "
+            + $"and another sits in a frame, one bar shaded and the next not: lay each out with TablePage.Of and its bars with TablePage.Bar:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>Muted words are made one way, by the muted class (MutedText, or the class on a TextBlock of its own), so a
     /// change to how muted words look is made once: a TextBlock's foreground bound by hand to the muted colour fails here.</summary>
     [Gate]

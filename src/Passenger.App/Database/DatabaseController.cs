@@ -9,7 +9,7 @@ namespace Passenger.App.Database;
 /// <summary>A window's database connections, those found in the open folder and those made by hand (kept for the folder,
 /// their secrets in the system's credential store), and the reads the explorer asks of them, one at a time, each holding
 /// a <see cref="Working"/>. Nothing connects until the person asks: finding connections reads only the folder's files.</summary>
-public sealed class DatabaseController(ActionWork work, Action<Words> say)
+public sealed class DatabaseController(ActionWork work, Action<Words> say, Action<Words> refuse)
 {
     /// <summary>The service the system's credential store keeps each connection's secret parts under, by its id.</summary>
     public const string CredentialService = "Passenger database connection";
@@ -837,7 +837,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
     {
         UiThread.Check();
         Said = why;
-        say(why);
+        refuse(why);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

@@ -47,7 +47,7 @@ public sealed class CoverageView : DockPanel
     private readonly TreeList list;
     private readonly EmptyState placeholder;
     private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterCoverage);
-    private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
+    private readonly TextBlock summary = MutedText.Summary();
     private readonly ColumnTitles titles;
     private readonly Panel table;
     private List<CoverageRow> top = [];
@@ -60,9 +60,6 @@ public sealed class CoverageView : DockPanel
     public CoverageView()
     {
         TypedText.Hear(filter, List);
-        // Its own wrapped line under the filter, as the window is often narrow beside the editor.
-        summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
-        DockPanel.SetDock(summary, Dock.Top);
         Children.Add(ToolBars.Side(
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, ActionTitles.ExportCoverage, Request),
@@ -131,9 +128,8 @@ public sealed class CoverageView : DockPanel
         report = measured;
         unmeasured = leftOut;
         Words? said = measured?.Said;
-        ShownWords.Set(summary, TextBlock.TextProperty, said is null ? null
+        MutedText.Say(summary, said is null ? null
             : (leftOut.Count == 0 ? said : Clauses.Then(said, ToolWindowWords.NotMeasured(Plural.Listed(Words.Names(leftOut))))).Capitalized());
-        summary.IsVisible = said is not null;
         List();
     }
 

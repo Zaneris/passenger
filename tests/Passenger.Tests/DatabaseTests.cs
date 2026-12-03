@@ -99,7 +99,9 @@ public sealed partial class DatabaseTests
                 Ui.Await(Explorer(window).ToggleAsync(missing), "Missing to fail to open");
                 Assert.False(missing.IsExpanded);
                 Assert.Contains("Database operation failed", LogsTests.WholeIdeLog(), StringComparison.Ordinal);
-                Assert.Equal(window.Database.Said.English, Explorer(window).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "DatabaseStatus").Text);
+                // Said once, in the status bar, where a line at the tree's foot said it again.
+                Assert.Equal(window.Database.Said.Shown, window.Status);
+                Assert.DoesNotContain(Explorer(window).GetVisualDescendants().OfType<TextBlock>(), t => t.Text == window.Database.Said.Shown);
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")));
             });
             Flow.Step("typing in the tree filters the rows read to those whose names hold the words, Down gives the tree the keys on the first, "
@@ -235,7 +237,7 @@ public sealed partial class DatabaseTests
                 Write(window, grid, (0, 1), "Must not overwrite");
                 Sql(folder, "UPDATE Products SET Name='Changed elsewhere' WHERE Id=1");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => Tab<TextBlock>(window, "DatabaseTabStatus").Text?.Contains("changed since it was read", StringComparison.Ordinal) == true, () => data.Said.English);
+                Ui.WaitFor(() => window.Status?.Contains("changed since it was read", StringComparison.Ordinal) == true, () => $"{data.Said.English}, the status bar saying '{window.Status}'");
                 Assert.Equal("Changed elsewhere", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 Assert.Equal("Product 2", Scalar(folder, "SELECT Name FROM Products WHERE Id=2"));
                 Assert.False(data.Edits.IsEmpty, "The changes refused were dropped");
@@ -842,7 +844,12 @@ public sealed partial class DatabaseTests
                 CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
                 grid.Choose((0, 1), (0, 1));
                 Assert.False(grid.BeginWriting(), "A cell of a read-only connection's table opened for writing");
-                Assert.Equal(Refusals.ReadOnlyConnection("Shop").Shown, Tab<TextBlock>(window, "DatabaseTabStatus").Text);
+                Assert.Equal(Refusals.ReadOnlyConnection("Shop").Shown, window.Status);
+                // What the tab shows is said over its rows, never at its foot beside the status bar.
+                TextBlock summary = Tab<TextBlock>(window, "DatabaseTabSummary");
+                Assert.True(summary.Text?.StartsWith("Rows 1–100", StringComparison.Ordinal) == true && summary.IsEffectivelyVisible
+                    && Avalonia.VisualExtensions.TranslatePoint(summary, default, grid)!.Value.Y < 0,
+                    $"The table tab's summary says '{summary.Text}' {(Avalonia.VisualExtensions.TranslatePoint(summary, default, grid)!.Value.Y < 0 ? "over" : "under")} its rows, where it says the page shown over them");
                 Assert.Equal(Refusals.ReadOnlyConnection("Shop").Shown, window.Actions.Run(AppActions.DatabaseAddRow)?.Shown);
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
                 Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");

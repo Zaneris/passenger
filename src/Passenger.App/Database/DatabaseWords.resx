@@ -58,11 +58,11 @@
   </data>
   <data name="LoadingTable" xml:space="preserve">
     <value>Loading table…</value>
-    <comment>Under a table tab's rows before its first page is read.</comment>
+    <comment>What a table tab says before its first page is read.</comment>
   </data>
   <data name="ReadingTable" xml:space="preserve">
     <value>Reading table…</value>
-    <comment>Under a table tab's rows while a page is read.</comment>
+    <comment>What a table tab says while a page is read.</comment>
   </data>
   <data name="ReadingTableNamed" xml:space="preserve">
     <value>Reading {table}</value>
@@ -70,15 +70,23 @@
   </data>
   <data name="ConnectionChanged" xml:space="preserve">
     <value>The connection changed. Reopen this table from DB Deck.</value>
-    <comment>Under a table tab's rows once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</comment>
+    <comment>What a table tab says once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</comment>
+  </data>
+  <data name="RowsShown" xml:space="preserve">
+    <value>Rows {first, number, integer}–{last, number, integer}</value>
+    <comment>Over a table tab's rows: the page shown, {first} and {last} its first and last rows' numbers.</comment>
+  </data>
+  <data name="RowsShownMore" xml:space="preserve">
+    <value>Rows {first, number, integer}–{last, number, integer} · more available</value>
+    <comment>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</comment>
   </data>
   <data name="TablePage" xml:space="preserve">
     <value>{table} · rows {first, number, integer}–{last, number, integer}</value>
-    <comment>Under a table tab's rows: the page shown, {first} and {last} its first and last rows' numbers.</comment>
+    <comment>The status bar as a table tab's page is read: the page read, {first} and {last} its first and last rows' numbers.</comment>
   </data>
   <data name="TablePageMore" xml:space="preserve">
     <value>{table} · rows {first, number, integer}–{last, number, integer} · more available</value>
-    <comment>Under a table tab's rows: the page shown, with more after it.</comment>
+    <comment>The status bar as a table tab's page is read: the page read, with more after it.</comment>
   </data>
   <data name="ExportsTable" xml:space="preserve">
     <value>Writes every row of {table} to a file, reading them from {connection} a row at a time.</value>
@@ -150,11 +158,11 @@
   </data>
   <data name="ChangesReverted" xml:space="preserve">
     <value>Changes reverted.</value>
-    <comment>Under a table tab's rows once Revert Changes dropped its changes.</comment>
+    <comment>The status bar once Revert Changes dropped a table tab's changes.</comment>
   </data>
   <data name="TableOperationCancelled" xml:space="preserve">
     <value>Table operation canceled.</value>
-    <comment>Under a table tab's rows once Stop ended a read or write.</comment>
+    <comment>The status bar once Stop ended a table tab's read or write.</comment>
   </data>
   <data name="ProductionTable" xml:space="preserve">
     <value>{connection} is marked production: Submit asks before it writes</value>
@@ -162,7 +170,7 @@
   </data>
   <data name="StatusWithChanges" xml:space="preserve">
     <value>{said} · {changes}</value>
-    <comment>Under a table tab's rows: what was read or written, then its changes not yet written (2 rows changed pending).</comment>
+    <comment>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</comment>
   </data>
   <data name="FilterContains" xml:space="preserve">
     <value>Contains</value>

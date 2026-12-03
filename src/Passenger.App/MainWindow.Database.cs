@@ -19,7 +19,7 @@ public partial class MainWindow
 
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said) { ByAgent = () => AgentActs };
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, id => RowMenuItem(id, DatabaseContext),
@@ -617,7 +617,7 @@ public partial class MainWindow
             Editors.Activate(existing);
             return;
         }
-        DatabaseTableTab tab = new(controller, work, source, within, table, action => Request(action), AskProductionAsync);
+        DatabaseTableTab tab = new(controller, work, source, within, table, action => Request(action), AskProductionAsync, said => Say(said), why => Refuse(why));
         Editors.Activate(tab.Document);
         await tab.LoadAsync();
     }

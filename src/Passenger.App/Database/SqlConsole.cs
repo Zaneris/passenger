@@ -224,7 +224,7 @@ public sealed class SqlConsoleView : DockPanel
         transaction.Name = "ConsoleTransaction";
         commit = ToolButtons.Of(AppActions.DatabaseCommit, IconKeys.Commit, ActionTitles.DatabaseCommit, request);
         rollback = ToolButtons.Of(AppActions.DatabaseRollback, IconKeys.Rollback, ActionTitles.DatabaseRollback, request);
-        Border bar = ToolBars.OverEditor(new ToolFlow
+        Border bar = TablePage.Bar(new ToolFlow
         {
             Margin = new Thickness(Gaps.Normal, Gaps.Hair),
             Spacing = Gaps.Small,
@@ -250,15 +250,12 @@ public sealed class SqlConsoleView : DockPanel
             ? TableSort.By(table.Unsorted, by.Column, by.Descending) : grid.Table?.Unsorted;
         export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         export.Name = "ConsoleExport";
-        Border strip = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, 0), Spacing = Gaps.Small, Children = { tabs, filter, export } });
-        Children.Add(bar);
-        Children.Add(marked);
-        Children.Add(strip);
+        Border strip = TablePage.Bar(new ToolFlow { Margin = new Thickness(Gaps.Normal, 0), Spacing = Gaps.Small, Children = { tabs, filter, export } });
         // A document database's results: the grid of their fields, and the chosen document whole beside it.
         results = new PaneSplit(grid, null, "3*,1,2*");
         grid.CaretMoved += (_, _) => FollowDocument();
         grid.TableChanged += (_, _) => FollowDocument();
-        Children.Add(new Border { Classes = { StyleClasses.Framed }, Child = new Panel { Children = { results, outputPlace, historyPlace, plan } } });
+        Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, strip));
     }
 
     /// <summary>The plan's rows shown, for a test to read.</summary>

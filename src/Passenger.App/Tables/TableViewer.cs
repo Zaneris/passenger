@@ -27,7 +27,7 @@ public sealed class TableViewer
 
     public TableViewer()
     {
-        Bar = ToolWindows.ToolBars.OverEditor(new DockPanel
+        Bar = TablePage.Bar(new DockPanel
         {
             Margin = new Thickness(Gaps.Normal, 0),
             Children =

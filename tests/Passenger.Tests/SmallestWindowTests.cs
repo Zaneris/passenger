@@ -42,8 +42,8 @@ public sealed class SmallestWindowTests
         Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width wrapping words break only between words one wider than its room ending in an ellipsis whole in its tip", t => t.In_the_pseudo_locale_at_the_smallest_width_wrapping_words_break_only_between_words_one_wider_than_its_room_ending_in_an_ellipsis_whole_in_its_tip());
     }
 
-    /// <summary>In the pseudo-locale's longer words, with the window at its least width, DB Deck's empty tree, its note of
-    /// the connections it found, the Welcome page's title and a check box's words in Settings at its least width each break
+    /// <summary>In the pseudo-locale's longer words, with the window at its least width, DB Deck's empty tree, the Welcome
+    /// page's title and a check box's words in Settings at its least width each break
     /// only between words, as WrappingWords, a last word wider than their room ending in an ellipsis, whole in its tip, where
     /// it broke inside the word with no hyphen at the room's edge, as a long compound did in German (#2464, #2470, #2472).</summary>
     private void In_the_pseudo_locale_at_the_smallest_width_wrapping_words_break_only_between_words_one_wider_than_its_room_ending_in_an_ellipsis_whole_in_its_tip()
@@ -96,10 +96,6 @@ public sealed class SmallestWindowTests
             EmptyState empty = window.DatabaseExplorer.GetVisualDescendants().OfType<EmptyState>().Single();
             Ui.WaitFor(() => empty.Text == said && empty.IsEffectivelyVisible, () => $"DB Deck's tree to say it has no connections, where it says '{empty.Text}'");
             BetweenWords(empty.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == said), said, "DB Deck's empty tree");
-            string found = Passenger.App.Database.DatabaseWords.NoConnectionsFound.Shown;
-            TextBlock note = window.DatabaseExplorer.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "DatabaseStatus");
-            Ui.WaitFor(() => note.Text == found && note.IsEffectivelyVisible, () => $"DB Deck's note to say it found no connections, where it says '{note.Text}'");
-            BetweenWords(note, found, "DB Deck's note of the connections it found");
         }
         finally
         {

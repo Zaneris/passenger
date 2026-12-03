@@ -110,7 +110,6 @@ public sealed class DatabaseExplorer : DockPanel
     private readonly TreeList list = new() { Name = "DatabaseTree", Classes = { StyleClasses.Tree } };
     private readonly TreeRows<DatabaseNode> rows = [];
     private readonly EmptyState empty = new();
-    private readonly TextBlock said = MutedText.Wrapped(string.Empty);
     private readonly Banner signingIn = new() { Name = "DatabaseSignInCode" };
     private readonly CopyButton copyCode;
     private readonly Button stop;
@@ -128,8 +127,6 @@ public sealed class DatabaseExplorer : DockPanel
         this.item = item;
         this.whyNot = whyNot;
         search.Name = "DatabaseSearch";
-        said.Name = "DatabaseStatus";
-        said.Margin = new Thickness(Gaps.Normal, Gaps.Small);
         stop = ToolButtons.Of(AppActions.DatabaseCancel, IconKeys.Stop, ActionTitles.DatabaseCancel, Request);
         // After the tip's own words are said again as it is shown, so its why stays.
         stop.AttachedToVisualTree += (_, _) => GreyStop();
@@ -141,12 +138,10 @@ public sealed class DatabaseExplorer : DockPanel
             ToolBars.Gap(),
             stop);
         Border top = ToolBars.Filter(search);
-        SetDock(said, Dock.Bottom);
         copyCode = signingIn.Copy(DatabaseWords.CopyCode);
         Children.Add(side);
         Children.Add(top);
         Children.Add(signingIn);
-        Children.Add(said);
         Children.Add(new Panel { Children = { list, empty } });
         list.ItemsSource = rows;
         ReusedRows.Use(list, Row);
@@ -532,7 +527,6 @@ public sealed class DatabaseExplorer : DockPanel
             roots = wanted;
             Filter();
         }
-        ShownWords.Set(said, TextBlock.TextProperty, controller.Said);
         GreyStop();
         SayEmpty();
     }

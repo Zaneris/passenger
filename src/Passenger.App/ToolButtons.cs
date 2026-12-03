@@ -216,4 +216,23 @@ public static class MutedText
         note.Classes.Add(StyleClasses.Caption);
         return note;
     }
+
+    /// <summary>What a list or a page of rows comes to (coverage's shares, the bytes shown, a table's page and its changes),
+    /// said at its top under its bars, wrapping in a narrow window: every such summary stands there, never at the foot,
+    /// where the status bar tells what work came to. Hidden while it says nothing.</summary>
+    public static TextBlock Summary()
+    {
+        TextBlock summary = CaptionWrapped(Words.Verbatim(string.Empty));
+        summary.Margin = new Avalonia.Thickness(Gaps.Normal, Gaps.Small);
+        summary.IsVisible = false;
+        DockPanel.SetDock(summary, Dock.Top);
+        return summary;
+    }
+
+    /// <summary>Says a summary made by <see cref="Summary"/>, or hides it for null.</summary>
+    public static void Say(TextBlock summary, Words? said)
+    {
+        ShownWords.Set(summary, TextBlock.TextProperty, said);
+        summary.IsVisible = said is { Shown.Length: > 0 };
+    }
 }

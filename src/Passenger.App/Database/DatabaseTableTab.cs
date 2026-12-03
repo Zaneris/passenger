@@ -21,6 +21,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private readonly DatabaseSource connection;
     private readonly Action<string> request;
     private readonly Func<Words, Words, Words, Task<bool>> ask;
+    private readonly Action<Words> tell;
+    private readonly Action<Words> refuse;
     private (string Column, bool Descending)? sort;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? operation;
@@ -38,9 +40,13 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <param name="request">Runs one of the window's actions, as its button asks.</param>
     /// <param name="ask">Asks the person a question (its title, words and the answer that goes on), true where they agree.</param>
+    /// <param name="tell">Says in the status bar what something it did of itself came to (changes reverted).</param>
+    /// <param name="refuse">Says why what the person asked of it was refused, as the window says every refusal.</param>
     public DatabaseTableTab(DatabaseController owner, ActionWork work, DatabaseSource connection, string database, DatabaseTable table,
-        Action<string> request, Func<Words, Words, Words, Task<bool>> ask)
+        Action<string> request, Func<Words, Words, Words, Task<bool>> ask, Action<Words> tell, Action<Words> refuse)
     {
+        this.tell = tell;
+        this.refuse = refuse;
         this.owner = owner;
         this.work = work;
         this.connection = connection;
@@ -87,8 +93,14 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// <summary>Whether a read or a write of it is under way.</summary>
     public bool Reading => operation is not null;
 
-    /// <summary>What the tab says under its rows: what was read or written, or why not.</summary>
+    /// <summary>What the tab's work last came to (what was read or written, or why not), which the status bar told, or
+    /// that it reads now.</summary>
     public Words Said => operation is null ? said : DatabaseWords.ReadingTable;
+
+    /// <summary>What its rows come to, said over them: the page shown, then its changes not yet written; null before a page is read.</summary>
+    public Words? Summary => rows is not { } page ? null
+        : (page.More ? (Func<double, double, Words>)DatabaseWords.RowsShownMore : DatabaseWords.RowsShown)(page.Offset + (page.RowCount > 0 ? 1 : 0), page.Offset + page.RowCount)
+            is var read && edits.IsEmpty ? read : DatabaseWords.StatusWithChanges(read, EditsSaid);
 
     /// <summary>The connection as it stands now, its mark too, opening the tab's database.</summary>
     private DatabaseSource Now => (owner.Find(connection.Id) ?? connection).In(Database);
@@ -263,6 +275,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         Edit(PendingEdits.None);
         said = DatabaseWords.ChangesReverted;
+        tell(said);
         Follow();
     }
 
@@ -383,9 +396,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Follow();
     }
 
-    private void Say(Words words)
+    /// <summary>Says why what the person asked was refused, as the window says every refusal.</summary>
+    private void Say(Words why)
     {
-        said = words;
+        said = why;
+        refuse(why);
         Follow();
     }
 
@@ -464,9 +479,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
         TextBox value = SearchBox.Of(DatabaseWords.FilterValue, DatabaseWords.FilterValueName);
         value.Name = "DatabaseFilterValue";
         value.Text = filter?.Value ?? string.Empty;
-        TextBlock status = MutedText.Wrapped(said);
-        status.Name = "DatabaseTabStatus";
-        status.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
+        TextBlock summary = MutedText.Summary();
+        summary.Name = "DatabaseTabSummary";
         Banner marked = new() { Name = "DatabaseTabMark" };
         TextBlock header = MutedText.Wrapped(string.Empty);
         header.Name = "DatabaseTabHeader";
@@ -533,16 +547,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             bar.Children.Add(control);
         }
         bar.Children.Add(more);
-        Border top = ToolBars.OverEditor(bar);
-        DockPanel page = new();
-        DockPanel.SetDock(top, Dock.Top);
-        DockPanel.SetDock(status, Dock.Bottom);
-        DockPanel.SetDock(header, Dock.Top);
-        page.Children.Add(top);
-        page.Children.Add(header);
-        page.Children.Add(marked);
-        page.Children.Add(status);
-        Border framed = new() { Classes = { StyleClasses.Framed }, Child = cells };
+        Control body = cells;
         if (DatabaseKinds.HoldsDocuments(connection.Kind))
         {
             // A collection's documents: the grid of their fields, and the chosen one whole beside it.
@@ -551,12 +556,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ? now.Page.Documents[cells.Caret.Row] : null);
             cells.CaretMoved += (_, _) => FollowChoice();
             cells.TableChanged += (_, _) => FollowChoice();
-            page.Children.Add(new PaneSplit(framed, tree, "3*,1,2*"));
+            body = new PaneSplit(cells, tree, "3*,1,2*");
         }
-        else
-        {
-            page.Children.Add(framed);
-        }
+        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, summary);
         EventHandler following = (_, _) => Paint();
         page.AttachedToVisualTree += (_, _) =>
         {
@@ -643,7 +645,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(now.Name),
                 _ => null,
             });
-            ShownWords.Set(status, TextBlock.TextProperty, edits.IsEmpty || operation is not null ? Said : DatabaseWords.StatusWithChanges(Said, EditsSaid));
+            MutedText.Say(summary, Summary);
             ShownWords.Set(header, TextBlock.TextProperty, Header is { } read ? Containers.ContainerSecrets.InSaid(read) : Words.Verbatim(string.Empty));
             header.IsVisible = Header is not null;
         }

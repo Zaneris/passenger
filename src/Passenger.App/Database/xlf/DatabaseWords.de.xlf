@@ -60,12 +60,12 @@
       <trans-unit id="LoadingTable">
         <source>Loading table…</source>
         <target state="translated" state-qualifier="leveraged-mt">Tabelle wird geladen…</target>
-        <note>Under a table tab's rows before its first page is read.</note>
+        <note>What a table tab says before its first page is read.</note>
       </trans-unit>
       <trans-unit id="ReadingTable">
         <source>Reading table…</source>
         <target state="translated" state-qualifier="leveraged-mt">Tabelle wird gelesen…</target>
-        <note>Under a table tab's rows while a page is read.</note>
+        <note>What a table tab says while a page is read.</note>
       </trans-unit>
       <trans-unit id="ReadingTableNamed">
         <source>Reading {table}</source>
@@ -75,17 +75,27 @@
       <trans-unit id="ConnectionChanged">
         <source>The connection changed. Reopen this table from DB Deck.</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Verbindung hat sich geändert. Öffnen Sie diese Tabelle erneut aus dem DB-Deck.</target>
-        <note>Under a table tab's rows once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</note>
+        <note>What a table tab says once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</note>
+      </trans-unit>
+      <trans-unit id="RowsShown">
+        <source>Rows {first, number, integer}–{last, number, integer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeilen {first, number, integer}–{last, number, integer}</target>
+        <note>Over a table tab's rows: the page shown, {first} and {last} its first and last rows' numbers.</note>
+      </trans-unit>
+      <trans-unit id="RowsShownMore">
+        <source>Rows {first, number, integer}–{last, number, integer} · more available</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeilen {first, number, integer}–{last, number, integer} · weitere verfügbar</target>
+        <note>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · Zeilen {first, number, integer}–{last, number, integer}</target>
-        <note>Under a table tab's rows: the page shown, {first} and {last} its first and last rows' numbers.</note>
+        <note>The status bar as a table tab's page is read: the page read, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
       <trans-unit id="TablePageMore">
         <source>{table} · rows {first, number, integer}–{last, number, integer} · more available</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · Zeilen {first, number, integer}–{last, number, integer} · weitere verfügbar</target>
-        <note>Under a table tab's rows: the page shown, with more after it.</note>
+        <note>The status bar as a table tab's page is read: the page read, with more after it.</note>
       </trans-unit>
       <trans-unit id="ExportsTable">
         <source>Writes every row of {table} to a file, reading them from {connection} a row at a time.</source>
@@ -175,12 +185,12 @@
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
         <target state="translated" state-qualifier="leveraged-mt">Änderungen verworfen.</target>
-        <note>Under a table tab's rows once Revert Changes dropped its changes.</note>
+        <note>The status bar once Revert Changes dropped a table tab's changes.</note>
       </trans-unit>
       <trans-unit id="TableOperationCancelled">
         <source>Table operation canceled.</source>
         <target state="translated" state-qualifier="leveraged-mt">Tabellenvorgang abgebrochen.</target>
-        <note>Under a table tab's rows once Stop ended a read or write.</note>
+        <note>The status bar once Stop ended a table tab's read or write.</note>
       </trans-unit>
       <trans-unit id="ProductionTable">
         <source>{connection} is marked production: Submit asks before it writes</source>
@@ -190,7 +200,7 @@
       <trans-unit id="StatusWithChanges">
         <source>{said} · {changes}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
-        <note>Under a table tab's rows: what was read or written, then its changes not yet written (2 rows changed pending).</note>
+        <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
       </trans-unit>
       <trans-unit id="FilterContains">
         <source>Contains</source>

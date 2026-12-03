@@ -4570,6 +4570,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => TextAt(beginning).StartsWith($"{beginning}  2A 00 00 00", StringComparison.Ordinal), "the pointer's bytes at its address");
         Assert.Contains("*...ABCD", TextAt(beginning), StringComparison.Ordinal);
         TextBlock first = LineAt(beginning)!;
+        // What the page shows is said over it, the bytes in the code class.
+        TextBlock resolved = memory.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Text?.StartsWith("Resolved ", StringComparison.Ordinal) == true);
+        Assert.True(resolved.TranslatePoint(default, first)!.Value.Y < 0 && first.Classes.Contains(StyleClasses.Code),
+            $"Memory says '{resolved.Text}' {(resolved.TranslatePoint(default, first)!.Value.Y < 0 ? "over" : "under")} its bytes, drawn {(first.Classes.Contains(StyleClasses.Code) ? "in" : "out of")} the code class, "
+            + "where a page's summary stands over it and code takes the code class");
         Rect ascii = first.TextLayout.HitTestTextPosition(81);
         Rect nextAscii = first.TextLayout.HitTestTextPosition(82);
         Ui.Click(first, new Point((ascii.X + nextAscii.X) / 2, ascii.Center.Y));

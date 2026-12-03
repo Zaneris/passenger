@@ -25,7 +25,7 @@ public sealed class DebugMemoryView : DockPanel
     private readonly CheckBox follow = new() { [ShownWords.ContentProperty] = ToolWindowWords.FollowAddress, IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button previous = ToolButtons.Of(IconKeys.ArrowUp, ToolWindowWords.PreviousBytes(PageSize));
     private readonly Button next = ToolButtons.Of(IconKeys.ArrowDown, ToolWindowWords.NextBytes(PageSize));
-    private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };
+    private readonly TextBlock summary = MutedText.Summary();
     private readonly EmptyState empty = new();
     private readonly MemoryByteGrid grid = new();
     private readonly MemoryDataInspector inspector = new();
@@ -68,8 +68,7 @@ public sealed class DebugMemoryView : DockPanel
             go, follow, ToolBars.Rule(), previous, next]);
         ToolFlow.SetFills(address, new ToolLayout.Fills(140));
         Children.Add(ToolBars.Top(fields));
-        SetDock(status, Dock.Bottom);
-        Children.Add(status);
+        Children.Add(summary);
         data = new PaneSplit(grid, inspector, "3*,1,*", "2*,1,*");
         Children.Add(new Panel { Children = { data, empty } });
 
@@ -283,8 +282,7 @@ public sealed class DebugMemoryView : DockPanel
             Words resolved = ToolWindowWords.Resolved(MemoryAddresses.Show(at));
             resolved = differences > 0 ? ToolWindowWords.PartsApart(resolved, ToolWindowWords.BytesChanged(differences)) : resolved;
             resolved = reply.UnreadableBytes is int unread and > 0 ? ToolWindowWords.PartsApart(resolved, ToolWindowWords.BytesUnreadable(unread)) : resolved;
-            ShownWords.Set(status, TextBlock.TextProperty, resolved);
-            status.IsVisible = true;
+            MutedText.Say(summary, resolved);
             Inspect();
         }
         catch (DapException error)
@@ -314,7 +312,8 @@ public sealed class DebugMemoryView : DockPanel
         empty.Say(words);
         empty.Offer(offersDebug ? AppActions.Debug : null, ActionTitles.Debug);
         empty.IsVisible = true;
-        data.IsVisible = status.IsVisible = false;
+        data.IsVisible = false;
+        MutedText.Say(summary, null);
         if (!leavePaging)
         {
             previous.IsEnabled = next.IsEnabled = false;
