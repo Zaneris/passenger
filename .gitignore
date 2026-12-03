@@ -4,6 +4,8 @@
 # Every build, publish, package, icon download, MCP clone and test result (UseArtifactsOutput, the justfile, tools/,
 # the tests' VSTestResultsDirectory).
 /artifacts/
+# What a plain cargo build or test in a crate's own folder leaves.
+/src/*/target/
 
 # The site's build: the packages npm ci restores and Astro's own folder of generated types and pages (site-src).
 /site-src/node_modules/
