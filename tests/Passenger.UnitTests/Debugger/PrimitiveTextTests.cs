@@ -16,8 +16,19 @@ public class PrimitiveTextTests
             Assert.Equal("-7", ManagedDebugger.PrimitiveText(CorElementType.I1, [unchecked((byte)-7)]));
             Assert.Equal("4000000000", ManagedDebugger.PrimitiveText(CorElementType.U4, BitConverter.GetBytes(4000000000u)));
         }),
-        ("a real number is written as the debugger writes numbers", () =>
-            Assert.Equal(0.75.ToString(CultureInfo.CurrentCulture), ManagedDebugger.PrimitiveText(CorElementType.R8, BitConverter.GetBytes(0.75)))),
+        ("a real number is written with a point under a culture writing a decimal comma", () =>
+        {
+            CultureInfo was = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            try
+            {
+                Assert.Equal("0.75", ManagedDebugger.PrimitiveText(CorElementType.R8, BitConverter.GetBytes(0.75)));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = was;
+            }
+        }),
         ("a native integer is as wide as the bytes the program holds it in", () =>
         {
             Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I, BitConverter.GetBytes(-42)));
