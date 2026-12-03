@@ -17,21 +17,19 @@ public class FlagsTests
         ("a combination of a flags enum with a negative member is named by its members", () => Assert.Equal("Read | Write | Run", ManagedDebugger.FlagsOf(Access, "7"))),
         ("a value its members leave bits of is shown as it is", () => Assert.Equal("-2", ManagedDebugger.FlagsOf(Access, "-2"))),
         ("a negative value is named by the members its bits hold", () =>
-            Assert.Equal("Low | Top", ManagedDebugger.FlagsOf(Wide, (long.MinValue + 1).ToString(CultureInfo.InvariantCulture)))));
-
-    [Fact]
-    public void A_negative_enum_value_is_named_by_its_members_under_a_culture_writing_another_minus()
-    {
-        CultureInfo was = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
-        try
+            Assert.Equal("Low | Top", ManagedDebugger.FlagsOf(Wide, (long.MinValue + 1).ToString(CultureInfo.InvariantCulture)))),
+        ("a negative value is named by its members under a culture writing another minus", () =>
         {
-            Assert.Equal("All", ManagedDebugger.NameOf(Access, ManagedDebugger.PrimitiveText(CorElementType.I4, BitConverter.GetBytes(-1))));
-            Assert.Equal("Low | Top", ManagedDebugger.FlagsOf(Wide, ManagedDebugger.PrimitiveText(CorElementType.I8, BitConverter.GetBytes(long.MinValue + 1))));
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = was;
-        }
-    }
+            CultureInfo was = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+            try
+            {
+                Assert.Equal("All", ManagedDebugger.NameOf(Access, ManagedDebugger.PrimitiveText(CorElementType.I4, BitConverter.GetBytes(-1))));
+                Assert.Equal("Low | Top", ManagedDebugger.FlagsOf(Wide, ManagedDebugger.PrimitiveText(CorElementType.I8, BitConverter.GetBytes(long.MinValue + 1))));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = was;
+            }
+        }));
 }
