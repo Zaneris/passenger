@@ -641,7 +641,7 @@
     <comment>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</comment>
   </data>
   <data name="RecordCallsNote" xml:space="preserve">
-    <value>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</value>
+    <value>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth of that for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</value>
     <comment>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</comment>
   </data>
   <data name="RecordedCallsASecondLabel" xml:space="preserve">
