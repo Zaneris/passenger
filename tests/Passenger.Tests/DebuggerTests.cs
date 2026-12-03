@@ -218,11 +218,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>Conditions typed into a breakpoint's popup, a tracepoint logging and running on, Run to Cursor past a false
-    /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
-    /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's
-    /// captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread started
-    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed values, an unloaded recorder, false tables.</summary>
+    /// <summary>Conditions typed into a breakpoint's popup, tracepoints, Run to Cursor past a false condition or a tracepoint,
+    /// forced steps, steps into a library's code, exception breakpoints by type, condition and handler, Mute, temporary,
+    /// waiting and method breakpoints, export and import, snapshot points, a recording stepped back through, EF Core recorded
+    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed
+    /// values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -385,6 +385,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("recorded values whose type pointers are no type of the runtime's are not read and a boxed generic struct is on each .NET", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a value reads the same in Variables and the Timeline", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_value_reads_the_same_in_variables_and_the_timeline();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1333,6 +1339,101 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith(said, StringComparison.Ordinal) == true)));
         Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith(said, StringComparison.Ordinal) == true && Row(window, "value") is not null,
             $"{said}…)'s call on {framework} shown as a past stop");
+    }
+
+    /// <summary>A recorded program gives Show a nullable, a record of an enum's flags, a decimal, a char, a nullable, a bool and
+    /// a boxed number, a bool and a char as objects, an enum's flags, .NET's enum, a decimal and a string with escapes, and Also
+    /// a struct in a struct, an enum's number past its flags, a null nullable, a record struct, a tuple, a generic struct, a
+    /// double and an enum as objects and an enum's array: stopped in each, each argument, its type and a struct's members or
+    /// an array's elements read in Variables as in the Timeline's call, whose words carry each as Variables shows it.</summary>
+    private void A_value_reads_the_same_in_variables_and_the_timeline()
+    {
+        Write("Program.cs", "Show(11, new Order(7, Hue.Red | Hue.Blue, 250m, 'A', null, true, 3), true, 'A', Hue.Red | Hue.Blue, DayOfWeek.Friday, 1.50m, \"a\\tb\\\"c\");\n"
+            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3]);\nConsole.WriteLine(\"done\");\n"
+            + "static void Show(int? count, Order order, object flag, object letter, Hue hue, DayOfWeek day, decimal price, string text)\n{\n    Console.WriteLine(count);\n}\n"
+            + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues)\n{\n    Console.WriteLine(odd);\n}\n"
+            + "[Flags] enum Hue { Red = 1, Green = 2, Blue = 4 }\nrecord Order(int Id, Hue Hue, decimal Price, char Grade, int? Rank, bool Paid, object Tag);\n"
+            + "record struct Point(int X, int Y);\nstruct Inner(int x, int y) { public int X = x; public int Y = y; }\n"
+            + "struct Outer(Inner inner, int z) { public Inner In = inner; public int Z = z; }\nstruct Box<T>(T item) { public T Item = item; }\n");
+        (string Method, int Line, string[] Names)[] calls =
+        [
+            ("Show", 6, ["count", "order", "flag", "letter", "hue", "day", "price", "text"]),
+            ("Also", 10, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues"]),
+        ];
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 5);
+            window.Debugger.Breakpoints.Toggle(Program, 9);
+            window.ApplySettings(window.Settings with { RecordCalls = true });
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            DebugView view = window.DebugWindow;
+            List<(List<string> Read, string Words)> live = [];
+            foreach ((string method, int line, string[] names) in calls)
+            {
+                if (live.Count > 0)
+                {
+                    Ui.Run(window, AppActions.Resume);
+                }
+                WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == line && names.All(name => Row(window, name) is not null),
+                    $"the stop in {method} with its arguments, recording");
+                live.Add((Read(names, "live"), $"{method}({string.Join(", ", names.Select(name => TextCuts.To(Value(window, name)!, 40)))})"));
+            }
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            foreach (((string method, int _, string[] names), (List<string> shown, string words)) in calls.Zip(live))
+            {
+                Ui.WaitFor(() => debug.Moments.Any(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith($"{method}(", StringComparison.Ordinal)),
+                    () => $"the Timeline to list {method}'s call, where it lists {string.Join(", ", debug.Moments.Select(m => m.Said.Format))}");
+                Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith($"{method}(", StringComparison.Ordinal) == true)));
+                Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith($"{method}(", StringComparison.Ordinal) == true && names.All(name => Row(window, name) is not null),
+                    () => $"{method}'s call shown as a past stop with its arguments, where it shows {window.Debugger.MomentShown?.Said.Format ?? "no moment"} with "
+                        + string.Join(", ", debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value}")));
+                List<string> recorded = Read(names, "recorded");
+                string[] differing = [.. shown.Zip(recorded).Where(pair => pair.First != pair.Second).Select(pair => $"{pair.First}, where the Timeline reads {pair.Second}")];
+                Assert.True(differing.Length == 0 && shown.Count == recorded.Count,
+                    $"{method}'s arguments read otherwise in Variables and in the Timeline's call: {string.Join("; ", differing)}"
+                    + (shown.Count == recorded.Count ? string.Empty : $"; Variables lists {string.Join(", ", shown)} where the Timeline lists {string.Join(", ", recorded)}"));
+                string said = window.Debugger.MomentShown!.Said.Format;
+                Assert.True(said == words, $"{method}'s call reads {said} in the Timeline, where its values read {words} in Variables");
+            }
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program debugged recording to end");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
+            window.Close();
+        }
+
+        // Each argument as its row reads, a struct's members below it, a struct among them opened too.
+        List<string> Read(string[] names, string where)
+        {
+            List<string> read = [];
+            foreach (string name in names)
+            {
+                VariableNode row = Row(window, name)!;
+                read.Add($"{name} = {row.Value} as {row.Type}");
+                if (name is "outer" or "point" or "box" or "hues")
+                {
+                    Opened(row, name, where, read);
+                }
+            }
+            return read;
+        }
+
+        void Opened(VariableNode row, string path, string where, List<string> read)
+        {
+            Ui.Await(window.BottomPanel.Debug.Tree.Expand(row), $"{path}'s members to open where it reads {where}");
+            foreach (VariableNode member in window.BottomPanel.Debug.Tree.Rows.Where(r => r.Parent == row).ToList())
+            {
+                read.Add($"{path}.{member.Name} = {member.Value} as {member.Type}");
+                if (member.Reference != 0 && member.Name == "In")
+                {
+                    Opened(member, $"{path}.{member.Name}", where, read);
+                }
+            }
+        }
     }
 
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing

@@ -325,8 +325,17 @@ public partial class ManagedDebugger
     private CorDebugValueValueResult GetCorDebugBoxValue_Value_AsString(ICorDebugBoxValue corDebugBoxValue, bool escapeStringValue)
     {
         ICorDebugObjectValue unboxedValue = corDebugBoxValue.Object;
-        CorDebugValueValueResult value = GetValueForCorDebugValue(unboxedValue, escapeStringValue);
-        return value;
+        return BoxedPrimitive(unboxedValue) ?? GetValueForCorDebugValue(unboxedValue, escapeStringValue);
+    }
+
+    /// <summary>A boxed primitive as the primitive itself reads (true, 65 'A', 1.5), none of its code run; null for any other
+    /// boxed value.</summary>
+    private static CorDebugValueValueResult? BoxedPrimitive(ICorDebugObjectValue unboxed)
+    {
+        string typeName = GetCorDebugTypeFriendlyName(unboxed.ExactType);
+        return PrimitiveTypes.OfKeyword(typeName) is { IsPrimitiveValue: true, Code: { } code } && unboxed is ICorDebugGenericValue held
+            ? new(typeName, PrimitiveText(MetadataTypeNames.ElementTypeOf(code), held.GetValueAsBytes()), CorDebugValueFormatKind.None, null)
+            : null;
     }
 
     private CorDebugValueValueResult GetCorDebugObjectValue_Value_AsString(ICorDebugObjectValue corDebugObjectValue, bool escapeStringValue)

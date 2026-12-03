@@ -290,7 +290,7 @@ public partial class ManagedDebugger
             }
             if (run.Method?.Result is not null && FieldNamed(taskLayout, "m_result") is { } result)
             {
-                returned.Add(FieldRow(name.English, result, held.Bytes, fresh));
+                returned.Add(FieldRow(capture, name.English, result, held.Bytes, fresh));
                 capture.Count++;
             }
         }
@@ -306,7 +306,7 @@ public partial class ManagedDebugger
         KeptMoment? called = run.Call is int call ? Find(call) : null;
         Capture capture = NewRecordingCapture(called?.Values);
         Core.Words name = DebuggerWords.YieldedRow(run.Kickoff.Label);
-        List<VariableInfo> yielded = [FieldRow(name.English, current, machine, fresh)];
+        List<VariableInfo> yielded = [FieldRow(capture, name.English, current, machine, fresh)];
         capture.Count++;
         NameRows(yielded, 0, name);
         IReadOnlyList<VariableInfo> top = [.. yielded, .. called?.TopRows ?? []];

@@ -395,7 +395,7 @@ public partial class ManagedDebugger
         RecordedMethod? caller = parent is { } from ? FunctionOf(region, from.Function) : context.Inside(record) ? context.Run?.Kickoff : null;
         IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
         Capture capture = NewRecordingCapture(null);
-        List<VariableInfo> rows = RecordedRows(capture, method.Names, method.Types, record.Values(region), record.Collections == collections);
+        List<VariableInfo> rows = RecordedRows(capture, method.Module, method.Names, method.Types, record.Values(region), record.Collections == collections);
         if (method.InClosure && rows is [{ Name: "this" }, ..])
         {
             // The compiler's closure is none of the call's values.
@@ -432,7 +432,7 @@ public partial class ManagedDebugger
         KeptMoment? called = _callMoments.TryGetValue(record.Link, out int call) ? Find(call) : null;
         Capture capture = NewRecordingCapture(called?.Values);
         Core.Words name = DebuggerWords.ReturnedRow(method.Label);
-        List<VariableInfo> returned = RecordedRows(capture, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
+        List<VariableInfo> returned = RecordedRows(capture, method.Module, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
         KeepReturned(method, record, called, capture, name, returned, called?.Moment.Depth ?? record.Depth, called?.Flow ?? (int)record.Thread, clock);
     }
 

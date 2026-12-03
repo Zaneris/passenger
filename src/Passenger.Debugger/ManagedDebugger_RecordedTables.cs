@@ -160,11 +160,12 @@ public partial class ManagedDebugger
         return null;
     }
 
-    /// <summary>A class of a module's by its full name, instantiated with <paramref name="arguments"/>; null where it has none.</summary>
-    private static ICorDebugType? TypeNamed(ICorDebugModule module, string name, ICorDebugType[] arguments) =>
+    /// <summary>A class of a module's by its full name, instantiated with <paramref name="arguments"/> as a class or, by
+    /// <paramref name="element"/>, a value type; null where it has none.</summary>
+    private static ICorDebugType? TypeNamed(ICorDebugModule module, string name, ICorDebugType[] arguments, CorElementType element = CorElementType.CLASS) =>
         module.GetMetaDataInterface<IMetaDataImport>().FindTypeDefByNameOrNull(name, mdToken.Nil) is { IsNil: false } definition
             && module.TryGetClassFromToken(definition, out ICorDebugClass type) is Cor.S_OK && type is ICorDebugClass2 generic
-            && generic.TryGetParameterizedType(CorElementType.CLASS, (uint)arguments.Length, arguments, out ICorDebugType made) is Cor.S_OK
+            && generic.TryGetParameterizedType(element, (uint)arguments.Length, arguments, out ICorDebugType made) is Cor.S_OK
             ? made : null;
 
     /// <summary>A type's method table as the runtime gives it; null for one not loaded.</summary>
@@ -177,5 +178,6 @@ public partial class ManagedDebugger
     {
         _layouts.Clear();
         _tablesChecked.Clear();
+        _declaredLayouts.Clear();
     }
 }

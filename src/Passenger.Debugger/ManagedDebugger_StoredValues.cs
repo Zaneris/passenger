@@ -251,13 +251,18 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A record's member as its printing writes it, by its ToString, read from what it stores: nothing for null, a
-    /// string as it is, a bool, a character, a number (in the program's culture, the invariant one where that cannot be
-    /// read), an enum's names and a record of its own; null for any other kind, whose ToString only its code gives.</summary>
+    /// string as it is, a primitive, a decimal and an enum's names as <see cref="PrintedPrimitive"/> writes them (in the
+    /// program's culture, the invariant one where that cannot be read), a nullable's value or nothing, and a record of its
+    /// own; null for any other kind, whose ToString only its code gives.</summary>
     private async Task<string?> PrintedAsync(ICorDebugValue member, ThreadId threadId, FrameStackDepth stackDepth, int nesting)
     {
         if (member is ICorDebugReferenceValue { IsNull: true })
         {
             return string.Empty;
+        }
+        if (TryGetNullableUnderlyingValue(member, out _, out ICorDebugValue? held))
+        {
+            return held is null ? string.Empty : await PrintedAsync(held, threadId, stackDepth, nesting);
         }
         IFormatProvider numbers = ProgramNumberFormat(threadId, stackDepth) ?? (IFormatProvider)System.Globalization.CultureInfo.InvariantCulture;
         switch (member.UnwrapDebugValue())
@@ -265,33 +270,20 @@ public partial class ManagedDebugger
             case ICorDebugStringValue text:
                 return text.String;
             case ICorDebugGenericValue primitive and not ICorDebugObjectValue:
-                byte[] bytes = primitive.GetValueAsBytes();
-                return primitive.Type switch
-                {
-                    CorElementType.BOOLEAN => bytes[0] != 0 ? bool.TrueString : bool.FalseString,
-                    CorElementType.CHAR => ((char)BitConverter.ToUInt16(bytes)).ToString(),
-                    CorElementType.I1 => ((sbyte)bytes[0]).ToString(numbers),
-                    CorElementType.U1 => bytes[0].ToString(numbers),
-                    CorElementType.I2 => BitConverter.ToInt16(bytes).ToString(numbers),
-                    CorElementType.U2 => BitConverter.ToUInt16(bytes).ToString(numbers),
-                    CorElementType.I4 => BitConverter.ToInt32(bytes).ToString(numbers),
-                    CorElementType.U4 => BitConverter.ToUInt32(bytes).ToString(numbers),
-                    CorElementType.I8 => BitConverter.ToInt64(bytes).ToString(numbers),
-                    CorElementType.U8 => BitConverter.ToUInt64(bytes).ToString(numbers),
-                    CorElementType.R4 => BitConverter.ToSingle(bytes).ToString(numbers),
-                    CorElementType.R8 => BitConverter.ToDouble(bytes).ToString(numbers),
-                    _ => null,
-                };
+                return PrintedPrimitive(primitive.Type, primitive.GetValueAsBytes(), numbers);
             case ICorDebugObjectValue stored:
                 string type = GetCorDebugTypeFriendlyName(stored.ExactType);
+                if (Core.PrimitiveTypes.OfKeyword(type) is { IsPrimitiveValue: true, Code: { } code } && stored is ICorDebugGenericValue boxed)
+                {
+                    return PrintedPrimitive(MetadataTypeNames.ElementTypeOf(code), boxed.GetValueAsBytes(), numbers);
+                }
                 if (type == "decimal")
                 {
-                    return decimal.Parse(GetDecimalValueString(stored), System.Globalization.CultureInfo.InvariantCulture).ToString(numbers);
+                    return DecimalBits(stored) is { } bits ? PrintedDecimal(bits, numbers) : null;
                 }
                 if (stored.ExactType.Base is { } baseType && GetCorDebugTypeFriendlyName(baseType) == "System.Enum")
                 {
-                    // An enum's flags as its ToString joins them.
-                    return GetValueForCorDebugValue(stored, false).Value.Replace(" | ", ", ", StringComparison.Ordinal);
+                    return PrintedEnum(GetValueForCorDebugValue(stored, false).Value);
                 }
                 return nesting + 1 < DisplayNesting ? await RecordShownAsync(stored, threadId, stackDepth, nesting + 1) : null;
             default:

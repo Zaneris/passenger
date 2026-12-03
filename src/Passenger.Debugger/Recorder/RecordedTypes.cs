@@ -87,7 +87,6 @@ internal static class RecordedTypes
             genericType with
             {
                 Name = $"{MetadataTypeNames.WithoutArity(genericType.Name)}<{string.Join(", ", typeArguments.Select(t => t.Name))}>",
-                Type = genericType.Element == CorElementType.VALUETYPE ? default : genericType.Type,
                 Arguments = typeArguments,
             };
         public RecordedType GetSZArrayType(RecordedType elementType) => new($"{elementType.Name}[]", CorElementType.SZARRAY);

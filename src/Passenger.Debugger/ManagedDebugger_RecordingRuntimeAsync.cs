@@ -172,7 +172,7 @@ public partial class ManagedDebugger
         Capture capture = NewRecordingCapture(called?.Values);
         Core.Words name = DebuggerWords.ReturnedRow(call.Method.Label);
         List<VariableInfo> returned = call.Method.Returned.Arguments is [{ } result] && record.Values(region) is [{ } value, ..]
-            ? RecordedRows(capture, [name.English], [result], [value], fresh)
+            ? RecordedRows(capture, call.Method.Module, [name.English], [result], [value], fresh)
             : [];
         KeepReturned(call.Method, record, called, capture, name, returned, call.Depth, call.Flow, clock);
     }
