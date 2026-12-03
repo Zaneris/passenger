@@ -399,8 +399,8 @@ public sealed partial class SettingsDialog : IdeWindow
         }
         string? was = Page;
         searching = words.Length > 0 || shortcutFilter is not null;
-        kept = !searching ? [.. EveryPage] : [.. EveryPage.Where(p => options.Any(o => o.Page == p && o.Kept)
-            || (p == KeymapPage && (shortcutFilter is not null || FindsKeymapChoice(words))))];
+        bool keymapsOwn = shortcutFilter is not null || FindsKeymapChoice(words);
+        kept = !searching ? [.. EveryPage] : [.. EveryPage.Where(p => options.Any(o => o.Page == p && o.Kept) || (p == KeymapPage && keymapsOwn))];
         // A search opens the pages above what it keeps, the person's own opening coming back once it is cleared.
         if (searching)
         {
@@ -421,7 +421,10 @@ public sealed partial class SettingsDialog : IdeWindow
         // The rows kept stay the same rows, so a page still listed stays chosen, the Keymap page's top, Find Shortcut with it, kept.
         ListRows();
         nothing.IsVisible = kept.Length == 0;
-        Page = was is not null && kept.Contains(was) && (!searching || Pages.Contains(was)) ? was : searching ? Pages.FirstOrDefault() : was ?? EveryPage[0];
+        // A search lands on the first page a setting's row is kept on; a list's items (the keymap's actions, the live templates) rank after.
+        Page = was is not null && kept.Contains(was) && (!searching || Pages.Contains(was)) ? was
+            : searching ? Pages.FirstOrDefault(p => p == KeymapPage ? keymapsOwn : options.Any(o => o.Page == p && o.Kept && o.IsSetting)) ?? Pages.FirstOrDefault()
+            : was ?? EveryPage[0];
         ShowPage();
     }
 
@@ -792,7 +795,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
-    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords) => options.Add(new Option(page, NameOf(page), content, keywords));
+    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords) => options.Add(new Option(page, NameOf(page), content, keywords) { Lists = true });
 
     /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, string?, EditorConfigOver?, Action{OptionRow}?)"/>)
     /// of an editor already made.</summary>
@@ -911,6 +914,13 @@ public sealed partial class SettingsDialog : IdeWindow
         }
 
         public string? Action { get; } = action;
+
+        /// <summary>Whether it is a page's own list (the live templates, the postfix templates), found by its items' words,
+        /// rather than a setting's row.</summary>
+        public bool Lists { get; init; }
+
+        /// <summary>Whether it is a setting's row: neither the keymap's action nor a page's own list.</summary>
+        public bool IsSetting => Action is null && !Lists;
 
         public bool Kept { get; set; } = true;
 

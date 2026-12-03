@@ -804,6 +804,17 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal([SettingsDialog.KeymapPage], dialog.Pages);
         Assert.Equal(["Split Right"], dialog.Shown);
         Assert.True(dialog.RowsMade == made + 1, $"A search finding one action on the Keymap page, never shown, made {dialog.RowsMade - made} rows: a search makes every row of the page it shows");
+        // A setting's row ranks above the actions the Keymap page and the templates Live Templates list of the same words.
+        dialog.Query = string.Empty;
+        dialog.Page = SettingsDialog.XamlCodeStylePage;
+        dialog.Query = "record";
+        Ui.Settle();
+        Assert.True(dialog.Page == SettingsDialog.DebuggerPage && dialog.Shown.Contains("Record calls") && dialog.Pages.Contains(SettingsDialog.KeymapPage),
+            $"A search for record landed on {dialog.Page}, showing {string.Join(", ", dialog.Shown)} of {string.Join(", ", dialog.Pages)}, where Record calls is the setting a person looks for");
+        dialog.Page = SettingsDialog.XamlCodeStylePage;
+        dialog.Query = "keymap";
+        Ui.Settle();
+        Assert.True(dialog.Page == SettingsDialog.KeymapPage, $"A search for the keymap landed on {dialog.Page} of {string.Join(", ", dialog.Pages)}, where the Keymap page's own choice matched");
         dialog.Close();
         window.Close();
     }
