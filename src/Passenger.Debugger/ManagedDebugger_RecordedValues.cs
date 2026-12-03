@@ -135,7 +135,7 @@ public partial class ManagedDebugger
     /// <summary>A struct's value from its bytes, by the type the runtime made of its declaration in <paramref name="module"/>
     /// (<see cref="DeclaredLayout"/>), as <see cref="ValueRow"/> reads it; by its declared type's name where none is made.</summary>
     private VariableInfo StructRow(Capture capture, ModuleInfo? module, string name, RecordedType declared, byte[] bytes, bool fresh) =>
-        module is not null && DeclaredLayout(module, declared) is { } layout ? ValueRow(capture, name, layout, bytes, fresh) : Row(name, $"{{{declared.Name}}}", declared.Name);
+        module is not null && DeclaredLayout(module, declared) is { } layout ? ValueRow(capture, name, layout, bytes, fresh) : Row(name, TypeAlone(declared.Name), declared.Name);
 
     /// <summary>A value type's value from its own bytes (a box's past its type pointer, a field's from its offset), as Variables
     /// shows it with no code run: a nullable as its value under its own type's name, or null; a primitive's, a decimal's or an
@@ -156,7 +156,7 @@ public partial class ManagedDebugger
             return value;
         }
         return ValueText(layout, bytes) is { } text ? Row(name, text, layout.Name)
-            : Row(name, Composed(capture, layout, bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
+            : Row(name, Composed(capture, layout, bytes, fresh, 0) ?? TypeAlone(layout.Name), layout.Name, MembersOf(capture, layout, bytes, fresh));
     }
 
     /// <summary>A nullable's fields, whether it has a value and the value; null for any other type.</summary>
@@ -320,7 +320,7 @@ public partial class ManagedDebugger
         }
         if (LayoutOf(table) is not { } layout)
         {
-            return Row(name, $"{{{declared.Name}}}", declared.Name);
+            return Row(name, TypeAlone(declared.Name), declared.Name);
         }
         if (layout.Boxed is int boxed)
         {
@@ -335,13 +335,13 @@ public partial class ManagedDebugger
             return Row(name, ArrayText(layout, value.Bytes), layout.Name, Bounds(layout, value.Bytes) is { } bounds && bounds.Lengths.All(length => length > 0)
                 ? ElementsOf(capture, layout, value.Bytes, bounds, fresh) : 0);
         }
-        return Row(name, Composed(capture, layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
+        return Row(name, Composed(capture, layout, value.Bytes, fresh, 0) ?? TypeAlone(layout.Name), layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
     }
 
     /// <summary>An array's text from its first bytes, as Variables shows it (<see cref="ArrayShown"/>): its element type and
     /// each dimension's length ("int[3]", "int[2, 3]"); its type in braces where its bounds were not copied.</summary>
     private static string ArrayText(ObjectLayout layout, byte[] bytes) =>
-        Bounds(layout, bytes) is { } bounds ? ArrayShown(layout.Name, [.. bounds.Lengths.Select(length => (uint)length)]) : $"{{{layout.Name}}}";
+        Bounds(layout, bytes) is { } bounds ? ArrayShown(layout.Name, [.. bounds.Lengths.Select(length => (uint)length)]) : TypeAlone(layout.Name);
 
     /// <summary>An array's bounds from its bytes: each dimension's length and lowest index, a one-dimensional array's its
     /// length from 0; null where they were not copied, or one of more dimensions not laid out.</summary>
@@ -398,7 +398,7 @@ public partial class ManagedDebugger
         {
             return field.Offset < bytes.Length ? ValueRow(capture, name, held, bytes[(int)field.Offset..], fresh) : NotRead(name, held.Name, DebuggerWords.RecordedNotCopied);
         }
-        return Row(name, $"{{{FieldTypeName(field)}}}", FieldTypeName(field));
+        return Row(name, TypeAlone(FieldTypeName(field)), FieldTypeName(field));
     }
 
     /// <summary>One field's text from an object's bytes, as its row (<see cref="FieldRow"/>) shows it, for a value composed of
@@ -421,9 +421,9 @@ public partial class ManagedDebugger
             {
                 return has.Offset >= own.Length ? Unprinted : own[(int)has.Offset] == 0 ? "null" : FieldText(capture, value, own, fresh, nesting);
             }
-            return ValueText(held, own) ?? (nesting + 1 < DisplayNesting ? Composed(capture, held, own, fresh, nesting + 1) : null) ?? $"{{{held.Name}}}";
+            return ValueText(held, own) ?? (nesting + 1 < DisplayNesting ? Composed(capture, held, own, fresh, nesting + 1) : null) ?? TypeAlone(held.Name);
         }
-        return $"{{{FieldTypeName(field)}}}";
+        return TypeAlone(FieldTypeName(field));
     }
 
     /// <summary>An array's element type's name, as its type's name writes it ("string" of "string[]" and "string[,]", "int[]"
@@ -528,7 +528,7 @@ public partial class ManagedDebugger
                 : layout.Element is CorElementType.SZARRAY or CorElementType.ARRAY ? ArrayText(layout, bytes)
                 : Composed(capture, layout, bytes, true, nesting + 1);
         }
-        return Row(name, text ?? $"{{{layout.Name}}}", layout.Name);
+        return Row(name, text ?? TypeAlone(layout.Name), layout.Name);
     }
 
     /// <summary>The layout of the object at an address as it is now, by the table its first word names where that is the

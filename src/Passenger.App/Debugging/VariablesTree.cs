@@ -136,11 +136,18 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public Words? Failure { get; init; }
 
     /// <summary>The value as its row shows it, on its one line (a query's SQL with each line break as a space), cut past
-    /// <see cref="Longest"/>; its tooltip shows its lines (<see cref="Lines"/>).</summary>
-    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Value), " ");
+    /// <see cref="Longest"/>, the type an exception's text begins with as C# writes it; its tooltip shows its lines as they
+    /// are (<see cref="Lines"/>).</summary>
+    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Led(Value)), " ");
 
-    /// <summary>The value with its lines, cut past <see cref="Longest"/>: its row's tooltip.</summary>
-    public string Lines => Cut(Failure?.Shown ?? Value);
+    /// <summary>A value whose text begins with its type's full name and a colon (an exception's, as .NET writes it) begun
+    /// with its short name (<see cref="TypeNames.Short"/>); any other as it is.</summary>
+    private string Led(string value) => Type is { Length: > 0 } full && value.StartsWith($"{full}:", StringComparison.Ordinal) && TypeNames.Short(full) is var type && type != full
+        ? type + value[full.Length..] : value;
+
+    /// <summary>The value with its lines, cut past <see cref="Longest"/>: its row's tooltip; for a value that is its type alone
+    /// ({Catalog}), the type's full name.</summary>
+    public string Lines => Failure is null && Type is { Length: > 0 } type && Value == TypeNames.Braced(type) ? type : Cut(Failure?.Shown ?? Value);
 
     /// <summary>Line breaks with the blank lines and spaces round them, which a row shows as one space.</summary>
     private static readonly System.Text.RegularExpressions.Regex LineBreaks = new(@"[ \t]*[\r\n]\s*");
@@ -159,11 +166,13 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public Avalonia.Media.Color? Swatch => Godot.GodotValues.Swatch(Type, Value);
 
     /// <summary>The type in braces before the value by its short name (List&lt;Transfer&gt;, <see cref="TypeNames.Short"/>), its
-    /// full name its tip's, unless the value already says it: the type, the type in braces (an object with nothing else to
-    /// show), a record's own name before its members, or an array's element type with its length.</summary>
-    public string TypeLabel => Type is { Length: > 0 } t && !Value.StartsWith(t, StringComparison.Ordinal) && Value != $"{{{t}}}"
-        && !Value.StartsWith($"{TypeNames.Short(t)} {{", StringComparison.Ordinal)
-        && !(t.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(t[..^1], StringComparison.Ordinal)) ? $"{{{TypeNames.Short(t)}}} " : string.Empty;
+    /// full name its tip's, unless the value already says it: the type, the type alone in braces (an object with nothing else
+    /// to show), a record's own name before its members, an exception's before its message, or an array's element type with
+    /// its length.</summary>
+    public string TypeLabel => Type is { Length: > 0 } full && TypeNames.Short(full) is var type
+        && !Value.StartsWith(full, StringComparison.Ordinal) && Value != TypeNames.Braced(full)
+        && !Value.StartsWith($"{type} {{", StringComparison.Ordinal) && !Value.StartsWith($"{type}:", StringComparison.Ordinal)
+        && !(type.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(type[..^1], StringComparison.Ordinal)) ? $"{{{type}}} " : string.Empty;
 
     public Thickness Indent => ListRow.Indent(Depth);
     public List<VariableNode>? Children { get; set; }

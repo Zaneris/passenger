@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using Passenger.Core;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -9,6 +10,10 @@ namespace Passenger.Debugger;
 /// hover card, a tracepoint, an agent's answer and the Timeline read a value alike.</summary>
 public partial class ManagedDebugger
 {
+    /// <summary>A value's text that is its type alone, for a value with nothing else to show (an object whose ToString does not
+    /// run or is its own, a delegate): its type as C# writes it, in braces (<see cref="TypeNames.Braced"/>).</summary>
+    private static string TypeAlone(string type) => TypeNames.Braced(type);
+
     /// <summary>A decimal's text as a row shows it, its digits in the invariant culture, from its 16 bytes as the runtime
     /// lays them (its flags, its high word, then its low 64 bits); null for bytes no decimal holds.</summary>
     private static string? DecimalText(ReadOnlySpan<byte> bits) => DecimalOf(bits) is decimal value ? DecimalText(value) : null;

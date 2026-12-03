@@ -1461,31 +1461,32 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>A recorded program in a comma culture calls Show, Also and Wide with values of every kind (records, enums and
-    /// their flags, structs, tuples, boxed values, arrays of enums and structs, a two-dimensional array, twenty of them):
-    /// stopped in each, each argument, its type, whether it opens, and its members or elements (an enum's opening to nothing)
-    /// read in Variables as in the Timeline's call, Wide's last four said not kept, its words as Variables shows them; numbers
-    /// in the program's culture, a tuple's type and a frame's parameters as C# writes them.</summary>
+    /// their flags, structs, tuples, boxed values, arrays, an object with nothing else to show, twenty of them): stopped in
+    /// each, each argument, its type, whether it opens, and its members or elements (an enum's opening to nothing) read in
+    /// Variables as in the Timeline's call, Wide's last four said not kept, its words as Variables shows them; numbers in the
+    /// program's culture, a tuple's type, {Catalog} (Shop.Catalog its tip) and a frame's parameters as C# writes them.</summary>
     private void A_value_reads_the_same_in_variables_and_the_timeline()
     {
         Write("Program.cs", "System.Globalization.CultureInfo.CurrentCulture = new(\"de-DE\");\n"
             + "Show(11, new Order(7, Hue.Red | Hue.Blue, 2.5m, 'A', null, true, 3, 0.25), true, 'A', Hue.Red | Hue.Blue, DayOfWeek.Friday, 1.50m, \"a\\tb\\\"c\");\n"
-            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3], new[,] { { 1, 2 }, { 3, 4 } });\n"
+            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3], new[,] { { 1, 2 }, { 3, 4 } }, new Shop.Catalog());\n"
             + "Wide(1, \"two\", [new Point(3, -4), new Point(5, 6)], [new Inner(7, 8)], (9, \"ten\"), 11.5m, 12.25, Hue.Green, true, 'N', 15L, 16, 17, 18, 19, 20, 21, 22, 23, 24);\n"
             + "Console.WriteLine(\"done\");\n"
             + "static void Show(int? count, Order order, object flag, object letter, Hue hue, DayOfWeek day, decimal price, string text)\n{\n    Console.WriteLine(count);\n}\n"
-            + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues, int[,] grid)\n{\n    Console.WriteLine(odd);\n}\n"
+            + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues, int[,] grid, Shop.Catalog catalog)\n{\n    Console.WriteLine(odd);\n}\n"
             + "static void Wide(int one, string two, Point[] points, Inner[] inners, (int, string) pair, decimal price, double weight, Hue hue, bool flag, char letter, long big, "
             + "int? maybe, int m13, int m14, int m15, int m16, int m17, int m18, int m19, int m20)\n{\n    Console.WriteLine(one);\n}\n"
             + "[Flags] enum Hue { Red = 1, Green = 2, Blue = 4 }\nrecord Order(int Id, Hue Hue, decimal Price, char Grade, int? Rank, bool Paid, object Tag, double Weight);\n"
             + "record struct Point(int X, int Y);\nstruct Inner(int x, int y) { public int X = x; public int Y = y; }\n"
-            + "struct Outer(Inner inner, int z) { public Inner In = inner; public int Z = z; }\nstruct Box<T>(T item) { public T Item = item; }\n");
+            + "struct Outer(Inner inner, int z) { public Inner In = inner; public int Z = z; }\nstruct Box<T>(T item) { public T Item = item; }\n"
+            + "namespace Shop { class Catalog { public int Count = 2; } }\n");
         // The most values a recorded call keeps, its first.
         const int Kept = 16;
         string[] wide = ["one", "two", "points", "inners", "pair", "price", "weight", "hue", "flag", "letter", "big", "maybe", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20"];
         (string Method, int Line, string[] Names)[] calls =
         [
             ("Show", 8, ["count", "order", "flag", "letter", "hue", "day", "price", "text"]),
-            ("Also", 12, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues", "grid"]),
+            ("Also", 12, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues", "grid", "catalog"]),
             ("Wide", 16, wide),
         ];
         MainWindow window = Open();
@@ -1556,8 +1557,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 {
                     Opened(row, name, where, read);
                 }
-                // A tuple's type, a record's numbers in the program's culture, as a person reads them.
+                // A tuple's type, a record's numbers in the program's culture, an object's type alone, as a person reads them.
                 Assert.True(name != "pair" || row.TypeLabel == "{(int, string)} ", $"A tuple's type reads {row.TypeLabel} where it reads {where}, where C# writes (int, string)");
+                Assert.True(name != "catalog" || (row.TypeLabel, row.Shown, row.Lines) == ("", "{Catalog}", "Shop.Catalog"),
+                    $"An object with nothing else to show reads {row.TypeLabel}{row.Shown} (its tip {row.Lines}) where it reads {where}, where C# writes {{Catalog}}, its full name Shop.Catalog its tip's");
                 Assert.True(name != "order" || row.Value.Contains("Price = 2,5, ", StringComparison.Ordinal) && row.Value.Contains("Weight = 0,25 }", StringComparison.Ordinal),
                     $"The record reads {row.Value} where it reads {where}, where the program writes its numbers in its comma culture, Price = 2,5 and Weight = 0,25");
             }
@@ -3558,6 +3561,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         VariableNode exception = Row(window, "$exception")!;
         Assert.True(exception.IsException);
         Assert.Equal("System.IndexOutOfRangeException", exception.Type);
+        // Its row begins with its type as C# writes it, its tip with .NET's own text of it.
+        Assert.True(exception.Shown.StartsWith("IndexOutOfRangeException: Index was outside the bounds of the array.", StringComparison.Ordinal)
+            && exception.Lines.StartsWith("System.IndexOutOfRangeException: ", StringComparison.Ordinal) && exception.TypeLabel.Length == 0,
+            $"$exception's row reads {exception.TypeLabel}{exception.Shown}, its tip {exception.Lines}, where it begins IndexOutOfRangeException: and its tip as .NET writes it");
         Assert.True(exception.HasChildren, "The exception does not open to its members");
         // It opens to what it is read for, its fields under Raw View last.
         Task opened = view.Tree.Expand(exception);

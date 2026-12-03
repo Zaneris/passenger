@@ -99,7 +99,7 @@ public partial class ManagedDebugger
         if (EvalStatus.ImplicitOff is not null && !EvalStatus.Explicit && formatKind is CorDebugValueFormatKind.ToString)
         {
             // Its ToString does not run while implicit evaluation is off: its type in braces.
-            return new FormattedValue(friendlyTypeName, $"{{{friendlyTypeName}}}", debuggerProxyTypeName, false);
+            return new FormattedValue(friendlyTypeName, TypeAlone(friendlyTypeName), debuggerProxyTypeName, false);
         }
         string? displayName = null;
         if (formatKind is CorDebugValueFormatKind.Tuple or CorDebugValueFormatKind.AnonymousType)
@@ -122,7 +122,7 @@ public partial class ManagedDebugger
             catch (EvalException)
             {
                 // A ToString that throws, never returns or cannot run: its type in braces, its fields there to open.
-                return new FormattedValue(friendlyTypeName, $"{{{friendlyTypeName}}}", debuggerProxyTypeName, false);
+                return new FormattedValue(friendlyTypeName, TypeAlone(friendlyTypeName), debuggerProxyTypeName, false);
             }
             try
             {
@@ -140,7 +140,7 @@ public partial class ManagedDebugger
         {
             if (nesting >= DisplayNesting)
             {
-                value = $"{{{friendlyTypeName}}}";
+                value = TypeAlone(friendlyTypeName);
             }
             else
             {
@@ -148,7 +148,7 @@ public partial class ManagedDebugger
                 if (resultIsError && EvalStatus.ImplicitOff is not null && !EvalStatus.Explicit)
                 {
                     // While implicit evaluation is off a display reads only fields, which run no code: one needing more is its type in braces.
-                    return new FormattedValue(friendlyTypeName, $"{{{friendlyTypeName}}}", debuggerProxyTypeName, false);
+                    return new FormattedValue(friendlyTypeName, TypeAlone(friendlyTypeName), debuggerProxyTypeName, false);
                 }
                 if (display.Name is { } nameFormat)
                 {
@@ -312,11 +312,11 @@ public partial class ManagedDebugger
         return new(typeName, ArrayShown(typeName, corDebugArrayValue.GetDimensions(corDebugArrayValue.Rank)), CorDebugValueFormatKind.None, null);
     }
 
-    /// <summary>An array's text as Variables shows it, live or recorded: its element type, then its first brackets holding
-    /// each dimension's length, then the rest of its type's brackets ("int[2, 3]", "int[3][]").</summary>
+    /// <summary>An array's text as Variables shows it, live or recorded: its element type as C# writes it, then its first
+    /// brackets holding each dimension's length, then the rest of its type's brackets ("int[2, 3]", "Item[3][]").</summary>
     private static string ArrayShown(string typeName, IReadOnlyList<uint> dimensions)
     {
-        (string element, string rest) = ArrayParts(typeName);
+        (string element, string rest) = ArrayParts(TypeNames.Short(typeName));
         return string.Create(CultureInfo.InvariantCulture, $"{element}[{string.Join(", ", dimensions)}]{rest}");
     }
 
@@ -397,7 +397,7 @@ public partial class ManagedDebugger
             return new(typeName, "", CorDebugValueFormatKind.ToString, debugProxyTypeName);
         }
 
-        return new(typeName, $"{{{typeName}}}", CorDebugValueFormatKind.None, debugProxyTypeName);
+        return new(typeName, TypeAlone(typeName), CorDebugValueFormatKind.None, debugProxyTypeName);
     }
 
     /// Returns true if <paramref name="corDebugType"/> or any of its base types (up to but not

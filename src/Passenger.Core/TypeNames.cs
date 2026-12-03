@@ -10,6 +10,10 @@ public static class TypeNames
     /// <summary>The C# keyword for a full name, or null.</summary>
     public static string? Keyword(string fullName) => PrimitiveTypes.Named(fullName)?.Keyword;
 
+    /// <summary>A type alone as a value's text shows it, for a value with nothing else to show: its own name in braces
+    /// (<see cref="Short"/>), "{Catalog}" of "Shop.Catalog".</summary>
+    public static string Braced(string fullName) => $"{{{Short(fullName)}}}";
+
     /// <summary>A type's own name from its full name, in C#'s or metadata's spelling: "Shop.Steps+Basket" and
     /// "Shop.Steps.Basket" are both "Basket". Each name of a constructed type is its own ("List&lt;Transfer&gt;[]"), a
     /// value tuple of two or more is written as C# writes it ("(int, Item)"), and a type nested in a generic one keeps that
