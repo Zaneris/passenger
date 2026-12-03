@@ -3253,7 +3253,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         [.. shown.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
         [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
-    private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, value.Type,
+    private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
         levels > 0 && value.VariablesReference > 0 ? [.. snapshot.Values(value.VariablesReference).Select(member => Valued(snapshot, member, levels - 1))] : null);
 
     /// <summary>The stopped thread's recorded moments, the newest first, with what the recording keeps and cost.</summary>
@@ -3379,12 +3379,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     /// <summary>A variable as a debug answer gives it, its value cut where it runs long (<see cref="AgentAnswers.Value"/>),
-    /// read on by debug_evaluate of <paramref name="expression"/> where one names it at the stopped frame.</summary>
+    /// read on by debug_evaluate of <paramref name="expression"/> where one names it at the stopped frame, its type as Variables
+    /// shows it.</summary>
     private static VariableInfo Variable(string name, string value, string? type, int reference, string? expression)
     {
         (string shown, string? cut) = AgentAnswers.Value(value, expression);
-        return new VariableInfo(name, shown, type, reference) { Cut = cut };
+        return new VariableInfo(name, shown, TypeShown(type), reference) { Cut = cut };
     }
+
+    /// <summary>A value's type as Variables shows it, as C# writes it (<see cref="TypeNames.Short"/>).</summary>
+    private static string? TypeShown(string? type) => type is { Length: > 0 } ? TypeNames.Short(type) : type;
 
     /// <summary>output's debug: the last lines the debugged program has written, its Debug tab's console or a terminal
     /// configuration's tab, scrollback and screen.</summary>

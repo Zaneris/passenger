@@ -8,7 +8,7 @@ using Passenger.Dap;
 namespace Passenger.Debugger;
 
 /// <summary>A frame's method as its code names it, with the type arguments it runs with: 'Namespace.Type.Method&lt;T&gt;(
-/// ParamType paramName, ...)'. A lambda the compiler made a method of is named by the method it is written in, then
+/// ParamType paramName, ...)', each type in it as a person reads one (<see cref="TypeNames.Short"/>). A lambda the compiler made a method of is named by the method it is written in, then
 /// "lambda" (Type.Method.lambda(int a)), and a local function by that method, then its own name (Type.Method.Add(int a)),
 /// out of the types the compiler keeps their closures in. A program's top-level statements are named as such, by their
 /// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements).</summary>
@@ -20,6 +20,7 @@ internal static class FrameNames
     /// <summary>A frame's method in words, as written but where it is a program's top-level statements or written in them.</summary>
     public static Words Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
     {
+        (typeArguments, methodArguments) = (Shown(typeArguments), Shown(methodArguments));
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
         string parameters = Parameters(reader, method, new FrameDisplayGenericContext(typeArguments, methodArguments));
@@ -36,6 +37,7 @@ internal static class FrameNames
     /// namespace ("Bank.Close", "Program.Main.lambda", "Program (top-level statements)", "Beat in top-level statements").</summary>
     public static Words Short(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
     {
+        (typeArguments, methodArguments) = (Shown(typeArguments), Shown(methodArguments));
         MethodDefinition method = reader.GetMethodDefinition(handle);
         string name = reader.GetString(method.Name);
         if (Written(reader, method.GetDeclaringType(), name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
@@ -132,6 +134,9 @@ internal static class FrameNames
         return found;
     }
 
+    /// <summary>Type arguments as a person reads them (<see cref="TypeNames.Short"/>).</summary>
+    private static string[] Shown(IReadOnlyList<string> arguments) => [.. arguments.Select(TypeNames.Short)];
+
     private static string Arguments(IReadOnlyList<string> arguments) => arguments.Count > 0 ? $"<{string.Join(", ", arguments)}>" : string.Empty;
 
     /// <summary>A method's parameters as its source declares them, a by-reference one as in, out or ref readonly where it is
@@ -146,7 +151,7 @@ internal static class FrameNames
             .ToDictionary(parameter => parameter.SequenceNumber);
         return string.Join(", ", parameterTypes
             .Select((type, index) => parameters.TryGetValue(index + 1, out Parameter parameter) && reader.GetString(parameter.Name) is { Length: > 0 } name
-                    ? $"{Declared(reader, parameter, type)} {name}"
+                    ? $"{TypeNames.Short(Declared(reader, parameter, type))} {name}"
                 : ModuleMetadataReader.IsClosure(reader, parameterHandles[index]) ? null
                 : type)
             .OfType<string>());

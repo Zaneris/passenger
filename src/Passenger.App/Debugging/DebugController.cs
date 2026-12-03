@@ -4227,7 +4227,7 @@ public sealed partial class DebugController : IDisposable
     {
         VariableNode owner = node.Parent is { Name: DapRows.RawView, Parent: { } viewed } ? viewed : node.Parent!;
         Words what = Words.Verbatim(owner.Expression ?? owner.Name);
-        return owner.Type is { Length: > 0 } type ? DebuggingWords.DataLocationTyped(Words.Verbatim(node.Name), what, Words.Verbatim(type))
+        return owner.Type is { Length: > 0 } type ? DebuggingWords.DataLocationTyped(Words.Verbatim(node.Name), what, Words.Verbatim(TypeNames.Short(type)))
             : DebuggingWords.DataLocation(Words.Verbatim(node.Name), what);
     }
 
