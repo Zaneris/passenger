@@ -500,7 +500,7 @@ public partial class MainWindow
     {
         Debugging.DebugController debugger = next.Debug;
         BindHotReload(next);
-        debugger.MemberAtCaret = () => Editors.Active is { Tool: null, Syntax: { } syntax } document
+        debugger.MemberAtCaret = () => Editors.ActiveFile is { Syntax: { } syntax } document
             && Debugging.CalledMembers.At(syntax.Current, Editors.CodeEditor.Selections.Primary.Caret) is { } member
             ? (document.Path, member) : null;
         // Problems' Breakpoints follows what the debuggers say of each breakpoint, and the sessions coming and going.

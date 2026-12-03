@@ -36,7 +36,7 @@ public partial class MainWindow
     private void StepSolutionErrors(bool forward)
     {
         ProblemsModel problems = Bottom.Problems;
-        OpenDocument? file = Editors.Active is { Diff: null, Tool: null } shown ? shown : null;
+        OpenDocument? file = Editors.ActiveFile;
         TextPosition caret = file is null ? new TextPosition(0, 0) : Editors.CodeEditor.Document.Snapshot.GetPosition(Editors.CodeEditor.Selections.Primary.Caret);
         if (problems.SolutionErrorFrom(file?.Path, caret, forward) is not { Path: { } path } error)
         {

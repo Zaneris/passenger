@@ -337,8 +337,11 @@ public sealed partial class EditorArea : UserControl
     /// <summary>The active group's editor: the one keys and the IDE's actions go to.</summary>
     public CodeEditor CodeEditor => activeGroup.Editor;
 
-    /// <summary>The file the active group shows.</summary>
+    /// <summary>What the active group shows: a file's tab, or one of no file.</summary>
     public OpenDocument? Active => activeGroup.Active;
+
+    /// <summary>The file the active group shows; null where its tab is of no file (<see cref="OpenDocument.OfNoFile"/>).</summary>
+    public OpenDocument? ActiveFile => Active is { OfNoFile: false } file ? file : null;
 
     /// <summary>The console a SQL file is, whose results stand under it, or null for a file run against no connection.</summary>
     public Func<OpenDocument, Database.SqlConsole?>? ConsoleOf { get; set; }
@@ -376,11 +379,11 @@ public sealed partial class EditorArea : UserControl
     /// none of theirs ends with ("Models", "Shop/Models"). Null where no other tab shows a file of its name.</summary>
     public string? ToldApart(OpenDocument document)
     {
-        if (document is not { Diff: null, Tool: null, DatabaseTab: null })
+        if (document.OfNoFile)
         {
             return null;
         }
-        List<OpenDocument> named = [.. TabDocuments.Where(d => d is { Diff: null, Tool: null, DatabaseTab: null } && d != document
+        List<OpenDocument> named = [.. TabDocuments.Where(d => !d.OfNoFile && d != document
             && string.Equals(d.Name, document.Name, StringComparison.OrdinalIgnoreCase))];
         if (named.Count == 0)
         {
@@ -786,8 +789,8 @@ public sealed partial class EditorArea : UserControl
         {
             return false;
         }
-        // A tool window's tab opens again as the window does, never from a file.
-        if (document.Tool is null && document.DatabaseTab is null)
+        // A tool window's tab opens again as the window does, never from a file, and a table's from its connection.
+        if (!document.OfNoFile || document.Diff is not null)
         {
             closedTabs.Add(document.Diff is { } diff ? closing with { Diff = diff.Shown.Kept } : closing);
         }
@@ -1257,7 +1260,7 @@ public sealed partial class EditorArea : UserControl
         }
         EditorGroup group = ((EditorFrame.Leaf)node).Group;
         // A diff's tab is not kept: what it compared may be gone by the next time, and the folder opens on its files.
-        List<EditorTab> kept = [.. group.Tabs.Where(t => t.Document.Diff is null && t.Document.Tool is null && t.Document.DatabaseTab is null)];
+        List<EditorTab> kept = [.. group.Tabs.Where(t => !t.Document.OfNoFile)];
         return new EditorLayout
         {
             Tabs = [.. kept.Select(t =>

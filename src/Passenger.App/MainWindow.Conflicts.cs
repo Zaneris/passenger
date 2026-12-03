@@ -57,9 +57,9 @@ public partial class MainWindow
 
     private HashSet<string> Conflicted() => new(session.Vcs.Conflicts.Select(c => c.Path), PathNames.Comparer);
 
-    /// <summary>A file's banner says it is in conflict, with its Merge…; a diff's tab and a tool window's are no file.</summary>
+    /// <summary>A file's banner says it is in conflict, with its Merge…; a tab of no file is none.</summary>
     private static void FollowConflict(OpenDocument document, HashSet<string> conflicted) =>
-        document.InConflict = document is { Diff: null, Tool: null } && conflicted.Contains(document.Path);
+        document.InConflict = !document.OfNoFile && conflicted.Contains(document.Path);
 
     /// <summary>The Conflicts dialog over the window, or the one open already; null when nothing is in conflict. Once
     /// it closes with every conflict of a rebase resolved, the rebase is offered to go on.</summary>

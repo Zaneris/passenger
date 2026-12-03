@@ -56,7 +56,7 @@ public sealed class Navigator
         this.parts = parts;
         Editors.ActiveChanged += (_, _) =>
         {
-            if (shownLast is { } left && left != Editors.Active)
+            if (shownLast is { } left && left != Editors.Active && IsPlace(left))
             {
                 HistoryPlace place = PlaceOf(left, left.Selections.Primary.Caret);
                 if (navigating || Editors.Active is null || !Editors.HasTab(left))
@@ -109,7 +109,7 @@ public sealed class Navigator
     /// Back where the jump changed the line.</summary>
     public void Jumped(int from)
     {
-        if (Editors.Active is { } active && Here() is { } to && active.Diff is null)
+        if (Editors.ActiveFile is { } active && Here() is { } to)
         {
             HistoryPlace left = PlaceOf(active, from);
             if (left.Line != to.Line)
@@ -120,7 +120,11 @@ public sealed class Navigator
     }
 
     /// <summary>The caret's place in the file shown, as the navigation history keeps it: a diff's tab's in its file's side.</summary>
-    private HistoryPlace? Here() => Editors.Active is { } active ? PlaceOf(active, Editors.CodeEditor.Selections.Primary.Caret) : null;
+    private HistoryPlace? Here() => Editors.Active is { } active && IsPlace(active) ? PlaceOf(active, Editors.CodeEditor.Selections.Primary.Caret) : null;
+
+    /// <summary>Whether a tab is a place the history keeps: a file's, or a diff's in its file's side; another tab of no file
+    /// (a tool window's, a table's) is none.</summary>
+    private static bool IsPlace(OpenDocument tab) => tab.Diff is not null || !tab.OfNoFile;
 
     /// <summary>A tab's place: a file's at a caret, a diff's at its file's side's caret, in that side's text.</summary>
     private static HistoryPlace PlaceOf(OpenDocument tab, int caret)

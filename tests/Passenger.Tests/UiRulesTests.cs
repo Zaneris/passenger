@@ -4575,6 +4575,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "            open.TryAdd(document.Path, document.Text.Snapshot);");
     }
 
+    /// <summary>A tab of no file (a diff's, a tool window's, DB Deck's table or diagram) is told by OpenDocument.OfNoFile, and
+    /// the file shown asked of EditorArea.ActiveFile, so every place asking for the file shown passes over the same tabs and
+    /// none takes a made-up path for one: those kinds listed by hand, two together, fail here, naming the line.</summary>
+    [Fact]
+    public void Every_tab_of_no_file_is_told_by_OfNoFile()
+    {
+        Regex byHand = new(@"\b(?:Diff|Tool|DatabaseTab)(?::\s*null|\s+is\s+null)\s*(?:,|&&)\s*(?:\w+\.)*(?:Diff|Tool|DatabaseTab)(?::\s*null|\s+is\s+null)");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Workspace/OpenDocument.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places tell a tab of no file by hand, so one may take a table's or a tool window's tab for a file "
+            + $"and name its made-up path: ask OfNoFile, or EditorArea.ActiveFile for the file shown:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        Editors.Active is { Diff: null, Tool: null } shown");
+        Assert.Matches(byHand, "        if (document.Tool is null && document.DatabaseTab is null)");
+    }
+
     /// <summary>A handler of a session's parts acts only while that session is the window's through MainWindow.WhileBound,
     /// so none acts on a window that took another: a handler guarding itself by hand fails here, naming its line. One with
     /// more to it than the session (a debugger's own, a session not ended) says both in its own guard.</summary>

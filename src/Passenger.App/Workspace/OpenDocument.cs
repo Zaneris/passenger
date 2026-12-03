@@ -181,6 +181,11 @@ public sealed class OpenDocument : Observable
         return document;
     }
 
+    /// <summary>Whether its tab is of no file (a diff's, a tool window's, DB Deck's table or diagram): its path names no file
+    /// of its own to read, write or name as the one shown (a diff's is the file its right side is of, a tool window's its id,
+    /// DB Deck's made up), so whatever asks for the file shown passes it over (<see cref="Editors.EditorArea.ActiveFile"/>).</summary>
+    public bool OfNoFile => Diff is not null || Tool is not null || DatabaseTab is not null;
+
     /// <summary>Its title or its tab's mark changed: a table's connection renamed or marked, a console's connection marked, a
     /// tool window's title.</summary>
     internal void TitleChanged() => Raise(nameof(Title));

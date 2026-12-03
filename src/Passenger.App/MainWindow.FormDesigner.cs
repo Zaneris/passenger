@@ -140,7 +140,7 @@ public partial class MainWindow
     /// is first asked; null for any other file, and while it is unread.</summary>
     private FormFiles? FormOf(OpenDocument document)
     {
-        if (!document.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || document.Diff is not null || document.Tool is not null)
+        if (!document.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || document.OfNoFile)
         {
             return null;
         }

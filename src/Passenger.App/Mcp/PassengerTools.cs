@@ -4759,6 +4759,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A diff's tab as the workspace names it: a diff of its file, never the file's own tab.</summary>
     private string DiffNamed(OpenDocument tab) => $"diff of {Relative(tab.Path)} ({tab.Diff!.Shown.Title})";
 
+    /// <summary>The active tab as the workspace names it, with its caret: a file's at its path, a diff's as a diff of its
+    /// file, any other tab of no file (a tool window's, a table's) by its title alone, naming no file.</summary>
+    private string ActiveNamed(OpenDocument active, TextPosition caret) =>
+        active is { Diff: null, OfNoFile: true } ? $"{active.Title} (a tab of no file)"
+        : string.Create(CultureInfo.InvariantCulture, $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret.Line + 1}:{caret.Column + 1}");
+
     /// <summary>The workspace as it stands; with <paramref name="inside"/>, a folder or file, only the projects, run
     /// configurations (by their projects' and files' places) and open files there.</summary>
     private Workspace Snapshot(string? inside = null)
@@ -4785,7 +4791,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             session.CSharp is not { } csharp ? "none" : csharp.IsReady ? "ready" : csharp.State.English,
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
                 .. Editors.Diffs.Where(d => Here(d.Path)).Select(DiffNamed)],
-            active is null ? null : string.Create(CultureInfo.InvariantCulture, $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret!.Value.Line + 1}:{caret.Value.Column + 1}"),
+            active is null ? null : ActiveNamed(active, caret!.Value),
             Session.Debug.Session?.State.ToString().ToLowerInvariant() ?? "not debugging")
         {
             SdkMissing = SdkMissingSaid(session),

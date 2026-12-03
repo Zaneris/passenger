@@ -125,8 +125,8 @@ public partial class MainWindow
     {
         List<Crumb> wanted = wantedCrumbs;
         wanted.Clear();
-        // A tool window's tab has no file to name.
-        if (Editors.Active is { Tool: null, DatabaseTab: null } document)
+        // A tab of no file has none to name: a diff's own bar says what it is.
+        if (Editors.ActiveFile is { } document)
         {
             wanted.AddRange(FileCrumbs(document.Path));
             if (outlined == document.Path && !Editors.NamesWhereInBar(document))

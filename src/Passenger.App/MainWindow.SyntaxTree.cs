@@ -26,7 +26,7 @@ public partial class MainWindow
         Closed += (_, _) => ChangeSource(null);
 
         OpenDocument? Source() => Dock.IsShown(ToolWindowIds.SyntaxTree)
-            && Editors.Active is { Syntax: not null, Diff: null, Tool: null } active
+            && Editors.ActiveFile is { Syntax: not null } active
             && ReferenceEquals(Editors.CodeEditor.Document, active.Text) ? active : null;
 
         void ChangeSource(OpenDocument? next)

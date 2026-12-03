@@ -637,7 +637,7 @@ public sealed class EditorGroup : DockPanel
     }
 
     /// <summary>Whether the editor shows the file, rather than a view of its own in the editor's place.</summary>
-    private static bool InEditor(OpenDocument document) => document.Asset is null && !document.IsReleaseNotes && document.Diff is null && document.Tool is null && document.DatabaseTab is null;
+    private static bool InEditor(OpenDocument document) => document.Asset is null && !document.IsReleaseNotes && !document.OfNoFile;
 
     /// <summary>Gives the keys to what shows the file: a diff's side that takes them, its preview or rendered notes, which its keys
     /// move through, else the editor; given them as by Tab (<paramref name="method"/>), it draws the ring round it. False
@@ -808,7 +808,7 @@ public sealed class EditorGroup : DockPanel
     private void ShowBanner(OpenDocument document)
     {
         // A diff's own bar says what it is, and a tool window is no file.
-        bool file = document is { Diff: null, Tool: null, DatabaseTab: null };
+        bool file = !document.OfNoFile;
         bool conflicted = file && document.InConflict;
         Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null, document.Notice, document.EncodingWarning }.OfType<Words>()];
         banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);

@@ -58,14 +58,14 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An attached agent's work in the person's window as one flow, each step one test's check in an instance
-    /// of its own: a diff tab named a diff of its file, a package change as the NuGet window's work waiting its turn, a
-    /// save the person makes while the agent's replace writes kept as theirs, the NuGet window left unbuilt, a push
-    /// asking the person for a login, and a terminal command in a shell of its own that the person's program never
-    /// takes.</summary>
+    /// of its own: a diff tab named a diff of its file and a table's naming none, a package change as the NuGet window's
+    /// work waiting its turn, a save the person makes while the agent's replace writes kept as theirs, the NuGet window
+    /// left unbuilt, a push asking the person for a login, and a terminal command in a shell of its own that the person's
+    /// program never takes.</summary>
     [AvaloniaFact]
     public void An_agents_work_shows_in_the_persons_window_as_its_own_never_taking_the_persons_saves_or_programs()
     {
-        Flow.StepApart("an agent sees a diff tab in the persons window named as a diff of its file", () => new McpWindowTests(restored), t => t.An_agent_sees_a_diff_tab_in_the_persons_window_named_as_a_diff_of_its_file());
+        Flow.StepApart("an agent sees a diff tab in the persons window named as a diff of its file and a tables tab naming no file", () => new McpWindowTests(restored), t => t.An_agent_sees_a_diff_tab_in_the_persons_window_named_as_a_diff_of_its_file_and_a_tables_tab_naming_no_file());
         Flow.StepApart("an agents package change shows as the nuget windows work and waits its turn behind the windows own", () => new McpWindowTests(restored), t => t.An_agents_package_change_shows_as_the_nuget_windows_work_and_waits_its_turn_behind_the_windows_own());
         Flow.StepApart("a save the person makes while an agents replace writes is their own change in local history", () => new McpWindowTests(restored), t => t.A_save_the_person_makes_while_an_agents_replace_writes_is_their_own_change_in_local_history());
         Flow.StepApart("an agents package search and install leave the nuget window unbuilt until the person opens it", () => new McpWindowTests(restored), t => t.An_agents_package_search_and_install_leave_the_nuget_window_unbuilt_until_the_person_opens_it());
@@ -136,12 +136,22 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A diff's tab in the person's window is named a diff of its file in the agent's workspace, never as the file's
-    /// own tab: among the open files and as the file shown, at its file's side's caret.</summary>
-    private void An_agent_sees_a_diff_tab_in_the_persons_window_named_as_a_diff_of_its_file()
+    /// own tab: among the open files and as the file shown, at its file's side's caret. A DB Deck table's tab, of no file, is
+    /// named by its title as the tab shown, its made-up path named nowhere, and the switcher gives it no folder.</summary>
+    private void An_agent_sees_a_diff_tab_in_the_persons_window_named_as_a_diff_of_its_file_and_a_tables_tab_naming_no_file()
     {
         string repo = PathNames.Canonical(TestFolders.Create("mcp-diff-tab-"));
         DeleteAtEnd(repo);
         File.WriteAllText(Path.Combine(repo, "Shop.cs"), "class Shop\n{\n}\n");
+        File.WriteAllText(Path.Combine(repo, "Shop.csproj"), TestProjects.Console());
+        File.WriteAllText(Path.Combine(repo, "appsettings.json"), """{"ConnectionStrings":{"Shop":"Data Source=shop.db"}}""");
+        using (Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={Path.Combine(repo, "shop.db")};Pooling=False"))
+        {
+            connection.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE Products (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL); INSERT INTO Products VALUES (1, 'One');";
+            command.ExecuteNonQuery();
+        }
         TestGit.Init(repo);
         File.WriteAllText(Path.Combine(repo, "Shop.cs"), "class Shop\n{\n    int count;\n}\n");
         MainWindow window = AgentsWindow(repo, languageServer: false);
@@ -159,6 +169,20 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             string? shown = workspace.GetProperty("activeFile").GetString();
             Assert.True(shown?.StartsWith("diff of Shop.cs (Shop.cs: HEAD and your version):", StringComparison.Ordinal) == true,
                 $"The diff's tab was named as {shown} among the files shown, not as a diff of Shop.cs");
+
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Count == 1, () => window.Database.Said.English);
+            DatabaseTests.Open(window, "Shop");
+            DatabaseTests.Open(window, "Tables");
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == global::Passenger.App.Database.DatabaseNodeKind.Table && r.Title == "Products"));
+            Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table Data did not run: {window.Status}");
+            Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Rows.RowCount: 1 }, () => $"Products' rows in a tab: {window.Status}");
+            workspace = Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the agent's workspace with the table shown");
+            string? table = workspace.GetProperty("activeFile").GetString();
+            Assert.True(table == "Products · Shop (a tab of no file)", $"The table's tab was named as {table} among the files shown, where it is of no file");
+            Assert.DoesNotContain(workspace.GetProperty("openFiles").EnumerateArray(), f => f.GetString()!.Contains(".passenger-", StringComparison.Ordinal));
+            string? folder = window.SwitcherRows().Single(r => r.Document?.DatabaseTable is not null).After;
+            Assert.True(folder?.Length == 0, $"The switcher names the folder {folder} for the table's tab, of no file");
         }
         finally
         {

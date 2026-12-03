@@ -198,7 +198,7 @@ public partial class MainWindow
 
     /// <summary>The name of the C# file shown while it is of no project of the folder's (a loose file), else null.</summary>
     private string? LooseCSharp() =>
-        Editors.Active is { Diff: null } shown && Path.GetExtension(shown.Path).Equals(".cs", StringComparison.OrdinalIgnoreCase)
+        Editors.ActiveFile is { } shown && Path.GetExtension(shown.Path).Equals(".cs", StringComparison.OrdinalIgnoreCase)
             && ProjectModel.Owning(session.Projects, shown.Path) is null
             ? Path.GetFileName(shown.Path)
             : null;

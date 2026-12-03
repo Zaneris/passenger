@@ -1425,7 +1425,7 @@ public partial class MainWindow : IdeWindow
     {
         string? named = Folder is not { } folder ? null : session.Workspace?.Name ?? Path.GetFileName(folder);
         OpenDocument? shown = Editors.ShownInMain;
-        Words? file = shown is null ? null : shown.Tool is null && shown.DatabaseTab is null ? Editors.NameOf(shown) : Words.Verbatim(shown.Title);
+        Words? file = shown is null ? null : shown.OfNoFile ? Words.Verbatim(shown.Title) : Editors.NameOf(shown);
         this[ShownWords.TitleProperty] = file is null ? named is null ? Passenger.App.Welcome.WelcomeWords.WelcomeTitle : Words.Verbatim(named)
             : named is null ? file : WindowWords.TitleWithFile(Words.Verbatim(named), file);
         FollowInDiscord();
@@ -1436,9 +1436,9 @@ public partial class MainWindow : IdeWindow
     private string LanguageLabel()
     {
         if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
-        // A diff's tab names no language of its own, nor a tool window's.
-        string language = Editors.Active is { Diff: null, Tool: null } file ? file.Language.Name : string.Empty;
-        if (Editors.Active is { Diff: null, Tool: null } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
+        // A tab of no file names no language of its own.
+        string language = Editors.ActiveFile is { } file ? file.Language.Name : string.Empty;
+        if (Editors.ActiveFile is { } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
         {
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
             return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
