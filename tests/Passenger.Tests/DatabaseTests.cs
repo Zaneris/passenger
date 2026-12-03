@@ -128,6 +128,10 @@ public sealed partial class DatabaseTests
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "the first page of Products among the editors");
+                // The read's stage ends with it, the status bar saying what it came to.
+                Ui.Settle();
+                string? status = window.FindControl<TextBlock>("StatusText")?.Text;
+                Assert.True(status == Data(window)!.Said.Shown, $"The status bar says '{status}' once Products' first page shows, where its read said '{Data(window)!.Said.Shown}'");
                 Assert.DoesNotContain(window.EditorArea.Active, window.EditorArea.Documents);
                 Assert.True(Data(window)!.Rows!.More);
                 // The bar greys what cannot act on the first page saying why, as its More menu does.

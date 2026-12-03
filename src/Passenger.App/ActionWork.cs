@@ -234,10 +234,15 @@ public sealed class Working : IDisposable
 
     internal void Cancel() => stopping.Cancel();
 
+    /// <summary>What the work last told it came to (<see cref="Tell"/>), which the status bar shows in its stage's place
+    /// as it ends; null while it has told nothing.</summary>
+    public Words? Told { get; private set; }
+
     /// <summary>Tells what the work came to, in its words: to the window, and to the action an agent runs that began it, if
     /// one did.</summary>
     public void Tell(bool succeeded, Words said)
     {
+        Told = said;
         owner.Came(succeeded, said);
         Heard?.Came(succeeded, said);
     }

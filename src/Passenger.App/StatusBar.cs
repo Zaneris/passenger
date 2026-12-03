@@ -205,7 +205,9 @@ public sealed class StatusBar
     }
 
     /// <summary>An action's work begun, at a new stage, or ended: its stage said beside the turning ring while it is under
-    /// way, the ring there while any work is, and once none is, whatever was said last left standing.</summary>
+    /// way, the ring there while any work is. An ended work's stage still standing gives way to the stage of the work still
+    /// under way, else to what it told it came to (unheard, as the window heard that as it was told), else to nothing; words
+    /// said since it began stand.</summary>
     public void ShowWork(WorkChange change, Working? latest)
     {
         working.IsVisible = latest is not null;
@@ -214,6 +216,18 @@ public sealed class StatusBar
             Show(change.Work.Stage, null, null);
             Announcer.Live(text, Urgency.Polite);
             announcer.TellStage(change.Work.Stage.Shown);
+        }
+        else if (standing is { } stood && ReferenceEquals(stood.Said, change.Work.Stage))
+        {
+            if ((latest?.Stage ?? change.Work.Told) is { } next)
+            {
+                Show(next, null, null);
+            }
+            else
+            {
+                standing = null;
+                ShownWords.Set(text, TextBlock.TextProperty, null);
+            }
         }
     }
 
