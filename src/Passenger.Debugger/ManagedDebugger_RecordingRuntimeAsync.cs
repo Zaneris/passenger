@@ -169,7 +169,7 @@ public partial class ManagedDebugger
     private void KeepRuntimeAsyncReturned(RecorderRegion region, RingRecord record, RuntimeAsyncCall call, RecorderClock clock, bool fresh)
     {
         KeptMoment? called = call.Moment is int moment ? Find(moment) : null;
-        Capture capture = NewRecordingCapture(called?.Values);
+        Capture capture = NewRecordingCapture(called?.Values, record.Thread);
         Core.Words name = DebuggerWords.ReturnedRow(call.Method.Label);
         List<VariableInfo> returned = call.Method.Returned.Arguments is [{ } result] && record.Values(region) is [{ } value, ..]
             ? RecordedRows(capture, call.Method.Module, [name.English], [result], [value], fresh)

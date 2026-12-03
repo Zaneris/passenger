@@ -40,7 +40,7 @@ public class CSharpTypeNamesTests
             MethodInfo take = typeof(Holder<>).GetMethod(nameof(Holder<int>.Take)) ?? throw new InvalidOperationException("Holder has no method Take");
             ImmutableArray<string> parameters = reader.PeMetadataReader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(take.MetadataToken))
                 .DecodeSignature(FrameDisplaySignatureTypeProvider.Instance, new FrameDisplayGenericContext(["int"], [])).ParameterTypes;
-            Assert.True(parameters.SequenceEqual([Here + ".Outer<int>.Inner<long>", "System.Nullable<int>", "System.Collections.Generic.List<int>"]),
+            Assert.True(parameters.SequenceEqual([Here + ".Outer<int>.Inner<long>", "int?", "System.Collections.Generic.List<int>"]),
                 $"A frame showed Take's parameters as {string.Join(", ", parameters)}: a nested generic type's arguments went to the wrong type");
         }));
 

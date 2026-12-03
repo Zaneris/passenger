@@ -127,7 +127,7 @@ public partial class ManagedDebugger
         (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = at?.Open;
         bool inside = at?.Own is true;
         StackFrameInfo place = DescribeFrame(0, frame);
-        Capture capture = NewRecordingCapture(null);
+        Capture capture = NewRecordingCapture(null, (uint)thread.Id);
         int top = await read(capture);
         // In the async call whose run goes on on the thread, where one does: an await's continuation runs on any thread.
         int raw = newest is { } call ? call.Call.Depth + 1 : 0;

@@ -236,17 +236,22 @@ struct FieldOffset {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy)]
 struct ArgumentRange {
     start: usize,
     length: u32,
 }
 
+/// COR_PRF_FUNCTION_ARGUMENT_INFO with room for the ranges a record keeps: their count, their total size, then the ranges.
 #[repr(C)]
 struct ArgumentInfo {
     count: u32,
     total: u32,
     ranges: [ArgumentRange; calls::MOST_VALUES],
 }
+
+/// HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER): the room given for a call's ranges is too small, the room needed written.
+const INSUFFICIENT_BUFFER: Hresult = 0x8007_007Au32 as i32;
 
 unsafe extern "system" fn enter(client: usize, elt: usize) {
     let Some(calls) = CALLS.get() else { return };
@@ -262,22 +267,51 @@ fn values_of(calls: &Calls, index: u32, elt: usize, ranges: &mut [Range; calls::
     let entry = plans::entry(calls.region, index);
     let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
     let info = info_object();
-    let mut arguments = ArgumentInfo { count: 0, total: 0, ranges: unsafe { core::mem::zeroed() } };
-    let mut size = core::mem::size_of::<ArgumentInfo>() as u32;
-    let mut frame_info = 0usize;
-    let mut count = 0;
-    unsafe {
-        let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut u32, *mut ArgumentInfo) -> Hresult =
-            method(info, info::GET_FUNCTION_ENTER3_INFO);
-        if read(info, function_id, elt, &mut frame_info, &mut size, &mut arguments) == S_OK {
-            count = (arguments.count as usize).min(calls::MOST_VALUES);
-            for (i, range) in arguments.ranges.iter().take(count).enumerate() {
-                ranges[i] = Range { start: range.start as *const u8, length: range.length };
-            }
-        }
-    }
+    let count = first_ranges(ranges, |size, arguments| unsafe {
+        let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut u32, *mut u8) -> Hresult = method(info, info::GET_FUNCTION_ENTER3_INFO);
+        let mut frame_info = 0usize;
+        read(info, function_id, elt, &mut frame_info, size, arguments)
+    });
     let hidden = if calls.is_runtime_async(entry) { hidden_of(elt, &ranges[..count]) } else { None };
     Values { count, hidden }
+}
+
+/// A call's first ranges, as many as `ranges` holds, as `ask` reads them of the runtime into the room it is given (its
+/// size in, the size needed out): asked with room for those, then, for a call of more values, as the runtime hands none
+/// until it has room for every one, with the room it says it needs. How many it put, none where the runtime gave none.
+fn first_ranges(ranges: &mut [Range; calls::MOST_VALUES], mut ask: impl FnMut(*mut u32, *mut u8) -> Hresult) -> usize {
+    let mut room = ArgumentInfo { count: 0, total: 0, ranges: [ArgumentRange { start: 0, length: 0 }; calls::MOST_VALUES] };
+    let given = core::mem::size_of::<ArgumentInfo>() as u32;
+    let mut size = given;
+    match ask(&mut size, (&raw mut room).cast()) {
+        S_OK => return taken(ranges, (&raw const room).cast(), given),
+        INSUFFICIENT_BUFFER if size > given => {}
+        _ => return 0,
+    }
+    // Only a recorded call of more values than a record keeps allocates, so the hooks' common path takes no memory.
+    let mut more: Vec<u64> = Vec::new();
+    if more.try_reserve_exact((size as usize).div_ceil(8)).is_err() {
+        return 0;
+    }
+    more.resize((size as usize).div_ceil(8), 0);
+    let given = (more.len() * 8) as u32;
+    let mut size = given;
+    if ask(&mut size, more.as_mut_ptr().cast()) != S_OK {
+        return 0;
+    }
+    taken(ranges, more.as_ptr().cast(), given)
+}
+
+/// Puts the first ranges of the COR_PRF_FUNCTION_ARGUMENT_INFO at `info`, `size` bytes, into `ranges`: how many.
+fn taken(ranges: &mut [Range; calls::MOST_VALUES], info: *const u8, size: u32) -> usize {
+    let at = core::mem::offset_of!(ArgumentInfo, ranges);
+    let room = (size as usize).saturating_sub(at) / core::mem::size_of::<ArgumentRange>();
+    let count = (unsafe { (info as *const u32).read_unaligned() } as usize).min(calls::MOST_VALUES).min(room);
+    for (i, range) in ranges.iter_mut().take(count).enumerate() {
+        let read = unsafe { (info.add(at + i * core::mem::size_of::<ArgumentRange>()) as *const ArgumentRange).read_unaligned() };
+        *range = Range { start: read.start as *const u8, length: read.length };
+    }
+    count
 }
 
 /// The argument the runtime passes a runtime-async method before the person's, in the first argument's register (a
@@ -651,6 +685,44 @@ mod tests {
         other.region.set_u32(header::VERSION, layout::VERSION - 1);
         assert_eq!(claim(other.region, 7), None, "a region of another layout was taken");
         assert_eq!(other.region.u32(header::PROCESS_ID), 0, "a region of another layout was written as the process's");
+    }
+
+    /// The runtime as GetFunctionEnter3Info answers for a call of `count` values, each one byte at `values`: every range
+    /// where the room given holds them all, else none, the room needed written.
+    fn runtime(values: &[u8], asked: &core::cell::Cell<u32>) -> impl FnMut(*mut u32, *mut u8) -> Hresult {
+        move |size, info| unsafe {
+            asked.set(asked.get() + 1);
+            let at = core::mem::offset_of!(ArgumentInfo, ranges);
+            let needed = (at + values.len().max(1) * core::mem::size_of::<ArgumentRange>()) as u32;
+            if *size < needed {
+                *size = needed;
+                return INSUFFICIENT_BUFFER;
+            }
+            (info as *mut u32).write_unaligned(values.len() as u32);
+            for (i, value) in values.iter().enumerate() {
+                let range = ArgumentRange { start: value as *const u8 as usize, length: 1 };
+                (info.add(at + i * core::mem::size_of::<ArgumentRange>()) as *mut ArgumentRange).write_unaligned(range);
+            }
+            S_OK
+        }
+    }
+
+    #[test]
+    fn a_call_of_more_values_than_a_record_keeps_keeps_its_first() {
+        for count in [0usize, 5, calls::MOST_VALUES, calls::MOST_VALUES + 1, 20, 300] {
+            let values: Vec<u8> = (0..count).map(|i| i as u8).collect();
+            let asked = core::cell::Cell::new(0);
+            let mut ranges = [Range::NONE; calls::MOST_VALUES];
+            let kept = first_ranges(&mut ranges, runtime(&values, &asked));
+            assert_eq!(kept, count.min(calls::MOST_VALUES), "a call of {count} values kept {kept} of them");
+            for (i, range) in ranges.iter().take(kept).enumerate() {
+                assert!(range.start == &values[i] as *const u8 && range.length == 1, "a call of {count} values kept another range as its value {i}");
+            }
+            assert_eq!(asked.get(), if count > calls::MOST_VALUES { 2 } else { 1 }, "a call of {count} values asked the runtime {} times", asked.get());
+        }
+        let mut ranges = [Range::NONE; calls::MOST_VALUES];
+        assert_eq!(first_ranges(&mut ranges, |_, _| E_FAIL), 0, "a call the runtime refuses kept values");
+        assert_eq!(first_ranges(&mut ranges, |_, _| INSUFFICIENT_BUFFER), 0, "a call the runtime asks no more room of kept values");
     }
 
     #[test]

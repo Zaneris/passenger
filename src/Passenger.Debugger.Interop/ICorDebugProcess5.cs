@@ -47,7 +47,7 @@ public partial interface ICorDebugProcess5
     [PreserveSig]
     int TryGetTypeForTypeID(COR_TYPEID id, out ICorDebugType? type);
 
-    /// <summary>GetArrayLayout, which Passenger does not call.</summary>
+    /// <summary>An array type's layout: its elements' type and size, and where its first element lies.</summary>
     [PreserveSig]
     int TryGetArrayLayout(COR_TYPEID id, out COR_ARRAY_LAYOUT layout);
 

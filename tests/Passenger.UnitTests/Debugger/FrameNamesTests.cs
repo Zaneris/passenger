@@ -36,12 +36,15 @@ public class FrameNamesTests
                 .Order(StringComparer.Ordinal)];
             Assert.True(string.Join('|', named) == expected, $"The compiler's methods of\n{code}\nare named [{string.Join(", ", named)}], where the code names them [{expected.Replace('|', ',')}]");
         }, row => row.Item3)),
-        ("a method of the code's own is named by its type and its name, a by-reference parameter as declared, and in a sentence without them", () => Cases.Each(
+        ("a method of the code's own is named by its type and its name, a by-reference parameter as declared, each type as C# writes it, and in a sentence without them", () => Cases.Each(
         [
             ("namespace Shop;\nclass Outer<T> { public class Inner { public void Run(T value) { } } }", "Run", "int", "Shop.Outer<int>.Inner.Run(int value)", "Outer<int>.Inner.Run"),
             ("System.Console.WriteLine(1);", "<Main>$", "", "Program (top-level statements)", "Program (top-level statements)"),
             ("struct Point { public int X; }\nclass Reader { int Read(in Point point, ref int count, out int sum, ref readonly int limit) { sum = 0; return 0; } }",
                 "Read", "", "Reader.Read(in Point point, ref int count, out int sum, ref readonly int limit)", "Reader.Read"),
+            ("namespace Shop;\nclass Item { }\nclass Pricing<T> { decimal Ratio(decimal total, int? count, List<Item> items, (int, string) pair, ref System.Span<T> left) => total; }",
+                "Ratio", "System.Collections.Generic.List<Shop.Item>",
+                "Shop.Pricing<List<Item>>.Ratio(decimal total, int? count, List<Item> items, (int, string) pair, ref Span<List<Item>> left)", "Pricing<List<Item>>.Ratio"),
         ], row =>
         {
             (string code, string method, string arguments, string expected, string inSentence) = row;

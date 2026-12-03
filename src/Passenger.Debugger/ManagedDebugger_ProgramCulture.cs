@@ -52,7 +52,45 @@ public partial class ManagedDebugger
 
     /// <summary>How the program's culture writes numbers on a thread, read in the frame given; null where no culture is set
     /// for it yet (the user's is made as the program first asks for it) or one cannot be read.</summary>
-    internal NumberFormatInfo? ProgramNumberFormat(ThreadId threadId, FrameStackDepth stackDepth)
+    internal NumberFormatInfo? ProgramNumberFormat(ThreadId threadId, FrameStackDepth stackDepth) =>
+        ProgramNumberFormat(() => GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth), CurrentCultureFields);
+
+    /// <summary>How the program's culture writes numbers on a thread a recording read values of, as the program holds it at
+    /// the stop: the thread's own where it still runs, else, its own gone with it, the one a thread that sets none takes (the
+    /// default for threads, else the user's); read once a stop, null where the program holds none.</summary>
+    private NumberFormatInfo? RecordedNumberFormat(uint thread)
+    {
+        if (_recordedNumbers.TryGetValue(thread, out NumberFormatInfo? known))
+        {
+            return known;
+        }
+        ICorDebugFrame? own = _threads.GetValueOrDefault((int)thread)?.Thread is { } running ? FirstIlFrame(running) : null;
+        ICorDebugFrame? any = own ?? _threads.Values.Select(each => FirstIlFrame(each.Thread)).FirstOrDefault(frame => frame is not null);
+        NumberFormatInfo? numbers = any is null ? null : ProgramNumberFormat(() => any, own is null ? CurrentCultureFields[1..] : CurrentCultureFields);
+        _recordedNumbers[thread] = numbers;
+        return numbers;
+    }
+
+    /// <summary>Each recorded thread's numbers read at this stop (<see cref="RecordedNumberFormat"/>), forgotten as the program
+    /// runs on.</summary>
+    private readonly Dictionary<uint, NumberFormatInfo?> _recordedNumbers = [];
+
+    /// <summary>A thread's newest frame of IL, by which its statics are read; null for none, or a thread it cannot be read of.</summary>
+    private ICorDebugFrame? FirstIlFrame(ICorDebugThread thread)
+    {
+        try
+        {
+            return EnumerateFramesForThread(thread).FirstOrDefault(frame => frame is ICorDebugILFrame);
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>How the program's culture writes numbers, read in the frame <paramref name="frameOf"/> gives from the first of
+    /// <paramref name="fields"/> (of <see cref="CurrentCultureFields"/>) that holds one; null where none does or it cannot be read.</summary>
+    private NumberFormatInfo? ProgramNumberFormat(Func<ICorDebugFrame> frameOf, IReadOnlyList<string> fields)
     {
         try
         {
@@ -62,8 +100,8 @@ public partial class ManagedDebugger
                 return null;
             }
             ICorDebugClass cultureClass = coreLib.Module.GetClassFromToken(cultureType);
-            ICorDebugFrame frame = GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth);
-            ICorDebugObjectValue? culture = CurrentCultureFields
+            ICorDebugFrame frame = frameOf();
+            ICorDebugObjectValue? culture = fields
                 .Select(field => cultureClass.FieldNamed(field) is { IsNil: false } token && cultureClass.TryGetStaticFieldValue(token, frame, out ICorDebugValue? value) is Cor.S_OK
                     ? value.UnwrapDebugValueToObjectOrNull()
                     : null)

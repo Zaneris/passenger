@@ -1441,30 +1441,44 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"{said}…)'s call on {framework} shown as a past stop");
     }
 
-    /// <summary>A recorded program gives Show a nullable, a record of an enum's flags, a decimal, a char, a nullable, a bool and
-    /// a boxed number, a bool and a char as objects, an enum's flags, .NET's enum, a decimal and a string with escapes, and Also
-    /// a struct in a struct, an enum's number past its flags, a null nullable, a record struct, a tuple, a generic struct, a
-    /// double and an enum as objects and an enum's array: stopped in each, each argument, its type and a struct's members or
-    /// an array's elements read in Variables as in the Timeline's call, whose words carry each as Variables shows it.</summary>
+    /// <summary>A recorded program in a comma culture gives Show a nullable, a record of an enum's flags, a decimal, a char, a
+    /// nullable, a bool, a boxed number and a double, a bool and a char as objects, an enum's flags, .NET's enum, a decimal and a
+    /// string with escapes; Also a struct in a struct, an enum's number past its flags, a null nullable, a record struct, a
+    /// tuple, a generic struct, a double and an enum as objects and an enum's array; and Wide twenty values, a record struct's
+    /// and a struct's arrays among its first sixteen: stopped in each, each argument, its type and a struct's members or an
+    /// array's elements read in Variables as in the Timeline's call (Wide's last four said not kept), whose words carry each
+    /// as Variables shows it; the record's numbers read as the program writes them, a tuple's type and a frame's parameters' as
+    /// C# writes them.</summary>
     private void A_value_reads_the_same_in_variables_and_the_timeline()
     {
-        Write("Program.cs", "Show(11, new Order(7, Hue.Red | Hue.Blue, 250m, 'A', null, true, 3), true, 'A', Hue.Red | Hue.Blue, DayOfWeek.Friday, 1.50m, \"a\\tb\\\"c\");\n"
-            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3]);\nConsole.WriteLine(\"done\");\n"
+        Write("Program.cs", "System.Globalization.CultureInfo.CurrentCulture = new(\"de-DE\");\n"
+            + "Show(11, new Order(7, Hue.Red | Hue.Blue, 2.5m, 'A', null, true, 3, 0.25), true, 'A', Hue.Red | Hue.Blue, DayOfWeek.Friday, 1.50m, \"a\\tb\\\"c\");\n"
+            + "Also(new Outer(new Inner(3, -4), 5), (Hue)9, null, new Point(1, 2), (2, \"x\"), new Box<int>(4), 1.5, Hue.Green, [Hue.Blue, (Hue)3]);\n"
+            + "Wide(1, \"two\", [new Point(3, -4), new Point(5, 6)], [new Inner(7, 8)], (9, \"ten\"), 11.5m, 12.25, Hue.Green, true, 'N', 15L, 16, 17, 18, 19, 20, 21, 22, 23, 24);\n"
+            + "Console.WriteLine(\"done\");\n"
             + "static void Show(int? count, Order order, object flag, object letter, Hue hue, DayOfWeek day, decimal price, string text)\n{\n    Console.WriteLine(count);\n}\n"
             + "static void Also(Outer outer, Hue odd, int? none, Point point, (int, string) pair, Box<int> box, object half, object boxedHue, Hue[] hues)\n{\n    Console.WriteLine(odd);\n}\n"
-            + "[Flags] enum Hue { Red = 1, Green = 2, Blue = 4 }\nrecord Order(int Id, Hue Hue, decimal Price, char Grade, int? Rank, bool Paid, object Tag);\n"
+            + "static void Wide(int one, string two, Point[] points, Inner[] inners, (int, string) pair, decimal price, double weight, Hue hue, bool flag, char letter, long big, "
+            + "int? maybe, int m13, int m14, int m15, int m16, int m17, int m18, int m19, int m20)\n{\n    Console.WriteLine(one);\n}\n"
+            + "[Flags] enum Hue { Red = 1, Green = 2, Blue = 4 }\nrecord Order(int Id, Hue Hue, decimal Price, char Grade, int? Rank, bool Paid, object Tag, double Weight);\n"
             + "record struct Point(int X, int Y);\nstruct Inner(int x, int y) { public int X = x; public int Y = y; }\n"
             + "struct Outer(Inner inner, int z) { public Inner In = inner; public int Z = z; }\nstruct Box<T>(T item) { public T Item = item; }\n");
+        // The most values a recorded call keeps, its first.
+        const int Kept = 16;
+        string[] wide = ["one", "two", "points", "inners", "pair", "price", "weight", "hue", "flag", "letter", "big", "maybe", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20"];
         (string Method, int Line, string[] Names)[] calls =
         [
-            ("Show", 6, ["count", "order", "flag", "letter", "hue", "day", "price", "text"]),
-            ("Also", 10, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues"]),
+            ("Show", 8, ["count", "order", "flag", "letter", "hue", "day", "price", "text"]),
+            ("Also", 12, ["outer", "odd", "none", "point", "pair", "box", "half", "boxedHue", "hues"]),
+            ("Wide", 16, wide),
         ];
         MainWindow window = Open();
         try
         {
-            window.Debugger.Breakpoints.Toggle(Program, 5);
-            window.Debugger.Breakpoints.Toggle(Program, 9);
+            foreach ((string _, int line, string[] _) in calls)
+            {
+                window.Debugger.Breakpoints.Toggle(Program, line - 1);
+            }
             window.ApplySettings(window.Settings with { RecordCalls = true });
             StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
@@ -1478,8 +1492,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 }
                 WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == line && names.All(name => Row(window, name) is not null),
                     $"the stop in {method} with its arguments, recording");
-                live.Add((Read(names, "live"), $"{method}({string.Join(", ", names.Select(name => TextCuts.To(Value(window, name)!, 40)))})"));
+                // A call past the values a recording keeps reads its first, then says it has more.
+                string[] said = [.. names.Take(Kept).Select(name => TextCuts.To(Value(window, name)!, 40)), .. names.Length > Kept ? ["…"] : (string[])[]];
+                live.Add((Read(names, "live"), $"{method}({string.Join(", ", said)})"));
             }
+            Assert.True(debug.Frames[0].Name.EndsWith("!Wide(int one, string two, Point[] points, Inner[] inners, (int, string) pair, decimal price, double weight, Hue hue, bool flag, "
+                + "char letter, long big, int? maybe, int m13, int m14, int m15, int m16, int m17, int m18, int m19, int m20) in top-level statements", StringComparison.Ordinal),
+                $"Wide's frame reads {debug.Frames[0].Name}, where its parameters' types read as C# writes them");
             Ui.Click(view.TimelineViews[TimelineShows.Moments]);
             foreach (((string method, int _, string[] names), (List<string> shown, string words)) in calls.Zip(live))
             {
@@ -1490,7 +1509,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                     () => $"{method}'s call shown as a past stop with its arguments, where it shows {window.Debugger.MomentShown?.Said.Format ?? "no moment"} with "
                         + string.Join(", ", debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value}")));
                 List<string> recorded = Read(names, "recorded");
-                string[] differing = [.. shown.Zip(recorded).Where(pair => pair.First != pair.Second).Select(pair => $"{pair.First}, where the Timeline reads {pair.Second}")];
+                // A value past those a call keeps is said not kept, as its parameter's type.
+                List<string> expected = [.. shown.Select(line => wide[Kept..].FirstOrDefault(name => method == "Wide" && line.StartsWith($"{name} = ", StringComparison.Ordinal)) is { } left
+                    ? $"{left} = {DebuggerWords.RecordedNotCopied.English} as int" : line)];
+                string[] differing = [.. expected.Zip(recorded).Where(pair => pair.First != pair.Second).Select(pair => $"{pair.First}, where the Timeline reads {pair.Second}")];
                 Assert.True(differing.Length == 0 && shown.Count == recorded.Count,
                     $"{method}'s arguments read otherwise in Variables and in the Timeline's call: {string.Join("; ", differing)}"
                     + (shown.Count == recorded.Count ? string.Empty : $"; Variables lists {string.Join(", ", shown)} where the Timeline lists {string.Join(", ", recorded)}"));
@@ -1514,10 +1536,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             {
                 VariableNode row = Row(window, name)!;
                 read.Add($"{name} = {row.Value} as {row.Type}");
-                if (name is "outer" or "point" or "box" or "hues")
+                if (name is "outer" or "point" or "box" or "hues" or "points" or "inners")
                 {
                     Opened(row, name, where, read);
                 }
+                // A tuple's type, a record's numbers in the program's culture, as a person reads them.
+                Assert.True(name != "pair" || row.TypeLabel == "{(int, string)} ", $"A tuple's type reads {row.TypeLabel} where it reads {where}, where C# writes (int, string)");
+                Assert.True(name != "order" || row.Value.Contains("Price = 2,5, ", StringComparison.Ordinal) && row.Value.Contains("Weight = 0,25 }", StringComparison.Ordinal),
+                    $"The record reads {row.Value} where it reads {where}, where the program writes its numbers in its comma culture, Price = 2,5 and Weight = 0,25");
             }
             return read;
         }
@@ -1528,7 +1554,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             foreach (VariableNode member in window.BottomPanel.Debug.Tree.Rows.Where(r => r.Parent == row).ToList())
             {
                 read.Add($"{path}.{member.Name} = {member.Value} as {member.Type}");
-                if (member.Reference != 0 && member.Name == "In")
+                // A struct held in a struct, and a struct array's first element.
+                if (member.Reference != 0 && (member.Name == "In" || member.Name == "[0]" && path is "points" or "inners"))
                 {
                     Opened(member, $"{path}.{member.Name}", where, read);
                 }
