@@ -31,14 +31,14 @@ public sealed class ColumnTitles : Border
     /// <summary>Told the widths the titles laid as they change, while they fit their titles (<see cref="Fitting"/>).</summary>
     private Action<string>? laid;
 
-    private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, bool numbers)
+    private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
         this.columns = columns;
         grid = new Grid { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
         titles = new TextBlock[named.Count];
         for (int i = 0; i < named.Count; i++)
         {
-            bool number = numbers && i > 0;
+            bool number = numbers(i);
             TextBlock title = MutedText.Caption(named[i]);
             title.Margin = number ? new Thickness(0, 0, cell, 0) : new Thickness(cell, 0);
             title.HorizontalAlignment = number ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
@@ -61,8 +61,10 @@ public sealed class ColumnTitles : Border
     /// <param name="inset">Where the rows' grid starts from each side of the table: <see cref="OverList"/> over a tree list.</param>
     /// <param name="cell">Where words start inside a column, as the rows' cells have them.</param>
     /// <param name="numbers">Whether every column after the first holds numbers, its title at its right.</param>
-    public static ColumnTitles Of(string columns, IReadOnlyList<Words> titles, double inset = 0, double cell = Gaps.Normal, bool numbers = false) =>
-        new(columns, titles, inset, cell, numbers);
+    /// <param name="numbersAt">Which columns hold numbers, each title at its right, where they are not those after the first.</param>
+    public static ColumnTitles Of(string columns, IReadOnlyList<Words> titles, double inset = 0, double cell = Gaps.Normal, bool numbers = false,
+        Func<int, bool>? numbersAt = null) =>
+        new(columns, titles, inset, cell, numbersAt ?? (at => numbers && at > 0));
 
     /// <summary>A tree list's titles: its first column a name, taking the width the others leave, the rest numbers of the
     /// widths given, each in its <see cref="Number"/> cells.</summary>

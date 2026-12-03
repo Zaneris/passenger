@@ -677,10 +677,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             ColumnTitles titles = view.CallTitles!;
             TextBlock[] cut = [.. new[] { titles.Titles[0], titles.Titles[^1] }.Where(TrimmedTip.IsCutShort)];
             Grid row = view.CallsList.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == titles.Titles.Count && g.Height == ListRow.Height);
-            double took = row.Children.OfType<TextBlock>().First(t => Grid.GetColumn(t) == titles.Titles.Count - 1).TranslatePoint(default, view)!.Value.X;
-            Assert.True(cut.Length == 0 && Math.Abs(took - titles.Titles[^1].TranslatePoint(default, view)!.Value.X) < 1,
-                $"In the pseudo-locale {string.Join(" and ", cut.Select(t => t.Text))} end in an ellipsis, and the time a call took stands at {took:0.#} "
-                + $"under its title at {titles.Titles[^1].TranslatePoint(default, view)!.Value.X:0.#}, where each fixed column is as wide as its title and its cells under it");
+            Control took = row.Children.First(c => Grid.GetColumn(c) == titles.Titles.Count - 1);
+            double tookEnd = took.TranslatePoint(new Point(took.Bounds.Width, 0), view)!.Value.X + took.Margin.Right;
+            double titleEnd = titles.Titles[^1].TranslatePoint(new Point(titles.Titles[^1].Bounds.Width, 0), view)!.Value.X + titles.Titles[^1].Margin.Right;
+            Assert.True(cut.Length == 0 && Math.Abs(tookEnd - titleEnd) < 1,
+                $"In the pseudo-locale {string.Join(" and ", cut.Select(t => t.Text))} end in an ellipsis, and the time a call took ends at {tookEnd:0.#} "
+                + $"under its title ending at {titleEnd:0.#}, where each fixed column is as wide as its title and its cells under it");
+            // The moment's number and the time stand as every table's numbers do: in the code's face, at their columns' right.
+            TextBlock[] numbers = [row.Children.OfType<TextBlock>().First(t => Grid.GetColumn(t) == 0), took.GetVisualDescendants().OfType<TextBlock>().Single()];
+            Assert.True(numbers.All(n => n.Classes.Contains(StyleClasses.Code) && n.TextAlignment == Avalonia.Media.TextAlignment.Right)
+                && new[] { titles.Titles[0], titles.Titles[^1] }.All(t => t.TextAlignment == Avalonia.Media.TextAlignment.Right),
+                $"A call's moment and time read {string.Join(" and ", numbers.Select(n => $"'{n.Text}' {(n.Classes.Contains(StyleClasses.Code) ? "in code" : "in words")} at its {n.TextAlignment}"))}, "
+                + "where every table writes a number in the code's face at its column's right, as ColumnTitles.Number does");
         }
         finally
         {
@@ -875,11 +883,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 + $"its hold, Cost's slowest taking {slowest} ms: the time the debugger held the program for its condition counts as Price's");
             RowIcon? mark = Ui.Row(view.CallsList, row).GetVisualDescendants().OfType<RowIcon>().FirstOrDefault(icon => icon.DataKey == IconKeys.Pause);
             string tip = ToolWindowWords.CallHeldTip(Durations.Words(TimeSpan.FromMilliseconds(call.Milliseconds!.Value)), Durations.Words(TimeSpan.FromMilliseconds(call.Held))).Shown;
-            Assert.True(mark is { IsVisible: true, Parent: Grid marked } && Equals(ToolTip.GetTip(marked), tip),
-                $"Price's call {call.Moment.Said.Format}, held {call.Held} ms, is {(mark?.IsVisible == true ? "marked" : "unmarked")} with the tip {(mark?.Parent is Grid at ? ToolTip.GetTip(at) : null) ?? "none"}, "
+            Assert.True(mark is { IsVisible: true, Parent.Parent: Grid marked } && Equals(ToolTip.GetTip(marked), tip),
+                $"Price's call {call.Moment.Said.Format}, held {call.Held} ms, is {(mark?.IsVisible == true ? "marked" : "unmarked")} with the tip {(mark?.Parent?.Parent is Grid at ? ToolTip.GetTip(at) : null) ?? "none"}, "
                 + $"where it is marked held with the tip {tip}");
         }
         Assert.Equal(DapCallEnds.Running, prices[^1].Call!.Ended);
+        TextBlock running = Ui.Row(view.CallsList, prices[^1]).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == ToolWindowWords.CallRunning.Shown);
+        Assert.False(running.Classes.Contains(StyleClasses.Code), $"The call running at the stop says '{running.Text}' in the code's face, where words are the window's face and only values are code");
         // Before the stop: Price's eighth call a moment before, Cost's first by what the program ran since, every hold left out.
         Ui.Click(view.TimelineViews[TimelineShows.Moments]);
         Ui.WaitFor(() => debug.TimelineRead is { Stopped: not null } && debug.Moments.Count > 0, "the stop's timeline read");

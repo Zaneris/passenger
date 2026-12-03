@@ -260,7 +260,7 @@ public sealed partial class DebugView
     private void TitleCalls(CallsResponse? read)
     {
         IReadOnlyList<DapCallColumn> arguments = read?.Columns ?? [];
-        string columns = $"64,*,{string.Concat(arguments.Select(_ => "*,"))}*,72";
+        string columns = $"64,*,{string.Concat(arguments.Select(_ => "*,"))}*,88";
         List<Words> named = [ToolWindowWords.MomentColumn, ToolWindowWords.CalledFromColumn, .. arguments.Select((column, at) => Plotted(Words.Verbatim(column.Name), at)),
             Plotted(ToolWindowWords.ResultColumn, -1), ToolWindowWords.TookColumn];
         if (callTitles is not null)
@@ -269,7 +269,8 @@ public sealed partial class DebugView
         }
         bool Numeric(int at) => at >= 2 && at < 2 + arguments.Count ? arguments[at - 2].Numeric : at == 2 + arguments.Count && read?.ReturnsNumbers == true;
         int ColumnAt(int at) => at == 2 + arguments.Count ? -1 : at - 2;
-        callTitles = ColumnTitles.Of(columns, named, ColumnTitles.OverList)
+        // The moment's number and how long a call took stand as every table's numbers do.
+        callTitles = ColumnTitles.Of(columns, named, ColumnTitles.OverList, numbersAt: at => at == 0 || at == named.Count - 1)
             .Pressing(at => model.WantPlot(model.Plotted == ColumnAt(at) ? null : ColumnAt(at)), Numeric)
             .Tips(at => Numeric(at) ? model.Plotted == ColumnAt(at) ? ToolWindowWords.StopPlotting : ToolWindowWords.PlotColumn(named[at]) : null)
             .Fitting(laid =>
@@ -519,19 +520,26 @@ public sealed partial class DebugView
     }
 
     /// <summary>A call's row in the titles' columns: its moment, where it was called from, its arguments, what it returned (or
-    /// threw, in the error's colour, or that it runs still), how long it ran; the rows round them say how many calls they
-    /// stand for. Its cells are laid again only as the method's columns change.</summary>
+    /// threw, in the error's colour, or that it runs still, in words), how long it ran, the moment and the time as every
+    /// table's numbers stand; the rows round them say how many calls they stand for. Its cells are laid again only as the
+    /// method's columns change.</summary>
     private Control CallRowView()
     {
         Grid row = new() { Height = ListRow.Height };
-        List<TextBlock> cells = [];
-        // Beside the time of a call the debugger held as it ran, which leaves that hold out; the row's tip says how long.
+        TextBlock moment = ColumnTitles.Number();
+        moment.Margin = new Thickness(0, 0, Gaps.Normal, 0);
+        TextBlock took = ColumnTitles.Number();
+        // Before the time of a call the debugger held as it ran, which leaves that hold out; the row's tip says how long.
         RowIcon held = RowIcon.Glyph(IconKeys.Pause);
         held.ForegroundKey = TokenKeys.TextMuted;
-        held.HorizontalAlignment = HorizontalAlignment.Right;
         held.VerticalAlignment = VerticalAlignment.Center;
-        held.Margin = new Thickness(0, 0, Gaps.Normal, 0);
-        row.Children.Add(held);
+        held.Margin = new Thickness(0, 0, Gaps.Small, 0);
+        DockPanel.SetDock(held, Dock.Left);
+        DockPanel time = new() { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { held, took } };
+        row.Children.Add(moment);
+        row.Children.Add(time);
+        // The cells between the moment and the time: where it was called from, each argument, the result.
+        List<TextBlock> cells = [];
         string laid = string.Empty;
         string? resultColour = null;
         return row.Showing<CallRow>(shown =>
@@ -540,7 +548,8 @@ public sealed partial class DebugView
             {
                 laid = callColumns;
                 row.ColumnDefinitions = new ColumnDefinitions(laid);
-                while (cells.Count < row.ColumnDefinitions.Count)
+                int between = row.ColumnDefinitions.Count - 2;
+                while (cells.Count < between)
                 {
                     TextBlock cell = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0) };
                     cells.Add(cell);
@@ -548,52 +557,56 @@ public sealed partial class DebugView
                 }
                 for (int i = 0; i < cells.Count; i++)
                 {
-                    Grid.SetColumn(cells[i], Math.Min(i, row.ColumnDefinitions.Count - 1));
-                    cells[i].IsVisible = i < row.ColumnDefinitions.Count;
+                    Grid.SetColumn(cells[i], Math.Min(i + 1, between));
+                    cells[i].IsVisible = i < between;
                 }
-                Grid.SetColumn(held, row.ColumnDefinitions.Count - 1);
+                Grid.SetColumn(time, row.ColumnDefinitions.Count - 1);
             }
-            int last = row.ColumnDefinitions.Count - 1;
+            // The result's cell, the last between.
+            int result = row.ColumnDefinitions.Count - 3;
             if (shown.Call is not { } call)
             {
                 // The rows round those read say how many calls they stand for, across the row after the moment's column.
-                for (int i = 0; i <= last; i++)
+                ShownWords.Set(moment, TextBlock.TextProperty, null);
+                ShownWords.Set(took, TextBlock.TextProperty, null);
+                for (int i = 0; i <= result; i++)
                 {
-                    ShownWords.Set(cells[i], TextBlock.TextProperty, i == 1 ? shown.Place == TimelinePlace.Earlier ? ToolWindowWords.EarlierCalls(shown.Count) : ToolWindowWords.LaterCalls(shown.Count) : null);
+                    ShownWords.Set(cells[i], TextBlock.TextProperty, i == 0 ? shown.Place == TimelinePlace.Earlier ? ToolWindowWords.EarlierCalls(shown.Count) : ToolWindowWords.LaterCalls(shown.Count) : null);
                     cells[i].Classes.Set(StyleClasses.Muted, true);
                     cells[i].Classes.Set(StyleClasses.Code, false);
                 }
-                cells[last - 1].Resource(TextBlock.ForegroundProperty, ref resultColour, null);
-                Grid.SetColumnSpan(cells[1], last);
+                cells[result].Resource(TextBlock.ForegroundProperty, ref resultColour, null);
+                Grid.SetColumnSpan(cells[0], row.ColumnDefinitions.Count - 1);
                 ShownWords.Set(row, AutomationProperties.NameProperty, null);
                 ShownWords.Set(row, ToolTip.TipProperty, null);
                 held.IsVisible = false;
                 return;
             }
-            Grid.SetColumnSpan(cells[1], 1);
+            Grid.SetColumnSpan(cells[0], 1);
             string caller = call.Caller is { } from ? CallerPlace(from) : string.Empty;
-            Words result = Result(call);
-            Words took = call.Milliseconds is double ms ? Core.Durations.Words(TimeSpan.FromMilliseconds(ms)) : Words.Verbatim(string.Empty);
+            Words ended = Result(call);
+            Words tookFor = call.Milliseconds is double ms ? Core.Durations.Words(TimeSpan.FromMilliseconds(ms)) : Words.Verbatim(string.Empty);
             Words? heldFor = call.Milliseconds is not null && call.Held > 0 ? Core.Durations.Words(TimeSpan.FromMilliseconds(call.Held)) : null;
             held.IsVisible = heldFor is not null;
-            ShownWords.Set(row, ToolTip.TipProperty, heldFor is { } holding ? ToolWindowWords.CallHeldTip(took, holding) : null);
-            ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"#{call.Moment.Index}")));
-            ShownWords.Set(cells[1], TextBlock.TextProperty, Words.Verbatim(caller));
-            for (int i = 2; i < last - 1; i++)
+            ShownWords.Set(row, ToolTip.TipProperty, heldFor is { } holding ? ToolWindowWords.CallHeldTip(tookFor, holding) : null);
+            ShownWords.Set(moment, TextBlock.TextProperty, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"#{call.Moment.Index}")));
+            ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim(caller));
+            for (int i = 1; i < result; i++)
             {
-                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 2 < call.Values.Count ? call.Values[i - 2] ?? string.Empty : string.Empty));
+                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 1 < call.Values.Count ? call.Values[i - 1] ?? string.Empty : string.Empty));
             }
-            ShownWords.Set(cells[last - 1], TextBlock.TextProperty, result);
-            ShownWords.Set(cells[last], TextBlock.TextProperty, took);
-            for (int i = 0; i <= last; i++)
+            ShownWords.Set(cells[result], TextBlock.TextProperty, ended);
+            ShownWords.Set(took, TextBlock.TextProperty, tookFor);
+            for (int i = 0; i <= result; i++)
             {
-                cells[i].Classes.Set(StyleClasses.Muted, i is 0 or 1 || i == last);
-                cells[i].Classes.Set(StyleClasses.Code, i >= 2 && i < last);
+                cells[i].Classes.Set(StyleClasses.Muted, i == 0);
+                // Values are code; a call that threw or runs still says so in words.
+                cells[i].Classes.Set(StyleClasses.Code, i > 0 && (i < result || call.Ended == DapCallEnds.Returned));
             }
-            cells[last - 1].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
+            cells[result].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
             ShownWords.Set(row, AutomationProperties.NameProperty, ToolWindowWords.CallSaid(call.Moment.Index, Words.Verbatim(caller),
-                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => $"{(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty)} = {value}"))), result,
-                heldFor is { } heldWords ? ToolWindowWords.TookHeld(took, heldWords) : took));
+                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => $"{(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty)} = {value}"))), ended,
+                heldFor is { } heldWords ? ToolWindowWords.TookHeld(tookFor, heldWords) : tookFor));
         });
     }
 
