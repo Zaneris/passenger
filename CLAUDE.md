@@ -415,7 +415,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   comes from `AppDocuments`, never a process-wide cache. `ResourceFiles` is the one reader and writer of `.resx` and
   `xlf/*.xlf`, a table's change one edit of the open text. A configuration read is checked against the programs running
   its code (`ProjectSession.ConfiguredCodeOf`, `ProjectModel.ProgramsRunning`), never its own library's folder, checked again as evaluations change what configures it (`ProjectSession.OnEvaluated`).
-- **DB Deck.** A connection string's secrets are marked through `DatabaseKinds.MarkSecrets`. `DatabaseController` reads one thing at a time, each a `Working`, another refused with `Refusals.DatabaseBusy`;
+- **DB Deck.** A connection string's secrets are marked through `DatabaseKinds.MarkSecrets`. An in-process database's connection (SQLite's, DuckDB's) is held as it opens only through `DatabaseReach` (the open folder once trusted, nothing before), whoever asks; an agent's `database` tool runs only what `SqlText.EffectOf` calls a read, each engine's statements and side-effecting calls named. `DatabaseController` reads one thing at a time, each a `Working`, another refused with `Refusals.DatabaseBusy`;
   an action on the explorer's chosen row runs in `MainWindow.DatabaseContext`, its menu item through `RowMenuItem`; a
   cloud sign-in is kept only in `SystemCredentials` under Passenger's own services, which Sign Out alone forgets
   (`AzureSignIn.SignOutAsync`, `AwsSso.SignOut`), the CLIs' own left to them; an agent reads databases only through
