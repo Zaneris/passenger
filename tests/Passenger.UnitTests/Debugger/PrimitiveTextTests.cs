@@ -13,6 +13,7 @@ public class PrimitiveTextTests
         ("a char and whole numbers read as a local of their type", () =>
         {
             Assert.Equal("90 'Z'", ManagedDebugger.PrimitiveText(CorElementType.CHAR, BitConverter.GetBytes('Z')));
+            Assert.Equal("40845 '龍'", ManagedDebugger.PrimitiveText(CorElementType.CHAR, BitConverter.GetBytes('龍')));
             Assert.Equal("-7", ManagedDebugger.PrimitiveText(CorElementType.I1, [unchecked((byte)-7)]));
             Assert.Equal("4000000000", ManagedDebugger.PrimitiveText(CorElementType.U4, BitConverter.GetBytes(4000000000u)));
         }),
