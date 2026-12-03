@@ -62,26 +62,19 @@ public sealed class SchemaDiagramTab : IDatabaseTab
         canvas.Opened += (_, table) => open(table);
         canvas.Moved += (_, _) => keep(canvas.Places);
         DockPanel view = new();
-        view.Children.Add(ToolBars.Top(new ToolFlow
-        {
-            Margin = new Thickness(Gaps.Normal, Gaps.Hair),
-            Spacing = Gaps.Hair,
-            Children =
+        ToolFlow bar = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Hair };
+        bar.Children.AddRange([
+            ToolFlow.Spring(),
+            .. ZoomBar.Parts(canvas),
+            Named(ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadSchemaAgain, () => IdeErrors.Observe(ReadAgainAsync())), "DatabaseDiagramReadAgain"),
+            Named(ToolButtons.Of(IconKeys.Rollback, DatabaseWords.LayOutAgain, () =>
             {
-                ToolFlow.Spring(),
-                ToolButtons.Of(IconKeys.ZoomIn, ActionTips.Named(SharedWords.ZoomIn, KeyWords.Of(ZoomedPicture.ZoomInKey)), canvas.ZoomIn),
-                ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomedPicture.ZoomOutKey)), canvas.ZoomOut),
-                ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ZoomedPicture.ActualSizeKey)), canvas.ActualSize),
-                ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, canvas.Fit),
-                Named(ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadSchemaAgain, () => IdeErrors.Observe(ReadAgainAsync())), "DatabaseDiagramReadAgain"),
-                Named(ToolButtons.Of(IconKeys.Rollback, DatabaseWords.LayOutAgain, () =>
-                {
-                    canvas.LayOutAgain();
-                    keep(canvas.Places);
-                }), "DatabaseDiagramLayOut"),
-                ToolButtons.Of(AppActions.DatabaseDiagramMermaid, IconKeys.Copy, ActionTitles.DatabaseDiagramMermaid, request),
-            },
-        }));
+                canvas.LayOutAgain();
+                keep(canvas.Places);
+            }), "DatabaseDiagramLayOut"),
+            ToolButtons.Of(AppActions.DatabaseDiagramMermaid, IconKeys.Copy, ActionTitles.DatabaseDiagramMermaid, request),
+        ]);
+        view.Children.Add(ToolBars.Top(bar));
         view.Children.Add(canvas);
         return view;
 
@@ -113,7 +106,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
 /// with the command key it zooms about the pointer, and a drag on the ground pans; a click chooses a table, whose lines are
 /// drawn over the rest, or the arrow keys the nearest that way, brought into view; a drag on its box moves it, and a double
 /// click or Enter opens its rows.</summary>
-public sealed class DiagramCanvas : Control
+public sealed class DiagramCanvas : Control, IZoomed
 {
     private readonly Panel layer = new() { RenderTransformOrigin = RelativePoint.TopLeft };
     private readonly DiagramPanel panel;
@@ -285,9 +278,9 @@ public sealed class DiagramCanvas : Control
         {
             return;
         }
-        if (ZoomedPicture.ZoomKeyOf(e) is int step)
+        if (ZoomBar.CommandFor(this, e) is { } zoom)
         {
-            (step > 0 ? (Action)ZoomIn : step < 0 ? ZoomOut : ActualSize)();
+            zoom();
             e.Handled = true;
         }
         else if (e.KeyModifiers == KeyModifiers.None && e.Key is ListKeys.OpenKey or ListKeys.SourceKey

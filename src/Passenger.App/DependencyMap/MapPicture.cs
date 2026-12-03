@@ -17,7 +17,7 @@ namespace Passenger.App.DependencyMap;
 /// zooming draw nothing again; choosing redraws only the layer of the chosen node's marks. The wheel pans, with the command
 /// key it zooms about the pointer, and a drag pans; a click chooses a node, a click on its chevron opens or closes it, and a
 /// double click goes to its code, as Enter does on the node chosen.</summary>
-public sealed class MapPicture : Control
+public sealed class MapPicture : Control, IZoomed
 {
     /// <summary>A closed node's height and its least and most widths.</summary>
     public const double NodeHeight = 28;

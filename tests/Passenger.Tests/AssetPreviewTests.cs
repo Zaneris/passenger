@@ -131,6 +131,7 @@ public sealed class AssetPreviewTests : IDisposable
             Ui.Press(window, $"{command} EQUALS");
         }
         Assert.Equal(new Size(400, 300), picture.DrawnSize);
+        Assert.Equal("400%", preview.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown").Text);
         Drawn("Zoomed in five steps");
         Ui.Press(window, $"{command} SLASH");
         Assert.Equal(new Size(100, 75), picture.DrawnSize);

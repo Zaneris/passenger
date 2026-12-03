@@ -93,15 +93,14 @@ public sealed class DependencyMapView : DockPanel
             Redraw();
         }))]);
         kinds.Inside(filter);
-        // Each part its own, so a narrow window wraps the zoom's buttons under the filter rather than over it.
+        // A narrow window wraps the zoom's bar under the filter rather than over it.
         Children.Add(ToolBars.Top(ToolBars.Flow(
+        [
             filter,
             ToolFlow.Spring(),
-            ToolButtons.Of(IconKeys.ZoomIn, ActionTips.Named(SharedWords.ZoomIn, KeyWords.Of(ZoomedPicture.ZoomInKey)), Picture.ZoomIn),
-            ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomedPicture.ZoomOutKey)), Picture.ZoomOut),
-            ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ZoomedPicture.ActualSizeKey)), Picture.ActualSize),
-            ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, Picture.Fit),
-            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())))));
+            .. ZoomBar.Parts(Picture),
+            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())),
+        ])));
 
         tree = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(tree, Row);
@@ -510,9 +509,9 @@ public sealed class DependencyMapView : DockPanel
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && ZoomedPicture.ZoomKeyOf(e) is int zoom)
+        if (!e.Handled && ZoomBar.CommandFor(Picture, e) is { } zoom)
         {
-            (zoom > 0 ? (Action)Picture.ZoomIn : zoom < 0 ? Picture.ZoomOut : Picture.ActualSize)();
+            zoom();
             e.Handled = true;
         }
     }

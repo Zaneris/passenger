@@ -12,11 +12,11 @@ namespace Passenger.App;
 
 /// <summary>A picture at a zoom, one piece for every view of one (an image's preview, an SVG's, a test's frame): one picture
 /// pixel a unit at 100%, framed, scrolled when larger than its room. Zoom In and Zoom Out go by steps, Actual Size to 100% and Fit
-/// Zoom to Window to its room, from <see cref="Tools"/> (with the zoom shown), the keys its owner hands it
-/// (<see cref="CommandFor"/>: ⌘= ⌘- ⌘/, Ctrl elsewhere) or the wheel with that modifier. Enlarged, each pixel of a bitmap is
+/// Zoom to Window to its room, from <see cref="Tools"/> (the one zoom bar, <see cref="ZoomBar"/>), the keys its owner hands it
+/// (<see cref="CommandFor"/>, the zoom bar's) or the wheel with the command modifier. Enlarged, each pixel of a bitmap is
 /// a square of its own colour, and a drawing (an SVG's) is drawn again at the zoom; reduced, smoothed. Fitted, it follows
 /// its room as that changes, until it is zoomed.</summary>
-public sealed class ZoomedPicture : ScrollViewer
+public sealed class ZoomedPicture : ScrollViewer, IZoomed
 {
     /// <summary>The zooms Zoom In and Zoom Out step through.</summary>
     private static readonly double[] Steps = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8, 12, 16];
@@ -25,7 +25,6 @@ public sealed class ZoomedPicture : ScrollViewer
     public const double Gap = Gaps.Wide;
 
     private readonly Image image = new() { Stretch = Stretch.Fill };
-    private readonly TextBlock zoomText = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
 
     /// <summary>How the zoom follows the room: not at all once zoomed, fitted but never enlarged (a preview's start), or
     /// fitted whole (Fit Zoom to Window).</summary>
@@ -37,16 +36,6 @@ public sealed class ZoomedPicture : ScrollViewer
     }
 
     private Fitting fitting;
-
-    /// <summary>The keys of Zoom In, Zoom Out and Actual Size, which their tips name: the command modifier with =, - and /,
-    /// which the keypad's +, - and / and Shift held with any of them do too (<see cref="CommandFor"/>).</summary>
-    internal static readonly Keystroke ZoomInKey = new(Key.OemPlus, Keystroke.Command);
-
-    /// <inheritdoc cref="ZoomInKey"/>
-    internal static readonly Keystroke ZoomOutKey = new(Key.OemMinus, Keystroke.Command);
-
-    /// <inheritdoc cref="ZoomInKey"/>
-    internal static readonly Keystroke ActualSizeKey = new(Key.OemQuestion, Keystroke.Command);
 
     public ZoomedPicture()
     {
@@ -64,22 +53,9 @@ public sealed class ZoomedPicture : ScrollViewer
         Content = framed;
         AddHandler(PointerWheelChangedEvent, OnWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         SizeChanged += (_, _) => Refit();
-        Tools = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = Gaps.Hair,
-            Margin = new Thickness(Gaps.Small, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
-                ToolButtons.Of(IconKeys.ZoomIn, ActionTips.Named(SharedWords.ZoomIn, KeyWords.Of(ZoomInKey)), ZoomIn),
-                ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomOutKey)), ZoomOut),
-                ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ActualSizeKey)), () => ZoomTo(1)),
-                ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, FitToWindow),
-                zoomText,
-            },
-        };
         ZoomTo(1);
+        Tools = ZoomBar.Of(this);
+        Tools.Margin = new Thickness(Gaps.Small, 0);
     }
 
     /// <summary>Styled as the ScrollViewer it is.</summary>
@@ -105,12 +81,16 @@ public sealed class ZoomedPicture : ScrollViewer
     /// <summary>The zoom the picture is shown at: 1 is one picture pixel a unit.</summary>
     public double Zoom { get; private set; } = 1;
 
+    public event EventHandler? Zoomed;
+
     /// <summary>The size the picture is drawn at, in units.</summary>
     public Size DrawnSize => new(image.Width, image.Height);
 
     public void ZoomIn() => ZoomTo(StepIn(Zoom));
 
     public void ZoomOut() => ZoomTo(StepOut(Zoom));
+
+    public void ActualSize() => ZoomTo(1);
 
     /// <summary>The step Zoom In takes from a zoom, as every zoomed view steps.</summary>
     internal static double StepIn(double zoom) => Steps.FirstOrDefault(s => s > zoom * 1.001, Steps[^1]);
@@ -129,7 +109,7 @@ public sealed class ZoomedPicture : ScrollViewer
     }
 
     /// <summary>The zoom at which the whole picture fits its room, kept as the room changes.</summary>
-    public void FitToWindow()
+    public void Fit()
     {
         fitting = Fitting.Whole;
         Refit();
@@ -143,29 +123,8 @@ public sealed class ZoomedPicture : ScrollViewer
         Refit();
     }
 
-    /// <summary>What a key does here (the zoom's keys, with the platform's command modifier), for its owner to run; null
-    /// for a key that is not its.</summary>
-    public Action? CommandFor(KeyEventArgs e) => ZoomKeyOf(e) switch
-    {
-        > 0 => ZoomIn,
-        < 0 => ZoomOut,
-        0 => () => ZoomTo(1),
-        null => null,
-    };
-
-    /// <summary>Which of the zoom's keys a key is, as every zoomed view takes them: 1 Zoom In, -1 Zoom Out, 0 Actual Size,
-    /// null none.</summary>
-    internal static int? ZoomKeyOf(KeyEventArgs e)
-    {
-        if ((e.KeyModifiers & ~KeyModifiers.Shift) != Keystroke.Command)
-        {
-            return null;
-        }
-        return e.Key == ZoomInKey.Key || e.Key == Key.Add ? 1
-            : e.Key == ZoomOutKey.Key || e.Key == Key.Subtract ? -1
-            : e.Key == ActualSizeKey.Key || e.Key == Key.Divide ? 0
-            : null;
-    }
+    /// <summary>What a key does here (the zoom bar's keys), for its owner to run; null for a key that is not its.</summary>
+    public Action? CommandFor(KeyEventArgs e) => ZoomBar.CommandFor(this, e);
 
     /// <summary>The zoom fitted again to the room as it now is, while it is fitted; false while it has no room yet.</summary>
     private bool Refit()
@@ -190,7 +149,7 @@ public sealed class ZoomedPicture : ScrollViewer
             image.Height = picture.Size.Height * Zoom;
         }
         RenderOptions.SetBitmapInterpolationMode(image, Zoom >= 1 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
-        ShownWords.SetText(zoomText, Numbers.Percent(Zoom * 100, 0));
+        Zoomed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The command modifier with the wheel zooms; the wheel alone scrolls.</summary>

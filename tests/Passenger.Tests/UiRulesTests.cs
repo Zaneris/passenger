@@ -5768,6 +5768,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         static Regex Muted(string name) => new($@"\b{name}\s*=\s*(?:MutedText\.\w+\(|new\s+(?:WrappingWords|TextBlock)\s*(?:\(\))?\s*\{{[^;]*StyleClasses\.Muted)");
     }
 
+    /// <summary>Every zoomed view (a picture's preview, a schema's diagram, the dependency map) takes its zoom one way, from
+    /// ZoomBar: its buttons with the zoom shown after them, and its keys read by the one handler. A zoom's button made
+    /// anywhere else, or its keys read by a view's own handler, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_zoomed_views_bar_and_keys_are_ZoomBars()
+    {
+        Regex own = new(@"\bIconKeys\.(?:ZoomIn|ZoomOut|ActualSize|ZoomFit)\b|\bZoomKeyOf\(|\bZoom(?:In|Out)Key\b|\bActualSizeKey\b");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ZoomBar.cs", StringComparison.Ordinal))
+            .SelectMany(f => own.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(found.Length == 0, $"{found.Length} zoomed views make a zoom's buttons or read its keys themselves, so one shows the zoom and another "
+            + $"not, and their keys drift apart: take ZoomBar.Of for the bar and ZoomBar.CommandFor for the keys:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>Every grid in an editor tab (a table's data, a console's results, a CSV's or a workbook's table) stands on one
     /// page, TablePage: its bars all of one kind, shaded over the editor, and the grid under them edge to edge. A source making
     /// a grid outside a dialog that frames it, or lays a bar over it other than TablePage's, fails here, naming its line.</summary>

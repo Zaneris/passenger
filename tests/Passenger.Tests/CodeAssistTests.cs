@@ -4188,6 +4188,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 .Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {r.Node.Kind}")]);
         Assert.Equal(["Uses Dial: calls 1, parameter types 1", "Uses IGauge: calls 1, parameter types 1"], [.. map.EdgeRows.Select(e => e.Words.English)]);
         Assert.True(map.Picture.Boxes.ContainsKey(map.Chosen!), "the method chosen stands in the picture");
+        // Its zoom is shown as every zoomed view's is.
+        Assert.Equal(Numbers.Percent(map.Picture.Zoom * 100, 0).Shown, map.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown").Text);
         // A row the side pane's width cuts short says itself whole in its tip.
         Assert.Equal("Both(Dial, IGauge): method · uses 2 · used by 0", TipOf(Ui.Row(map.Tree, map.Rows.Single(r => r.Node == map.Chosen))));
         Assert.Equal("Uses Dial: calls 1, parameter types 1", TipOf(Ui.Row(map.EdgeList, map.EdgeRows[0])));
