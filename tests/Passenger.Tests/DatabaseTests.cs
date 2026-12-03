@@ -1051,9 +1051,36 @@ public sealed class DatabaseTests
                     DuckDbNative.Given = null;
                 }
             });
-            Flow.Step("a console's in-process database reaches files only inside the open folder: outside it, a relative path, the network, an extension, a setting and an attach refused", () =>
+            Flow.Step("a console's in-process database reaches files only inside the open folder: outside it, a relative path, the network, an extension, a setting and an attach refused; an agent opens a table as a double click does", () =>
             {
+                // An agent opens what the person's double click opens, a table's data, as nothing there asks; a console stays the person's.
                 DatabaseSource stock = window.Database.Sources.Single(s => s.Kind == DatabaseKind.DuckDb);
+                foreach (string title in (string[])["main", "Tables"])
+                {
+                    DatabaseNode under = Explorer(window).Rows.First(r => r.Source.Id == stock.Id && r.Title == title && r.Expands);
+                    if (!under.IsExpanded)
+                    {
+                        Explorer(window).Choose(under);
+                        Ui.Await(Explorer(window).ToggleAsync(under), $"stock.duckdb's {title} to open");
+                    }
+                }
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "stock" && r.Source.Id == stock.Id));
+                // The agent's call in a context of its own, which the person's actions after it are not served in.
+                ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
+                {
+                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.IdeAction, "IDE Action", "a test's agent", "the test", traced: false);
+                    try
+                    {
+                        Assert.Equal<(string?, string?)>((null, Refusals.AsksThePerson.Shown),
+                            (window.Actions.WhyNot(AppActions.DatabaseOpenTable, window.Actions.Context())?.Shown, window.Actions.WhyNot(AppActions.DatabaseConsole, window.Actions.Context())?.Shown));
+                    }
+                    finally
+                    {
+                        Ui.Await(call.DisposeAsync().AsTask().ContinueWith(_ => true, TaskScheduler.Default), "the agent's call to end");
+                    }
+                }, null);
+                Assert.Null(window.Actions.WhyNot(AppActions.DatabaseConsole, window.Actions.Context()));
+
                 string outside = TestFolders.Create("database-outside-");
                 string secret = Path.Combine(outside, "secret.txt");
                 File.WriteAllText(secret, "kept outside the folder\n");

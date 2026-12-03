@@ -104,8 +104,9 @@ public partial class MainWindow
         Add(AppActions.DatabaseConnectionRemove, ActionTitles.DatabaseConnectionRemove, RemoveDatabaseConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn(),
             menu: new MenuPlace("Tools/Database", 0, 7));
+        // Opening shows what a connection holds and asks nothing of itself: a question on the way (a tunnel's host key) is the person's (AgentAsks).
         Add(AppActions.DatabaseOpenTable, ActionTitles.DatabaseOpenTable, OpenDatabaseTableAsync,
-            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
+            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source),
             new MenuPlace("Tools/Database", 0, 4),
             // What a table holds, by the kind of its database: a Redis key's value, a collection's documents.
             titled: _ => databaseExplorer?.Chosen is { Table: not null } chosen ? chosen.Source.Kind switch
@@ -117,10 +118,10 @@ public partial class MainWindow
             } : ActionTitles.DatabaseOpenTable);
         Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null, new MenuPlace("Tools/Database", 0, 1));
         Add(AppActions.DatabaseConnect, ActionTitles.DatabaseConnect, OpenChosenConnectionAsync,
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn(), new MenuPlace("Tools/Database", 0, 2));
+            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen), new MenuPlace("Tools/Database", 0, 2));
         Add(AppActions.DatabaseConsole, ActionTitles.DatabaseConsole, () => OpenSqlConsoleAsync(),
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn(), new MenuPlace("Tools/Database", 0, 3));
-        Add(AppActions.DatabaseShowDdl, ActionTitles.DatabaseShowDdl, ShowDdlAsync, WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 0));
+        Add(AppActions.DatabaseShowDdl, ActionTitles.DatabaseShowDdl, ShowDdlAsync, WhyNotShown, menu: new MenuPlace("Tools/Database", 4, 0));
         Add(AppActions.DatabaseScriptCreate, ActionTitles.DatabaseScriptCreate, () => ScriptIntoConsoleAsync(DdlScript.Create), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 1));
         Add(AppActions.DatabaseScriptAlter, ActionTitles.DatabaseScriptAlter, () => ScriptIntoConsoleAsync(DdlScript.Alter), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 2));
         Add(AppActions.DatabaseScriptDrop, ActionTitles.DatabaseScriptDrop, () => ScriptIntoConsoleAsync(DdlScript.Drop), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 3));
@@ -298,9 +299,12 @@ public partial class MainWindow
             });
         }
 
-        Words? WhyNotObject() => databaseExplorer?.Chosen is not { Target: not null } chosen ? Refusals.NoDatabaseObject
+        Words? WhyNotObject() => WhyNotShown() ?? PersonsOwn();
+
+        // An object's DDL opens read-only, asking nothing, as a table's data does.
+        Words? WhyNotShown() => databaseExplorer?.Chosen is not { Target: not null } chosen ? Refusals.NoDatabaseObject
             : !DatabaseKinds.SpeaksSql(chosen.Source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(chosen.Source.Kind))
-            : WhyNotOpened(chosen.Source) ?? PersonsOwn();
+            : WhyNotOpened(chosen.Source);
 
         Words? WhyNotSchema() => databaseExplorer?.Chosen is not { Kind: not DatabaseNodeKind.Note } chosen ? Refusals.NoDatabaseConnection
             : chosen.Source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Redshift || !DatabaseKinds.SpeaksSql(chosen.Source.Kind)
