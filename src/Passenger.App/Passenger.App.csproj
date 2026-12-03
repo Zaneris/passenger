@@ -320,7 +320,8 @@
     <Exec Command="&quot;$(NoticesHost)&quot; &quot;@(NoticesTool)&quot; &quot;$(NoticesArguments)&quot;" />
   </Target>
 
-  <Target Name="IncludeNotices" BeforeTargets="AssignTargetPaths" DependsOnTargets="WriteNotices">
+  <!-- Not in a design-time build, which copies nothing and would run the notices' tools before anything has built them. -->
+  <Target Name="IncludeNotices" BeforeTargets="AssignTargetPaths" DependsOnTargets="WriteNotices" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <None Include="$(NoticesFile)" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
@@ -391,10 +392,11 @@
   </Target>
 
   <!-- The WinUI inspector becomes this project's output under inspector/winui/x64/, arm64/ and x86/ where Passenger runs on
-       Windows, as the WPF one does: for each processor a WinUI app runs on, its assembly, the COM host WinUI's diagnostics
-       load it through and the runtime configuration that host reads. -->
+       Windows, as the WPF one does (not in a design-time build, which copies nothing and would build it three times): for
+       each processor a WinUI app runs on, its assembly, the COM host WinUI's diagnostics load it through and the runtime
+       configuration that host reads. -->
   <Target Name="IncludeWinUIInspector" BeforeTargets="AssignTargetPaths"
-          Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win'))">
+          Condition="(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win'))) And '$(DesignTimeBuild)' != 'true'">
     <!-- x64's is the project's own build, which the reference above makes: the same instance, so the two never race. -->
     <MSBuild Projects="../Passenger.Inspector.WinUI/Passenger.Inspector.WinUI.csproj" Targets="Build;GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
@@ -631,12 +633,12 @@
     </ItemGroup>
   </Target>
 
-  <!-- The debug adapter's 32-bit host becomes this project's output under debugger/x86/ in a build for Windows: the helper
-       host built self-contained for win-x86, with its x86 runtime and dbgshim for x86 (GetX86AdapterHost), which runs the
-       adapter above for a 32-bit program (X86DebuggerSource), as a runtime's debugging library loads only into a process
-       of its program's processor. A release's installer and portable zip leave it out, a release file of its own that
-       Passenger downloads the first time it debugs a 32-bit program (tools/package-win.sh). -->
-  <Target Name="IncludeX86AdapterHost" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows'">
+  <!-- The debug adapter's 32-bit host becomes this project's output under debugger/x86/ in a build for Windows (not a
+       design-time build's, which copies nothing): the helper host built self-contained for win-x86, with its x86 runtime
+       and dbgshim for x86 (GetX86AdapterHost), which runs the adapter above for a 32-bit program (X86DebuggerSource), as a
+       runtime's debugging library loads only into its program's processor's process. A release's installer and portable
+       zip leave it out, a file Passenger downloads the first time it debugs a 32-bit program (tools/package-win.sh). -->
+  <Target Name="IncludeX86AdapterHost" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows' And '$(DesignTimeBuild)' != 'true'">
     <MSBuild Projects="../Passenger.Helper/Passenger.Helper.csproj" Targets="GetX86AdapterHost" Properties="RuntimeIdentifier=win-x86"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="X86AdapterHostFile" />

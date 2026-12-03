@@ -68,7 +68,10 @@
     </Task>
   </UsingTask>
 
-  <Target Name="PublicizeWhole" DependsOnTargets="ResolveAssemblyReferences" BeforeTargets="ResolveReferences">
+  <!-- A design-time build of a project not yet restored goes on without it, as the package's props, imported only once
+       restored, declare its task: the restore that follows loads the project again. -->
+  <Target Name="PublicizeWhole" DependsOnTargets="ResolveAssemblyReferences" BeforeTargets="ResolveReferences"
+          Condition="'$(PublicizeAssembliesDependsOn)' != '' Or '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_Publicized>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'PublicizedAssemblies'))</_Publicized>
       <_Publicizing>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'publicizing', '$([System.Guid]::NewGuid().ToString().Substring(0, 8))'))</_Publicizing>
