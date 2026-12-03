@@ -158,7 +158,7 @@ impl Calls {
         let r = self.region;
         let entry = plans::entry(r, index);
         if self.is_state_machine(entry) {
-            self.threads.settle(slot, frame);
+            self.threads.settle(slot, frame, &|handle| heap.let_go(handle));
             self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), read, heap);
             return;
         }
@@ -167,11 +167,11 @@ impl Calls {
         if !recorded && self.threads.passes_unopened(slot, index) {
             return;
         }
-        self.threads.settle(slot, frame);
+        self.threads.settle(slot, frame, &|handle| heap.let_go(handle));
         let depth = self.threads.depth_now(slot);
         let position = if recorded { self.record_call(entry, index, depth, moment(), read, heap) } else { NO_POSITION };
         let open = Open { position, address: frame, function: index, depth, recorded: position != NO_POSITION, this: 0, holds: holding::NOTHING, held: 0 };
-        if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
+        if !self.threads.push(slot, open) {
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
                 deep.fetch_add(1, Ordering::Relaxed);
             }
@@ -275,7 +275,7 @@ impl Calls {
             }
         }
         let open = Open { position, address: frame, function: index, depth, recorded: false, this: machine, holds, held };
-        if !self.threads.push(slot, open, &|handle| heap.let_go(handle)) {
+        if !self.threads.push(slot, open) {
             if holds == holding::HANDLE {
                 heap.let_go(held);
             }
@@ -342,7 +342,7 @@ impl Calls {
     /// A call of function `index` returning on `slot`, recorded where its call was: `moment` and `value`, where its value
     /// lies, asked only then.
     pub fn leave(&self, slot: Slot, index: u32, moment: impl FnOnce() -> Moment, value: impl FnOnce() -> Option<Range>, heap: &dyn Heap) {
-        let Closed::Call(call) = self.threads.pop(slot, index) else {
+        let Closed::Call(call) = self.threads.pop(slot, index, &|handle| heap.let_go(handle)) else {
             return;
         };
         let r = self.region;
@@ -752,7 +752,7 @@ mod tests {
             } else {
                 assert_eq!(r.u8(left + record::VALUES), 0, "without a handle, a run a collection began during keeps no copy");
             }
-            calls.threads.let_go(1);
+            calls.threads.let_go(1, &|handle| heap.let_go(handle));
         }
     }
 }

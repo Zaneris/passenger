@@ -107,12 +107,13 @@ impl Threads {
         None
     }
 
-    /// Frees the slot of the runtime's thread `thread_id`, which has ended.
-    pub fn let_go(&self, thread_id: u64) {
+    /// Frees the slot of the runtime's thread `thread_id`, which has ended, giving `let_go` the handles its open calls held.
+    pub fn let_go(&self, thread_id: u64, let_go: &dyn Fn(u64)) {
         let used = self.region.u32(header::THREADS_USED).min(self.capacity);
         for index in 0..used {
             let slot = self.offset + index as usize * self.slot_size();
             if self.region.u64(slot + thread::THREAD_ID) == thread_id && self.region.u32(slot + thread::TAKEN) == 1 {
+                self.let_go_of(Slot(slot), 0, self.region.u32(slot + thread::DEPTH), let_go);
                 self.region.set_u32(slot + thread::DEPTH, 0);
                 self.region.set_u32(slot + thread::DEEPER, 0);
                 self.region.set_u64(slot + thread::THREAD_ID, 0);
@@ -141,6 +142,18 @@ impl Threads {
         }
     }
 
+    /// Gives `let_go` the handles of the open calls at `from` to `to` on `slot`, which go unclosed: a frame holds a handle
+    /// only while its call is open, so none outlives the thread that took it.
+    fn let_go_of(&self, slot: Slot, from: u32, to: u32, let_go: &dyn Fn(u64)) {
+        for index in from..to.min(self.frames) {
+            let at = self.frame_at(slot, index);
+            if self.region.u8(at + frame::HOLDS) == holding::HANDLE {
+                let_go(self.region.u64(at + frame::HELD));
+                self.region.set_u8(at + frame::HOLDS, holding::NOTHING);
+            }
+        }
+    }
+
     /// Reads the open call at `at` for its closer, who takes what it holds: the frame holds nothing after.
     fn take_open(&self, at: usize) -> Open {
         let open = self.read(at);
@@ -160,8 +173,8 @@ impl Threads {
 
     /// Readies `slot` for a call whose frame is at `address` (0 where not known): calls whose frames lie no higher on the
     /// stack than the new one's have left it unheard (a runtime-async method suspending leaves with no return), so they are
-    /// let go, as are calls deeper than the slot holds where the first of them lay no higher.
-    pub fn settle(&self, slot: Slot, address: u64) {
+    /// let go, as are calls deeper than the slot holds where the first of them lay no higher, their handles to `let_go`.
+    pub fn settle(&self, slot: Slot, address: u64, let_go: &dyn Fn(u64)) {
         if address == 0 {
             return;
         }
@@ -170,7 +183,8 @@ impl Threads {
         if r.u32(slot.0 + thread::DEEPER) != 0 && from != 0 && from <= address {
             r.set_u32(slot.0 + thread::DEEPER, 0);
         }
-        let mut depth = r.u32(slot.0 + thread::DEPTH);
+        let open = r.u32(slot.0 + thread::DEPTH);
+        let mut depth = open;
         while depth > 0 && r.u32(slot.0 + thread::DEEPER) == 0 {
             let below = r.u64(self.frame_at(slot, depth - 1) + frame::ADDRESS);
             if below == 0 || below > address {
@@ -178,7 +192,10 @@ impl Threads {
             }
             depth -= 1;
         }
-        r.set_u32(slot.0 + thread::DEPTH, depth);
+        if depth < open {
+            self.let_go_of(slot, depth, open, let_go);
+            r.set_u32(slot.0 + thread::DEPTH, depth);
+        }
     }
 
     /// Counts a call deeper than `slot` holds, whose frame is at `address`, until it returns or is unwound.
@@ -190,9 +207,8 @@ impl Threads {
         self.region.set_u32(slot.0 + thread::DEEPER, deeper.saturating_add(1));
     }
 
-    /// Opens a call on `slot`, settled for it; false, counting it deeper, where the slot holds no more. A handle the frame
-    /// it takes held still, its call left unheard, is given to `let_go`.
-    pub fn push(&self, slot: Slot, open: Open, let_go: &dyn Fn(u64)) -> bool {
+    /// Opens a call on `slot`, settled for it; false, counting it deeper, where the slot holds no more.
+    pub fn push(&self, slot: Slot, open: Open) -> bool {
         let depth = self.region.u32(slot.0 + thread::DEPTH);
         if depth >= self.frames {
             self.go_deeper(slot, open.address);
@@ -200,9 +216,6 @@ impl Threads {
         }
         let at = self.frame_at(slot, depth);
         let r = self.region;
-        if r.u8(at + frame::HOLDS) == holding::HANDLE {
-            let_go(r.u64(at + frame::HELD));
-        }
         let written = Frame {
             position: open.position,
             address: open.address,
@@ -219,8 +232,8 @@ impl Threads {
     }
 
     /// Closes the newest open call of `function`: the newest of all, or one of the few below it whose returns were never
-    /// heard (those above it go with it); a call deeper than the slot holds first.
-    pub fn pop(&self, slot: Slot, function: u32) -> Closed {
+    /// heard (those above it go with it, their handles to `let_go`); a call deeper than the slot holds first.
+    pub fn pop(&self, slot: Slot, function: u32, let_go: &dyn Fn(u64)) -> Closed {
         let deeper = self.region.u32(slot.0 + thread::DEEPER);
         if deeper > 0 {
             self.region.set_u32(slot.0 + thread::DEEPER, deeper - 1);
@@ -231,6 +244,9 @@ impl Threads {
             let index = depth - 1 - below;
             let at = self.frame_at(slot, index);
             if self.region.u32(at + frame::FUNCTION) == function {
+                if below > 0 {
+                    self.let_go_of(slot, index + 1, depth, let_go);
+                }
                 self.region.set_u32(slot.0 + thread::DEPTH, index);
                 return Closed::Call(self.take_open(at));
             }
@@ -289,17 +305,17 @@ mod tests {
         let test = region(1 << 14, 4096);
         let threads = Threads::of(test.region);
         let slot = threads.take(11, 1).expect("a slot");
-        assert!(threads.push(slot, open(1, 0, true), &|_| {}));
-        assert!(threads.push(slot, open(2, 1, false), &|_| {}));
-        assert!(threads.push(slot, open(3, 1, true), &|_| {}));
+        assert!(threads.push(slot, open(1, 0, true)));
+        assert!(threads.push(slot, open(2, 1, false)));
+        assert!(threads.push(slot, open(3, 1, true)));
         assert_eq!(threads.depth_now(slot), 2);
         // 3's return was never heard (a tail call, say): 2's return closes both.
-        match threads.pop(slot, 2) {
+        match threads.pop(slot, 2, &|_| {}) {
             Closed::Call(call) => assert_eq!(call.function, 2),
             _ => panic!("2 was open"),
         }
         assert_eq!(threads.depth_now(slot), 1);
-        assert!(matches!(threads.pop(slot, 9), Closed::None));
+        assert!(matches!(threads.pop(slot, 9, &|_| {}), Closed::None));
     }
 
     #[test]
@@ -308,11 +324,11 @@ mod tests {
         let threads = Threads::of(test.region);
         let slot = threads.take(11, 1).expect("a slot");
         for depth in 0..4 {
-            assert!(threads.push(slot, open(5, depth, true), &|_| {}));
+            assert!(threads.push(slot, open(5, depth, true)));
         }
-        assert!(!threads.push(slot, open(5, 4, true), &|_| {}));
-        assert!(matches!(threads.pop(slot, 5), Closed::Deep));
-        assert!(matches!(threads.pop(slot, 5), Closed::Call(call) if call.depth == 3));
+        assert!(!threads.push(slot, open(5, 4, true)));
+        assert!(matches!(threads.pop(slot, 5, &|_| {}), Closed::Deep));
+        assert!(matches!(threads.pop(slot, 5, &|_| {}), Closed::Call(call) if call.depth == 3));
     }
 
     #[test]
@@ -321,16 +337,16 @@ mod tests {
         let threads = Threads::of(test.region);
         let slot = threads.take(11, 1).expect("a slot");
         let at = |function: u32, address: u64| Open { position: 0, address, function, depth: 0, recorded: true, this: 0, holds: 0, held: 0 };
-        assert!(threads.push(slot, at(1, 0x9000), &|_| {}));
-        assert!(threads.push(slot, at(2, 0x8000), &|_| {}));
-        assert!(threads.push(slot, at(3, 0x7000), &|_| {}));
+        assert!(threads.push(slot, at(1, 0x9000)));
+        assert!(threads.push(slot, at(2, 0x8000)));
+        assert!(threads.push(slot, at(3, 0x7000)));
         // 2 and 3 suspended, leaving no return; 4 is called from 1 where 2 stood.
-        threads.settle(slot, 0x8000);
+        threads.settle(slot, 0x8000, &|_| {});
         assert_eq!(threads.depth_now(slot), 1, "a call after calls left unheard ran inside them");
-        assert!(threads.push(slot, at(4, 0x8000), &|_| {}));
-        assert!(matches!(threads.pop(slot, 4), Closed::Call(call) if call.function == 4));
-        assert!(matches!(threads.pop(slot, 1), Closed::Call(call) if call.function == 1));
-        assert!(matches!(threads.pop(slot, 1), Closed::None));
+        assert!(threads.push(slot, at(4, 0x8000)));
+        assert!(matches!(threads.pop(slot, 4, &|_| {}), Closed::Call(call) if call.function == 4));
+        assert!(matches!(threads.pop(slot, 1, &|_| {}), Closed::Call(call) if call.function == 1));
+        assert!(matches!(threads.pop(slot, 1, &|_| {}), Closed::None));
     }
 
     #[test]
@@ -339,10 +355,10 @@ mod tests {
         let threads = Threads::of(test.region);
         let slot = threads.take(11, 1).expect("a slot");
         for depth in 0..4 {
-            assert!(threads.push(slot, open(5, depth, true), &|_| {}));
+            assert!(threads.push(slot, open(5, depth, true)));
         }
         for _ in 0..3 {
-            assert!(!threads.push(slot, open(5, 4, true), &|_| {}));
+            assert!(!threads.push(slot, open(5, 4, true)));
         }
         // The thrower's frames above the hooked calls, unhooked, close nothing; each hooked one closes a deeper call.
         assert!(matches!(threads.unwind(slot, |function| function == 5, || false), Closed::None));
@@ -360,19 +376,19 @@ mod tests {
         let slot = threads.take(11, 1).expect("a slot");
         let at = |function: u32, address: u64| Open { position: 0, address, function, depth: 0, recorded: true, this: 0, holds: 0, held: 0 };
         for (i, address) in [0x9000, 0x8000, 0x7000, 0x6000].into_iter().enumerate() {
-            assert!(threads.push(slot, at(i as u32, address), &|_| {}));
+            assert!(threads.push(slot, at(i as u32, address)));
         }
-        assert!(!threads.push(slot, at(4, 0x5000), &|_| {}));
-        assert!(!threads.push(slot, at(5, 0x4000), &|_| {}));
+        assert!(!threads.push(slot, at(4, 0x5000)));
+        assert!(!threads.push(slot, at(5, 0x4000)));
         // Deeper than the first deeper call, a call is one of them.
-        threads.settle(slot, 0x3000);
-        assert!(!threads.push(slot, at(6, 0x3000), &|_| {}), "a call inside those deeper than the slot holds was opened");
-        assert!(matches!(threads.pop(slot, 6), Closed::Deep));
+        threads.settle(slot, 0x3000, &|_| {});
+        assert!(!threads.push(slot, at(6, 0x3000)), "a call inside those deeper than the slot holds was opened");
+        assert!(matches!(threads.pop(slot, 6, &|_| {}), Closed::Deep));
         // All three left unheard (suspended), a call made where the slot's last lay lets them go, and it.
-        threads.settle(slot, 0x6000);
-        assert!(threads.push(slot, at(7, 0x6000), &|_| {}), "calls deeper than the slot holds, left unheard, kept the slot full");
-        assert!(matches!(threads.pop(slot, 7), Closed::Call(call) if call.function == 7));
-        assert!(matches!(threads.pop(slot, 2), Closed::Call(call) if call.function == 2));
+        threads.settle(slot, 0x6000, &|_| {});
+        assert!(threads.push(slot, at(7, 0x6000)), "calls deeper than the slot holds, left unheard, kept the slot full");
+        assert!(matches!(threads.pop(slot, 7, &|_| {}), Closed::Call(call) if call.function == 7));
+        assert!(matches!(threads.pop(slot, 2, &|_| {}), Closed::Call(call) if call.function == 2));
     }
 
     #[test]
@@ -381,29 +397,38 @@ mod tests {
         let threads = Threads::of(test.region);
         let slots: Vec<Slot> = (0..4).map(|i| threads.take(i, i as u64 + 1).expect("a slot")).collect();
         assert!(threads.take(9, 9).is_none());
-        threads.let_go(2);
+        threads.let_go(2, &|_| {});
         assert_eq!(threads.take(9, 9), Some(slots[1]));
     }
 
     #[test]
-    fn a_handle_a_frame_holds_is_let_go_once_by_its_closer_or_as_the_frame_is_taken_again() {
+    fn a_handle_a_frame_holds_is_let_go_once_by_its_closer_as_its_call_goes_unheard_or_as_its_thread_ends() {
         let test = region(1 << 14, 4096);
         let threads = Threads::of(test.region);
         let slot = threads.take(11, 1).expect("a slot");
         let let_go = core::cell::RefCell::new(Vec::new());
         let gone = |handle: u64| let_go.borrow_mut().push(handle);
         let held = |function: u32, handle: u64| Open { holds: holding::HANDLE, held: handle, ..open(function, 0, false) };
-        assert!(threads.push(slot, open(1, 0, true), &gone));
-        assert!(threads.push(slot, held(2, 0xA0), &gone));
-        assert!(threads.push(slot, held(3, 0xB0), &gone));
+        assert!(threads.push(slot, open(1, 0, true)));
+        assert!(threads.push(slot, held(2, 0xA0)));
+        assert!(threads.push(slot, held(3, 0xB0)));
         // 3 closed by its return: its closer takes its handle, and its frame taken again lets go of nothing.
-        assert!(matches!(threads.pop(slot, 3), Closed::Call(call) if call.holds == holding::HANDLE && call.held == 0xB0));
-        assert!(threads.push(slot, open(4, 1, true), &gone));
+        assert!(matches!(threads.pop(slot, 3, &gone), Closed::Call(call) if call.holds == holding::HANDLE && call.held == 0xB0));
+        assert!(threads.push(slot, open(4, 1, true)));
         assert!(let_go.borrow().is_empty(), "a handle its closer took was let go of again");
-        // 1's return closes 2 and 4 unheard: 2's handle is let go of as its frame is taken again.
-        assert!(matches!(threads.pop(slot, 1), Closed::Call(call) if call.function == 1));
-        assert!(threads.push(slot, open(5, 0, true), &gone));
-        assert!(threads.push(slot, open(6, 1, true), &gone));
+        // 1's return closes 2 and 4 unheard: 2's handle is let go of as it goes.
+        assert!(matches!(threads.pop(slot, 1, &gone), Closed::Call(call) if call.function == 1));
         assert_eq!(*let_go.borrow(), [0xA0], "the handle of a call left unheard");
+        // A thread ending with runs open lets go of their handles, and its slot taken again holds none of them.
+        assert!(threads.push(slot, open(5, 0, true)));
+        assert!(threads.push(slot, held(6, 0xC0)));
+        assert!(threads.push(slot, held(7, 0xD0)));
+        threads.let_go(1, &gone);
+        assert_eq!(*let_go.borrow(), [0xA0, 0xC0, 0xD0], "the handles of the open runs of a thread that ended");
+        let again = threads.take(12, 2).expect("the slot again");
+        assert!(threads.push(again, held(8, 0xE0)));
+        assert!(matches!(threads.pop(again, 8, &gone), Closed::Call(call) if call.held == 0xE0));
+        threads.let_go(2, &gone);
+        assert_eq!(let_go.borrow().len(), 3, "a handle let go of twice, or one its closer took");
     }
 }

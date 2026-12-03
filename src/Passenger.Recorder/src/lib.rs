@@ -522,7 +522,7 @@ unsafe extern "system" fn module_unloading(_this: *mut c_void, module_id: usize)
 
 unsafe extern "system" fn thread_destroyed(_this: *mut c_void, thread_id: usize) -> Hresult {
     if let Some(calls) = CALLS.get() {
-        calls.threads.let_go(thread_id as u64);
+        calls.threads.let_go(thread_id as u64, &|handle| RuntimeHeap.let_go(handle));
     }
     S_OK
 }
