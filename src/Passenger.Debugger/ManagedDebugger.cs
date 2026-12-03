@@ -839,6 +839,7 @@ public partial class ManagedDebugger
             _variableManager.ClearAndDisposeHandleValues();
             _frameReferenceManager.Clear();
             _stepInTargets.Clear();
+            _recordedNumbers.Clear();
             _writtenAt = null;
             _stoppedShort = null;
             _steppedIntoHidden = null;

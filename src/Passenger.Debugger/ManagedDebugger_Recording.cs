@@ -397,7 +397,7 @@ public partial class ManagedDebugger
         int? parentMoment = parent is { } up ? _callMoments.TryGetValue(up.Position, out int moment) ? moment : null : context.Inside(record) ? context.Run?.Call : null;
         RecordedMethod? caller = parent is { } from ? FunctionOf(region, from.Function) : context.Inside(record) ? context.Run?.Kickoff : null;
         IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
-        Capture capture = NewRecordingCapture(null);
+        Capture capture = NewRecordingCapture(null, record.Thread);
         IReadOnlyList<RingValue> values = record.Values(region);
         List<VariableInfo> rows = RecordedRows(capture, method.Module, method.Names, method.Types, values, record.Collections == collections, whole: true);
         // A call of more values than its record keeps says so after those it keeps.
@@ -436,7 +436,7 @@ public partial class ManagedDebugger
             return;
         }
         KeptMoment? called = _callMoments.TryGetValue(record.Link, out int call) ? Find(call) : null;
-        Capture capture = NewRecordingCapture(called?.Values);
+        Capture capture = NewRecordingCapture(called?.Values, record.Thread);
         Core.Words name = DebuggerWords.ReturnedRow(method.Label);
         List<VariableInfo> returned = RecordedRows(capture, method.Module, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
         KeepReturned(method, record, called, capture, name, returned, called?.Moment.Depth ?? record.Depth, called?.Flow ?? (int)record.Thread, clock);
@@ -529,9 +529,13 @@ public partial class ManagedDebugger
     /// <summary>A thread's name as every place names it, by its id; null for one gone.</summary>
     private Words? ThreadNameOf(int threadId) => _threads.GetValueOrDefault(threadId)?.Thread is { } thread ? ThreadNameOf(thread) : null;
 
-    /// <summary>A recording's capture, its words its own, after <paramref name="seed"/>'s rows where it has some.</summary>
-    private static Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed) =>
-        new(RecordingRunsNoCode, DebuggerWords.RecordingLevels(RecordedLevels), RecordedValues, DebuggerWords.RecordingValues(RecordedValues), seed);
+    /// <summary>A recording's capture of values <paramref name="thread"/> held, its words its own, a record's numbers written
+    /// in that thread's culture (<see cref="RecordedNumberFormat"/>), after <paramref name="seed"/>'s rows where it has some.</summary>
+    private Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed, uint thread) =>
+        new(RecordingRunsNoCode, DebuggerWords.RecordingLevels(RecordedLevels), RecordedValues, DebuggerWords.RecordingValues(RecordedValues), seed)
+        {
+            NumbersOf = () => RecordedNumberFormat(thread),
+        };
 
     /// <summary>A method's label as a moment says it: a constructor by its type, a property's accessor by the property,
     /// a top-level program's entry point as Main, a lambda by the method it is written in.</summary>

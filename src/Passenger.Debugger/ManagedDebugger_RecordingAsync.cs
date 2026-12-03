@@ -277,7 +277,7 @@ public partial class ManagedDebugger
     private void KeepCompleted(AsyncRun run, RingRecord record, RingValue? task, RecorderClock clock, bool fresh)
     {
         KeptMoment? called = run.Call is int call ? Find(call) : null;
-        Capture capture = NewRecordingCapture(called?.Values);
+        Capture capture = NewRecordingCapture(called?.Values, record.Thread);
         Core.Words name = DebuggerWords.ReturnedRow(run.Kickoff.Label);
         List<VariableInfo> returned = [];
         if (task is { Bytes.Length: >= 8 } held && RecordedLayoutOf(held.Bytes) is { } taskLayout)
@@ -304,7 +304,7 @@ public partial class ManagedDebugger
     private void KeepYielded(AsyncRun run, RingRecord record, byte[] machine, RecordedField current, int offset, RecorderClock clock, bool fresh)
     {
         KeptMoment? called = run.Call is int call ? Find(call) : null;
-        Capture capture = NewRecordingCapture(called?.Values);
+        Capture capture = NewRecordingCapture(called?.Values, record.Thread);
         Core.Words name = DebuggerWords.YieldedRow(run.Kickoff.Label);
         List<VariableInfo> yielded = [FieldRow(capture, name.English, current, machine, fresh)];
         capture.Count++;

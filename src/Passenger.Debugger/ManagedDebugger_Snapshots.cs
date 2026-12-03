@@ -248,6 +248,14 @@ public partial class ManagedDebugger
 
         public Core.Words PastMost => pastMost;
 
+        /// <summary>How a record's printing writes the numbers of the values it reads, asked of <see cref="NumbersOf"/> once
+        /// and as they are first written; the invariant culture where it gives none.</summary>
+        public IFormatProvider Numbers => numbers ??= NumbersOf?.Invoke() ?? System.Globalization.CultureInfo.InvariantCulture;
+
+        public Func<IFormatProvider?>? NumbersOf { get; init; }
+
+        private IFormatProvider? numbers;
+
         public IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values => values;
 
         public int Count { get; set; }

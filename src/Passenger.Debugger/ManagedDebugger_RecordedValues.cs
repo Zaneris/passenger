@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Microsoft.CodeAnalysis.CSharp;
@@ -107,9 +106,9 @@ public partial class ManagedDebugger
         {
             if (declared.Element is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST)
             {
-                return ReferenceAtStop(name, declared.Name, address, fresh);
+                return ReferenceAtStop(capture, name, declared.Name, address, fresh);
             }
-            if (declared.Element is CorElementType.VAR or CorElementType.MVAR && fresh && ObjectAtStop(name, address) is { } held)
+            if (declared.Element is CorElementType.VAR or CorElementType.MVAR && fresh && ObjectAtStop(capture, name, address) is { } held)
             {
                 return held;
             }
@@ -147,7 +146,7 @@ public partial class ManagedDebugger
             return value;
         }
         return ValueText(layout, bytes) is { } text ? Row(name, text, layout.Name)
-            : Row(name, Composed(layout, bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
+            : Row(name, Composed(capture, layout, bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
     }
 
     /// <summary>A nullable's fields, whether it has a value and the value; null for any other type.</summary>
@@ -191,21 +190,21 @@ public partial class ManagedDebugger
     /// <summary>The text of a value whose type composes it of its members, from its bytes, as Variables shows it with no code
     /// run: a tuple's members in brackets ("(2, "x")", a tuple of eight or more flattened as its Rest), a record's as its
     /// printing writes them (<see cref="RecordPrinted"/>); null for any other type.</summary>
-    private string? Composed(ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
+    private string? Composed(Capture capture, ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
     {
         if (!IsTupleType(layout.Name))
         {
-            return RecordPrinted(layout, bytes, fresh, nesting);
+            return RecordPrinted(capture, layout, bytes, fresh, nesting);
         }
         string prefix = layout.Element == CorElementType.CLASS ? "m_" : string.Empty;
         List<string> members = [];
         for (int i = 1; i <= 7 && FieldNamed(layout, $"{prefix}Item{i}") is { } item; i++)
         {
-            members.Add(FieldText(item, bytes, fresh, nesting));
+            members.Add(FieldText(capture, item, bytes, fresh, nesting));
         }
         if (FieldNamed(layout, $"{prefix}Rest") is { } rest)
         {
-            string text = FieldText(rest, bytes, fresh, nesting);
+            string text = FieldText(capture, rest, bytes, fresh, nesting);
             members.Add(rest.Kind == CorElementType.VALUETYPE && text.Length > 1 && text[0] == '(' && text[^1] == ')' ? text[1..^1] : text);
         }
         return $"({string.Join(", ", members)})";
@@ -214,7 +213,7 @@ public partial class ManagedDebugger
     /// <summary>A record's text from its bytes as its printing writes it ("Order { Id = O-1, Quantity = 2 }"), each member as
     /// <see cref="PrintedOf"/> writes it, one whose text only code gives, or not read, as <see cref="Unprinted"/>; null for a
     /// value of no record.</summary>
-    private string? RecordPrinted(ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
+    private string? RecordPrinted(Capture capture, ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
     {
         if (layout.Printed is not { } printed)
         {
@@ -223,16 +222,17 @@ public partial class ManagedDebugger
         List<string> members = [];
         foreach ((string name, RecordedField? field) in printed)
         {
-            members.Add($"{name} = {(field is null ? null : PrintedOf(field, bytes, fresh, nesting)) ?? Unprinted}");
+            members.Add($"{name} = {(field is null ? null : PrintedOf(capture, field, bytes, fresh, nesting)) ?? Unprinted}");
         }
         return RecordText(layout.Name, members);
     }
 
     /// <summary>A record's member as its printing writes it, by its ToString, from the record's bytes, as a live one's is
     /// (<see cref="PrintedAsync"/>): a primitive, a decimal and an enum's names as <see cref="PrintedPrimitive"/> writes them
-    /// in the invariant culture, a nullable's value or nothing, a record of its own, a string or a record it refers to read at
-    /// the stop where <paramref name="fresh"/>; null for a kind whose text only code gives, or one not copied or not read.</summary>
-    private string? PrintedOf(RecordedField field, byte[] bytes, bool fresh, int nesting)
+    /// (numbers as <see cref="Capture.Numbers"/> writes them), a nullable's value or nothing, a record of its own, a string or
+    /// a record it refers to read at the stop where <paramref name="fresh"/>; null for a kind whose text only code gives, or
+    /// one not copied or not read.</summary>
+    private string? PrintedOf(Capture capture, RecordedField field, byte[] bytes, bool fresh, int nesting)
     {
         int at = (int)field.Offset;
         if (PrimitiveSize(field.Kind) is int size)
@@ -243,11 +243,11 @@ public partial class ManagedDebugger
             }
             return field.Type.token1 != 0 && LayoutOf(field.Type.token1) is { Enum: not null } && PrimitiveFieldText(field, bytes, at) is { } named
                 ? PrintedEnum(named)
-                : PrintedPrimitive(field.Kind, bytes.AsSpan(at, size), CultureInfo.InvariantCulture);
+                : PrintedPrimitive(field.Kind, bytes.AsSpan(at, size), capture.Numbers);
         }
         if (field.Kind == CorElementType.VALUETYPE)
         {
-            return at < bytes.Length && LayoutOf(field.Type.token1) is { } inner ? PrintedValue(inner, bytes[at..], fresh, nesting) : null;
+            return at < bytes.Length && LayoutOf(field.Type.token1) is { } inner ? PrintedValue(capture, inner, bytes[at..], fresh, nesting) : null;
         }
         if (!IsReference(field.Kind) || at + 8 > bytes.Length)
         {
@@ -267,18 +267,18 @@ public partial class ManagedDebugger
             return TextAt(heap, address);
         }
         byte[] held = Read(heap, address, ExceptionBytes);
-        return layout.Boxed is int boxed ? held.Length > boxed ? PrintedValue(layout, held[boxed..], fresh, nesting) : null
-            : nesting + 1 < DisplayNesting ? RecordPrinted(layout, held, fresh, nesting + 1) : null;
+        return layout.Boxed is int boxed ? held.Length > boxed ? PrintedValue(capture, layout, held[boxed..], fresh, nesting) : null
+            : nesting + 1 < DisplayNesting ? RecordPrinted(capture, layout, held, fresh, nesting + 1) : null;
     }
 
     /// <summary>A value type's value as a record's printing writes it, from its own bytes: a decimal, an enum's names and a
     /// primitive as <see cref="PrintedPrimitive"/> writes them, a nullable's value or nothing, a record of its own; null for
     /// another struct, whose ToString only its code gives.</summary>
-    private string? PrintedValue(ObjectLayout layout, byte[] own, bool fresh, int nesting)
+    private string? PrintedValue(Capture capture, ObjectLayout layout, byte[] own, bool fresh, int nesting)
     {
         if (layout.Name == "decimal")
         {
-            return PrintedDecimal(own, CultureInfo.InvariantCulture);
+            return PrintedDecimal(own, capture.Numbers);
         }
         if (layout.Enum is not null)
         {
@@ -286,13 +286,13 @@ public partial class ManagedDebugger
         }
         if (PrimitiveTypes.OfKeyword(layout.Name) is { IsPrimitiveValue: true, Code: { } code })
         {
-            return PrintedPrimitive(MetadataTypeNames.ElementTypeOf(code), own, CultureInfo.InvariantCulture);
+            return PrintedPrimitive(MetadataTypeNames.ElementTypeOf(code), own, capture.Numbers);
         }
         if (NullableOf(layout) is ({ } has, { } value))
         {
-            return has.Offset >= own.Length ? null : own[(int)has.Offset] == 0 ? string.Empty : PrintedOf(value, own, fresh, nesting);
+            return has.Offset >= own.Length ? null : own[(int)has.Offset] == 0 ? string.Empty : PrintedOf(capture, value, own, fresh, nesting);
         }
-        return nesting + 1 < DisplayNesting ? RecordPrinted(layout, own, fresh, nesting + 1) : null;
+        return nesting + 1 < DisplayNesting ? RecordPrinted(capture, layout, own, fresh, nesting + 1) : null;
     }
 
     /// <summary>A reference's value from the object's first bytes: null, a string's text, an array's length and first
@@ -325,7 +325,7 @@ public partial class ManagedDebugger
             int length = BinaryPrimitives.ReadInt32LittleEndian(value.Bytes.AsSpan(8));
             return Row(name, ArrayText(layout, value.Bytes), layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length) : 0);
         }
-        return Row(name, Composed(layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
+        return Row(name, Composed(capture, layout, value.Bytes, fresh, 0) ?? $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
     }
 
     /// <summary>An array's text from its first bytes, as Variables shows it: its element type and length ("int[3]"), one of
@@ -364,7 +364,7 @@ public partial class ManagedDebugger
         }
         if (IsReference(field.Kind))
         {
-            return field.Offset + 8 <= bytes.Length ? ReferenceAtStop(name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset)), fresh)
+            return field.Offset + 8 <= bytes.Length ? ReferenceAtStop(capture, name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset)), fresh)
                 : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
         }
         if (field.Kind == CorElementType.VALUETYPE && LayoutOf(field.Type.token1) is { } held)
@@ -376,7 +376,7 @@ public partial class ManagedDebugger
 
     /// <summary>One field's text from an object's bytes, as its row (<see cref="FieldRow"/>) shows it, for a value composed of
     /// its members; <see cref="Unprinted"/> for one not copied.</summary>
-    private string FieldText(RecordedField field, byte[] bytes, bool fresh, int nesting)
+    private string FieldText(Capture capture, RecordedField field, byte[] bytes, bool fresh, int nesting)
     {
         int at = (int)field.Offset;
         if (PrimitiveSize(field.Kind is CorElementType.PTR ? CorElementType.I : field.Kind) is not null)
@@ -385,16 +385,16 @@ public partial class ManagedDebugger
         }
         if (IsReference(field.Kind))
         {
-            return at + 8 <= bytes.Length ? ReferenceAtStop(field.Name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(at)), fresh, nesting + 1).Value : Unprinted;
+            return at + 8 <= bytes.Length ? ReferenceAtStop(capture, field.Name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(at)), fresh, nesting + 1).Value : Unprinted;
         }
         if (field.Kind == CorElementType.VALUETYPE && LayoutOf(field.Type.token1) is { } held && at < bytes.Length)
         {
             byte[] own = bytes[at..];
             if (NullableOf(held) is ({ } has, { } value))
             {
-                return has.Offset >= own.Length ? Unprinted : own[(int)has.Offset] == 0 ? "null" : FieldText(value, own, fresh, nesting);
+                return has.Offset >= own.Length ? Unprinted : own[(int)has.Offset] == 0 ? "null" : FieldText(capture, value, own, fresh, nesting);
             }
-            return ValueText(held, own) ?? (nesting + 1 < DisplayNesting ? Composed(held, own, fresh, nesting + 1) : null) ?? $"{{{held.Name}}}";
+            return ValueText(held, own) ?? (nesting + 1 < DisplayNesting ? Composed(capture, held, own, fresh, nesting + 1) : null) ?? $"{{{held.Name}}}";
         }
         return $"{{{FieldTypeName(field)}}}";
     }
@@ -424,14 +424,14 @@ public partial class ManagedDebugger
 
     /// <summary>A member's object, read at the stop where no garbage collection ran since it was recorded, as its row shows
     /// it (<see cref="ObjectAtStop"/>); said not read otherwise.</summary>
-    private VariableInfo ReferenceAtStop(string name, string type, ulong address, bool fresh, int nesting = 0) =>
+    private VariableInfo ReferenceAtStop(Capture capture, string name, string type, ulong address, bool fresh, int nesting = 0) =>
         address == 0 ? Row(name, "null", type)
-        : (fresh ? ObjectAtStop(name, address, nesting) : null) ?? NotRead(name, type, fresh ? DebuggerWords.RecordedTypeUnknown : DebuggerWords.RecordedMovedSince);
+        : (fresh ? ObjectAtStop(capture, name, address, nesting) : null) ?? NotRead(name, type, fresh ? DebuggerWords.RecordedTypeUnknown : DebuggerWords.RecordedMovedSince);
 
     /// <summary>The object at an address as it is at the stop, its text as a row shows it, opening to nothing: a string's, a
     /// boxed value's as the value's, a tuple's or a record's (<see cref="Composed"/>), another object's type in braces; null
     /// where no object of a type of the runtime's lies there (<see cref="TableAt"/>).</summary>
-    private VariableInfo? ObjectAtStop(string name, ulong address, int nesting = 0)
+    private VariableInfo? ObjectAtStop(Capture capture, string name, ulong address, int nesting = 0)
     {
         if (address == 0 || _process is not ICorDebugProcess5 heap || TableAt(address) is not { } layout)
         {
@@ -445,9 +445,9 @@ public partial class ManagedDebugger
         if (nesting < DisplayNesting)
         {
             byte[] bytes = Read(heap, address, ExceptionBytes);
-            text = layout.Boxed is int boxed ? bytes.Length > boxed ? ValueText(layout, bytes[boxed..]) ?? Composed(layout, bytes[boxed..], true, nesting + 1) : null
+            text = layout.Boxed is int boxed ? bytes.Length > boxed ? ValueText(layout, bytes[boxed..]) ?? Composed(capture, layout, bytes[boxed..], true, nesting + 1) : null
                 : layout.Element is CorElementType.SZARRAY or CorElementType.ARRAY ? ArrayText(layout, bytes)
-                : Composed(layout, bytes, true, nesting + 1);
+                : Composed(capture, layout, bytes, true, nesting + 1);
         }
         return Row(name, text ?? $"{{{layout.Name}}}", layout.Name);
     }
