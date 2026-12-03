@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.InteropServices;
@@ -29,7 +30,12 @@ public partial class ManagedDebugger
     }
 
     private static string? GetEnumNameForValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString) =>
-        EnumMembers(metaDataImport, enumTypeDef).FirstOrDefault(member => member.Literal?.ToString() == valueAsString).Name;
+        NameOf(EnumMembers(metaDataImport, enumTypeDef), valueAsString);
+
+    /// <summary>The first member whose value is written as the value is (<see cref="PrimitiveText"/>, in the invariant
+    /// culture); null where none is.</summary>
+    internal static string? NameOf(IEnumerable<(string Name, object? Literal)> members, string valueAsString) =>
+        members.FirstOrDefault(member => member.Literal is not null && Convert.ToString(member.Literal, CultureInfo.InvariantCulture) == valueAsString).Name;
 
     private static string GetFlagsEnumValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString) =>
         FlagsOf(EnumMembers(metaDataImport, enumTypeDef), valueAsString);
@@ -64,11 +70,11 @@ public partial class ManagedDebugger
             }
         }
         ulong parsed;
-        if (ulong.TryParse(valueAsString, out ulong unsigned))
+        if (ulong.TryParse(valueAsString, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong unsigned))
         {
             parsed = unsigned;
         }
-        else if (long.TryParse(valueAsString, out long signed))
+        else if (long.TryParse(valueAsString, NumberStyles.Integer, CultureInfo.InvariantCulture, out long signed))
         {
             parsed = unchecked((ulong)signed);
         }

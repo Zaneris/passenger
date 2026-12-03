@@ -35,5 +35,20 @@ public class PrimitiveTextTests
             Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I, BitConverter.GetBytes(-42)));
             Assert.Equal("4000000000", ManagedDebugger.PrimitiveText(CorElementType.U, BitConverter.GetBytes(4000000000UL)));
         }),
+        ("a negative whole number is written with a hyphen-minus under a culture writing another minus", () =>
+        {
+            CultureInfo was = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+            try
+            {
+                Assert.Equal("-7", ManagedDebugger.PrimitiveText(CorElementType.I1, [unchecked((byte)-7)]));
+                Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I4, BitConverter.GetBytes(-42)));
+                Assert.Equal("-42", ManagedDebugger.PrimitiveText(CorElementType.I, BitConverter.GetBytes(-42L)));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = was;
+            }
+        }),
         ("bytes short of the type's width read the rest as zero", () => Assert.Equal("0", ManagedDebugger.PrimitiveText(CorElementType.U8, []))));
 }
