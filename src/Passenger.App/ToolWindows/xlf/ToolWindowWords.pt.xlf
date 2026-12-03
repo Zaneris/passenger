@@ -710,11 +710,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Avaliar expressão ({enter}) ou adicionar inspeção ({keys})</target>
         <note>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</note>
       </trans-unit>
-      <trans-unit id="NotDebugging">
-        <source>Not debugging</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nada em depuração</target>
-        <note>The Debug window's words while nothing is debugged.</note>
-      </trans-unit>
       <trans-unit id="CopyStack">
         <source>Copy Stack</source>
         <target state="translated" state-qualifier="leveraged-mt">Copiar Pilha</target>

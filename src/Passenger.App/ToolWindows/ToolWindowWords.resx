@@ -576,10 +576,6 @@
     <value>Evaluate expression ({enter}) or add a watch ({keys})</value>
     <comment>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</comment>
   </data>
-  <data name="NotDebugging" xml:space="preserve">
-    <value>Not debugging</value>
-    <comment>The Debug window's words while nothing is debugged.</comment>
-  </data>
   <data name="CopyStack" xml:space="preserve">
     <value>Copy Stack</value>
     <comment>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</comment>

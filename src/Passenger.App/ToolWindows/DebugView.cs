@@ -330,7 +330,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         // While a program records, its Timeline first, the frames and values in sight beside it (LaysTimeline).
         framesColumn = new PaneSplit(timelinePane, values, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"3*,{TimelineDivider},2*"));
         LaysTimeline();
-        placeholder = new EmptyState(ToolWindowWords.NotDebugging);
+        placeholder = new EmptyState(Refusals.NothingDebugged);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
         placeholder.ActionRequested += (_, action) => model.Request(action);
         // Over the frames and values, what the chosen program's console offers: a terminal, for one stopped needing it.

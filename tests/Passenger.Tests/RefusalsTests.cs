@@ -116,6 +116,23 @@ public sealed class RefusalsTests
             + $"differently where a search, a check or a declaration says it: say it through TextSearch.RegexStopped (Refusals.RegexStopped in the App):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>That nothing is debugged is said in one wording wherever it is said (the Debug window's tabs, a refusal, an
+    /// agent's answer): Refusals.NothingDebugged, the debugger's own words; no other words of any project say it another way.</summary>
+    [Fact]
+    public void Nothing_debugged_is_said_in_one_wording_across_the_words()
+    {
+        Regex other = new(@"(?i)\bnot debugging\b|\bnothing (?:is )?(?:being )?debugged\b|\bno program is (?:being )?debugged\b");
+        string root = Debugging.Helpers.Debuggees.Root;
+        string[] found = [.. Directory.EnumerateFiles(Path.Combine(root, "src"), "*.resx", SearchOption.AllDirectories)
+            .Where(file => Path.GetFileName(file).Count(c => c == '.') == 1 && Path.GetFileName(file) != "DebuggerWords.resx")
+            .SelectMany(file => System.Xml.Linq.XDocument.Load(file).Root!.Elements("data")
+                .Where(data => other.IsMatch((string?)data.Element("value") ?? string.Empty))
+                .Select(data => $"{Path.GetRelativePath(root, file).Replace('\\', '/')}: {(string?)data.Attribute("name")} \"{(string?)data.Element("value")}\""))];
+        Assert.True(found.Length == 0, $"{found.Length} words say nothing is debugged apart from Refusals.NothingDebugged, so one state reads differently in "
+            + $"the Debug window's tabs, a greyed action and an agent's answer: say it through Refusals.NothingDebugged:\n{string.Join("\n", found)}");
+        Assert.Matches(other, "Not debugging");
+    }
+
     /// <summary>The App's source files, by their paths from the repository's root, each read as C#.</summary>
     private static IEnumerable<(string Relative, SyntaxTree Tree)> Sources() => Sources(Path.Combine("src", "Passenger.App"));
 
