@@ -269,6 +269,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// again.</summary>
     public bool IsClosed { get; internal set; }
 
+    /// <summary>Shown once by itself as what it serves first came (<see cref="DockHost.Offer"/>), so in this layout it never
+    /// is again.</summary>
+    public bool Offered { get; internal set; }
+
     /// <summary>The name a menu gives a place: "Left Top", "Bottom Right".</summary>
     public static Words Name(ToolAnchor anchor) => anchor switch
     {

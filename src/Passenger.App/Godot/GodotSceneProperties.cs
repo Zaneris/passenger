@@ -11,7 +11,7 @@ using Passenger.Inspector;
 
 namespace Passenger.App.Godot;
 
-/// <summary>The properties of the node chosen in a scene's outline, under the outline: its name and class over a row for
+/// <summary>The properties of the node chosen in a scene's outline, in the Properties window: its name and class over a row for
 /// each property, what the scene sets first, then its script's exports and its class's properties at their defaults, each
 /// with where its value comes from. A value is edited with the Live Visual Tree's own editors (<see cref="GodotValueCells"/>)
 /// and written into the scene once it settles (<see cref="GodotSceneValues"/>); one they cannot edit shows its text.</summary>
@@ -19,6 +19,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
 {
     private readonly TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight) };
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
+    private readonly PropertyColumns columns;
     private readonly Action<Control, Control> showPopup;
     private readonly Action closePopup;
     private readonly Action<Words> say;
@@ -32,6 +33,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
         this.say = say;
         SetDock(heading, Dock.Top);
         Children.Add(heading);
+        columns = new PropertyColumns(list);
         list.ItemsSource = Rows;
         ReusedRows.Use(list, Row);
         ListKeys.Act(list, new ListActs { Open = EditText, Edit = EditText });
@@ -139,6 +141,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
     private void Fill()
     {
         IReadOnlyList<GodotSceneProperty> now = Shown?.Properties ?? [];
+        columns.Fit(now.Select(r => (r.Property.Name, 0.0)));
         string? chosen = Chosen?.Property.Name;
         if (Rows.Count == now.Count && Rows.Select(r => r.Property.Name).SequenceEqual(now.Select(r => r.Property.Name)))
         {
@@ -176,7 +179,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
     /// <summary>A property's row: its name, its value's editor where one fits it (else its text), and where it comes from.</summary>
     private Control Row()
     {
-        PropertyRow grid = new();
+        PropertyRow grid = new() { Columns = columns };
         TextBlock label = grid.Label;
         TextBlock text = grid.Value;
         TextBlock source = grid.Source;

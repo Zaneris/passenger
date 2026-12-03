@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ Windows Forms ਪ੍ਰੋਜੈਕਟ ਖੁੱਲ੍ਹਾ ਨਹੀਂ ਹੈ</target>
         <note>The Toolbox asked for in a folder with no Windows Forms project.</note>
       </trans-unit>
+      <trans-unit id="NoDesigns">
+        <source>The open folder holds no Windows Forms, Avalonia, WPF, .NET MAUI or Godot project to design</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਡਿਜ਼ਾਈਨ ਕਰਨ ਲਈ ਕੋਈ Windows Forms, Avalonia, WPF, .NET MAUI ਜਾਂ Godot ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ</target>
+        <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
+      </trans-unit>
       <trans-unit id="TrustLets">
         <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਕੰਮ ਕਰਦੇ ਹੋਏ ਇਸ ਦਾ ਕੋਡ ਚਲਾਉਂਦਾ ਹੈ: ਖੁੱਲ੍ਹਦੇ ਸਮੇਂ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡ ਅਤੇ ਰੀਸਟੋਰ, ਇਸ ਦੇ ਪ੍ਰੋਜੈਕਟ ਜਿਨ੍ਹਾਂ analyzer ਅਤੇ ਸੋਰਸ ਜੈਨਰੇਟਰਾਂ ਦਾ ਨਾਂ ਦਿੰਦੇ ਹਨ, ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗਿੰਗ, ਇਸ ਦਾ ਆਪਣਾ TypeScript, ESLint, Prettier, Oxlint, Oxfmt ਅਤੇ Biome, ਅਤੇ ਉਹ ਪ੍ਰੋਗਰਾਮ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀ Git ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਿੰਦੀ ਹੈ।</target>

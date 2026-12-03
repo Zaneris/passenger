@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 /// name box, a panel and a list) written into a folder of its own with a project file for the tests' own target. Its code
 /// file and its designer file show its design by the form layout, drawn on Windows by Windows Forms itself from the
 /// designer code as it is typed, and elsewhere saying why nothing draws it; its edits (the Toolbox, the arrows, Delete,
-/// the Structure window's properties and events, (Name)) written into the code as the designer writes it, Undo taking each
+/// the Properties window's properties and events, (Name)) written into the code as the designer writes it, Undo taking each
 /// back.</summary>
 public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.Forms>
 {
@@ -44,6 +44,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a forms code shows its design by the form layout and view code and view designer switch it", () => new WinFormsDesignerTests(app), t => t.A_forms_code_shows_its_design_by_the_form_layout_and_view_code_and_view_designer_switch_it());
         Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("a click chooses the component under it and tab and escape go from one to another", () => new WinFormsDesignerTests(app), t => t.A_click_chooses_the_component_under_it_and_tab_and_escape_go_from_one_to_another());
+        Flow.StepApart("a design brings its toolbox and properties beside it lists the chosen controls properties whole at the least size and keeps it chosen as structure opens", () => new WinFormsDesignerTests(app),
+            t => t.A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens());
         Flow.StepApart("a toolbox item added by enter is written where the designer writes it and undo takes it back", () => new WinFormsDesignerTests(app), t => t.A_toolbox_item_added_by_enter_is_written_where_the_designer_writes_it_and_undo_takes_it_back());
         Flow.StepApart("the arrows move and size the chosen control a unit a line and delete takes it with its lines", () => new WinFormsDesignerTests(app), t => t.The_arrows_move_and_size_the_chosen_control_a_unit_a_line_and_delete_takes_it_with_its_lines());
         Flow.StepApart("the structure window lists the components and a property typed or reset there is written", () => new WinFormsDesignerTests(app), t => t.The_structure_window_lists_the_components_and_a_property_typed_or_reset_there_is_written());
@@ -70,7 +72,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.ShowToolWindow(ToolWindowIds.Structure);
         DesignedBox list = Component(pane, "List");
         Ui.Click(pane.Frame, new Point(list.X + (list.Width / 2), list.Y + (list.Height / 2)));
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         Ui.WaitFor(() => properties.Rows.Any(r => r.Property is { Name: "Items", Lines: not null }), () => $"List's Items to be offered a line an item, not \"{properties.Said}\"");
         Ui.Click(properties.EditorOf("Items") ?? throw new Xunit.Sdk.XunitException("List's Items show no button to edit them"));
         ItemsPopup popup = properties.EditingItems ?? throw new Xunit.Sdk.XunitException("Edit Items opened no popup");
@@ -167,7 +169,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         AddFromToolbox(window, "PictureBox");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("pictureBox1 = new PictureBox();", StringComparison.Ordinal), () => $"the PictureBox to be written, where the status bar says {window.Status}");
         window.ShowToolWindow(ToolWindowIds.Structure);
-        Ui.WaitFor(() => window.FormProperties is not null, "the Structure window to show the PictureBox's properties under its outline");
+        Ui.WaitFor(() => window.FormProperties is not null, "the Properties window to show the PictureBox's properties");
         FormProperties properties = window.FormProperties!;
         Ui.WaitFor(() => properties.EditorOf("Image") is Button, () => $"the PictureBox's Image to offer a picture to choose, not \"{properties.Said}\", {pane.Chosen?.Field} chosen");
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([picture]);
@@ -296,7 +298,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         DesignedBox count = Component(pane, "Count");
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "Location"), () => $"Count's properties to be listed, not \"{properties.Said}\"");
         Assert.True(properties.Rows.First(r => r.Name == "DataBindings").Property is { Set: false }, "(DataBindings) shows set though the code sets nothing of it");
         Assert.True(properties.Rows.First(r => r.Name == "Text").Property is { Set: true }, "Count's Text shows unset though the code sets it");
@@ -393,7 +395,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         ListBox outline = structure.GetVisualDescendants().OfType<ListBox>().First();
         Ui.Click((Control)outline.ContainerFromItem(structure.Rows.First(r => r.Name == "Count"))!);
         Assert.Equal("Count", pane.Chosen?.Field);
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "Text"), () => $"Count's properties to be listed, not \"{properties.Said}\"");
         Assert.Contains("(Name)", properties.Rows.TakeWhile(r => r.Property!.Parenthesized).Select(r => r.Shown));
         Assert.True(properties.Rows.First(r => r.Name == "Text").Property is { Text: "Count", Set: true }, "Count's Text is not shown as the code sets it");
@@ -433,7 +435,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         pane = Drawn(window);
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         properties.ShowsEvents = true;
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseEnter"), () => $"Count's events to be listed, not \"{properties.Said}\"");
         Assert.Equal("OnCount", properties.Rows.First(r => r.Name == "Click").Event?.Handler);
@@ -455,7 +457,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         pane = Drawn(window);
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
-        properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         properties.ShowsEvents = true;
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseLeave"), () => $"Count's events to be listed again, not \"{properties.Said}\"");
         Type(window, properties, "MouseLeave", "OnCount");
@@ -473,7 +475,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         DesignedBox counter = Component(pane, "Counter");
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.Click(pane.Frame, new Point(counter.X + 2, counter.Y + 2));
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Structure window shows no properties under its outline");
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
         Ui.WaitFor(() => properties.Rows.Any(r => r.Naming && r.Property!.Text == "Counter"), () => $"Counter's (Name) to be listed, not \"{properties.Said}\"");
         properties.Choose("Name");
         ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
@@ -567,9 +569,20 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
             FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
             Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
-            // Said in the design's place and the Toolbox's, where nothing is drawn.
+            // Said in the design's place, the Toolbox's and the Properties window's, where nothing is drawn.
             Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(elsewhere));
             Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(window.ToolboxWindow));
+            Passenger.App.Docking.DockHost dock = window.DockHost;
+            Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties),
+                $"The design showed the first time without its Toolbox and Properties beside it: {string.Join(", ", dock.Windows.Where(w => w.IsShown).Select(w => w.Id))} shown");
+            Assert.Equal(Refusals.FormsDrawOnWindows.English, window.FormProperties?.Said);
+            // Closed by the person, the Properties window stays closed as a design shows again.
+            dock.Close(ToolWindowIds.Properties);
+            Ui.Click(Layout(group, AppActions.FormCodeOnly));
+            Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
+            Assert.IsType<FormDesignPane>(group.Side);
+            Assert.False(dock.IsShown(ToolWindowIds.Properties), "The Properties window the person closed came back as the design showed again");
+            Assert.True(dock.Capture().Windows[ToolWindowIds.Properties].Offered, "The layout kept does not record that the Properties window came by itself once");
             Assert.Skip(OnlyOnWindows);
         }
         Assert.Equal(PaneView.Preview, window.EditorArea.FormLayout.View);
@@ -581,6 +594,38 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && group.Side is null, "View Code left the design shown");
         Ui.Press(window, "shift F7");
         Assert.True(window.EditorArea.FormLayout.View == PaneView.Preview && group.Side is FormDesignPane, "View Designer did not show the design");
+        window.Close();
+    }
+
+    private void A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        Passenger.App.Docking.DockHost dock = window.DockHost;
+        Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties),
+            $"The form's design showed without its Toolbox and Properties beside it: {string.Join(", ", dock.Windows.Where(w => w.IsShown).Select(w => w.Id))} shown");
+        DesignedBox count = Component(pane, "Count");
+        Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
+        Ui.WaitFor(() => window.PropertiesWindow.Shown == properties && properties.Rows.Any(r => r.Property is { Name: "Text", Text: "Count" }),
+            () => $"Count's properties to be listed in the Properties window, not \"{properties.Said ?? window.PropertiesWindow.Said}\"");
+        Assert.True(window.Perform(AppActions.ShowStructure), "Structure did not open");
+        Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == "Count"), "the Structure window to outline the form's components");
+        Assert.True(pane.Chosen?.Field == "Count" && window.StructureView.Selected?.Name == "Count",
+            $"Structure opened chose {window.StructureView.Selected?.Name ?? "no row"}, the design {pane.Chosen?.Field ?? "nothing"}, where Count was chosen");
+        Assert.True(dock.IsShown(ToolWindowIds.Properties) && properties.Rows.Any(r => r.Property is { Name: "Text", Text: "Count" }), "Count's properties left the Properties window as Structure opened");
+        // The Toolbox, behind Structure in its place, is brought back from the design's own header.
+        Ui.Click(pane.GetLogicalDescendants().OfType<Button>().Single(b => ActionTips.ActionOf(b) == AppActions.ShowToolbox));
+        Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && pane.Chosen?.Field == "Count", $"The design's Toolbox button showed it {(dock.IsShown(ToolWindowIds.Toolbox) ? "" : "not ")}and left {pane.Chosen?.Field ?? "nothing"} chosen");
+        // At the window's least size every name the Properties window shows stands whole.
+        window.Width = MainWindow.SmallestWidth;
+        window.Height = MainWindow.SmallestHeight;
+        Ui.Settle();
+        ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
+        TextBlock[] names = [.. rows.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Where(r => r.IsEffectivelyVisible).Select(r => r.Label)];
+        Assert.True(names.Length > 4, $"The Properties window shows {names.Length} rows at the window's least size");
+        Assert.All(names, name => Assert.False(name.TextLayout.TextLines.Any(l => l.HasCollapsed), $"{name.Text} is cut short at the window's least size, {name.Bounds.Width} across"));
         window.Close();
     }
 

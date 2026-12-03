@@ -148,4 +148,8 @@
     <value>Toolbox</value>
     <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The controls a form designer adds.</comment>
   </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The properties of what is chosen in a design: a form's component, a XAML element, a Godot scene's node.</comment>
+  </data>
 </root>

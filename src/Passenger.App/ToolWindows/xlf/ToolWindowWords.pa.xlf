@@ -62,6 +62,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੀ ਫ਼ਾਈਲ ਦੀ ਰੂਪਰੇਖਾ ਇੱਥੇ ਦਿਖਦੀ ਹੈ: {goToFile} ਨਾਲ ਕੋਈ ਫ਼ਾਈਲ ਖੋਲ੍ਹੋ</target>
         <note>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</note>
       </trans-unit>
+      <trans-unit id="PropertiesShowHere">
+        <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨ ਵਿੱਚ ਚੁਣੀ ਗਈ ਚੀਜ਼ ਦੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਇੱਥੇ ਦਿਖਦੀਆਂ ਹਨ: ਫ਼ਾਰਮ ਦਾ ਕੰਪੋਨੈਂਟ, ਕਰਸਰ 'ਤੇ XAML ਐਲੀਮੈਂਟ, ਢਾਂਚਾ ਵਿੱਚ ਸੀਨ ਦਾ ਨੋਡ</target>
+        <note>The Properties window's words while nothing it shows the properties of is chosen. Structure is the Structure tool window's name.</note>
+      </trans-unit>
       <trans-unit id="NothingToOutline">
         <source>{file} has nothing to outline</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਰੂਪਰੇਖਾ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ</target>

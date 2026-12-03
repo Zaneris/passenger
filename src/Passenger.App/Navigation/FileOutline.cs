@@ -13,6 +13,10 @@ public abstract class FileOutline
     /// <see cref="LanguageServerFailed"/>.</summary>
     public abstract Task<Outline<SymbolRow>> ReadAsync(string path, Outline<SymbolRow>? before, CancellationToken cancel);
 
+    /// <summary>The row the outline has chosen whatever the caret's line, as its rows hold no line of the file (a design's
+    /// chosen component); null where the caret's member is.</summary>
+    public virtual Func<SymbolRow, bool>? Chosen => null;
+
     /// <summary>A language server's document's outline: its types and members, a member's type after its name.</summary>
     public static FileOutline Served(LspDocument lsp) => new ServerOutline(lsp);
 

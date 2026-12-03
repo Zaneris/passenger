@@ -55,4 +55,7 @@ public sealed record DockedWindow(ToolAnchor Anchor, int Order, bool Shown)
 
     /// <summary>Closed off its stripe, until it is opened again.</summary>
     public bool Closed { get; init; }
+
+    /// <summary>Shown once by itself as what it serves first came, never again in this layout.</summary>
+    public bool Offered { get; init; }
 }

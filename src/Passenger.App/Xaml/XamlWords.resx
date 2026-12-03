@@ -190,11 +190,19 @@
   </data>
   <data name="FromElsewhere" xml:space="preserve">
     <value>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</value>
-    <comment>Under an element's own values in a preview: where the rest of its values show.</comment>
+    <comment>Under a XAML element's own values in the Properties window: where the rest of its values show.</comment>
+  </data>
+  <data name="MarkupExtension" xml:space="preserve">
+    <value>Markup extension</value>
+    <comment>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</comment>
+  </data>
+  <data name="PropertyElement" xml:space="preserve">
+    <value>Property element</value>
+    <comment>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</comment>
   </data>
   <data name="SetsNothing" xml:space="preserve">
-    <value>Its XAML sets nothing itself.</value>
-    <comment>Under a preview: an element whose XAML sets no value of its own.</comment>
+    <value>Its XAML sets nothing itself</value>
+    <comment>In the Properties window: a XAML element whose XAML sets no value of its own.</comment>
   </data>
   <data name="Screen" xml:space="preserve">
     <value>{screen} ({width} × {height})</value>

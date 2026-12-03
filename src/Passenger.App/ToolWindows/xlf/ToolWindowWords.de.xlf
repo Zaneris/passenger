@@ -62,6 +62,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Hier wird die Struktur der geöffneten Datei angezeigt: Öffnen Sie eine mit {goToFile}</target>
         <note>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</note>
       </trans-unit>
+      <trans-unit id="PropertiesShowHere">
+        <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier werden die Eigenschaften dessen angezeigt, was in einem Entwurf ausgewählt ist: einer Komponente eines Formulars, des XAML-Elements am Cursor, eines Knotens einer Szene in Struktur</target>
+        <note>The Properties window's words while nothing it shows the properties of is chosen. Structure is the Structure tool window's name.</note>
+      </trans-unit>
       <trans-unit id="NothingToOutline">
         <source>{file} has nothing to outline</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} hat keine Struktur</target>

@@ -172,6 +172,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Boîte à outils</target>
         <note>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The controls a form designer adds.</note>
       </trans-unit>
+      <trans-unit id="Properties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Propriétés</target>
+        <note>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The properties of what is chosen in a design: a form's component, a XAML element, a Godot scene's node.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

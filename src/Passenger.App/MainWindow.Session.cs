@@ -304,7 +304,12 @@ public partial class MainWindow
         signposts?.Bind(next.Vcs);
         // The tool windows follow what the folder holds, before anything of the session shows one.
         Dock.Serve();
-        next.HoldsChanged += (_, _) => WhileBound(next, () => Dock.Serve());
+        next.HoldsChanged += (_, _) => WhileBound(next, () =>
+        {
+            Dock.Serve();
+            // A design shown before the folder's projects were read brings its windows once they serve it.
+            FollowDesignWindows();
+        });
         ForgetRunMarks();
         buildRun = new BuildRunController(next, BuildRunParts());
         BuildRunController runs = buildRun;

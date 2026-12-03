@@ -82,8 +82,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame());
         Flow.StepApart("OnPlatform and AppThemeBinding draw the platform and theme chosen, which the next page previews with", () => new MauiPreviewTests(app),
             t => t.OnPlatform_and_AppThemeBinding_draw_the_platform_and_theme_chosen_which_the_next_page_previews_with());
-        Flow.StepApart("in the XAML workspace a MAUI page shows what the caret's element sets itself under its preview", () => new MauiPreviewTests(app),
-            t => t.In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_under_its_preview());
+        Flow.StepApart("in the XAML workspace a MAUI page shows what the caret's element sets itself in the Properties window", () => new MauiPreviewTests(app),
+            t => t.In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window());
         Flow.StepApart("an open dictionary's unsaved colour is drawn in the page that takes it through App.xaml", () => new MauiPreviewTests(app),
             t => t.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml());
     }

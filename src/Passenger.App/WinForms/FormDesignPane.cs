@@ -11,8 +11,8 @@ using Passenger.Editor;
 
 namespace Passenger.App.WinForms;
 
-/// <summary>A form's design beside its code, or alone in the editor's place: a header naming what the designer is doing, what it
-/// could not make of the code over the frame, and the frame as Windows Forms draws it, a pixel a unit of the code (at the
+/// <summary>A form's design beside its code, or alone in the editor's place: a header naming what the designer is doing, with
+/// the Toolbox's and the Properties window's buttons, what it could not make of the code over the frame, and the frame as Windows Forms draws it, a pixel a unit of the code (at the
 /// window's scale, its pixels kept sharp). A click on the frame chooses the component under it, outlined with grab handles;
 /// a drag moves it (into the container it is dropped on), a handle's drag resizes it, each asked of the window as an edit
 /// (<see cref="EditRequested"/>), its outline drawn meanwhile; a double click hooks its default event. With the keys, Tab
@@ -52,17 +52,29 @@ public sealed class FormDesignPane : DockPanel
     /// <summary>A press on the frame: what it took (a component, or one of its handles), where, and whether it has become a drag.</summary>
     private (DesignedBox Box, int Handle, Point Start, bool Dragging)? pressed;
 
-    public FormDesignPane(FormDesign design)
+    /// <param name="request">Asks for one of the window's actions: the header's Toolbox and Properties.</param>
+    public FormDesignPane(FormDesign design, Action<string> request)
     {
         this.design = design;
         Focusable = true;
         ShownWords.Set(this, AutomationProperties.NameProperty, FormWords.DesignOf(Words.Verbatim(design.Files.Class[(design.Files.Class.LastIndexOf('.') + 1)..])));
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        StackPanel windows = new()
+        {
+            [DockProperty] = Dock.Right,
+            Orientation = Orientation.Horizontal,
+            Children =
+            {
+                ToolButtons.Of(AppActions.ShowToolbox, IconKeys.FormsApp, ToolWindowTitles.Toolbox, request),
+                ToolButtons.Of(AppActions.ShowProperties, IconKeys.Properties, ToolWindowTitles.Properties, request),
+            },
+        };
         Border header = ToolWindows.ToolBars.OverEditor(new DockPanel
         {
             Margin = new Thickness(ListRow.TextStart, 0),
             Children =
             {
+                windows,
                 new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = FormWords.Design, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
                 status,
             },

@@ -127,7 +127,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("an Avalonia preview outlines the caret's element, and a click on one selects its start tag", () => new XamlTests(app), t => t.An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag());
         Flow.StepApart("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () => new XamlTests(app), t => t.An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size());
         Flow.StepApart("an app on Avalonia 11 with its obj and bin folders moved previews from its package's previewer", () => new XamlTests(app), t => t.An_app_on_Avalonia_11_with_its_obj_and_bin_folders_moved_previews_from_its_packages_previewer());
-        Flow.StepApart("in the XAML workspace the preview shows what the caret's element sets itself while no app runs", () => new XamlTests(app), t => t.In_the_xaml_workspace_the_preview_shows_what_the_carets_element_sets_itself_while_no_app_runs());
+        Flow.StepApart("in the XAML workspace the Properties window shows what the caret's element sets itself while no app runs", () => new XamlTests(app), t => t.In_the_xaml_workspace_the_Properties_window_shows_what_the_carets_element_sets_itself_while_no_app_runs());
         Flow.Step("a shared library's view previews in the desktop head that runs it, once Build for XAML Preview built that head", XamlLibraryPreviewTests.A_shared_librarys_view_previews_in_the_desktop_head_that_runs_it);
     }
 
@@ -2076,28 +2076,29 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
-    /// <summary>In the XAML workspace, with no app running, the preview shows under its frame what the caret's element sets
-    /// itself, as its XAML says it: the title's binding with its path, the button's own content and its resource with its key,
-    /// and the Name each takes as a property; turned off, it shows none.</summary>
-    private void In_the_xaml_workspace_the_preview_shows_what_the_carets_element_sets_itself_while_no_app_runs()
+    /// <summary>In the XAML workspace, with no app running, the Properties window shows beside the preview what the caret's
+    /// element sets itself, as its XAML says it: the title's binding with its path, the button's own content and its resource
+    /// with its key, and the Name each takes as a property; turned off, it shows none.</summary>
+    private void In_the_xaml_workspace_the_Properties_window_shows_what_the_carets_element_sets_itself_while_no_app_runs()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "<TextBlock Name=\"T");
         window.ApplySettings(window.Settings with { XamlWorkspace = true });
-        Ui.WaitFor(() => window.PreviewPaneOf(document) is { PropertiesShown.Element: "TextBlock #Title" },
-            () => $"the title's own values under the preview, where it shows {window.PreviewPaneOf(document)?.PropertiesShown.Element}");
-        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
-        Assert.Equal([("Name", "Title", "Local"), ("Text", "{Binding Greeting}", "Binding · Greeting")], pane.PropertiesShown.Values);
+        Ui.WaitFor(() => window.XamlValuesShown is { Shown.Element: "TextBlock #Title" },
+            () => $"the title's own values in the Properties window, where it shows {window.XamlValuesShown?.Shown.Element}");
+        Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        Assert.True(window.DockHost.IsShown(ToolWindowIds.Properties) && window.PropertiesWindow.Shown == values, "The Properties window did not come beside the preview with the title's values");
+        Assert.Equal([("Name", "Title", "Local"), ("Text", "{Binding Greeting}", "Binding · Greeting")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
 
         Ui.PlaceAfter(editor, "<Button Name=\"G");
-        Ui.WaitFor(() => pane.PropertiesShown.Element == "Button #Go", () => $"the button's own values under the preview, not {pane.PropertiesShown.Element}'s");
-        Assert.Equal([("Name", "Go", "Local"), ("Content", "Go", "Local"), ("Background", "{StaticResource Accent}", "Resource · Accent")], pane.PropertiesShown.Values);
+        Ui.WaitFor(() => values.Shown.Element == "Button #Go", () => $"the button's own values in the Properties window, not {values.Shown.Element}'s");
+        Assert.Equal([("Name", "Go", "Local"), ("Content", "Go", "Local"), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
 
         window.ApplySettings(window.Settings with { XamlWorkspace = false });
         Ui.Settle();
-        Assert.Null(pane.PropertiesShown.Element);
+        Assert.True(values.Shown.Element is null && window.PropertiesWindow.Shown is null, "The Properties window still shows an element's values with the XAML workspace off");
         if (window.PreviewOf(document) is not null)
         {
             Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");

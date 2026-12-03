@@ -61,6 +61,10 @@ public sealed class LiveTreeView : DockPanel
     private readonly StackPanel heading;
     private readonly ToolTabs.Strip<LiveTreePage> tabs = new() { [DockPanel.DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Small, Gaps.Hair, Gaps.Small, Gaps.Tight) };
     private readonly ListBox properties;
+    private readonly PropertyColumns columns;
+
+    /// <summary>A breakpoint's dot before a property's name, across.</summary>
+    private const double Dot = 8;
     private readonly TextBox filter;
     private readonly ToggleButton defaults;
     private readonly StackPanel styles;
@@ -182,6 +186,7 @@ public sealed class LiveTreeView : DockPanel
             Classes = { StyleClasses.Tree },
             ItemsSource = PropertyRows,
         };
+        columns = new PropertyColumns(properties);
         ReusedRows.Use(properties, PropertyRow);
         ListKeys.Act(properties, new ListActs
         {
@@ -832,6 +837,8 @@ public sealed class LiveTreeView : DockPanel
         bool all = defaults.IsChecked == true;
         List<PropertyValue> shown = Details is null ? []
             : [.. Details.Properties.Where(value => (all || value.Source != ValueSources.Default) && (typed.Length == 0 || value.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)))];
+        // A breakpoint's dot may stand before any name, so each is fitted with its room.
+        columns.Fit(shown.Select(value => (value.Name, Dot + Gaps.Small)));
         if (shown.Count == PropertyRows.Count && shown.Zip(PropertyRows).All(p => p.First.Name == p.Second.Name && p.First.Owner == p.Second.Owner && p.First.Attached == p.Second.Attached))
         {
             for (int i = 0; i < shown.Count; i++)
@@ -925,9 +932,9 @@ public sealed class LiveTreeView : DockPanel
     /// stops the app), its value, and where the value comes from, a link to its place where it has one.</summary>
     private Control PropertyRow()
     {
-        PropertyRow grid = new();
+        PropertyRow grid = new() { Columns = columns };
         TextBlock label = grid.Label;
-        Avalonia.Controls.Shapes.Ellipse dot = new() { Width = 8, Height = 8, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        Avalonia.Controls.Shapes.Ellipse dot = new() { Width = Dot, Height = Dot, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         dot.Bind(Avalonia.Controls.Shapes.Shape.FillProperty, dot.GetResourceObservable(TokenKeys.Editor_Breakpoint));
         DockPanel.SetDock(dot, Dock.Left);
         grid.Named.Children.Insert(0, dot);

@@ -29,8 +29,8 @@ public partial class MainWindow
     private ToolboxView? toolbox;
     private FormProperties? formProperties;
 
-    /// <summary>The properties and events of the component chosen in a design, under the Structure window's outline of its
-    /// components, made as one is first outlined.</summary>
+    /// <summary>The properties and events of the component chosen in the design shown, in the Properties window, made as a
+    /// design first shows.</summary>
     public FormProperties? FormProperties => formProperties;
 
     /// <summary>The Toolbox tool window, built as it is first shown or asked for.</summary>
@@ -187,7 +187,7 @@ public partial class MainWindow
             return new FormProject(form => BuiltFor(projects, form), form => GlobalUsingsOf(projects, form),
                 form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations");
         });
-        FormDesignPane pane = new(design);
+        FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);
         EventHandler<DocumentChangedEventArgs> changed = (_, _) => typing.Restart();
         foreach (OpenDocument open in Editors.Documents.Where(d => files.Reads(d.Path)))
@@ -221,15 +221,15 @@ public partial class MainWindow
         return pane;
     }
 
-    /// <summary>A component chosen in a design: its properties listed, its row chosen in the Structure window's outline and
-    /// its properties shown under it, where the window outlines that design.</summary>
+    /// <summary>A component chosen in a design: its properties listed in the Properties window and its row chosen in the
+    /// Structure window's outline, where the design is the one shown.</summary>
     private void FollowChoice(ShownDesign shown, string field)
     {
         shown.Design.Inspect(field);
-        if (structure is { } view && Editors.ActiveGroup.Side == shown.Pane)
+        if (Editors.ActiveGroup.Side == shown.Pane)
         {
-            view.ChooseRow(row => DesignOutline.FieldOf(row) == field);
-            view.Details = PropertiesOf(shown);
+            structure?.ChooseRow(row => DesignOutline.FieldOf(row) == field);
+            ShowProperties(PropertiesOf(shown));
         }
     }
 
@@ -238,34 +238,34 @@ public partial class MainWindow
         designs.TryGetValue(document, out ShownDesign? shown) && Editors.ActiveGroup.Side == shown.Pane ? new DesignOutline(shown.Design) : null;
 
     /// <summary>A row of the Structure window chosen: where it is a design's component, chosen in the design too, its properties
-    /// and events under the outline; false for a row of any other outline.</summary>
+    /// and events in the Properties window; false for a row of any other outline.</summary>
     private bool ComponentRowChosen(Navigation.SymbolRow? row)
     {
-        if (row is null || DesignOutline.FieldOf(row) is not { } field || structure is not { } view || Editors.ActiveGroup.Side is not FormDesignPane pane
+        if (row is null || DesignOutline.FieldOf(row) is not { } field || Editors.ActiveGroup.Side is not FormDesignPane pane
             || designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown)
         {
             return false;
         }
         pane.Choose(field);
         shown.Design.Inspect(field);
-        view.Details = PropertiesOf(shown);
+        ShowProperties(PropertiesOf(shown));
         return true;
     }
 
-    /// <summary>The Structure window's rows read again over a design (none chosen as they come): its properties stay under
-    /// them, the inspected component's row chosen again; false where it outlines no design.</summary>
-    private bool DesignOutlined()
+    /// <summary>The design the active group shows has its chosen component's properties in the Properties window, and the
+    /// first time one shows, its Toolbox and Properties beside it (<see cref="Docking.DockHost.Offer"/>); with none shown,
+    /// the Properties window lets a design's go.</summary>
+    private void FollowDesignWindows()
     {
-        if (structure is not { } view || Editors.Active is not { } active || !designs.TryGetValue(active, out ShownDesign? shown) || Editors.ActiveGroup.Side != shown.Pane)
+        if (Editors.ActiveGroup.Side is FormDesignPane pane && designs.Values.FirstOrDefault(d => d.Pane == pane) is { } shown)
         {
-            return false;
+            Dock.Offer(ToolWindowIds.Toolbox);
+            ShowProperties(PropertiesOf(shown));
         }
-        view.Details = PropertiesOf(shown);
-        if (shown.Design.Inspected is { } field)
+        else
         {
-            UiThread.Post(() => view.ChooseRow(row => DesignOutline.FieldOf(row) == field));
+            LetGoOfProperties(formProperties);
         }
-        return true;
     }
 
     /// <summary>The properties pane over a design, made once and wired to its edits.</summary>
@@ -616,6 +616,7 @@ public partial class MainWindow
     private void FollowDesigners()
     {
         FollowToolbox();
+        FollowDesignWindows();
         FollowPreviewers();
     }
 

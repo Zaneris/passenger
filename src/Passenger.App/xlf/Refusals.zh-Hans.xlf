@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未打开 Windows Forms 项目</target>
         <note>The Toolbox asked for in a folder with no Windows Forms project.</note>
       </trans-unit>
+      <trans-unit id="NoDesigns">
+        <source>The open folder holds no Windows Forms, Avalonia, WPF, .NET MAUI or Godot project to design</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中没有可设计的 Windows Forms、Avalonia、WPF、.NET MAUI 或 Godot 项目</target>
+        <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
+      </trans-unit>
       <trans-unit id="TrustLets">
         <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
         <target state="translated" state-qualifier="leveraged-mt">受信任后，Passenger 会在工作时运行其代码：打开时的设计时生成和还原、其项目指定的分析器和源生成器、生成、运行、测试和调试、它自己的 TypeScript、ESLint、Prettier、Oxlint、Oxfmt 和 Biome，以及其 Git 配置指定的程序。</target>

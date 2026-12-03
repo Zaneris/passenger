@@ -184,6 +184,8 @@ ICONS = [
     ("DependencyMap", "Flowchart", "20_regular"),
     # The Coverage window's stripe button: the share of the code a run of tests ran.
     ("Coverage", "Data Pie", "20_regular"),
+    # The Properties window's stripe button: the list of what is chosen in a design, each value to edit.
+    ("Properties", "Text Bullet List Square Edit", "20_regular"),
     # What a window writes out to a file a person names for another tool (the Coverage window's Cobertura report).
     ("Export", "Arrow Export Up", "20_regular"),
     # A project by what it builds, wherever a project is listed, where no window's icon says it.

@@ -225,12 +225,22 @@
       <trans-unit id="FromElsewhere">
         <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
         <target state="translated" state-qualifier="leveraged-mt">O que um estilo, tema ou modelo dá a ele, o que ele herda e os padrões dele aparecem na Árvore Visual Dinâmica depois que o aplicativo é executado.</target>
-        <note>Under an element's own values in a preview: where the rest of its values show.</note>
+        <note>Under a XAML element's own values in the Properties window: where the rest of its values show.</note>
+      </trans-unit>
+      <trans-unit id="MarkupExtension">
+        <source>Markup extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">Extensão de marcação</target>
+        <note>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="PropertyElement">
+        <source>Property element</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elemento de propriedade</target>
+        <note>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</note>
       </trans-unit>
       <trans-unit id="SetsNothing">
-        <source>Its XAML sets nothing itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O XAML dele não define nada por si só.</target>
-        <note>Under a preview: an element whose XAML sets no value of its own.</note>
+        <source>Its XAML sets nothing itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">O XAML dele não define nada por si só</target>
+        <note>In the Properties window: a XAML element whose XAML sets no value of its own.</note>
       </trans-unit>
       <trans-unit id="Screen">
         <source>{screen} ({width} × {height})</source>

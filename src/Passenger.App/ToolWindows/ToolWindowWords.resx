@@ -60,6 +60,10 @@
     <value>The open file's outline shows here: open one with {goToFile}</value>
     <comment>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</comment>
   </data>
+  <data name="PropertiesShowHere" xml:space="preserve">
+    <value>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</value>
+    <comment>The Properties window's words while nothing it shows the properties of is chosen. Structure is the Structure tool window's name.</comment>
+  </data>
   <data name="NothingToOutline" xml:space="preserve">
     <value>{file} has nothing to outline</value>
     <comment>The Structure window's words over a file with no types, members or parts; {file} is its name.</comment>

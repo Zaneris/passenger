@@ -100,7 +100,7 @@ public partial class MainWindow : IdeWindow
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddErrors, AddAbout, AddContextHelp,
             AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
-            AddFormDesigner
+            AddFormDesigner, AddPropertiesWindow
         ])
         {
             add();
@@ -1169,7 +1169,7 @@ public partial class MainWindow : IdeWindow
         };
         structure.Chosen += (_, row) =>
         {
-            if (!ComponentRowChosen(row) && !DesignOutlined())
+            if (!ComponentRowChosen(row))
             {
                 IdeErrors.Observe(ShowSceneNodeAsync(row));
             }

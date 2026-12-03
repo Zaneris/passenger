@@ -7,7 +7,7 @@ using Passenger.Workspace.GDScript;
 
 namespace Passenger.App;
 
-/// <summary>A scene's node chosen in the Structure window shows its properties under the outline
+/// <summary>A scene's node chosen in the Structure window shows its properties in the Properties window
 /// (<see cref="GodotSceneProperties"/>): what the scene sets, its script's exports (C#'s from the server's extension,
 /// GDScript's as Passenger reads it) and its engine class's properties at their defaults as the Godot found lists them;
 /// each edited with the Live Visual Tree's value editors and written into the scene as one command of Undo, through the
@@ -19,10 +19,21 @@ public partial class MainWindow
     /// <summary>The node's properties asked last, so an answer overtaken by a later choice is passed over.</summary>
     private int sceneNodeAsked;
 
-    /// <summary>The properties shown under the Structure window's outline of a scene, made as one is first outlined.</summary>
+    /// <summary>The properties of the node chosen in the Structure window's outline of a scene, shown in the Properties window,
+    /// made as one is first outlined.</summary>
     public GodotSceneProperties? SceneProperties => sceneProperties;
 
-    /// <summary>The Structure window chose a row (or none): under a scene's outline, the properties of the node chosen.</summary>
+    /// <summary>Another file shown: the Properties window lets go of a scene's node other than the file's.</summary>
+    private void FollowSceneProperties()
+    {
+        if (sceneProperties?.Shown is { } values && (Editors.Active is not { } shown || !PathNames.Same(shown.Path, values.File)))
+        {
+            LetGoOfProperties(sceneProperties);
+        }
+    }
+
+    /// <summary>The Structure window chose a row (or none): of a scene's outline, the properties of the node chosen, in the
+    /// Properties window.</summary>
     private async Task ShowSceneNodeAsync(SymbolRow? row)
     {
         UiThread.Check();
@@ -33,13 +44,13 @@ public partial class MainWindow
         }
         if (view.Outlined is not { } scene || !GodotFileKinds.IsScene(scene) || GodotOfFile(scene) is not { } folder)
         {
-            view.Details = null;
+            LetGoOfProperties(sceneProperties);
             sceneProperties?.Show(null);
             return;
         }
         sceneProperties ??= new GodotSceneProperties((popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))),
             () => popups.Close(), words => status.Text = words);
-        view.Details = sceneProperties;
+        ShowProperties(sceneProperties);
         row = NodeOf(view.Rows, row);
         if (row is not { Kind: SymbolRow.NodeKind } || !PathNames.Same(row.Path, scene) || Editors.TextOf(scene)?.ToString() is not { } text
             || GodotFile.Parse(text).Nodes.FirstOrDefault(n => n.Section.Line == row.Position.Line) is not { } node)

@@ -869,14 +869,15 @@ public static class AppActions
     public const string FormDesignOnly = "app.editor.formDesignOnly";
 
     // A form's design: its chosen components deleted (the Delete key's while the design has the keys), brought to the front
-    // of what holds them or sent to its back, an item moved up or down its list, and the Toolbox of what can be added to it.
-    // No keymap of Rider's gives any but Delete keys.
+    // of what holds them or sent to its back, an item moved up or down its list, the Toolbox of what can be added to it, and the
+    // Properties of what is chosen in it. No keymap of Rider's gives any but Delete keys.
     public const string FormDelete = "app.design.delete";
     public const string FormBringToFront = "app.design.bringToFront";
     public const string FormSendToBack = "app.design.sendToBack";
     public const string FormMoveUp = "app.design.moveUp";
     public const string FormMoveDown = "app.design.moveDown";
     public const string ShowToolbox = "app.showToolbox";
+    public const string ShowProperties = "app.showProperties";
 
     // An SVG file's picture beside its editor, under View and on the editor's tab strip: no keymap gives it keys.
     public const string SvgPreview = "app.editor.svgPreview";

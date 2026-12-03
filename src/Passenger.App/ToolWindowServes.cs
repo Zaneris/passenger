@@ -81,6 +81,10 @@ public sealed class ToolWindowServes
     /// <summary>A Windows Forms project, whose forms' designs the Toolbox adds to.</summary>
     public static ToolWindowServes FormsProjects { get; } = new(FolderHolds.WindowsForms, Refusals.NoFormsProject);
 
+    /// <summary>What Passenger designs, whose chosen element the Properties window shows: a Windows Forms form, an Avalonia,
+    /// WPF or .NET MAUI app's XAML, a Godot scene.</summary>
+    public static ToolWindowServes Designs { get; } = new(FolderHolds.WindowsForms | FolderHolds.InspectedApp | FolderHolds.GodotProject, Refusals.NoDesigns);
+
     /// <summary>Why it serves nothing in a folder holding <paramref name="holds"/>, in Refusals' words; null where it serves
     /// it. With no folder open (null), only a window of every folder serves.</summary>
     public Words? WhyNot(FolderHolds? holds) => Kinds == FolderHolds.None ? null

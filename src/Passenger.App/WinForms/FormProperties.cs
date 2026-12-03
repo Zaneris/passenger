@@ -50,8 +50,8 @@ public sealed class FormPropertyRow(DesignProperty? property, DesignEvent? raise
             && (one.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)).SequenceEqual((other.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)));
 }
 
-/// <summary>The properties or the events of the component chosen in a form's design, under the Structure window's outline of
-/// its components, as Windows Forms' property grid lists them: its name and type over a row for each by name, what the code
+/// <summary>The properties or the events of the component chosen in a form's design, in the Properties window, as Windows
+/// Forms' property grid lists them: its name and type over a row for each by name, what the code
 /// sets in bold, its category under it, a value of parts (a Point, a Font, FlatAppearance) opening to them. A value is typed
 /// in its row (Enter, Enter again writing it), chosen from its list, turned on and off flag by flag (Anchor), picked as a
 /// colour, a list of words edited a line an item, a collection given an item of a type it takes; Reset in a row's menu puts
@@ -66,6 +66,7 @@ public sealed class FormProperties : DockPanel
     private readonly Segments<string> kinds = new();
     private readonly TreeList list = new() { Classes = { StyleClasses.Tree } };
     private readonly EmptyState placeholder = new();
+    private readonly PropertyColumns columns;
     private readonly Action<Control, Control> showPopup;
     private readonly Action closePopup;
 
@@ -84,11 +85,11 @@ public sealed class FormProperties : DockPanel
         kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
-        kinds.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        DockPanel top = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight), Children = { kinds, heading } };
-        SetDock(kinds, Avalonia.Controls.Dock.Right);
+        // In a narrow window the choice goes under the component's name rather than cut it short.
+        ToolFlow top = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight), Spacing = Gaps.Normal, Children = { heading, ToolFlow.Spring(), kinds } };
         SetDock(top, Avalonia.Controls.Dock.Top);
         Children.Add(top);
+        columns = new PropertyColumns(list);
         list.ItemsSource = Rows;
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<FormPropertyRow>(list, Toggle, row =>
@@ -267,6 +268,7 @@ public sealed class FormProperties : DockPanel
         {
             Add(design.Properties.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
         }
+        columns.Fit(now.Select(r => (r.Shown, (r.Depth * Gaps.Indent) + RowExpander.Column)));
         string? chosen = Chosen?.Name;
         if (Rows.Count == now.Count && Rows.Select(r => r.Name).SequenceEqual(now.Select(r => r.Name)))
         {
@@ -293,7 +295,9 @@ public sealed class FormProperties : DockPanel
         {
             list.SelectedItem = again;
         }
-        placeholder.Say(design is null || design.Inspected is null ? Refusals.NoComponentChosen
+        // A design whose designer does not run (elsewhere than Windows) says why in place of a choice.
+        placeholder.Say(design is null ? Refusals.NoComponentChosen
+            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : design.Status)
             : Rows.Count == 0 ? (design.Running ? FormWords.ReadingProperties : design.Status) : null);
         placeholder.IsVisible = placeholder.Text is not null;
         list.IsVisible = !placeholder.IsVisible;
@@ -317,7 +321,7 @@ public sealed class FormProperties : DockPanel
     /// category under them; an event's handler as its value.</summary>
     private Control Row()
     {
-        PropertyRow grid = new();
+        PropertyRow grid = new() { Columns = columns };
         RowExpander chevron = RowExpander.Of<FormPropertyRow>(Toggle);
         DockPanel.SetDock(chevron, Avalonia.Controls.Dock.Left);
         grid.Named.Children.Insert(0, chevron);

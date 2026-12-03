@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No hay ningún proyecto de Windows Forms abierto</target>
         <note>The Toolbox asked for in a folder with no Windows Forms project.</note>
       </trans-unit>
+      <trans-unit id="NoDesigns">
+        <source>The open folder holds no Windows Forms, Avalonia, WPF, .NET MAUI or Godot project to design</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta no contiene ningún proyecto de Windows Forms, Avalonia, WPF, .NET MAUI o Godot que diseñar</target>
+        <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
+      </trans-unit>
       <trans-unit id="TrustLets">
         <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
         <target state="translated" state-qualifier="leveraged-mt">De confianza, Passenger ejecuta su código mientras trabaja: compilaciones en tiempo de diseño y restauración al abrirse, los analizadores y generadores de código fuente que designan sus proyectos, compilaciones, ejecuciones, pruebas y depuración, su propio TypeScript, ESLint, Prettier, Oxlint, Oxfmt y Biome, y los programas que designa su configuración de Git.</target>

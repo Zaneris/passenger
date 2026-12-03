@@ -51,6 +51,7 @@ public sealed class ToolWindowServesTests
         [ToolWindowIds.Migrations] = ToolWindowServes.EfCore,
         [ToolWindowIds.StepLibrary] = ToolWindowServes.StepDefinitions,
         [ToolWindowIds.Toolbox] = ToolWindowServes.FormsProjects,
+        [ToolWindowIds.Properties] = ToolWindowServes.Designs,
     };
 
     /// <summary>The windows of one kind of project, each with why a plain console solution has none of it.</summary>
@@ -64,6 +65,7 @@ public sealed class ToolWindowServesTests
         (ToolWindowIds.Migrations, Refusals.NoEfCore.Shown),
         (ToolWindowIds.LiveTree, Refusals.NoInspectedApp.Shown),
         (ToolWindowIds.Toolbox, Refusals.NoFormsProject.Shown),
+        (ToolWindowIds.Properties, Refusals.NoDesigns.Shown),
     ];
 
     /// <summary>Each tool window declares what it serves, a console solution shows none it lacks and View greys each

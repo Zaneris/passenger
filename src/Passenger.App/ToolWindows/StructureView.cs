@@ -32,6 +32,9 @@ public sealed class StructureView : DockPanel
 
     private Outline<SymbolRow> outline = Outline<SymbolRow>.Empty;
 
+    /// <summary>Where the rows shown came from, which may hold one chosen whatever the caret's line.</summary>
+    private FileOutline? read;
+
     /// <summary>In the visual tree, as a tool window's content is only while it is open in its place or its own window.</summary>
     private bool shown;
 
@@ -62,31 +65,8 @@ public sealed class StructureView : DockPanel
             ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen)),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
         ]);
-        HairlineDivider split = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1, IsVisible = false };
-        details = new ContentControl { IsVisible = false, [Grid.RowProperty] = 2 };
-        Panel rows = new() { Children = { list, placeholder, unoutlined } };
-        layout = new Grid { RowDefinitions = new RowDefinitions("3*,0,0"), Children = { rows, split, details } };
-        Children.Add(layout);
+        Children.Add(new Panel { Children = { list, placeholder, unoutlined } });
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));
-    }
-
-    private readonly Grid layout;
-    private readonly ContentControl details;
-
-    /// <summary>What shows under the outline about the row chosen (a scene's node's properties), its share of the height
-    /// the person's to drag; null for nothing.</summary>
-    public Control? Details
-    {
-        get => details.Content as Control;
-        set
-        {
-            details.Content = value;
-            bool showing = value is not null;
-            details.IsVisible = showing;
-            layout.Children[1].IsVisible = showing;
-            layout.RowDefinitions[1].Height = new GridLength(showing ? 1 : 0);
-            layout.RowDefinitions[2].Height = showing ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
-        }
     }
 
     /// <summary>The row chosen changed (a click, the keys, the caret's member), or none is.</summary>
@@ -169,7 +149,7 @@ public sealed class StructureView : DockPanel
     {
         if (source?.Invoke() is { } now && now.Path == outlined)
         {
-            Choose(now.CaretLine);
+            Choose(read, now.CaretLine);
         }
     }
 
@@ -213,7 +193,8 @@ public sealed class StructureView : DockPanel
                 return;
             }
             Show(made, now.Path, made.Rows.Count == 0 ? ToolWindowWords.NothingToOutline(now.Name) : null);
-            Choose(source?.Invoke() is { } shown && shown.Path == now.Path ? shown.CaretLine : now.CaretLine);
+            read = file;
+            Choose(file, source?.Invoke() is { } shown && shown.Path == now.Path ? shown.CaretLine : now.CaretLine);
         }
         catch (OperationCanceledException)
         {
@@ -260,8 +241,15 @@ public sealed class StructureView : DockPanel
         choosing = false;
     }
 
-    private void Choose(int line)
+    /// <summary>Chooses the row the outline has chosen (<see cref="FileOutline.Chosen"/>), else the member the caret's line
+    /// is in, going nowhere.</summary>
+    private void Choose(FileOutline? file, int line)
     {
+        if (file?.Chosen is { } held)
+        {
+            ChooseRow(held);
+            return;
+        }
         choosing = true;
         int chosen = outline.InnermostAt(line);
         list.SelectedIndex = chosen;

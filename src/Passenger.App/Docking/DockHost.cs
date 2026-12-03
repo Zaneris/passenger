@@ -642,6 +642,25 @@ public sealed class DockHost : Grid
         Show(id);
     }
 
+    /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
+    /// Properties), once in the layout: hidden, closed or moved after, it stays as the person leaves it, and one closed off
+    /// its stripe already stays closed. Restore Default Layout offers it again.</summary>
+    public void Offer([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        ToolWindow window = this[id];
+        if (window.Offered || window.Unserved is not null)
+        {
+            return;
+        }
+        window.Offered = true;
+        if (window is { IsClosed: false, IsShown: false })
+        {
+            ShowBehind(id);
+            return;
+        }
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private static ToolAnchor OtherHalf(ToolAnchor anchor) => anchor switch
     {
         ToolAnchor.LeftTop => ToolAnchor.LeftBottom,
@@ -1281,6 +1300,7 @@ public sealed class DockHost : Grid
         {
             Mode = w.Mode,
             Closed = w.IsClosed,
+            Offered = w.Offered,
             Bounds = (floats.TryGetValue(w, out FloatWindow? open) ? open.Placement : w.WindowBounds) is { } at ? [at.X, at.Y, at.Width, at.Height] : null,
         });
         foreach ((string id, DockedWindow other) in others)
@@ -1314,6 +1334,7 @@ public sealed class DockHost : Grid
                 window.IsShown = placed.Shown;
                 window.Mode = placed.Mode;
                 window.IsClosed = placed.Closed && !placed.Shown;
+                window.Offered = placed.Offered;
                 window.WindowBounds = placed.Bounds is [int x, int y, int width, int height] ? new PixelRect(x, y, width, height) : null;
             }
         }
