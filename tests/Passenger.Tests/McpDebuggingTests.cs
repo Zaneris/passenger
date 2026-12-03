@@ -105,7 +105,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["remove"] = true });
         stop = await Call(client, McpTools.DebugContinue);
         Assert.Equal("exception", stop.GetProperty("reason").GetString());
-        Assert.StartsWith("System.InvalidOperationException: the end", stop.GetProperty("exception").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("InvalidOperationException: the end", stop.GetProperty("exception").GetString(), StringComparison.Ordinal);
         string output = (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString()!;
         Assert.True(output.Contains("total 14", StringComparison.Ordinal), $"The edit made while paused did not run once the program went on:\n{output}");
 
@@ -198,9 +198,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's debug_start, recording by default, runs Twice(1) and stops before Twice(2), saying it records and
     /// the moments it holds: debug_step back reads Twice's return, 2, beside its argument 1, Twice at its end; back again its
-    /// call, which debug_state names as the window's past stop, counting the moments; of timeline lists them newest first;
-    /// debug_step to the return's moment by its number reads it again; forward comes back to the live stop; back out goes to
-    /// Main's call, holding the stop; and over from there goes on through the recording to the live stop, running nothing.</summary>
+    /// call, which debug_state names as the window's past stop, counting the moments; of timeline lists them oldest first, as
+    /// the Timeline does; debug_step to the return's moment by its number reads it again; forward comes back to the live stop;
+    /// back out goes to Main's call, holding the stop; and over from there goes on through the recording to the live stop.</summary>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return()
     {
         await TakeFolderAsync();
@@ -224,9 +224,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             && past.GetString()?.Contains($"recorded moment {back.GetProperty("moment").GetInt32()} ", StringComparison.Ordinal) == true,
             $"debug_state with Twice's call shown answered {live}, where it gives the live stop and names the moment the window shows");
         JsonElement timeline = await Call(client, McpTools.DebugState, new() { ["of"] = "timeline" });
-        // The breakpoint's first hit went on before Twice(1), its condition false.
-        Assert.Equal(["Twice() returned 2", "Twice(1)", "The breakpoint went on: its condition i == 2 was false"],
-            timeline.EnumerateArray().Take(3).Select(m => m.GetProperty("said").GetString()));
+        // The breakpoint's first hit went on before Twice(1), its condition false; the newest last, as the Timeline lists them.
+        Assert.Equal(["The breakpoint went on: its condition i == 2 was false", "Twice(1)", "Twice() returned 2"],
+            timeline.EnumerateArray().TakeLast(3).Select(m => m.GetProperty("said").GetString()));
         Assert.True(Recording(live)?.StartsWith($"Recording: {timeline.GetArrayLength()} moments ", StringComparison.Ordinal) == true,
             $"debug_state at the recorded stop said {Recording(live) ?? "nothing of its recording"}, where of timeline lists {timeline.GetArrayLength()} moments");
         // of calls lists a method's recorded calls as This Method does: Twice's one, by a line of it, and the stop's own, Main's, running still.
@@ -237,7 +237,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement main = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls" })).EnumerateArray());
         Assert.True(main.GetProperty("ended").GetString() == DapCallEnds.Running, $"debug_state of calls answered {main}, where the stop's method, Main, runs still");
 
-        JsonElement chosen = await Call(client, McpTools.DebugStep, new() { ["moment"] = timeline[0].GetProperty("moment").GetInt32() });
+        JsonElement chosen = await Call(client, McpTools.DebugStep, new() { ["moment"] = timeline[timeline.GetArrayLength() - 1].GetProperty("moment").GetInt32() });
         Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2",
             $"debug_step to the newest moment by its number answered {chosen}, where Twice returned 2");
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
@@ -621,8 +621,10 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("reason").GetString() == Passenger.Dap.StopReasons.Exception
                 && At(stop).StartsWith($"Program.cs:{line}:", StringComparison.Ordinal),
                 $"The async program{(arguments is null ? "" : $" run with {arguments}")} left its exception unhandled and did not stop at its throw on line {line}: {stop}");
-            Assert.True(Local(stop, local) == value && stop.GetProperty("thrown").GetString() == "unhandled",
-                $"Stopped at the throw on line {line}, {local} did not read {value} or the exception was not said unhandled: {stop}");
+            // The exception as the window says it: its type as C# writes it, its message, and that nothing catches it.
+            Assert.True(Local(stop, local) == value && stop.GetProperty("thrown").GetString() == "InvalidOperationException (unhandled)"
+                && stop.GetProperty("exception").GetString() == $"InvalidOperationException: {value.Trim('"')}",
+                $"Stopped at the throw on line {line}, {local} did not read {value} or the exception was not said as the window says it, unhandled: {stop}");
             if (arguments is null)
             {
                 // Folded as the Debug window folds them: the thread pool's frames one line of .NET's, the awaiting caller right under it.
@@ -647,8 +649,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement handled = await Call(client, McpTools.DebugStart, new() { ["arguments"] = "handled" });
         string[] lines = Crashing.Split('\n');
         int catches = Array.FindIndex(lines, l => l.Trim() == "Crash(2);") + 1;
-        Assert.True(handled.TryGetProperty("thrown", out JsonElement thrownAt) && thrownAt.GetString() is { } said && said.StartsWith("caught in Program", StringComparison.Ordinal)
-            && (said.EndsWith($" at Program.cs:{catches + 2}", StringComparison.Ordinal) || said.EndsWith($" at Program.cs:{catches + 3}", StringComparison.Ordinal)),
+        Assert.True(handled.TryGetProperty("thrown", out JsonElement thrownAt) && thrownAt.GetString() is { } said
+            && said.StartsWith("InvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
+            && (said.EndsWith($" at Program.cs:{catches + 2})", StringComparison.Ordinal) || said.EndsWith($" at Program.cs:{catches + 3})", StringComparison.Ordinal)),
             $"An exception the program's catch below line {catches} takes was not said caught there: {handled}");
         await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException", ["remove"] = true });
         await Call(client, McpTools.Stop);

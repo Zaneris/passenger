@@ -4035,16 +4035,25 @@ public sealed partial class DebugController : IDisposable
     public static string Describe(ExceptionInfoResponse info) =>
         MessageOf(info) is { Length: > 0 } message ? $"{ShortType(info)}: {message}" : ShortType(info);
 
+    /// <summary>An exception as <see cref="Describe"/> names it, then each inner exception after an arrow, as .NET's text
+    /// nests them, its type as C# writes it too: an agent's whole account of it.</summary>
+    public static string DescribeWhole(ExceptionInfoResponse info) => Describe(info) + Inner(info.Details?.InnerException);
+
+    private static string Inner(IReadOnlyList<DapExceptionDetails>? inner) => string.Concat((inner ?? []).Select(each =>
+        $"\n ---> {TypeNames.Short(each.FullTypeName ?? each.TypeName ?? string.Empty)}{(each.Message is { Length: > 0 } message ? $": {message}" : string.Empty)}{Inner(each.InnerException)}"));
+
     /// <summary>An exception as its stop says it: <see cref="Thrown"/>, then its message.</summary>
     public static Words Said(ExceptionInfoResponse info) =>
         MessageOf(info) is { Length: > 0 } message ? DebuggingWords.ExceptionSaid(Thrown(info), message) : Thrown(info);
 
     /// <summary>An exception's type without the namespace and how it was thrown where the debugger says: left unhandled, or
-    /// caught and in which method.</summary>
-    public static Words Thrown(ExceptionInfoResponse info)
+    /// caught and in which method, at <paramref name="caughtAt"/> where that is given (an agent's, path:line).</summary>
+    public static Words Thrown(ExceptionInfoResponse info, string? caughtAt = null)
     {
         string type = ShortType(info);
-        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method))
+        return info.CaughtIn is { } caught ? caughtAt is { } place
+                ? DebuggingWords.ThrownCaughtAt(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method), Words.Verbatim(place))
+                : DebuggingWords.ThrownCaught(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method))
             : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
             : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
             : Words.Verbatim(type);

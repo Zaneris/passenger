@@ -727,6 +727,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} (ausgelöst, abgefangen in {method})</target>
         <note>The status bar and the line an exception was thrown at: an exception the program catches, {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close).</note>
       </trans-unit>
+      <trans-unit id="ThrownCaughtAt">
+        <source>{type} (thrown, caught in {method} at {place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (ausgelöst, abgefangen in {method} bei {place})</target>
+        <note>How an exception the program catches was thrown, as an agent is told it: {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close), {place} the catch's file and line (Bank.cs:12).</note>
+      </trans-unit>
       <trans-unit id="ThrownUncaughtByCode">
         <source>{type} (thrown, not caught in your code)</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} (ausgelöst, nicht in Ihrem Code abgefangen)</target>

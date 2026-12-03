@@ -3120,10 +3120,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
         "debugger can attach to, program being the .dll the dotnet host runs (a container's id 0 until debug_attach puts " +
         "Passenger's tools in). of snapshots: the snapshot points' captures, newest first, each with its frames, top frame's " +
-        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start's), " +
-        "newest first: calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
+        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start's), oldest first as " +
+        "the Timeline lists them: calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), as the Timeline's This " +
-        "Method lists them, newest first: each one's moment, caller, arguments, end (returned, threw, running), result and time, " +
+        "Method lists them, oldest first: each one's moment, caller, arguments, end (returned, threw, running), result and time, " +
         "the program's own (held: the debugger's hold of it meanwhile, left out).")]
     public async Task<object> GetDebugState(string? session = null, string? of = null, int? reference = null, CancellationToken cancel = default) => (of, reference) switch
     {
@@ -3220,7 +3220,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"Moment {number} was not shown: the program went on as it was read"));
     });
 
-    /// <summary>A method's recorded calls at the stop, the newest first, as the Timeline's This Method lists them: the stop's
+    /// <summary>A method's recorded calls at the stop, the oldest first, as the Timeline's This Method lists them: the stop's
     /// method's, or the member at the file's line <paramref name="place"/> names ("Helper.cs:3").</summary>
     private Task<CallToolResult> DebugCalls(string? session, string place, CancellationToken cancel) => OnUi(cancel, async () =>
     {
@@ -3232,7 +3232,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : throw new ArgumentException($"A method's calls are named by a line of it, as calls Helper.cs:3, not '{place}'");
         (string name, CallsResponse read) = await debugger.CallsAtAsync(paused, path, line)
             ?? throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"No method is at {Relative(path)}:{line + 1}"));
-        return Held([.. read.Calls.Reverse().Select(c => Called(c, read.Columns, paused))], "call", "the newest are listed first", beyond: read.First,
+        return Held([.. read.Calls.Select(c => Called(c, read.Columns, paused))], "call", "the earliest are left out, listed oldest first as This Method lists them", beyond: read.First, newest: true,
             note: ToolWindows.ToolWindowWords.CallsSaid(read.Total, RecordedCalls.Said(name)).English);
     });
 
@@ -3259,13 +3259,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
         levels > 0 && value.VariablesReference > 0 ? [.. snapshot.Values(value.VariablesReference).Select(member => Valued(snapshot, member, levels - 1))] : null);
 
-    /// <summary>The stopped thread's recorded moments, the newest first, with what the recording keeps and cost.</summary>
+    /// <summary>The stopped thread's recorded moments, the oldest first as the Timeline lists them, with what the recording keeps
+    /// and cost.</summary>
     private Task<CallToolResult> DebugTimeline(string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
-        return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
-            Placed(m.Place, paused) ?? m.Place.Name, m.Depth))], "moment", "the newest are listed first",
+        return Held([.. read.Moments.Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
+            Placed(m.Place, paused) ?? m.Place.Name, m.Depth))], "moment", "the earliest are left out, listed oldest first as the Timeline lists them", newest: true,
             note: DebugController.TimelineWords(paused, read));
     });
 
@@ -3815,8 +3816,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             try
             {
                 ExceptionInfoResponse info = await session.ExceptionInfoAsync(session.StoppedThread.Value);
-                exception = Masked(Describe(info.Details) ?? $"{info.ExceptionId}: {info.Description}");
-                thrown = ThrownOf(info);
+                exception = Masked(DebugController.DescribeWhole(info));
+                thrown = DebugController.Thrown(info, info.CaughtIn is { Path: { } caughtIn, Line: { } line }
+                    ? string.Create(CultureInfo.InvariantCulture, $"{Relative(caughtIn)}:{debugger.LineNow(session, caughtIn, line)}") : null).English;
             }
             catch (DapException error)
             {
@@ -3949,29 +3951,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<string> shown = [.. Editors.Groups.Select(g => g.Active).OfType<OpenDocument>().Distinct()
             .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => string.Create(CultureInfo.InvariantCulture, $"{Relative(d.Path)}:{a.Line + 1}: {a.Text.English}")))];
         return shown.Count == 0 ? null : shown;
-    }
-
-    /// <summary>How the exception a stop is at was thrown, as its line says it: unhandled, or caught and where (the method,
-    /// and its catch's place where the debugger has it); null where the debugger does not say.</summary>
-    private string? ThrownOf(ExceptionInfoResponse info) => info.CaughtIn is { } caught
-        ? $"caught in {caught.Method}{(caught is { Path: { } path, Line: { } line } ? string.Create(CultureInfo.InvariantCulture, $" at {Relative(path)}:{line}") : string.Empty)}"
-        : info.BreakMode == DapBreakModes.Unhandled ? "unhandled"
-        : info.BreakMode == DapBreakModes.UserUnhandled ? "not caught in the folder's code"
-        : null;
-
-    /// <summary>An exception as its type and message, its inner exceptions after it.</summary>
-    private static string? Describe(DapExceptionDetails? details)
-    {
-        if (details is null)
-        {
-            return null;
-        }
-        string text = $"{details.FullTypeName ?? details.TypeName}: {details.Message}";
-        foreach (DapExceptionDetails inner in details.InnerException ?? [])
-        {
-            text += $"\n ---> {Describe(inner)}";
-        }
-        return text;
     }
 
     private static async Task<IReadOnlyList<DapStackFrame>> Stack(DebugSession session) =>
@@ -4723,14 +4702,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// more past an agent's limit counted too, read as <paramref name="beyondHow"/> says where the limit alone cut them, and
     /// where the size cut them the last entry kept's words first (<paramref name="readOn"/>); then <paramref name="note"/>'s.</summary>
     private static CallToolResult Held<T>(IReadOnlyList<T> entries, string noun, string how, int beyond = 0, string? beyondHow = null, Func<T, string>? readOn = null,
-        string? note = null)
+        string? note = null, bool newest = false)
     {
-        int kept = AgentAnswers.Fitting(entries, Size, AgentAnswers.MostCharacters - WordsRoom);
+        // A list in the window's order, the oldest first, keeps its newest: those fitting from its end.
+        int kept = AgentAnswers.Fitting(newest ? [.. entries.Reverse()] : entries, Size, AgentAnswers.MostCharacters - WordsRoom);
         int left = entries.Count - kept + beyond;
         string said = kept == entries.Count && beyondHow is not null ? beyondHow
             : kept < entries.Count && kept > 0 && readOn is not null ? $"{readOn(entries[kept - 1])}; {how}"
             : how;
-        return Listed(kept == entries.Count ? entries : [.. entries.Take(kept)], left == 0 ? null : AgentAnswers.More(left, noun, said), note);
+        return Listed(kept == entries.Count ? entries : newest ? [.. entries.Skip(entries.Count - kept)] : [.. entries.Take(kept)], left == 0 ? null : AgentAnswers.More(left, noun, said), note);
     }
 
     /// <summary>A text cut, where its JSON runs past <paramref name="room"/> characters, to a part whose JSON does not.</summary>

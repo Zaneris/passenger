@@ -74,7 +74,7 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
         // The argument exception passes; the stop is the first turn's, at the line that throws the type named.
         JsonElement thrown = await Call(client, McpTools.DebugContinue);
         Assert.Equal("exception", thrown.GetProperty("reason").GetString());
-        Assert.StartsWith("System.InvalidOperationException: operation 1", thrown.GetProperty("exception").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("InvalidOperationException: operation 1", thrown.GetProperty("exception").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Program.cs:8:", thrown.GetProperty("location").GetString(), StringComparison.Ordinal);
         // Removed while paused, it lets the second turn's pass: the next stop is the loop's, line 3 done twice.
         await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException", ["remove"] = true });

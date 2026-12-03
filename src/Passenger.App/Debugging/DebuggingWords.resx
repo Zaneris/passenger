@@ -592,6 +592,10 @@
     <value>{type} (thrown, caught in {method})</value>
     <comment>The status bar and the line an exception was thrown at: an exception the program catches, {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close).</comment>
   </data>
+  <data name="ThrownCaughtAt" xml:space="preserve">
+    <value>{type} (thrown, caught in {method} at {place})</value>
+    <comment>How an exception the program catches was thrown, as an agent is told it: {type} its type's name (KeyNotFoundException), {method} the method whose catch takes it (Bank.Close), {place} the catch's file and line (Bank.cs:12).</comment>
+  </data>
   <data name="ThrownUncaughtByCode" xml:space="preserve">
     <value>{type} (thrown, not caught in your code)</value>
     <comment>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</comment>
