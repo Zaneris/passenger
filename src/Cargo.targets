@@ -1,7 +1,8 @@
 <Project>
   <!-- Passenger's Rust crates, each built by cargo from the MSBuild target of the project carrying it: cargo from CARGO_HOME,
        else ~/.cargo, else %USERPROFILE%\.cargo; a release build, locked to the crate's lock file and offline (no crate
-       beyond Rust's own), warnings as errors, on Windows the C runtime in the library, into artifacts/obj/<crate's folder>/.
+       beyond Rust's own), warnings as errors, on Windows the C runtime in the library, on Apple's systems the local symbols
+       dropped by the linker, into artifacts/obj/<crate's folder>/.
        A RustCrate item is a crate's folder, its metadata its Triple (Rust's target: the system and processor), File (the
        library or program the build makes), and where a target needs more, RustFlags and Environment (NAME=value;...).
        BuildRustCrates builds each, its Built the file made; a project with no cargo builds none, saying so itself. -->
@@ -27,7 +28,12 @@
       <RustCrate Condition="$([System.String]::Copy('%(RustCrate.Triple)').EndsWith('-windows-msvc'))">
         <AllRustFlags>%(RustCrate.AllRustFlags) -C target-feature=+crt-static</AllRustFlags>
       </RustCrate>
-      <RustCrateSource Include="%(RustCrate.FullPath)Cargo.toml;%(RustCrate.FullPath)Cargo.lock;%(RustCrate.FullPath)*.rs;%(RustCrate.FullPath)src/**/*.rs" />
+      <!-- strip's rewrite of an Apple library can leave its symbols' strings at an offset dyld refuses ("mis-aligned
+           LINKEDIT string pool"), so no program loads it: the linker drops them as it writes the library instead. -->
+      <RustCrate Condition="$([System.String]::Copy('%(RustCrate.Triple)').Contains('-apple-'))">
+        <AllRustFlags>%(RustCrate.AllRustFlags) -C strip=none -C link-arg=-Wl,-x</AllRustFlags>
+      </RustCrate>
+      <RustCrateSource Include="%(RustCrate.FullPath)Cargo.toml;%(RustCrate.FullPath)Cargo.lock;%(RustCrate.FullPath)*.rs;%(RustCrate.FullPath)src/**/*.rs;$(MSBuildThisFileFullPath)" />
     </ItemGroup>
   </Target>
 
