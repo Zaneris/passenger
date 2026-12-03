@@ -299,6 +299,30 @@
     <value>No Git action can run here</value>
     <comment>VCS Operations where none of the Git menu's actions can run.</comment>
   </data>
+  <data name="NoMemberAbove" xml:space="preserve">
+    <value>No member starts above the caret in the file</value>
+    <comment>Method Up where no member (a method, a property, a type) starts above the caret in the file.</comment>
+  </data>
+  <data name="NoMemberBelow" xml:space="preserve">
+    <value>No member starts below the caret in the file</value>
+    <comment>Method Down where no member (a method, a property, a type) starts below the caret in the file.</comment>
+  </data>
+  <data name="NoUsageAfter" xml:space="preserve">
+    <value>No highlighted usage comes after the caret</value>
+    <comment>Next Usage where the caret is at or after the last usage of the symbol the editor highlights.</comment>
+  </data>
+  <data name="NoUsageBefore" xml:space="preserve">
+    <value>No highlighted usage comes before the caret</value>
+    <comment>Previous Usage where the caret is at or before the first usage of the symbol the editor highlights.</comment>
+  </data>
+  <data name="NoDeclarationAround" xml:space="preserve">
+    <value>No declaration holds the caret</value>
+    <comment>Go to Containing Declaration, or its selection, where no declaration (a member, a type, a namespace) holds the caret or the selection, or the whole one is chosen already.</comment>
+  </data>
+  <data name="NoBlockAround" xml:space="preserve">
+    <value>No block of braces holds the caret</value>
+    <comment>Move Caret to Code Block Start or End, or their selections, where no pair of braces holds the caret.</comment>
+  </data>
   <data name="NoStatementAbove" xml:space="preserve">
     <value>No statement or member is above it in its block, nor a block around it to move out of</value>
     <comment>Move Statement Up where nothing stands above the statement or member in its block, type or file, and no block around it is one it moves out of (a member's body).</comment>

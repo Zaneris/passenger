@@ -10,7 +10,7 @@ namespace Passenger.App;
 /// the symbol at the caret, the containing declaration gone to or selected, the code block's start and end (moved to, or
 /// the selection drawn out to them) and Go to Region. C#'s come from its one parse (<see cref="CodeStructure"/>); a usage
 /// is one the editor highlights, in any language a server answers for; a code block in another language is a pair of
-/// braces its colours pair.</summary>
+/// braces its colours pair. A move with nowhere to go refuses saying why, as a structure edit does.</summary>
 public partial class MainWindow
 {
     /// <summary>Why a move by C#'s structure has nowhere to go in the file shown.</summary>
@@ -24,10 +24,12 @@ public partial class MainWindow
             return;
         }
         CodeEditor editor = Editors.CodeEditor;
-        if (CodeStructure.Member(csharp, editor.Selections.Primary.Caret, down) is { } start)
+        if (CodeStructure.Member(csharp, editor.Selections.Primary.Caret, down) is not { } start)
         {
-            editor.Selections = SelectionSet.Single(start);
+            Refuse(down ? Refusals.NoMemberBelow : Refusals.NoMemberAbove);
+            return;
         }
+        editor.Selections = SelectionSet.Single(start);
     }
 
     private void MoveToUsage(bool next)
@@ -41,7 +43,11 @@ public partial class MainWindow
         {
             Refuse(Refusals.NoUsagesHighlighted);
         }
-        else if (beyond.Length > 0)
+        else if (beyond.Length == 0)
+        {
+            Refuse(next ? Refusals.NoUsageAfter : Refusals.NoUsageBefore);
+        }
+        else
         {
             editor.Selections = SelectionSet.Single(beyond[0].Range.Start);
         }
@@ -55,10 +61,12 @@ public partial class MainWindow
         }
         CodeEditor editor = Editors.CodeEditor;
         Selection now = editor.Selections.Primary;
-        if (CodeStructure.Containing(csharp, now.Range, select) is { } found)
+        if (CodeStructure.Containing(csharp, now.Range, select) is not { } found)
         {
-            editor.Selections = select ? SelectionSet.Single(new Selection(found.Whole.Start, found.Whole.End)) : SelectionSet.Single(found.Name);
+            Refuse(Refusals.NoDeclarationAround);
+            return;
         }
+        editor.Selections = select ? SelectionSet.Single(new Selection(found.Whole.Start, found.Whole.End)) : SelectionSet.Single(found.Name);
     }
 
     /// <summary>Code Block Start or End: the caret to the brace of the block around it, or with <paramref name="extend"/>
@@ -74,6 +82,7 @@ public partial class MainWindow
         TextRange? block = document.Syntax?.Current is { } csharp ? CodeStructure.Block(csharp, now.Caret, end) : BracesAround(editor, now.Caret, end);
         if (block is not { } braces)
         {
+            Refuse(Refusals.NoBlockAround);
             return;
         }
         int to = end ? braces.End : braces.Start;
@@ -81,7 +90,8 @@ public partial class MainWindow
     }
 
     /// <summary>The innermost pair of braces around an offset in a file of another language, as its colours pair them; one
-    /// the caret stands at already (before the opening, after the closing) gives the pair around it.</summary>
+    /// the caret stands at already (before the opening, after the closing) gives the pair around it. The text is read back
+    /// from the caret a stretch at a time, as far as the block's opening brace, never the whole file.</summary>
     private static TextRange? BracesAround(CodeEditor editor, int caret, bool end)
     {
         if (editor.Highlighter is not IBraceMatcher pairs)
@@ -89,17 +99,26 @@ public partial class MainWindow
             return null;
         }
         TextSnapshot text = editor.Document.Snapshot;
-        string written = text.ToString();
-        for (int at = written.LastIndexOf('{', Math.Max(0, Math.Min(caret, written.Length - 1))); at >= 0; at = at == 0 ? -1 : written.LastIndexOf('{', at - 1))
+        Span<char> stretch = stackalloc char[1024];
+        // An opening brace at the caret itself counts.
+        for (int from = Math.Min(caret + 1, text.Length); from > 0;)
         {
-            if (pairs.PairAt(text, at, far: true) is { } pair && pair.Matching.Start >= caret - (end ? 1 : 0))
+            int start = Math.Max(0, from - stretch.Length);
+            Span<char> read = stretch[..(from - start)];
+            text.CopyTo(start, read);
+            for (int i = read.LastIndexOf('{'); i >= 0; i = read[..i].LastIndexOf('{'))
             {
-                TextRange braces = TextRange.FromBounds(at, pair.Matching.End);
-                if ((end ? caret != braces.End : caret != braces.Start) && caret <= braces.End)
+                int at = start + i;
+                if (pairs.PairAt(text, at, far: true) is { } pair && pair.Matching.Start >= caret - (end ? 1 : 0))
                 {
-                    return braces;
+                    TextRange braces = TextRange.FromBounds(at, pair.Matching.End);
+                    if ((end ? caret != braces.End : caret != braces.Start) && caret <= braces.End)
+                    {
+                        return braces;
+                    }
                 }
             }
+            from = start;
         }
         return null;
     }

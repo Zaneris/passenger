@@ -362,6 +362,36 @@
         <target state="translated" state-qualifier="leveraged-mt">此处无法运行任何 Git 操作</target>
         <note>VCS Operations where none of the Git menu's actions can run.</note>
       </trans-unit>
+      <trans-unit id="NoMemberAbove">
+        <source>No member starts above the caret in the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件中光标上方没有成员开始</target>
+        <note>Method Up where no member (a method, a property, a type) starts above the caret in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoMemberBelow">
+        <source>No member starts below the caret in the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件中光标下方没有成员开始</target>
+        <note>Method Down where no member (a method, a property, a type) starts below the caret in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoUsageAfter">
+        <source>No highlighted usage comes after the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">光标之后没有突出显示的用法</target>
+        <note>Next Usage where the caret is at or after the last usage of the symbol the editor highlights.</note>
+      </trans-unit>
+      <trans-unit id="NoUsageBefore">
+        <source>No highlighted usage comes before the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">光标之前没有突出显示的用法</target>
+        <note>Previous Usage where the caret is at or before the first usage of the symbol the editor highlights.</note>
+      </trans-unit>
+      <trans-unit id="NoDeclarationAround">
+        <source>No declaration holds the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有声明包含光标</target>
+        <note>Go to Containing Declaration, or its selection, where no declaration (a member, a type, a namespace) holds the caret or the selection, or the whole one is chosen already.</note>
+      </trans-unit>
+      <trans-unit id="NoBlockAround">
+        <source>No block of braces holds the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有花括号块包含光标</target>
+        <note>Move Caret to Code Block Start or End, or their selections, where no pair of braces holds the caret.</note>
+      </trans-unit>
       <trans-unit id="NoStatementAbove">
         <source>No statement or member is above it in its block, nor a block around it to move out of</source>
         <target state="translated" state-qualifier="leveraged-mt">在其所在的块中，其上方没有语句或成员，其周围也没有可移出的块</target>

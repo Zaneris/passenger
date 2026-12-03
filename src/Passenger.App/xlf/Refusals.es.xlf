@@ -362,6 +362,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Aquí no se puede ejecutar ninguna acción de Git</target>
         <note>VCS Operations where none of the Git menu's actions can run.</note>
       </trans-unit>
+      <trans-unit id="NoMemberAbove">
+        <source>No member starts above the caret in the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún miembro empieza por encima del cursor en el archivo</target>
+        <note>Method Up where no member (a method, a property, a type) starts above the caret in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoMemberBelow">
+        <source>No member starts below the caret in the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún miembro empieza por debajo del cursor en el archivo</target>
+        <note>Method Down where no member (a method, a property, a type) starts below the caret in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoUsageAfter">
+        <source>No highlighted usage comes after the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún uso resaltado después del cursor</target>
+        <note>Next Usage where the caret is at or after the last usage of the symbol the editor highlights.</note>
+      </trans-unit>
+      <trans-unit id="NoUsageBefore">
+        <source>No highlighted usage comes before the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún uso resaltado antes del cursor</target>
+        <note>Previous Usage where the caret is at or before the first usage of the symbol the editor highlights.</note>
+      </trans-unit>
+      <trans-unit id="NoDeclarationAround">
+        <source>No declaration holds the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna declaración contiene el cursor</target>
+        <note>Go to Containing Declaration, or its selection, where no declaration (a member, a type, a namespace) holds the caret or the selection, or the whole one is chosen already.</note>
+      </trans-unit>
+      <trans-unit id="NoBlockAround">
+        <source>No block of braces holds the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún bloque entre llaves contiene el cursor</target>
+        <note>Move Caret to Code Block Start or End, or their selections, where no pair of braces holds the caret.</note>
+      </trans-unit>
       <trans-unit id="NoStatementAbove">
         <source>No statement or member is above it in its block, nor a block around it to move out of</source>
         <target state="translated" state-qualifier="leveraged-mt">No hay ninguna instrucción ni miembro encima en su bloque, ni ningún bloque a su alrededor del que salir</target>

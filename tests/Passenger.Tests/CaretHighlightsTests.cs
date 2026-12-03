@@ -428,6 +428,14 @@ public sealed class CaretHighlightsTests : IClassFixture<CaretHighlightsTests.Pr
 
         Assert.Equal(At("#region"), Moved(AppActions.GoToRegion, inner));
 
+        // At an edge a move stays and refuses saying why, as a structure edit does.
+        foreach ((string action, int from, Passenger.Core.Words why) in new[] { (AppActions.MethodUp, 0, Refusals.NoMemberAbove), (AppActions.MethodDown, At("Describe"), Refusals.NoMemberBelow),
+            (AppActions.CodeBlockStart, 0, Refusals.NoBlockAround), (AppActions.GoToContainingDeclaration, Shapes.Length, Refusals.NoDeclarationAround) })
+        {
+            Assert.True(Moved(action, from) == from && window.Status == why.Shown,
+                $"{action} from {from} left the caret at {editor.Selections.Primary.Caret} saying '{window.Status}', where it stays and says '{why.Shown}'");
+        }
+
         int nameRead = At("Name;");
         editor.Selections = SelectionSet.Single(new Selection(nameRead, nameRead + "Name".Length));
         Ui.Settle();
