@@ -1503,6 +1503,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未读取：录制未保留更多内容</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordingNoSharedMemory">
+        <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
+        <target state="translated" state-qualifier="leveraged-mt">未录制：系统的共享内存 (/dev/shm) 仅剩 {free}，少于录制所需的 {needed}。容器可通过 docker run 的 --shm-size 获得更多</target>
+        <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">未读取：它引用的内存无法读取</target>

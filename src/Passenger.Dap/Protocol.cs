@@ -833,6 +833,10 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
 
     /// <summary>When the program last stopped, on the clock its moments were stamped by; null before it has.</summary>
     public DateTimeOffset? StoppedAt { get; init; }
+
+    /// <summary>Why a program started to record records none of its calls, as the debugger found as it started it; null
+    /// where it records, or was not started to.</summary>
+    public DapMessage? Unrecorded { get; init; }
 }
 
 /// <summary>A recorded moment: its number in the session's recording, what it is (<see cref="DapMomentKinds"/>), its

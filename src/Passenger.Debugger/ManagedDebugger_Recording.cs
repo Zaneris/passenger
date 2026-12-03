@@ -37,6 +37,9 @@ public partial class ManagedDebugger
     /// <summary>The region the program's recorder writes, where it was started to record.</summary>
     private RecorderRegion? _recorder;
 
+    /// <summary>Why the program, started to record, records nothing: no region could be made for it.</summary>
+    private Core.Words? _unrecorded;
+
     /// <summary>The ring's position read up to.</summary>
     private ulong _ringRead;
 
@@ -119,6 +122,7 @@ public partial class ManagedDebugger
         if (_recorder is null)
         {
             _logger?.Invoke("No region for the recorder could be made, so the program records nothing");
+            _unrecorded = RecorderRoom.Short();
             return null;
         }
         _recorder.Set(RecorderLayout.States.Recording, _records);
@@ -549,7 +553,7 @@ public partial class ManagedDebugger
         ReadRecorded();
         (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
         return new(_records && _recorder is not null, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped,
-            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut() };
+            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut(), Unrecorded = _recorder is null ? _unrecorded : null };
     }
 
     /// <summary>What the program left unrecorded since it started, as its recorder counted: each method's calls past its limit,

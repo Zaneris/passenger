@@ -65,18 +65,66 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         ProfilerNamed(environment) || ProfilerNamed(Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
             .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty));
 
-    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
-    /// (the recorder alone, or the debugger too where it attaches to the program later); null where the system gives none.</summary>
-    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize)
+    /// <summary>The smallest ring a region is made with, where shared memory has no room for a bigger one.</summary>
+    public const long SmallestRingSize = 1L << 20;
+
+    /// <summary>The smallest region made, its ring <see cref="SmallestRingSize"/>.</summary>
+    public static long SmallestSize => Parts().Ring + SmallestRingSize;
+
+    /// <summary>Where each of a region's parts begins, its ring last, at the default sizes.</summary>
+    private static (long Modules, long Plans, long Functions, long Threads, long Ring) Parts()
     {
         long modules = RecorderLayout.HeaderSize;
         long plans = modules + RecorderLayout.DefaultModules * RecorderLayout.Module.Size;
         long functions = plans + RecorderLayout.DefaultPlansSize;
         long threads = functions + (long)RecorderLayout.DefaultFunctions * RecorderLayout.Function.Size;
-        long ring = Aligned(threads + (long)RecorderLayout.DefaultThreads * RecorderLayout.ThreadSize(RecorderLayout.DefaultFramesPerThread), RecorderLayout.DefaultChunkSize);
+        return (modules, plans, functions, threads, Aligned(threads + (long)RecorderLayout.DefaultThreads * RecorderLayout.ThreadSize(RecorderLayout.DefaultFramesPerThread), RecorderLayout.DefaultChunkSize));
+    }
+
+    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
+    /// (the recorder alone, or the debugger too where it attaches to the program later): where shared memory is short (a
+    /// container's /dev/shm), with the biggest ring down to <see cref="SmallestRingSize"/> it holds whole; null where the
+    /// system gives none, or no room for that (<see cref="SharedMemoryFree"/> says how much it has).</summary>
+    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize)
+    {
+        for (long ring = ringSize; ; ring /= 2)
+        {
+            RecorderRegion? made = Make(openers, ring, out bool roomless);
+            if (made is not null || !roomless || ring / 2 < Math.Min(ringSize, SmallestRingSize))
+            {
+                return made;
+            }
+        }
+    }
+
+    /// <summary>How many bytes of shared memory the system has free for a region, where it lies in a file system that can
+    /// run out (Linux's /dev/shm); null elsewhere, where the system's memory alone bounds it.</summary>
+    public static long? SharedMemoryFree()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return null;
+        }
+        try
+        {
+            return new DriveInfo(SharedMemoryFolder).AvailableFreeSpace;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Where Linux's C library makes shared memory: a file system of its own, which a container sizes.</summary>
+    private const string SharedMemoryFolder = "/dev/shm";
+
+    private static RecorderRegion? Make(int openers, long ringSize, out bool roomless)
+    {
+        roomless = false;
+        (long modules, long plans, long functions, long threads, long ring) = Parts();
         long size = ring + ringSize;
         string unique = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
-        RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/psr-{unique}", size);
+        RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/psr-{unique}", size, out roomless);
         if (region is null)
         {
             return null;
@@ -197,8 +245,12 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         return mapped == -1 ? null : new RecorderRegion(name, (byte*)mapped, size, null, null);
     }
 
-    private static RecorderRegion? Shared(string name, long size)
+    /// <summary>A region in shared memory under <paramref name="name"/>; on Linux its memory taken whole as it is made, so no
+    /// write into it later finds /dev/shm full (a bus error for the program writing), <paramref name="roomless"/> where it
+    /// had no room for it.</summary>
+    private static RecorderRegion? Shared(string name, long size, out bool roomless)
     {
+        roomless = false;
         int descriptor;
         try
         {
@@ -215,8 +267,10 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         {
             return null;
         }
-        if (Truncate(descriptor, size) != 0)
+        int taken = Truncate(descriptor, size) != 0 ? -1 : OperatingSystem.IsLinux() ? Allocate(descriptor, 0, size) : 0;
+        if (taken != 0)
         {
+            roomless = taken == NoSpace;
             Libc.Close(descriptor);
             UnlinkShared(name);
             return null;
@@ -237,6 +291,9 @@ public sealed unsafe partial class RecorderRegion : IDisposable
     private const int ReadAndWrite = 3;
     private const int SharedMapping = 1;
 
+    /// <summary>ENOSPC, as Linux numbers it.</summary>
+    private const int NoSpace = 28;
+
     [LibraryImport("libc", EntryPoint = "shm_open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial int OpenShared(string name, int flags, uint mode);
 
@@ -248,6 +305,10 @@ public sealed unsafe partial class RecorderRegion : IDisposable
 
     [LibraryImport("libc", EntryPoint = "ftruncate", SetLastError = true)]
     private static partial int Truncate(int descriptor, long length);
+
+    /// <summary>Linux's posix_fallocate: 0, or the error it met.</summary>
+    [LibraryImport("libc", EntryPoint = "posix_fallocate")]
+    private static partial int Allocate(int descriptor, long offset, long length);
 
     [LibraryImport("libc", EntryPoint = "mmap", SetLastError = true)]
     private static partial nint Map(nint address, nuint length, int protection, int flags, int descriptor, long offset);

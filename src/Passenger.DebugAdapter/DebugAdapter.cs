@@ -194,6 +194,7 @@ public sealed class DebugAdapter
                 LeftOutMost = timeline.LeftOut.Most,
                 LeftOutDeep = timeline.LeftOut.Deeper,
                 DeepestFollowed = timeline.LeftOut.Depth,
+                Unrecorded = timeline.Unrecorded,
             };
         });
         // One method's calls, the run counted by stretch, and one column of the calls along it, read under the stop's lock.

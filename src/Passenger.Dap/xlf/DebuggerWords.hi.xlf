@@ -1503,6 +1503,11 @@
         <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: रिकॉर्डिंग ने इसका इससे ज़्यादा हिस्सा नहीं रखा</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordingNoSharedMemory">
+        <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्ड नहीं हो रहा: सिस्टम की साझा मेमोरी (/dev/shm) में {free} खाली है, जो रिकॉर्डिंग के लिए ज़रूरी {needed} से कम है। docker run के --shm-size से कंटेनर को ज़्यादा मिलती है</target>
+        <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: यह ऐसी मेमोरी को संदर्भित करता है जिसे पढ़ा नहीं जा सका</target>

@@ -768,7 +768,9 @@ public sealed class DebugModel
     public Words TimelineEmpty() => NotLive()
         ?? (Chosen!.Session is { State: not DebugState.Starting, Recordable: { } unrecordable } ? unrecordable : null)
         ?? NotPaused()
+        ?? Chosen.Session?.Unrecorded
         ?? (Chosen.Session is { RecordsFromStart: false } ? Refusals.StartedUnrecorded : null)
+        ?? TimelineRead?.Unrecorded?.Said
         ?? Refusals.NothingRecorded;
 
     /// <summary>What a timeline keeps and let go, plainly: how many moments led to the stop of how many recorded.</summary>

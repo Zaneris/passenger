@@ -25,6 +25,9 @@ public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMome
 {
     /// <summary>What the program left unrecorded since it started: calls past each method's limit, and deeper calls.</summary>
     public RecordedLeftOut LeftOut { get; init; } = new(0, 0, null, 0, 0);
+
+    /// <summary>Why a program started to record records none of its calls; null where it records, or was not started to.</summary>
+    public Core.Words? Unrecorded { get; init; }
 }
 
 /// <summary>The calls a recording left out: <see cref="PastLimit"/> past the limit of <see cref="CallsASecond"/> a method records

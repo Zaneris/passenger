@@ -100,7 +100,9 @@ one Debug launches, a Godot game among them, and one started held at its start u
 debugged test run's test host, an AppHost's resource started debugged, a game Godot's editor plays while Settings debugs
 what it plays, or a Windows app package. What starts it makes the recorder's region before it starts (the debugger for its
 own launch, Passenger for the rest, which names it as the debugger attaches), and each module of the person's own code is
-planned as it loads, before any of its code runs. A program attached to as it ran (Attach to Process, a service attached
+planned as it loads, before any of its code runs. On Linux the region's memory is taken whole from /dev/shm as it is made,
+its ring smaller where /dev/shm is short (a container's 64 MB), and a program none fits records nothing, its Timeline
+saying why. A program attached to as it ran (Attach to Process, a service attached
 to as it runs), one run with Hot Reload, or one on a device or simulator or in a container records none of its calls, its
 Timeline saying why, and neither does one whose environment loads a profiler of its own (`CORECLR_ENABLE_PROFILING`, its
 launch profile's or Passenger's own), as .NET loads one alone, which its Timeline, a step back and an agent's stop say too.

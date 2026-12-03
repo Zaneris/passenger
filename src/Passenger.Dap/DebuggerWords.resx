@@ -1211,6 +1211,10 @@
     <value>Not read: the recording kept no more of it</value>
     <comment>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</comment>
   </data>
+  <data name="RecordingNoSharedMemory" xml:space="preserve">
+    <value>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</value>
+    <comment>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</comment>
+  </data>
   <data name="RecordedUnreadable" xml:space="preserve">
     <value>Not read: it refers to memory that could not be read</value>
     <comment>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</comment>

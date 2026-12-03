@@ -1503,6 +1503,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Não lido: a gravação não guardou mais disto</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordingNoSharedMemory">
+        <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem gravar: a memória compartilhada do sistema (/dev/shm) tem {free} livres, menos que os {needed} de que uma gravação precisa. Um contêiner recebe mais com o --shm-size do docker run</target>
+        <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">Não lido: faz referência a memória que não pôde ser lida</target>

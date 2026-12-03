@@ -717,6 +717,7 @@ public sealed class DebugSession
             session.setGoing = Stopwatch.GetTimestamp();
             // The recorder loads as the program starts, told to record before it did, an attached one's made ready by its starter.
             session.RecordsFromStart = session.recordsSent == true && session.Recordable is null && (!session.Attached || session.recorder is not null);
+            session.Unrecorded = session.recordsSent == true && session.Recordable is null && session.HeldForDebugger && session.recorder is null ? RecorderRoom.Short() : null;
             await session.connection.RequestAsync(DapCommands.ConfigurationDone, new DapEmpty());
             // A stop told before this answer stands, as one before a resume's does.
             if (session.State == DebugState.Starting)
@@ -1254,6 +1255,10 @@ public sealed class DebugSession
     /// <summary>Whether the program loaded Passenger's recorder as it started, told to record before it did: only such a run
     /// records its calls.</summary>
     public bool RecordsFromStart { get; private set; }
+
+    /// <summary>Why a program held for the debugger, started to record, records nothing: shared memory had no room for the
+    /// region Passenger makes it (<see cref="RecorderRoom"/>); null otherwise.</summary>
+    public Words? Unrecorded { get; private set; }
 
     /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
     /// app reached through the relay (whose runtime loads the relay where the recorder would load), a Functions app's worker
