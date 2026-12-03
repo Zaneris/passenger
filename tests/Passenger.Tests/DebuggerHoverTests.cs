@@ -208,7 +208,7 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
 
     /// <summary>A hover reads only text the stopped frame can see: a name in another method of the stopped file, or in another
     /// file, shows no value and asks nothing of the program, even a name the frame has a local of; a local of the method it
-    /// stopped in still shows its value.</summary>
+    /// stopped in still shows its value, and a value with no members shows as its row, as Variables writes one.</summary>
     private void A_name_rested_on_outside_the_stopped_method_asks_nothing_of_the_program_and_a_local_inside_shows_its_value()
     {
         MainWindow window = Stopped();
@@ -223,6 +223,11 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
             Ui.Settle();
             VariableNode numbers = Assert.Single(Hover(window, "numbers.Count").Tree.Rows);
             Assert.True(numbers.Name == "numbers" && numbers.HasChildren, $"The stopped method's local showed as {numbers.Name} = {numbers.Value}");
+            window.MouseMove(new Point(0, 0), RawInputModifiers.None);
+            Ui.WaitFor(() => window.Assist.HoverText is null, "the card on numbers to go");
+            VariableNode count = Assert.Single(Hover(window, "Count} ").Tree.Rows);
+            Assert.True((count.Name, count.TypeLabel, count.Value, count.HasChildren, window.Assist.HoverText) == ("numbers.Count", "{int} ", "3", false, "numbers.Count = {int} 3"),
+                $"A value with no members showed as {count.Name} = {count.TypeLabel}{count.Value} (\"{window.Assist.HoverText}\"), where it is its row as Variables writes it, numbers.Count = {{int}} 3");
 
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");

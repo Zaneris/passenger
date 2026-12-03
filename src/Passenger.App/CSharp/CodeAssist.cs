@@ -1217,18 +1217,16 @@ public sealed class CodeAssist
 /// Usages, the offset its popup opens at.</summary>
 public sealed record UsagesFound(Words Title, IReadOnlyList<LspLocation> Usages, Words? Note, int? PopupAt);
 
-/// <summary>What the debugger's hover card says of what the pointer rests on: its value as code, and what went wrong reading
-/// it (a binding that failed), said first in the error colour; a value with members as its row instead (<see cref="Values"/>).</summary>
+/// <summary>What a running program's hover card says of what the pointer rests on: a debugger's value as its row of a stop's
+/// values (<see cref="Values"/>), a live app's binding values as code, and what went wrong reading it (a binding that
+/// failed), said first in the error colour.</summary>
 public sealed record DebuggerHover(string Code, Words? Problem = null)
 {
-    /// <summary>A value with members as its row of a stop's values, which opens in the card as the Variables view's rows do.</summary>
+    /// <summary>A debugger's value as its row of a stop's values, written, marked changed and opening in the card as the
+    /// Variables view's rows are.</summary>
     public Debugging.VariablesList? Values { get; init; }
 
     /// <summary>Cancelled once the stop the value was read at is gone: the card goes with it.</summary>
     public CancellationToken Gone { get; init; }
-
-    /// <summary>A value with no members whose value differs from what its expression read at the stop before, which the card
-    /// says under it; a value with members says so in its row.</summary>
-    public bool Changed { get; init; }
 }
 

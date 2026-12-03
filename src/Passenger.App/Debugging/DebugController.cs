@@ -2850,9 +2850,9 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>The value of the expression under the pointer while paused (a.b.c up to the word hovered), evaluated in the
-    /// chosen frame of the stop shown, for the hover card; one with members as its row, which opens as the Variables view's
-    /// rows do (<see cref="HoverValues"/>). Null when there is none, it does not evaluate or the frame cannot see the place
-    /// hovered (<see cref="SeesAsync"/>), where nothing is asked of the program. The card goes with the stop.</summary>
+    /// chosen frame of the stop shown, for the hover card: its row, written and opening as the Variables view's rows are
+    /// (<see cref="HoverValues"/>), whatever its members. Null when there is none, it does not evaluate or the frame cannot
+    /// see the place hovered (<see cref="SeesAsync"/>), where nothing is asked of the program. The card goes with the stop.</summary>
     public async Task<CSharp.DebuggerHover?> HoverAt(int offset, CancellationToken cancellation)
     {
         UiThread.Check();
@@ -2875,17 +2875,9 @@ public sealed partial class DebugController : IDisposable
             {
                 return null;
             }
-            string code = $"{expression} = {(value.Type is { Length: > 0 } type && value.Result != type ? $"{{{TypeNames.Short(type)}}} " : "")}{VariableNode.Cut(value.Result)}";
-            // One that did not end with the other threads held is a row too, to be run again from its link.
-            bool rows = value.VariablesReference > 0 || VariableNode.SaysNeedsThreads(value.PresentationHint);
-            return new CSharp.DebuggerHover(code)
+            return new CSharp.DebuggerHover(expression)
             {
-                Values = rows ? HoverValues(session, at, stop, expression, value, pinTo: (file.Path, editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset))) : null,
-                Changed = !rows && ChangedSince(session, at, new VariableNode(expression, value.Result, value.Type, 0, 0, VariableRole.Value)
-                {
-                    EvaluateName = expression,
-                    Failure = value.ResultWords?.Said,
-                }),
+                Values = HoverValues(session, at, stop, expression, value, pinTo: (file.Path, editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset))),
                 Gone = gone,
             };
         }
