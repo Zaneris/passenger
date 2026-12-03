@@ -41,6 +41,8 @@
     <Compile Include="../../src/Passenger.Host/UnityArguments.cs" Link="Host/UnityArguments.cs" />
     <!-- Whether a Unity assembly definition makes a test assembly, as the project host reads it. -->
     <Compile Include="../../src/Passenger.Host/UnityAssemblyDefinitions.cs" Link="Host/UnityAssemblyDefinitions.cs" />
+    <!-- The project host's kept answers, given again while what each read holds. -->
+    <Compile Include="../../src/Passenger.Host/KeptAnswers.cs" Link="Host/KeptAnswers.cs" />
     <!-- What a Unity editor's Visual Studio Editor package takes and answers, compiled in since its project is the app's. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->

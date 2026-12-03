@@ -22,39 +22,11 @@ internal static class Inspection
 
     private const int LongestValue = 4000;
 
-    private const int Kept = 16;
+    /// <summary>The answers kept, each while the files it read and the folders its wildcards walked are as they were: the
+    /// folders checked at once, as each is a read of the folder, thousands of them for a large project.</summary>
+    private static readonly KeptAnswers<ProjectInsight> Kept = new(16, insight => insight.Inputs.All(Stamps.Holds) && insight.Folders.AsParallel().All(Stamps.Holds));
 
-    private static readonly List<(string Key, ProjectInsight Insight)> Cache = [];
-
-    public static ProjectInsight Run(InspectParams asked, CancellationToken cancel)
-    {
-        string key = Key(asked);
-        lock (Cache)
-        {
-            int found = Cache.FindIndex(c => c.Key == key);
-            if (found >= 0)
-            {
-                (string Key, ProjectInsight Insight) kept = Cache[found];
-                Cache.RemoveAt(found);
-                // The folders at once: each is a read of the folder, thousands of them for a large project.
-                if (kept.Insight.Inputs.All(Stamps.Holds) && kept.Insight.Folders.AsParallel().All(Stamps.Holds))
-                {
-                    Cache.Add(kept);
-                    return kept.Insight;
-                }
-            }
-        }
-        ProjectInsight insight = Evaluate(asked, cancel);
-        lock (Cache)
-        {
-            Cache.Add((key, insight));
-            if (Cache.Count > Kept)
-            {
-                Cache.RemoveAt(0);
-            }
-        }
-        return insight;
-    }
+    public static ProjectInsight Run(InspectParams asked, CancellationToken cancel) => Kept.Take(Key(asked), () => Evaluate(asked, cancel));
 
     /// <summary>What an answer was asked for: the project, its global properties and the texts read in place of the disk's.</summary>
     private static string Key(InspectParams asked) =>
