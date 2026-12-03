@@ -51,7 +51,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
         FeatureReading reading = FeatureReading.Read(text.ToString(), GherkinDialects.English);
         foreach (FeatureFold fold in reading.Folds())
         {
-            found.Add(new FoldRegion(text.GetLine(fold.FirstLine).End, text.GetLine(fold.LastLine).End, "...", Kind: FoldKind.Code));
+            found.Add(new FoldRegion(text.GetLine(fold.FirstLine).End, text.GetLine(fold.LastLine).End, FoldPlaceholder.Hidden, Kind: FoldKind.Code));
         }
         CommentRun run = default;
         for (int line = 0; line < reading.Lines.Count; line++)
@@ -258,13 +258,13 @@ public sealed class FoldScan : IFoldFinder, IDisposable
 
         public void Find(TextSnapshot text, List<FoldRegion> found) => new XmlScanner(this, found).Read(text);
 
-        /// <summary>The placeholder of an element named so: its end tag after the dots.</summary>
+        /// <summary>The placeholder of an element named so: its end tag after the ellipsis.</summary>
         private string Closer(ReadOnlySpan<char> name)
         {
             Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> lookup = closers.GetAlternateLookup<ReadOnlySpan<char>>();
             if (!lookup.TryGetValue(name, out string? closer))
             {
-                closer = $"...</{name}>";
+                closer = FoldPlaceholder.BeforeEndTag(name);
                 if (closers.Count < 4096)
                 {
                     closers[name.ToString()] = closer;
@@ -417,7 +417,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                     case State.Comment:
                         if (c == '>' && run >= 2)
                         {
-                            Close(markupLine, markupLineEnd, "...-->", FoldKind.Comment);
+                            Close(markupLine, markupLineEnd, FoldPlaceholder.BeforeXmlCommentEnd, FoldKind.Comment);
                             state = State.Text;
                         }
                         run = c == '-' ? run + 1 : 0;
@@ -469,7 +469,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                 state = State.Text;
                 if (selfClosing)
                 {
-                    Close(markupLine, markupLineEnd, "... />", FoldKind.Tag);
+                    Close(markupLine, markupLineEnd, FoldPlaceholder.BeforeEmptyTagEnd, FoldKind.Tag);
                     namesLength = nameStart;
                     return;
                 }
@@ -627,7 +627,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                     case State.BlockStar:
                         if (c == '/')
                         {
-                            Close(commentLine, markupLineEnd, "...*/", FoldKind.Comment);
+                            Close(commentLine, markupLineEnd, FoldPlaceholder.BeforeCommentEnd, FoldKind.Comment);
                             state = State.Value;
                         }
                         else
@@ -657,7 +657,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                         {
                             if (stack[k].Bracket == opener)
                             {
-                                Close(stack[k].Line, stack[k].LineEnd, c == '}' ? "...}" : "...]", FoldKind.Code);
+                                Close(stack[k].Line, stack[k].LineEnd, c == '}' ? FoldPlaceholder.BeforeBrace : FoldPlaceholder.BeforeBracket, FoldKind.Code);
                                 PopTo(k);
                                 break;
                             }

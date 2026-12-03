@@ -27,9 +27,42 @@ public enum LineAnnotationLook
 public readonly record struct LineAnnotation(int Line, Words Text, LineAnnotationLook Look);
 
 /// <summary>A stretch that folds: from <see cref="Start"/>, the end of its first line's code where its placeholder
-/// stands while folded, to <see cref="End"/>; folded, the lines after the first are hidden. Its kind says whether it
-/// starts folded and which folding actions fold it.</summary>
+/// (<see cref="FoldPlaceholder"/>) stands while folded, to <see cref="End"/>; folded, the lines after the first are hidden.
+/// Its kind says whether it starts folded and which folding actions fold it.</summary>
 public readonly record struct FoldRegion(int Start, int End, string Placeholder, bool Folded = false, FoldKind Kind = FoldKind.Code);
+
+/// <summary>What a folded region shows in place of its lines, one way in every language and for the person's own folds: the
+/// one ellipsis, with what opens or closes the fold that stays in sight beside it ("{…}", "…}", "…&lt;/Item&gt;"), never
+/// three dots. UiRulesTests fails a placeholder written anywhere else.</summary>
+public static class FoldPlaceholder
+{
+    /// <summary>The ellipsis alone: a comment's, a region's, the imports', the person's own fold.</summary>
+    public const string Hidden = "…";
+
+    /// <summary>A block whose opening brace stands alone on its line, folded onto its header with both braces.</summary>
+    public const string InBraces = "{…}";
+
+    /// <summary>A block whose opening brace stands alone and whose closing brace has code after it on its line.</summary>
+    public const string AfterBrace = "{…";
+
+    /// <summary>A block whose opening brace ends its header's line.</summary>
+    public const string BeforeBrace = "…}";
+
+    /// <summary>An array folded at its opening bracket.</summary>
+    public const string BeforeBracket = "…]";
+
+    /// <summary>A block comment folded at its first line.</summary>
+    public const string BeforeCommentEnd = "…*/";
+
+    /// <summary>An XML comment folded at its first line.</summary>
+    public const string BeforeXmlCommentEnd = "…-->";
+
+    /// <summary>An element's start tag over several lines, ending in "/>".</summary>
+    public const string BeforeEmptyTagEnd = "… />";
+
+    /// <summary>An element named <paramref name="name"/> folded at its start tag, its end tag after the ellipsis.</summary>
+    public static string BeforeEndTag(ReadOnlySpan<char> name) => $"{Hidden}</{name}>";
+}
 
 /// <summary>What a region folds: which fold as a file opens (Fold by default), and which Collapse to Definitions and
 /// the doc comments' actions fold.</summary>

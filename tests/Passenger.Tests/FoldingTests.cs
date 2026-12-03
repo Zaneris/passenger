@@ -79,7 +79,7 @@ public sealed class FoldingTests : IDisposable
         Ui.Press(window, "control M , control S");
         FoldRegion method = Assert.Single(editor.FoldRegions, r => r.Folded);
         Assert.Equal(Source.IndexOf("int h)", StringComparison.Ordinal) + "int h)".Length, method.Start);
-        Assert.Equal("{...}", method.Placeholder);
+        Assert.Equal("{…}", method.Placeholder);
         Assert.Equal(new TextPosition(5, "    int Area(int w, int h)".Length), editor.CaretPosition);
         Assert.Equal(before - (4 * editor.LineHeight), editor.PointOf(twice).Y, 3);
         Assert.Equal(editor.FoldRegions, window.EditorArea.Active!.FoldRegions);
@@ -638,8 +638,8 @@ public sealed class FoldingTests : IDisposable
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the file's regions");
         Assert.Equal(
-            [(0, "{...}"), (2, "{...}"), (5, "{...}"), (7, "{...}"), (12, "{...}"), (16, "..."), (17, "{...}"), (21, "..."), (23, "...}"),
-                (26, "{...}"), (28, "{...}"), (33, "...}")],
+            [(0, "{…}"), (2, "{…}"), (5, "{…}"), (7, "{…}"), (12, "{…}"), (16, "…"), (17, "{…}"), (21, "…"), (23, "…}"),
+                (26, "{…}"), (28, "{…}"), (33, "…}")],
             Regions(editor));
         Assert.All(editor.FoldRegions.Where(r => r.Kind != FoldKind.Body), r => Assert.Equal(FoldKind.Code, r.Kind));
         Assert.Empty(Folded(editor));
@@ -776,13 +776,13 @@ public sealed class FoldingTests : IDisposable
         Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.FoldsFound, "the project file's regions");
         // Each element and comment over several lines folds after its first line's end, its end tag in its placeholder.
-        Assert.Equal([(0, "...</Project>"), (1, "...-->"), (3, "...</PropertyGroup>"), (8, "...</ItemGroup>"), (9, "... />")], Regions(editor));
+        Assert.Equal([(0, "…</Project>"), (1, "…-->"), (3, "…</PropertyGroup>"), (8, "…</ItemGroup>"), (9, "… />")], Regions(editor));
         Assert.All(editor.FoldRegions, r => Assert.Equal(editor.Document.Snapshot.GetLine(editor.Document.Snapshot.GetLineFromOffset(r.Start)).End, r.Start));
 
         editor.Focus();
         editor.GoTo(new TextPosition(11, 8));
         Ui.Press(window, "control M , control S");
-        Assert.Equal("...</ItemGroup>", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
+        Assert.Equal("…</ItemGroup>", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
         Assert.Equal(editor.PointOf(editor.Document.Snapshot.GetLineStart(8)).Y + editor.LineHeight, editor.PointOf(editor.Document.Snapshot.GetLineStart(13)).Y, 1);
         editor.GoTo(new TextPosition(4, editor.Document.Snapshot.GetLine(4).Length));
         Ui.Press(window, "ENTER");
@@ -791,8 +791,8 @@ public sealed class FoldingTests : IDisposable
         window.KeyTextInput("enable</Nullable>");
         Ui.Settle();
         Assert.Contains("<Nullable>\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        Assert.Equal([(0, "...</Project>"), (1, "...-->"), (3, "...</PropertyGroup>"), (5, "...</Nullable>"), (10, "...</ItemGroup>"), (11, "... />")], Regions(editor));
-        Assert.Equal("...</ItemGroup>", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
+        Assert.Equal([(0, "…</Project>"), (1, "…-->"), (3, "…</PropertyGroup>"), (5, "…</Nullable>"), (10, "…</ItemGroup>"), (11, "… />")], Regions(editor));
+        Assert.Equal("…</ItemGroup>", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
 
         string json = Path.Combine(folder, "settings.json");
         File.WriteAllText(json, """
@@ -817,18 +817,18 @@ public sealed class FoldingTests : IDisposable
         Ui.Settle();
         Passenger.App.Workspace.OpenDocument settings = window.EditorArea.Active!;
         Ui.WaitFor(() => settings.FoldsFound, "the JSON file's regions");
-        Assert.Equal([(0, "...}"), (3, "...}"), (7, "...]"), (11, "...*/")], Regions(editor));
+        Assert.Equal([(0, "…}"), (3, "…}"), (7, "…]"), (11, "…*/")], Regions(editor));
 
         editor.GoTo(new TextPosition(4, 8));
         Ui.Press(window, "control M , control S");
-        Assert.Equal("...}", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
+        Assert.Equal("…}", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
         editor.GoTo(new TextPosition(1, editor.Document.Snapshot.GetLine(1).Length));
         Ui.Press(window, "ENTER");
         window.KeyTextInput("\"version\": [1,");
         Ui.Press(window, "ENTER");
         window.KeyTextInput("2],");
         Ui.Settle();
-        Assert.Equal([(0, "...}"), (2, "...]"), (5, "...}"), (9, "...]"), (13, "...*/")], Regions(editor));
+        Assert.Equal([(0, "…}"), (2, "…]"), (5, "…}"), (9, "…]"), (13, "…*/")], Regions(editor));
         Assert.Equal(5, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
         window.Close();
     }
@@ -848,7 +848,7 @@ public sealed class FoldingTests : IDisposable
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the file's regions");
-        Assert.Equal([(0, "{...}"), (2, "..."), (4, "{...}")], Regions(editor));
+        Assert.Equal([(0, "{…}"), (2, "…"), (4, "{…}")], Regions(editor));
         Assert.Equal(FoldKind.Comment, editor.FoldRegions[1].Kind);
         double Top(int line) => editor.PointOf(editor.Document.Snapshot.GetLineStart(line)).Y;
 
@@ -876,7 +876,7 @@ public sealed class FoldingTests : IDisposable
 
         Ui.Press(window, Ui.Shortcut(EditorActions.ToggleLineComment));
         Ui.Settle();
-        Ui.WaitFor(() => Regions(editor) is [(0, "{...}"), (2, "..."), (4, "{...}")] && editor.FoldRegions[2].Kind == FoldKind.Body,
+        Ui.WaitFor(() => Regions(editor) is [(0, "{…}"), (2, "…"), (4, "{…}")] && editor.FoldRegions[2].Kind == FoldKind.Body,
             () => $"the method to be code again, where the regions are {string.Join(", ", Regions(editor))}");
         Assert.True(editor.FoldRegions[2].Folded, "The method commented in again opened");
         Assert.Equal(Top(4) + editor.LineHeight, Top(8), 1);
@@ -886,7 +886,7 @@ public sealed class FoldingTests : IDisposable
         window.OpenFile(script);
         Ui.Settle();
         Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the script's regions");
-        Assert.Equal([(0, "..."), (9, "...")], Regions(editor));
+        Assert.Equal([(0, "…"), (9, "…")], Regions(editor));
         Assert.All(editor.FoldRegions, r => Assert.Equal(FoldKind.Comment, r.Kind));
 
         string json = Path.Combine(folder, "tsconfig.json");
@@ -894,7 +894,7 @@ public sealed class FoldingTests : IDisposable
         window.OpenFile(json);
         Ui.Settle();
         Ui.WaitFor(() => window.EditorArea.Active!.FoldsFound, "the JSON file's regions");
-        Assert.Equal([(0, "...}"), (1, "...")], Regions(editor));
+        Assert.Equal([(0, "…}"), (1, "…")], Regions(editor));
         window.Close();
     }
 

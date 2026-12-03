@@ -11,7 +11,7 @@ namespace Passenger.Languages.CSharp;
 /// <summary>What folds in one parse of a C# file: the comments it begins with (its header), the usings, a namespace's,
 /// a type's, a member's, an accessor's, a multi-line lambda's, a switch's and a statement's braces, #region to
 /// #endregion, doc comments and block comments over several lines and runs of line comments, each of its kind. A braced region starts at the
-/// end of the line before its brace when the brace stands alone, so folded it reads <c>void Run() {...}</c>. Lines are
+/// end of the line before its brace when the brace stands alone, so folded it reads <c>void Run() {…}</c>. Lines are
 /// the editor's. Found from the parse before as well: a subtree the incremental parse took whole from the tree before
 /// keeps the regions it had there, moved, so a key reads the nodes it changed and the lists of their neighbours, never
 /// the whole file (whose every node a walk of the new tree would build anew).</summary>
@@ -82,7 +82,7 @@ public sealed class FoldRegions
         {
             return;
         }
-        found.Add(new FoldRegion(text.GetLine(header).End, close.Span.End, alone ? "{...}" : "...}", Kind: kind));
+        found.Add(new FoldRegion(text.GetLine(header).End, close.Span.End, alone ? FoldPlaceholder.InBraces : FoldPlaceholder.BeforeBrace, Kind: kind));
     }
 
     private static bool Blank(TextSnapshot text, int start, int end)
@@ -113,7 +113,7 @@ public sealed class FoldRegions
         int first = text.GetLineFromOffset(usings[0].SpanStart);
         if (text.GetLineFromOffset(usings[^1].Span.End) > first)
         {
-            found.Add(new FoldRegion(text.GetLine(first).End, usings[^1].Span.End, "...", Kind: FoldKind.Imports));
+            found.Add(new FoldRegion(text.GetLine(first).End, usings[^1].Span.End, FoldPlaceholder.Hidden, Kind: FoldKind.Imports));
         }
     }
 
@@ -210,10 +210,10 @@ public sealed class FoldRegions
         int end = goesOn ? text.GetLine(last).End : close.Span.End;
         string placeholder = (braceAlone, goesOn) switch
         {
-            (true, true) => "{...",
-            (true, false) => "{...}",
-            (false, true) => "...",
-            (false, false) => "...}",
+            (true, true) => FoldPlaceholder.AfterBrace,
+            (true, false) => FoldPlaceholder.InBraces,
+            (false, true) => FoldPlaceholder.Hidden,
+            (false, false) => FoldPlaceholder.BeforeBrace,
         };
         found.Add(new FoldRegion(text.GetLine(header).End, end, placeholder, Kind: FoldKind.Code));
     }
@@ -262,7 +262,7 @@ public sealed class FoldRegions
         int first = text.GetLineFromOffset(trivia.SpanStart);
         if (text.GetLineFromOffset(end) > first)
         {
-            found.Add(new FoldRegion(text.GetLine(first).End, end, "...", Kind: trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) ? FoldKind.Comment : FoldKind.DocComment));
+            found.Add(new FoldRegion(text.GetLine(first).End, end, FoldPlaceholder.Hidden, Kind: trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) ? FoldKind.Comment : FoldKind.DocComment));
         }
     }
 
@@ -287,7 +287,7 @@ public sealed class FoldRegions
         int first = start < 0 ? -1 : text.GetLineFromOffset(start);
         if (first >= 0 && text.GetLineFromOffset(end) > first)
         {
-            found.Add(new FoldRegion(text.GetLine(first).End, end, "...", Kind: FoldKind.FileHeader));
+            found.Add(new FoldRegion(text.GetLine(first).End, end, FoldPlaceholder.Hidden, Kind: FoldKind.FileHeader));
         }
     }
 
@@ -349,7 +349,7 @@ public sealed class FoldRegions
                     int last = text.GetLineFromOffset(end.SpanStart);
                     if (last > first)
                     {
-                        found.Add(new FoldRegion(text.GetLine(first).End, text.GetLine(last).End, "...", Kind: FoldKind.Region));
+                        found.Add(new FoldRegion(text.GetLine(first).End, text.GetLine(last).End, FoldPlaceholder.Hidden, Kind: FoldKind.Region));
                     }
                 }
             }

@@ -760,7 +760,7 @@ public sealed class OpenDocument : Observable
             }
             return gone;
         });
-        return [.. regions.Where(r => r.Kind != FoldKind.Own).Concat(ownFolds.Select(f => new FoldRegion(f.Start, f.End, "…", Folded: true, Kind: FoldKind.Own)))
+        return [.. regions.Where(r => r.Kind != FoldKind.Own).Concat(ownFolds.Select(f => new FoldRegion(f.Start, f.End, FoldPlaceholder.Hidden, Folded: true, Kind: FoldKind.Own)))
             .OrderBy(r => r.Start).ThenByDescending(r => r.End)];
     }
 

@@ -30,7 +30,7 @@ internal struct CommentRun
     {
         if (open && last > first)
         {
-            found.Add(new FoldRegion(text.GetLine(first).End, text.GetLine(last).End, "...", Kind: FoldKind.Comment));
+            found.Add(new FoldRegion(text.GetLine(first).End, text.GetLine(last).End, FoldPlaceholder.Hidden, Kind: FoldKind.Comment));
         }
         open = false;
     }

@@ -1911,6 +1911,40 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"Words that trail off in three dots, where every one ends in the one ellipsis, '…':\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A folded region's placeholder is written one way in every language and for the person's own folds, by
+    /// FoldPlaceholder: the one ellipsis beside what stays in sight of the fold. A string holding three dots or an ellipsis
+    /// in any source that makes a fold (one naming FoldRegion) fails here, naming its line.</summary>
+    [Fact]
+    public void Every_folds_placeholder_is_FoldPlaceholders()
+    {
+        Regex dots = new(@"""[^""\n]*(?:\.\.\.|…)[^""\n]*""");
+        string src = Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src");
+        List<string> found = [];
+        int folding = 0;
+        foreach (string file in Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && Path.GetFileName(f) != "Decorations.cs"))
+        {
+            string text = File.ReadAllText(file);
+            if (!text.Contains("FoldRegion", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            folding++;
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal) && dots.IsMatch(lines[i]))
+                {
+                    found.Add($"{Path.GetRelativePath(src, file).Replace('\\', '/')}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(folding > 5, $"Only {folding} sources name FoldRegion: the search no longer finds the folds' makers");
+        Assert.True(found.Count == 0, $"{found.Count} folds write their placeholder themselves, so one fold reads '...' and another '…': "
+            + $"give each FoldPlaceholder's:\n{string.Join("\n", found)}");
+        Assert.Matches(dots, "found.Add(new FoldRegion(text.GetLine(first).End, end, \"...\", Kind: FoldKind.FileHeader));");
+    }
+
     /// <summary>Every empty state reads in one form: words with no full stop, a second clause after a colon, never two
     /// sentences. Its words are those an EmptyState is given where it is made or told them (its constructor, Say, SayWithKeys),
     /// read from the resources the code names there (a words class's member), every branch of a message alike, and followed
