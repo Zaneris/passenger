@@ -43,11 +43,14 @@ public sealed class TimelineRow(DapMoment? moment, int depth, TimelinePlace plac
     /// <summary>The call's row it is under, null at the top.</summary>
     internal TimelineRow? Holder { get; set; }
 
-    /// <summary>Where the live stop's row says the program stopped ("Program.cs:13").</summary>
-    public string? Where { get; init; }
+    /// <summary>The frame the live stop's row says the program stopped in.</summary>
+    public DapStackFrame? Where { get; init; }
 
     /// <summary>The moments recorded in its call, in order.</summary>
     internal List<TimelineRow> Below { get; } = [];
+
+    /// <summary>Has its row name its place again, whose code an edit may have moved.</summary>
+    internal void PlacesMoved() => Raise(nameof(Moment));
 
     /// <summary>Whether the filter leaves it: it fits, or a moment under it does.</summary>
     internal bool Fits { get; set; } = true;
@@ -358,7 +361,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} in {path}:{f.Line}") : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, model.StackCopied(chosen.Frames)))),
         ]);
         noSnapshots = new EmptyState(Refusals.NoSnapshots);
         noSnapshots.Offer(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint);
@@ -556,8 +559,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 TimelinePlace.Live => ToolWindowWords.LiveStopRow,
                 _ => shown.Moment!.Said.Said,
             });
-            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(PlaceOf(moment.Place), BeforeStop(moment))
-                : shown.Where is { } live ? Words.Verbatim(live) : null);
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(moment.Place) ?? moment.Place.Name, BeforeStop(moment))
+                : shown.Where is { } live ? Words.Verbatim(model.PlaceShown(live) ?? live.Name) : null);
         });
     }
 
@@ -575,9 +578,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         },
         _ => (null, null),
     };
-
-    /// <summary>A frame's place as a row names it: its file and line, else its method.</summary>
-    private static string PlaceOf(DapStackFrame place) => place.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(path)}:{place.Line}") : place.Name;
 
     /// <summary>How long before the stop a moment was recorded, the program's own time, as its row says it ("−600 ms").</summary>
     private Words BeforeStop(DapMoment moment) =>
@@ -791,18 +791,18 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             top.Add(new TimelineRow(null, 0, TimelinePlace.Later, later));
         }
-        top.Add(liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LivePlace });
+        top.Add(liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LiveTop });
         return top;
     }
 
     /// <summary>The live stop's row saying where the program stopped, once that is read after its moments.</summary>
     private void ShowLivePlace()
     {
-        if (liveRow is not { } old || old.Where == model.LivePlace)
+        if (liveRow is not { } old || old.Where == model.LiveTop)
         {
             return;
         }
-        liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LivePlace };
+        liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LiveTop };
         momentsTop[^1] = liveRow;
         if (momentRows.IndexOf(old) is int at and >= 0)
         {
@@ -824,9 +824,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     }
 
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
-    private static bool Fits(DapMoment moment, string word) =>
+    private bool Fits(DapMoment moment, string word) =>
         moment.Said.Said.Shown.Contains(word, StringComparison.CurrentCultureIgnoreCase)
-        || (moment.Place.Source?.Path is { } path ? System.IO.Path.GetFileName(path) : moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+        || (model.PlaceShown(moment.Place) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Opens a call's row or closes it, as its chevron and Right and Left do.</summary>
     private void ToggleMoment(TimelineRow row)
@@ -855,7 +855,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ShrinkingRow row = new() { Height = ListRow.Height, Spacing = Gaps.Normal, Children = { point, read, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
-            point.Text = string.Create(CultureInfo.InvariantCulture, $"{snapshot.Point} #{snapshot.Number}");
+            ShownWords.Set(point, TextBlock.TextProperty, ToolWindowWords.SnapshotNamed(snapshot.Point, Core.Numbers.Words(snapshot.Number)));
             read.Text = snapshot.ReadSaid;
             read.IsVisible = read.Text.Length > 0;
             ShownWords.Set(when, TextBlock.TextProperty, ToolWindowWords.SnapshotTaken(snapshot.Time, snapshot.Program, snapshot.ThreadName, Core.Durations.Words(snapshot.Paused)));
@@ -1084,7 +1084,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         DapStackFrame? chosen = (frames.SelectedItem as FrameRow)?.Frame;
         return
         [
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} in {path}:{model.LineOf(f)}") : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, model.StackCopied(model.Frames)))),
             ListMenus.Source(() => model.GoToFrame(chosen!), chosen is null ? Refusals.NoFrameChosen : chosen.Source is null ? Refusals.FrameUnplaced : null),
             ListMenus.Toggle(ToolWindowWords.ShowAllFrames, model.ShowsAllFrames, model.ShowAllFrames),
         ];
@@ -1117,15 +1117,24 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Says again the place each frame's row names, whose code an edit made while paused may have moved.</summary>
+    /// <summary>Says again the place each row names, a frame's, a moment's, a call's caller's and the live stop's, whose code
+    /// an edit made while paused may have moved.</summary>
     private void ShowPlacesAgain()
     {
         foreach (TextBlock where in frames.GetVisualDescendants().OfType<TextBlock>())
         {
-            if (where.Tag is DapStackFrame { Source.Name: { } file } frame)
+            if (where.Tag is DapStackFrame frame && model.PlaceShown(frame) is { } place)
             {
-                where.Text = string.Create(CultureInfo.InvariantCulture, $"{file}:{model.LineOf(frame)}");
+                where.Text = place;
             }
+        }
+        foreach (TimelineRow row in momentRows)
+        {
+            row.PlacesMoved();
+        }
+        foreach (CallRow row in callRows)
+        {
+            row.PlacesMoved();
         }
     }
 
@@ -1170,7 +1179,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             }
             ShownWords.Set(method, TextBlock.TextProperty, frame.NameWords?.Said ?? Words.Verbatim(name));
             where.Tag = frame;
-            where.Text = frame.Source?.Name is { } file ? string.Create(CultureInfo.InvariantCulture, $"{file}:{model.LineOf(frame)}") : module;
+            where.Text = model.PlaceShown(frame) ?? module;
             ListRow.Dim(row, !FrameRow.IsOwn(frame));
         });
     }

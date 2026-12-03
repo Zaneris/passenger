@@ -1364,6 +1364,11 @@
         <target state="translated" state-qualifier="leveraged-mt">返回了 {value}</target>
         <note>A chip after the line a recorded call returned at, while step back debugging shows that moment: {value} the value it returned (24.50).</note>
       </trans-unit>
+      <trans-unit id="SnapshotOfBreakpoint">
+        <source>breakpoint {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">断点 {id}</target>
+        <note>What a snapshot is of where neither its snapshot point's place nor its frame's is known, the point by its number: {id} (3). Read in a snapshot's row and over its values.</note>
+      </trans-unit>
       <trans-unit id="SnapshotSaid">
         <source>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{point} 的快照 {number}，于 {time} 在 {thread} 上捕获。程序为此暂停了 {paused}。</target>

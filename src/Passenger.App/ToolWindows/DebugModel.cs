@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Passenger.App.Debugging;
 using Passenger.Core;
 using Passenger.Dap;
@@ -375,8 +376,9 @@ public sealed class DebugModel
     /// edge or a step goes past those read.</summary>
     public const int MomentsRead = 200;
 
-    /// <summary>Where the live stop stands ("Program.cs:13"), as its Timeline row says it; null where it is not read.</summary>
-    public string? LivePlace { get; private set; }
+    /// <summary>The frame the live stop stands in, which its Timeline row names (<see cref="PlaceShown"/>); null where it is
+    /// not read.</summary>
+    public DapStackFrame? LiveTop { get; private set; }
 
     /// <summary>What the Timeline pane lists: its method's calls (as it opens) or every moment.</summary>
     public TimelineShows TimelineShows { get; private set; } = TimelineShows.Calls;
@@ -654,12 +656,12 @@ public sealed class DebugModel
         }
     }
 
-    /// <summary>Where the live stop stands, as its Timeline row says it.</summary>
-    public void ShowLivePlace(string? place)
+    /// <summary>The frame the live stop stands in, as its Timeline row names it.</summary>
+    public void ShowLivePlace(DapStackFrame? top)
     {
-        if (LivePlace != place)
+        if (LiveTop != top)
         {
-            LivePlace = place;
+            LiveTop = top;
             TimelineChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -916,6 +918,18 @@ public sealed class DebugModel
 
     /// <summary>The line (from one) a frame's row names: where its code is in the editor's lines.</summary>
     internal int LineOf(DapStackFrame frame) => PlaceOf?.Invoke(frame) is { } place ? place.Line + 1 : frame.Line;
+
+    /// <summary>A frame's place as every row of the Debug window and its words name it (the frames, the Timeline's moments,
+    /// calls and live stop, a snapshot, where the program goes on from): its file's name and the line its code is on now
+    /// ("Shop.cs:50", <see cref="LineOf"/>); null for a frame without a file.</summary>
+    internal string? PlaceShown(DapStackFrame frame) =>
+        (frame.Source?.Name ?? (frame.Source?.Path is { } path ? System.IO.Path.GetFileName(path) : null)) is { Length: > 0 } file
+            ? string.Create(CultureInfo.InvariantCulture, $"{file}:{LineOf(frame)}") : null;
+
+    /// <summary>A stack as Copy Stack copies it, a frame a line: its method, then its file's path and the line its code is on
+    /// now, in the person's words; a frame without a file by its method alone.</summary>
+    internal string StackCopied(IEnumerable<DapStackFrame> frames) => string.Join('\n', frames.Select(f => f.Source?.Path is { } path
+        ? ToolWindowWords.FrameCopied(Words.Verbatim(f.Name), Words.Verbatim(path), Words.Verbatim(LineOf(f).ToString(CultureInfo.InvariantCulture))).Shown : f.Name));
 
     internal void Request(string action) => ActionRequested?.Invoke(this, action);
 

@@ -6,15 +6,16 @@ namespace Passenger.App.Debugging;
 /// <summary>A snapshot point's capture as the folder keeps it, for its debug session and after it: what the debugger read
 /// (<see cref="SnapshotEvent"/>), the point it is of, the program it was taken in, and its number among the folder's, from
 /// one. Its frames and values read as a stop's do, each row's members by their reference among its own.</summary>
-public sealed class TakenSnapshot(SnapshotEvent taken, string point, string program, int number, DapMoment? moment = null)
+public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string program, int number, DapMoment? moment = null)
 {
     /// <summary>The recorded moment it is, where it is one of a recording's rather than a snapshot point's capture.</summary>
     public DapMoment? Moment { get; } = moment;
 
     public SnapshotEvent Taken { get; } = taken;
 
-    /// <summary>The point it is of as the Breakpoints window names it: "Program.cs:12".</summary>
-    public string Point { get; } = point;
+    /// <summary>The point it is of as the Breakpoints window names it ("Program.cs:12"), else the place of its top frame as
+    /// the Debug window's rows name one, else its breakpoint by number.</summary>
+    public Words Point { get; } = point;
 
     /// <summary>The program it was taken in, as its Debug tab names it.</summary>
     public string Program { get; } = program;

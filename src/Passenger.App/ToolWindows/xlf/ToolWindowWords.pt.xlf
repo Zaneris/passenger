@@ -745,6 +745,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Copiar Pilha</target>
         <note>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</note>
       </trans-unit>
+      <trans-unit id="FrameCopied">
+        <source>{frame} in {path}:{line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frame} em {path}:{line}</target>
+        <note>A frame's line of the stack Copy Stack copies: {frame} its method as the frames name it (Shop.dll!Shop.Pricing.Discount(int quantity, decimal unit)), {path} its file's full path, {line} the line its code is on.</note>
+      </trans-unit>
       <trans-unit id="FramesOf">
         <source>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# quadro de {owners}} many {# de quadros de {owners}} other {# quadros de {owners}}}</target>
@@ -799,6 +804,11 @@
         <source>Show Frames and Values</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar Quadros e Valores</target>
         <note>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotNamed">
+        <source>{point} #{number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{point} #{number}</target>
+        <note>A snapshot's row in the Debug window's Snapshots, before what it read: {point} its snapshot point's place (Program.cs:12), {number} its number among the folder's snapshots.</note>
       </trans-unit>
       <trans-unit id="SnapshotTaken">
         <source>{time} · {program} · {thread} · held {paused}</source>

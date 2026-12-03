@@ -13,7 +13,7 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>A row of the Timeline's calls: a recorded call of its method, or how many came before or after those read
 /// (<see cref="Count"/>), which choosing reads.</summary>
-public sealed class CallRow(DapCall? call, TimelinePlace place = TimelinePlace.Moment, int count = 0) : ITreeRow
+public sealed class CallRow(DapCall? call, TimelinePlace place = TimelinePlace.Moment, int count = 0) : Observable, ITreeRow
 {
     /// <summary>The call it is, null for the rows round them.</summary>
     public DapCall? Call { get; } = call;
@@ -28,6 +28,9 @@ public sealed class CallRow(DapCall? call, TimelinePlace place = TimelinePlace.M
     public bool Expands => false;
 
     public bool IsExpanded => false;
+
+    /// <summary>Has its row name its caller's place again, whose code an edit may have moved.</summary>
+    internal void PlacesMoved() => Raise(nameof(Call));
 }
 
 /// <summary>The Timeline's view of one method: a row per recorded call of it (its moment, where it was called from, each
@@ -597,7 +600,7 @@ public sealed partial class DebugView
     }
 
     /// <summary>Where a call was made from, as the frames name a place: its file and its line in the editor now.</summary>
-    private string CallerPlace(DapStackFrame caller) => caller.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(path)}:{model.LineOf(caller)}") : caller.Name;
+    private string CallerPlace(DapStackFrame caller) => model.PlaceShown(caller) ?? caller.Name;
 
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch

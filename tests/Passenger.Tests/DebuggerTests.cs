@@ -442,7 +442,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("1 call of Main", view.TimelineWords);
         // All Moments lists every moment, its live stop's row chosen.
         Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-        Ui.WaitFor(() => view.MomentsList.IsEffectivelyVisible && view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live, Where: "Program.cs:2" },
+        Ui.WaitFor(() => view.MomentsList.IsEffectivelyVisible && view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live } live
+                && Drawn(view.MomentsList, live).Contains("Program.cs:2", StringComparison.Ordinal),
             () => $"All Moments to list every moment with its live stop's row chosen, where {(view.MomentsList.SelectedItem as TimelineRow)?.Place} is chosen");
         Assert.Matches(@"^\d+ moments led to this stop \(\d+ recorded in all\)\.$", view.TimelineWords ?? string.Empty);
 
@@ -2798,6 +2799,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Value(window, "i") == "1", "the first stop");
+        DebugModel debug = window.BottomPanel.Debug;
+        DebugView view = window.DebugWindow;
+        ListBox frames = view.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+        Ui.WaitFor(() => view.MomentsList.Items.OfType<TimelineRow>().LastOrDefault() is { Place: TimelinePlace.Live } live && Drawn(view.MomentsList, live).Contains("Program.cs:4", StringComparison.Ordinal),
+            "the Timeline's live stop at the breakpoint's line");
 
         editor.GoTo(new TextPosition(0, 0));
         editor.Focus();
@@ -2805,6 +2812,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains(new LineMark(4, LineMarkKind.BreakpointBound), editor.LineMarks);
         Assert.Contains(new LineMark(4, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Contains(new LineAnnotation(2, "i: 1", LineAnnotationLook.Muted), editor.LineAnnotations);
+        // Every row naming the stop and the stack copied name the line its code is on now, a line below its build's.
+        Ui.WaitFor(() => Drawn(frames, debug.FrameRows[0]).Contains("Program.cs:5", StringComparison.Ordinal)
+            && Drawn(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().Last()).Contains("Program.cs:5", StringComparison.Ordinal),
+            () => $"the stop's frame and the Timeline's live stop to name line 5, where they read {Drawn(frames, debug.FrameRows[0])} and {Drawn(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().Last())}");
+        Ui.ChooseFromMenu(frames, "Copy Stack");
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Split('\n')[0] is { } top && top.StartsWith($"{debug.Frames[0].Name} in ", StringComparison.Ordinal) && top.EndsWith("Program.cs:5", StringComparison.Ordinal),
+            () => $"the stack copied to name the stop's frame in Program.cs at line 5, where it reads {Ui.Clipboard(window)}");
 
         editor.GoTo(new TextPosition(0, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -4900,6 +4914,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     private static VariableNode? Row(MainWindow window, string name) =>
         window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == name);
+
+    /// <summary>The words a list's row for an item draws, each of its texts in turn.</summary>
+    private static string Drawn(ListBox list, object item) => string.Join(" ", Ui.Row(list, item).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
 
     /// <summary>What is typed into the Debug console is the program's input; and Pause stops the program where it runs on in
     /// its loop, shown there.</summary>

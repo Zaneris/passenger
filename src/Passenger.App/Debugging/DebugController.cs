@@ -3528,7 +3528,7 @@ public sealed partial class DebugController : IDisposable
             stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             PlaceThrow();
-            view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(stoppedIn)}:{top.Line}") : top.Name);
+            view.ShowLivePlace(top);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
         }
@@ -3587,7 +3587,8 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         DapStackFrame? top = taken.Frames.Select(f => f.Frame).FirstOrDefault(f => f.Source?.Path is not null);
-        string place = point?.Location ?? (top?.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{top.Line}") : string.Create(CultureInfo.InvariantCulture, $"breakpoint {taken.BreakpointId}"));
+        Words place = point?.Location is { } location ? Words.Verbatim(location) : top is not null && view.PlaceShown(top) is { } at ? Words.Verbatim(at)
+            : DebuggingWords.SnapshotOfBreakpoint(Words.Verbatim(taken.BreakpointId.ToString(CultureInfo.InvariantCulture)));
         view.Keep(new TakenSnapshot(taken, place, tab.Name, ++snapshotsTaken));
         SnapshotTaken?.Invoke(this, EventArgs.Empty);
     }
@@ -4463,6 +4464,11 @@ public sealed partial class DebugController : IDisposable
         int column = Math.Max(0, frame.Column - 1);
         return TabOf(session)?.Lines?.ToCurrent(PathNames.Canonical(path), line, column) ?? new TextPosition(line, column);
     }
+
+    /// <summary>Where a built line (from one) of a session's program's file is now (from one), through that session's built
+    /// lines: a place the debugger names by line alone (a catch, a value ahead, code that won't run).</summary>
+    public int LineNow(DebugSession session, string path, int line) =>
+        (TabOf(session)?.Lines?.ToCurrent(PathNames.Canonical(path), Math.Max(0, line - 1)) ?? Math.Max(0, line - 1)) + 1;
 
     /// <summary>Where a built line of a file is now, while a session runs.</summary>
     private int Current(string path, int line) => lines?.ToCurrent(path, line) ?? line;

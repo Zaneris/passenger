@@ -432,8 +432,7 @@ public sealed partial class DebugController
     {
         if (ShownPast is not null && Stop?.Top is { } top)
         {
-            string place = top.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{top.Line}") : top.Name;
-            Message?.Invoke(this, DebuggingWords.GoingOnFromLiveStop(place));
+            Message?.Invoke(this, DebuggingWords.GoingOnFromLiveStop(view.PlaceShown(top) ?? top.Name));
         }
     }
 
@@ -463,7 +462,7 @@ public sealed partial class DebugController
         {
             return;
         }
-        string place = moment.Place.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{moment.Place.Line}") : moment.Place.Name;
+        Words place = Words.Verbatim(view.PlaceShown(moment.Place) ?? moment.Place.Name);
         TimelineResponse? known = view.TimelineRead ?? (timeline is { } whole && whole.Session == session && whole.Stop == session.Stops ? whole.Timeline : null);
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment)
         {

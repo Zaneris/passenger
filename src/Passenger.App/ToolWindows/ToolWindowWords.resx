@@ -604,6 +604,10 @@
     <value>Copy Stack</value>
     <comment>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</comment>
   </data>
+  <data name="FrameCopied" xml:space="preserve">
+    <value>{frame} in {path}:{line}</value>
+    <comment>A frame's line of the stack Copy Stack copies: {frame} its method as the frames name it (Shop.dll!Shop.Pricing.Discount(int quantity, decimal unit)), {path} its file's full path, {line} the line its code is on.</comment>
+  </data>
   <data name="FramesOf" xml:space="preserve">
     <value>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</value>
     <comment>A row of the Debug window's frames standing for a run of frames outside the person's own code, which opening lists; {owners} whose code they are, listed: .NET, or a library's assembly name (Avalonia.Controls, .NET and Avalonia.Base).</comment>
@@ -647,6 +651,10 @@
   <data name="ShowFramesAndValues" xml:space="preserve">
     <value>Show Frames and Values</value>
     <comment>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</comment>
+  </data>
+  <data name="SnapshotNamed" xml:space="preserve">
+    <value>{point} #{number}</value>
+    <comment>A snapshot's row in the Debug window's Snapshots, before what it read: {point} its snapshot point's place (Program.cs:12), {number} its number among the folder's snapshots.</comment>
   </data>
   <data name="SnapshotTaken" xml:space="preserve">
     <value>{time} · {program} · {thread} · held {paused}</value>

@@ -3203,7 +3203,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException(why.English);
         }
-        return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment) : (object)await DebugSnapshotAsync(paused);
+        return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment, paused) : (object)await DebugSnapshotAsync(paused);
     });
 
     /// <summary>A recorded moment by its number shown as a past stop, as the Timeline shows the one chosen there.</summary>
@@ -3216,7 +3216,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             ? paused.RecordsNothing?.English ?? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
             : string.Create(CultureInfo.InvariantCulture, $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)"));
         await debugger.ShowMomentAsync(paused, chosen);
-        return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)
+        return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown, paused)
             : throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"Moment {number} was not shown: the program went on as it was read"));
     });
 
@@ -3247,13 +3247,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A recorded call as an agent reads it: its moment, where it was called from, its arguments, how it ended,
     /// what it returned or threw, and how long it ran.</summary>
     private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
-        call.Caller is { Source.Path: { } path } caller && Session.Debug.PlaceOf(caller, session) is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{at.Line + 1}") : call.Caller?.Name,
+        call.Caller is { } caller ? Placed(caller, session) ?? caller.Name : null,
         [.. call.Values.Select((value, i) => $"{(i < columns.Count ? columns[i].Name : "?")} = {value}")], call.Ended,
         call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds is double ms ? Math.Round(ms, 3) : null, call.Held > 0 ? Math.Round(call.Held, 3) : null);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
-    private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
-        [.. shown.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} at {Relative(path)}:{f.Line}") : f.Name)],
+    private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment, DebugSession session) => new(moment.Index, moment.Kind, shown.Said.English,
+        [.. shown.Frames.Select(f => Placed(f, session) is { } at ? $"{f.Name} at {at}" : f.Name)],
         [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
@@ -3265,7 +3265,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
         return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
-            m.Place.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{m.Place.Line}") : m.Place.Name, m.Depth))], "moment", "the newest are listed first",
+            Placed(m.Place, paused) ?? m.Place.Name, m.Depth))], "moment", "the newest are listed first",
             note: DebugController.TimelineWords(paused, read));
     });
 
@@ -3826,6 +3826,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // What the stop's values say of the code ahead of it, as its editor fades it.
         AheadResponse? ahead = frames.Count > 0 && frames[0].Source?.Path is not null ? await debugger.AheadOfAsync(session, frames[0]) : null;
         string? aheadIn = frames.Count > 0 && frames[0].Source?.Path is { } file ? Relative(file) : null;
+        // The debugger names them by the build's lines: an agent reads the editor's, as every place it is told.
+        int Now(int line) => frames[0].Source?.Path is { } built ? debugger.LineNow(session, built, line) : line;
         return new DebugSnapshot(
             DebugState.Paused,
             session.StopReason,
@@ -3836,8 +3838,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             summary,
             exception)
         {
-            WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
-            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => string.Create(CultureInfo.InvariantCulture, $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}"))] : null,
+            WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun, Now) : null,
+            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => string.Create(CultureInfo.InvariantCulture, $"{aheadIn}:{Now(v.Line)}: {v.Name} = {v.Value}"))] : null,
             Thrown = thrown,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
@@ -3872,10 +3874,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The lines of code a stop won't run, path:line, a run of lines path:first-last.</summary>
-    private static IReadOnlyList<string> LinesOf(string path, IReadOnlyList<DapSpan> spans)
+    /// <summary>The lines of code a stop won't run, path:line, a run of lines path:first-last, each built line where it is
+    /// <paramref name="now"/>.</summary>
+    private static IReadOnlyList<string> LinesOf(string path, IReadOnlyList<DapSpan> spans, Func<int, int> now)
     {
-        List<int> lines = [.. spans.SelectMany(s => Enumerable.Range(s.Line, Math.Max(1, s.EndLine - s.Line + 1))).Distinct().Order()];
+        List<int> lines = [.. spans.SelectMany(s => Enumerable.Range(s.Line, Math.Max(1, s.EndLine - s.Line + 1))).Select(now).Distinct().Order()];
         List<string> said = [];
         for (int i = 0; i < lines.Count;)
         {
@@ -3919,7 +3922,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>One frame as <see cref="Frames"/> lists it: its index, name and place, the folder's own code relative to it,
     /// at the editor's line of its file now (the debugger's is its build's compiler's).</summary>
     private string FrameLine(int index, DapStackFrame frame, DebugSession session) =>
-        string.Create(CultureInfo.InvariantCulture, $"{index}: {frame.Name}{(frame.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $" at {Relative(path)}:{(Session.Debug.PlaceOf(frame, session)?.Line ?? frame.Line - 1) + 1}") : "")}");
+        string.Create(CultureInfo.InvariantCulture, $"{index}: {frame.Name}{(Placed(frame, session) is { } at ? $" at {at}" : "")}");
+
+    /// <summary>A frame's place as every answer of an agent's names it, path:line at the editor's line of its file now (the
+    /// debugger's is its build's compiler's), the folder's own relative to it: through its session's edits, or the chosen
+    /// session's where none is given (a snapshot's); null for a frame with no source.</summary>
+    private string? Placed(DapStackFrame frame, DebugSession? session) =>
+        frame.Source?.Path is { } path && (session is null ? Session.Debug.PlaceOf(frame) : Session.Debug.PlaceOf(frame, session)) is { } at
+            ? string.Create(CultureInfo.InvariantCulture, $"{Relative(path)}:{at.Line + 1}") : null;
 
     /// <summary>How long a stop's answer waits for the binding values of the .axaml files shown to be read.</summary>
     private static readonly TimeSpan BindingValuesLimit = TimeSpan.FromSeconds(20);
@@ -4066,8 +4076,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private Task<CallToolResult> DebugSnapshots(CancellationToken cancel) => OnUi(cancel, () =>
     {
         IReadOnlyList<TakenSnapshot> taken = Session.Debug.Snapshots;
-        return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point, s.Program, s.Time.English, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
-            [.. s.Frames.Select(f => f.Source?.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{f.Name} at {Relative(path)}:{f.Line}") : f.Name)],
+        return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point.English, s.Program, s.Time.English, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
+            [.. s.Frames.Select(f => Placed(f, null) is { } at ? $"{f.Name} at {at}" : f.Name)],
             [.. s.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? s.Values(top.Locals).Select(v => Valued(s, v, 1)) : []],
             s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut?.Format))], "snapshot", "the newest are listed first"));
     });
