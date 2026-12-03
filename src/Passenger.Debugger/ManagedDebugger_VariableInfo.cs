@@ -226,12 +226,23 @@ public partial class ManagedDebugger
         return classContainingHoistedLocalsValue;
     }
 
+    /// <summary>Whether a thread's exception is held by no object the debugger can read, as the runtime gives it at times under
+    /// load; under the test's hold (<see cref="UnplacesCatches"/>) at every stop at a catch.</summary>
+    private bool HeldByNoObject(ICorDebugValue exception, ThreadId threadId) =>
+        exception is ICorDebugReferenceValue held && (held.TryIsNull(out bool none) is not Cor.S_OK || none)
+        || UnplacesCatches && _exceptionBreakModes.GetValueOrDefault(threadId).Caught is not null;
+
     private async Task AddCurrentException(List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
     {
         ICorDebugThread? thread = _threads.GetValueOrDefault(threadId.Value)?.Thread;
         ArgumentNullException.ThrowIfNull(thread);
         thread.TryGetCurrentException(out ICorDebugValue? currentException);
-        if (currentException is not null)
+        if (currentException is not null && HeldByNoObject(currentException, threadId))
+        {
+            // No value to show: its type as its event gave it, and why.
+            result.Add(FailedRow(DapRows.Exception, DebuggerWords.ExceptionUnreadable, _exceptionBreakModes.GetValueOrDefault(threadId).Type));
+        }
+        else if (currentException is not null)
         {
             await AddValueRow(result, DapRows.Exception, DapRows.Exception, currentException, threadId, stackDepth);
         }

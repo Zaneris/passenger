@@ -10,7 +10,9 @@ public class ExceptionInfo
     /// that is not known at its stop.</summary>
     public ExceptionCatch? CaughtIn { get; set; }
     public int Code { get; set; }
-    public ExceptionDetails Details { get; set; } = null!;
+
+    /// <summary>What the exception holds; null where the runtime holds it by no object the debugger can read.</summary>
+    public ExceptionDetails? Details { get; set; }
 
     public class ExceptionDetails
     {

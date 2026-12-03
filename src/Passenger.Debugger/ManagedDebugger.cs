@@ -123,8 +123,8 @@ public partial class ManagedDebugger
     private IReadOnlyList<ExceptionRule>? _exceptionRules;
     // Per-thread state retained between callbacks for the same exception propagation sequence.
     private readonly Dictionary<ThreadId, ExceptionPropagationState> _exceptionStates = [];
-    // The mode that caused each thread's latest exception stop, and where its exception is caught, for the exceptionInfo response.
-    private readonly Dictionary<ThreadId, (ExceptionBreakMode Mode, ExceptionCatch? Caught)> _exceptionBreakModes = [];
+    // The mode that caused each thread's latest exception stop, where its exception is caught, and its type as its event gave it, for the exceptionInfo response.
+    private readonly Dictionary<ThreadId, (ExceptionBreakMode Mode, ExceptionCatch? Caught, string? Type)> _exceptionBreakModes = [];
     private AsyncStepper? _asyncStepper;
     private CilExpressionEvaluator _expressionEvaluator = null!;
 
@@ -967,7 +967,7 @@ public partial class ManagedDebugger
     public static bool HoldsLetGo { get; set; }
 
     /// <summary>A test's hold: each catch the runtime finds of an exception comes as it gives some under load, in no frame
-    /// and the thread's exception held by no object.</summary>
+    /// and the thread's exception held by no object, as is a stop's at such a catch.</summary>
     public static bool UnplacesCatches { get; set; }
 
     /// <summary>How many methods a recording of the engine's own launch follows: the default, or fewer as a test's hold, so a

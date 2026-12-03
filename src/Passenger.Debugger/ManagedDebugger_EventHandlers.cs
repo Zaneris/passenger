@@ -922,13 +922,15 @@ public partial class ManagedDebugger
         }
 
         ThreadId threadId = new ThreadId(corThread.Id);
-        // Where the runtime gives no frame or exception, a catch is found on the stack and the type kept from an earlier event.
+        // A catch given in no frame is found on the stack, the type kept from an earlier event; one the thread ran past, nowhere.
         bool unplaced = UnplacesCatches && exceptionEventArgs.DwEventType == CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND;
-        ICorDebugFrame? eventFrame = unplaced ? null : exceptionEventArgs.Frame;
-        string? typeRead = unplaced ? null : ExceptionTypeOf(corThread);
+        bool ranOn = RanOnPast(corThread);
+        ICorDebugFrame? eventFrame = unplaced || ranOn ? null : exceptionEventArgs.Frame;
+        string? typeRead = unplaced || ranOn ? null : ExceptionTypeOf(corThread);
         string exceptionType = typeRead ?? _exceptionStates.GetValueOrDefault(threadId)?.Type ?? UnknownException;
-        ICorDebugFrame? placed = eventFrame
-            ?? (exceptionEventArgs.DwEventType == CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND ? HandlerFrame(corThread, exceptionEventArgs.NOffset) : null);
+        ICorDebugFrame? placed = exceptionEventArgs.DwEventType == CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND && !ranOn
+            ? CatchFrame(corThread, eventFrame, exceptionEventArgs.NOffset)
+            : eventFrame;
         if (RecordsMoments && !EvalStatus.IsRunning && !_stopShown)
         {
             await RecordExceptionAsync(corThread, exceptionEventArgs.DwEventType, placed, exceptionEventArgs.NOffset, exceptionType);
@@ -1092,13 +1094,13 @@ public partial class ManagedDebugger
             Continue(clearVariables: true);
             return;
         }
-        StopAtException(exception.Thread, exception.BreakMode, exception.Handler, hit, exception.Caught);
+        StopAtException(exception.Thread, exception.BreakMode, exception.ExceptionType, exception.Handler, hit, exception.Caught);
     }
 
-    private void StopAtException(ICorDebugThread corThread, ExceptionBreakMode breakMode, StackRange? handler = null, IReadOnlyList<int>? hit = null, ExceptionCatch? caught = null)
+    private void StopAtException(ICorDebugThread corThread, ExceptionBreakMode breakMode, string type, StackRange? handler = null, IReadOnlyList<int>? hit = null, ExceptionCatch? caught = null)
     {
         EndStepForStop();
-        _exceptionBreakModes[new ThreadId(corThread.Id)] = (breakMode, caught);
+        _exceptionBreakModes[new ThreadId(corThread.Id)] = (breakMode, caught, type == UnknownException ? null : type);
         _unhandledByUser = breakMode is ExceptionBreakMode.UserUnhandled && handler is { } range ? (corThread.Id, range) : null;
         ReportStop(corThread.Id, StopReasons.Exception, hitBreakpointIds: hit is { Count: > 0 } ? hit : null);
     }
@@ -1147,15 +1149,78 @@ public partial class ManagedDebugger
         }
     }
 
+    /// <summary>Whether a thread ran on past the event it is handled for, as the runtime lets one at times under load: it
+    /// held the thread for none of its events, whose next is queued already, so all are handed over together, each read as
+    /// the thread stands after them (another call in the frame's place, the exception let go). Such an event is placed in no
+    /// frame, so nothing is decided from where the thread now stands.</summary>
+    private bool RanOnPast(ICorDebugThread thread)
+    {
+        if (_process is not ICorDebugController process || process.TryHasQueuedCallbacks(thread, out bool queued) is not Cor.S_OK || !queued)
+        {
+            return false;
+        }
+        _logger?.Invoke($"An exception's event on thread {thread.Id} comes with another of its events queued, the thread run on past it: it is placed in no frame");
+        return true;
+    }
+
+    /// <summary>The frame a catch the runtime found stands in: the frame its event gives, unless its method has no catch or
+    /// filter whose handler begins at <paramref name="handlerOffset"/>, as one of another call found by its stack pointer
+    /// alone; else the frame found on the stack (<see cref="HandlerFrame"/>), as the runtime places some in no frame; null
+    /// for none. A stub's catch of no IL offset, and a frame whose method's body is not read, keep the frame given.</summary>
+    private ICorDebugFrame? CatchFrame(ICorDebugThread thread, ICorDebugFrame? given, uint handlerOffset)
+    {
+        if (given is not null && (handlerOffset == NoILOffset || CatchesAt(given, handlerOffset) is not false))
+        {
+            return given;
+        }
+        if (given is not null)
+        {
+            _logger?.Invoke($"A catch found on thread {thread.Id} at offset {handlerOffset} is not the given frame's: it is looked for on the stack");
+        }
+        return HandlerFrame(thread, handlerOffset);
+    }
+
+    /// <summary>The IL offset a stub's catch is given at.</summary>
+    private const uint NoILOffset = uint.MaxValue;
+
+    /// <summary>Whether a frame's method has a catch or filter whose handler begins at <paramref name="handlerOffset"/>; null
+    /// where that cannot be read (no IL frame, its body unread).</summary>
+    private bool? CatchesAt(ICorDebugFrame frame, uint handlerOffset)
+    {
+        try
+        {
+            return frame is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module
+                ? module.MetadataReader.CatchesAt(il.Function.Token, (int)handlerOffset, module.MetadataReader.VersionOf(il))
+                : null;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether a frame's catch or filter beginning at <paramref name="handlerOffset"/> guards where the frame stands;
+    /// false where the frame cannot be read.</summary>
+    private bool Guards(ICorDebugFrame frame, uint handlerOffset)
+    {
+        try
+        {
+            return frame is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module && il.TryGetIP(out uint at, out _) is Cor.S_OK
+                && module.MetadataReader.GuardsAt(il.Function.Token, (int)at, (int)handlerOffset, module.MetadataReader.VersionOf(il));
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return false;
+        }
+    }
+
     /// <summary>The frame of a catch the runtime found but placed in no frame: the newest on the thread's stack whose
     /// method's catch or filter beginning at <paramref name="handlerOffset"/> guards where the frame stands; null for none.</summary>
     private ICorDebugFrame? HandlerFrame(ICorDebugThread thread, uint handlerOffset)
     {
         try
         {
-            return FramesOnStack(thread).FirstOrDefault(frame => frame is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module
-                && il.TryGetIP(out uint at, out _) is Cor.S_OK
-                && module.MetadataReader.GuardsAt(il.Function.Token, (int)at, (int)handlerOffset, module.MetadataReader.VersionOf(il)));
+            return FramesOnStack(thread).FirstOrDefault(frame => Guards(frame, handlerOffset));
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {

@@ -498,8 +498,8 @@ public partial class ManagedDebugger
         }
         if (corDebugReferenceValue.IsNull)
         {
-            // Get the type information even though the reference is null
-            string typeName = GetCorDebugTypeFriendlyName(corDebugReferenceValue.ExactType);
+            // Its type even though it is null, where the runtime gives one: a null it holds of no type is an object's.
+            string typeName = corDebugReferenceValue.ExactType is { } type ? GetCorDebugTypeFriendlyName(type) : "object";
             return new(typeName, "null", CorDebugValueFormatKind.None, null);
         }
         ICorDebugValue referencedValue = corDebugReferenceValue.Dereference();

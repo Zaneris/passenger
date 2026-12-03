@@ -70,7 +70,8 @@ public static class AdapterEnvironment
     public const string HoldLetGoVariable = "PASSENGER_ENGINE_HOLD_LET_GO";
 
     /// <summary>The variable that, set to 1, has the engine take each catch the runtime finds of an exception as it gives
-    /// some under load, in no frame and the thread's exception held by no object: a test's hold.</summary>
+    /// some under load, in no frame and the thread's exception held by no object, as is a stop's at such a catch: a test's
+    /// hold.</summary>
     [IdentifierHome]
     public const string UnplaceCatchesVariable = "PASSENGER_ENGINE_UNPLACE_CATCHES";
 

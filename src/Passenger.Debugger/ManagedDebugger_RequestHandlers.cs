@@ -1409,6 +1409,11 @@ public partial class ManagedDebugger
             _logger?.Invoke("No current exception");
             throw new DebuggerException(DebuggerWords.NoExceptionOnThread);
         }
+        if (HeldByNoObject(currentException, threadId) && _exceptionBreakModes.GetValueOrDefault(threadId) is { Type: { } type } stop)
+        {
+            // Still its type and catch, as its event gave them, and why nothing more is said.
+            return new ExceptionInfo { ExceptionId = $"CLR/{type}", Description = DebuggerWords.ExceptionUnreadable, BreakMode = stop.Mode, CaughtIn = stop.Caught };
+        }
         List<ThrownException> chain = StoredChain(currentException, thread);
         try
         {
@@ -1428,7 +1433,7 @@ public partial class ManagedDebugger
                 why ??= await Add(each, "StackTrace", said => each.StackTrace = said);
             }
             ThrownException top = chain[0];
-            (ExceptionBreakMode mode, ExceptionCatch? caught) = _exceptionBreakModes.GetValueOrDefault(threadId, (ExceptionBreakMode.Unknown, null));
+            (ExceptionBreakMode mode, ExceptionCatch? caught, _) = _exceptionBreakModes.GetValueOrDefault(threadId, (ExceptionBreakMode.Unknown, null, null));
             // The program's type, assembly and message as written; with an inner exception, a line naming the innermost.
             Core.Words thrown = top.Source is { Length: > 0 } source
                 ? DebuggerWords.ExceptionThrownIn(top.TypeName, source, top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);

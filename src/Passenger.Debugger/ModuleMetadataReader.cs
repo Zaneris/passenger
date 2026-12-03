@@ -870,6 +870,13 @@ public partial class ModuleMetadataReader : IDisposable
         Body(methodToken, version) is { } body && body.ExceptionRegions.Any(region => region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter
             && region.HandlerOffset == handlerOffset && ilOffset >= region.TryOffset && ilOffset < region.TryOffset + region.TryLength);
 
+    /// <summary>Whether a method has a catch or filter whose handler begins at <paramref name="handlerOffset"/>; null where its
+    /// body is not read (an update's, or a module's with no image).</summary>
+    internal bool? CatchesAt(int methodToken, int handlerOffset, int? version = null) =>
+        Body(methodToken, version) is { } body
+            ? body.ExceptionRegions.Any(region => region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter && region.HandlerOffset == handlerOffset)
+            : null;
+
     /// <summary>Whether a catch the person wrote in a method may take an exception thrown at an IL offset inside its try, of
     /// <paramref name="thrown"/>'s types (full names, the exception's own and each it derives from): a catch of one of them,
     /// of a type it cannot name (generic), or a filter, which only running it would tell. The compiler's catches

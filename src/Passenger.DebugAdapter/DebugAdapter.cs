@@ -658,7 +658,7 @@ public sealed class DebugAdapter
             },
             CaughtIn = info.CaughtIn is { } caught ? new DapExceptionCatch(caught.Method, caught.Path, caught.Line) { MethodWords = caught.MethodWords } : null,
             Code = info.Code,
-            Details = ToProtocol(info.Details),
+            Details = info.Details is { } details ? ToProtocol(details) : null,
         };
     }
 

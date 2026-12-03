@@ -334,6 +334,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a stop asked where an exception is caught comes at its catch while threads throw beside it recorded and not", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_stop_asked_where_an_exception_is_caught_comes_at_its_catch_while_threads_throw_beside_it_recorded_and_not();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("this method at a lambda in top-level statements lists the lambda's own calls", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls();
@@ -1040,6 +1046,63 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             Environment.SetEnvironmentVariable(AdapterEnvironment.RecordedMethodsVariable, was);
+            window.Close();
+        }
+    }
+
+    /// <summary>An exception breakpoint asked to stop where the user's code catches its type stops at each catch while the
+    /// program's threads throw and catch beside it: one on a thread-pool thread, one past an await. Debugged unrecorded, then
+    /// recorded under the test's hold, which gives every catch as the runtime gives some under load (in no frame, the
+    /// thread's exception held by no object), each stop still says where it is caught, and the exception and $exception
+    /// give its type and say why they show no more.</summary>
+    private void A_stop_asked_where_an_exception_is_caught_comes_at_its_catch_while_threads_throw_beside_it_recorded_and_not()
+    {
+        Write("Program.cs", "Task load = Task.Run(() => Parallel.For(0, 32, i =>\n{\n    for (int round = 0; round < 25; round++)\n    {\n"
+            + "        try { Work.Busy(i + round); } catch (ArgumentException) { Interlocked.Increment(ref Work.Caught); }\n    }\n}));\n"
+            + "Task asked = Task.Run(() => { try { Work.Asked(\"on a pool thread\"); } catch (InvalidOperationException) { Interlocked.Increment(ref Work.Caught); } });\n"
+            + "await Task.WhenAll(load, asked);\ntry { await Later(); } catch (InvalidOperationException) { Work.Caught++; }\n"
+            + "Console.WriteLine($\"caught {Work.Caught}\");\nasync Task Later() { await Task.Yield(); Work.Asked(\"past an await\"); }\n"
+            + "static class Work\n{\n    public static int Caught;\n    public static void Busy(int i) { if (i % 2 == 0) throw new ArgumentException($\"busy {i}\"); }\n"
+            + "    public static void Asked(string why) => throw new InvalidOperationException(why);\n}\n");
+        string? was = Environment.GetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable);
+        MainWindow window = Open();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        ExceptionBreakpoint asked = window.Debugger.Breakpoints.AddException("System.InvalidOperationException");
+        window.Debugger.Breakpoints.SetScenarios(asked, ExceptionScenarios.Thrown | ExceptionScenarios.HandledInUserCode);
+        string unread = DebuggerWords.ExceptionUnreadable.English;
+        try
+        {
+            foreach (bool recorded in (bool[])[false, true])
+            {
+                Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, recorded ? "1" : was);
+                window.ApplySettings(window.Settings with { RecordCalls = recorded });
+                string run = recorded ? "recorded, every catch given in no frame" : "unrecorded";
+                StartDebugging(window);
+                WaitDebugging(window, () => Thrown(editor) is not null || window.Debugger.Session?.State == DebugState.Ended, $"the stop where the pool thread catches, {run}");
+                Assert.True(Thrown(editor) is (16, "InvalidOperationException (thrown, caught in lambda in top-level statements)")
+                    && window.Debugger.Stop?.Exception == $"InvalidOperationException: {(recorded ? unread : "on a pool thread")}",
+                    $"The first stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, {Debugged(window)}, where the pool thread's catch takes what Asked threw at line 17");
+                if (recorded)
+                {
+                    Ui.WaitFor(() => Row(window, DapRows.Exception) is not null, "$exception's row at the stop");
+                    Assert.True(Row(window, DapRows.Exception) is { Value: var said, Type: "System.InvalidOperationException" } && said == unread,
+                        $"$exception showed {Row(window, DapRows.Exception)?.Value} of {Row(window, DapRows.Exception)?.Type}, where it gives the type its event read and says why it shows no value");
+                }
+                Ui.Run(window, AppActions.Resume);
+                WaitDebugging(window, () => Thrown(editor) is (9, _) || window.Debugger.Session?.State == DebugState.Ended, $"the stop where the program catches past its await, {run}");
+                Assert.True(Caught(window, recorded ? unread : "past an await"),
+                    $"The second stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, where the program's catch takes what Later threw past its await at line 10");
+                Ui.Run(window, AppActions.Resume);
+                WaitDebugging(window, () => !window.Debugger.IsDebugging, $"the program to run to its end, {run}");
+                string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
+                Assert.True(console.Contains("caught 402", StringComparison.Ordinal) && !console.Contains("could not handle", StringComparison.Ordinal),
+                    $"The program, {run}, did not run to its end catching every exception, its console says:\n{console}");
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, was);
+            window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
             window.Close();
         }
     }
