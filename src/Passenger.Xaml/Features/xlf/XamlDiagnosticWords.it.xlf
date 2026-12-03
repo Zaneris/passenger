@@ -158,19 +158,24 @@
         <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</note>
       </trans-unit>
       <trans-unit id="FormatTooDeep">
-        <source>the XAML is nested too deeply for Passenger to read whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">lo XAML è annidato troppo in profondità perché Passenger lo legga per intero</target>
-        <note>Why Reformat Code left a XAML file as it is, as a clause; it is nested too deeply.</note>
+        <source>the file is nested too deeply for Passenger to read whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">il file è annidato troppo in profondità perché Passenger lo legga per intero</target>
+        <note>Why Reformat Code left a XAML or XML file as it is, as a clause; it is nested too deeply.</note>
       </trans-unit>
       <trans-unit id="FormatNotWellFormed">
-        <source>the XAML is not well-formed: {problem} on line {line}</source>
-        <target state="translated" state-qualifier="leveraged-mt">lo XAML non è ben formato: {problem} alla riga {line}</target>
-        <note>Why Reformat Code left a XAML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</note>
+        <source>the file is not well-formed: {problem} on line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">il file non è ben formato: {problem} alla riga {line}</target>
+        <note>Why Reformat Code left a XAML or XML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</note>
       </trans-unit>
       <trans-unit id="FormatUnread">
-        <source>the XAML holds markup Reformat Code does not read</source>
-        <target state="translated" state-qualifier="leveraged-mt">lo XAML contiene markup che Riformatta codice non legge</target>
-        <note>Why Reformat Code left a XAML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</note>
+        <source>the file holds markup Reformat Code does not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">il file contiene markup che Riformatta codice non legge</target>
+        <note>Why Reformat Code left a XAML or XML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</note>
+      </trans-unit>
+      <trans-unit id="FormatWouldChange">
+        <source>laying it out would change more than whitespace on line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">formattarlo cambierebbe più dello spazio vuoto alla riga {line}</target>
+        <note>Why Reformat Code left an XML file as it is, as a clause; its layout would change what the file holds (its text, a comment, a tag), not only the whitespace between tags; {line} the first line where it would.</note>
       </trans-unit>
       <trans-unit id="AddDataTypeFix">
         <source>Add x:DataType ''{type}'' to {element}</source>

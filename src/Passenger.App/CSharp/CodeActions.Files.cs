@@ -98,7 +98,7 @@ internal sealed partial class CodeActions
         {
             Tidying.OptimizeImports => csharp,
             Tidying.Cleanup => csharp || XamlService.IsXaml(path),
-            _ => csharp || XamlService.IsXaml(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
+            _ => csharp || XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
                 || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
                     or LanguageService.Json or LanguageService.Yaml,
         };
@@ -413,7 +413,7 @@ internal sealed partial class CodeActions
         }
         if (XamlService.IsXaml(document.Path))
         {
-            Reformatted done = await context.Languages.Xaml.ReformatXamlAsync(document, null, TitleOf(kind));
+            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(document, null, TitleOf(kind));
             return !done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean;
         }
         if (context.CSharp?.For(document)?.Lsp is not { } lsp)

@@ -33,8 +33,8 @@
     <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt; with no name after it.</comment>
   </data>
   <data name="OneRoot" xml:space="preserve">
-    <value>A XAML file has one root element</value>
-    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a second element at the top level.</comment>
+    <value>A file has one root element</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems, and why Reformat Code left a XAML or XML file as it is; a second element at the top level.</comment>
   </data>
   <data name="StartTagNotClosed" xml:space="preserve">
     <value>The start tag of ''{name}'' is not closed</value>

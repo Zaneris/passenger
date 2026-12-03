@@ -543,7 +543,8 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
 
     /// <summary>A project whose property comes from its Directory.Build.props and whose target another names: what MSBuild's
     /// evaluation makes of each name, where each is defined (the SDK's own files among them, and a target below a lone
-    /// '\r', which ends a line for MSBuild alone), the file's elements, and the commands MSBuild files lack said plainly.</summary>
+    /// '\r', which ends a line for MSBuild alone), the file's elements, the commands MSBuild files lack said plainly, and an
+    /// XML file reformatted.</summary>
     private async Task An_agent_reads_a_project_files_evaluated_values_and_goes_where_each_name_is_defined()
     {
         string shop = Made("mcpmsbuild-", made =>
@@ -586,13 +587,18 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             (McpTools.Usages, company),
             (McpTools.Rename, new(company) { ["newName"] = "Maker" }),
             (McpTools.CodeActions, company),
-            (McpTools.Format, new() { ["path"] = "Shop.csproj" }),
         })
         {
             CallToolResult lacking = await Result(client, tool, arguments);
             Assert.True(lacking.IsError == true && Text(lacking).Contains("MSBuild files have no ", StringComparison.Ordinal)
                 && Text(lacking).Contains("definition goes to where a property", StringComparison.Ordinal), $"{tool} on a project file answered: {Text(lacking)}");
         }
+
+        // An XML file's lines laid out as Reformat Code lays them, a comment's lines as written, and saved.
+        string spec = Path.Combine(shop, "Shop.nuspec");
+        File.WriteAllText(spec, "<package>\n  <metadata>\n      <id>Shop</id>\n  <!-- Pasted:\ra\rb -->\n  </metadata>\n</package>\n");
+        Assert.Equal("Reformatted", (await Call(client, McpTools.Format, new() { ["path"] = "Shop.nuspec" })).GetString());
+        Assert.Equal("<package>\n  <metadata>\n    <id>Shop</id>\n    <!-- Pasted:\ra\rb -->\n  </metadata>\n</package>\n", File.ReadAllText(spec));
     }
 
     /// <summary>A web app's routes, read from its code: the workspace with routes lists each with its handler, parameters and

@@ -299,6 +299,12 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Assert.True(tabbed.EndsWith("\n\t<StackPanel Margin=\"12\">\n\t\t<!-- the\n\t\t\t greeting -->\n\t\t<TextBlock Text='Fish &amp; chips' />\n"
             + "\t\t<Button Grid.Row=\"1\" Content=\"Go\"\n\t\t\t\tx:Name=\"Pay\"\n\t\t\t\tHorizontalAlignment=\"Center\" />\n\n\n\t\t<Border></Border>\n\t</StackPanel>" + before[end..],
             StringComparison.Ordinal), $"Reformat under indent_style = tab laid the window out as:\n{tabbed}");
+        if (dialect == "Avalonia")
+        {
+            ReformatXml(window, app);
+            window.OpenFile(app.PathOf(MainFile(dialect)));
+            Ui.Settle();
+        }
         File.Delete(app.PathOf(".editorconfig"));
 
         // Settings' own page, which Reformat follows where no .editorconfig says otherwise.
@@ -323,6 +329,66 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
 
     /// <summary>An .editorconfig as the person's who indents every file with tabs.</summary>
     private const string Tabbed = "root = true\n\n[*]\nindent_style = tab\nindent_size = 4\n";
+
+    /// <summary>Reformat Code on XML under <see cref="Tabbed"/>: the project's file laid out in tabs, however crooked its
+    /// lines were, what it holds unchanged but for whitespace; and a NuGet.config's elements each on its line in tabs, an
+    /// attribute on a line of its own aligned with the first, a comment's lines and an attribute's value as written, and
+    /// tags that touch left touching. One Undo takes each back.</summary>
+    private static void ReformatXml(MainWindow window, SharedProject app)
+    {
+        window.OpenFile(Directory.GetFiles(app.Folder, "*.csproj").Single());
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string written = editor.Document.Snapshot.ToString();
+        Ui.Run(window, AppActions.Reformat);
+        Ui.Settle();
+        string laid = editor.Document.Snapshot.ToString();
+        // Its lines end as the template's ("\r\n") and the test app's own ("\n") were written.
+        Assert.True(laid.ReplaceLineEndings("\n").Contains("\n\t<PropertyGroup>\n\t\t<", StringComparison.Ordinal) && !laid.Split('\n').Any(line => line.StartsWith(' ')),
+            $"Reformat under indent_style = tab ({window.Status}) laid the project file out as:\n{laid}");
+        Assert.True(Bare(laid) == Bare(written), $"Reformat changed more than the project file's whitespace, from:\n{written}\nto:\n{laid}");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        string[] lines = written.Split('\n');
+        editor.ApplyEdits([new TextEdit(0, written.Length, string.Join("\n", lines.Select((line, i) => i == 0 || line.Trim().Length == 0 ? line : new string(' ', i % 3 * 3) + line.TrimStart())))]);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == laid, $"Reformat laid the project file's crooked lines out as:\n{editor.Document.Snapshot}");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == written, "Undo did not put the project file back as written");
+        Ui.Run(window, AppActions.CloseTab);
+
+        string config = app.PathOf("Packaging/NuGet.config");
+        Directory.CreateDirectory(Path.GetDirectoryName(config)!);
+        string crooked = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n    <!-- local\n         feeds -->\n  <packageSources>\n<clear/>\n"
+            + "      <add key=\"local\" value=\"./packages\"\n   protocolVersion=\"3\" />\n  </packageSources>\n    <config>\n"
+            + "  <add key=\"globalPackagesFolder\" value=\" spaced \" /></config>\n</configuration>\n";
+        File.WriteAllText(config, crooked);
+        try
+        {
+            window.OpenFile(config);
+            Ui.Settle();
+            editor = window.EditorArea.CodeEditor;
+            Ui.Run(window, AppActions.Reformat);
+            Ui.Settle();
+            Assert.Equal("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n\t<!-- local\n         feeds -->\n\t<packageSources>\n\t\t<clear />\n"
+                + "\t\t<add key=\"local\" value=\"./packages\"\n\t\t\t protocolVersion=\"3\" />\n\t</packageSources>\n\t<config>\n"
+                + "\t\t<add key=\"globalPackagesFolder\" value=\" spaced \" /></config>\n</configuration>\n", editor.Document.Snapshot.ToString());
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Settle();
+            Assert.True(editor.Document.Snapshot.ToString() == crooked, "One Undo did not take the NuGet.config's reformat back");
+            Ui.Run(window, AppActions.CloseTab);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(config)!, recursive: true);
+        }
+    }
+
+    /// <summary>A text without its whitespace, what an XML file holds but for its layout.</summary>
+    private static string Bare(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
 
     /// <summary>Extract Resource moves a value into this file's or the application's resources, and Extract Style a
     /// button's properties into a style.</summary>

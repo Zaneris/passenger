@@ -1148,9 +1148,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     }
 
     /// <summary>Reformat Code on a file, the window's and an agent's alike, as one undoable edit, only <paramref name="within"/>
-    /// when given: XAML by Passenger's own layout, a web language by the formatter its folder names (Oxfmt, Biome) or its
-    /// project's Prettier where it formats it on Reformat Code, else the language <paramref name="server"/> gives, asked for
-    /// only then; a read-only file refused before any is asked. Null with no server to ask, or once the file has closed.</summary>
+    /// when given: XAML and XML by Passenger's own layout, a web language by the formatter its folder names (Oxfmt, Biome)
+    /// or its project's Prettier where it formats it on Reformat Code, else the language <paramref name="server"/> gives,
+    /// asked for only then; a read-only file refused before any is asked. Null with no server to ask, or once the file has
+    /// closed.</summary>
     internal Task<Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Func<LspDocument?> server, CancellationToken cancel = default) =>
         ReformatAsync(document, within, () => Task.FromResult(server()), cancel);
 
@@ -1328,7 +1329,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         // Code Cleanup on XAML reformats it, by the same code style.
         if (context.Editors.Active is { } shown && XamlService.IsXaml(shown.Path))
         {
-            Reformatted done = await context.Languages.Xaml.ReformatXamlAsync(shown, Selected(shown), ActionTitles.CodeCleanup);
+            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(shown, Selected(shown), ActionTitles.CodeCleanup);
             context.Say(!done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean);
             return;
         }

@@ -206,9 +206,13 @@ internal sealed partial class XamlAssist : LanguageAssist
         return true;
     }
 
-    /// <summary>Any XAML file, of a project Passenger reads or not, by Passenger's own layout.</summary>
+    /// <summary>Any XAML or XML file, of a project Passenger reads or not, by Passenger's own layout.</summary>
     public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        XamlService.IsXaml(document.Path) ? await ReformatXamlAsync(document, within, ActionTitles.Reformat) : null;
+        LaysOut(document.Path) ? await ReformatMarkupAsync(document, within, ActionTitles.Reformat) : null;
+
+    /// <summary>Whether Reformat Code lays a file out by Passenger's own layout of XAML and XML: a file of a language read
+    /// as XML (XAML, an MSBuild file, a NuGet.config, a .resx, an .xlf, any XML).</summary>
+    public static bool LaysOut(string path) => Passenger.Languages.Language.ForPath(path).Markup == MarkupKind.Xml;
 
     /// <summary>Whether what was just typed in a XAML file opens completion: a tag's '&lt;' (or its end tag's '/'), a
     /// name's '.' or ':', a value's opening quote or a markup extension's brace or comma.</summary>
@@ -1346,28 +1350,29 @@ internal sealed partial class XamlAssist : LanguageAssist
     [GeneratedRegex(@"(?<class>[\w.]+)\.g\.cs")]
     private static partial Regex GeneratedFile();
 
-    /// <summary>Reformat Code's edits for an open XAML file as it stands, by <paramref name="settings"/> with its
-    /// .editorconfig as last read over them, its own indent and line breaks; only those in the lines of
-    /// <paramref name="within"/> when given. Worked out off the UI thread.</summary>
-    public static Task<XamlFormatted> FormatXamlAsync(OpenDocument document, XamlFormatSettings settings, TextRange? within = null)
+    /// <summary>Reformat Code's edits for an open XAML or XML file as it stands, by its .editorconfig as last read over
+    /// <paramref name="xaml"/> (XAML's code style; an XML file's are <see cref="XmlFormatter.XmlDefaults"/>), its own indent
+    /// and line breaks; only those in the lines of <paramref name="within"/> when given. Worked out off the UI thread.</summary>
+    public static Task<XmlFormatted> FormatMarkupAsync(OpenDocument document, XamlFormatSettings xaml, TextRange? within = null)
     {
         TextSnapshot text = document.Text.Snapshot;
+        bool isXaml = XamlService.IsXaml(document.Path);
         EditorConfig config = document.Conventions;
-        XamlFormatSettings laid = settings.Over(key => config[key]);
+        XamlFormatSettings settings = (isXaml ? xaml : XmlFormatter.XmlDefaults).Over(key => config[key]);
         IndentOptions indent = document.Indentation.Options;
         string eol = document.Text.LineEnding;
-        return BackgroundWork.Run(() => XamlFormatter.Format(text.ToString(), laid, indent, eol, within));
+        return BackgroundWork.Run(() => XmlFormatter.Format(text.ToString(), settings, indent, eol, within, isXaml));
     }
 
-    /// <summary>A XAML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
+    /// <summary>A XAML or XML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
     /// undoable edit: what came of it. Its .editorconfig files are read again first, so the layout and the file's indent
     /// follow what they say now, wherever they are and however lately they changed.</summary>
-    internal async Task<CodeActions.Reformatted> ReformatXamlAsync(OpenDocument document, TextRange? within, Words what)
+    internal async Task<CodeActions.Reformatted> ReformatMarkupAsync(OpenDocument document, TextRange? within, Words what)
     {
         UiThread.Check();
         document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
-        XamlFormatted formatted = await FormatXamlAsync(document, XamlFormat, within);
+        XmlFormatted formatted = await FormatMarkupAsync(document, XamlFormat, within);
         return formatted.Problem is { } problem
             ? CodeActions.Reformatted.Refused(what, problem)
             : CodeActions.Reformatted.Apply(context.Editors, document, asked, formatted.Edits, what);

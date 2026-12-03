@@ -1295,9 +1295,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(
-        "Reformats a file as Reformat Code does, and saves it: XAML by its .editorconfig, GDScript by Godot's style guide, a " +
-        ".feature file by its gherkin_* editorconfig keys, a web " +
-        "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server. MSBuild files have none.")]
+        "Reformats a file as Reformat Code does, and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
+        "GDScript by Godot's style guide, a .feature file by its gherkin_* editorconfig keys, a web " +
+        "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         if (Resolve(path) is { } full && !Reaches(full, changes: true))
@@ -1306,7 +1306,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         OpenDocument document;
         LspDocument? lsp = null;
-        if (Passenger.App.Xaml.XamlService.IsXaml(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)) || Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)) || Bdd.FeatureChecks.IsFeature(Resolve(path)))
         {
             document = await DocumentAsync(path, cancel);
         }
@@ -1324,7 +1324,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A XAML file reformatted as the window's Reformat Code and Code Cleanup reformat it, then saved.</summary>
     private async Task<CSharp.CodeActions.Reformatted> FormatXamlAsync(OpenDocument markup, string what)
     {
-        CSharp.CodeActions.Reformatted done = await window.Assist.Languages.Xaml.ReformatXamlAsync(markup, null, what);
+        CSharp.CodeActions.Reformatted done = await window.Assist.Languages.Xaml.ReformatMarkupAsync(markup, null, what);
         await SavedAsync(done, markup, CancellationToken.None);
         return done;
     }

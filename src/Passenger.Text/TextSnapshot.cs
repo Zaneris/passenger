@@ -280,14 +280,18 @@ public readonly record struct TextEdit(int Start, int Length, string Text)
         return (edits[0].Start, edits[^1].End, grown);
     }
 
-    /// <summary>A text with edits made in it, each placed in the text as given and none overlapping another.</summary>
+    /// <summary>A text with edits made in it, each placed in the text as given and none overlapping another, in one pass
+    /// however many there are; of those at one place, a later one's text comes before an earlier one's.</summary>
     public static string Applied(string text, IEnumerable<TextEdit> edits)
     {
-        foreach (TextEdit edit in edits.OrderByDescending(e => e.Start))
+        StringBuilder made = new(text.Length);
+        int from = 0;
+        foreach (TextEdit edit in edits.Select((edit, index) => (Edit: edit, Index: index)).OrderBy(e => e.Edit.Start).ThenByDescending(e => e.Index).Select(e => e.Edit))
         {
-            text = string.Concat(text.AsSpan(0, edit.Start), edit.Text, text.AsSpan(edit.End));
+            made.Append(text, from, edit.Start - from).Append(edit.Text);
+            from = edit.End;
         }
-        return text;
+        return made.Append(text, from, text.Length - from).ToString();
     }
 
     /// <summary>The one edit that makes one text another: what lies between their common start and their common end.</summary>

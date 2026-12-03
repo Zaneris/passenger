@@ -28,9 +28,9 @@
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt; with no name after it.</note>
       </trans-unit>
       <trans-unit id="OneRoot">
-        <source>A XAML file has one root element</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un archivo XAML tiene un solo elemento raíz</target>
-        <note>A XAML file's markup problem, marked in the editor and listed in Problems; a second element at the top level.</note>
+        <source>A file has one root element</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un archivo tiene un solo elemento raíz</target>
+        <note>A XAML file's markup problem, marked in the editor and listed in Problems, and why Reformat Code left a XAML or XML file as it is; a second element at the top level.</note>
       </trans-unit>
       <trans-unit id="StartTagNotClosed">
         <source>The start tag of ''{name}'' is not closed</source>

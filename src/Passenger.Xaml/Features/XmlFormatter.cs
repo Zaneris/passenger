@@ -5,40 +5,48 @@ using Passenger.Xaml.Syntax;
 
 namespace Passenger.Xaml.Features;
 
-/// <summary>What Reformat Code makes of a XAML file: the edits that lay it out (each a change of whitespace, but for the
-/// attribute order and an empty element's end tag when those options ask), or why it was left as it is.</summary>
-public sealed record XamlFormatted(IReadOnlyList<TextEdit> Edits, Words? Problem = null);
+/// <summary>What Reformat Code makes of a XAML or XML file: the edits that lay it out (each a change of whitespace, but for
+/// XAML's attribute order and empty element's end tag when those options ask), or why it was left as it is.</summary>
+public sealed record XmlFormatted(IReadOnlyList<TextEdit> Edits, Words? Problem = null);
 
-/// <summary>Reformat Code on XAML: every element's line indented from its parent's, a start tag's attributes laid out as
-/// Attributes format and Attributes indenting say (wrapped at the right margin), line breaks inside an element with
-/// children, blank lines kept up to the most allowed; and, when asked, attributes in XAML Styler's order and an empty
-/// element closed in its start tag. Only whitespace changes otherwise: names, values with their quotes and character
-/// references, comments, CDATA and text are kept as written, text in an element with child elements is not touched, nor
-/// anything under <c>xml:space="preserve"</c>. Markup that is not well-formed is left alone, saying where.</summary>
-public static class XamlFormatter
+/// <summary>Reformat Code on XAML and XML: every element's line indented from its parent's, an attribute on a line of its
+/// own indented as Attributes indenting says, the spaces in a tag as asked, blank lines kept up to the most allowed;
+/// names, values with their quotes and character references, comments, CDATA and text kept as written, text in an
+/// element with child elements not touched, nor anything under <c>xml:space="preserve"</c>. XAML also has its attributes
+/// laid out as Attributes format says (wrapped at the right margin), line breaks put inside an element with children, and
+/// when asked attributes in XAML Styler's order and an empty element closed in its start tag. XML keeps its line breaks
+/// between tags where written, never adds or takes away whitespace where tags touch or stand apart, leaves an element's
+/// text and comments' lines as written, and is refused where the layout would change more than whitespace. Markup that is
+/// not well-formed is left alone, saying where.</summary>
+public static class XmlFormatter
 {
     /// <summary>Why a file nested past what Passenger reads, or past the stack its thread has left, is not laid out.</summary>
     public static Words TooDeep => XamlDiagnosticWords.FormatTooDeep;
 
-    public static XamlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null)
+    /// <summary>The settings an XML file is laid out by where its .editorconfig says nothing: XAML's defaults, but no blank
+    /// line put after the XML declaration, as the tools writing NuGet.config, .resx and .xlf files put none.</summary>
+    public static XamlFormatSettings XmlDefaults { get; } = new() { BlankLineAfterProcessingInstructions = false };
+
+    /// <summary>The edits laying out <paramref name="text"/>, XAML by its rules where <paramref name="xaml"/>, else XML by
+    /// its own; only those in the lines of <paramref name="within"/> when given.</summary>
+    public static XmlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null, bool xaml = true)
     {
         XmlTree tree = XmlTree.Parse(text);
         if (tree.Stopped is not null)
         {
-            return new XamlFormatted([], TooDeep);
+            return new XmlFormatted([], TooDeep);
         }
         if (tree.Problems.Count > 0)
         {
             XmlProblem first = tree.Problems.OrderBy(p => p.Range.Start).First();
-            int line = 1 + text.AsSpan(0, Math.Min(first.Range.Start, text.Length)).Count('\n');
-            return new XamlFormatted([], XamlDiagnosticWords.FormatNotWellFormed(first.Message, line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            return new XmlFormatted([], XamlDiagnosticWords.FormatNotWellFormed(first.Message, LineOf(text, first.Range.Start)));
         }
-        Writer writer = new(text, settings, indent, eol);
+        Writer writer = new(text, settings, indent, eol, xaml);
         // A measure that ran short may have been taken while the layout went on, so either is refused.
         bool laid = writer.Document(tree);
         if (!laid || writer.ShortOfStack)
         {
-            return new XamlFormatted([], writer.ShortOfStack ? TooDeep : XamlDiagnosticWords.FormatUnread);
+            return new XmlFormatted([], writer.ShortOfStack ? TooDeep : XamlDiagnosticWords.FormatUnread);
         }
         IEnumerable<TextEdit> edits = writer.Edits.OrderBy(e => e.Start);
         if (within is { } range)
@@ -47,8 +55,17 @@ public static class XamlFormatter
             int end = range.End >= text.Length ? text.Length : text.IndexOf('\n', range.End) is var feed and >= 0 ? feed : text.Length;
             edits = edits.Select(e => Clipped(text, e, from, end)).OfType<TextEdit>();
         }
-        return new XamlFormatted([.. edits]);
+        List<TextEdit> kept = [.. edits];
+        if (!xaml && kept.Count > 0 && XmlContent.FirstChange(text, TextEdit.Applied(text, kept)) is { } changed)
+        {
+            return new XmlFormatted([], XamlDiagnosticWords.FormatWouldChange(LineOf(text, changed)));
+        }
+        return new XmlFormatted(kept);
     }
+
+    /// <summary>The line an offset is on, from 1, as the words say it.</summary>
+    private static string LineOf(string text, int offset) =>
+        (1 + text.AsSpan(0, Math.Min(offset, text.Length)).Count('\n')).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>An edit kept for the lines from <paramref name="from"/> to <paramref name="end"/> alone: whole when it is
     /// in them, the first line's indentation when it is the break before them; null when it is outside.</summary>
@@ -79,9 +96,14 @@ public static class XamlFormatter
     /// <summary>One piece of an element's content (or of the document's top), where it stands.</summary>
     private readonly record struct Item(ItemKind Kind, int Start, int End, XmlElement? Element = null);
 
-    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol)
+    /// <summary>One layout of a text; <paramref name="xaml"/> for XAML's rules, else XML's, whose settings it reads only
+    /// for what XML lays out (<see cref="XmlFormatter"/>).</summary>
+    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol, bool xaml)
     {
-        private readonly AttributeOrder? order = settings.ReorderAttributes ? new AttributeOrder(settings.AttributeOrder) : null;
+        private readonly XamlFormatSettings settings = xaml ? settings
+            : settings with { AttributeStyle = XamlAttributeStyle.DoNotTouch, WrapTags = false, ReorderAttributes = false, CollapseEmptyElements = false };
+
+        private readonly AttributeOrder? order = xaml && settings.ReorderAttributes ? new AttributeOrder(settings.AttributeOrder) : null;
 
         public List<TextEdit> Edits { get; } = [];
 
@@ -156,6 +178,11 @@ public static class XamlFormatter
             if (Items(element.StartTagEnd, end, element.Children) is not { } items)
             {
                 return false;
+            }
+            if (!xaml)
+            {
+                // An XML element's text, or whitespace alone, may be what it holds, so only child markup is laid out.
+                return items.Count == 0 || items.Any(i => i.Kind is ItemKind.Text or ItemKind.Cdata) || XmlChildren(element, items, lineIndent, tagEndColumn + closing.Length);
             }
             if (items.Count == 0)
             {
@@ -361,6 +388,51 @@ public static class XamlFormatter
             bool closingBroken = (closingBreaks > 0 && settings.KeepLineBreaks) || (hasElements && settings.BreaksInsideElementsWithChildren)
                 || (multiline && settings.BreaksInsideMultilineElements);
             Replace(previousEnd, end, closingBroken ? eol + lineIndent : string.Empty);
+            return true;
+        }
+
+        /// <summary>An XML element's child elements, comments and processing instructions, each gap before and between them
+        /// that holds a line break laid out as its breaks say (blank lines up to the most allowed) at the indent Indent inside
+        /// element gives, and the end tag's on a line of its own at the element's; a gap with none kept as written, so no
+        /// whitespace is put where tags touch nor taken away where some stands. <paramref name="column"/> is where the start
+        /// tag ends.</summary>
+        private bool XmlChildren(XmlElement element, IReadOnlyList<Item> items, string lineIndent, int column)
+        {
+            string? childIndent = settings.ChildIndent switch
+            {
+                XamlContentIndent.OneIndent => lineIndent + indent.Unit,
+                XamlContentIndent.ZeroIndent => lineIndent,
+                XamlContentIndent.RemoveIndent => string.Empty,
+                _ => null,
+            };
+            int previousEnd = element.StartTagEnd;
+            string currentIndent = lineIndent;
+            int at = column;
+            foreach (Item item in items)
+            {
+                if (Breaks(previousEnd, item.Start) is var breaks and > 0)
+                {
+                    string before = childIndent ?? LastLine(previousEnd, item.Start);
+                    Replace(previousEnd, item.Start, Repeat(eol, Math.Min(breaks - 1, settings.MaxBlankLines) + 1) + before);
+                    currentIndent = before;
+                    at = indent.Columns(before);
+                }
+                else
+                {
+                    at += item.Start - previousEnd;
+                }
+                if (item.Element is { } child && !Element(child, currentIndent, at))
+                {
+                    return false;
+                }
+                at = Breaks(item.Start, item.End) > 0 ? indent.Columns(currentIndent) + LastLineLength(item.Start, item.End) : at + Width(item);
+                previousEnd = item.End;
+            }
+            int end = element.EndTagStart ?? element.End;
+            if (Breaks(previousEnd, end) > 0)
+            {
+                Replace(previousEnd, end, eol + lineIndent);
+            }
             return true;
         }
 

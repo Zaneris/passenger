@@ -137,16 +137,20 @@
     <comment>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</comment>
   </data>
   <data name="FormatTooDeep" xml:space="preserve">
-    <value>the XAML is nested too deeply for Passenger to read whole</value>
-    <comment>Why Reformat Code left a XAML file as it is, as a clause; it is nested too deeply.</comment>
+    <value>the file is nested too deeply for Passenger to read whole</value>
+    <comment>Why Reformat Code left a XAML or XML file as it is, as a clause; it is nested too deeply.</comment>
   </data>
   <data name="FormatNotWellFormed" xml:space="preserve">
-    <value>the XAML is not well-formed: {problem} on line {line}</value>
-    <comment>Why Reformat Code left a XAML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</comment>
+    <value>the file is not well-formed: {problem} on line {line}</value>
+    <comment>Why Reformat Code left a XAML or XML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</comment>
   </data>
   <data name="FormatUnread" xml:space="preserve">
-    <value>the XAML holds markup Reformat Code does not read</value>
-    <comment>Why Reformat Code left a XAML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</comment>
+    <value>the file holds markup Reformat Code does not read</value>
+    <comment>Why Reformat Code left a XAML or XML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</comment>
+  </data>
+  <data name="FormatWouldChange" xml:space="preserve">
+    <value>laying it out would change more than whitespace on line {line}</value>
+    <comment>Why Reformat Code left an XML file as it is, as a clause; its layout would change what the file holds (its text, a comment, a tag), not only the whitespace between tags; {line} the first line where it would.</comment>
   </data>
   <data name="AddDataTypeFix" xml:space="preserve">
     <value>Add x:DataType ''{type}'' to {element}</value>

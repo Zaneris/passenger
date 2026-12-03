@@ -29,7 +29,7 @@ public class XmlTreeTests
         ("each kind of broken markup is said in a persons words", () => Cases.Each<(string, string)>(
         [
             ("<a></b></a>", "End tag 'b' has no start tag"),
-            ("<a/><b/>", "A XAML file has one root element"),
+            ("<a/><b/>", "A file has one root element"),
             ("<a><b></a>", "Element 'b' is not closed"),
         ], row => Each_kind_of_broken_markup_is_said_in_a_persons_words(row.Item1, row.Item2))),
         ("a caret at the end of what is typed is in the part of the markup it types", () => Cases.Each<(string, XmlPlaceKind)>(
@@ -207,7 +207,7 @@ public class XmlTreeTests
     private void A_file_read_in_part_is_neither_laid_out_nor_renamed_in()
     {
         string text = Nested(100_000);
-        Assert.NotNull(XamlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n").Problem);
+        Assert.NotNull(XmlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n").Problem);
         XamlFile file = XamlFiles.Read("Deep.axaml", text, AvaloniaDialect.Instance);
         Assert.NotNull(XamlRefactorings.ElementNameProblem(file, "a", "b"));
     }
@@ -223,8 +223,8 @@ public class XmlTreeTests
             Assert.Null(tree.Stopped);
             Assert.Empty(tree.Problems);
             Assert.Equal(XmlTree.DeepestNesting, tree.Elements.Count);
-            XamlFormatted laid = XamlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n");
-            Assert.True(laid.Problem is null ? laid.Edits.Count > 0 : laid.Problem == XamlFormatter.TooDeep, $"The layout came to {laid.Problem ?? "no edits"}");
+            XmlFormatted laid = XmlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n");
+            Assert.True(laid.Problem is null ? laid.Edits.Count > 0 : laid.Problem == XmlFormatter.TooDeep, $"The layout came to {laid.Problem ?? "no edits"}");
         });
     }
 
@@ -236,7 +236,7 @@ public class XmlTreeTests
         string text = Nested(XmlTree.DeepestNesting, open, close);
         SmallStack.Run(192 * 1024, () =>
         {
-            Assert.Equal(XamlFormatter.TooDeep, XamlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n").Problem);
+            Assert.Equal(XmlFormatter.TooDeep, XmlFormatter.Format(text, new XamlFormatSettings(), new IndentOptions(), "\n").Problem);
             foreach (XamlDialect dialect in (XamlDialect[])[AvaloniaDialect.Instance, WpfDialect.Instance])
             {
                 XamlFile file = XamlFiles.Read("Deep.axaml", text, dialect);
