@@ -221,17 +221,18 @@ public partial class ManagedDebugger
         _logger?.Invoke(planned is not null ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
 
-    /// <summary>A planned module unloading, at its event's stop: what its calls recorded read into moments while its metadata
-    /// is at hand, then its plan let go on both sides, so a module loaded where its image lay records by its own plan alone.</summary>
+    /// <summary>A module unloading, at its event's stop: a planned one's calls read into moments while its metadata is at
+    /// hand, then its plan let go on both sides, so a module loaded where its image lay records by its own plan alone; and
+    /// every method table read so far forgotten, as its types' may be freed (<see cref="ForgetTables"/>).</summary>
     private void RecordingUnloaded(ModuleInfo module)
     {
-        if (_recorder is not { } region || _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is not { Value: not null } unloaded)
+        if (_recorder is { } region && _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is { Value: not null } unloaded)
         {
-            return;
+            ReadRecorded();
+            RecorderPlans.Unloaded(region, unloaded.Key);
+            _plannedModules.Remove(unloaded.Key);
         }
-        ReadRecorded();
-        RecorderPlans.Unloaded(region, unloaded.Key);
-        _plannedModules.Remove(unloaded.Key);
+        ForgetTables();
     }
 
     /// <summary>The module a hooked function's plan is of, by the entry the recorder wrote it under; null for one unloaded

@@ -1227,6 +1227,10 @@
     <value>Not read: it refers to memory that could not be read</value>
     <comment>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</comment>
   </data>
+  <data name="RecordedTypeUnknown" xml:space="preserve">
+    <value>Not read: its type is not one the program's runtime knows</value>
+    <comment>What a recorded moment's row of step back debugging says of an object whose type, as the recording kept it, the debugger could not confirm as one the program's .NET runtime holds (a type unloaded since, or memory that holds no object), so it reads nothing of it rather than misread it.</comment>
+  </data>
   <data name="RecordedMovedSince" xml:space="preserve">
     <value>Not read: a garbage collection has run since it was recorded</value>
     <comment>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</comment>

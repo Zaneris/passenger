@@ -1523,6 +1523,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਇਹ ਅਜਿਹੀ ਮੈਮੋਰੀ ਦਾ ਹਵਾਲਾ ਦਿੰਦਾ ਹੈ ਜਿਸਨੂੰ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ</target>
         <note>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</note>
       </trans-unit>
+      <trans-unit id="RecordedTypeUnknown">
+        <source>Not read: its type is not one the program's runtime knows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਇਸਦਾ ਟਾਈਪ ਅਜਿਹਾ ਨਹੀਂ ਜਿਸਨੂੰ ਪ੍ਰੋਗਰਾਮ ਦਾ ਰਨਟਾਈਮ ਜਾਣਦਾ ਹੋਵੇ</target>
+        <note>What a recorded moment's row of step back debugging says of an object whose type, as the recording kept it, the debugger could not confirm as one the program's .NET runtime holds (a type unloaded since, or memory that holds no object), so it reads nothing of it rather than misread it.</note>
+      </trans-unit>
       <trans-unit id="RecordedMovedSince">
         <source>Not read: a garbage collection has run since it was recorded</source>
         <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਰਿਕਾਰਡ ਹੋਣ ਤੋਂ ਬਾਅਦ ਗਾਰਬੇਜ ਕਲੈਕਸ਼ਨ ਚੱਲ ਚੁੱਕੀ ਹੈ</target>

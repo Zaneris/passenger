@@ -186,6 +186,10 @@ public partial class ManagedDebugger
             return Row(name, "null", declared.Name);
         }
         ulong table = BinaryPrimitives.ReadUInt64LittleEndian(value.Bytes);
+        if (!OwnTable(table))
+        {
+            return NotRead(name, declared.Name, DebuggerWords.RecordedTypeUnknown);
+        }
         if (LayoutOf(table) is not { } layout)
         {
             return Row(name, $"{{{declared.Name}}}", declared.Name);
@@ -257,7 +261,7 @@ public partial class ManagedDebugger
         {
             return string.Empty;
         }
-        if (!fresh || _process is not ICorDebugProcess5 heap || heap.TryGetTypeID(new CORDB_ADDRESS(address), out COR_TYPEID id) is not Cor.S_OK || LayoutOf(id.token1) is not { } layout)
+        if (!fresh || _process is not ICorDebugProcess5 heap || TableAt(address) is not { } layout)
         {
             return null;
         }
@@ -327,13 +331,14 @@ public partial class ManagedDebugger
     /// <summary>A member's object, read at the stop where no garbage collection ran since it was recorded: a string's text,
     /// another object's type; said not read otherwise.</summary>
     private VariableInfo ReferenceAtStop(string name, string type, ulong address, bool fresh) =>
-        address == 0 ? Row(name, "null", type) : (fresh ? ObjectAtStop(name, address) : null) ?? NotRead(name, type, DebuggerWords.RecordedMovedSince);
+        address == 0 ? Row(name, "null", type)
+        : (fresh ? ObjectAtStop(name, address) : null) ?? NotRead(name, type, fresh ? DebuggerWords.RecordedTypeUnknown : DebuggerWords.RecordedMovedSince);
 
     /// <summary>The object at an address as it is at the stop: a string's text, another object's type; null where no object
-    /// lies there.</summary>
+    /// of a type of the runtime's lies there (<see cref="TableAt"/>).</summary>
     private VariableInfo? ObjectAtStop(string name, ulong address)
     {
-        if (address == 0 || _process is not ICorDebugProcess5 heap || heap.TryGetTypeID(new CORDB_ADDRESS(address), out COR_TYPEID id) is not Cor.S_OK || LayoutOf(id.token1) is not { } layout)
+        if (address == 0 || _process is not ICorDebugProcess5 heap || TableAt(address) is not { } layout)
         {
             return null;
         }
@@ -343,6 +348,16 @@ public partial class ManagedDebugger
         }
         return Row(name, $"{{{layout.Name}}}", layout.Name);
     }
+
+    /// <summary>The layout of the object at an address as it is now, by the table its first word names where that is the
+    /// runtime's own (<see cref="OwnTable"/>), the collector's mark bit taken off as the runtime takes it; null otherwise.</summary>
+    private ObjectLayout? TableAt(ulong address) =>
+        _process is ICorDebugProcess heap && (Word(heap, address) & ~1UL) is var table && OwnTable(table) ? LayoutOf(table) : null;
+
+    /// <summary>The layout of the type a recorded copy of an object names in its first word, where that is the runtime's own
+    /// (<see cref="OwnTable"/>); null otherwise.</summary>
+    private ObjectLayout? RecordedLayoutOf(byte[] copy) =>
+        copy.Length >= 8 && BinaryPrimitives.ReadUInt64LittleEndian(copy) is var table && OwnTable(table) ? LayoutOf(table) : null;
 
     /// <summary>The text of the string at an address as it is now, its first 2,048 characters; null for none there.</summary>
     private static string? TextAt(ICorDebugProcess5 heap, ulong address)

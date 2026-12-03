@@ -231,7 +231,7 @@ public partial class ManagedDebugger
 
     /// <summary>A state machine's layout and state from a copy of it; null where its layout or state field is not read.</summary>
     private (ObjectLayout Layout, int State)? StateOf(byte[] machine) =>
-        LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(machine)) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateField) is { Kind: CorElementType.I4 } state
+        RecordedLayoutOf(machine) is { } layout && FieldNamed(layout, ModuleMetadataReader.StateField) is { Kind: CorElementType.I4 } state
             && state.Offset + 4 <= machine.Length
             ? (layout, BinaryPrimitives.ReadInt32LittleEndian(machine.AsSpan((int)state.Offset)))
             : null;
@@ -280,7 +280,7 @@ public partial class ManagedDebugger
         Capture capture = NewRecordingCapture(called?.Values);
         Core.Words name = DebuggerWords.ReturnedRow(run.Kickoff.Label);
         List<VariableInfo> returned = [];
-        if (task is { Bytes.Length: >= 8 } held && LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(held.Bytes)) is { } taskLayout)
+        if (task is { Bytes.Length: >= 8 } held && RecordedLayoutOf(held.Bytes) is { } taskLayout)
         {
             // A task an exception or a cancellation ended ran to no completion, and returned nothing.
             if (FieldNamed(taskLayout, "m_stateFlags") is { } flags && flags.Offset + 4 <= held.Bytes.Length

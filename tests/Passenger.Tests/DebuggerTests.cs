@@ -222,7 +222,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// condition or a tracepoint, forced steps, steps into a library's code, the Breakpoints window's exception breakpoints
     /// by type, condition and handler, Mute, temporary, waiting and method breakpoints, export and import, a snapshot point's
     /// captures, a recording stepped back through, an EF Core API recorded through thousands of requests, a thread started
-    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed values, an unloaded recorder.</summary>
+    /// where .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed values, an unloaded recorder, false tables.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -373,6 +373,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a recorder the program's runtime did not load is said where its Timeline and a step back look", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("recorded values whose type pointers are no type of the runtime's are not read and a boxed generic struct is on each .NET", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1179,6 +1185,79 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.RecorderVariable, null);
             window.Close();
         }
+    }
+
+    /// <summary>On each .NET this machine builds for of 9, 10 and 11, whose method tables lie apart, a recorded program gives
+    /// a type parameter a pointer to memory whose first word points at zeros, as a native pointer may, and a method an
+    /// "object" whose type pointer names 24 bytes of no type, which the debugger once handed the runtime as tables and died
+    /// there: the session goes on, the pointer read as its number, the object said not read; and a struct of a generic
+    /// instantiation given as an object, whose table names its canonical one, reads by its members.</summary>
+    private void Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net()
+    {
+        const string Code = "using System.Runtime.CompilerServices;\nusing System.Runtime.InteropServices;\n\nunsafe\n{\n"
+            + "    nint* block = (nint*)NativeMemory.AllocZeroed(128);\n    block[0] = (nint)(block + 2);\n    block[8] = (nint)(block + 10);\n"
+            + "    ((uint*)(block + 10))[1] = 24;\n    nint fake = (nint)(block + 8);\n"
+            + "    Console.WriteLine($\"echoed {Echo((nint)block) == (nint)block} held {Held(Unsafe.As<nint, object>(ref fake))}\");\n}\n"
+            + "Console.WriteLine($\"told {Told(new Box<string> { Item = \"x\", Count = 2 })}\");\nConsole.WriteLine(\"done\");\n\n"
+            + "static T Echo<T>(T value) => value;\nstatic int Held(object value) => 1;\nstatic string Told(object value) => value.GetType().Name;\n\n"
+            + "struct Box<T>\n{\n    public T Item;\n    public int Count;\n}\n";
+        string[] frameworks = [.. new[] { "net9.0", TestProjects.Framework, "net11.0" }.Where(Built)];
+        Assert.True(frameworks.Contains(TestProjects.Framework), $"This machine builds none of {TestProjects.Framework}'s programs, which every run has");
+        foreach (string framework in frameworks)
+        {
+            string folder = TestFolders.Create($"tables-{framework}-");
+            TestFolders.Write(folder, "Tables.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>").Replace(TestProjects.Framework, framework, StringComparison.Ordinal));
+            string program = TestFolders.Write(folder, "Program.cs", Code);
+            Restore.Run(folder);
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                window.OpenFile(program);
+                window.Debugger.Breakpoints.Toggle(program, 13);
+                window.ApplySettings(window.Settings with { RecordCalls = true });
+                StartDebugging(window);
+                DebugModel debug = window.BottomPanel.Debug;
+                DebugView view = window.DebugWindow;
+                WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 14,
+                    $"the stop before done on {framework}, recording");
+                Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+                Ui.WaitFor(() => debug.Moments.Any(m => m.Said.Format.StartsWith("Told(", StringComparison.Ordinal)),
+                    () => $"the Timeline on {framework} to list Told's call, where it lists {string.Join(", ", debug.Moments.Select(m => m.Said.Format))}");
+                string[] echoed = [.. debug.Moments.Where(m => m.Said.Format.StartsWith("Echo", StringComparison.Ordinal)).Select(m => m.Said.Format)];
+                Assert.True(echoed.Length == 2 && System.Text.RegularExpressions.Regex.IsMatch(echoed[0], @"^Echo\(\d+\)$") && echoed[1].StartsWith("Echo() returned ", StringComparison.Ordinal),
+                    $"Echo's call and return on {framework} read {string.Join(" | ", echoed)}, where a pointer given as T reads as its number");
+                ShownCall(window, view, "Held(", framework);
+                Assert.True(Value(window, "value") == DebuggerWords.RecordedTypeUnknown.Shown,
+                    $"Held's object on {framework} reads {Value(window, "value")}, where its type pointer names no type of the runtime's");
+                ShownCall(window, view, "Told(", framework);
+                VariableNode box = Row(window, "value")!;
+                Ui.Await(debug.Tree.Expand(box), "the boxed generic struct's members to open");
+                string members = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == box).Select(r => $"{r.Name} = {r.Value}"));
+                Assert.True((box.Value, box.Type, members.EndsWith("Count = 2", StringComparison.Ordinal)) == ("{Box<string>}", "Box<string>", true),
+                    $"Told's boxed Box<string> on {framework} reads {box.Value} as {box.Type} with {members}, where it was given Count 2");
+                Ui.Run(window, AppActions.Resume);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, $"the program on {framework} to run to its end");
+                Assert.Contains("done", debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            }
+            finally
+            {
+                window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
+                window.Close();
+            }
+        }
+
+        // Whether this machine builds and runs a framework's programs: its runtime and its packs are here.
+        static bool Built(string framework) => new[] { Path.Combine("shared", "Microsoft.NETCore.App"), Path.Combine("packs", "Microsoft.NETCore.App.Ref") }
+            .All(folder => Directory.Exists(Path.Combine(Dotnet.Root(), folder))
+                && Directory.EnumerateDirectories(Path.Combine(Dotnet.Root(), folder)).Any(version => Path.GetFileName(version).StartsWith(framework[3..^1], StringComparison.Ordinal)));
+    }
+
+    /// <summary>Shows the recorded call whose words begin <paramref name="said"/> as a past stop, as the Timeline's row chosen does.</summary>
+    private static void ShownCall(MainWindow window, DebugView view, string said, string framework)
+    {
+        Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First(row => row.Moment?.Said.Format.StartsWith(said, StringComparison.Ordinal) == true)));
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.StartsWith(said, StringComparison.Ordinal) == true && Row(window, "value") is not null,
+            $"{said}…)'s call on {framework} shown as a past stop");
     }
 
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
