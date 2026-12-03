@@ -139,6 +139,12 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
             Sweep(listings);
             OwnFiles.Write(listing, text);
         });
+        if (listener != started)
+        {
+            // Stopped while its listing was written, which then names a port no one answers.
+            Unlist(listing);
+            return;
+        }
         // Unheld: it accepts for as long as the folder is open, which no wait for the IDE to be quiet may wait out.
         accepting = BackgroundWork.Unheld(() => AcceptAsync(started, ending.Token));
     }
@@ -309,14 +315,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         if (Listing is { } listing)
         {
             Listing = null;
-            try
-            {
-                File.Delete(listing);
-            }
-            catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
-            {
-                // Left, it names a port no one answers, which the plugin passes over and the next Passenger sweeps.
-            }
+            Unlist(listing);
         }
         lock (peers)
         {
@@ -328,15 +327,33 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         }
     }
 
-    public async ValueTask DisposeAsync()
+    /// <summary>A listing deleted.</summary>
+    private static void Unlist(string listing)
     {
-        await ending.CancelAsync();
-        Stop();
-        if (accepting is { } accept)
+        try
         {
-            await accept.Ended();
+            File.Delete(listing);
         }
-        ending.Dispose();
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            // Left, it names a port no one answers, which the plugin passes over and the next Passenger sweeps.
+        }
+    }
+
+    /// <summary>Stops listening at once; the wait for its connections' taking to end needs no UI thread.</summary>
+    public ValueTask DisposeAsync()
+    {
+        UiThread.Check();
+        Task cancelled = ending.CancelAsync();
+        Stop();
+        Task accept = accepting ?? Task.CompletedTask;
+        // Not held: the window's end waits for it with no UI thread to come back to (MainWindow.Ended).
+        return new ValueTask(BackgroundWork.Unheld(async () =>
+        {
+            await cancelled;
+            await accept.Ended();
+            ending.Dispose();
+        }));
     }
 }
 

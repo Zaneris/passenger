@@ -185,7 +185,7 @@ internal sealed class GodotIdeLink : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         List<GodotIdeClient> clients;
         lock (gate)
@@ -194,9 +194,13 @@ internal sealed class GodotIdeLink : IAsyncDisposable
             clients = [.. linked.Values.Select(l => l.Client).OfType<GodotIdeClient>()];
             linked.Clear();
         }
-        foreach (GodotIdeClient client in clients)
+        // Not held: the window's end waits for it with no UI thread to come back to (MainWindow.Ended).
+        return clients.Count == 0 ? ValueTask.CompletedTask : new ValueTask(BackgroundWork.Unheld(async () =>
         {
-            await client.DisposeAsync();
-        }
+            foreach (GodotIdeClient client in clients)
+            {
+                await client.DisposeAsync();
+            }
+        }));
     }
 }
