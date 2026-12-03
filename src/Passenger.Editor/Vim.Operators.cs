@@ -11,6 +11,9 @@ public sealed partial class Vim
     /// them (n and N standing for / and ? too) as well.</summary>
     private static readonly HashSet<string> Jumps = ["%", "(", ")", "{", "}", "`", "n", "N", "*", "#", "g*", "g#"];
 
+    /// <summary>Whether an operator's motion is one of <see cref="Jumps"/>: % with a count goes to a line, no jump.</summary>
+    private static bool IsJump(Command command) => Jumps.Contains(command.Name) && !(command.Name == "%" && command.Count > 0);
+
     /// <summary>One caret's stretch for an operator: the text from <see cref="Start"/> to <see cref="End"/>, or the lines
     /// <see cref="First"/> to <see cref="Last"/> when <see cref="Lines"/>; <see cref="Reached"/> the line after it an exclusive
     /// motion ended at the start of, -1 for any other.</summary>
@@ -18,6 +21,10 @@ public sealed partial class Vim
 
     private VimResult Operate(Command command, string op, TextSnapshot text, SelectionSet selections, IVimView view)
     {
+        if (command.Forced == VimKeys.CtrlV)
+        {
+            return OperateBlock(command, op, text, selections, view);
+        }
         List<Stretch> stretches = [];
         List<Selection> ranOut = [];
         foreach (Selection s in selections.Items)
@@ -37,9 +44,9 @@ public sealed partial class Vim
                 LineSpan line = text.GetLine(stretch.First);
                 stretch = stretch with { End = stretch.First == 0 ? TextNavigation.NextGrapheme(text, line.Start) : line.End };
             }
-            if (op == "d" && !stretch.Lines && stretch.Last > stretch.First && VimMotions.InIndent(text, stretch.Start) && OnlyBlanksFrom(text, stretch.End))
+            if (op == "d" && command.Forced is null && !stretch.Lines && stretch.Last > stretch.First && VimMotions.InIndent(text, stretch.Start) && OnlyBlanksFrom(text, stretch.End))
             {
-                // A delete over lines from the indent to the line's blanks takes the lines whole.
+                // A delete over lines from the indent to the line's blanks takes the lines whole, but for a motion forced characterwise.
                 stretch = Whole(text, stretch.First, stretch.Last, s.Caret) with { Landing = stretch.Landing };
             }
             stretches.Add(stretch);
@@ -57,6 +64,65 @@ public sealed partial class Vim
             return left.SameAs(selections) ? VimResult.Held : new VimResult(true, left);
         }
         return Act(command, op, stretches, text, selections, view);
+    }
+
+    /// <summary>An operator forced blockwise (CTRL-V after it): over the block whose corners are where its motion, object or
+    /// doubled operator begins and ends (<see cref="Unforced"/>), as a block selected there takes it, to each line's end
+    /// where the caret aimed there ($) or the motion is $; the visual stretch gv takes again left as it was, the columns a
+    /// later A places itself by kept as a block's, and . made again by the motion from wherever it is pressed.</summary>
+    private VimResult OperateBlock(Command command, string op, TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        (ranOutAt, reachedPast) = (null, null);
+        int caret = selections.Primary.Caret;
+        if (Unforced(command, op, text, caret, view) is not ({ } from, { } to))
+        {
+            return ranOutAt is { } ran ? new VimResult(true, SelectionSet.Single(ran)) : VimResult.Held;
+        }
+        if (command.Name == "]]" && Target(command, text, caret, operating: true, view) is { } section && section.Offset == caret
+            && VimMotions.LineOf(text, caret) is var on && caret > on.Start && text[on.Start] == '}')
+        {
+            // ]] taking nothing past the start of a line opening with } makes a block from that start to the caret.
+            from = on.Start;
+        }
+        int tab = view.Indent.TabWidth;
+        bool toEnd = command.Name == "$" || operatorAim == int.MaxValue;
+        (int? low, int? high) = (view.Mark('<', text), view.Mark('>', text));
+        ((VimMode, bool, (int, int, bool))? visual, (int, int)? again) = (lastVisual, blockAgain);
+        Mode = VimMode.VisualBlock;
+        regions = [new Region(from, to.Offset)];
+        visualPrimary = 0;
+        visualAims = [toEnd ? int.MaxValue : -1];
+        blockColumns = (TextNavigation.VisualColumn(text, from, tab), TextNavigation.VisualColumn(text, to.Offset, tab), toEnd);
+        blockAgain = null;
+        ChangeMade? before = lastChange;
+        bool carried = jumpCarried;
+        // A jump's delete or change goes to register 1 however little it takes, the block's too.
+        jumpCarried = carried || IsJump(command);
+        VimResult result;
+        try
+        {
+            result = VisualChange(command with { Count = 0 }, op switch { "g~" => "~", "gu" => "u", "gU" => "U", _ => op }, text, view);
+        }
+        finally
+        {
+            jumpCarried = carried;
+        }
+        (lastVisual, blockAgain) = (visual, again);
+        foreach ((char name, int? at) in new[] { ('<', low), ('>', high) })
+        {
+            if (at is { } place)
+            {
+                view.SetMark(name, place, text);
+            }
+            else
+            {
+                view.EraseMark(name);
+            }
+        }
+        changeExtent = null;
+        lastChange = !ReferenceEquals(lastChange, before) && lastChange is { } made ? made with { Count = command.Count, Visual = null } : lastChange;
+        inserting = inserting is { } session ? session with { Count = command.Count } : null;
+        return result;
     }
 
     /// <summary>An operator done over the stretches it takes at the carets, the text it took kept in the registers; a
@@ -83,15 +149,15 @@ public sealed partial class Vim
         };
         // An emptied text gives the registers nothing, as Vim's empty buffer gives them nothing.
         bool emptied = text.Length == 0 || intoEmptied;
-        // ]] from past a last } line's start takes a text of nothing into them, as Vim's does.
-        bool takesNothing = command.Name == "]]" && !emptied && stretches.All(t => !t.Lines && t.End == t.Start && t.Start > text.GetLineStart(t.First));
+        // ]] from past a last } line's start takes a text of nothing into them, as Vim's does, but forced characterwise it leaves them.
+        bool takesNothing = command.Name == "]]" && command.Forced is null && !emptied && stretches.All(t => !t.Lines && t.End == t.Start && t.Start > text.GetLineStart(t.First));
         // Nothing taken leaves them, but changing an empty line's place (or one empty line's sentence) empties one; blocks take pieces.
         bool empty = !takesNothing && (emptied || !(block && (op == "c" || (lines is { } over && over.Bottom > over.Top)))
             && stretches.All(t => !t.Lines && t.End == t.Start && !(op == "c" && VimMotions.LineOf(text, t.Start).Length == 0
                 && (t.Inclusive || (command.Name is "i" or "a" && command.Argument == "s" && VimMotions.LastLine(text, breakEnds) == 0)))));
         if (op is "d" or "c" && !empty)
         {
-            Registers.Delete(command.Register, taken, Jumps.Contains(command.Name) || jumpCarried);
+            Registers.Delete(command.Register, taken, IsJump(command) || jumpCarried);
             EraseMarks(text, stretches, op == "c", view);
         }
         else if (op == "y")
