@@ -270,7 +270,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   edit `WebServers/package.json`, `npm install --package-lock-only --ignore-scripts`, the notices' "Inside web/").
 - `Passenger.Roslyn.Extension`: Passenger's handlers inside Roslyn's server (`src/Publicize.targets`); a handler reads
   the solution, never changes it; a document's root and semantic model are read together through `SyntaxReads.BoundAsync`.
-- `Passenger.Host`: MSBuild in a process per SDK and global.json (`ProjectHosts`); `hold` keeps design-time builds off
+- `Passenger.Host`: MSBuild in a process per SDK and global.json (`ProjectHosts`); a design-time build's global properties reach every build it runs, so none is one such a build refuses (never `UseAppHost=false`; the apphost kept unmade by `ComputeNETCoreBuildOutputFiles=false`), and what any of them logs is the built project's, said from the logging project's file (`DesignTimeBuilds`); Inspect's answers kept through `KeptAnswers`, checked outside its lock; `hold` keeps design-time builds off
   while Passenger builds (Windows lets one writer have a file); a round of design-time builds ends once the processes its session started are gone (`SessionProcesses`), and a folder let go of for a move or delete holds back every project that reaches it (`FolderBuilds.Reaches`). File-based programs `ProgramFiles`; `dotnet run-api`
   decodes a directive's text once and writes it unescaped: `#:ref`'s metadata is the real file, a Compile's Include is
   read again by MSBuild.
