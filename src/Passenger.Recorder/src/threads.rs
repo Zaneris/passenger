@@ -3,7 +3,7 @@
 //! calls however long ago they began. A slot is the thread's alone; only taking one is shared.
 
 use crate::layout::{frame, header, holding, thread};
-use crate::region::Region;
+use crate::region::{Plain, Region};
 use core::sync::atomic::Ordering;
 
 /// A thread's slot, by its offset in the region.
@@ -25,6 +25,38 @@ pub struct Open {
     pub holds: u8,
     pub held: u64,
 }
+
+/// An open call as the region lays it, read and written whole.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct Frame {
+    position: u64,
+    address: u64,
+    function: u32,
+    depth: u16,
+    recorded: u8,
+    holds: u8,
+    this: u64,
+    held: u64,
+}
+
+// Integers alone, with no padding: every bit pattern is a Frame.
+unsafe impl Plain for Frame {}
+
+const _: () = assert!(
+    core::mem::size_of::<Frame>() == frame::SIZE
+        && core::mem::offset_of!(Frame, position) == frame::POSITION
+        && core::mem::offset_of!(Frame, address) == frame::ADDRESS
+        && core::mem::offset_of!(Frame, function) == frame::FUNCTION
+        && core::mem::offset_of!(Frame, depth) == frame::DEPTH
+        && core::mem::offset_of!(Frame, recorded) == frame::RECORDED
+        && core::mem::offset_of!(Frame, holds) == frame::HOLDS
+        && core::mem::offset_of!(Frame, this) == frame::THIS
+        && core::mem::offset_of!(Frame, held) == frame::HELD
+);
+
+/// How many open calls a return looks through, the newest first, for its own: those above it left unheard.
+const UNHEARD_REACH: u32 = 8;
 
 /// What a return or an unwind found: the call it closes, if its slot held it.
 pub enum Closed {
@@ -96,16 +128,16 @@ impl Threads {
     }
 
     fn read(&self, at: usize) -> Open {
-        let r = self.region;
+        let read: Frame = self.region.read(at);
         Open {
-            position: r.u64(at + frame::POSITION),
-            address: r.u64(at + frame::ADDRESS),
-            function: r.u32(at + frame::FUNCTION),
-            depth: r.u16(at + frame::DEPTH),
-            recorded: r.u8(at + frame::RECORDED) != 0,
-            this: r.u64(at + frame::THIS),
-            holds: r.u8(at + frame::HOLDS),
-            held: r.u64(at + frame::HELD),
+            position: read.position,
+            address: read.address,
+            function: read.function,
+            depth: read.depth,
+            recorded: read.recorded != 0,
+            this: read.this,
+            holds: read.holds,
+            held: read.held,
         }
     }
 
@@ -122,8 +154,8 @@ impl Threads {
         if depth == 0 {
             return 0;
         }
-        let top = self.read(self.frame_at(slot, depth - 1));
-        top.depth.saturating_add(top.recorded as u16)
+        let top = self.frame_at(slot, depth - 1);
+        self.region.u16(top + frame::DEPTH).saturating_add((self.region.u8(top + frame::RECORDED) != 0) as u16)
     }
 
     /// Opens a call; false where it is deeper than the slot holds, which the thread then counts until it returns. Calls
@@ -134,8 +166,8 @@ impl Threads {
         let mut depth = self.region.u32(slot.0 + thread::DEPTH);
         if open.address != 0 {
             while depth > 0 && self.region.u32(slot.0 + thread::DEEPER) == 0 {
-                let below = self.read(self.frame_at(slot, depth - 1));
-                if below.address == 0 || below.address > open.address {
+                let below = self.region.u64(self.frame_at(slot, depth - 1) + frame::ADDRESS);
+                if below == 0 || below > open.address {
                     break;
                 }
                 depth -= 1;
@@ -151,14 +183,17 @@ impl Threads {
         if r.u8(at + frame::HOLDS) == holding::HANDLE {
             let_go(r.u64(at + frame::HELD));
         }
-        r.set_u64(at + frame::POSITION, open.position);
-        r.set_u64(at + frame::ADDRESS, open.address);
-        r.set_u32(at + frame::FUNCTION, open.function);
-        r.set_u16(at + frame::DEPTH, open.depth);
-        r.set_u8(at + frame::RECORDED, open.recorded as u8);
-        r.set_u64(at + frame::THIS, open.this);
-        r.set_u8(at + frame::HOLDS, open.holds);
-        r.set_u64(at + frame::HELD, open.held);
+        let written = Frame {
+            position: open.position,
+            address: open.address,
+            function: open.function,
+            depth: open.depth,
+            recorded: open.recorded as u8,
+            holds: open.holds,
+            this: open.this,
+            held: open.held,
+        };
+        r.write(at, written);
         r.set_u32(slot.0 + thread::DEPTH, depth + 1);
         true
     }
@@ -172,15 +207,26 @@ impl Threads {
             return Closed::Deep;
         }
         let depth = self.region.u32(slot.0 + thread::DEPTH);
-        for below in 0..depth.min(8) {
+        for below in 0..depth.min(UNHEARD_REACH) {
             let index = depth - 1 - below;
             let at = self.frame_at(slot, index);
-            if self.read(at).function == function {
+            if self.region.u32(at + frame::FUNCTION) == function {
                 self.region.set_u32(slot.0 + thread::DEPTH, index);
                 return Closed::Call(self.take_open(at));
             }
         }
         Closed::None
+    }
+
+    /// Whether a call of `function` may go unopened on `slot`, its return and its unwind closing nothing: no open call of
+    /// `function` lies where a return (`pop`) or an unwind looks, nor any call deeper than the slot holds, whose count a
+    /// return would take.
+    pub fn passes_unopened(&self, slot: Slot, function: u32) -> bool {
+        if self.region.u32(slot.0 + thread::DEEPER) != 0 {
+            return false;
+        }
+        let depth = self.region.u32(slot.0 + thread::DEPTH);
+        (0..depth.min(UNHEARD_REACH)).all(|below| self.region.u32(self.frame_at(slot, depth - 1 - below) + frame::FUNCTION) != function)
     }
 
     /// Closes the newest open call where the runtime unwinds the frame of `function`, matched by whom it calls: an
@@ -195,7 +241,7 @@ impl Threads {
             return Closed::None;
         }
         let at = self.frame_at(slot, depth - 1);
-        if matches(self.read(at).function) {
+        if matches(self.region.u32(at + frame::FUNCTION)) {
             self.region.set_u32(slot.0 + thread::DEPTH, depth - 1);
             return Closed::Call(self.take_open(at));
         }

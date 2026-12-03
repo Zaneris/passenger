@@ -136,7 +136,7 @@ impl Calls {
 
     /// Whether the function at `entry` is a state machine's MoveNext.
     fn is_state_machine(&self, entry: usize) -> bool {
-        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::STATE_MACHINE != 0
+        self.region.u32(entry + function::FLAGS) as u8 & plan_flags::STATE_MACHINE != 0
     }
 
     /// A call of function `index` entered on `slot` at `now` (the coarse clock's), its frame at `frame`; `moment` and
@@ -155,15 +155,20 @@ impl Calls {
     ) {
         let r = self.region;
         let entry = plans::entry(r, index);
-        let depth = self.threads.depth_now(slot);
         if self.is_state_machine(entry) {
             let mut ranges = [Range::NONE; MOST_VALUES];
             let count = if r.state() & state::RECORDING != 0 { read(&mut ranges).count.min(MOST_VALUES) } else { 0 };
-            self.resumed(slot, index, frame, moment, depth, &ranges[..count], heap);
+            self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), &ranges[..count], heap);
             return;
         }
+        let recorded = self.records(entry, now);
+        // A call left out adds no depth to what it calls, so it is opened only where its return would close another.
+        if !recorded && self.threads.passes_unopened(slot, index) {
+            return;
+        }
+        let depth = self.threads.depth_now(slot);
         let mut position = NO_POSITION;
-        if self.records(entry, now) {
+        if recorded {
             let moment = moment();
             let mut read_into = [Range::NONE; MOST_VALUES];
             let values = read(&mut read_into);
@@ -406,7 +411,7 @@ pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{aligned, module, plan_flags, record, value};
+    use crate::layout::{aligned, module, plan_flags, record, thread, value};
     use crate::ring::tests::{TestRegion, records, region};
 
     /// A region whose module 0x7000 plans method 1 (static, an int and a string, returning an int) and method 2 (an
@@ -609,6 +614,35 @@ mod tests {
         assert_eq!((read.get(), timed.get(), returned.get()), (3, 3, 3), "a call past the limit had its values or its time read, costing what a recorded one does");
         assert_eq!(records(test.region, 0).len(), 6, "three calls and their returns");
         assert_eq!(calls.threads.depth_now(slot), 0, "every call closed, recorded or not");
+    }
+
+    #[test]
+    fn a_call_left_out_opens_nothing_but_inside_a_call_of_its_own_method_whose_return_it_would_close() {
+        let test = planned();
+        let r = test.region;
+        r.set_u32(header::LIMIT, 1);
+        let calls = Calls::new(r, 1_000_000_000);
+        let slot = calls.threads.take(42, 1).expect("a slot");
+        let this = [0u8; 8];
+        let ranges = [Range { start: this.as_ptr(), length: 8 }];
+        let heap = TestHeap::of(&nothing);
+        let open = || r.u32(slot.0 + thread::DEPTH);
+        enter(&calls, slot, 0, 1, given(&ranges), &heap);
+        enter(&calls, slot, 1, 2, given(&ranges), &heap);
+        calls.leave(slot, 1, || at(3), || None, &heap);
+        enter(&calls, slot, 1, 4, given(&ranges), &heap);
+        assert_eq!(open(), 1, "a call left out, with no call of its method open, was opened");
+        calls.leave(slot, 1, || at(5), || None, &heap);
+        enter(&calls, slot, 0, 6, given(&ranges), &heap);
+        assert_eq!(open(), 2, "a call left out inside a recorded call of its method was not opened, so its return would close that one");
+        calls.leave(slot, 0, || at(7), || None, &heap);
+        calls.leave(slot, 0, || at(8), || None, &heap);
+        let read = records(r, 0);
+        assert_eq!(read.iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::CALL, record_kind::RETURN, record_kind::RETURN]);
+        let ring_at = r.u64(header::RING_OFFSET) as usize;
+        assert_eq!(r.u64(ring_at + read[3].0 as usize + record::LINK), read[0].0, "the last return closed another call than the recorded one");
+        assert_eq!(r.u64(ring_at + read[3].0 as usize + record::TIME), 8, "the recorded call closed as its inner call, left out, returned");
+        assert_eq!(open(), 0);
     }
 
     #[test]

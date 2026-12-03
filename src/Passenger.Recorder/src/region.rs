@@ -4,6 +4,12 @@
 use crate::layout::{self, header};
 use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
+/// A value read and written whole, as its bytes: a C struct of integers, every bit pattern of which is one.
+///
+/// # Safety
+/// Every bit pattern of the type's size must be a valid value of it.
+pub unsafe trait Plain: Copy + Default {}
+
 /// A view of the region at `base`, `size` bytes long, which stays mapped for as long as the program runs.
 #[derive(Clone, Copy)]
 pub struct Region {
@@ -68,6 +74,18 @@ impl Region {
     pub fn set_u64(&self, offset: usize, value: u64) {
         if self.holds(offset, 8) {
             unsafe { (self.at(offset) as *mut u64).write_unaligned(value) }
+        }
+    }
+
+    /// The plain value at `offset`, every bit pattern of which is a `T`; T's default where it is not inside.
+    pub fn read<T: Plain>(&self, offset: usize) -> T {
+        if self.holds(offset, core::mem::size_of::<T>()) { unsafe { (self.at(offset) as *const T).read_unaligned() } } else { T::default() }
+    }
+
+    /// Writes a plain value at `offset`, where it lies inside.
+    pub fn write<T: Plain>(&self, offset: usize, value: T) {
+        if self.holds(offset, core::mem::size_of::<T>()) {
+            unsafe { (self.at(offset) as *mut T).write_unaligned(value) }
         }
     }
 
