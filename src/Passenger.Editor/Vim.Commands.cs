@@ -438,7 +438,8 @@ public sealed partial class Vim
     /// <summary>Opens the closed fold a motion took a cursor to from <paramref name="from"/>, where the motion opens one.</summary>
     private void OpenLanded(string motion, TextSnapshot text, int from, int to, IVimView view)
     {
-        if (folded.Count == 0)
+        // Keys a macro or :normal presses open none, as Vim's 'foldopen' passes over keys not typed.
+        if (folded.Count == 0 || Playing)
         {
             return;
         }

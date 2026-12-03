@@ -171,7 +171,10 @@ public sealed partial class Vim(VimRegisters registers)
         {
             Mode = VimMode.Normal;
             pending.Clear();
-            return new VimResult(true, SelectionSet.Single(text.GetLineStart(Math.Clamp(VimMotions.LastLine(text, breakEnds) - goLine, 0, VimMotions.LastLine(text, breakEnds)))));
+            // The line's start, j and k aiming on at the column they aimed at before.
+            int aim = wantedFor is { } known && known.SameAs(selections) && wanted.Length > selections.PrimaryIndex ? wanted[selections.PrimaryIndex]
+                : AimFrom(text, selections.Primary.Caret, view.Indent.TabWidth);
+            return Aimed(SelectionSet.Single(text.GetLineStart(Math.Clamp(VimMotions.LastLine(text, breakEnds) - goLine, 0, VimMotions.LastLine(text, breakEnds)))), [aim]);
         }
         return Take(key, text, selections, view);
     }

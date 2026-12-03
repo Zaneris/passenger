@@ -184,6 +184,8 @@ public sealed partial class VimTests
             (3, 5, "dvj"), (3, 5, "dVw"), (3, 5, "d<C-v>j"), (7, 5, "dvk"), (7, 5, "d<C-v>k"),
             // An object on a fold takes it whole, words going on from its end as from one word, and one of nothing takes nothing.
             (3, 10, "diw"), (3, 10, "yiw"), (3, 10, "d2iw"), (3, 5, "ya("), (3, 10, "di("), (3, 10, "gUiw"), (3, 5, "ciwz<Esc>"), (3, 5, "yv2iw"),
+            // :3normal runs on line 3 alone and :3,3normal on the fold; keys :normal presses open no fold, j aiming on at the column it aimed at.
+            (3, 5, ":3normal Az<CR>"), (3, 5, ":3,3normal Az<CR>"), (3, 5, ":.normal Az<CR>"), (2, 1, ":4normal 0<CR>j"), (7, 5, ":2normal j<CR>"),
         }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
         // A paragraph's lines take a fold at either end; a sentence's at its start and at an end within a line.
         Folding(Paragraphs, [(2, 5)], 2, 1, "dip"),
@@ -917,7 +919,7 @@ public sealed partial class VimTests
             {
                 // What the key did lands before the keys it presses, as the editor follows a result before replaying.
                 (text, carets) = Applied(result, text, carets, view);
-                (text, carets) = Drive(vim, text, carets, replay, view, seen);
+                (text, carets) = Played(vim, text, carets, replay, view, seen);
                 continue;
             }
             if (result.Request is { Kind: VimRequestKind.Commands, Path: { } line })
@@ -928,7 +930,7 @@ public sealed partial class VimTests
                     seen.UnionWith(ran.Action is not null || ran.Request is not null ? [Asked] : []);
                     if (ran.Replay is { } keysOf)
                     {
-                        (text, carets) = Drive(vim, text, carets, keysOf, view, seen);
+                        (text, carets) = Played(vim, text, carets, keysOf, view, seen);
                     }
                     (text, carets) = Applied(ran, text, carets, view);
                     carets = Vim.Settled(text, carets, view.KeepsFinalLineBreak);
@@ -962,6 +964,22 @@ public sealed partial class VimTests
         }
         Observe(text, seen);
         return (text, carets);
+    }
+
+    /// <summary>Keys a result presses (a macro's, :normal's) driven as the editor presses them, as played, not typed.</summary>
+    private static (TextSnapshot Text, SelectionSet Carets) Played(Vim vim, TextSnapshot text, SelectionSet carets, IEnumerable<string> keys, VimTextView view,
+        HashSet<string> seen)
+    {
+        bool playing = vim.Playing;
+        vim.Playing = true;
+        try
+        {
+            return Drive(vim, text, carets, keys, view, seen);
+        }
+        finally
+        {
+            vim.Playing = playing;
+        }
     }
 
     /// <summary>A key that asked the host for what only a window does.</summary>
