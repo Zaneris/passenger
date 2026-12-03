@@ -154,6 +154,8 @@ public sealed partial class VimTests
             (2, 1, ":5d<CR>"), (2, 1, ":2,3d<CR>"), (2, 1, ":4,7d<CR>"), (3, 5, ":.,+1d<CR>"), (3, 5, ":.+1d<CR>"), (2, 1, ":3,4+2d<CR>"),
             (3, 5, ":y<CR>"), (3, 5, ":t.<CR>"), (2, 1, ":7m4<CR>"), (3, 5, ":m0<CR>"), (2, 1, ":2,3><CR>"), (3, 5, ":j<CR>"), (2, 1, ":3j<CR>"),
             (3, 5, ":s/x/z/<CR>"), (2, 1, ":g/x/d<CR>"), (2, 1, ":5<CR>"),
+            // A case begins with no pattern of the cases before it, a substitute's either, so n, N and dn find nothing to go to.
+            (3, 5, "n"), (3, 5, "dn"), (7, 5, "N"),
             // Block mode takes a fold whole as the other visual modes do, j and k keeping the column they aim for.
             (3, 5, "<C-v>d"), (3, 5, "<C-v>k"), (3, 5, "<C-v>j"), (2, 1, "<C-v>jd"), (7, 5, "<C-v>kd"), (7, 5, "<C-v>kk"), (7, 5, "<C-v>kj"),
             (2, 1, "<C-v>jIz<Esc>"), (3, 5, "<C-v>Az<Esc>"), (2, 1, "<C-v>j$d"), (7, 5, "<C-v>kl"), (7, 5, "vkk"), (1, 4, "vjjk"),
@@ -723,6 +725,7 @@ public sealed partial class VimTests
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor
+              silent! s/\%0l//e
               let @/ = ''
               call setcharsearch({'char': ''})
               silent! call feedkeys(c.keys, 'xt')
@@ -811,9 +814,8 @@ public sealed partial class VimTests
               for r in s:registers
                 call setreg(r, [], 'c')
               endfor
-              let @/ = ''
               call setcharsearch({'char': ''})
-              call feedkeys(c.keys . "\<Cmd>call Left()\<CR>\<Cmd>call Ended()\<CR>\<Esc>\<Cmd>call Next()\<CR>", 't')
+              call feedkeys("\<Cmd>silent! s/\\%0l//e\<CR>\<Cmd>let @/ = ''\<CR>" . c.keys . "\<Cmd>call Left()\<CR>\<Cmd>call Ended()\<CR>\<Esc>\<Cmd>call Next()\<CR>", 't')
             endfunction
             call Next()
             """);
