@@ -103,9 +103,11 @@ public sealed class PropertyRow : Grid
     {
         values.RemoveAll(c => !Children.Contains(c));
         under.RemoveAll(c => !Children.Contains(c));
-        double column = columns?.NameColumn ?? 0;
         double before = Before;
-        Stacked = column > 0 && columns!.Needs(Label.Text ?? string.Empty, before) > column + 0.5;
+        // Measured first, in the list's font as it is now, which may fit the column anew.
+        double needs = columns?.Needs(Label.Text ?? string.Empty, before) ?? 0;
+        double column = columns?.NameColumn ?? 0;
+        Stacked = column > 0 && needs > column + 0.5;
         ColumnDefinitions[0].Width = Stacked ? new GridLength(before) : column > 0 ? new GridLength(column) : editor ? NameByEditor : NameByWords;
         ColumnDefinitions[1].Width = column > 0 ? new GridLength(1, GridUnitType.Star) : editor ? ByEditor : ByWords;
         // Under its name, a value of no words takes no line.
