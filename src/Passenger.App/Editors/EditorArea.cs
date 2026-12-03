@@ -305,6 +305,13 @@ public sealed partial class EditorArea : UserControl
 
     internal void HiddenTabsAsked(EditorGroup group) => HiddenTabsRequested?.Invoke(this, group);
 
+    /// <summary>A group's tabs changed: what tells each tab apart from another of its name may have too.</summary>
+    internal void TabsChanged()
+    {
+        NamesChanged?.Invoke(this, EventArgs.Empty);
+        TitleWindows();
+    }
+
     /// <summary>Whether the window's previewer draws an open XAML file.</summary>
     public Func<OpenDocument, bool> HasXamlPreview { get; set; } = _ => false;
 
@@ -348,6 +355,56 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>The mark of the database connection a tab works on (a table's data, a console), which its tab shows.</summary>
     public Func<OpenDocument, Database.DatabaseMark>? MarkOf { get; set; }
+
+    /// <summary>The name of the project a file is in, as the window's session reads its projects; null for a file in none.</summary>
+    public Func<string, string?>? ProjectNameOf { get; set; }
+
+    /// <summary>Raised as what tells a file's tab apart from another of its name may have changed (<see cref="ToldApart"/>):
+    /// a tab opened, closed or moved to another group, a file moved, or the projects read again.</summary>
+    public event EventHandler? NamesChanged;
+
+    /// <summary>The projects were read again, which may name another project for an open file.</summary>
+    public void ProjectsChanged() => NamesChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>A file's name as a window's title names it, told apart from another tab's of its name (<see cref="ToldApart"/>):
+    /// "Program.cs (Shop.Web)".</summary>
+    public Words NameOf(OpenDocument document) =>
+        ToldApart(document) is { } apart ? EditorWords.FileToldApart(Words.Verbatim(document.Name), Words.Verbatim(apart)) : Words.Verbatim(document.Name);
+
+    /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
+    /// editor window's name it: its project, where each of them is another project's; else the end of its folder's path that
+    /// none of theirs ends with ("Models", "Shop/Models"). Null where no other tab shows a file of its name.</summary>
+    public string? ToldApart(OpenDocument document)
+    {
+        if (document is not { Diff: null, Tool: null, DatabaseTab: null })
+        {
+            return null;
+        }
+        List<OpenDocument> named = [.. TabDocuments.Where(d => d is { Diff: null, Tool: null, DatabaseTab: null } && d != document
+            && string.Equals(d.Name, document.Name, StringComparison.OrdinalIgnoreCase))];
+        if (named.Count == 0)
+        {
+            return null;
+        }
+        if (ProjectNameOf is { } projectOf && projectOf(document.Path) is { } project
+            && named.All(d => projectOf(d.Path) is { } other && !string.Equals(other, project, StringComparison.OrdinalIgnoreCase)))
+        {
+            return project;
+        }
+        string[] folders = Folders(document.Path);
+        List<string[]> others = [.. named.Select(d => Folders(d.Path))];
+        for (int ending = 1; ending <= folders.Length; ending++)
+        {
+            string mine = string.Join('/', folders[^ending..]);
+            if (others.All(o => !string.Equals(string.Join('/', o[^Math.Min(ending, o.Length)..]), mine, StringComparison.OrdinalIgnoreCase)))
+            {
+                return mine;
+            }
+        }
+        return null;
+
+        static string[] Folders(string path) => Path.GetDirectoryName(path)?.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries) ?? [];
+    }
 
     /// <summary>Whether a tab's close waits on a question of its own (a table's changes not submitted, a console's open
     /// transaction), which closes the tab again once answered: true where it does.</summary>
@@ -1137,6 +1194,7 @@ public sealed partial class EditorArea : UserControl
             document.MoveTo(PathNames.Moved(document.Path, move.From, move.To));
         }
         told?.Invoke(this, move);
+        NamesChanged?.Invoke(this, EventArgs.Empty);
         TitleWindows();
         if (Active is { } shown && move.Documents.Contains(shown))
         {

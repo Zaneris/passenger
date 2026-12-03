@@ -54,7 +54,49 @@ public sealed class EditorTabsTests : IDisposable
         Flow.StepApart<EditorTabsTests>("close Tabs to the Right and Close Other Tabs end showing the tab they were chosen on", t => t.Close_Tabs_to_the_Right_and_Close_Other_Tabs_end_showing_the_tab_they_were_chosen_on());
         Flow.StepApart<EditorTabsTests>("unsplit joins a split into the group worked in and Unsplit All joins every split keeping each tab and its caret", t => t.Unsplit_joins_a_split_into_the_group_worked_in_and_Unsplit_All_joins_every_split_keeping_each_tab_and_its_caret());
         Flow.StepApart<EditorTabsTests>("the button at the strip's end lists the tabs out of its sight and goes to the one chosen", t => t.The_button_at_the_strips_end_lists_the_tabs_out_of_its_sight_and_goes_to_the_one_chosen());
+        Flow.StepApart<EditorTabsTests>("tabs of one name are told apart by their project or folder in the strip and the title until one closes", t => t.Tabs_of_one_name_are_told_apart_by_their_project_or_folder_in_the_strip_and_the_title_until_one_closes());
     }
+
+    /// <summary>Two Program.cs of two projects show each project's name after theirs, two Item.cs of one project their
+    /// folders, and the window's title says which is shown; a file of a name no other tab shows says nothing more, and
+    /// once one of two closes the other says nothing more either.</summary>
+    private void Tabs_of_one_name_are_told_apart_by_their_project_or_folder_in_the_strip_and_the_title_until_one_closes()
+    {
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(1);\n");
+        TestFolders.Write(folder, "App/Models/Item.cs", "class Item { }\n");
+        TestFolders.Write(folder, "App/Views/Item.cs", "class ItemView { }\n");
+        TestFolders.Write(folder, "Web/Shop.Web.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Web/Program.cs", "System.Console.WriteLine(2);\n");
+        MainWindow window = new() { Width = 1400, Height = 800, StateFolder = settings, StartsLanguageServer = false };
+        window.Show();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        foreach (string file in (string[])["One.cs", "App/Program.cs", "App/Models/Item.cs", "App/Views/Item.cs", "Web/Program.cs"])
+        {
+            window.OpenFile(Path.Combine(folder, file));
+        }
+        Ui.Settle();
+        EditorGroup group = window.EditorArea.ActiveGroup;
+        string name = Path.GetFileName(folder);
+        Assert.Equal(["One.cs", "Program.cs App", "Item.cs Models", "Item.cs Views", "Program.cs Shop.Web"], Told(group));
+        Assert.True(window.Title == $"{name} – Program.cs (Shop.Web)", $"The window's title reads \"{window.Title}\" with Shop.Web's Program.cs shown beside App's");
+
+        window.EditorArea.CloseTab(group, window.EditorArea.Documents.Single(d => d.Path.EndsWith(Path.Combine("App", "Program.cs"), StringComparison.Ordinal)));
+        Ui.Settle();
+        Assert.Equal(["One.cs", "Item.cs Models", "Item.cs Views", "Program.cs"], Told(group));
+        Assert.True(window.Title == $"{name} – Program.cs", $"The window's title reads \"{window.Title}\" once the other Program.cs closed");
+        window.Close();
+    }
+
+    /// <summary>Each tab's name, in the strip's order, with what tells it apart after it where it shows that.</summary>
+    private static string[] Told(EditorGroup group) =>
+        [.. group.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab)).Select(tab =>
+        {
+            TextBlock[] words = [.. tab.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            string named = words.First(t => t.Classes.Contains(StyleClasses.TabName)).Text ?? string.Empty;
+            return words.FirstOrDefault(t => t.Classes.Contains(StyleClasses.Muted))?.Text is { } apart ? $"{named} {apart}" : named;
+        })];
 
     private void A_pinned_tab_stands_left_with_a_pin_stays_through_Close_Others_and_Close_All_and_comes_back_pinned_with_the_folder()
     {

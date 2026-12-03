@@ -66,6 +66,11 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
         <target state="translated" state-qualifier="leveraged-mt">{folder} – {file}</target>
         <note>An editor window's title: the open folder's name, then the name of the file its editors last worked in.</note>
       </trans-unit>
+      <trans-unit id="FileToldApart">
+        <source>{file} ({apart})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({apart})</target>
+        <note>A file's name in a window's title where another tab shows a file of the same name: {file} the name (Program.cs), {apart} what tells it apart, its project's name or the end of its folder's path (Shop.Web, Models).</note>
+      </trans-unit>
       <trans-unit id="Preview">
         <source>Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Anteprima</target>

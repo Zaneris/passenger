@@ -103,6 +103,7 @@ public sealed class EditorGroup : DockPanel
     public EditorGroup(EditorArea area)
     {
         this.area = area;
+        tabs.CollectionChanged += (_, _) => area.TabsChanged();
         Editor = new CodeEditor { IsVisible = false };
         Gutter = new EditorGutter(Editor);
         Find = new FindBar { [DockProperty] = Dock.Top };
@@ -1022,6 +1023,8 @@ public sealed class EditorGroup : DockPanel
     {
         RowIcon icon = new();
         TextBlock name = new() { Classes = { StyleClasses.TabName }, VerticalAlignment = VerticalAlignment.Center };
+        // What tells it apart from another tab of its file's name, muted after the name.
+        TextBlock told = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Ellipse modified = new() { Classes = { StyleClasses.Modified }, Width = 7, Height = 7 };
         Button close = ToolButtons.Small(IconKeys.Close, SharedWords.Close);
         close.Classes.Add(StyleClasses.TabClose);
@@ -1043,14 +1046,14 @@ public sealed class EditorGroup : DockPanel
                 Children =
                 {
                     Docked(icon, Dock.Left, 0), Docked(ends, Dock.Right, 6), Docked(pin, Dock.Right, 6), Docked(production, Dock.Right, 6),
-                    Docked(readOnly, Dock.Right, 6), Docked(name, Dock.Left, 6),
+                    Docked(readOnly, Dock.Right, 6), Docked(told, Dock.Right, 6), Docked(name, Dock.Left, 6),
                 },
             }
             : new ShrinkingRow
             {
                 Spacing = Gaps.Small,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { icon, name, production, readOnly, pin, ends },
+                Children = { icon, name, told, production, readOnly, pin, ends },
             });
         OpenDocument? Shown() => (border.DataContext as EditorTab)?.Document;
         close.Click += (_, e) =>
@@ -1074,6 +1077,8 @@ public sealed class EditorGroup : DockPanel
             OpenDocument document = tab.Document;
             // A tool window's tab says its window's words, again as the language changes.
             ShownWords.Set(name, TextBlock.TextProperty, document.Tool?.Window.Title ?? Words.Verbatim(document.Title));
+            told.Text = area.ToldApart(document);
+            told.IsVisible = told.Text is not null;
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
             ShownWords.Set(border, ToolTip.TipProperty, document.Tool?.Window.Title ?? (document.DatabaseTab is not null ? Words.Verbatim(document.Title)
@@ -1088,6 +1093,13 @@ public sealed class EditorGroup : DockPanel
             pin.IsVisible = tab.IsPinned;
         }
         void OnCurrentChanged(object? sender, EventArgs e) => border.Classes.Set(StyleClasses.Elsewhere, !IsCurrent);
+        void OnNamesChanged(object? sender, EventArgs e)
+        {
+            if (border.DataContext is EditorTab tab)
+            {
+                Paint(tab);
+            }
+        }
         void OnFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (border.DataContext is not EditorTab tab)
@@ -1127,6 +1139,7 @@ public sealed class EditorGroup : DockPanel
         {
             onStrip = true;
             CurrentChanged += OnCurrentChanged;
+            area.NamesChanged += OnNamesChanged;
             Follow();
             border.Classes.Set(StyleClasses.Elsewhere, !IsCurrent);
         };
@@ -1134,6 +1147,7 @@ public sealed class EditorGroup : DockPanel
         {
             onStrip = false;
             CurrentChanged -= OnCurrentChanged;
+            area.NamesChanged -= OnNamesChanged;
             Follow();
         };
         ContextMenu menu = new();

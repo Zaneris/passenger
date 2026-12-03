@@ -148,6 +148,9 @@ public partial class MainWindow : IdeWindow
             }
         };
         Editors.ActiveChanged += (_, _) => UpdateStatus();
+        // A tab of the same name opened or closed: the title tells the file shown apart, or no longer needs to.
+        Editors.NamesChanged += (_, _) => ShowTitle();
+        Editors.ProjectNameOf = path => session.ProjectOf(path)?.Name;
         Editors.ActiveChanged += (_, _) => session.CSharp?.FollowIndent(Editors.Active);
         Editors.ActiveChanged += (_, _) => session.CSharp?.Shown(Editors.Active);
         // The indent widget and the line break follow a file's .editorconfig changed, or its save; the context widget, its contexts.
@@ -1422,9 +1425,9 @@ public partial class MainWindow : IdeWindow
     {
         string? named = Folder is not { } folder ? null : session.Workspace?.Name ?? Path.GetFileName(folder);
         OpenDocument? shown = Editors.ShownInMain;
-        string? file = shown is null ? null : shown.Tool is null && shown.DatabaseTab is null ? shown.Name : shown.Title;
+        Words? file = shown is null ? null : shown.Tool is null && shown.DatabaseTab is null ? Editors.NameOf(shown) : Words.Verbatim(shown.Title);
         this[ShownWords.TitleProperty] = file is null ? named is null ? Passenger.App.Welcome.WelcomeWords.WelcomeTitle : Words.Verbatim(named)
-            : named is null ? Words.Verbatim(file) : WindowWords.TitleWithFile(named, file);
+            : named is null ? file : WindowWords.TitleWithFile(Words.Verbatim(named), file);
         FollowInDiscord();
     }
 
