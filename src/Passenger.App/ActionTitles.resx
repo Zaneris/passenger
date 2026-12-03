@@ -508,6 +508,42 @@
     <value>Import Data…</value>
     <comment>The title of the action app.database.import, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseTableReadAgain" xml:space="preserve">
+    <value>Read Table Data Again</value>
+    <comment>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTablePreviousPage" xml:space="preserve">
+    <value>Previous Page of Table Data</value>
+    <comment>The title of the action app.database.tablePreviousPage, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableNextPage" xml:space="preserve">
+    <value>Next Page of Table Data</value>
+    <comment>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableStop" xml:space="preserve">
+    <value>Stop Reading Table Data</value>
+    <comment>The title of the action app.database.tableStop, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableFilter" xml:space="preserve">
+    <value>Apply Table Data Filter</value>
+    <comment>The title of the action app.database.tableFilter, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableClearFilter" xml:space="preserve">
+    <value>Clear Table Data Filter</value>
+    <comment>The title of the action app.database.tableClearFilter, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseDiagramReadAgain" xml:space="preserve">
+    <value>Read Schema Diagram Again</value>
+    <comment>The title of the action app.database.diagramReadAgain, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseDiagramLayOut" xml:space="preserve">
+    <value>Lay Out Schema Diagram Again</value>
+    <comment>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DependencyMapReadAgain" xml:space="preserve">
+    <value>Read Dependency Map Again</value>
+    <comment>The title of the action app.dependencyMap.readAgain, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="DatabaseDiagram" xml:space="preserve">
     <value>Show Schema Diagram</value>
     <comment>The title of the action app.database.diagram, as the menus, Find Action and its tips show it.</comment>

@@ -196,30 +196,6 @@
     <value>Value to filter by</value>
     <comment>A table tab's filter's value box, its name to a screen reader.</comment>
   </data>
-  <data name="ApplyFilter" xml:space="preserve">
-    <value>Apply Filter</value>
-    <comment>A table tab's button reading its rows through the filter.</comment>
-  </data>
-  <data name="ClearFilter" xml:space="preserve">
-    <value>Clear Filter</value>
-    <comment>A table tab's button reading its rows with no filter.</comment>
-  </data>
-  <data name="ReadAgain" xml:space="preserve">
-    <value>Read Again</value>
-    <comment>A table tab's button reading its page again.</comment>
-  </data>
-  <data name="PreviousPage" xml:space="preserve">
-    <value>Previous Page</value>
-    <comment>A table tab's button reading the page before.</comment>
-  </data>
-  <data name="NextPage" xml:space="preserve">
-    <value>Next Page</value>
-    <comment>A table tab's button reading the page after.</comment>
-  </data>
-  <data name="StopReading" xml:space="preserve">
-    <value>Stop</value>
-    <comment>A table tab's button stopping its read or write.</comment>
-  </data>
   <data name="MoreTableActions" xml:space="preserve">
     <value>More</value>
     <comment>A table tab's button opening the menu of every part of its bar.</comment>
@@ -1611,14 +1587,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="DiagramTitle" xml:space="preserve">
     <value>{schema} diagram · {connection}</value>
     <comment>A schema diagram's tab title: the schema (or database) and its connection.</comment>
-  </data>
-  <data name="ReadSchemaAgain" xml:space="preserve">
-    <value>Read the Schema Again</value>
-    <comment>A schema diagram's button reading its tables again.</comment>
-  </data>
-  <data name="LayOutAgain" xml:space="preserve">
-    <value>Lay Out Again</value>
-    <comment>A schema diagram's button laying its boxes out again, forgetting where the person left them.</comment>
   </data>
   <data name="ColumnNotNull" xml:space="preserve">
     <value>{type} not null</value>

@@ -373,6 +373,7 @@ public sealed partial class DatabaseTests
                 TextBlock zoomShown = window.EditorArea.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown" && t.IsEffectivelyVisible);
                 Assert.True(zoomShown.Text == Numbers.Percent(canvas.Zoom * 100, 0).Shown && canvas.Zoom > 1,
                     $"Zoomed in, the diagram is at {canvas.Zoom:P0} and its bar says '{zoomShown.Text}', where its zoom is shown as every zoomed view's is");
+                Assert.True(window.Perform(AppActions.DatabaseDiagramLayOut), $"Lay Out Schema Diagram Again did not run: {Ui.Said(window)}");
                 // Copied as Mermaid, as Aspire's graph is: a table an entity, a foreign key a line from the table it refers to.
                 Ui.Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseDiagramMermaid));
                 string mermaid = window.Copied.FirstOrDefault().Text ?? string.Empty;

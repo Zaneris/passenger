@@ -232,36 +232,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Wert, nach dem gefiltert wird</target>
         <note>A table tab's filter's value box, its name to a screen reader.</note>
       </trans-unit>
-      <trans-unit id="ApplyFilter">
-        <source>Apply Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter anwenden</target>
-        <note>A table tab's button reading its rows through the filter.</note>
-      </trans-unit>
-      <trans-unit id="ClearFilter">
-        <source>Clear Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter löschen</target>
-        <note>A table tab's button reading its rows with no filter.</note>
-      </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erneut lesen</target>
-        <note>A table tab's button reading its page again.</note>
-      </trans-unit>
-      <trans-unit id="PreviousPage">
-        <source>Previous Page</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Seite</target>
-        <note>A table tab's button reading the page before.</note>
-      </trans-unit>
-      <trans-unit id="NextPage">
-        <source>Next Page</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Seite</target>
-        <note>A table tab's button reading the page after.</note>
-      </trans-unit>
-      <trans-unit id="StopReading">
-        <source>Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
-        <note>A table tab's button stopping its read or write.</note>
-      </trans-unit>
       <trans-unit id="MoreTableActions">
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">Mehr</target>
@@ -2007,16 +1977,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{schema} diagram · {connection}</source>
         <target state="translated" state-qualifier="leveraged-mt">Diagramm von {schema} · {connection}</target>
         <note>A schema diagram's tab title: the schema (or database) and its connection.</note>
-      </trans-unit>
-      <trans-unit id="ReadSchemaAgain">
-        <source>Read the Schema Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schema erneut lesen</target>
-        <note>A schema diagram's button reading its tables again.</note>
-      </trans-unit>
-      <trans-unit id="LayOutAgain">
-        <source>Lay Out Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu anordnen</target>
-        <note>A schema diagram's button laying its boxes out again, forgetting where the person left them.</note>
       </trans-unit>
       <trans-unit id="ColumnNotNull">
         <source>{type} not null</source>

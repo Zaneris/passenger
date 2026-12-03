@@ -217,11 +217,6 @@
         <target state="translated" state-qualifier="leveraged-mt">显示的边类型</target>
         <note>The filter's menu choosing which kinds of use the map draws.</note>
       </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read the Map Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">重新读取依赖关系图</target>
-        <note>The map's button reading every open level again.</note>
-      </trans-unit>
       <trans-unit id="ShowsOnceRead">
         <source>The map shows here once the C# language server has read the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器读取解决方案后，依赖关系图将显示在此处</target>

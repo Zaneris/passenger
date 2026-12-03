@@ -27,6 +27,7 @@ public partial class MainWindow
             dependencyMap = new DependencyMapView();
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
             dependencyMap.Failed += (_, why) => Refuse(why);
+            dependencyMap.ActionRequested += (_, action) => Request(action);
             return dependencyMap;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -45,6 +46,10 @@ public partial class MainWindow
         {
             WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : null,
             Menus = [new MenuPlace("Navigate", 2, 11)],
+        });
+        actions!.Add(new IdeAction(AppActions.DependencyMapReadAgain, ActionTitles.DependencyMapReadAgain, ActionGroups.Ide, _ => IdeErrors.Observe(dependencyMap!.RefreshAsync()))
+        {
+            WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
         });
     }
 

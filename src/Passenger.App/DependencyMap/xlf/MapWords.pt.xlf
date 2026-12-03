@@ -217,11 +217,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Tipos de Aresta Mostrados</target>
         <note>The filter's menu choosing which kinds of use the map draws.</note>
       </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read the Map Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ler o Mapa Novamente</target>
-        <note>The map's button reading every open level again.</note>
-      </trans-unit>
       <trans-unit id="ShowsOnceRead">
         <source>The map shows here once the C# language server has read the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">O mapa aparece aqui depois que o servidor de linguagem C# ler a solução</target>

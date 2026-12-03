@@ -181,6 +181,15 @@ public partial class MainWindow
         Table(AppActions.DatabaseRevert, ActionTitles.DatabaseRevert, table => table.Revert(), table => table.WhyNotRevert, 1);
         Table(AppActions.DatabaseAddRow, ActionTitles.DatabaseAddRow, table => table.AddRow(), table => table.WhyNotAddRow, 2, noun => ActionTitles.DatabaseAddNamedRow(noun));
         Table(AppActions.DatabaseDeleteRows, ActionTitles.DatabaseDeleteRows, table => table.DeleteRows(), table => table.WhyNotDeleteRows, 3, noun => ActionTitles.DatabaseDeleteNamedRows(noun));
+        // Reading a table's rows asks the person nothing, so an agent's call runs it too.
+        Reading(AppActions.DatabaseTableReadAgain, ActionTitles.DatabaseTableReadAgain, table => table.ReadAgain(), table => table.WhyNotRead, 0);
+        Reading(AppActions.DatabaseTablePreviousPage, ActionTitles.DatabaseTablePreviousPage, table => table.PreviousPage(), table => table.WhyNotPrevious, 1);
+        Reading(AppActions.DatabaseTableNextPage, ActionTitles.DatabaseTableNextPage, table => table.NextPage(), table => table.WhyNotNext, 2);
+        Reading(AppActions.DatabaseTableStop, ActionTitles.DatabaseTableStop, table => table.Stop(), table => table.WhyNotStop, 3);
+        Reading(AppActions.DatabaseTableFilter, ActionTitles.DatabaseTableFilter, table => table.ApplyFilter(), table => table.WhyNotFilter, 4);
+        Reading(AppActions.DatabaseTableClearFilter, ActionTitles.DatabaseTableClearFilter, table => table.ClearFilter(), table => table.WhyNotFilter, 5);
+        Diagram(AppActions.DatabaseDiagramReadAgain, ActionTitles.DatabaseDiagramReadAgain, diagram => IdeErrors.Observe(diagram.ReadAgainAsync()), 3);
+        Diagram(AppActions.DatabaseDiagramLayOut, ActionTitles.DatabaseDiagramLayOut, diagram => diagram.LayOutAgain(), 4);
         actions!.Add(new IdeAction(AppActions.DatabaseExpire, ActionTitles.DatabaseExpire, ActionGroups.Database, _ => IdeErrors.Observe(ExpireKeyAsync()))
         {
             WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : ChosenKey() is not { } chosen ? Refusals.NoRedisKey
@@ -273,6 +282,36 @@ public partial class MainWindow
                 WhyNot = _ => Editors.Active?.DatabaseTable is not { } table ? Refusals.NoDatabaseTable : why(table) ?? PersonsOwn(),
                 Menus = [new MenuPlace("Tools/Database", 2, at)],
                 TitleIn = named is null ? null : context => context.Shown?.DatabaseTable is { HoldsDocuments: true } tab ? named(tab.Noun) : title,
+            });
+        }
+
+        void Reading(string id, Words title, Action<DatabaseTableTab> run, Func<DatabaseTableTab, Words?> why, int at)
+        {
+            actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ =>
+            {
+                if (Editors.Active?.DatabaseTable is { } table)
+                {
+                    run(table);
+                }
+            })
+            {
+                WhyNot = _ => Editors.Active?.DatabaseTable is not { } table ? Refusals.NoDatabaseTable : why(table),
+                Menus = [new MenuPlace("Tools/Database", 7, at)],
+            });
+        }
+
+        void Diagram(string id, Words title, Action<SchemaDiagramTab> run, int at)
+        {
+            actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ =>
+            {
+                if (Editors.Active?.DatabaseTab is SchemaDiagramTab diagram)
+                {
+                    run(diagram);
+                }
+            })
+            {
+                WhyNot = _ => Editors.Active?.DatabaseTab is SchemaDiagramTab ? null : Refusals.NoSchemaDiagram,
+                Menus = [new MenuPlace("Tools/Database", 6, at)],
             });
         }
 

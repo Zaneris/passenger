@@ -99,7 +99,7 @@ public sealed class DependencyMapView : DockPanel
             filter,
             ToolFlow.Spring(),
             .. ZoomBar.Parts(Picture),
-            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())),
+            ToolButtons.Of(AppActions.DependencyMapReadAgain, IconKeys.Rerun, ActionTitles.DependencyMapReadAgain, action => ActionRequested?.Invoke(this, action)),
         ])));
 
         tree = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
@@ -147,6 +147,12 @@ public sealed class DependencyMapView : DockPanel
 
     /// <summary>The picture of the map.</summary>
     public MapPicture Picture { get; }
+
+    /// <summary>One of the window's actions asked by its bar's buttons.</summary>
+    public event EventHandler<string>? ActionRequested;
+
+    /// <summary>Whether it has read a level of the code, which Read Dependency Map Again reads again.</summary>
+    public bool HasRead => ask is not null;
 
     /// <summary>The tree of the nodes shown.</summary>
     public TreeList Tree => tree;

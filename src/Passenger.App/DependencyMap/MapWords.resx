@@ -184,10 +184,6 @@
     <value>Kinds of Edge Shown</value>
     <comment>The filter's menu choosing which kinds of use the map draws.</comment>
   </data>
-  <data name="ReadAgain" xml:space="preserve">
-    <value>Read the Map Again</value>
-    <comment>The map's button reading every open level again.</comment>
-  </data>
   <data name="ShowsOnceRead" xml:space="preserve">
     <value>The map shows here once the C# language server has read the solution</value>
     <comment>The map's place while the language server reads the solution.</comment>

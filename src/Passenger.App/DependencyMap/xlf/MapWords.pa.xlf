@@ -217,11 +217,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਦਿਖਾਏ ਜਾਣ ਵਾਲੇ ਐਜ ਦੀਆਂ ਕਿਸਮਾਂ</target>
         <note>The filter's menu choosing which kinds of use the map draws.</note>
       </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read the Map Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਮੈਪ ਦੁਬਾਰਾ ਪੜ੍ਹੋ</target>
-        <note>The map's button reading every open level again.</note>
-      </trans-unit>
       <trans-unit id="ShowsOnceRead">
         <source>The map shows here once the C# language server has read the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਵੱਲੋਂ ਸੋਲਿਊਸ਼ਨ ਪੜ੍ਹ ਲੈਣ 'ਤੇ ਮੈਪ ਇੱਥੇ ਦਿਖੇਗਾ</target>

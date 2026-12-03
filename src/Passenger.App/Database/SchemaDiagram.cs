@@ -66,12 +66,8 @@ public sealed class SchemaDiagramTab : IDatabaseTab
         bar.Children.AddRange([
             ToolFlow.Spring(),
             .. ZoomBar.Parts(canvas),
-            Named(ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadSchemaAgain, () => IdeErrors.Observe(ReadAgainAsync())), "DatabaseDiagramReadAgain"),
-            Named(ToolButtons.Of(IconKeys.Rollback, DatabaseWords.LayOutAgain, () =>
-            {
-                canvas.LayOutAgain();
-                keep(canvas.Places);
-            }), "DatabaseDiagramLayOut"),
+            Named(ToolButtons.Of(AppActions.DatabaseDiagramReadAgain, IconKeys.Rerun, ActionTitles.DatabaseDiagramReadAgain, request), "DatabaseDiagramReadAgain"),
+            Named(ToolButtons.Of(AppActions.DatabaseDiagramLayOut, IconKeys.Rollback, ActionTitles.DatabaseDiagramLayOut, request), "DatabaseDiagramLayOut"),
             ToolButtons.Of(AppActions.DatabaseDiagramMermaid, IconKeys.Copy, ActionTitles.DatabaseDiagramMermaid, request),
         ]);
         view.Children.Add(ToolBars.Top(bar));
@@ -82,6 +78,16 @@ public sealed class SchemaDiagramTab : IDatabaseTab
         {
             button.Name = name;
             return button;
+        }
+    }
+
+    /// <summary>Lays the boxes out as they first were, forgetting where the person left them.</summary>
+    public void LayOutAgain()
+    {
+        if (Shown is { } canvas)
+        {
+            canvas.LayOutAgain();
+            keep(canvas.Places);
         }
     }
 

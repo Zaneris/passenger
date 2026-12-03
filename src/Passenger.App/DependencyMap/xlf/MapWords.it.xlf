@@ -217,11 +217,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Tipi di arco mostrati</target>
         <note>The filter's menu choosing which kinds of use the map draws.</note>
       </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read the Map Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rileggi la mappa</target>
-        <note>The map's button reading every open level again.</note>
-      </trans-unit>
       <trans-unit id="ShowsOnceRead">
         <source>The map shows here once the C# language server has read the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">La mappa viene mostrata qui quando il server di linguaggio C# ha letto la soluzione</target>

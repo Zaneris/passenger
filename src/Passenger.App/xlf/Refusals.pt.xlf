@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma ação do Git pode ser executada aqui</target>
         <note>VCS Operations where none of the Git menu's actions can run.</note>
       </trans-unit>
+      <trans-unit id="NoDependencyMapRead">
+        <source>The Dependency Map has read nothing yet: Show Dependency Map reads it</source>
+        <target state="translated" state-qualifier="leveraged-mt">O mapa de dependências ainda não leu nada: Mostrar Mapa de Dependências o lê</target>
+        <note>Read Dependency Map Again before the Dependency Map has read any level of the code.</note>
+      </trans-unit>
       <trans-unit id="NoMemberAbove">
         <source>No member starts above the caret in the file</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum membro começa acima do cursor no arquivo</target>

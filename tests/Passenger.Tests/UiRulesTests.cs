@@ -1896,6 +1896,24 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
+    /// <summary>A button that reads something again, turns a page, stops a read, applies or clears a filter, lays a picture
+    /// out again, expands or collapses all, or begins a new session runs one of the window's actions, so Find Action, the
+    /// keymap and an agent's ide_action reach what it does: one made by its icon and words alone (ToolButtons.Of with no
+    /// action), known by what its words say it does, outside a dialog, fails here, naming its line, wherever it stands (a
+    /// tool window, a table's or a diagram's tab).</summary>
+    [Fact]
+    public void Every_button_that_reads_again_pages_stops_a_read_or_filters_runs_one_of_the_windows_actions()
+    {
+        Regex bare = new(@"\bToolButtons\.(?:Of|Toggle)\(\s*IconKeys\.\w+\s*,\s*(?:[\w.]+\.)?(\w+)\b");
+        Regex does = new(@"^(?:Read\w*Again|Previous\w*Page|Next\w*Page|Stop\w*Read\w*|ApplyFilter|ClearFilter|LayOutAgain|ExpandAll|CollapseAll|NewSession)$");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("Dialog.cs", StringComparison.Ordinal))
+            .SelectMany(f => bare.Matches(f.Text).Where(m => does.IsMatch(m.Groups[1].Value)).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(found.Length == 0, $"{found.Length} buttons run what they do by hand, so Find Action, the keymap and agents cannot reach it: make each "
+            + $"with ToolButtons.Of(action, …) over an action of the window's:\n{string.Join("\n", found)}");
+        Assert.Matches(bare, "        Button refresh = ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadAgain);");
+        Assert.Matches(does, bare.Match("            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())))));").Groups[1].Value);
+    }
+
     /// <summary>Words the window shows that trail off end in the one ellipsis, "…", however they are written: a status,
     /// a console's line, a note. An agent's words (Mcp/) and code shown as code (GDScript's varargs, a YAML document's end)
     /// are not the window's words; three dots inside words ("do...while") are not their end.</summary>

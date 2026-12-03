@@ -38,6 +38,12 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private CellGrid? grid;
     private bool disposed;
 
+    /// <summary>The bar's filter as the person set it: its column, its comparison and its value; null before the tab is made.</summary>
+    private Func<DatabaseFilter?>? filterSet;
+
+    /// <summary>Empties the bar's filter's value.</summary>
+    private Action? filterCleared;
+
     /// <param name="request">Runs one of the window's actions, as its button asks.</param>
     /// <param name="ask">Asks the person a question (its title, words and the answer that goes on), true where they agree.</param>
     /// <param name="tell">Says in the status bar what something it did of itself came to (changes reverted).</param>
@@ -145,6 +151,43 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// <summary>Why another page may not be read now: a document database's changes not written, which stand by the page's
     /// own fields, as another page of its documents may hold others in another order.</summary>
     private Words? WhyNotLeavePage => !edits.IsEmpty && DatabaseKinds.HoldsDocuments(Now.Kind) ? Refusals.DocumentChangesPending : null;
+
+    /// <summary>Why the rows may not be read again now (Read Again, a filter applied or cleared), each greying its action.</summary>
+    public Words? WhyNotRead => Busy ?? WhyNotLeavePage;
+
+    public Words? WhyNotPrevious => WhyNotRead ?? (rows?.Offset > 0 ? null : Refusals.NoPreviousPage);
+
+    public Words? WhyNotNext => WhyNotRead ?? (rows?.More == true ? null : Refusals.NoNextPage);
+
+    public Words? WhyNotStop => operation is null ? Refusals.DatabaseNotReading : null;
+
+    public Words? WhyNotFilter => WhyNotRead ?? (filterSet is null ? Refusals.DatabaseBusy : null);
+
+    /// <summary>The page shown read again, as filtered and sorted.</summary>
+    public void ReadAgain() => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter));
+
+    public void PreviousPage() => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter));
+
+    public void NextPage() => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter));
+
+    /// <summary>Stops the read or write under way.</summary>
+    public void Stop() => operation?.Cancel();
+
+    /// <summary>The first page read again through the bar's filter.</summary>
+    public void ApplyFilter()
+    {
+        if (filterSet?.Invoke() is { } set)
+        {
+            IdeErrors.Observe(LoadAsync(0, set));
+        }
+    }
+
+    /// <summary>The bar's filter emptied and the first page read again with none.</summary>
+    public void ClearFilter()
+    {
+        filterCleared?.Invoke();
+        IdeErrors.Observe(LoadAsync());
+    }
 
     /// <summary>Reads a page of the table, filtered and sorted as asked; refused where its changes may not leave the page shown.</summary>
     public Task LoadAsync(int offset = 0, DatabaseFilter? next = null)
@@ -485,41 +528,34 @@ public sealed class DatabaseTableTab : IDatabaseTab
         TextBlock header = MutedText.Wrapped(string.Empty);
         header.Name = "DatabaseTabHeader";
         header.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
-        Button apply = ToolButtons.Of(IconKeys.Filter, DatabaseWords.ApplyFilter);
+        Button apply = ToolButtons.Of(AppActions.DatabaseTableFilter, IconKeys.Filter, ActionTitles.DatabaseTableFilter, request);
         apply.Name = "DatabaseApplyFilter";
-        Button clear = ToolButtons.Of(IconKeys.Close, DatabaseWords.ClearFilter);
+        Button clear = ToolButtons.Of(AppActions.DatabaseTableClearFilter, IconKeys.Close, ActionTitles.DatabaseTableClearFilter, request);
         clear.Name = "DatabaseClearFilter";
-        Button refresh = ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadAgain);
+        Button refresh = ToolButtons.Of(AppActions.DatabaseTableReadAgain, IconKeys.Rerun, ActionTitles.DatabaseTableReadAgain, request);
         refresh.Name = "DatabaseReadAgain";
-        Button previous = ToolButtons.Of(IconKeys.ArrowUp, DatabaseWords.PreviousPage);
+        Button previous = ToolButtons.Of(AppActions.DatabaseTablePreviousPage, IconKeys.ArrowUp, ActionTitles.DatabaseTablePreviousPage, request);
         previous.Name = "DatabasePreviousPage";
-        Button next = ToolButtons.Of(IconKeys.ArrowDown, DatabaseWords.NextPage);
+        Button next = ToolButtons.Of(AppActions.DatabaseTableNextPage, IconKeys.ArrowDown, ActionTitles.DatabaseTableNextPage, request);
         next.Name = "DatabaseNextPage";
-        Button cancel = ToolButtons.Of(IconKeys.Stop, DatabaseWords.StopReading);
+        Button cancel = ToolButtons.Of(AppActions.DatabaseTableStop, IconKeys.Stop, ActionTitles.DatabaseTableStop, request);
         cancel.Name = "DatabaseTableCancel";
         Button add = ToolButtons.Of(AppActions.DatabaseAddRow, IconKeys.Add, ActionTitles.DatabaseAddNamedRow(Noun), request);
         Button delete = ToolButtons.Of(AppActions.DatabaseDeleteRows, IconKeys.Clear, ActionTitles.DatabaseDeleteNamedRows(Noun), request);
         Button submit = ToolButtons.Of(AppActions.DatabaseSubmit, IconKeys.Commit, ActionTitles.DatabaseSubmit, request);
         Button revert = ToolButtons.Of(AppActions.DatabaseRevert, IconKeys.Rollback, ActionTitles.DatabaseRevert, request);
         Button export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
-        apply.Click += (_, _) => Apply();
+        filterSet = () => columns.SelectedItem is string column && comparison.SelectedItem is ComboBoxItem { Tag: string op }
+            ? new DatabaseFilter(column, value.Text ?? string.Empty, op) : null;
+        filterCleared = () => value.Text = string.Empty;
         value.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
             {
-                Apply();
+                request(AppActions.DatabaseTableFilter);
                 e.Handled = true;
             }
         };
-        clear.Click += (_, _) =>
-        {
-            value.Text = string.Empty;
-            IdeErrors.Observe(LoadAsync());
-        };
-        refresh.Click += (_, _) => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter));
-        previous.Click += (_, _) => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter));
-        next.Click += (_, _) => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter));
-        cancel.Click += (_, _) => operation?.Cancel();
         cells.CellWritten += (_, write) => Write(write);
         cells.RowsDeleted += (_, write) => Delete([.. write.Rows]);
         cells.WriteRefused += (_, why) => Say(WhyNotEdited ?? why ?? Refusals.CellNotWritten);
@@ -569,33 +605,16 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Paint();
         return page;
 
-        void Apply()
-        {
-            if (columns.SelectedItem is string column && comparison.SelectedItem is ComboBoxItem { Tag: string op })
-            {
-                IdeErrors.Observe(LoadAsync(0, new DatabaseFilter(column, value.Text ?? string.Empty, op)));
-            }
-        }
-
-        // Why each part of the bar cannot act now, which greys it and its item of More alike.
-        Words? WhyNotRead() => Busy ?? WhyNotLeavePage;
-        Words? WhyNotPrevious() => WhyNotRead() ?? (rows?.Offset > 0 ? null : Refusals.NoPreviousPage);
-        Words? WhyNotNext() => WhyNotRead() ?? (rows?.More == true ? null : Refusals.NoNextPage);
-        Words? WhyNotStop() => operation is null ? Refusals.DatabaseNotReading : null;
-
         // Every part of the bar as an item, so what a narrow bar lets go of is still a click away.
         MenuFlyout MoreMenu()
         {
-            Words? leaving = WhyNotRead();
             MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
             foreach (Control item in new Control[]
             {
-                ListMenus.Item(DatabaseWords.ReadAgain, () => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter)), leaving, IconKeys.Rerun),
-                ListMenus.Item(DatabaseWords.PreviousPage, () => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter)),
-                    WhyNotPrevious(), IconKeys.ArrowUp),
-                ListMenus.Item(DatabaseWords.NextPage, () => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter)),
-                    WhyNotNext(), IconKeys.ArrowDown),
-                ListMenus.Item(DatabaseWords.StopReading, () => operation?.Cancel(), WhyNotStop(), IconKeys.Stop),
+                ListMenus.Keyed(ActionTitles.DatabaseTableReadAgain, AppActions.DatabaseTableReadAgain, () => request(AppActions.DatabaseTableReadAgain), WhyNotRead),
+                ListMenus.Keyed(ActionTitles.DatabaseTablePreviousPage, AppActions.DatabaseTablePreviousPage, () => request(AppActions.DatabaseTablePreviousPage), WhyNotPrevious),
+                ListMenus.Keyed(ActionTitles.DatabaseTableNextPage, AppActions.DatabaseTableNextPage, () => request(AppActions.DatabaseTableNextPage), WhyNotNext),
+                ListMenus.Keyed(ActionTitles.DatabaseTableStop, AppActions.DatabaseTableStop, () => request(AppActions.DatabaseTableStop), WhyNotStop),
                 ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
                 ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
                 new Separator(),
@@ -604,12 +623,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ListMenus.Keyed(ActionTitles.DatabaseSubmit, AppActions.DatabaseSubmit, () => request(AppActions.DatabaseSubmit), WhyNotSubmit),
                 ListMenus.Keyed(ActionTitles.DatabaseRevert, AppActions.DatabaseRevert, () => request(AppActions.DatabaseRevert), WhyNotRevert),
                 new Separator(),
-                ListMenus.Item(DatabaseWords.ApplyFilter, Apply, leaving, IconKeys.Filter),
-                ListMenus.Item(DatabaseWords.ClearFilter, () =>
-                {
-                    value.Text = string.Empty;
-                    IdeErrors.Observe(LoadAsync());
-                }, leaving, IconKeys.Close),
+                ListMenus.Keyed(ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, () => request(AppActions.DatabaseTableFilter), WhyNotFilter),
+                ListMenus.Keyed(ActionTitles.DatabaseTableClearFilter, AppActions.DatabaseTableClearFilter, () => request(AppActions.DatabaseTableClearFilter), WhyNotFilter),
             })
             {
                 menu.Items.Add(item);
@@ -627,12 +642,12 @@ public sealed class DatabaseTableTab : IDatabaseTab
             {
                 control.IsEnabled = idle;
             }
-            ToolButtons.Grey(refresh, WhyNotRead());
-            ToolButtons.Grey(previous, WhyNotPrevious());
-            ToolButtons.Grey(next, WhyNotNext());
-            ToolButtons.Grey(cancel, WhyNotStop());
-            ToolButtons.Grey(apply, WhyNotRead());
-            ToolButtons.Grey(clear, WhyNotRead());
+            ToolButtons.Grey(refresh, WhyNotRead, ActionTips.Of(refresh));
+            ToolButtons.Grey(previous, WhyNotPrevious, ActionTips.Of(previous));
+            ToolButtons.Grey(next, WhyNotNext, ActionTips.Of(next));
+            ToolButtons.Grey(cancel, WhyNotStop, ActionTips.Of(cancel));
+            ToolButtons.Grey(apply, WhyNotFilter, ActionTips.Of(apply));
+            ToolButtons.Grey(clear, WhyNotFilter, ActionTips.Of(clear));
             ToolButtons.Grey(add, WhyNotAddRow, ActionTips.Of(add));
             ToolButtons.Grey(delete, Busy ?? WhyNotEdited, ActionTips.Of(delete));
             ToolButtons.Grey(submit, WhyNotSubmit, ActionTips.Of(submit));

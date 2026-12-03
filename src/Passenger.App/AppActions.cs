@@ -271,6 +271,14 @@ public static class AppActions
     public const string DatabaseRevert = "app.database.revert";
     public const string DatabaseAddRow = "app.database.addRow";
     public const string DatabaseDeleteRows = "app.database.deleteRows";
+    // A table's page read again, the page before or after it, its read stopped, and its filter applied or cleared, as its
+    // bar's buttons and its More menu run them: no key of Rider's for any.
+    public const string DatabaseTableReadAgain = "app.database.tableReadAgain";
+    public const string DatabaseTablePreviousPage = "app.database.tablePreviousPage";
+    public const string DatabaseTableNextPage = "app.database.tableNextPage";
+    public const string DatabaseTableStop = "app.database.tableStop";
+    public const string DatabaseTableFilter = "app.database.tableFilter";
+    public const string DatabaseTableClearFilter = "app.database.tableClearFilter";
     // A Redis key's time to live set or taken away: no key of Rider's.
     public const string DatabaseExpire = "app.database.expire";
     // A connection's AWS profile signed in through IAM Identity Center: no key of Rider's.
@@ -289,6 +297,9 @@ public static class AppActions
     public const string DatabaseCompare = "app.database.compare";
     // The diagram shown copied as Mermaid's text, as Aspire's graph is: no key of Rider's.
     public const string DatabaseDiagramMermaid = "app.database.diagramMermaid";
+    // The diagram shown read again from its schema, and its boxes laid out as they first were: no key of Rider's.
+    public const string DatabaseDiagramReadAgain = "app.database.diagramReadAgain";
+    public const string DatabaseDiagramLayOut = "app.database.diagramLayOut";
     public const string CopyAsCsv = "app.table.copyAsCsv";
     public const string CopyAsTsv = "app.table.copyAsTsv";
     public const string CopyAsJson = "app.table.copyAsJson";
@@ -806,6 +817,8 @@ public static class AppActions
 
     // The Dependency Map window at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
     public const string ShowDependencyMap = "app.showDependencyMap";
+    // Every level the Dependency Map shows read again from the code: no key of Rider's.
+    public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
     public const string CalculateCodeMetrics = "app.code.calculateCodeMetrics";
     public const string ShowStructure = "app.showStructure";
     public const string ShowSyntaxTree = "app.showSyntaxTree";

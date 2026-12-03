@@ -299,6 +299,10 @@
     <value>No Git action can run here</value>
     <comment>VCS Operations where none of the Git menu's actions can run.</comment>
   </data>
+  <data name="NoDependencyMapRead" xml:space="preserve">
+    <value>The Dependency Map has read nothing yet: Show Dependency Map reads it</value>
+    <comment>Read Dependency Map Again before the Dependency Map has read any level of the code.</comment>
+  </data>
   <data name="NoMemberAbove" xml:space="preserve">
     <value>No member starts above the caret in the file</value>
     <comment>Method Up where no member (a method, a property, a type) starts above the caret in the file.</comment>

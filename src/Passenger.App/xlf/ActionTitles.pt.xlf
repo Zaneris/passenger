@@ -622,6 +622,51 @@
         <target state="translated" state-qualifier="leveraged-mt">Importar Dados…</target>
         <note>The title of the action app.database.import, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseTableReadAgain">
+        <source>Read Table Data Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ler os Dados da Tabela Novamente</target>
+        <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTablePreviousPage">
+        <source>Previous Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Página Anterior dos Dados da Tabela</target>
+        <note>The title of the action app.database.tablePreviousPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableNextPage">
+        <source>Next Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Próxima Página dos Dados da Tabela</target>
+        <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableStop">
+        <source>Stop Reading Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar de Ler os Dados da Tabela</target>
+        <note>The title of the action app.database.tableStop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableFilter">
+        <source>Apply Table Data Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aplicar o Filtro dos Dados da Tabela</target>
+        <note>The title of the action app.database.tableFilter, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableClearFilter">
+        <source>Clear Table Data Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Limpar o Filtro dos Dados da Tabela</target>
+        <note>The title of the action app.database.tableClearFilter, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDiagramReadAgain">
+        <source>Read Schema Diagram Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ler o Diagrama de Esquema Novamente</target>
+        <note>The title of the action app.database.diagramReadAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDiagramLayOut">
+        <source>Lay Out Schema Diagram Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reorganizar o Layout do Diagrama de Esquema</target>
+        <note>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DependencyMapReadAgain">
+        <source>Read Dependency Map Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ler o Mapa de Dependências Novamente</target>
+        <note>The title of the action app.dependencyMap.readAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="DatabaseDiagram">
         <source>Show Schema Diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar Diagrama de Esquema</target>
