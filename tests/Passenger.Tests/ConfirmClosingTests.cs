@@ -213,7 +213,7 @@ public sealed class ConfirmClosingTests : ProjectWindowsFolders
         Ui.Settle();
         Assert.Equal(SettingsDialog.GeneralPage, dialog.Page);
         ComboBox box = SettingsTests.Editor<ComboBox>(dialog, "Confirm before closing");
-        Assert.Equal(["Never", "When quitting", "Every window"], box.Items.Select(i => i?.ToString()));
+        Assert.Equal(["Never", "When quitting", "Every window"], SettingsTests.Choices(box).AsEnumerable());
         Assert.Equal(0, box.SelectedIndex);
         box.SelectedIndex = (int)choice;
         dialog.Ok();

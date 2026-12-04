@@ -139,7 +139,7 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly CopyButton copyCommand = new(TemplateWords.CopyCommand) { IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
     private readonly Button create = DialogFooter.Default(TemplateWords.Create);
     private readonly ComboBox setup = new FormDropDown();
-    private readonly ComboBoxItem[] setups = [.. Enum.GetValues<ProjectSetup>().Select(s => new ComboBoxItem { [ShownWords.ContentProperty] = SetupName(s) })];
+    private readonly ComboBoxItem[] setups = DropDown.Choices(Enum.GetValues<ProjectSetup>().Select(SetupName));
     private readonly TextBlock setupNote = FormRows.Note();
     private readonly Button installSetup = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
     private readonly Control setupRow;

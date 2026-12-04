@@ -29,11 +29,11 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly TextBox user = new() { Name = "DatabaseUser" };
     private readonly TextBox password = new() { Name = "DatabasePassword", PasswordChar = '•', RevealPassword = false };
     private readonly CheckBox integrated = new() { Name = "DatabaseIntegrated", [ShownWords.ContentProperty] = DatabaseWords.WindowsAuthentication };
-    private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = Choices(DatabaseWords.ReadAndWrite, DatabaseWords.ReadOnlyAccess, DatabaseWords.ProductionAccess), SelectedIndex = 0 };
+    private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = DropDown.Choices([DatabaseWords.ReadAndWrite, DatabaseWords.ReadOnlyAccess, DatabaseWords.ProductionAccess]), SelectedIndex = 0 };
     private readonly TextBox connection = new() { Name = "DatabaseConnectionString", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalOverrides };
     private readonly TextBlock error = new WrappingWords { Name = "DatabaseConnectionError", VerticalAlignment = VerticalAlignment.Center, Classes = { StyleClasses.Error } };
     private readonly TextBlock progress = MutedText.Wrapped(string.Empty);
-    private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = Choices([.. DatabaseSsl.Titles]), SelectedIndex = 0 };
+    private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = DropDown.Choices(DatabaseSsl.Titles), SelectedIndex = 0 };
     private readonly TextBox certificate = new() { Name = "DatabaseSslCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.PemToVerify };
     private readonly TextBox clientCertificate = new() { Name = "DatabaseSslClientCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalClientCertificate };
     private readonly TextBox clientKey = new() { Name = "DatabaseSslClientKey", [ShownWords.PlaceholderTextProperty] = DatabaseWords.KeyPemFile };
@@ -47,15 +47,15 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly FormFold sslFold = new() { Said = DatabaseWords.SslFold };
     private readonly FormDropDown signIn = new()
     {
-        Name = "DatabaseSignIn", ItemsSource = Choices(DatabaseWords.PasswordAbove, DatabaseWords.AwsIam, DatabaseWords.AwsSecretChoice, DatabaseWords.EntraChoice), SelectedIndex = 0,
+        Name = "DatabaseSignIn", ItemsSource = DropDown.Choices([DatabaseWords.PasswordAbove, DatabaseWords.AwsIam, DatabaseWords.AwsSecretChoice, DatabaseWords.EntraChoice]), SelectedIndex = 0,
     };
-    private readonly FormDropDown awsProfile = new() { Name = "DatabaseAwsProfile", ItemsSource = Choices(DatabaseWords.EnvironmentProfile), SelectedIndex = 0 };
+    private readonly FormDropDown awsProfile = new() { Name = "DatabaseAwsProfile", ItemsSource = DropDown.Choices([DatabaseWords.EnvironmentProfile]), SelectedIndex = 0 };
     private readonly TextBox awsRegion = new() { Name = "DatabaseAwsRegion", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ProfileRegion };
     private readonly TextBox awsSecret = new() { Name = "DatabaseAwsSecret", [ShownWords.PlaceholderTextProperty] = DatabaseWords.SecretNameOrArn };
     private readonly TextBox awsCluster = new() { Name = "DatabaseAwsCluster", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ClusterPlaceholder };
-    private readonly FormDropDown entraAccount = new() { Name = "DatabaseEntraAccount", ItemsSource = Choices(DatabaseWords.OnlyAccount), SelectedIndex = 0 };
+    private readonly FormDropDown entraAccount = new() { Name = "DatabaseEntraAccount", ItemsSource = DropDown.Choices([DatabaseWords.OnlyAccount]), SelectedIndex = 0 };
     private readonly Button entraSignIn = new() { Name = "DatabaseEntraSignIn", [ShownWords.ContentProperty] = DatabaseWords.SignInButton };
-    private readonly FormDropDown entraServer = new() { Name = "DatabaseEntraServer", ItemsSource = Choices(DatabaseWords.ServerAbove), SelectedIndex = 0 };
+    private readonly FormDropDown entraServer = new() { Name = "DatabaseEntraServer", ItemsSource = DropDown.Choices([DatabaseWords.ServerAbove]), SelectedIndex = 0 };
     private readonly TextBox entraTenant = new() { Name = "DatabaseEntraTenant", [ShownWords.PlaceholderTextProperty] = DatabaseWords.AccountsOwnTenant };
     private readonly TextBlock entraSaid = MutedText.Wrapped(string.Empty);
     private readonly CopyButton entraCode = new(DatabaseWords.CopyCode) { Name = "DatabaseEntraCopyCode", HorizontalAlignment = HorizontalAlignment.Left };
@@ -455,7 +455,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             accountsListed = true;
             IReadOnlyList<string> names = await BackgroundWork.Run(AzureSignIn.AccountsAsync, closing.Token);
-            object[] listed = [.. Choices(DatabaseWords.OnlyAccount), .. names, .. choose is { Length: > 0 } && !names.Contains(choose, StringComparer.OrdinalIgnoreCase) ? [choose] : (string[])[]];
+            object[] listed = [.. DropDown.Choices([DatabaseWords.OnlyAccount]), .. names, .. choose is { Length: > 0 } && !names.Contains(choose, StringComparer.OrdinalIgnoreCase) ? [choose] : (string[])[]];
             relisting = true;
             try
             {
@@ -548,7 +548,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             IReadOnlyList<string> names = await BackgroundWork.Run(AwsProfiles.Names, closing.Token);
             string? kept = initial?.SignIn?.Profile;
-            object[] listed = [.. Choices(DatabaseWords.EnvironmentProfile), .. names, .. kept is { Length: > 0 } && !names.Contains(kept, StringComparer.Ordinal) ? [kept] : (string[])[]];
+            object[] listed = [.. DropDown.Choices([DatabaseWords.EnvironmentProfile]), .. names, .. kept is { Length: > 0 } && !names.Contains(kept, StringComparer.Ordinal) ? [kept] : (string[])[]];
             awsProfile.ItemsSource = listed;
             awsProfile.SelectedIndex = kept is { Length: > 0 } ? Math.Max(0, Array.IndexOf(listed, kept)) : 0;
         }
@@ -665,10 +665,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
 
     /// <summary>The Azure server of a connection that names none listed: the host given above, one choice kept so the list
     /// listed again is the same.</summary>
-    private readonly ComboBoxItem serverAbove = Choices(DatabaseWords.ServerAbove)[0];
-
-    /// <summary>A drop-down's choices of words, said again as the language changes, chosen by their place.</summary>
-    private static ComboBoxItem[] Choices(params Words[] choices) => [.. choices.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c })];
+    private readonly ComboBoxItem serverAbove = DropDown.Choices([DatabaseWords.ServerAbove])[0];
 
     /// <summary>Adds a labelled row to a form's panel.</summary>
     private static Grid Row(Panel panel, Words? label, Control field) => Row(panel, label, field, out _);

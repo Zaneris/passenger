@@ -126,8 +126,8 @@ public sealed class WindowArrangementTests : IDisposable
             dialog.Page = SettingsDialog.LayoutPage;
             Ui.Settle();
             ComboBox row = SettingsTests.Editor<ComboBox>(dialog, "Editor tabs");
-            Assert.Equal("Theme default (Right)", row.SelectedItem as string);
-            row.SelectedItem = "Top";
+            Assert.Equal("Theme default (Right)", SettingsTests.Chosen(row));
+            SettingsTests.Choose(row, "Top");
             dialog.Ok();
             Ui.Settle();
             Assert.True(window.Settings.EditorTabs == EditorTabsPlace.Top && group.TabsPlace == EditorTabsPlace.Top,

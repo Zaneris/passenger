@@ -71,8 +71,8 @@ public sealed class DropDownSearchTests : IDisposable
         cursor.Focus();
         dialog.KeyTextInput("u");
         Ui.Settle();
-        Assert.True(cursor.SelectedItem?.ToString() == "Underline" && DropDownSearch.Query(cursor).Length == 0,
-            $"A letter in a short drop-down chose {cursor.SelectedItem} and searched for '{DropDownSearch.Query(cursor)}', rather than jumping to Underline");
+        Assert.True(SettingsTests.Chosen(cursor) == "Underline" && DropDownSearch.Query(cursor).Length == 0,
+            $"A letter in a short drop-down chose {SettingsTests.Chosen(cursor)} and searched for '{DropDownSearch.Query(cursor)}', rather than jumping to Underline");
         dialog.Close();
         window.Close();
     }

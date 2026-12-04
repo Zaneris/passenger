@@ -618,8 +618,8 @@ public sealed class CommandLineTests : IDisposable
                     && choice.Contains($"{{ToolTip.Tip=\"No installed font draws {name}: install one", StringComparison.Ordinal),
                     $"Settings' Language row was to grey {name} ({tag}), named in English alone, its tip saying why; its choices are:\n{string.Join('\n', choices)}");
             }
-            Assert.True(choices.Any(c => c.Contains("\"Deutsch — German\"", StringComparison.Ordinal) && !c.Contains("[disabled]", StringComparison.Ordinal)),
-                $"Settings' Language row, in English, was to offer German, which Inter draws; its choices are:\n{string.Join('\n', choices)}");
+            Assert.True(choices.Any(c => c.Contains("\"Deutsch\"", StringComparison.Ordinal) && !c.Contains("[disabled]", StringComparison.Ordinal)),
+                $"Settings' Language row, in English, was to offer German by its own name, which Inter draws; its choices are:\n{string.Join('\n', choices)}");
             Assert.True(said.TryGetValue(3, out (string Text, bool Error) set) && set.Error
                 && set.Text.Contains("No installed font draws Hindi: install one", StringComparison.Ordinal),
                 $"An agent's change of the language to Hindi was to be refused in the words Settings' tip says; it was answered:\n{answered}");

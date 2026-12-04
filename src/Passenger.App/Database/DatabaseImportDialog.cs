@@ -22,10 +22,10 @@ public sealed class DatabaseImportDialog : IdeWindow
     private readonly IReadOnlyList<DatabaseTable> tables;
     private readonly Func<DatabaseTable, CancellationToken, Task<DatabaseSchema>> columnsOf;
     private readonly TextBox file = new() { Name = "ImportFile" };
-    private readonly FormDropDown format = new() { Name = "ImportFormat", ItemsSource = DatabaseExportDialog.Choices([DatabaseWords.CsvFormat, DatabaseWords.JsonFormat]), SelectedIndex = 0 };
+    private readonly FormDropDown format = new() { Name = "ImportFormat", ItemsSource = DropDown.Choices([DatabaseWords.CsvFormat, DatabaseWords.JsonFormat]), SelectedIndex = 0 };
     private readonly FormDropDown separator = new()
     {
-        Name = "ImportSeparator", ItemsSource = DatabaseExportDialog.Choices(DatabaseExportDialog.Separators.Select(s => s.Title)), SelectedIndex = 0,
+        Name = "ImportSeparator", ItemsSource = DropDown.Choices(DatabaseExportDialog.Separators.Select(s => s.Title)), SelectedIndex = 0,
     };
     private readonly CheckBox header = new() { Name = "ImportHeader", [ShownWords.ContentProperty] = DatabaseWords.FirstRowNames, IsChecked = true };
     private readonly FormDropDown into = new() { Name = "ImportInto" };
@@ -65,7 +65,7 @@ public sealed class DatabaseImportDialog : IdeWindow
         DialogWidths.Fix(this, DialogWidths.Wide);
         FormRows.Scope(this);
         problem.Classes.Add(StyleClasses.Error);
-        into.ItemsSource = (object[])[.. DatabaseExportDialog.Choices([DatabaseWords.NewTableChoice]), .. tables.Select(t => t.ToString())];
+        into.ItemsSource = (object[])[.. DropDown.Choices([DatabaseWords.NewTableChoice]), .. tables.Select(t => t.ToString())];
         into.SelectedIndex = chosen is null ? 0 : Math.Max(0, tables.ToList().IndexOf(chosen) + 1);
         separatorRow = FormRows.Of(DatabaseWords.SeparatorLabel, separator);
         headerRow = FormRows.Of(null, header);

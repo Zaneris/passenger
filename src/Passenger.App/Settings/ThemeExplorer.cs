@@ -40,7 +40,7 @@ public sealed class ThemeExplorer : StackPanel
         Spacing = Gaps.Small;
         ShownWords.Set(OrderBox, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.VsCodeThemesOrder);
         ShownWords.Set(List, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.VsCodeThemesLabel);
-        OrderBox.ItemsSource = Orders.Select(o => o.Shown).ToArray();
+        OrderBox.ItemsSource = DropDown.Choices(Orders);
         OrderBox.SelectedIndex = 0;
         ReusedRows.Use(List, () =>
         {

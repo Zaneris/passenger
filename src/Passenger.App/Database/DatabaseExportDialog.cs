@@ -18,11 +18,8 @@ public sealed class DatabaseExportDialog : IdeWindow
     public static readonly (Words Title, char Separator)[] Separators =
         [(DatabaseWords.CommaSeparator, ','), (DatabaseWords.SemicolonSeparator, ';'), (DatabaseWords.TabSeparator, '\t'), (DatabaseWords.VerticalBarSeparator, '|')];
 
-    /// <summary>A drop-down's choices of words, said again as the language changes, chosen by their place.</summary>
-    public static ComboBoxItem[] Choices(IEnumerable<Words> choices) => [.. choices.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c })];
-
-    private readonly FormDropDown format = new() { Name = "ExportFormat", ItemsSource = Choices(Formats), SelectedIndex = 0 };
-    private readonly FormDropDown separator = new() { Name = "ExportSeparator", ItemsSource = Choices(Separators.Select(s => s.Title)), SelectedIndex = 0 };
+    private readonly FormDropDown format = new() { Name = "ExportFormat", ItemsSource = DropDown.Choices(Formats), SelectedIndex = 0 };
+    private readonly FormDropDown separator = new() { Name = "ExportSeparator", ItemsSource = DropDown.Choices(Separators.Select(s => s.Title)), SelectedIndex = 0 };
     private readonly CheckBox header = new() { Name = "ExportHeader", [ShownWords.ContentProperty] = DatabaseWords.FirstRowNames, IsChecked = true };
     private readonly TextBox table = new() { Name = "ExportTable" };
     private readonly TextBox file = new() { Name = "ExportFile" };

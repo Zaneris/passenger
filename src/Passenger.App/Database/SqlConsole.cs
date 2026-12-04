@@ -142,7 +142,7 @@ public sealed class SqlConsoleView : DockPanel
     private readonly ToolDropDown commits = new()
     {
         Name = "ConsoleCommit",
-        ItemsSource = new[] { DatabaseWords.AutoCommit, DatabaseWords.ManualCommit }.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c }).ToArray(),
+        ItemsSource = DropDown.Choices([DatabaseWords.AutoCommit, DatabaseWords.ManualCommit]),
         SelectedIndex = 0,
         [ShownWords.NameProperty] = DatabaseWords.ConsoleCommitName,
         [ShownWords.TipProperty] = DatabaseWords.ConsoleCommitTip,

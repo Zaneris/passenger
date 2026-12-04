@@ -250,7 +250,7 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
         T value = get(now);
         FormDropDown box = new()
         {
-            ItemsSource = choices.Select(c => c.Name.Shown).ToArray(),
+            ItemsSource = DropDown.Choices(choices.Select(c => c.Name)),
             SelectedIndex = choices.Select(c => c.Value).ToList().IndexOf(value),
         };
         box.SelectionChanged += (_, _) => change(s => set(s, choices[Math.Max(0, box.SelectedIndex)].Value));
@@ -290,10 +290,9 @@ public sealed class ThemedChoiceSetting<T>(Func<AppSettings, T?> own, Func<AppSe
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
         T themes = inForce(set(now, null));
-        string[] names = [SettingsWords.ThemeDefault(NameOf(themes)).Shown, .. choices.Select(c => c.Name.Shown)];
         FormDropDown box = new()
         {
-            ItemsSource = names,
+            ItemsSource = DropDown.Choices([SettingsWords.ThemeDefault(NameOf(themes)), .. choices.Select(c => c.Name)]),
             SelectedIndex = own(now) is { } chosen ? 1 + choices.Select(c => c.Value).ToList().IndexOf(chosen) : 0,
         };
         box.SelectionChanged += (_, _) => change(s => set(s, box.SelectedIndex > 0 ? choices[box.SelectedIndex - 1].Value : null));
@@ -343,7 +342,7 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
             Keystroke stroke = StrokeOf(key);
             FormDropDown choice = new()
             {
-                ItemsSource = new[] { SettingsWords.VimSide(does).Shown, (keymapDoes(stroke) is { } keymaps ? SettingsWords.KeymapSide(keymaps) : SettingsWords.KeymapSideAlone).Shown },
+                ItemsSource = DropDown.Choices([SettingsWords.VimSide(does), keymapDoes(stroke) is { } keymaps ? SettingsWords.KeymapSide(keymaps) : SettingsWords.KeymapSideAlone]),
                 SelectedIndex = given.Contains(key) ? 1 : 0,
             };
             choice.SelectionChanged += (_, _) => change(s => set(s, Joined(Given(s), key, choice.SelectedIndex == 1)));
@@ -501,7 +500,7 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
             TextBlock shown = new() { VerticalAlignment = VerticalAlignment.Center };
             return shown.Showing<Choice>(choice =>
             {
-                shown.Text = choice.Shown;
+                ShownWords.SetText(shown, choice.Shown);
                 shown.FontFamily = choice.Face;
             });
         });
@@ -523,13 +522,13 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
         // Before the installed fonts are found, the list holds the first choice, the fonts' own and the one in force.
         void Fill(IReadOnlyList<string>? installed)
         {
-            List<Choice> choices = [none is null ? new(null, fonts.Carried, fonts.Face) : new(null, none.Shown, FontFamily.Default)];
+            List<Choice> choices = [none is null ? new(null, Words.Verbatim(fonts.Carried), fonts.Face) : new(null, none, FontFamily.Default)];
             if (none is not null)
             {
-                choices.Add(new(fonts.Carried, fonts.Carried, fonts.Face));
+                choices.Add(new(fonts.Carried, Words.Verbatim(fonts.Carried), fonts.Face));
             }
             choices.AddRange(fonts.Own().Select(own => new Choice(own.Name, own.Shown, own.Face)));
-            choices.AddRange((installed ?? []).Select(name => new Choice(name, name, new FontFamily(name))));
+            choices.AddRange((installed ?? []).Select(name => new Choice(name, Words.Verbatim(name), new FontFamily(name))));
             int at = choices.FindIndex(c => string.Equals(c.Name, chosen, StringComparison.OrdinalIgnoreCase));
             if (at < 0 && none is null && string.Equals(chosen, fonts.Carried, StringComparison.OrdinalIgnoreCase))
             {
@@ -537,7 +536,7 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
             }
             if (at < 0 && chosen is not null)
             {
-                string shown = installed is null ? chosen : SettingsWords.FontUnusable(chosen, fonts.Unusable(chosen)).Shown;
+                Words shown = installed is null ? Words.Verbatim(chosen) : SettingsWords.FontUnusable(chosen, fonts.Unusable(chosen));
                 choices.Insert(1, new(chosen, shown, fonts.Named(chosen) ?? FontFamily.Default));
                 at = 1;
             }
@@ -560,9 +559,9 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
     private static string? Trimmed(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
 
     /// <summary>A row of the list: the name it sets (null for the first), the words shown, and the face they are shown in.</summary>
-    private sealed record Choice(string? Name, string Shown, FontFamily Face)
+    private sealed record Choice(string? Name, Words Shown, FontFamily Face)
     {
-        public override string ToString() => Shown;
+        public override string ToString() => Shown.Shown;
     }
 }
 
@@ -584,7 +583,7 @@ public abstract class FontChoices
 
     /// <summary>The choices after the carried font and before the installed families: each the name it sets, the words
     /// shown and its face.</summary>
-    public virtual IReadOnlyList<(string Name, string Shown, FontFamily Face)> Own() => [];
+    public virtual IReadOnlyList<(string Name, Words Shown, FontFamily Face)> Own() => [];
 
     /// <summary>The installed families it takes, by name in order.</summary>
     public abstract Task<IReadOnlyList<string>> InstalledAsync();
@@ -620,8 +619,8 @@ public abstract class FontChoices
 
         public override FontFamily Face => WindowFonts.Carried;
 
-        public override IReadOnlyList<(string Name, string Shown, FontFamily Face)> Own() =>
-            [(WindowFontNames.SystemUi, WindowFonts.SystemShown().Shown, WindowFonts.Named(WindowFontNames.SystemUi) ?? FontFamily.Default)];
+        public override IReadOnlyList<(string Name, Words Shown, FontFamily Face)> Own() =>
+            [(WindowFontNames.SystemUi, WindowFonts.SystemShown(), WindowFonts.Named(WindowFontNames.SystemUi) ?? FontFamily.Default)];
 
         public override Task<IReadOnlyList<string>> InstalledAsync() => WindowFonts.InstalledAsync();
 

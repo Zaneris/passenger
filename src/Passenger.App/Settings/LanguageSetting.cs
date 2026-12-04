@@ -6,10 +6,11 @@ using Passenger.Editor;
 namespace Passenger.App.Settings;
 
 /// <summary>The language a person reads Passenger in: the system's (null: its preferred languages followed to the first
-/// Passenger carries, else English), English ("en"), or a language Passenger carries by its tag, each choice named in itself
-/// and in the language in force. A tag this build does not carry follows the system again. A language no installed face
-/// draws (<see cref="ScriptFonts.Lacking"/>) is greyed, saying why, refused to an agent, passed over among the system's,
-/// and, kept from before, never put in force: the system's is in its place, else English.</summary>
+/// Passenger carries, else English), English ("en"), or a language Passenger carries by its tag, each choice listed by its
+/// name in itself and heard by a screen reader in the language in force too. A tag this build does not carry follows the
+/// system again. A language no installed face draws (<see cref="ScriptFonts.Lacking"/>) is greyed, saying why, refused to
+/// an agent, passed over among the system's, and, kept from before, never put in force: the system's is in its place, else
+/// English.</summary>
 public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, SettingRow row) : Setting(row)
 {
     /// <summary>The tag English is kept as.</summary>
@@ -54,15 +55,20 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
             ? reached.TextInfo.ToTitleCase(reached.NativeName) : own);
     }
 
-    /// <summary>A choice of language as Settings lists it: its name in itself, then in the language in force where that
-    /// names it otherwise ("Deutsch — German"), so a person who reads neither can find their own; in the language in force
-    /// alone where no installed face draws its own name (<see cref="ScriptFonts.Lacking"/>), which would draw as boxes.</summary>
-    public static Words ListedAs(UiLanguage language)
+    /// <summary>A choice of language as Settings lists it: its name in itself ("Deutsch"), as a person looking for their own
+    /// reads it; in the language in force where no installed face draws its own name (<see cref="ScriptFonts.Lacking"/>),
+    /// which would draw as boxes.</summary>
+    public static Words ListedAs(UiLanguage language) =>
+        ScriptFonts.Lacking(language) is not null && SettingsWords.LanguageName(KeyOf(language)) is { English.Length: > 0 } yours ? yours : NameOf(language);
+
+    /// <summary>A choice of language as a screen reader names it and a search of the list finds it: its name in itself, then
+    /// in the language in force where that names it otherwise ("Deutsch — German"), so a person who reads neither hears and
+    /// finds their own.</summary>
+    public static Words HeardAs(UiLanguage language)
     {
         Words own = NameOf(language);
-        Words shown = SettingsWords.LanguageName(KeyOf(language));
-        bool yoursAlone = ScriptFonts.Lacking(language) is not null;
-        return shown.Shown is { Length: > 0 } yours && yours != own.Shown ? yoursAlone ? shown : SettingsWords.LanguageNamedInBoth(own, shown) : own;
+        Words yours = SettingsWords.LanguageName(KeyOf(language));
+        return Words.Unrepeated(SettingsWords.LanguageNamedInBoth(own, yours), own, yours);
     }
 
     /// <summary>A language's case of <see cref="SettingsWords.LanguageName"/>: its tag, a script's after an underscore.</summary>
@@ -70,12 +76,15 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        ComboBoxItem[] items = [.. Values.Select(value =>
+        ComboBoxItem[] items = DropDown.Choices(Values.Select(value => value is null ? SettingsWords.LanguageSystem(NameOf(InForce(null))) : ListedAs(Named(value))));
+        foreach ((ComboBoxItem item, string? value) in items.Zip(Values))
         {
-            ComboBoxItem item = new() { [ShownWords.ContentProperty] = value is null ? SettingsWords.LanguageSystem(NameOf(InForce(null))) : ListedAs(Named(value)) };
             ToolButtons.Grey(item, WhyNot(value));
-            return item;
-        })];
+            if (value is not null)
+            {
+                item[ShownWords.NameProperty] = HeardAs(Named(value));
+            }
+        }
         FormDropDown box = new() { Name = "LanguageChoice", ItemsSource = items, SelectedIndex = Math.Max(0, Values.ToList().IndexOf(get(now))) };
         box.SelectionChanged += (_, _) => change(s => set(s, Values[Math.Max(0, box.SelectedIndex)]));
         return box;

@@ -13,7 +13,7 @@ namespace Passenger.App;
 /// <c>ComboBox.compact</c>), at least <see cref="Least"/> where its row has the room and, at its own width, never wider
 /// than a form's drop-down (Passenger.DropDownWidth), its choice ending in an ellipsis there; holding no choice, it says
 /// what it would hold (its placeholder). <see cref="Labelled"/> puts words before it that a screen reader says for it.</summary>
-public class ToolDropDown : ComboBox
+public class ToolDropDown : DropDown
 {
     /// <summary>The narrowest it stands where its row has the room, so a short or missing choice leaves its bar as it was.</summary>
     public const double Least = 120;
@@ -27,9 +27,6 @@ public class ToolDropDown : ComboBox
             ShownWords.Set(this, PlaceholderTextProperty, placeholder);
         }
     }
-
-    /// <summary>Styled as the drop-down it is.</summary>
-    protected override Type StyleKeyOverride => typeof(ComboBox);
 
     /// <summary>Words before a drop-down, which name it to a screen reader; with too little room the drop-down gives way.</summary>
     public static Control Labelled(Words label, ComboBox box)

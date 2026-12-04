@@ -186,6 +186,10 @@ public class WordsTests
         System.Reflection.Assembly home = typeof(WordsTests).Assembly;
         KeptWords Patterned() => System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(
             Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).Keep(), options), options)!;
+        // The greeting by its French name and its name in the reader's language, as a language is named in its own and the reader's.
+        Words bonjour = Words.Verbatim("Bonjour");
+        Words unrepeated = Words.Unrepeated(Plural.Listed([bonjour, TestWords.Greeting]), bonjour, TestWords.Greeting);
+        KeptWords keptUnrepeated = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(unrepeated.Keep(), options), options)!;
         Cases.Each(
         [
             ("words with words as an argument, in French", Words.Of(kept, home).In(canada), said.In(canada)),
@@ -197,6 +201,8 @@ public class WordsTests
                 Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).In(canada)),
             ("a share padded in its column, in French", Words.Of(System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(
                 Numbers.Percent(12.5, 1).PaddedLeft(8).Keep(), options), options)!, home).In(canada), Numbers.Percent(12.5, 1).PaddedLeft(8).In(canada)),
+            ("a name and its name in English, both in English", Words.Of(keptUnrepeated, home).English, "Bonjour and Hello"),
+            ("a name and its name in French, once in French", Words.Of(keptUnrepeated, home).In(canada), "Bonjour"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 

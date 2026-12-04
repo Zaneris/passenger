@@ -169,6 +169,16 @@ public sealed class ShownWords
         }
     }
 
+    /// <summary>The control's kept words said in the language now in force, though it is in no window: a drop-down's choice
+    /// in a list not open, whose words its closed box and a screen reader read where it stands.</summary>
+    public static void SayNow(AvaloniaObject target)
+    {
+        if (Kept.TryGetValue(target, out Dictionary<AvaloniaProperty, Given>? given))
+        {
+            Say(target, given);
+        }
+    }
+
     /// <summary>A control out of every window as the language changed, said again as it is put in one.</summary>
     private static void SayAsShown(object? sender, VisualTreeAttachmentEventArgs e)
     {

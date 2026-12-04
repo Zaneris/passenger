@@ -137,7 +137,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             return named.Showing<object>(named.Show);
         });
         GodotBox = new FormDropDown { ItemsSource = godotStartItems, Name = "GodotBox" };
-        SceneBox = new FormDropDown { ItemsSource = Choices(SceneStarts), Name = "SceneBox" };
+        SceneBox = new FormDropDown { ItemsSource = DropDown.Choices(SceneStarts), Name = "SceneBox" };
         CopiesBox = NumberBoxes.Counting(new NumericUpDown { Minimum = 1, Maximum = GameCopies.Most, Increment = 1, Width = 140, Name = "CopiesBox" });
         ShownWords.Set(CopiesBox, ToolTip.TipProperty, LaunchWords.CopiesTip);
         CopyArgumentsBox = new TextBox
@@ -205,7 +205,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             Services = [],
         });
         LaunchServiceBox = Field(LaunchWords.FirstDotnetService);
-        ModeBox = new FormDropDown { ItemsSource = Choices([LaunchWords.FastMode, LaunchWords.ImagesMode]) };
+        ModeBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.FastMode, LaunchWords.ImagesMode]) };
         ShownWords.Set(ModeBox, ToolTip.TipProperty, LaunchWords.ModeTip);
         TextBlock keepWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.KeepBackingServices };
         KeepBackingBox = new CheckBox { Content = keepWords };
@@ -495,10 +495,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>The choices of <see cref="GodotBox"/>, the game's first.</summary>
     public static readonly Words[] GodotStarts = [LaunchWords.GodotStartGame, LaunchWords.GodotStartEditor, LaunchWords.GodotStartInEditor, LaunchWords.GodotStartInPane];
 
-    private readonly ComboBoxItem[] godotStartItems = Choices(GodotStarts);
-
-    /// <summary>A drop-down's choices, each its words in the person's language.</summary>
-    private static ComboBoxItem[] Choices(IEnumerable<Words> choices) => [.. choices.Select(choice => new ComboBoxItem { [ShownWords.ContentProperty] = choice })];
+    private readonly ComboBoxItem[] godotStartItems = DropDown.Choices(GodotStarts);
 
     /// <summary>The scene a Godot project's game starts in: its main scene, or the one open in the editor as it starts.</summary>
     public ComboBox SceneBox { get; }

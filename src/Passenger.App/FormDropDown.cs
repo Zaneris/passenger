@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Controls;
 
 namespace Passenger.App;
 
@@ -7,12 +6,9 @@ namespace Passenger.App;
 /// as the others where there is room, Shell.axaml's <c>ComboBox.form</c> most (Passenger.DropDownWidth), so their edges
 /// line up, and as wide as the room where there is less, at its left, never past the form's edge: it asks the room it
 /// is given, up to that most, whatever panel holds it.</summary>
-public class FormDropDown : ComboBox
+public class FormDropDown : DropDown
 {
     public FormDropDown() => Classes.Add(StyleClasses.Form);
-
-    /// <summary>Styled as the drop-down it is.</summary>
-    protected override Type StyleKeyOverride => typeof(ComboBox);
 
     protected override Size MeasureOverride(Size availableSize)
     {

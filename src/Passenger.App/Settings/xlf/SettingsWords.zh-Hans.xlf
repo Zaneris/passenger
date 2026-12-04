@@ -30,7 +30,7 @@
       <trans-unit id="LanguageNamedInBoth">
         <source>{own} — {yours}</source>
         <target state="translated" state-qualifier="leveraged-mt">{own} — {yours}</target>
-        <note>Settings | General | Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
+        <note>Settings | General | Language: a choice of language as a screen reader names it, where the list shows its name in itself alone: its name in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
       </trans-unit>
       <trans-unit id="LanguageNoFont">
         <source>No installed font draws {language}: {install}, then start Passenger again</source>

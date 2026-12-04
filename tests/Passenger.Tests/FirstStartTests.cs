@@ -114,7 +114,7 @@ public sealed class FirstStartTests : IDisposable
             SettingsDialog dialog = window.ShowSettings();
             Ui.Settle();
             Assert.Equal("Cubicle", dialog.ThemePicker.Box.SelectedItem?.ToString());
-            Assert.Equal("Light", SettingsTests.Editor<ComboBox>(dialog, "Dark or light").SelectedItem);
+            Assert.Equal("Light", SettingsTests.Chosen(SettingsTests.Editor<ComboBox>(dialog, "Dark or light")));
             Assert.Equal("Emacs", dialog.KeymapChoice.SelectedItem);
             dialog.Close();
         }

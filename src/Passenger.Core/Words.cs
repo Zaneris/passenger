@@ -108,6 +108,12 @@ public sealed class Words : IEquatable<Words>
     /// another language (<see cref="SystemFailures"/>).</summary>
     public Words InEnglishAs(string english) => new(new SaidInEnglishAs(this, english));
 
+    /// <summary>One thing named two ways: <paramref name="both"/>, made of <paramref name="first"/> and <paramref
+    /// name="second"/>, in each language where those say otherwise, and <paramref name="first"/> alone where they say the
+    /// same or <paramref name="second"/> says nothing: a language's own name and its name in the reader's ("Deutsch —
+    /// German"), its own alone in itself.</summary>
+    public static Words Unrepeated(Words both, Words first, Words second) => new(new SaidUnrepeated(both, first, second));
+
     private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
 
     /// <summary>These words with their first letter in lower case as each language writes it: a sentence said as a clause
@@ -147,6 +153,14 @@ public sealed class Words : IEquatable<Words>
         public string In(UiLanguage language) => language.IsEnglish ? English : Translated.Unpadded(language);
 
         public KeptSaid Keep() => new("english", Items: [Translated.Keep()], Text: English);
+    }
+
+    private sealed record SaidUnrepeated(Words Both, Words First, Words Second) : ISaid
+    {
+        public string In(UiLanguage language) =>
+            First.Unpadded(language) is var first && Second.Unpadded(language) is { Length: > 0 } second && second != first ? Both.Unpadded(language) : first;
+
+        public KeptSaid Keep() => new("unrepeated", Items: [Both.Keep(), First.Keep(), Second.Keep()]);
     }
 
     private sealed record SaidPadded(Words Padded, int Width) : ISaid
@@ -234,6 +248,7 @@ public sealed class Words : IEquatable<Words>
             ("percent", double value) when places => Numbers.Percent(value, said.Places ?? 0),
             ("padded", _) when items.Count == 1 && said.Places is { } width and >= 0 and <= MostPadded => items[0].PaddedLeft(width),
             ("english", _) when items.Count == 1 && said.Text is { } english => items[0].InEnglishAs(english),
+            ("unrepeated", _) when items.Count == 3 => Unrepeated(items[0], items[1], items[2]),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),

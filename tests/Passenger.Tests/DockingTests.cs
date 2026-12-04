@@ -561,7 +561,7 @@ public sealed class DockingTests
         SettingsDialog dialog = next.ShowSettings();
         dialog.Page = SettingsDialog.LayoutPage;
         Ui.Settle();
-        SettingsTests.Editor<ComboBox>(dialog, "Wide layout").SelectedItem = "Never";
+        SettingsTests.Choose(SettingsTests.Editor<ComboBox>(dialog, "Wide layout"), "Never");
         Ui.Settle();
         Assert.False(next.DockHost.IsWide, "Wide layout set to Never in Settings did not show the other layout before OK");
         dialog.Ok();
@@ -569,7 +569,7 @@ public sealed class DockingTests
         dialog = next.ShowSettings();
         dialog.Page = SettingsDialog.LayoutPage;
         Ui.Settle();
-        SettingsTests.Editor<ComboBox>(dialog, "Wide layout").SelectedItem = "Always";
+        SettingsTests.Choose(SettingsTests.Editor<ComboBox>(dialog, "Wide layout"), "Always");
         dialog.Ok();
         Ui.Settle();
         Shaped(next, wide: true, "1200 by 800, Wide layout set to Always");

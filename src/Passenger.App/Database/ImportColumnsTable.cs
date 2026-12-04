@@ -61,7 +61,7 @@ public sealed class ImportColumnsTable : EditableTable
             {
                 Classes = { StyleClasses.Cell },
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                ItemsSource = (object[])[.. DatabaseExportDialog.Choices([DatabaseWords.SkipColumn]), .. table],
+                ItemsSource = (object[])[.. DropDown.Choices([DatabaseWords.SkipColumn]), .. table],
                 SelectedIndex = into[i] is { } at ? at + 1 : 0,
                 Name = $"ImportColumnInto{i.ToString(CultureInfo.InvariantCulture)}",
             };

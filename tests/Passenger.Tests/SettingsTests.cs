@@ -129,11 +129,11 @@ public sealed class SettingsTests : IDisposable
         }
     }
 
-    /// <summary>Settings' Language row offers the system's language, English and each carried language, named in itself and
-    /// in the language in force, greyed only where no installed face draws it (macOS draws all); a language put in force (the
-    /// pseudo-locale) says again in place every word the dialog and MainWindow.axaml show through ShownWords (which refuses a
-    /// property the control lacks), a page not shown as it shows again, never a closed window's, and English chosen, or the
-    /// system's languages followed (the test run's en-US), each in force as it is applied.</summary>
+    /// <summary>Settings' Language row lists each language by its own name, heard and searched in the language in force too,
+    /// greyed only where no face draws it, its closed box reading its choice in the language then in force; a language put in
+    /// force says again in place every word the dialog and MainWindow.axaml show through ShownWords, a page not shown as it
+    /// shows again, never a closed window's; and English chosen, or the system's languages followed (the test run's en-US),
+    /// each in force as it is applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
         // A closed window's fields, still held, which a language change must leave as they are (#2436).
@@ -150,12 +150,38 @@ public sealed class SettingsTests : IDisposable
         {
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
-            ComboBoxItem[] choices = [.. Editor<ComboBox>(dialog, "Language").Items.Cast<ComboBoxItem>()];
-            string[] offered = [.. choices.Select(c => c.Content as string ?? string.Empty)];
-            string[] named = ["Deutsch — German", "Português (Brasil) — Brazilian Portuguese", "简体中文 — Simplified Chinese", "ਪੰਜਾਬੀ — Punjabi"];
-            Assert.True(offered is ["System (English)", "English", ..] && offered.Length == 2 + LanguageSetting.Carried.Count && named.All(offered.Contains),
-                $"The Language row offers [{string.Join(", ", offered)}], where System and English come first and each carried language is named in itself "
-                + $"and in English ({string.Join(", ", named)}), so a person who reads neither finds their own");
+            ComboBox languages = Editor<ComboBox>(dialog, "Language");
+            ComboBoxItem[] choices = [.. languages.Items.Cast<ComboBoxItem>()];
+            string?[] offered = Choices(languages);
+            string[] named = ["Deutsch", "Português (Brasil)", "简体中文", "ਪੰਜਾਬੀ"];
+            Assert.True(offered is ["System (English)", "English", ..] && offered.Length == 2 + LanguageSetting.Carried.Count && named.All(offered.Contains)
+                && !offered.Any(o => o?.Contains('—', StringComparison.Ordinal) == true),
+                $"The Language row offers [{string.Join(", ", offered)}], where System and English come first and each carried language is named in itself alone "
+                + $"({string.Join(", ", named)}), as a person looking for their own reads it");
+            // A screen reader hears, and a long list's search finds, each language in the language in force too.
+            ComboBoxItem german = choices[LanguageSetting.Values.ToList().IndexOf("de")];
+            string?[] heard = [.. ((string[])["en", "de", "zh-Hans"]).Select(v => Avalonia.Automation.AutomationProperties.GetName(choices[LanguageSetting.Values.ToList().IndexOf(v)]))];
+            Assert.True(heard.SequenceEqual(["English", "Deutsch — German", "简体中文 — Simplified Chinese"]) && DropDownSearch.Finds(german, "German") && DropDownSearch.Finds(german, "deutsch"),
+                $"A screen reader hears English, German and Simplified Chinese as [{string.Join(", ", heard)}], and a search for German or Deutsch finds German's row: "
+                + $"{DropDownSearch.Finds(german, "German")}, {DropDownSearch.Finds(german, "deutsch")}");
+            // The person's own choices in the row: French, then the system's again, each in force at once, the page's other choices following.
+            ComboBox closing = Editor<ComboBox>(dialog, Declared.ConfirmBeforeClosing.Row!.Label.English);
+            string? closingInEnglish = Chosen(closing);
+            languages.SelectedIndex = LanguageSetting.Values.ToList().IndexOf("fr");
+            Ui.Settle();
+            Assert.True(UiLanguage.InForce.Tag == "fr" && Chosen(languages) == "Français" && DropDownSearch.Finds(german, "Allemand")
+                && Avalonia.Automation.AutomationProperties.GetName(german) == "Deutsch — Allemand",
+                $"French chosen puts {UiLanguage.InForce.Tag} in force, the row reads \"{Chosen(languages)}\", and German's row is heard as "
+                + $"\"{Avalonia.Automation.AutomationProperties.GetName(german)}\", where a French search for Allemand finds it");
+            Assert.True(Chosen(closing) is { } closingInFrench && closingInFrench != closingInEnglish && closingInFrench == Choices(closing)[closing.SelectedIndex],
+                $"Confirm before closing reads \"{Chosen(closing)}\" closed and \"{Choices(closing)[closing.SelectedIndex]}\" in its list once French is in force, "
+                + $"where it read \"{closingInEnglish}\" in English: its choices are not said again as the language changes");
+            languages.SelectedIndex = 0;
+            Ui.Settle();
+            Assert.True(UiLanguage.InForce.Tag == "en-US" && Chosen(languages) == "System (English)" && Choices(languages)[0] == "System (English)" && Chosen(closing) == closingInEnglish,
+                $"The system's language chosen again from French puts {UiLanguage.InForce.Tag} in force, and the closed row reads \"{Chosen(languages)}\" "
+                + $"where its list reads \"{Choices(languages)[0]}\", Confirm before closing \"{Chosen(closing)}\": a choice's words, said as it was chosen, "
+                + "are not said again as the language changes");
             // macOS and Windows draw every carried language; a Linux greys one no installed face draws, its tip saying why.
             string[] greyed = [.. choices.Zip(LanguageSetting.Values).Where(c => c.First.IsEnabled != (LanguageSetting.WhyNot(c.Second) is null)
                 || ToolTip.GetTip(c.First) as string != LanguageSetting.WhyNot(c.Second)?.Shown || (!OperatingSystem.IsLinux() && !c.First.IsEnabled)).Select(c => c.Second ?? "System")];
@@ -170,9 +196,10 @@ public sealed class SettingsTests : IDisposable
             Assert.True(calls.Text == "10.000", $"Calls recorded per method's box reads \"{calls.Text}\" once German is in force, where German writes 10.000");
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
-            string[] inGerman = [.. ((string?[])["en", "de", "fr"]).Select(v => LanguageSetting.ListedAs(LanguageSetting.InForce(v)).Shown)];
-            Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]),
-                $"In German the Language row names English, German and French [{string.Join(", ", inGerman)}], not in themselves and in German");
+            string?[] inGerman = [.. ((string[])["en", "de", "fr"]).Select(v => Avalonia.Automation.AutomationProperties.GetName(choices[LanguageSetting.Values.ToList().IndexOf(v)]))];
+            Assert.True(inGerman.SequenceEqual(["English — Englisch", "Deutsch", "Français — Französisch"]) && Choices(languages)[2] == "Deutsch",
+                $"In German a screen reader hears English, German and French in the Language row as [{string.Join(", ", inGerman)}], not in themselves and in German, "
+                + "German's own once");
             // What the system shows of Passenger outside its words: Windows' file types and, from the next start, macOS's panels.
             (string Extension, string Name)[] types = [.. Installation.FileTypeNames(LanguageSetting.InForce("de"))];
             (string Extension, string Name)[] english = [.. Installation.FileTypeNames(UiLanguage.English)];
@@ -610,7 +637,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Contains("Font family", dialog.Shown);
         Assert.False(Editor<CheckBox>(dialog, "Copy on selection").IsChecked);
         Assert.False(Editor<CheckBox>(dialog, "Cursor blinking").IsChecked);
-        Assert.Equal("Block", Editor<ComboBox>(dialog, "Cursor style").SelectedItem);
+        Assert.Equal("Block", Chosen(Editor<ComboBox>(dialog, "Cursor style")));
         Assert.Equal(TerminalFollows, FontList(dialog).SelectedItem?.ToString());
         ChooseRow(FontList(dialog), font);
         Ui.Click(Editor<CheckBox>(dialog, "Copy on selection"));
@@ -628,7 +655,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(font, FontList(kept).SelectedItem?.ToString());
         Assert.True(Editor<CheckBox>(kept, "Copy on selection").IsChecked);
         Assert.True(Editor<CheckBox>(kept, "Cursor blinking").IsChecked);
-        Assert.Equal("Line", Editor<ComboBox>(kept, "Cursor style").SelectedItem);
+        Assert.Equal("Line", Chosen(Editor<ComboBox>(kept, "Cursor style")));
         kept.Close();
         again.Close();
     }
@@ -692,7 +719,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Contains("Cursor style", dialog.Shown);
         Assert.Equal("Passenger Missing Font (not installed)", FontList(dialog).SelectedItem?.ToString());
         Assert.Null(dialog.Refused);
-        Assert.Equal("Block", Editor<ComboBox>(dialog, "Cursor style").SelectedItem);
+        Assert.Equal("Block", Chosen(Editor<ComboBox>(dialog, "Cursor style")));
         Assert.False(Editor<CheckBox>(dialog, "Copy on selection").IsChecked);
         Assert.False(Editor<CheckBox>(dialog, "Cursor blinking").IsChecked);
         dialog.Close();
@@ -1504,6 +1531,16 @@ public sealed class SettingsTests : IDisposable
     /// <summary>What edits an option, beside its label in the page shown.</summary>
     internal static T Editor<T>(SettingsDialog dialog, string label) where T : Control =>
         ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == label).Parent!).GetVisualDescendants().OfType<T>().First();
+
+    /// <summary>The words a drop-down shows closed, its choice's, as the person reads them.</summary>
+    internal static string? Chosen(ComboBox box) => box.SelectionBoxItem as string;
+
+    /// <summary>The words of each of a drop-down's choices, as its list shows them.</summary>
+    internal static string?[] Choices(ComboBox box) => [.. box.Items.Select(i => (i is ContentControl { Content: var words } ? words : i)?.ToString())];
+
+    /// <summary>The drop-down's choice of these words chosen, as a person picks it from its list.</summary>
+    internal static void Choose(ComboBox box, string words) => box.SelectedIndex = Array.IndexOf(Choices(box), words) is >= 0 and int at ? at
+        : throw new Xunit.Sdk.XunitException($"The drop-down offers [{string.Join(", ", Choices(box))}], no \"{words}\"");
 
     private MainWindow Open()
     {
