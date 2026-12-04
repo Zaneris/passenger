@@ -314,6 +314,11 @@
         <Setter Property="Height" Value="{DynamicResource Passenger.ToolHeaderHeight}" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- The tool window with the keys: its header on the chosen ground, the chosen mark along its top (after the marks'
+         own styles). -->
+    <Style Selector="DockPanel.toolPane:focus-within > Border.toolHeader">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+    </Style>
     <Style Selector="TextBlock.toolTitle">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -1011,6 +1016,11 @@
     <!-- Tabs down a side, as a list's rows. -->
     <Style Selector="Border.sideTabs Border.tab > Panel > app|ChosenMark">
         <Setter Property="Side" Value="Left" />
+    </Style>
+    <!-- The tool window with the keys, along its header's top. -->
+    <Style Selector="DockPanel.toolPane:focus-within > Border.toolHeader > Panel > app|ChosenMark">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Side" Value="Top" />
     </Style>
     <!-- A row of a table laid out by hand, chosen. -->
     <Style Selector="Border.chosen">

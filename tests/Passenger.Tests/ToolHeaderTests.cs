@@ -171,7 +171,7 @@ public sealed class ToolHeaderTests : IDisposable
                     Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
                 }
                 // What follows the title in the header's start, where the window puts tools there and they hold something.
-                ShrinkingRow start = ((ToolbarRow)HeaderOf(tool).Child!).Children.OfType<ShrinkingRow>().First(r => DockPanel.GetDock(r) != Dock.Right);
+                ShrinkingRow start = HeaderOf(tool).GetVisualDescendants().OfType<ToolbarRow>().First().Children.OfType<ShrinkingRow>().First(r => DockPanel.GetDock(r) != Dock.Right);
                 if (start.Children.OfType<ContentControl>().FirstOrDefault() is not { Content: Control { IsVisible: true } own } tools || own is ItemsControl { ItemCount: 0 })
                 {
                     continue;
@@ -400,7 +400,7 @@ public sealed class ToolHeaderTests : IDisposable
 
     /// <summary>The header's parts: the title and its own tools at its start, its buttons at its end, in their order.</summary>
     private static IEnumerable<Control> Parts(Border header) =>
-        ((ToolbarRow)header.Child!).Children.OfType<ShrinkingRow>().OrderBy(r => DockPanel.GetDock(r) == Dock.Right).SelectMany(r => r.Children);
+        header.GetVisualDescendants().OfType<ToolbarRow>().First().Children.OfType<ShrinkingRow>().OrderBy(r => DockPanel.GetDock(r) == Dock.Right).SelectMany(r => r.Children);
 
     private static string Name(Control part) => part switch
     {

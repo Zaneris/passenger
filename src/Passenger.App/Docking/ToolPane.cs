@@ -155,8 +155,9 @@ internal sealed class ToolPane : DockPanel
         {
             Classes = { StyleClasses.ToolHeader },
             [DockProperty] = Dock.Top,
-            Child = headerRow,
         };
+        // Marked while the window has the keys (Shell.axaml).
+        ChosenMark.Hold(header, headerRow);
         header.PointerPressed += (_, e) =>
         {
             if (Window is not { } window || (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is not null))

@@ -83,7 +83,7 @@
             <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button Welcome.Tile" />
             <SolidColorBrush x:Key="Passenger.TextDisabled" Color="#576178" read:None="what cannot be used now, which WCAG exempts" />
             <SolidColorBrush x:Key="Passenger.DisabledBorder" Color="#262E3E" read:None="what cannot be used now, which WCAG exempts" />
-            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past RowSelected Selected" />
             <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background Banner.Past RowSelected" />
             <SolidColorBrush x:Key="Passenger.LinkHover" Color="#A6C2FF" read:Text="Panel RowSelected" />
             <SolidColorBrush x:Key="Passenger.AccentText" Color="#FFFFFF" read:Text="Accent AccentHover AccentPressed Welcome.Badge" />

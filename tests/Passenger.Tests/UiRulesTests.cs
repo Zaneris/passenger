@@ -3507,6 +3507,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             window.OpenFile(project.PathOf("Notes.txt"));
             Assert.True(window.Perform(AppActions.ShowProblems), "Problems did not show");
             Assert.True(window.Perform(AppActions.ShowStructure), "Structure did not show");
+            // The editor has the keys, so no tool window's header is marked as having them.
+            window.EditorArea.CodeEditor.Focus();
             Ui.Settle();
             UnderEachLook(window, () => Areas(window));
         }

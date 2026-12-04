@@ -68,6 +68,7 @@ public sealed class WindowArrangementTests : IDisposable
     {
         Flow.StepApart<WindowArrangementTests>("Cubicle arranges the window as an enterprise IDE does", t => t.Cubicle_arranges_the_window_as_an_enterprise_IDE_does());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot lists the windows open there each joining as it opens and leaving on its close", t => t.Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle and Passengers own theme the tool window with the keys is marked along its header", t => t.Under_Cubicle_and_Passengers_own_theme_the_tool_window_with_the_keys_is_marked_along_its_header());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle the pointer resting on an edge tab opens its window over the editors without the keys until it leaves and a click keeps it", t => t.Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
@@ -742,6 +743,37 @@ public sealed class WindowArrangementTests : IDisposable
             window.ApplySettings(new AppSettings());
             window.Close();
         }
+    }
+
+    /// <summary>Under Cubicle and Passenger's own theme alike, the tool window with the keys has its header on the chosen
+    /// ground with the chosen mark along its top, and no other: the Explorer given them, then the editor.</summary>
+    private void Under_Cubicle_and_Passengers_own_theme_the_tool_window_with_the_keys_is_marked_along_its_header()
+    {
+        MainWindow window = Open();
+        try
+        {
+            foreach (SourcedTheme? look in (SourcedTheme?[])[SourcedTheme.BuiltIn("Cubicle"), null])
+            {
+                window.ApplySettings(window.Settings with { Look = look });
+                window.DockHost.Show(ToolWindowIds.Problems);
+                window.DockHost.Activate(ToolWindowIds.Explorer);
+                Ui.Settle();
+                string theme = look?.Name ?? CarriedThemes.Own;
+                Assert.True(Marked(window, ToolWindowIds.Explorer) && !Marked(window, ToolWindowIds.Problems),
+                    $"Under {theme} with the keys in the Explorer its header is marked {Marked(window, ToolWindowIds.Explorer)} and Problems' {Marked(window, ToolWindowIds.Problems)}");
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Settle();
+                Assert.False(Marked(window, ToolWindowIds.Explorer), $"Under {theme} with the keys in the editor the Explorer's header is still marked");
+            }
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+
+        static bool Marked(MainWindow window, string id) => window.DockHost[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
+            .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.Selected) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
     }
 
     /// <summary>The windows the foot of a place showing one names, whole or listed by its Hidden Tool Windows, in their order.</summary>
