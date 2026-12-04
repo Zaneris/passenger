@@ -41,11 +41,10 @@ public sealed class GDScriptParameterInfoTests
 
     private void A_scripts_function_and_signal_show_their_signature_and_the_parameter_the_caret_is_at()
     {
-        (MainWindow window, TaskCompletionSource release) = Open();
+        (MainWindow window, TaskCompletionSource release, List<(string Words, AutomationLiveSetting Live)> heard) = Open();
         try
         {
             CodeEditor editor = window.EditorArea.CodeEditor;
-            List<(string Words, AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
             Ui.PlaceAfter(editor, "\tpass");
             editor.Focus();
             Ui.Press(window, "ENTER", settle: false);
@@ -118,7 +117,9 @@ public sealed class GDScriptParameterInfoTests
     private static string[] Marked(MainWindow window) => [.. window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.Marked is not null)
         .Select(c => c.Code.Substring(c.Marked!.Value.Start, c.Marked.Value.Length)) ?? []];
 
-    private (MainWindow Window, TaskCompletionSource Release) Open()
+    /// <summary>The window on the folder, what a screen reader hears from before its script opens, and the hold of Godot's
+    /// server, which no settle outlasts while it holds.</summary>
+    private (MainWindow Window, TaskCompletionSource Release, List<(string Words, AutomationLiveSetting Live)> Heard) Open()
     {
         MainWindow window = new()
         {
@@ -131,6 +132,7 @@ public sealed class GDScriptParameterInfoTests
         window.Show();
         window.OpenFolder(folder);
         Ui.Settle();
+        List<(string Words, AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<int>? held = godot is { Exists: true } ? window.Session.Web?.HoldNextConfigure(release.Task) : null;
         Assert.Null(window.OpenFile(Path.Combine(folder, "main.gd")));
@@ -138,6 +140,6 @@ public sealed class GDScriptParameterInfoTests
         {
             Ui.AwaitPumped(held, "Godot's GDScript server held at its start", TimeSpan.FromMinutes(1));
         }
-        return (window, release);
+        return (window, release, heard);
     }
 }
