@@ -1,9 +1,11 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Editor;
 
 namespace Passenger.App.Docking;
@@ -45,4 +47,9 @@ internal static class WindowTabs
         };
         return tab;
     }
+
+    /// <summary>The id of the window whose tab a press or a right click landed in; null outside every window's tab.</summary>
+    public static string? IdAt(object? source) =>
+        source is Visual visual && visual.GetVisualAncestors().Prepend(visual).OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Tab) && b.Tag is string) is { Tag: string id }
+            ? id : null;
 }

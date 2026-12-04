@@ -37,6 +37,15 @@ internal sealed class EdgeTabs : Border
         Classes.Add(StyleClasses.EdgeTabs);
         Classes.Set(StyleClasses.EdgeTabsDown, down);
         IsVisible = false;
+        // A right click beside the tabs lists the closed windows of the side of the place it is beside.
+        AddHandler(ContextRequestedEvent, (_, e) =>
+        {
+            if (WindowTabs.IdAt(e.Source) is null)
+            {
+                e.Handled = true;
+                host.ListClosed(this, e.TryGetPosition(this, out Point at) ? AnchorAt(at) : this.first.Place);
+            }
+        });
     }
 
     /// <summary>Styled as a Border of its own class (Shell.axaml's edgeTabs), its look the theme's.</summary>

@@ -108,7 +108,6 @@ public partial class MainWindow : IdeWindow
         {
             add();
         }
-        FollowThemeLayout();
         Explorer.FileOpened += (_, path) => OpenFile(path);
         Explorer.GeneratedOpened += (_, made) => IdeErrors.Observe(OpenGeneratedAsync(made));
         Explorer.Tree.GeneratedAsked += project =>
@@ -345,6 +344,8 @@ public partial class MainWindow : IdeWindow
         AddContextMenus();
         AddProjectWindows();
         AddMainMenu();
+        // Once every tool window is added, so the theme's default places each.
+        FollowThemeLayout();
         UpdateStatus();
         // Last, so the process hears of its closing once what it started is ending (Ended).
         PassengerApp.Add(this);

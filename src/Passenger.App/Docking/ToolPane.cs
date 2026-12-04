@@ -201,6 +201,15 @@ internal sealed class ToolPane : DockPanel
                 : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
         };
         tabStrip.Styles.Add(TurnedOver(tabStrip));
+        // A right click beside the tabs lists the side's closed windows.
+        tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
+        {
+            if (Window is { } window && WindowTabs.IdAt(e.Source) is null)
+            {
+                e.Handled = true;
+                host.ListClosed(tabStrip, window.Anchor);
+            }
+        });
         Children.Add(tabStrip);
         Children.Add(new Panel { Children = { body, new ThemeBackdrop(BackgroundPlaces.ToolWindows) } });
         Classes.Add(StyleClasses.ToolPane);

@@ -67,6 +67,7 @@ public sealed class WindowArrangementTests : IDisposable
     public void Cubicle_arranges_the_window_and_its_edge_tabs_open_over_the_editors()
     {
         Flow.StepApart<WindowArrangementTests>("Cubicle arranges the window as an enterprise IDE does", t => t.Cubicle_arranges_the_window_as_an_enterprise_IDE_does());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot lists the windows open there each joining as it opens and leaving on its close", t => t.Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle the pointer resting on an edge tab opens its window over the editors without the keys until it leaves and a click keeps it", t => t.Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
@@ -680,6 +681,67 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
+    /// <summary>Cubicle names the Explorer and Commit at its right top place's foot and Build, Run, Debug, Unit Tests, Terminal
+    /// and Find at its bottom left's, its other windows closed: one chosen from a right click beside the right place's tabs,
+    /// which lists its side's closed windows, and one opened by its action each join their foot, one closed by its × leaves
+    /// it, and Restore Default Layout names the theme's alone again.</summary>
+    private void Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close()
+    {
+        MainWindow window = Open();
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            Ui.Settle();
+            DockHost dock = window.DockHost;
+            string[] named = [ToolWindowIds.Explorer, ToolWindowIds.Commit];
+            string[] bottom = [ToolWindowIds.Build, ToolWindowIds.Run, ToolWindowIds.Debug, ToolWindowIds.Tests, ToolWindowIds.Terminal, ToolWindowIds.Find];
+            Assert.True(Footed(window, ToolAnchor.RightTop).SequenceEqual(named) && Footed(window, ToolAnchor.BottomLeft).SequenceEqual(bottom),
+                $"Cubicle's right top foot names {string.Join(", ", Footed(window, ToolAnchor.RightTop))} and its bottom left foot {string.Join(", ", Footed(window, ToolAnchor.BottomLeft))}, "
+                + $"where it names {string.Join(", ", named)} and {string.Join(", ", bottom)}");
+
+            Border strip = FootStrip(window, ToolWindowIds.Explorer);
+            Ui.RightClick(strip, new Point(strip.Bounds.Width - 4, strip.Bounds.Height / 2));
+            string[] closed = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: true, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Title.English)];
+            MenuItem[] listed = [.. (dock.ClosedMenu?.Items.OfType<MenuItem>() ?? []).Take(closed.Length)];
+            Assert.True(closed.Length > 0 && listed.Select(i => i.Header as string).SequenceEqual(closed),
+                $"A right click beside the right place's tabs listed {string.Join(", ", listed.Select(i => i.Header))}, where its closed windows are {string.Join(", ", closed)}");
+            string chosen = dock.Windows.Single(w => w.Anchor == ToolAnchor.RightTop && w.Title.English == (string)listed[0].Header!).Id;
+            Ui.Click(listed[0]);
+            Ui.Settle();
+            Assert.True(dock.IsShown(chosen) && Footed(window, ToolAnchor.RightTop).SequenceEqual([.. named, chosen]),
+                $"{chosen} chosen from the closed windows shows {dock.IsShown(chosen)}, the foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}");
+
+            Ui.Click(CloseButton(window, dock[chosen].Title.English)!);
+            Assert.True(!dock.IsShown(chosen) && Footed(window, ToolAnchor.RightTop).SequenceEqual(named),
+                $"{chosen} closed by its × shows {dock.IsShown(chosen)}, the foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}");
+            ToolWindow acted = dock.Windows.First(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: true, Unserved: null, Action: not null });
+            window.Actions.Run(acted.Action!);
+            Ui.Settle();
+            Assert.True(dock.IsShown(acted.Id) && Footed(window, ToolAnchor.RightTop).Contains(acted.Id),
+                $"{acted.Id} opened by its action shows {dock.IsShown(acted.Id)}, the foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}");
+
+            window.Actions.Run(AppActions.RestoreDefaultLayout);
+            Ui.Settle();
+            Assert.True(Footed(window, ToolAnchor.RightTop).SequenceEqual(named) && dock[acted.Id].IsClosed,
+                $"Restore Default Layout left the right top foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}, {acted.Id} closed {dock[acted.Id].IsClosed}");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>The windows the foot of a place showing one names, whole or listed by its Hidden Tool Windows, in their order.</summary>
+    private static string[] Footed(MainWindow window, ToolAnchor place) =>
+        [.. FootStrip(window, window.DockHost.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked } && w.Anchor == place).Id).GetVisualDescendants().OfType<Border>()
+            .Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string id && window.DockHost[id].Anchor == place).Select(t => (string)t.Tag!)];
+
+    /// <summary>A pane's × shown in the header naming a window; null for none.</summary>
+    private static Button? CloseButton(MainWindow window, string title) =>
+        window.DockHost.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == AppActions.CloseToolWindow && b.IsEffectivelyVisible
+            && b.FindAncestorOfType<DockPanel>() is { } pane && pane.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text == title));
+
     /// <summary>Cubicle's right side shows the Explorer with more windows than its foot has room for: the foot fills its
     /// width, its tabs whole and the next cut at its end against Hidden Tool Windows; choosing each whole tab moves none, and
     /// one chosen from Hidden Tool Windows comes in, the one chosen before it staying. Auto Hide then names along the right
@@ -693,6 +755,13 @@ public sealed class WindowArrangementTests : IDisposable
             window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
             Ui.Settle();
             DockHost dock = window.DockHost;
+            // Each window of the side opened joins its foot, which then has no room for them all.
+            foreach (ToolWindow closed in dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: true, Unserved: null }).ToList())
+            {
+                dock.Show(closed.Id);
+            }
+            dock.Show(ToolWindowIds.Explorer);
+            Ui.Settle();
             string[] place = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: false, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Id)];
             (string Id, double X)[] whole = WholeAtFoot(window, ToolWindowIds.Explorer);
             Border strip = FootStrip(window, ToolWindowIds.Explorer);
@@ -831,9 +900,9 @@ public sealed class WindowArrangementTests : IDisposable
     }
 
     /// <summary>Passenger's own theme and each it carries chosen in turn, the default layout each lays: every window is
-    /// named, and no edge of the frame stands for a window whose place shows one, so the Dependency Map, among the editors
-    /// at first, is a tab at its place's foot under Cubicle, beside Build, never a row of its own under the open bottom
-    /// places.</summary>
+    /// named but those it closes, and no edge of the frame stands for a window whose place shows one, so the Dependency Map,
+    /// among the editors at first, is closed as Cubicle closes the windows it leaves, or a tab at its place's foot beside
+    /// Build, never a row of its own under the open bottom places.</summary>
     private void Each_carried_themes_default_layout_names_every_window_and_stands_no_edge_for_one_of_an_open_place()
     {
         MainWindow window = Open();
@@ -853,8 +922,8 @@ public sealed class WindowArrangementTests : IDisposable
                 Assert.True(beside.Length == 0 && unnamed.Length == 0,
                     $"Under {theme}'s default layout the frame's edges name {(beside.Length == 0 ? "no window" : string.Join(", ", beside))} of a place showing a window, "
                     + $"each a row of its own beside that place's tabs, and {(unnamed.Length == 0 ? "none" : string.Join(", ", unnamed))} named by nothing");
-                Assert.True(!dock.TitledTabs || FootTabs(window).Any(t => Equals(t.Tag, ToolWindowIds.DependencyMap)),
-                    $"Under {theme}'s titled tabs the Dependency Map is not among its place's tabs at the foot, where Build stands open beside it");
+                Assert.True(!dock.TitledTabs || (map.IsClosed ? dock.Default().Windows[ToolWindowIds.DependencyMap].Closed : FootTabs(window).Any(t => Equals(t.Tag, ToolWindowIds.DependencyMap))),
+                    $"Under {theme}'s titled tabs the Dependency Map, closed {map.IsClosed}, is not among its place's tabs at the foot, where Build stands open beside it, nor closed as the theme closes it");
             }
         }
         finally

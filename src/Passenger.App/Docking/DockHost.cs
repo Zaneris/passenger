@@ -546,13 +546,15 @@ public sealed class DockHost : Grid
 
     /// <summary>The default layout: the theme's (<see cref="UseDefault"/>) laid over each window's place as it was added,
     /// the theme's windows first at each place it names, then the rest in their order, those it puts among the editors
-    /// as editor tabs, their icons where Passenger puts them; one window docked open in each place, the first in its
-    /// order.</summary>
+    /// as editor tabs, their icons where Passenger puts them; under a theme naming its windows by titled tabs, those it
+    /// names alone at the places' feet, the rest closed until each opens; one window docked open in each place, the first
+    /// in its order.</summary>
     public DockLayout Default()
     {
         Dictionary<string, DockedWindow> places = new(firstPlaces);
         if (themed is { } theme)
         {
+            bool namedAlone = theme.ToolWindows == ToolWindowLook.TitledTabs;
             foreach (ToolAnchor anchor in Enum.GetValues<ToolAnchor>())
             {
                 IEnumerable<string> placed = theme.Places.Where(p => p.Anchor == anchor && firstPlaces.ContainsKey(p.Id)).Select(p => p.Id);
@@ -560,7 +562,12 @@ public sealed class DockHost : Grid
                 int order = 0;
                 foreach (string id in placed.Concat(rest))
                 {
-                    places[id] = new DockedWindow(anchor, order++, theme.Open is { } open ? open.Contains(id) : firstPlaces[id].Shown) { Mode = firstPlaces[id].Mode };
+                    bool shown = theme.Open is { } open ? open.Contains(id) : firstPlaces[id].Shown;
+                    places[id] = new DockedWindow(anchor, order++, shown)
+                    {
+                        Mode = firstPlaces[id].Mode,
+                        Closed = namedAlone && !shown && !theme.Places.Any(t => t.Id == id) && !theme.InEditor.Contains(id),
+                    };
                 }
             }
             foreach (string id in theme.InEditor.Where(firstPlaces.ContainsKey))
@@ -619,12 +626,15 @@ public sealed class DockHost : Grid
             {
                 ownOpen.Add(window.Id);
             }
+            // Closed as the default before closed it, it closes or opens as the new one says, unless it shows.
+            bool closed = standing.Closed == was.Closed && !standing.Shown ? next.Closed : standing.Closed;
             placed[window.Id] = standing with
             {
                 Anchor = unmoved ? next.Anchor : standing.Anchor,
                 Order = unmoved ? next.Order : standing.Order,
                 Mode = unmoved ? next.Mode : standing.Mode,
-                Shown = !standing.Closed && (ownShown ? standing.Shown : next.Shown),
+                Closed = closed,
+                Shown = !closed && (ownShown ? standing.Shown : next.Shown),
             };
         }
         // A place the new default and the person both open a window in shows the person's.
@@ -703,9 +713,9 @@ public sealed class DockHost : Grid
 
     /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
     /// Properties, a running app's element chosen), once in the layout: hidden, closed or moved after, it stays as the person
-    /// leaves it, and one closed off its stripe already stays closed. A window docked open in its place stays: it goes to the
-    /// nearest place where none is (<see cref="Nearest"/>), else waits to be offered again. Restore Default Layout offers it
-    /// again.</summary>
+    /// leaves it, and one closed off its stripe already stays closed, but for one the default layout closes, which joins its
+    /// place's foot. A window docked open in its place stays: it goes to the nearest place where none is
+    /// (<see cref="Nearest"/>), else waits to be offered again. Restore Default Layout offers it again.</summary>
     public void Offer([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         ToolWindow window = this[id];
@@ -713,7 +723,8 @@ public sealed class DockHost : Grid
         {
             return;
         }
-        if (window is { IsClosed: false, IsShown: false, Mode: ToolMode.Docked } && DockedOpen(window.Anchor, window))
+        bool closed = window.IsClosed && Default().Windows.GetValueOrDefault(id) is not { Closed: true };
+        if (window is { IsShown: false, Mode: ToolMode.Docked } && !closed && DockedOpen(window.Anchor, window))
         {
             ToolAnchor[] free = [.. Nearest(window.Anchor).Where(place => !DockedOpen(place, window))];
             if (free.Length == 0)
@@ -723,7 +734,7 @@ public sealed class DockHost : Grid
             Move(window, free[0]);
         }
         window.Offered = true;
-        if (window is { IsClosed: false, IsShown: false })
+        if (window is { IsShown: false } && !closed)
         {
             ShowBehind(id);
             return;
@@ -1546,6 +1557,46 @@ public sealed class DockHost : Grid
         HiddenTabsMenu = menu;
         menu.Closed += (_, _) => HiddenTabsMenu = HiddenTabsMenu == menu ? null : HiddenTabsMenu;
         menu.Open(button);
+    }
+
+    /// <summary>The menu a right click on a place's foot or edge, beside its tabs, opened of its side's closed windows, while
+    /// it is open.</summary>
+    public ContextMenu? ClosedMenu { get; internal set; }
+
+    /// <summary>Under titled tabs, a right click on the room beside a place's tabs, at its foot or along the edge: its side's
+    /// windows closed off their places, each by its icon and name, opening as View › Tool Windows opens it, so it joins its
+    /// foot; the place's own first, then those of the other place of its area under that place's name. None closed, no menu.</summary>
+    internal void ListClosed(Control at, ToolAnchor place)
+    {
+        List<Control> Closed(ToolAnchor anchor) => [.. Served.Where(w => w.Anchor == anchor && w.IsClosed).OrderBy(w => w.Order)
+            .Select(window => (Control)ToolWindows.ListMenus.Item(window.Title, () => Activate(window.Id), icon: window.Icon))];
+        ToolAnchor other = place switch
+        {
+            ToolAnchor.LeftTop => ToolAnchor.LeftBottom,
+            ToolAnchor.LeftBottom => ToolAnchor.LeftTop,
+            ToolAnchor.RightTop => ToolAnchor.RightBottom,
+            ToolAnchor.RightBottom => ToolAnchor.RightTop,
+            _ => Across(place)!.Value,
+        };
+        List<Control> items = Closed(place);
+        List<Control> beside = Closed(other);
+        if (beside.Count > 0)
+        {
+            if (items.Count > 0)
+            {
+                items.Add(new Separator());
+            }
+            items.Add(ToolWindows.ListMenus.Sub(ToolWindow.Name(other), beside));
+        }
+        if (items.Count == 0)
+        {
+            return;
+        }
+        ContextMenu menu = new() { ItemsSource = items };
+        ClosedMenu?.Close();
+        ClosedMenu = menu;
+        menu.Closed += (_, _) => ClosedMenu = ClosedMenu == menu ? null : ClosedMenu;
+        menu.Open(at);
     }
 
     /// <summary>Under stripe icons, a stripe with no icon (none docked at its places) folds away, leaving its width to the
