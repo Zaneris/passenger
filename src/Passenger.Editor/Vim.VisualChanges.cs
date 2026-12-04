@@ -726,11 +726,25 @@ public sealed partial class Vim
         }
         Remember(command with { Keys = keep ? ["\"", "_", "d"] : ["d"], Count = 0 });
         stretches.Sort((a, b) => a.Start.CompareTo(b.Start));
-        // What is put over takes the marks of lines it takes whole away with them, as a delete does.
-        jumpMarkGone |= EraseMarks(text, stretches, change: false, view);
+        int times = Math.Clamp(command.Count, 1, Math.Max(1, MostRepeatedText / Math.Max(1, value.Text.Length)));
+        // What is put over takes the marks of lines it takes whole away with them, as a delete does, an uppercase one below what it puts.
+        int linesPut = block || !stretches.TrueForAll(s => s.Lines) ? 0 : (value.Text.AsSpan().Count('\n') + (value.Linewise ? 0 : 1)) * times;
+        jumpMarkGone |= EraseMarks(text, stretches, change: false, view, keepsUppercase: true, linesPut);
+        if (!block && stretches is [{ Lines: false } joining] && joining.End > joining.Start && VimMotions.LineOf(text, joining.End) is var joined
+            && joined.Start == joining.End && joined.Line > joining.First)
+        {
+            // The line a stretch's last break joins keeps its marks where a delete would leave them, whatever is put there.
+            int joinedAt = joining.Start - text.GetLineStart(joining.First);
+            foreach (char name in Erased)
+            {
+                if (view.Mark(name, text) is { } at && at >= joined.Start && at <= joined.End)
+                {
+                    LandAt(name, joining.First, joinedAt + at - joined.Start);
+                }
+            }
+        }
         VimRegister replaced = TakenBy(text, stretches, block, over, view.Indent.TabWidth);
         string eol = view.LineEnding;
-        int times = Math.Clamp(command.Count, 1, Math.Max(1, MostRepeatedText / Math.Max(1, value.Text.Length)));
         if (block && intoEmptied && value.Linewise)
         {
             // Over an emptied text a block's P puts lines in its line's place, its p below it less a last empty one.

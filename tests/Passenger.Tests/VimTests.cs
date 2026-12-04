@@ -687,6 +687,9 @@ public sealed partial class VimTests
         // ':' from visual mode leaves the caret at the stretch's start: where the cursor went up over whole lines, the cursor; a block's top left.
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jjVkk:m$<CR>u"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "<C-v>jh:<Esc>"),
+        // A visual put over lines keeps an uppercase mark on them below what it puts; a mark on the line a stretch's last break joins stays where a delete leaves it.
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAkyyVjp`A"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmakyiwv$p`a"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

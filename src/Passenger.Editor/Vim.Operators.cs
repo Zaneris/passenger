@@ -285,10 +285,10 @@ public sealed partial class Vim
 
     /// <summary>The marks on lines a delete or change takes out whole erased, as Vim erases them: a stretch of lines its
     /// own (a change's but its first, which it keeps), any other the lines between its ends; whether ' was among them.
-    /// Where <paramref name="keepsUppercase"/>, an uppercase mark stays, as Vim keeps it by its line's number: one in lines
-    /// taken whole on the first of them, the line after them coming there, at its column, past the text's end where none
-    /// comes; one between a stretch's ends carried with the line its last joins.</summary>
-    private bool EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view, bool keepsUppercase = false)
+    /// Where <paramref name="keepsUppercase"/>, an uppercase mark stays by its line's number, as Vim's: one in lines taken
+    /// whole on the first of them (below the <paramref name="linesPut"/> a put puts there), at its column, past the text's
+    /// end where nothing comes; one between a stretch's ends carried with the line its last joins.</summary>
+    private bool EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view, bool keepsUppercase = false, int linesPut = 0)
     {
         bool jump = false;
         foreach (char name in Erased)
@@ -309,7 +309,7 @@ public sealed partial class Vim
                 {
                     int first = taken.First + (change ? 1 : 0);
                     int above = stretches.Where(s => s.Lines && s.Last < taken.First).Sum(s => s.Last - s.First + (change ? 0 : 1));
-                    LandAt(name, first - above, at - text.GetLineStart(line));
+                    LandAt(name, first - above + linesPut, at - text.GetLineStart(line));
                 }
                 continue;
             }
