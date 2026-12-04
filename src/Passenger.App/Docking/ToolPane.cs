@@ -224,10 +224,13 @@ internal sealed class ToolPane : DockPanel
     /// <summary>The window of its own it stands in, floating or windowed, if any: its header then moves that window.</summary>
     public Window? Floating { get; init; }
 
-    /// <summary>The least its place may be, where its header holds Options and its title's few letters, every other part
-    /// gone whole, and its view its own least (its MinWidth: the Properties window's widest name): known once it has been
-    /// laid out.</summary>
-    public double LeastWidth => Math.Max(headerRow.LeastWidth + header.Padding.Left + header.Padding.Right, body.Content is Control { MinWidth: > 0 and < double.PositiveInfinity } view ? view.MinWidth : 0);
+    /// <summary>The least its header holds, Options and its title's few letters, every other part gone whole: known once it
+    /// has been laid out.</summary>
+    public double HeaderLeast => headerRow.LeastWidth + header.Padding.Left + header.Padding.Right;
+
+    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>) and its view's own where it wants one
+    /// (<see cref="IWantsWidth"/>), the view's kept only where the frame has the room (<see cref="DockHost"/>).</summary>
+    public double LeastWidth => Math.Max(HeaderLeast, body.Content is IWantsWidth view ? view.WidthWanted : 0);
 
     /// <summary>Its <see cref="LeastWidth"/> as it was last told.</summary>
     private double toldLeast;
@@ -246,6 +249,9 @@ internal sealed class ToolPane : DockPanel
         }
         return measured;
     }
+
+    /// <summary>Its view wants another width: measured again, its <see cref="LeastWidth"/> is told.</summary>
+    private void OnWidthWanted(object? sender, EventArgs e) => InvalidateMeasure();
 
     /// <summary>What it takes above and below its window's view (its header, its tabs), as last laid out.</summary>
     public double Around => body.Content is Control shown && shown.Bounds.Height > 0 ? Math.Max(0, Bounds.Height - shown.Bounds.Height) : 0;
@@ -304,6 +310,10 @@ internal sealed class ToolPane : DockPanel
         {
             Window.PropertyChanged -= OnWindowChanged;
         }
+        if (body.Content is IWantsWidth was)
+        {
+            was.WidthWantedChanged -= OnWidthWanted;
+        }
         Window = window;
         body.Content = null;
         tools.Content = null;
@@ -316,6 +326,10 @@ internal sealed class ToolPane : DockPanel
                 old.Content = null;
             }
             body.Content = window.Content;
+            if (window.Content is IWantsWidth wants)
+            {
+                wants.WidthWantedChanged += OnWidthWanted;
+            }
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
             if (window.HeaderTools?.Parent is ContentControl holder)
             {
@@ -495,4 +509,16 @@ internal sealed class ToolPane : DockPanel
     }
 
     private static Button HeaderButton(string icon, Words tip) => ToolButtons.Glyph(icon, tip);
+}
+
+/// <summary>A tool window's view that would stand no narrower than a width of its own (the Properties window's widest
+/// name): its place keeps that width where the frame has the room beside the editors and the other side, and lays the view
+/// out narrower where it has not, never past the window's edge (<see cref="ToolPane.LeastWidth"/>).</summary>
+public interface IWantsWidth
+{
+    /// <summary>The width it would stand no narrower than; 0 for none.</summary>
+    double WidthWanted { get; }
+
+    /// <summary>It wants another width now.</summary>
+    event EventHandler? WidthWantedChanged;
 }

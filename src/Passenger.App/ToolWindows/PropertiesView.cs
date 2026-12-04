@@ -9,7 +9,7 @@ namespace Passenger.App.ToolWindows;
 /// the XAML element at the caret, a Godot scene's node) or in a running app's Live Visual Tree, each one's own list shown
 /// in it as that one takes it
 /// (<see cref="Show"/>) and let go of as it leaves (<see cref="LetGo"/>); with none, what would show here.</summary>
-public sealed class PropertiesView : Panel
+public sealed class PropertiesView : Panel, Docking.IWantsWidth
 {
     private readonly ContentControl shown = new();
     private readonly EmptyState placeholder = new(ToolWindowWords.PropertiesShowHere);
@@ -28,8 +28,14 @@ public sealed class PropertiesView : Panel
     /// <summary>What the window says in place of a list; null while one shows.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
 
-    /// <summary>The name column of the list shown, whose widest name the window is never narrower than.</summary>
+    /// <summary>The name column of the list shown, whose widest name the window would stand no narrower than.</summary>
     private PropertyColumns? columns;
+
+    /// <summary>As wide as the list shown needs for every name whole (<see cref="PropertyColumns.Least"/>), which the frame
+    /// gives the window where it has the room, the names cut as the list cuts them where it has not.</summary>
+    public double WidthWanted { get; private set; }
+
+    public event EventHandler? WidthWantedChanged;
 
     /// <summary>Shows a design's list of properties, or none.</summary>
     public void Show(Control? list)
@@ -49,8 +55,15 @@ public sealed class PropertiesView : Panel
         FollowLeast();
     }
 
-    /// <summary>The window as narrow as the list shown lets it be, every name whole (<see cref="PropertyColumns.Least"/>).</summary>
-    private void FollowLeast() => MinWidth = columns?.Least ?? 0;
+    private void FollowLeast()
+    {
+        double wanted = columns?.Least ?? 0;
+        if (wanted != WidthWanted)
+        {
+            WidthWanted = wanted;
+            WidthWantedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>A design's list let go of as what it lists is no longer the person's: none shows where it showed.</summary>
     public void LetGo(Control list)

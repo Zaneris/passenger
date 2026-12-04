@@ -944,7 +944,8 @@ public sealed class DockHost : Grid
             ToolAnchor.RightTop or ToolAnchor.RightBottom => from.Size - moved.X,
             _ => from.Size - moved.Y,
         };
-        double size = Math.Clamp(wanted, side ? peekPane.LeastWidth : ThemeFiles.LeastArea, Math.Max(peekRoom, side ? peekPane.LeastWidth : ThemeFiles.LeastArea));
+        double least = side ? PeekLeast(peekRoom) : ThemeFiles.LeastArea;
+        double size = Math.Clamp(wanted, least, Math.Max(peekRoom, least));
         switch (window.Anchor)
         {
             case ToolAnchor.LeftTop or ToolAnchor.LeftBottom:
@@ -1606,9 +1607,9 @@ public sealed class DockHost : Grid
 
     /// <summary>Gives the open areas their sizes, fitted to the frame as it is: on one smaller than they were kept on (a
     /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, or what it
-    /// shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least; a splitter
-    /// stops there too, and, wide, at the room the bottom area's headers take at their least. Maximised, a window may take all
-    /// of the frame but its edge.</summary>
+    /// shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least (all within the
+    /// frame, <see cref="Within"/>); a splitter stops there too, and, wide, at the room the bottom area's headers take at
+    /// their least. Maximised, a window may take all of the frame but its edge.</summary>
     private void Fit()
     {
         bool leftOpen = panes[ToolAnchor.LeftTop].Window is not null || panes[ToolAnchor.LeftBottom].Window is not null;
@@ -1624,10 +1625,17 @@ public sealed class DockHost : Grid
         double between = Math.Max(across * share, wide && bottomOpen ? Least(ToolAnchor.BottomLeft) + Least(ToolAnchor.BottomRight) + 1 : 0);
         double leastLeft = leftOpen ? Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom)) : 0;
         double leastRight = rightOpen ? Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom)) : 0;
+        if (across > 0)
+        {
+            (leastLeft, leastRight) = Within(across - between, (leastLeft, Math.Max(HeaderLeast(ToolAnchor.LeftTop), HeaderLeast(ToolAnchor.LeftBottom))),
+                (leastRight, Math.Max(HeaderLeast(ToolAnchor.RightTop), HeaderLeast(ToolAnchor.RightBottom))));
+            between = Math.Max(0, Math.Min(between, across - leastLeft - leastRight));
+        }
         if (maximized is null && EditorsNeed > between)
         {
             between = Math.Max(between, Math.Min(EditorsNeed, across - leastLeft - leastRight));
         }
+        (left, right) = (Math.Max(left, leastLeft), Math.Max(right, leastRight));
         if (across > 0 && left + right > across - between)
         {
             double scale = Math.Max(0, across - between) / (left + right);
@@ -1646,13 +1654,15 @@ public sealed class DockHost : Grid
         {
             bottom = Math.Min(bottom, down * (1 - share));
         }
+        // Whole units, the editors taking what the sides leave, so the grid's rounding of each never adds up past the frame.
+        (left, right) = (Math.Floor(left), Math.Floor(right));
         ColumnDefinitions[1].Width = new GridLength(left);
-        ColumnDefinitions[1].MinWidth = Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom));
+        ColumnDefinitions[1].MinWidth = Math.Min(leastLeft, left);
         ColumnDefinitions[2].Width = new GridLength(leftOpen ? 1 : 0);
-        ColumnDefinitions[3].MinWidth = between;
+        ColumnDefinitions[3].MinWidth = across > 0 ? Math.Min(between, Math.Max(0, across - left - right)) : between;
         ColumnDefinitions[4].Width = new GridLength(rightOpen ? 1 : 0);
         ColumnDefinitions[5].Width = new GridLength(right);
-        ColumnDefinitions[5].MinWidth = Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom));
+        ColumnDefinitions[5].MinWidth = Math.Min(leastRight, right);
         bottomArea.ColumnDefinitions[0].MinWidth = Least(ToolAnchor.BottomLeft);
         bottomArea.ColumnDefinitions[2].MinWidth = Least(ToolAnchor.BottomRight);
         RowDefinitions[0].MinHeight = down * share;
@@ -1679,7 +1689,7 @@ public sealed class DockHost : Grid
             return;
         }
         double most = 1 - EditorShare;
-        double least = peekPane.LeastWidth;
+        double least = PeekLeast(across * most);
         bool side = window.Anchor is not (ToolAnchor.BottomLeft or ToolAnchor.BottomRight);
         // Wide, the foot's window stands between the sides, as its area does.
         SetColumn(peekFrame, wide && !side ? 3 : 1);
@@ -1708,11 +1718,33 @@ public sealed class DockHost : Grid
         peekGrip.Cursor = side ? acrossCursor : downCursor;
     }
 
+    /// <summary>The least the window over the editors may be across: what its view wants (<see cref="ToolPane.LeastWidth"/>)
+    /// within the room it may take, never below what its header holds.</summary>
+    private double PeekLeast(double room) => Math.Min(peekPane.LeastWidth, Math.Max(peekPane.HeaderLeast, room));
+
     /// <summary>How broad the edge a drag resizes the window over the editors by is.</summary>
     private const double GripBreadth = 6;
 
-    /// <summary>The least a place may be while it shows a window: what its header holds at its least.</summary>
+    /// <summary>The least a place may be while it shows a window: what its header holds at its least, and what its view
+    /// wants (<see cref="ToolPane.LeastWidth"/>).</summary>
     private double Least(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.LeastWidth : 0;
+
+    /// <summary>The least a place may be while it shows a window, however short the frame: what its header holds at its least.</summary>
+    private double HeaderLeast(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.HeaderLeast : 0;
+
+    /// <summary>The sides' leasts within the room the editors' share leaves them: where both don't fit, what each view wants
+    /// beyond its header's least gives way alike, down to its header's, which the editors' share gives way to in turn.</summary>
+    private static (double Left, double Right) Within(double room, (double Least, double Header) left, (double Least, double Header) right)
+    {
+        double over = left.Least + right.Least - room;
+        double wanted = left.Least - left.Header + (right.Least - right.Header);
+        if (over <= 0 || wanted <= 0)
+        {
+            return (left.Least, right.Least);
+        }
+        double kept = Math.Max(0, 1 - (over / wanted));
+        return (left.Header + ((left.Least - left.Header) * kept), right.Header + ((right.Least - right.Header) * kept));
+    }
 
     /// <summary>A side's two halves: both shown share it as a window in one asks (<see cref="ToolWindow.Half"/>), else as the
     /// person last split it while both were; one shown fills it.</summary>
