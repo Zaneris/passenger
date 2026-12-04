@@ -568,6 +568,13 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jly$p`]"),
         Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "d<C-v>j`]"),
         Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>l<$`."),
+        // Ex commands over lines, from their first line's start, :m's . where the lines left, :g's as its last command's.
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":2,3m$<CR>`."),
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":2,3y<CR>`]"),
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":1,4s/e/E/<CR>gg`]"),
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":g/e/s/e/E/<CR>gg`["),
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":2,3t$<CR>gg`]"),
+        Pressing(["one", "two", "three", "four", "five"], 2, 1, ":3,4><CR>gg`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

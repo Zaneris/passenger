@@ -145,6 +145,7 @@ public sealed partial class Vim
             case ">" or ">>" or ">>>" or "<" or "<<" or "<<<":
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
                 VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], name[0] == '>', view, name.Length, caretAtLast: true);
+                TakenMarks(">", [shifted], text, moved, given: 0);
                 if (moved.Edit is { } shift)
                 {
                     return new VimResult(true, Edits: [OnFirstNonBlank(text, shift, end)]);
@@ -576,6 +577,13 @@ public sealed partial class Vim
         // Lines a replacement split put the caret on the last of them, as Vim's does.
         landedLine = Math.Min(landedLine + edits.Where(e => text.GetLineFromOffset(e.Start) == lastLine).Sum(e => e.Text.Count(c => c == '\n')), VimMotions.LastLine(after, breakEnds));
         EditPlan plan = new(edits, SelectionSet.Single(VimMotions.FirstNonBlank(after, landedLine, breakEnds)), EditKind.Other);
+        // [ and ] at the range's ends, . at the first line changed; under :g each at the last line changed, as its last :s.
+        int firstChanged = after.GetLineFromOffset(Math.Min(TextEditing.MapOffset(text.GetLineStart(changedLines.Min()), edits, false), after.Length));
+        int rangeEnd = after.GetLineFromOffset(Math.Min(TextEditing.MapOffset(text.GetLine(end).End, edits, true), after.Length));
+        int lastChanged = after.GetLineFromOffset(Math.Min(TextEditing.MapOffset(text.GetLineStart(lastLine), edits, false), after.Length));
+        LandAt('[', only is null ? first : lastChanged, 0);
+        LandAt(']', only is null ? rangeEnd : lastChanged, 0);
+        LandAt('.', only is null ? firstChanged : lastChanged, 0);
         Words? said = changedLines.Count > 2 ? VimWords.SubstitutionsOnLines(matched, changedLines.Count) : null;
         return new VimResult(true, Edits: [plan]) { Message = said, Highlight = SearchShown() };
     }
@@ -669,6 +677,10 @@ public sealed partial class Vim
                     // Each line is deleted in turn, so register 1 holds the last and those before shift down.
                     Registers.Delete(null, new VimRegister([Taken(text, Whole(text, line, line, 0))], true), false);
                 }
+                // [ ] and . where the last line went, as the last of the deletes one by one leaves them.
+                LandAt('[', lines[^1] - (lines.Count - 1), 0);
+                LandAt(']', lines[^1] - (lines.Count - 1), 0);
+                LandAt('.', lines[^1] - (lines.Count - 1), 0);
                 // The caret goes to the line after the last one deleted, as Vim's does.
                 return deleted.Edit is { } plan
                     ? new VimResult(true, Edits: [OnFirstNonBlank(text, plan, lines[^1] - (lines.Count - 1))]) { Highlight = SearchShown() }
@@ -723,8 +735,14 @@ public sealed partial class Vim
         }
         ChangeMade? keep = lastChange;
         int at = op == "y" ? caret : text.GetLineStart(first);
-        VimResult result = Act(new Command([], 0, register, op, "line", null), op, [Whole(text, first, end, at) with { Landing = at }], text, SelectionSet.Single(at), view);
+        List<Stretch> taken = [Whole(text, first, end, text.GetLineStart(first))];
+        VimResult result = Act(new Command([], 0, register, op, "line", null), op, [taken[0] with { Caret = at, Landing = at }], text, SelectionSet.Single(at), view);
         lastChange = keep;
+        if (!result.MessageIsError)
+        {
+            // [ and ] about the lines, from their first line's start, as d and y over lines set them.
+            TakenMarks(op, taken, text, result, given: 0);
+        }
         // :y places no caret, so the column j and k aim for is kept.
         return op == "y" ? result with { Selections = null } : result;
     }
@@ -778,6 +796,10 @@ public sealed partial class Vim
         }
         TextSnapshot after = text.Apply(edits);
         LineSpan moving = text.GetLine(first);
+        // [ and ] at the lines put, . there too for a copy, for a move where the lines went from where that is above.
+        LandAt('[', landed - count + 1, 0);
+        LandAt(']', landed, 0);
+        LandAt('.', move && below >= first ? first : landed - count + 1, 0);
         EditPlan plan = new(edits, SelectionSet.Single(VimMotions.FirstNonBlank(after, landed, breakEnds)), EditKind.Other)
         {
             // The lines named go where they land as much as the lines between go past them.
