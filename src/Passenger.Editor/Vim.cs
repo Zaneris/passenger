@@ -167,9 +167,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Set where = asked the host to lay lines out, till a change the host made comes (<see cref="LaidOut"/>).</summary>
     private bool layoutAsked;
 
-    /// <summary>The lines = asked laid out, which Vim's undo keeps whatever the layout changed, and the step of undo before it:
-    /// kept by the step the layout makes once it comes (<see cref="StepLines"/>), forgotten at the next command.</summary>
-    private (UndoLines Lines, object? From)? layoutLines;
+    /// <summary>The lines each = asked laid out, which Vim's undo keeps whatever the layout changed, by the request: kept by
+    /// the step the layout makes once the host says which (<see cref="LaidOut(VimRequest, object?)"/>), whatever keys came
+    /// before it.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VimRequest, UndoLines> LayoutLines = new();
 
     public Vim()
         : this(new VimRegisters())
@@ -307,7 +308,6 @@ public sealed partial class Vim(VimRegisters registers)
         pending.Clear();
         searchSaid = null;
         stepBefore = view.UndoStep;
-        layoutLines = null;
         // A command Vim mode doesn't know is swallowed whole, so its keys never type into the text.
         SelectionSet? aimedFor = wantedFor;
         (jumpCarried, jumpOwed) = (jumpOwed, false);
@@ -882,11 +882,6 @@ public sealed partial class Vim(VimRegisters registers)
         landing.Clear();
         VimHostChange? heard = view.TakeChange();
         KeepUndoLines(view, heard);
-        if (layoutLines is { } laid && view.UndoStep is { } layoutStep && !ReferenceEquals(layoutStep, laid.From) && heard is not { Reason: ChangeReason.Undo or ChangeReason.Redo })
-        {
-            StepLines.AddOrUpdate(layoutStep, laid.Lines);
-            layoutLines = null;
-        }
         if (heard is { } change && ReferenceEquals(change.After, text))
         {
             if (change.Reason != ChangeReason.Edit)
@@ -1152,6 +1147,17 @@ public sealed partial class Vim(VimRegisters registers)
         static bool StartsLine(string part) => part.Length == 0 || part[0] is '\n' or '\r';
 
         static int Breaks(string part) => part.Count(c => c == '\n');
+    }
+
+    /// <summary>The host laid out the lines = asked for (<paramref name="request"/>) as the step of undo <paramref name="step"/>,
+    /// which keeps those lines for its undo and redo whatever the layout changed.</summary>
+    public void LaidOut(VimRequest request, object? step)
+    {
+        if (step is not null && LayoutLines.TryGetValue(request, out UndoLines? lines))
+        {
+            StepLines.AddOrUpdate(step, lines);
+            LayoutLines.Remove(request);
+        }
     }
 
     /// <summary>. after the lines = asked laid out, as Vim's: at the start of the first line the layout changed, where the

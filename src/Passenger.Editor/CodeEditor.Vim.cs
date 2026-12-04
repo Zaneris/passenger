@@ -196,6 +196,10 @@ public sealed partial class CodeEditor
         FollowInputMethod();
     }
 
+    /// <summary>The host laid out the lines Vim's = asked for (<paramref name="request"/>) as the step of undo
+    /// <paramref name="step"/>, whatever keys came while it worked.</summary>
+    public void FollowVimLayout(VimRequest request, object? step) => vim?.LaidOut(request, step);
+
     /// <summary>Leaves insert mode as Escape does, where something else heard the Escape first (the code's choices it
     /// closed); false with Vim mode off or already in normal mode.</summary>
     public bool EndVimInsert()

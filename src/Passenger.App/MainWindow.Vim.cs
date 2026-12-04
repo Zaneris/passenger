@@ -114,7 +114,7 @@ public partial class MainWindow
                 }
                 else if (editor == Editors.CodeEditor && Editors.Active is { } shown)
                 {
-                    VimWork(VimReformatAsync(editor, shown, request.Lines));
+                    VimWork(VimReformatAsync(editor, shown, request));
                 }
                 break;
             case VimRequestKind.Action:
@@ -134,14 +134,20 @@ public partial class MainWindow
     }
 
     /// <summary>Vim's = over its lines, laid out as Reformat Code lays them out; where the layout left them as they were, a
-    /// step of undo of nothing all the same, as Vim's = takes one, so the next u takes back the = and not the change before.</summary>
-    private async Task VimReformatAsync(CodeEditor editor, OpenDocument shown, IReadOnlyList<(int First, int Last)> lines)
+    /// step of undo of nothing all the same, as Vim's = takes one, so the next u takes back the = and not the change before;
+    /// the step told to Vim mode, whatever keys came while the layout worked.</summary>
+    private async Task VimReformatAsync(CodeEditor editor, OpenDocument shown, VimRequest request)
     {
         object? before = shown.Text.NextUndo;
-        if (await Assist.Actions.ReformatLinesAsync(shown, lines) is { Applied: true } && ReferenceEquals(shown.Text.NextUndo, before))
+        if (await Assist.Actions.ReformatLinesAsync(shown, request.Lines) is not { Applied: true } done)
+        {
+            return;
+        }
+        if (!done.Changed || ReferenceEquals(shown.Text.NextUndo, before))
         {
             shown.Text.Unchanged(editor.Selections, editor.Selections);
         }
+        editor.FollowVimLayout(request, shown.Text.NextUndo);
     }
 
     /// <summary>What the commands of the command line Vim mode is running started that the next waits for (= laying out

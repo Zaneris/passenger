@@ -237,7 +237,7 @@ public sealed partial class Vim
             "c" => Change(command, text, selections, stretches, view),
             "y" => Yank(text, selections, stretches, view),
             ">" or "<" => Shift(text, selections, stretches, op == ">", view),
-            "=" => Reindent(text, selections, stretches, view),
+            "=" => Reindent(text, selections, stretches),
             "gq" or "gw" => Wrap(op == "gw", text, selections, stretches, view),
             _ => Case(command, op, text, selections, stretches, view),
         };
@@ -531,12 +531,13 @@ public sealed partial class Vim
 
     /// <summary>=: the lines the stretches span laid out by the host as its Reformat Code lays them out, each caret on its
     /// stretch's first line's first non-blank.</summary>
-    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, IVimView view)
+    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
     {
         SelectionSet carets = selections.With(c => Mine(stretches, c.Caret) is { } s ? Selection.At(VimMotions.FirstNonBlank(text, s.First, breakEnds)) : c);
         layoutAsked = true;
-        layoutLines = (new UndoLines(stretches.Min(s => s.First), stretches.Max(s => s.Last)), view.UndoStep);
-        return new VimResult(true, carets) { Request = new VimRequest(VimRequestKind.Reformat) { Lines = LinesOf(stretches) } };
+        VimRequest layout = new(VimRequestKind.Reformat) { Lines = LinesOf(stretches) };
+        LayoutLines.AddOrUpdate(layout, new UndoLines(stretches.Min(s => s.First), stretches.Max(s => s.Last)));
+        return new VimResult(true, carets) { Request = layout };
     }
 
     /// <summary>gq and gw: the lines the stretches span wrapped at textwidth (else the width the view gives, else Vim's

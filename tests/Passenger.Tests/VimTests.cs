@@ -263,6 +263,9 @@ public sealed partial class VimTests
         /// <summary>Whether the folds the keys leave closed are compared too, for keys that open and close them.</summary>
         public bool ComparesFolds { get; init; }
 
+        /// <summary>Whether the lines = asks laid out come only once the key after it is done, as a window's layout may.</summary>
+        public bool LaysOutLate { get; init; }
+
         public IEnumerable<string> Keys => Commands.SelectMany(command => command.Keys);
 
         /// <summary>Whether a command of the case uses what <paramref name="use"/> names.</summary>
@@ -285,7 +288,7 @@ public sealed partial class VimTests
 
         /// <summary>The text with its cursor marked |, and the keys in Vim's notation.</summary>
         public string Shown() => $"keys {string.Concat(Keys)} on {JsonSerializer.Serialize(Text.Insert(Offset, "|"))}"
-            + string.Concat(Folds.Select(fold => $", lines {fold.First} to {fold.Last} folded"));
+            + string.Concat(Folds.Select(fold => $", lines {fold.First} to {fold.Last} folded")) + (LaysOutLate ? ", laid out a key late" : string.Empty);
     }
 
     /// <summary>A command's keys in Vim mode's names, and what of Vim it uses that <see cref="Kept"/> may name.</summary>
@@ -648,6 +651,8 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "<C-v>jlyggvjpugg`]"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yy<C-v>lPu<C-r>gg`]"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yiw2Vpu<C-r>gg`]"),
+        // = keeps its lines for its undo however late its layout comes.
+        Pressing(["a;", "b;", "  c;", "d;", "e;"], 2, 2, "=2jjugg`[") with { LaysOutLate = true },
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1089,7 +1094,7 @@ public sealed partial class VimTests
         }
         SelectionSet carets = SelectionSet.Single(vimCase.Offset);
         HashSet<string> seen = [];
-        (text, carets) = Drive(vim, text, carets, vimCase.Keys, view, seen);
+        (text, carets) = Drive(vim, text, carets, vimCase.Keys, view, seen, vimCase.LaysOutLate);
         (string, (int, int))? visual = null;
         if (Vim.IsVisual(vim.Mode))
         {
@@ -1129,13 +1134,22 @@ public sealed partial class VimTests
 
     /// <summary>The keys through Vim mode as an editor takes them: what Vim mode does done, a command line run command by
     /// command, and in insert mode each key typed as the editor types it, Enter carrying its line's indent; a key that
-    /// asks the host for more is marked <paramref name="asked"/>.</summary>
+    /// asks the host for more is marked <paramref name="asked"/>. The lines = asks laid out come at once, or once the key
+    /// after it is done (<paramref name="late"/>).</summary>
     private static (TextSnapshot Text, SelectionSet Carets) Drive(Vim vim, TextSnapshot text, SelectionSet carets, IEnumerable<string> keys, VimTextView view,
-        HashSet<string> seen)
+        HashSet<string> seen, bool late = false)
     {
         string previous = string.Empty;
+        (VimRequest Layout, int Keys)? laying = null;
+        int pressed = 0;
         foreach (string key in keys)
         {
+            if (laying is { } due && pressed > due.Keys)
+            {
+                (text, carets) = LaidOut(vim, text, carets, due.Layout, view);
+                laying = null;
+            }
+            pressed++;
             Observe(text, seen);
             bool charwise = vim.Mode == VimMode.Visual;
             seen.UnionWith(key == "s" && previous is "i" or "a" && Vim.IsVisual(vim.Mode) && NearMacro(text, carets.Primary) ? [VisualSentenceNearMacro] : []);
@@ -1199,12 +1213,23 @@ public sealed partial class VimTests
             }
             if (result.Request is { Kind: VimRequestKind.Reformat } layout)
             {
-                (text, carets) = LaidOut(text, carets, layout.Lines, view);
+                if (late)
+                {
+                    laying = (layout, pressed);
+                }
+                else
+                {
+                    (text, carets) = LaidOut(vim, text, carets, layout, view);
+                }
             }
             if (vim.Mode == VimMode.Normal)
             {
                 carets = Vim.Settled(text, carets, view.KeepsFinalLineBreak);
             }
+        }
+        if (laying is { } left)
+        {
+            (text, carets) = LaidOut(vim, text, carets, left.Layout, view);
         }
         Observe(text, seen);
         return (text, carets);
@@ -1297,7 +1322,15 @@ public sealed partial class VimTests
 
     /// <summary>The lines = asked laid out by the host, which here stands in for the language's Reformat Code by laying each
     /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank. A
-    /// layout that changes nothing is a step of undo of nothing, as the window takes one.</summary>
+    /// layout that changes nothing is a step of undo of nothing, as the window takes one; the step told to Vim mode, as the
+    /// window tells it.</summary>
+    private static (TextSnapshot, SelectionSet) LaidOut(Vim vim, TextSnapshot text, SelectionSet carets, VimRequest layout, VimTextView view)
+    {
+        (TextSnapshot after, SelectionSet placed) = LaidOut(text, carets, layout.Lines, view);
+        vim.LaidOut(layout, view.UndoStep);
+        return (after, placed);
+    }
+
     private static (TextSnapshot, SelectionSet) LaidOut(TextSnapshot text, SelectionSet carets, IReadOnlyList<(int First, int Last)> lines, VimTextView view)
     {
         List<TextEdit> flush = [];
