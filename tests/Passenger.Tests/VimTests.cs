@@ -528,6 +528,12 @@ public sealed partial class VimTests
         Pressing(["one", "", "two", ""], 2, 1, "vjp"),
         Pressing(["one", "", "two", ""], 1, 2, "vjp"),
         Pressing(["one", "", "two", ""], 4, 1, "vjp"),
+        // An operator over a jump sets ' where it began, the ' before it standing again where it left the caret there or took that line.
+        Pressing(["one two", "three", "", "four x five", "six"], 1, 2, "d/x<CR>0``"),
+        Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jjjm'kkk>}``"),
+        Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jjjm'kkky}``"),
+        Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jjjm'kdgg``"),
+        Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jm'jjj2|cGZ<Esc>``"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

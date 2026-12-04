@@ -435,4 +435,46 @@ public sealed partial class Vim
         view.SetMark('\'', at, text);
         jumpMarkGone = false;
     }
+
+    /// <summary>The mark keeping where ' stood before an operator over a jump set it afresh, till the operator's edits land
+    /// (<see cref="LandJump"/>); no key names it.</summary>
+    private const char JumpBefore = '\uE000';
+
+    /// <summary>An operator over a jump sets ' where its caret stood, as the jump alone does, keeping the ' before it
+    /// (<see cref="JumpBefore"/>) to stand again once the operator's edits land (<see cref="LandJump"/>).</summary>
+    private void JumpedOver(Command command, TextSnapshot text, int caret, IVimView view)
+    {
+        if (!Jumping.Contains(command.Name))
+        {
+            return;
+        }
+        if (!jumpMarkGone && view.Mark('\'', text) is { } before)
+        {
+            view.SetMark(JumpBefore, before, text);
+        }
+        else
+        {
+            view.EraseMark(JumpBefore);
+        }
+        SetJumpMark(caret, text, view);
+        jumpLanding = caret - VimMotions.LineOf(text, caret).Start;
+    }
+
+    /// <summary>An operator over a jump landed: where it left the caret on the ' it set (on an empty line, only from its
+    /// first column) or took that mark away with its line, the ' before it stands again, unless a delete took that too.</summary>
+    private void LandJump(TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        if (jumpLanding is not { } column)
+        {
+            return;
+        }
+        jumpLanding = null;
+        int caret = selections.Primary.Caret;
+        bool left = view.Mark('\'', text) is { } set && (set != caret || (column > 0 && VimMotions.LineOf(text, caret).Length == 0));
+        if (!left && view.Mark(JumpBefore, text) is { } before)
+        {
+            SetJumpMark(before, text, view);
+        }
+        view.EraseMark(JumpBefore);
+    }
 }

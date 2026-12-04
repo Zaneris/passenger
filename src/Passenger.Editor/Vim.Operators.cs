@@ -63,6 +63,7 @@ public sealed partial class Vim
             }
             return left.SameAs(selections) ? VimResult.Held : new VimResult(true, left);
         }
+        JumpedOver(command, text, selections.Primary.Caret, view);
         return Act(command, op, stretches, text, selections, view);
     }
 
@@ -94,6 +95,7 @@ public sealed partial class Vim
         visualAims = [toEnd ? int.MaxValue : -1];
         blockColumns = (TextNavigation.VisualColumn(text, from, tab), TextNavigation.VisualColumn(text, to.Offset, tab), toEnd);
         blockAgain = null;
+        JumpedOver(command, text, caret, view);
         ChangeMade? before = lastChange;
         bool carried = jumpCarried;
         // A jump's delete or change goes to register 1 however little it takes, the block's too.
@@ -175,9 +177,9 @@ public sealed partial class Vim
     /// <summary>The marks a mark command sets, which a delete of their line erases.</summary>
     private const string Marked = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    /// <summary>The marks a delete of their line erases: those a mark command sets, where the last jump left and where
-    /// insert mode last stopped.</summary>
-    private const string Erased = Marked + "'^";
+    /// <summary>The marks a delete of their line erases: those a mark command sets, where the last jump left (and where it
+    /// left before an operator over a jump, <see cref="JumpBefore"/>) and where insert mode last stopped.</summary>
+    private const string Erased = Marked + "'^\uE000";
 
     /// <summary>The marks a join carries along: those a mark command sets, the visual stretch's and where insert mode last
     /// stopped.</summary>

@@ -129,11 +129,15 @@ public sealed partial class Vim(VimRegisters registers)
     private bool typingIntoEmptied;
 
     /// <summary>Where insert or replace mode last stopped: its line and column in the text the edits that ended it made,
-    /// which the next key sets as the mark ^ once those edits are the text's (<see cref="LandStop"/>).</summary>
+    /// which the next key sets as the mark ^ once those edits are the text's (<see cref="Land"/>).</summary>
     private (int Line, int Column)? insertStopped;
 
     /// <summary>Whether a delete took the mark ' away with its line since it was last set, so '' and `` go nowhere.</summary>
     private bool jumpMarkGone;
+
+    /// <summary>The column of the ' an operator over a jump set, from then till its edits are the text's, the next key
+    /// landing it (<see cref="LandJump"/>); null with none.</summary>
+    private int? jumpLanding;
 
     public Vim()
         : this(new VimRegisters())
@@ -157,7 +161,7 @@ public sealed partial class Vim(VimRegisters registers)
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
-        LandStop(text, view);
+        Land(text, selections, view);
         if (!replaying && !Playing && Recorded(key))
         {
             return VimResult.Held;
@@ -352,7 +356,7 @@ public sealed partial class Vim(VimRegisters registers)
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
-        LandStop(text, view);
+        Land(text, selections, view);
         return Put(VimRegisters.FromClipboard(clipboard), put.Before, put.Count, text, selections, view, put.CursorAfter);
     }
 
@@ -718,9 +722,11 @@ public sealed partial class Vim(VimRegisters registers)
         insertStopped = (line, at - text.GetLineStart(line));
     }
 
-    /// <summary>The mark ^ set where insert or replace mode last stopped, now that the edits that ended it are the text's.</summary>
-    private void LandStop(TextSnapshot text, IVimView view)
+    /// <summary>The marks the last command's edits move, now that they are the text's: ^ where insert or replace mode last
+    /// stopped, and ' after an operator over a jump (<see cref="LandJump"/>).</summary>
+    private void Land(TextSnapshot text, SelectionSet selections, IVimView view)
     {
+        LandJump(text, selections, view);
         if (insertStopped is not { } stop)
         {
             return;
