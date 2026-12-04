@@ -561,7 +561,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
             UnderEachVariant(window, variant =>
             {
-                window.DockHost.Hide(ToolWindowIds.Build);
+                // The foot's edge stands while neither bottom place shows a window; one that shows names the other's.
+                foreach (Passenger.App.Docking.ToolWindow shown in window.DockHost.Windows.Where(w => w is { Anchor: Passenger.App.Docking.ToolAnchor.BottomLeft or Passenger.App.Docking.ToolAnchor.BottomRight, IsShown: true, Mode: Passenger.App.Docking.ToolMode.Docked }).ToList())
+                {
+                    window.DockHost.Hide(shown.Id);
+                }
                 Ui.Settle();
                 window.DockHost.Peek(ToolWindowIds.Build);
                 Ui.Settle();

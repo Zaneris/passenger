@@ -70,6 +70,7 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Under Cubicle the pointer resting on an edge tab opens its window over the editors without the keys until it leaves and a click keeps it", t => t.Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle a bottom place showing none is named at the other bottom places foot never in a row of the edge", t => t.Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge());
     }
 
     private void Editor_tabs_set_down_a_side_stand_in_a_column_there_where_a_click_a_drag_and_the_next_tabs_keys_go_between_them()
@@ -737,6 +738,43 @@ public sealed class WindowArrangementTests : IDisposable
             Ui.Click(dock.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Dock" && b.IsEffectivelyVisible));
             string[] back = [.. WholeAtFoot(window, brought).Select(w => w.Id)];
             Assert.True(dock.IsShown(brought) && back.SequenceEqual(after), $"Docked again, the foot has {string.Join(", ", back)} whole, where it had {string.Join(", ", after)}");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>Cubicle's bottom right place, Problems', hidden while Build shows at the bottom left: Problems is named at the
+    /// end of Build's foot, the frame's foot standing no row of its own; its tab opens it over the editors above Build, the
+    /// tab still whole beneath it, and Dock puts it back in its place.</summary>
+    private void Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge()
+    {
+        MainWindow window = Open();
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            Ui.Settle();
+            DockHost dock = window.DockHost;
+            Rect frame = Placed(window, dock);
+            Rect build = Placed(window, dock[ToolWindowIds.Build].Content);
+            dock.Hide(ToolWindowIds.Problems);
+            Ui.Settle();
+            Border? problems = FootStrip(window, ToolWindowIds.Build).GetVisualDescendants().OfType<Border>().FirstOrDefault(t => Equals(t.Tag, ToolWindowIds.Problems) && Seen(t) is not null);
+            Rect strip = Placed(window, FootStrip(window, ToolWindowIds.Build));
+            Assert.True(problems is not null && EdgeTab(window, ToolWindowIds.Problems) is null && Math.Abs(Placed(window, problems).Right - strip.Right) < 40
+                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && strip.Bottom >= frame.Bottom - 1,
+                $"Problems hidden is named {(problems is null ? "nowhere at Build's foot" : $"at {Placed(window, problems)} in Build's foot at {strip}")}, "
+                + $"along the frame's edge {EdgeTab(window, ToolWindowIds.Problems) is not null}, Build's view ending at {Placed(window, dock[ToolWindowIds.Build].Content).Bottom} where it ended at {build.Bottom}");
+            Ui.Click(problems!);
+            Rect over = Placed(window, dock[ToolWindowIds.Problems].Content);
+            Assert.True(dock.Peeked == dock[ToolWindowIds.Problems] && over.Bottom <= Placed(window, dock[ToolWindowIds.Build].Content).Top && Whole(problems!),
+                $"Problems' tab at Build's foot opened {dock.Peeked?.Id} over the editors, at {over}, not above Build at {Placed(window, dock[ToolWindowIds.Build].Content)}, "
+                + $"its tab {(Whole(problems!) ? "whole" : "covered")}");
+            Ui.Click(dock.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Dock" && b.IsEffectivelyVisible));
+            Assert.True(dock.IsShown(ToolWindowIds.Problems) && Header(window, "Problems") is not null && FootStrip(window, ToolWindowIds.Build).GetVisualDescendants().OfType<Border>().All(t => !Equals(t.Tag, ToolWindowIds.Problems) || Seen(t) is null),
+                "Problems docked again from over the editors is not in its place, or still named at Build's foot");
         }
         finally
         {

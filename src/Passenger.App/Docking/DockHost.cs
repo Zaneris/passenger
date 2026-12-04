@@ -171,7 +171,7 @@ public sealed class DockHost : Grid
         }
         foreach (ToolAnchor anchor in Enum.GetValues<ToolAnchor>())
         {
-            ToolPane pane = new(this);
+            ToolPane pane = new(this, Across(anchor) is { } other ? new HiddenPlace(this, other, down: false, PlacementMode.TopEdgeAlignedRight) : null);
             panes[anchor] = pane;
             // A size the splitter's keys changed is kept first, as a resize keeps it.
             pane.LeastChanged += (_, _) =>
@@ -260,7 +260,7 @@ public sealed class DockHost : Grid
         // A press anywhere in the frame but the window over the editors and the edges' tabs puts it away; one in it keeps it.
         AddHandler(PointerPressedEvent, (_, e) =>
         {
-            if (peeked is not null && e.Source is Visual pressed && !Within(pressed, peekFrame, leftEdge, rightEdge, bottomEdge))
+            if (peeked is not null && e.Source is Visual pressed && !KeepsPeek(pressed))
             {
                 Hide(peeked.Id);
             }
@@ -273,6 +273,20 @@ public sealed class DockHost : Grid
 
     private static bool Within(Visual visual, params Visual[] parts) => parts.Any(part => part == visual || part.IsVisualAncestorOf(visual));
 
+    /// <summary>Whether a part of the frame is the window over the editors or names a place showing none (an edge's tabs, or
+    /// those at the end of the bottom area's other place's foot), where a press or the keys keep that window.</summary>
+    private bool KeepsPeek(Visual visual) =>
+        Within(visual, peekFrame, leftEdge, rightEdge, bottomEdge) || panes.Values.Any(pane => pane.Beside is { } beside && Within(visual, beside.Row));
+
+    /// <summary>The bottom area's other place, whose tabs a bottom place's foot names while that place shows none; null for
+    /// a side's place.</summary>
+    private static ToolAnchor? Across(ToolAnchor anchor) => anchor switch
+    {
+        ToolAnchor.BottomLeft => ToolAnchor.BottomRight,
+        ToolAnchor.BottomRight => ToolAnchor.BottomLeft,
+        _ => null,
+    };
+
     /// <summary>The IDE's window's close: its floating and windowed tool windows go with it, quietly, each kept shown where
     /// it stood by the layout kept as it closed.</summary>
     private void FollowHost()
@@ -284,7 +298,7 @@ public sealed class DockHost : Grid
             // The keys gone anywhere in the IDE's window but the window over the editors and the edges' tabs put it away.
             host.AddHandler(GotFocusEvent, (_, e) =>
             {
-                if (peeked is not null && e.Source is Visual focused && !Within(focused, peekFrame, leftEdge, rightEdge, bottomEdge))
+                if (peeked is not null && e.Source is Visual focused && !KeepsPeek(focused))
                 {
                     Hide(peeked.Id);
                 }
@@ -1478,6 +1492,10 @@ public sealed class DockHost : Grid
         }
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
+            if (pane.Beside is { } beside)
+            {
+                beside.Fill(NamedBeside(anchor) is { } other ? TabbedAt(other) : [], peeked, sights[beside.Place]);
+            }
             pane.ShowTabs(titledTabs && pane.Window is not null ? TabbedAt(anchor) : [], sights[anchor]);
         }
         // After the places, so a window docked from over the editors has left them.
@@ -1493,13 +1511,14 @@ public sealed class DockHost : Grid
         Fit();
     }
 
-    /// <summary>Under titled tabs, the windows of a place showing none are named along the frame's edge; none under stripe
-    /// icons. Each place names what its foot had in sight, its windows among the editors or floating too, as its foot does,
-    /// the rest behind its Hidden Tool Windows.</summary>
+    /// <summary>Under titled tabs, the windows of a place showing none are named along the frame's edge, those of a bottom
+    /// place at the end of the other bottom place's foot while that shows one (<see cref="NamedBeside"/>), so no row of the
+    /// edge stands under it for them; none under stripe icons. Each place names what its foot had in sight, its windows
+    /// among the editors or floating too, as its foot does, the rest behind its Hidden Tool Windows.</summary>
     private void FillEdges()
     {
         List<ToolWindow> edged = titledTabs
-            ? [.. OnStripes.Where(w => panes[w.Anchor].Window is null)]
+            ? [.. OnStripes.Where(w => panes[w.Anchor].Window is null && !(Across(w.Anchor) is { } other && NamedBeside(other) == w.Anchor))]
             : [];
         foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
         {
@@ -1509,6 +1528,11 @@ public sealed class DockHost : Grid
 
     /// <summary>A place's windows on the stripes, in their order, as its tabs name them.</summary>
     private List<ToolWindow> TabbedAt(ToolAnchor anchor) => [.. OnStripes.Where(w => w.Anchor == anchor).OrderBy(w => w.Order)];
+
+    /// <summary>Under titled tabs, the bottom place whose windows a bottom place's foot names at its end: the other one, while
+    /// it shows none and this one shows a window; else null.</summary>
+    private ToolAnchor? NamedBeside(ToolAnchor anchor) =>
+        titledTabs && Across(anchor) is { } other && panes[anchor].Window is not null && panes[other].Window is null && OnStripes.Any(w => w.Anchor == other) ? other : null;
 
     /// <summary>Hidden Tool Windows' menu, the one way a place's tabs with no room are reached, at its foot or wherever a
     /// place showing none is named: each window by its icon and name, opening as its tab would.</summary>
@@ -1712,7 +1736,8 @@ public sealed class DockHost : Grid
 
     /// <summary>The window over the editors beside its edge, as wide (or, from the foot, as high) as its area is kept,
     /// though never over more than the editors' share leaves nor narrower than its header at its least, its edge toward the
-    /// editors drawn; from the foot in the wide layout, between the sides.</summary>
+    /// editors drawn; from the foot in the wide layout, between the sides, and above the other bottom place where that
+    /// shows a window and names it at its foot.</summary>
     private void PlacePeek(double across, double down)
     {
         peekFrame.IsVisible = peeked is not null;
@@ -1726,6 +1751,9 @@ public sealed class DockHost : Grid
         // Wide, the foot's window stands between the sides, as its area does.
         SetColumn(peekFrame, wide && !side ? 3 : 1);
         SetColumnSpan(peekFrame, wide && !side ? 1 : 5);
+        double under = !side && Across(window.Anchor) is { } other && NamedBeside(other) == window.Anchor ? given.Bottom + 1 : 0;
+        peekFrame.Margin = new Thickness(0, 0, 0, under);
+        down = Math.Max(0, down - under);
         peekRoom = side ? across * most : down * most;
         (HorizontalAlignment h, VerticalAlignment v, double width, double height, Thickness edge) = window.Anchor switch
         {

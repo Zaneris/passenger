@@ -65,7 +65,8 @@ internal sealed class EdgeTabs : Border
     public ToolAnchor AnchorAt(Point at) => (down ? at.Y < Bounds.Height / 2 : at.X < Bounds.Width / 2) ? first.Place : second.Place;
 }
 
-/// <summary>The tabs of a place that shows no window, along the frame's edge: those its foot had in sight (<see cref="TabsInSight"/>), the one open over the editors among them, its
+/// <summary>The tabs of a place that shows no window, along the frame's edge or at the end of the foot of the place beside
+/// it in its area: those its foot had in sight (<see cref="TabsInSight"/>), the one open over the editors among them, its
 /// own Hidden Tool Windows listing the rest. The pointer resting on a tab opens a docked window over the editors without
 /// the keys, a click opens it with them (<see cref="DockHost.Peek"/>) and closes it again, opens one that floats or stands
 /// among the editors where it stands, and a drag moves it as a titled tab's does. Each takes the keys, Enter or Space
@@ -154,8 +155,8 @@ internal sealed class HiddenPlace
     }
 }
 
-/// <summary>Two places' tabs on one line, the first place's from its start and the second's after it down a side, or to
-/// its end across: each has the room it wants while both fit,
+/// <summary>Two places' tabs on one line, the first place's from its start and the second's after it, or across to the
+/// line's end where the second place stands there (<see cref="SecondAtEnd"/>): each has the room it wants while both fit,
 /// else half, one wanting less leaving the rest to the other, so neither pushes the other off and each lists what has no
 /// room behind its own Hidden Tool Windows.</summary>
 internal sealed class TwoPlaces : Panel
@@ -172,6 +173,10 @@ internal sealed class TwoPlaces : Panel
         Children.Add(first);
         Children.Add(second);
     }
+
+    /// <summary>Whether, across, the second place's tabs stand at the line's end, as the bottom area's right place's do;
+    /// else right after the first's.</summary>
+    public bool SecondAtEnd { get; init; } = true;
 
     private double Along(Size size) => down ? size.Height : size.Width;
 
@@ -191,7 +196,7 @@ internal sealed class TwoPlaces : Panel
         first.Measure(Room(toFirst, availableSize));
         second.Measure(Room(toSecond, availableSize));
         double across = Math.Max(down ? first.DesiredSize.Width : first.DesiredSize.Height, down ? second.DesiredSize.Width : second.DesiredSize.Height);
-        double along = double.IsInfinity(Along(availableSize)) || !first.IsVisible || !second.IsVisible || down
+        double along = double.IsInfinity(Along(availableSize)) || !first.IsVisible || !second.IsVisible || down || !SecondAtEnd
             ? Along(first.DesiredSize) + Gap + Along(second.DesiredSize) : Along(availableSize);
         return down ? new Size(across, along) : new Size(along, across);
     }
@@ -201,7 +206,7 @@ internal sealed class TwoPlaces : Panel
         double a = Along(first.DesiredSize);
         double b = Along(second.DesiredSize);
         first.Arrange(down ? new Rect(0, 0, finalSize.Width, a) : new Rect(0, 0, a, finalSize.Height));
-        double at = down ? a + Gap : Math.Max(a + Gap, finalSize.Width - b);
+        double at = down || !SecondAtEnd ? a + Gap : Math.Max(a + Gap, finalSize.Width - b);
         second.Arrange(down ? new Rect(0, at, finalSize.Width, b) : new Rect(at, 0, b, finalSize.Height));
         return finalSize;
     }

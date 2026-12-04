@@ -65,9 +65,12 @@ internal sealed class ToolPane : DockPanel
     /// <summary>The window's own action's button (<see cref="ToolWindow.HeaderAction"/>), made as the pane shows it.</summary>
     private Button? own;
 
-    public ToolPane(DockHost host)
+    /// <param name="beside">At a foot of the bottom area, the tabs of the place beside it while that shows none, which then
+    /// stand at its foot's end toward that place rather than in a row of the frame's edge of their own.</param>
+    public ToolPane(DockHost host, HiddenPlace? beside = null)
     {
         this.host = host;
+        Beside = beside;
         expandAll = ToolButtons.Of(AppActions.ExpandAll, IconKeys.ExpandAll, DockingWords.ExpandAll, Ask);
         collapseAll = ToolButtons.Of(AppActions.CollapseAll, IconKeys.CollapseAll, DockingWords.CollapseAll, Ask);
         Button options = HeaderButton(IconKeys.More, DockingWords.Options);
@@ -193,7 +196,9 @@ internal sealed class ToolPane : DockPanel
             Classes = { StyleClasses.TabStrip, StyleClasses.ToolTabStrip },
             [DockProperty] = Dock.Bottom,
             IsVisible = false,
-            Child = tabRow,
+            // The bottom area's right place's tabs stand at its foot's end, its left place's from its start.
+            Child = beside is null ? tabRow : beside.Place == ToolAnchor.BottomRight ? new TwoPlaces(tabRow, beside.Row, down: false)
+                : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
         };
         tabStrip.Styles.Add(TurnedOver(tabStrip));
         Children.Add(tabStrip);
@@ -362,7 +367,8 @@ internal sealed class ToolPane : DockPanel
     public void ShowTabs(IReadOnlyList<ToolWindow> docked, TabsInSight sight)
     {
         bool shown = docked.Count > 1;
-        tabStrip.IsVisible = shown;
+        tabRow.IsVisible = shown;
+        tabStrip.IsVisible = shown || Beside is { HasTabs: true };
         tabRow.Hold(shown ? [.. docked.Select(w => (w, (Control)TabOf(w)))] : [], sight);
         foreach ((ToolWindow window, Border tab) in tabs)
         {
@@ -371,6 +377,10 @@ internal sealed class ToolPane : DockPanel
         // The open window's tab stays in the strip, however many crowd it.
         tabRow.Kept = Window is { } open && tabs.TryGetValue(open, out Border? shownTab) ? shownTab : null;
     }
+
+    /// <summary>The tabs of the place beside it in the bottom area, named at its foot's end while that place shows none
+    /// (<see cref="DockHost"/> fills them before its own); null for a side's place.</summary>
+    public HiddenPlace? Beside { get; }
 
     /// <summary>The theme's tab turned over for a place's foot: the room and the corners it keeps at its top taken to its
     /// foot, so a tab that rises from the editor below it hangs here from the window above it.</summary>
