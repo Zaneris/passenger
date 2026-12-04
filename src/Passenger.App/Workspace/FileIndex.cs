@@ -178,10 +178,11 @@ public sealed class FileIndex
     }
 
     /// <summary>The best matches for a query, best first (the highest score, then the shortest path, then by name), as
-    /// relative paths. A file without one of the query's letters is passed over unscored; only the best
-    /// <paramref name="limit"/> are kept as the rest are scored, the worst of them first in line to go, since a first
-    /// letter matches most of a large folder.</summary>
-    public IReadOnlyList<string> Search(string query, int limit = 60)
+    /// relative paths, <paramref name="beside"/> (files the walk passes over that the folder's projects hold, as
+    /// <see cref="PathNames.Shown"/> gives them) ranked among them. A file without one of the query's letters is passed over
+    /// unscored; only the best <paramref name="limit"/> are kept as the rest are scored, the worst of them first in line to
+    /// go, since a first letter matches most of a large folder.</summary>
+    public IReadOnlyList<string> Search(string query, int limit = 60, IReadOnlyList<string>? beside = null)
     {
         string trimmed = query.Trim();
         if (limit <= 0)
@@ -192,10 +193,24 @@ public sealed class FileIndex
         ulong wanted = FuzzyMatch.Wanted(trimmed);
         for (int i = 0; i < count; i++)
         {
-            string path = files[i];
-            if (FuzzyMatch.Score(trimmed, wanted, path, letters[i]) is not { } score)
+            Offer(files[i], letters[i]);
+        }
+        for (int i = 0; i < (beside?.Count ?? 0); i++)
+        {
+            Offer(beside![i], PathLetters.Of(beside[i]));
+        }
+        string[] found = new string[best.Count];
+        for (int i = found.Length - 1; i >= 0; i--)
+        {
+            found[i] = best.Dequeue();
+        }
+        return found;
+
+        void Offer(string path, PathLetters held)
+        {
+            if (FuzzyMatch.Score(trimmed, wanted, path, held) is not { } score)
             {
-                continue;
+                return;
             }
             if (best.Count < limit)
             {
@@ -206,12 +221,6 @@ public sealed class FileIndex
                 best.DequeueEnqueue(path, (score, path));
             }
         }
-        string[] found = new string[best.Count];
-        for (int i = found.Length - 1; i >= 0; i--)
-        {
-            found[i] = best.Dequeue();
-        }
-        return found;
     }
 
     /// <summary>Matches in the order they go from a list of the best: a lower score, then a longer path, then later by name.</summary>

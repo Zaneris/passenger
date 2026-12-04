@@ -103,7 +103,8 @@ public sealed class FileMask
 /// the open folder or in one it passes over (node_modules, bin), is walked for its files.</summary>
 public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool Recursive, IReadOnlyList<string> LeftOut, IEnumerable<string> Files, FileMask? Mask)
 {
-    public static SearchPlace Everything(FileMask? mask) => new(true, [], true, [], [], mask);
+    /// <summary>Every file of the folder's index, and <paramref name="beside"/> (those its projects hold from elsewhere).</summary>
+    public static SearchPlace Everything(FileMask? mask, IEnumerable<string> beside) => new(true, [], true, [], beside, mask);
 
     /// <summary>The paths to read, canonical and each once: the index's first, in its order. Each says whether a link
     /// listed inside the open folder (or inside a folder walked outside it) leads out of it, as a walk of the folders never

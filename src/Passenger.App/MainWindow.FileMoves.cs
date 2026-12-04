@@ -496,7 +496,7 @@ public partial class MainWindow
         E.Cut or E.Copy when !row.IsMovable => WindowWords.CannotBeMoved(row.Name),
         E.Cut when RowsHeld(row).FirstOrDefault(n => n.Kept is not null) is { Kept: { } kept } => kept,
         E.Paste when row.Into is null => WindowWords.NothingPastedInto(row.Name),
-        E.Paste when row.Into is { } into && ExplorerNode.KeptOut(into) is { } kept => kept,
+        E.Paste when row.Into is { } into && row.KeptOutOf(into) is { } kept => kept,
         E.Paste when held is null => NothingHeld,
         E.Delete or E.Backspace => WhyNotDeleted(row),
         _ => null,

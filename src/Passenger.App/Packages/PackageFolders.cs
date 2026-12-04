@@ -44,9 +44,19 @@ public static class PackageFolders
     /// and version's: a project may name an ancestor of its own source its package folder, whose other files are no package's.</summary>
     public static bool Holds(string path) => PackageFolder(path, orItself: false) is not null;
 
+    /// <summary>The files projects hold from a package folder (a package's contentFiles, the files its own build file names),
+    /// each once, which Find in Files searches and Go to File offers wherever the folder's walk passes over them.</summary>
+    public static IReadOnlyList<string> HeldBy(IEnumerable<ProjectModel> projects) =>
+        [.. projects.SelectMany(p => p.Evaluated?.Items ?? []).Where(i => i.Shared is null && i.Type != MSBuildNames.Folder).Select(i => i.Path)
+            .Where(Holds).Distinct(PathNames.Comparer)];
+
     /// <summary>The package a file (a canonical path) is part of, by its id and version as its nuspec gives them ("Kit
     /// 1.0.0"), or as its folders do where that cannot be read; null for a file of no package folder.</summary>
     public static string? PackageOf(string path) => Said(PackageFolder(path, orItself: false));
+
+    /// <summary>The folder of the package version a file (a canonical path) is part of, with that id's and version's folder
+    /// names; null for a file of no package folder.</summary>
+    public static (string Folder, string Id, string Version)? VersionOf(string path) => PackageFolder(path, orItself: false);
 
     /// <summary>The package a file made in a folder (a canonical path) would be part of, its version's own folder too, named as
     /// <see cref="PackageOf"/> names it; null for a folder of no package.</summary>

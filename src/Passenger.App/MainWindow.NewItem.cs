@@ -20,7 +20,7 @@ public partial class MainWindow
     {
         actions!.Add(new IdeAction(AppActions.NewItem, ActionTitles.NewItem, ActionGroups.Explorer, c => ShowNewItem(NewItemPlace(c)!))
         {
-            WhyNot = c => NewItemPlace(c) is { } place ? ExplorerNode.KeptOut(place)
+            WhyNot = c => NewItemPlace(c) is { } place ? RowOf(c)?.KeptOutOf(place) ?? ExplorerNode.KeptOut(place)
                 : RowOf(c) is { } row ? WindowWords.NothingNewGoesIn(row.Name) : Refusals.NoFolder,
             // Shown in the Explorer's menus, where it takes the keys.
             KeysOf = () => AppActions.KeysIn(AppActions.NewItem) is var keys && keys != AppActions.NewItem ? keys : null,
@@ -78,7 +78,7 @@ public partial class MainWindow
         {
             return [];
         }
-        Words? whyNot = ExplorerNode.KeptOut(into);
+        Words? whyNot = row.KeptOutOf(into);
         ItemTarget target = ItemTargetOf(into);
         List<ListedItem> kinds = [];
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))

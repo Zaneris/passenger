@@ -292,7 +292,8 @@ internal static class Evaluation
 
     /// <summary>The project's files, every evaluation's, each once: of the file item types and those the project names as
     /// such, but those it hides (Visible false), each a shared project brings in naming its items file, and each a NuGet
-    /// package's own build file names from that package's folder (<see cref="PackageLayout"/>) marked so.</summary>
+    /// package's own build file names from that package's folder (<see cref="PackageLayout"/>) marked so, its Link only
+    /// where the package placed it (<see cref="PlacedBy"/>).</summary>
     internal static List<EvaluatedItem> Items(IReadOnlyList<Project> evaluations)
     {
         List<EvaluatedItem> items = [];
@@ -316,12 +317,32 @@ internal static class Evaluation
                     }
                     string? from = item.Xml?.ContainingProject?.FullPath;
                     string? shared = from is not null && from.EndsWith(EvaluatedItem.SharedItemsExtension, StringComparison.OrdinalIgnoreCase) ? from : null;
-                    bool packaged = from is not null && packageFolders.Any(f => PackageLayout.VersionFolder(from, f) is { } package && PathNames.IsUnder(full, package.Folder));
-                    items.Add(new EvaluatedItem(type, full, NonEmpty(item.GetMetadataValue(MSBuildNames.Link)), NonEmpty(item.GetMetadataValue(MSBuildNames.DependentUpon)), shared, packaged));
+                    string? packaged = from is null ? null
+                        : packageFolders.Select(f => PackageLayout.VersionFolder(from, f)?.Folder).FirstOrDefault(p => p is not null && PathNames.IsUnder(full, p));
+                    string? link = packaged is null || PlacedBy(item, packaged) ? NonEmpty(item.GetMetadataValue(MSBuildNames.Link)) : null;
+                    items.Add(new EvaluatedItem(type, full, link, NonEmpty(item.GetMetadataValue(MSBuildNames.DependentUpon)), shared, packaged is not null));
                 }
             }
         }
         return items;
+    }
+
+    /// <summary>Whether a package's own build file placed its item (a canonical package version's folder): its Link, or the
+    /// LinkBase the SDK makes a Link of, written there at any step of the metadata's making, so the Link the SDK gives
+    /// every file from elsewhere by its name alone places nothing.</summary>
+    private static bool PlacedBy(ProjectItem item, string package)
+    {
+        foreach (string name in (string[])[MSBuildNames.Link, MSBuildNames.LinkBase])
+        {
+            for (ProjectMetadata? step = item.GetMetadata(name); step is not null; step = step.Predecessor)
+            {
+                if (step.Xml?.ContainingProject?.FullPath is { } written && PathNames.IsUnder(written, package))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /// <summary>The NuGet package folders a project's restore takes packages from (its root and fallback folders), full.</summary>

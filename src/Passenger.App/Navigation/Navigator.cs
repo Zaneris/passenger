@@ -325,7 +325,7 @@ public sealed class Navigator
         {
             return;
         }
-        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).ToList());
+        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).ToList(), PackageFiles(session));
         parts.Popups.Show(popup, hit =>
         {
             if (hit is not null && popup.At is { } at)
@@ -337,6 +337,16 @@ public sealed class Navigator
                 parts.OpenFile(hit.FullPath);
             }
         });
+    }
+
+    /// <summary>The files of package folders the session's projects hold that the folder's walk passes over (all outside it),
+    /// as <see cref="PathNames.Shown"/> gives them from the folder, which Go to File offers beside the folder's own.</summary>
+    private static IReadOnlyList<string> PackageFiles(ProjectSession session)
+    {
+        string root = session.Index.Root ?? session.Folder ?? string.Empty;
+        return [.. Packages.PackageFolders.HeldBy(session.Projects)
+            .Where(file => !PathNames.IsUnder(file, root) || !Passenger.Workspace.FolderWalk.Enters(root, PathNames.Below(Path.GetDirectoryName(file)!, root), built: false))
+            .Select(file => PathNames.Shown(file, root))];
     }
 
     /// <summary>Go to Symbol: the solution's types and members by name or CamelHumps, as the language server finds them.</summary>
@@ -454,7 +464,7 @@ public sealed class Navigator
         {
             // The files still match without the server.
         }
-        IEnumerable<SymbolRow> files = session.Index.Search(named).Take(20).Select(relative => FileRow(relative, at));
+        IEnumerable<SymbolRow> files = session.Index.Search(named, beside: PackageFiles(session)).Take(20).Select(relative => FileRow(relative, at));
         static bool IsType(Lsp.SymbolKind kind) => kind is Lsp.SymbolKind.Class or Lsp.SymbolKind.Enum or Lsp.SymbolKind.Interface or Lsp.SymbolKind.Struct;
         return [.. symbols.Where(r => IsType(r.Kind)), .. files, .. symbols.Where(r => !IsType(r.Kind))];
 

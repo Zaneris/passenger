@@ -780,7 +780,7 @@ public partial class ExplorerView : UserControl
         {
             target = Tree.Rows.Holder(target);
         }
-        if (target?.Into is not { } into || ExplorerNode.KeptOut(into) is not null)
+        if (target?.Into is not { } into || target.KeptOutOf(into) is not null)
         {
             return null;
         }

@@ -103,6 +103,7 @@ public static class MSBuildNames
     // What a file item may say of itself: the file it is shown under, where it is shown, and its path made whole.
     public const string DependentUpon = "DependentUpon";
     public const string Link = "Link";
+    public const string LinkBase = "LinkBase";
     public const string Visible = "Visible";
     public const string FullPath = "FullPath";
 

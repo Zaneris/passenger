@@ -111,6 +111,7 @@ public sealed class SolutionViewTests : IDisposable
         Flow.StepApart<SolutionViewTests>("a package folders file a project names is listed only where linked and refuses rename delete and cut saying whose it is", t => t.A_package_folders_file_a_project_names_is_listed_only_where_linked_and_refuses_rename_delete_and_cut_saying_whose_it_is());
         Flow.StepApart<SolutionViewTests>("nothing is pasted or made new beside a linked file of a package saying whose folder it is", t => t.Nothing_is_pasted_or_made_new_beside_a_linked_file_of_a_package_saying_whose_folder_it_is());
         Flow.StepApart<SolutionViewTests>("a projects own items below a package folder it names stay listed and only a packages own are left out", t => t.A_projects_own_items_below_a_package_folder_it_names_stay_listed_and_only_a_packages_own_are_left_out());
+        Flow.StepApart<SolutionViewTests>("a packages build props files are listed read only where its link places them or under the package and found by find in files and go to file", t => t.A_packages_build_props_files_are_listed_read_only_where_its_link_places_them_or_under_the_package_and_found_by_find_in_files_and_go_to_file());
         Flow.StepApart<SolutionViewTests>("properties and a web projects wwwroot list first with their icons and refuse rename delete and move saying why while a file inside renames", t => t.Properties_and_a_web_projects_wwwroot_list_first_with_their_icons_and_refuse_rename_delete_and_move_saying_why_while_a_file_inside_renames());
         Flow.StepApart<SolutionViewTests>("every project is drawn by what it builds and a screen reader and a hover say it", t => t.Every_project_is_drawn_by_what_it_builds_and_a_screen_reader_and_a_hover_say_it());
         Flow.StepApart<SolutionViewTests>("a projects and the solutions rows show their own files git status and no other files", t => t.A_projects_and_the_solutions_rows_show_their_own_files_git_status_and_no_other_files());
@@ -1334,6 +1335,102 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True(rows.Any(r => r.Kind == NodeKind.File && r.Path == guide), "The Solution view left out guide.md, which Shelf's own project file links in, as a package's file since Shelf names its parent its package folder");
         Assert.False(rows.Any(r => r.Name == "proguard.txt"), "The Solution view lists the package's proguard.txt, which Shelf names only through the package's targets");
         window.Close();
+    }
+
+    /// <summary>A restored package's build props naming files of its folder: the native library it places by a Link and the
+    /// notes by a LinkBase are listed there in the project, the code it places nowhere under its row in Dependencies; each
+    /// read-only, naming the package, refusing Rename, Delete and Cut, and the Link's folder Paste and New, saying whose it
+    /// is, by keys and for an agent. Find in Files and Go to File find the package's code, which opens read-only, and
+    /// nothing is written in the package's folder.</summary>
+    private void A_packages_build_props_files_are_listed_read_only_where_its_link_places_them_or_under_the_package_and_found_by_find_in_files_and_go_to_file()
+    {
+        string package = WriteGaugeMeter();
+        string library = Path.Combine(package, "native", "gauge.dll");
+        string dial = Path.Combine(package, "src", "Dial.cs");
+        string[] held = [.. Directory.GetFiles(package, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        List<string> asked = Answer(window);
+        Ui.WaitFor(() => window.Projects.Any(p => p.IsEvaluated), "MSBuild to evaluate Meter");
+
+        const string Gauge = "Gauge 1.0.0";
+        const string ReadOnly = $"A file of the package {Gauge}, as NuGet restored it for every project, read-only";
+        ExplorerNode linked = Show(window, library);
+        Assert.Equal(("Meter/dll/x64", Gauge, ReadOnly), (Place(window, linked), linked.Detail?.English, linked.Tip?.English));
+        Assert.Equal("Meter/docs", Place(window, Show(window, Path.Combine(package, "docs", "guide.md"))));
+        ExplorerNode code = Show(window, dial);
+        Assert.Equal(("Meter/Dependencies/Gauge/src", null, ReadOnly), (Place(window, code), code.Detail?.English, code.Tip?.English));
+        Assert.False(window.ExplorerView.Tree.Rows.Any(r => r.Name == "Dial.cs" && Place(window, r) == "Meter"), "The Solution view lists the package's Dial.cs at Meter's top, where the package placed it nowhere");
+
+        Ui.ClickRow(window, linked);
+        Ui.Press(window, "BACK_SPACE");
+        Assert.Equal($"gauge.dll is a file of the package {Gauge}, as NuGet restored it for every project", window.Status);
+        ExplorerNode placing = Row(window, NodeKind.Folder, "dll");
+        foreach ((ExplorerNode row, string why) in (ReadOnlySpan<(ExplorerNode, string)>)[(linked, "gauge.dll is a file"), (code, "Dial.cs is a file"), (placing, "dll is a folder")])
+        {
+            Ui.ClickRow(window, row);
+            foreach (string action in (string[])[AppActions.Rename, EditorActions.Delete, EditorActions.Cut])
+            {
+                Assert.Equal($"{why} of the package {Gauge}, as NuGet restored it for every project", window.Actions.Run(action)?.Shown);
+            }
+        }
+        foreach (string action in (string[])[EditorActions.Paste, AppActions.NewFile, AppActions.NewFolder, AppActions.NewItem])
+        {
+            Assert.Equal($"dll is a folder of the package {Gauge}, as NuGet restored it for every project", window.Actions.Run(action)?.Shown);
+        }
+        Assert.False(window.IsPopupOpen, "Rename or New on the package's rows asked a name");
+        Assert.Empty(asked);
+
+        Passenger.App.Navigation.FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+        Ui.Search(popup, "Needle");
+        Assert.True(popup.Matches.Any(m => PathNames.Same(m.Path, dial)), $"Find in Files found Needle in [{string.Join(", ", popup.Matches.Select(m => m.Path).Distinct())}], not in the package's Dial.cs Meter compiles");
+        Ui.Press(window, "ESCAPE");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToFile));
+        window.KeyTextInput("Dial");
+        Ui.Settle();
+        string[] offered = [.. Assert.IsType<Passenger.App.Navigation.GoToFilePopup>(window.Popup).Rows.Select(hit => hit.FullPath)];
+        Assert.True(offered is [{ } only] && PathNames.Same(only, dial), $"Go to File offers [{string.Join(", ", offered)}] for Dial, not the package's Dial.cs alone");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Find(dial) is not null, "Go to File to open the package's Dial.cs");
+        Assert.True(window.EditorArea.Find(dial)!.IsReadOnly, "Go to File opened the package's Dial.cs to be written");
+        string[] after = [.. Directory.GetFiles(package, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+        Assert.True(after.SequenceEqual(held), $"The package's folder was written: it held [{string.Join(", ", held.Select(Path.GetFileName))}], it holds [{string.Join(", ", after.Select(Path.GetFileName))}]");
+        window.Close();
+    }
+
+    /// <summary>Where a row shows: the rows above it from its project's down, by name, '/' between them.</summary>
+    private static string Place(MainWindow window, ExplorerNode row)
+    {
+        List<string> names = [];
+        for (ExplorerNode? above = window.ExplorerView.Tree.Rows.Holder(row); above is not null && above.Kind != NodeKind.Solution; above = window.ExplorerView.Tree.Rows.Holder(above))
+        {
+            names.Insert(0, above.Name);
+        }
+        return string.Join('/', names);
+    }
+
+    /// <summary>A solution of Meter, which references the package Gauge 1.0.0 of a feed beside it, restored into the package
+    /// folder packages beside it: Gauge's build props name its native library with a Link, its notes with a LinkBase and its
+    /// code with neither, as a native library's package and a source package do; the package's folder.</summary>
+    private string WriteGaugeMeter()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, "feed"));
+        File.WriteAllBytes(Path.Combine(folder, "feed", "Gauge.1.0.0.nupkg"), StandInFeed.Package("Gauge", "1.0.0", new Dictionary<string, string>
+        {
+            ["build/Gauge.props"] = "<Project>\n  <ItemGroup>\n"
+                + "    <Content Include=\"$(MSBuildThisFileDirectory)../native/gauge.dll\" Link=\"dll/x64/gauge.dll\" CopyToOutputDirectory=\"PreserveNewest\" />\n"
+                + "    <None Include=\"$(MSBuildThisFileDirectory)../docs/guide.md\" LinkBase=\"docs\" />\n"
+                + "    <Compile Include=\"$(MSBuildThisFileDirectory)../src/Dial.cs\" />\n  </ItemGroup>\n</Project>\n",
+            ["native/gauge.dll"] = "Gauge's native library.\n",
+            ["docs/guide.md"] = "# Gauge\n",
+            ["src/Dial.cs"] = "namespace Gauge;\n\npublic static class Dial\n{\n    public static int Needle() => 42;\n}\n",
+        }));
+        Write("nuget.config", "<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"feed\" value=\"feed\" />\n  </packageSources>\n"
+            + "  <config>\n    <add key=\"globalPackagesFolder\" value=\"packages\" />\n  </config>\n</configuration>\n");
+        Write("Meter/Meter.csproj", Library.With("  <ItemGroup>\n    <PackageReference Include=\"Gauge\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+        Write("Meter/Reading.cs", "namespace Meter;\n\npublic static class Reading\n{\n    public static int Now() => Gauge.Dial.Needle();\n}\n");
+        Write("Shop.slnx", "<Solution>\n  <Project Path=\"Meter/Meter.csproj\" />\n</Solution>\n");
+        Restore.Run(Path.Combine(folder, "Meter", "Meter.csproj"));
+        return Path.Combine(folder, "packages", "gauge", "1.0.0");
     }
 
     /// <summary>The package kit 1.0.0 as NuGet lays it out in a package folder (<paramref name="under"/>, from the test's

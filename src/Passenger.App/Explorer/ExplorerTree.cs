@@ -330,6 +330,17 @@ public sealed class ExplorerTree
         return node;
     }
 
+    /// <summary>A file's row with its NuGet package's words, where it is a package's: the package and its version beside its
+    /// name where the row stands among the project's own (<paramref name="named"/>), and on hover that it is read-only.</summary>
+    private static ExplorerNode OfPackage(ExplorerNode node, bool named = true)
+    {
+        if (node.Path is { } path && Packages.PackageFolders.PackageOf(path) is { } package)
+        {
+            (node.Detail, node.Tip) = (named ? Words.Verbatim(package) : null, Refusals.PackagesFileReadOnly(package));
+        }
+        return node;
+    }
+
     /// <summary>What a package's folder row says beside its name (its package manager, its own name where the folder's
     /// differs, a workspace's root as one) and on hover (what said its manager, and its scripts the run configurations).</summary>
     internal static (Words Detail, Words Tip) PackageWords(NodePackage package, string folder, IReadOnlyList<NodePackage> all)
@@ -596,15 +607,22 @@ public sealed class ExplorerTree
             return null;
         }
         string? owner = solution is null ? null : ProjectModel.Owning([.. solution.Projects, .. programs], full)?.Path;
-        // A file a project takes from elsewhere shows where its Link puts it, in the project that holds it.
+        // A file a project takes from elsewhere shows at its Link in the project holding it, a package's own else under its row.
         string? linked = null;
+        string? packaged = null;
         if (owner is null && solution is not null)
         {
+            (string Folder, string Id, string Version)? package = Packages.PackageFolders.VersionOf(full);
             foreach (ProjectModel project in solution.Projects.Concat(programs))
             {
                 if (FilesOf(Current(project))?.LogicalOf(full) is { } logical)
                 {
                     (owner, linked) = (project.Path, logical);
+                    break;
+                }
+                if (package is { } of && PackagesOwn(project.Path, of.Id).Any(f => f.LogicalOf(full) is not null))
+                {
+                    (owner, packaged) = (project.Path, of.Id);
                     break;
                 }
             }
@@ -616,6 +634,10 @@ public sealed class ExplorerTree
             if (linked is not null && node.Kind == NodeKind.Project && node.Path == owner)
             {
                 return FindLinked(node, linked, full, through);
+            }
+            if (packaged is not null && node.Kind == NodeKind.Project && node.Path == owner)
+            {
+                return FindPackaged(node, packaged, full, through);
             }
             ExplorerNode? next = node.Children?
                 .Where(c => c.Kind is not (NodeKind.Dependencies or NodeKind.Framework or NodeKind.Package or NodeKind.ProjectReference))
@@ -652,6 +674,54 @@ public sealed class ExplorerTree
         }
         through(node);
         return node.Children?.FirstOrDefault(c => c.Path == full);
+    }
+
+    /// <summary>The node of a package's own file under the package's row in a project's Dependencies, the nearest such row
+    /// first (a package referenced before one brought), down the package's folders, each node above it handed to
+    /// <paramref name="through"/> on the way.</summary>
+    private ExplorerNode? FindPackaged(ExplorerNode project, string id, string full, Action<ExplorerNode> through)
+    {
+        Dictionary<ExplorerNode, ExplorerNode> above = [];
+        Queue<ExplorerNode> rows = new(project.Children?.Where(c => c.Kind == NodeKind.Dependencies) ?? []);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        while (rows.TryDequeue(out ExplorerNode? row))
+        {
+            if (row.Kind == NodeKind.Package && row.Name.Equals(id, StringComparison.OrdinalIgnoreCase))
+            {
+                List<ExplorerNode> path = [project];
+                for (ExplorerNode? at = row; at is not null; at = above.GetValueOrDefault(at))
+                {
+                    path.Insert(1, at);
+                }
+                path.ForEach(through);
+                return FindIn(row, full, through);
+            }
+            if (row.Kind != NodeKind.Package || seen.Add(row.Name))
+            {
+                foreach (ExplorerNode child in row.Children?.Where(c => c.Kind is NodeKind.Framework or NodeKind.Package) ?? [])
+                {
+                    above[child] = row;
+                    rows.Enqueue(child);
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The node of a file under a row, down the folders on disk holding it.</summary>
+    private static ExplorerNode? FindIn(ExplorerNode row, string full, Action<ExplorerNode> through)
+    {
+        ExplorerNode node = row;
+        while (node.Children?.FirstOrDefault(c => c.Path == full || c.Kind == NodeKind.Folder && c.Path is { } folder && PathNames.IsUnder(full, folder)) is { } next)
+        {
+            if (next.Path == full)
+            {
+                return next;
+            }
+            through(next);
+            node = next;
+        }
+        return null;
     }
 
     /// <summary>The rows the Explorer's filter lets through: the files it matched and every node above one; null while
@@ -1037,16 +1107,37 @@ public sealed class ExplorerTree
     private ExplorerNode PackageNode(string project, string? framework, string id, Words? detail, int depth, IReadOnlyList<string> through, Words? tip = null)
     {
         IReadOnlyList<RestoredDependency> brings = Brings(project, framework, id, through);
-        return new ExplorerNode(NodeKind.Package, id, null, depth, false, brings.Count == 0 ? null : node =>
-            [.. Brings(project, framework, id, through).Select(d => PackageNode(project, framework, d.Id,
+        List<ProjectFiles> own = PackagesOwn(project, id);
+        string[] nested = [.. own.SelectMany(f => f.Paths), .. brings.Select(d => d.Id)];
+        return new ExplorerNode(NodeKind.Package, id, null, depth, false, nested.Length == 0 ? null : node =>
+            [.. PackagesOwn(project, id).SelectMany(files => PackageHeld(files, string.Empty, node.Depth + 1)),
+                .. Brings(project, framework, id, through).Select(d => PackageNode(project, framework, d.Id,
                 d.Differs ? ExplorerWords.AskedVersion(Words.Verbatim(d.Version), Words.Verbatim(d.AskedBriefly)) : Words.Verbatim(d.Version), node.Depth + 1, [.. through, id],
                 d.Differs ? ExplorerWords.AsksForResolved(Words.Verbatim(id), d.AskedSaid, Words.Verbatim(d.Version)) : ExplorerWords.AsksFor(Words.Verbatim(id), d.AskedSaid)))], detail)
         {
             Owner = project,
-            Nested = brings.Count == 0 ? null : string.Join('/', brings.Select(d => d.Id)),
+            Nested = nested.Length == 0 ? null : string.Join('/', nested),
             Tip = tip,
         };
     }
+
+    /// <summary>The files a project holds of a NuGet package (by its id) that the package's own build file names with no Link
+    /// of its own, by where each lies in the package's version folder, one for each version its frameworks take.</summary>
+    private List<ProjectFiles> PackagesOwn(string project, string id) =>
+        [.. (projects.GetValueOrDefault(project)?.Evaluated?.Items ?? [])
+            .Where(i => i is { Packaged: true, Link: null, Shared: null })
+            .Select(i => (Item: i, Package: Packages.PackageFolders.VersionOf(i.Path)))
+            .Where(p => p.Package is { } found && found.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(p => p.Package!.Value.Folder, PathNames.Comparer)
+            .Select(g => new ProjectFiles(g.Key, g.Select(p => p.Item), onlyItems: true))];
+
+    /// <summary>What a package's row holds of its own files at one place in its version folder: the folders, then the files,
+    /// each by name, every one the package's and read-only.</summary>
+    private static List<ExplorerNode> PackageHeld(ProjectFiles files, string relative, int depth) =>
+        [.. files.FoldersIn(relative).Order(NameOrder.Instance).Select(name => relative.Length == 0 ? name : $"{relative}/{name}")
+            .Select(inner => new ExplorerNode(NodeKind.Folder, Path.GetFileName(inner), files.PathOf(inner), depth, false, node => PackageHeld(files, inner, node.Depth + 1))),
+            .. files.FilesIn(relative).OrderBy(f => f.Name, NameOrder.Instance)
+                .Select(f => OfPackage(new ExplorerNode(NodeKind.File, f.Name, f.Path, depth, false, null), named: false))];
 
     /// <summary>What a package brings in a project's restore as last read, none where it is reached through itself.</summary>
     private IReadOnlyList<RestoredDependency> Brings(string project, string? framework, string id, IReadOnlyList<string> through) =>
@@ -1119,11 +1210,12 @@ public sealed class ExplorerTree
 
     /// <summary>A folder of an evaluated project: what the project holds in it, by where each file shows (a linked file at
     /// its Link), whether or not the folder is on disk; dimmed, with all it holds, where the folder's walks pass over it.</summary>
-    private ExplorerNode HeldFolder(ProjectModel given, string path, string relative, int depth, bool dimmed, bool? holds = null) => Packaged(
+    private ExplorerNode HeldFolder(ProjectModel given, string path, string relative, int depth, bool dimmed, bool? holds = null, string? placedBy = null) => Packaged(
         new(NodeKind.Folder, Path.GetFileName(relative), path, depth, dimmed || IgnoredFolders.Is(path), node => HeldIn(given, relative, node.Depth + 1, node.IsDimmed))
         {
             SdkFolder = SdkFolderOf(Current(given), relative),
             Holds = holds,
+            PlacedBy = placedBy,
         });
 
     /// <summary>Whether an evaluated project holds anything shown at one place in it (<see cref="Held"/>): a folder, a file,
@@ -1138,7 +1230,7 @@ public sealed class ExplorerTree
         List<ExplorerNode> nodes = [.. files.FoldersIn(relative)
             .Order(NameOrder.Instance)
             .Select(name => relative.Length == 0 ? name : $"{relative}/{name}")
-            .Select(inner => HeldFolder(given, files.PathOf(inner), inner, depth, dimmed, HoldsAny(files, inner)))
+            .Select(inner => HeldFolder(given, files.PathOf(inner), inner, depth, dimmed, HoldsAny(files, inner), files.PackagePlacing(inner)))
             .OrderBy(Listed)];
         List<(string Name, string Path)> held = [.. files.FilesIn(relative)
             .Where(f => !FolderWalk.IsMomentary(f.Name))
@@ -1149,14 +1241,14 @@ public sealed class ExplorerTree
         foreach ((string name, string path) in held.Where(f => !parents.ContainsKey(f.Path)))
         {
             List<string> nested = [.. nestedUnder[path]];
-            shown.Add(nested.Count == 0
+            shown.Add(OfPackage(nested.Count == 0
                 ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items }
                 : new ExplorerNode(NodeKind.File, name, path, depth, dimmed, node =>
-                    [.. nested.Select(n => new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { Shared = files.Items })])
+                    [.. nested.Select(n => OfPackage(new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { Shared = files.Items }))])
                 {
                     Nested = string.Join('/', nested.Select(Path.GetFileName)),
                     Shared = files.Items,
-                });
+                }));
         }
         // A shared project's folder shows what its items file leaves out too, dimmed, for Include in Project to take in.
         shown.AddRange(files.UnlistedIn(relative).Select(f => new ExplorerNode(NodeKind.File, f.Name, f.Path, depth, dimmed: true, null)
@@ -1358,9 +1450,14 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// every other row.</summary>
     public SdkFolder? SdkFolder { get; init; }
 
-    /// <summary>Why Rename, Delete, Cut and a drag leave the row where it is: a folder the SDK reads by its name, or a file
-    /// or folder of a NuGet package, every project's copy; null for every other row.</summary>
+    /// <summary>For a folder of a project that is only the place a NuGet package's files show at (<see
+    /// cref="ProjectFiles.PackagePlacing"/>), that package as its files' rows name it; null for every other row.</summary>
+    public string? PlacedBy { get; init; }
+
+    /// <summary>Why Rename, Delete, Cut and a drag leave the row where it is: a folder the SDK reads by its name, a file or
+    /// folder of a NuGet package, every project's copy, or a folder only the place of one's files; null for every other row.</summary>
     public Words? Kept => SdkFolder is { } read ? Refusals.ReadBySdk(read, Name)
+        : Kind == NodeKind.Folder && PlacedBy is { } placing ? Refusals.OfPackage(Name, placing, folder: true)
         : Kind is NodeKind.File or NodeKind.Folder && Path is { } path && Packages.PackageFolders.PackageOf(path) is { } package
             ? Refusals.OfPackage(Name, package, Kind == NodeKind.Folder)
         : null;
@@ -1370,6 +1467,10 @@ public sealed class ExplorerNode : Observable, ITreeRow
     public static Words? KeptOut(string folder) => Packages.PackageFolders.PackageIn(folder) is { } package
         ? Refusals.OfPackage(System.IO.Path.GetFileName(folder), package, folder: true)
         : null;
+
+    /// <summary>Why nothing is pasted, dropped or made new where this row takes it (<paramref name="into"/>, the folder it
+    /// goes in): a folder only the place of a NuGet package's files, or a package's folder on disk; null where it may be.</summary>
+    public Words? KeptOutOf(string into) => Kind == NodeKind.Folder && PlacedBy is { } placing ? Refusals.OfPackage(Name, placing, folder: true) : KeptOut(into);
 
     /// <summary>Cut and waiting to be pasted, which dims it.</summary>
     public bool IsCut
@@ -1542,10 +1643,11 @@ public sealed class ExplorerNode : Observable, ITreeRow
 
     /// <summary>What makes a row the same row when its parent is read again: its name is part of it, so a linked file
     /// whose Link changes shows its new name, a package's version, so one updated shows its new version, and what it
-    /// brings, so one restored again opens to them, what the SDK reads a folder as, so a web root found shows as one,
-    /// whether a shared project leaves a file out, and a source generator's whole type, as two of one short name differ.</summary>
+    /// brings and holds of its own, so one restored again opens to them, what the SDK reads a folder as, so a web root
+    /// found shows as one, whether a shared project leaves a file out, a source generator's whole type, as two of one
+    /// short name differ, and the package a folder is only the place of.</summary>
     private static string Identity(ExplorerNode node) =>
-        $"{node.Kind}/{node.Name}/{node.Path}/{node.Nested}/{(node.Path is null ? node.Detail?.English : null)}/{node.SdkFolder}/{node.Unlisted}/{(node.Kind == NodeKind.Generator ? node.Referenced : null)}";
+        $"{node.Kind}/{node.Name}/{node.Path}/{node.Nested}/{(node.Path is null ? node.Detail?.English : null)}/{node.SdkFolder}/{node.Unlisted}/{(node.Kind == NodeKind.Generator ? node.Referenced : null)}/{node.PlacedBy}";
 
     public bool IsExpanded
     {

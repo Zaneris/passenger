@@ -151,9 +151,9 @@ public sealed class ReadOnlyFilesTests : IDisposable
         window.Close();
     }
 
-    /// <summary>An agent's replace_in_files over the open folder replaces in its own files and passes over the folder's
-    /// .nuget/packages, which its index leaves out; over that directory it replaces nothing, saying whose files they are,
-    /// and edit refuses a package's file so too, each left as NuGet restored it.</summary>
+    /// <summary>An agent's replace_in_files over the open folder replaces in its own files and names the package's code Shop
+    /// compiles from the folder's .nuget/packages, which its index leaves out, as not replaced, saying whose it is; over that
+    /// directory it replaces nothing, saying so too, and edit refuses a package's file so too, each left as NuGet restored it.</summary>
     private void An_agents_replace_in_files_and_edit_leave_a_package_folder_in_the_open_folder_saying_whose_files_they_are()
     {
         string kit = WriteKitShop();
@@ -162,7 +162,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         MainWindow window = OpenShop(languageServer: false);
         Passenger.App.Mcp.PassengerTools agent = new(window);
 
-        Assert.Equal($"Replaced 1 match in 1 file: {Path.Combine("Shop", "Catalog.cs")}",
+        Assert.Equal($"Replaced 1 match in 1 file: {Path.Combine("Shop", "Catalog.cs")}; not replaced: {shown} ({KitsOwn})",
             Ui.Await(agent.ReplaceInFiles("Count", "Sum", matchCase: true), "replace_in_files' answer over the open folder"));
         Assert.Equal(Catalog.Replace("Count", "Sum", StringComparison.Ordinal), File.ReadAllText(catalog));
         ModelContextProtocol.McpException replaced = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
