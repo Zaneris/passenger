@@ -1042,6 +1042,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Wählen Sie mindestens ein Dienstprojekt</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</note>
       </trans-unit>
+      <trans-unit id="NoServiceProjectChosen">
+        <source>Choose at least one service project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie mindestens ein Dienstprojekt aus</target>
+        <note>Why Add Aspire Orchestration's Add is greyed: no service project is ticked in its list.</note>
+      </trans-unit>
       <trans-unit id="ServicesStillLoading">
         <source>wait until the selected service projects have loaded their target frameworks</source>
         <target state="translated" state-qualifier="leveraged-mt">Warten Sie, bis die ausgewählten Dienstprojekte ihre Zielframeworks geladen haben</target>

@@ -66,6 +66,10 @@ public static class ListRow
     public static void Headings(ListBox list, Func<object?, bool> isHeading) =>
         list.ContainerPrepared += (_, e) => e.Container.IsEnabled = !isHeading(e.Container.DataContext);
 
+    /// <summary>A heading row of a list that holds its rows itself, which neither a click nor the arrow keys choose, as
+    /// <see cref="Headings"/> makes one of a list given its items.</summary>
+    public static ListBoxItem HeadingItem(Control content) => new() { IsEnabled = false, Content = content };
+
     /// <summary>The room above and below a list's rows inside a popup of its own.</summary>
     public static readonly Thickness PopupList = new(0, Gaps.Tight);
 

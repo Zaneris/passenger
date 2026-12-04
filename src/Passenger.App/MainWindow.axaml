@@ -90,7 +90,7 @@
                     <Button Name="DebugButton" />
                     <Button Name="ProfileButton" />
                     <Button Name="HotReloadButton" IsVisible="False" />
-                    <Button Name="StopButton" IsEnabled="False" />
+                    <Button Name="StopButton" />
                     <Border Classes="toolbarRule" />
                     <Button Name="SearchButton" />
                     <Button Name="SettingsButton" />

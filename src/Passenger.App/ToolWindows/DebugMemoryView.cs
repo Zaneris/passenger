@@ -265,8 +265,8 @@ public sealed class DebugMemoryView : DockPanel
             {
                 return;
             }
-            previous.IsEnabled = page > 0;
-            next.IsEnabled = MemoryAddresses.TryOffset(page, PageSize, out _);
+            ToolButtons.Grey(previous, page > 0 ? null : Refusals.NoPreviousPage);
+            ToolButtons.Grey(next, MemoryAddresses.TryOffset(page, PageSize, out _) ? null : Refusals.NoNextPage);
             if (reply.Data.Length == 0)
             {
                 Say(Refusals.MemoryUnread(reference), leavePaging: true);
@@ -316,7 +316,8 @@ public sealed class DebugMemoryView : DockPanel
         MutedText.Say(summary, null);
         if (!leavePaging)
         {
-            previous.IsEnabled = next.IsEnabled = false;
+            ToolButtons.Grey(previous, words);
+            ToolButtons.Grey(next, words);
         }
     }
 

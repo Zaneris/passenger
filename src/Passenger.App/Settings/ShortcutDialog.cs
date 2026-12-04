@@ -22,7 +22,7 @@ public abstract class ShortcutDialog : IdeWindow
         DialogWidths.Fix(this, DialogWidths.Question);
 
         OkButton = DialogFooter.Default();
-        OkButton.IsEnabled = false;
+        ToolButtons.Grey(OkButton, SettingsWords.NoShortcutGiven);
         OkButton.Click += (_, _) =>
         {
             if (Chosen is { } chosen)
@@ -62,7 +62,7 @@ public abstract class ShortcutDialog : IdeWindow
     /// <summary>The shortcut changed: OK takes it where there is one, and the actions it is already assigned to are listed.</summary>
     protected void ShortcutChanged(IReadOnlyList<(Words Title, Words Where)> conflicts)
     {
-        OkButton.IsEnabled = Chosen is not null;
+        ToolButtons.Grey(OkButton, Chosen is null ? SettingsWords.NoShortcutGiven : null);
         conflictsList.Children.Clear();
         foreach ((Words title, Words where) in conflicts)
         {

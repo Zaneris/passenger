@@ -222,7 +222,7 @@ public sealed class NewProjectDialog : IdeWindow
         godotFound = BackgroundWork.Run(() => GodotLaunch.Found(godot));
         runtimes = BackgroundWork.Run(() => DotnetMachine.Read().Installation?.Runtimes ?? []);
         targets = BackgroundWork.Run(async () => await godotFound is { } found ? GodotEditorDotnet.TargetsOf(found, folder) : null);
-        create.IsEnabled = false;
+        ToolButtons.Grey(create, TemplateWords.ChooseTemplate);
         FormRows.Scope(this);
         this.target = target;
         this[ShownWords.TitleProperty] = target is null ? TemplateWords.NewSolution : TemplateWords.NewProject;
@@ -1822,7 +1822,7 @@ public sealed class NewProjectDialog : IdeWindow
     {
         details.IsVisible = chosen is { Pack: null };
         offer.IsVisible = chosen is { Pack: not null };
-        create.IsEnabled = chosen is { Pack: null } && installing is null && creating is null;
+        ToolButtons.Grey(create, installing is not null || creating is not null ? Refusals.UnderWay : NotCreated(chosen));
         bool solution = chosen is { IsSolution: true };
         projectRow.IsVisible = !solution;
         sameRow.IsVisible = target is null && !solution;
@@ -1888,6 +1888,11 @@ public sealed class NewProjectDialog : IdeWindow
         copyCommand.IsVisible = copyCommand.Text is not null;
     }
 
+    /// <summary>Why Create greys for a template: none chosen, or one whose package is not installed yet.</summary>
+    private static Words? NotCreated(ProjectTemplate? chosen) => chosen is null ? TemplateWords.ChooseTemplate
+        : chosen.Pack is { } pack ? pack.WhyNotFor(chosen.Name) ?? TemplateWords.ComesWith(chosen.Name, pack.Named)
+        : null;
+
     /// <summary>Says the stage Create or an install has reached, under the dialog.</summary>
     private void Stage(Words stage) => ShownWords.Set(progress, TextBlock.TextProperty, stage);
 
@@ -1895,7 +1900,7 @@ public sealed class NewProjectDialog : IdeWindow
     {
         TemplateList.Busy(problem, working, busy);
         copyCommand.IsVisible = !busy && copyCommand.Text is not null;
-        create.IsEnabled = !busy && template is { Pack: null };
+        ToolButtons.Grey(create, busy ? Refusals.UnderWay : NotCreated(template));
         install.IsEnabled = !busy;
         installSetup.IsEnabled = !busy;
         list.IsEnabled = !busy;

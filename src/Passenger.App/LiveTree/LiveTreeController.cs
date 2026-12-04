@@ -98,7 +98,7 @@ public sealed partial class LiveTreeController
         });
         parts.Actions.Add(new IdeAction(AppActions.NextFrame, ActionTitles.NextFrame, ActionGroups.Debug, context => IdeErrors.Observe(StepAsync()))
         {
-            WhyNot = _ => WhyNotLoop() ?? (app is ILiveGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : Untold?.WhyNoStep),
+            WhyNot = _ => WhyNotLoop() ?? LoopRuns(app) ?? Untold?.WhyNoStep,
             Words = ["Step Frame"],
         });
         ShowState();
@@ -173,7 +173,7 @@ public sealed partial class LiveTreeController
             FollowCharts();
         };
         made.SelectElement.IsChecked = picking;
-        made.ShowGame(app is ILiveGame, app is ILiveGame { LoopHeld: true }, app is Godot.GodotGame);
+        made.ShowGame(app is ILiveGame, app is ILiveGame { LoopHeld: true }, LoopRuns(app), app is Godot.GodotGame);
         made.ShowPickIn(pickIn3D);
         made.PickInChosen += (_, in3D) => IdeErrors.Observe(PickInAsync(in3D));
         made.LoopRequested += (_, action) =>
@@ -564,7 +564,7 @@ public sealed partial class LiveTreeController
         if (view is not null)
         {
             view.PropertiesAlone = next is ILiveScene;
-            view.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, next is Godot.GodotGame);
+            view.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, LoopRuns(next), next is Godot.GodotGame);
             view.Cells = next is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
             view.DraggedSplit = splits.SplitOf(next);
         }
@@ -733,7 +733,7 @@ public sealed partial class LiveTreeController
     {
         if (sender == app && app is ILiveGame game)
         {
-            view?.ShowGame(true, game.LoopHeld, game is Godot.GodotGame);
+            view?.ShowGame(true, game.LoopHeld, LoopRuns(game), game is Godot.GodotGame);
             if (game is Godot.GodotGame godot)
             {
                 ShowMonitors(MonitorsOf(godot));
@@ -752,6 +752,9 @@ public sealed partial class LiveTreeController
         ILiveGame => null,
         _ => Untold is null ? LiveTreeWords.NoGameRunning : null,
     };
+
+    /// <summary>Why Next Frame cannot step a game followed: its loop runs; null for one held, or no game.</summary>
+    private static Words? LoopRuns(ILiveTreeSource? followed) => followed is ILiveGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : null;
 
     /// <summary>The loop Pause Game Loop holds where no game is followed, or null.</summary>
     private IUntoldLoop? Untold => app is ILiveGame ? null : parts.UntoldLoop?.Invoke();

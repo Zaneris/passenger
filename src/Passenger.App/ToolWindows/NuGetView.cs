@@ -166,7 +166,8 @@ public sealed partial class NuGetView : DockPanel
         status.Classes.Add(StyleClasses.Muted);
         Button refresh = ToolButtons.Of(AppActions.NuGetRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action));
         refresh.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        updateAll = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateAll, Focusable = false, IsVisible = false, IsEnabled = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        updateAll = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateAll, Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        ToolButtons.Grey(updateAll, Refusals.UpdatesNotShown);
         updateAll.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetUpdateAll);
         updateSelected = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateSelectedPackages, Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         updateSelected.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetUpdateSelected);

@@ -1042,6 +1042,11 @@
         <target state="translated" state-qualifier="leveraged-mt">कम से कम एक सेवा प्रोजेक्ट चुनें</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</note>
       </trans-unit>
+      <trans-unit id="NoServiceProjectChosen">
+        <source>Choose at least one service project</source>
+        <target state="translated" state-qualifier="leveraged-mt">कम से कम एक सर्विस प्रोजेक्ट चुनें</target>
+        <note>Why Add Aspire Orchestration's Add is greyed: no service project is ticked in its list.</note>
+      </trans-unit>
       <trans-unit id="ServicesStillLoading">
         <source>wait until the selected service projects have loaded their target frameworks</source>
         <target state="translated" state-qualifier="leveraged-mt">चुने गए सेवा प्रोजेक्ट के टारगेट फ़्रेमवर्क लोड होने तक प्रतीक्षा करें</target>

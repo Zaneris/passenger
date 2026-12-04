@@ -308,6 +308,8 @@ public sealed class LiveTemplatesTests : IClassFixture<LiveTemplatesTests.Projec
         dialog.Page = SettingsDialog.PostfixPage;
         Ui.Settle();
         Ui.Click(dialog.Postfix.EnableBox);
+        Assert.True(dialog.Postfix.AutopopupBox is { IsEnabled: false } box && ToolTip.GetTip(box) as string == SettingsWords.PostfixOff.Shown,
+            $"With postfix completion off, its autopopup box is not greyed saying why, its tip {ToolTip.GetTip(dialog.Postfix.AutopopupBox)}");
         dialog.Ok();
         Ui.Settle();
         NewLine(window, "int count = 2;");

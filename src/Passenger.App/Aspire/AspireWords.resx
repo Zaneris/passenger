@@ -844,6 +844,10 @@
     <value>choose at least one service project</value>
     <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</comment>
   </data>
+  <data name="NoServiceProjectChosen" xml:space="preserve">
+    <value>Choose at least one service project</value>
+    <comment>Why Add Aspire Orchestration's Add is greyed: no service project is ticked in its list.</comment>
+  </data>
   <data name="ServicesStillLoading" xml:space="preserve">
     <value>wait until the selected service projects have loaded their target frameworks</value>
     <comment>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". A chosen service project is not read yet.</comment>

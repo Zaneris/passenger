@@ -44,6 +44,10 @@
     <value>Show the structured log's trace and span</value>
     <comment>The logs page's button going to the chosen log's trace.</comment>
   </data>
+  <data name="LogHasNoTrace" xml:space="preserve">
+    <value>The log chosen names no trace</value>
+    <comment>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</comment>
+  </data>
   <data name="ShowSpanLogs" xml:space="preserve">
     <value>Show a retained log of this trace and span</value>
     <comment>The traces page's button going to the chosen span's logs.</comment>

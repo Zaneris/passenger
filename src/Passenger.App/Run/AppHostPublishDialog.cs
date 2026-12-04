@@ -180,7 +180,7 @@ public sealed class AppHostPublishDialog : IdeWindow
             : refused.Aggregate(LaunchWords.Sentence(chosenSaid), Clauses.Below));
         ShownWords.Set(publish, ContentProperty, step is null ? LaunchWords.PublishButton : LaunchWords.DeployButton);
         ShownWords.Set(problem, TextBlock.TextProperty, Destination is null ? Refusals.NoOutputFolder : null);
-        publish.IsEnabled = Destination is not null;
+        ToolButtons.Grey(publish, Destination is null ? Refusals.NoOutputFolder : null);
     }
 
     private async Task BrowseAsync()

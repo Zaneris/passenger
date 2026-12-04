@@ -892,6 +892,46 @@
     <value>Signposts are off</value>
     <comment>Why a signpost's row is greyed.</comment>
   </data>
+  <data name="ShowInDiscordOff" xml:space="preserve">
+    <value>Show activity in Discord is off</value>
+    <comment>Why a Discord row is greyed: the folder is not shown in Discord at all.</comment>
+  </data>
+  <data name="DiscordIdleOff" xml:space="preserve">
+    <value>Only Passenger when idle is off</value>
+    <comment>Why Discord's idle minutes are greyed: the box beside them, that Discord shows only Passenger once you are idle, is off.</comment>
+  </data>
+  <data name="SoftWrapOff" xml:space="preserve">
+    <value>Soft wrap is off</value>
+    <comment>Why the files that soft-wrap are greyed: the box beside them, that turns soft wrap on, is off.</comment>
+  </data>
+  <data name="SaveWhenIdleOff" xml:space="preserve">
+    <value>Save when idle is off</value>
+    <comment>Why the seconds before an idle save are greyed: the box beside them is off.</comment>
+  </data>
+  <data name="BuildWindowOnBuildOff" xml:space="preserve">
+    <value>Open the Build window as a build starts is off</value>
+    <comment>Why the row for builds another action asks for is greyed: the Build window opens on no build at all.</comment>
+  </data>
+  <data name="PostfixOff" xml:space="preserve">
+    <value>Postfix completion is off</value>
+    <comment>Why the Postfix Completion page's autopopup box and its templates are greyed.</comment>
+  </data>
+  <data name="ToolPackageNotManual" xml:space="preserve">
+    <value>Only a Manual {tool} configuration names its package</value>
+    <comment>Why ESLint's or Prettier's package field is greyed: the tool is Disabled or Automatic. {tool} is ESLint or Prettier.</comment>
+  </data>
+  <data name="NothingToRestore" xml:space="preserve">
+    <value>Only a built-in template you changed goes back to how Passenger carries it</value>
+    <comment>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</comment>
+  </data>
+  <data name="NoShortcutGiven" xml:space="preserve">
+    <value>Press the shortcut first</value>
+    <comment>Why OK is greyed in the dialog that takes a keyboard or mouse shortcut: none is pressed in its field yet.</comment>
+  </data>
+  <data name="SecondStrokeOff" xml:space="preserve">
+    <value>Second stroke is off</value>
+    <comment>Why a keyboard shortcut's second keystroke field is greyed: the box beside it, which makes the shortcut a chord, is off.</comment>
+  </data>
   <data name="ReorderAttributesOff" xml:space="preserve">
     <value>Reorder attributes is off</value>
     <comment>Why XAML's attribute ordering row is greyed.</comment>

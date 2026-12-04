@@ -39,12 +39,12 @@ public sealed class AspireOrchestrationDialog : IdeWindow
             SelectedIndex = 0,
         };
         Add = DialogFooter.Default(AspireWords.Add);
-        Add.IsEnabled = false;
+        ToolButtons.Grey(Add, AspireWords.NoServiceProjectChosen);
         InstallTemplates = new Button { [ShownWords.ContentProperty] = AspireWords.InstallTemplates };
         Problem = new WrappingWords();
         foreach (CheckChoice choice in choices)
         {
-            choice.PropertyChanged += (_, _) => Add.IsEnabled = choices.Any(c => c.IsChosen);
+            choice.PropertyChanged += (_, _) => ToolButtons.Grey(Add, choices.Any(c => c.IsChosen) ? null : AspireWords.NoServiceProjectChosen);
         }
         Add.Click += (_, _) => Close(new AspireOrchestrationChoice(
             [.. choices.Where(c => c.IsChosen).Select(c => (ProjectModel)c.Value)],

@@ -173,7 +173,7 @@ public sealed class TestsView : DockPanel
         ShowFilters();
         ShowPlaceholder();
         stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ActionTitles.StopTests, Request);
-        stop.IsEnabled = false;
+        IsRunning = false;
         continuous = ToolButtons.Toggle(IconKeys.History, ActionTitles.ContinuousTesting);
         ActionTips.Set(continuous, AppActions.ContinuousTesting, ActionTitles.ContinuousTesting);
         continuous.Click += (_, _) =>
@@ -356,7 +356,7 @@ public sealed class TestsView : DockPanel
     public bool IsRunning
     {
         get => stop.IsEnabled;
-        set => stop.IsEnabled = value;
+        set => ToolButtons.Grey(stop, value ? null : Refusals.NoTestsRunning, ActionTips.Said(stop));
     }
 
     /// <summary>The chosen row's details: a method's results, or the failures under a group, the first hundred of them.</summary>

@@ -115,7 +115,7 @@ public sealed class AttachToProcessDialog : IdeWindow
         ReusedRows.Use(rows, Row);
         ListRow.Headings(rows, item => item is AttachRow { Process: null });
         ListKeys.Act(rows, new ListActs { Open = Attach, Keys = e => ListKeys.Move(rows, e, i => Rows[i].Process is not null) });
-        rows.SelectionChanged += (_, _) => attach!.IsEnabled = Chosen is { WhyNot: null };
+        rows.SelectionChanged += (_, _) => GreyAttach();
         empty = new EmptyState(DebuggingWords.LookingForProcesses);
         Border table = new()
         {
@@ -124,7 +124,8 @@ public sealed class AttachToProcessDialog : IdeWindow
             Child = new DockPanel { Children = { titles, new Panel { Children = { rows, empty } } } },
         };
 
-        attach = new Button { [ShownWords.ContentProperty] = purpose == AttachPurpose.Profiler ? DebuggingWords.AttachProfilerTitle : DebuggingWords.AttachWithDebugger, Classes = { StyleClasses.Primary }, IsEnabled = false };
+        attach = new Button { [ShownWords.ContentProperty] = purpose == AttachPurpose.Profiler ? DebuggingWords.AttachProfilerTitle : DebuggingWords.AttachWithDebugger, Classes = { StyleClasses.Primary } };
+        GreyAttach();
         attach.Click += (_, _) => Attach();
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { top, table } }, DialogFooter.OkCancel(attach, () => Close(null)));
         Opened += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -168,6 +169,9 @@ public sealed class AttachToProcessDialog : IdeWindow
 
     /// <summary>The program chosen, which Attach attaches to.</summary>
     public DotnetProcess? Chosen => (rows.SelectedItem as AttachRow)?.Process;
+
+    /// <summary>Attach greyed, saying why, while no process is chosen or the one chosen cannot be attached to.</summary>
+    private void GreyAttach() => ToolButtons.Grey(attach, Chosen is { } chosen ? chosen.WhyNot : Refusals.NoRowChosen);
 
     /// <summary>The last listing, done once the programs are shown.</summary>
     public Task Listed { get; private set; }
@@ -239,7 +243,7 @@ public sealed class AttachToProcessDialog : IdeWindow
         rows.ItemsSource = shown;
         rows.SelectedItem = shown.FirstOrDefault(r => r.Process is { } p && kept is not null && p.Id == kept.Id && p.Container == kept.Container && p.CommandLine == kept.CommandLine)
             ?? shown.FirstOrDefault(r => r.Process is { WhyNot: null });
-        attach.IsEnabled = Chosen is { WhyNot: null };
+        GreyAttach();
         bool there = listed.Any(scope.Holds);
         empty.Say(there && typed.Length > 0 ? scope.Where == AttachWhere.Anywhere ? DebuggingWords.NoProcessMatches(typed) : DebuggingWords.NoProcessThereMatches(scope.Said, typed)
             : listed.Count > 0 ? DebuggingWords.NoProcessRuns(scope.Said)

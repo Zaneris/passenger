@@ -56,14 +56,17 @@ public abstract class RefactoringDialog : IdeWindow
     {
         Words? why = Check();
         Refuse(IsVisible ? why : null);
-        NextButton.IsEnabled = why is null && !running;
+        GreyNext(why);
     }
 
     private void Refuse(Words? why)
     {
         ShownWords.Set(problem, TextBlock.TextProperty, why);
-        NextButton.IsEnabled = why is null && !running;
+        GreyNext(why);
     }
+
+    /// <summary>Next greyed, saying why, while the options will not do or what it makes is under way.</summary>
+    private void GreyNext(Words? why) => ToolButtons.Grey(NextButton, why ?? (running ? Refusals.UnderWay : null));
 
     /// <summary>Puts the keys in a control once the dialog shows, a text box's text chosen to type over.</summary>
     protected void FocusOnOpen(Control control) => Opened += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -87,7 +90,7 @@ public abstract class RefactoringDialog : IdeWindow
             return;
         }
         running = true;
-        NextButton.IsEnabled = false;
+        GreyNext(null);
         BackgroundWork.Begin();
         Words? refused;
         try

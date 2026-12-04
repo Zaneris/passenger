@@ -6236,6 +6236,38 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(greyed, "        SaveAsProfileButton.IsEnabled = why is null;");
     }
 
+    /// <summary>A control of the App greyed is greyed saying why, its tip naming the reason as it greys
+    /// (ToolButtons.Grey; a Settings row through the setting it follows, SettingRow.When): a bare <c>IsEnabled = false</c>,
+    /// or <c>IsEnabled="False"</c> in XAML, fails here, naming its line. A menu's heading (ListMenus), a list's heading row
+    /// (ListRow) and a native menu's placeholder, none a control that acts, pass, as does what lies under the first start's
+    /// page, taken out of reach while it asks.</summary>
+    [Fact]
+    public void Every_control_greyed_says_why()
+    {
+        Regex bare = new(@"\bIsEnabled\s*=\s*false\b|\bIsEnabled=""False""");
+        string[] greyers = ["/ToolButtons.cs", "/ToolWindows/ListMenus.cs", "/ListRow.cs", "/MainWindow.FirstStart.cs"];
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal)
+            && !greyers.Any(g => f.Path.EndsWith(g, StringComparison.Ordinal))))
+        {
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (bare.IsMatch(line) && !line.StartsWith("//", StringComparison.Ordinal) && !line.Contains("NativeMenuItem", StringComparison.Ordinal))
+                {
+                    found.Add($"{path}:{i + 1}: {line}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} controls are greyed without saying why, so a person meets a dead button with no reason: grey each "
+            + $"with ToolButtons.Grey and its reason in Refusals' or its area's words (a Settings row through SettingRow.When):\n{string.Join("\n", found)}");
+        Assert.Matches(bare, "        create.IsEnabled = false;");
+        Assert.Matches(bare, "        Second = new StrokeField(passesDialogKeys: false) { IsEnabled = false };");
+        Assert.Matches(bare, "                    <Button Name=\"StopButton\" IsEnabled=\"False\" />");
+        Assert.DoesNotMatch(bare, "        create.IsEnabled = chosen is not null;");
+    }
+
     /// <summary>A style class is given only to a control a style of it takes: a selector of Shell.axaml or ControlThemes.axaml
     /// naming it on the type the control is styled as (its own or its StyleKeyOverride's), a base of it by <c>:is()</c>, or
     /// any control. A class borrowed from another kind of control, or given to a Passenger control styled as itself (a

@@ -278,7 +278,7 @@ public sealed partial class SettingsDialog : IdeWindow
     private LiveTemplatesPane? templates;
 
     /// <summary>The Postfix Completion page, made as it is first shown or asked for.</summary>
-    public PostfixTemplatesPane Postfix => postfix ??= new PostfixTemplatesPane(Working, Change);
+    public PostfixTemplatesPane Postfix => postfix ??= new PostfixTemplatesPane(Working, Change, (label, editor, when) => Following(label, editor, when));
 
     private PostfixTemplatesPane? postfix;
 
@@ -382,9 +382,9 @@ public sealed partial class SettingsDialog : IdeWindow
         Working = change(Working);
         ok.IsEnabled = applyButton.IsEnabled = Refused is null;
         preview?.Update(applied, Working);
-        foreach ((_, Control editor, SettingWhen when) in dependents)
+        foreach (Control editor in dependents.Select(d => d.Editor).Distinct())
         {
-            Follow(editor, when);
+            Follow(editor);
         }
     }
 
@@ -624,28 +624,17 @@ public sealed partial class SettingsDialog : IdeWindow
     }, SettingsWords.OpenProjectInWords);
 
     /// <summary>The Discord page: whether the folder shows in Discord, what it shows, and whether it says so while idle, each
-    /// greyed while what it follows is off.</summary>
+    /// greyed, saying why, while what it follows is off.</summary>
     private void AddDiscord()
     {
         Lazy<(CheckBox Discord, ComboBox Shows, Control Idle)> discordRows = new(() =>
         {
-            ComboBox shows = Declared.DiscordShows.Box(Working, Change);
-            shows.IsEnabled = Working.ShowInDiscord;
-            NumericUpDown idleMinutes = Declared.DiscordIdleMinutes.Box(Working, Change);
-            idleMinutes.IsEnabled = Working.ShowInDiscord && Working.DiscordIdle;
-            CheckBox whenIdle = Check(Working.DiscordIdle, v =>
-            {
-                Change(s => s with { DiscordIdle = v });
-                idleMinutes.IsEnabled = Working.ShowInDiscord && v;
-            });
-            whenIdle.IsEnabled = Working.ShowInDiscord;
-            CheckBox discord = Check(Working.ShowInDiscord, v =>
-            {
-                Change(s => s with { ShowInDiscord = v });
-                shows.IsEnabled = v;
-                whenIdle.IsEnabled = v;
-                idleMinutes.IsEnabled = v && Working.DiscordIdle;
-            });
+            SettingWhen shown = new(s => s.ShowInDiscord, SettingsWords.ShowInDiscordOff);
+            ComboBox shows = Following(SettingsWords.DiscordShowsLabel, Declared.DiscordShows.Box(Working, Change), shown);
+            NumericUpDown idleMinutes = Following(SettingsWords.DiscordIdleLabel, Declared.DiscordIdleMinutes.Box(Working, Change), shown,
+                new SettingWhen(s => s.DiscordIdle, SettingsWords.DiscordIdleOff));
+            CheckBox whenIdle = Following(SettingsWords.DiscordIdleLabel, Check(Working.DiscordIdle, v => Change(s => s with { DiscordIdle = v })), shown);
+            CheckBox discord = Check(Working.ShowInDiscord, v => Change(s => s with { ShowInDiscord = v }));
             return (discord, shows, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, SettingsWords.UnitMinutes) } });
         });
         Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
@@ -653,46 +642,36 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
     }
 
-    /// <summary>Which files wrap their lines, greyed while wrapping is off.</summary>
+    /// <summary>Which files wrap their lines, greyed, saying why, while wrapping is off.</summary>
     private void AddSoftWrapFiles() => Add(EditorPage, SettingsWords.SoftWrapFilesLabel, () =>
     {
-        TextBox masks = new() { Text = Working.SoftWrapFiles, [ShownWords.PlaceholderTextProperty] = SettingsWords.NoFiles, IsEnabled = Working.SoftWrap };
+        TextBox masks = new() { Text = Working.SoftWrapFiles, [ShownWords.PlaceholderTextProperty] = SettingsWords.NoFiles };
         ShownWords.Set(masks, ToolTip.TipProperty, SettingsWords.MasksTip);
+        Following(SettingsWords.SoftWrapFilesLabel, masks, new SettingWhen(s => s.SoftWrap, SettingsWords.SoftWrapOff));
         TypedText.Hear(masks, () => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty }));
-        CheckBox wrapFiles = Check(Working.SoftWrap, v =>
-        {
-            Change(s => s with { SoftWrap = v });
-            masks.IsEnabled = v;
-        });
+        CheckBox wrapFiles = Check(Working.SoftWrap, v => Change(s => s with { SoftWrap = v }));
         DockPanel.SetDock(wrapFiles, Dock.Left);
         return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
     }, SettingsWords.SoftWrapFilesWords);
 
-    /// <summary>Whether files save once the person is idle, and after how many seconds, greyed while it is off.</summary>
+    /// <summary>Whether files save once the person is idle, and after how many seconds, greyed, saying why, while it is off.</summary>
     private void AddSaveWhenIdle() => Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
     {
-        NumericUpDown seconds = Declared.IdleSeconds.Box(Working, Change);
-        seconds.IsEnabled = Working.SaveWhenIdle;
-        CheckBox idle = Check(Working.SaveWhenIdle, v =>
-        {
-            Change(s => s with { SaveWhenIdle = v });
-            seconds.IsEnabled = v;
-        });
+        NumericUpDown seconds = Following(SettingsWords.SaveWhenIdleLabel, Declared.IdleSeconds.Box(Working, Change), new SettingWhen(s => s.SaveWhenIdle, SettingsWords.SaveWhenIdleOff));
+        CheckBox idle = Check(Working.SaveWhenIdle, v => Change(s => s with { SaveWhenIdle = v }));
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
     }, SettingsWords.SaveWhenIdleWords);
 
-    /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed while the first is off.</summary>
+    /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed, saying why, while the
+    /// first is off.</summary>
     private void AddBuildWindow()
     {
         Lazy<(CheckBox Explicitly, CheckBox Implicitly)> buildWindow = new(() =>
         {
-            CheckBox implicitly = Check(Working.OpenBuildWindowOnImplicitBuild, v => Change(s => s with { OpenBuildWindowOnImplicitBuild = v }));
-            implicitly.IsEnabled = Working.OpenBuildWindowOnBuild;
-            CheckBox explicitly = Check(Working.OpenBuildWindowOnBuild, v =>
-            {
-                Change(s => s with { OpenBuildWindowOnBuild = v });
-                implicitly.IsEnabled = v;
-            });
+            CheckBox implicitly = Following(SettingsWords.OpenBuildWindowOnImplicitBuildLabel,
+                Check(Working.OpenBuildWindowOnImplicitBuild, v => Change(s => s with { OpenBuildWindowOnImplicitBuild = v })),
+                new SettingWhen(s => s.OpenBuildWindowOnBuild, SettingsWords.BuildWindowOnBuildOff));
+            CheckBox explicitly = Check(Working.OpenBuildWindowOnBuild, v => Change(s => s with { OpenBuildWindowOnBuild = v }));
             return (explicitly, implicitly);
         });
         Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords);
@@ -724,28 +703,38 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(row.Page, row.Label, () =>
         {
             Control made = editor();
-            if (row.When is { } when)
-            {
-                // Greyed, saying why, while the setting it follows leaves it no effect.
-                ToolTip.SetShowOnDisabled(made, true);
-                dependents.Add((row.Label.English, made, when));
-                Follow(made, when);
-            }
-            return made;
+            return row.When is { } when ? Following(row.Label, made, when) : made;
         }, row.Searched, row.NoteShown, over: row.Over);
     }
 
-    /// <summary>The rows another setting greys, each with what it takes effect under.</summary>
-    private readonly List<(string Label, Control Editor, SettingWhen When)> dependents = [];
+    /// <summary>The editors another setting greys, each by its row's label, with its own tip and what it takes effect under,
+    /// an editor following several settings once for each.</summary>
+    private readonly List<(string Label, Control Editor, Words? Tip, SettingWhen When)> dependents = [];
 
-    private void Follow(Control editor, SettingWhen when)
+    /// <summary>An editor of a row, a declared one's or one the dialog builds, greyed, saying why, while a setting it follows
+    /// leaves it no effect (<see cref="SettingRow.When"/>), the first of <paramref name="when"/> not holding saying it.</summary>
+    private T Following<T>(Words label, T editor, params SettingWhen[] when)
+        where T : Control
     {
-        ToolButtons.Grey(editor, when.Holds(Working) ? null : when.Why);
+        ToolTip.SetShowOnDisabled(editor, true);
+        Words? tip = ShownWords.Of(editor, ToolTip.TipProperty);
+        foreach (SettingWhen each in when)
+        {
+            dependents.Add((label.English, editor, tip, each));
+        }
+        Follow(editor);
+        return editor;
+    }
+
+    private void Follow(Control editor)
+    {
+        (string Label, Control Editor, Words? Tip, SettingWhen When)[] follows = [.. dependents.Where(d => d.Editor == editor)];
+        ToolButtons.Grey(editor, follows.FirstOrDefault(d => !d.When.Holds(Working)).When?.Why, follows.FirstOrDefault().Tip);
     }
 
     /// <summary>Why a row is greyed as the settings stand; null where it takes effect, or is no row another greys.</summary>
     public Words? WhyGreyed(string label) =>
-        Made(label) && dependents.FirstOrDefault(d => d.Label == label) is { Editor: { } editor, When: { } when } && !when.Holds(Working) && !editor.IsEnabled ? when.Why : null;
+        Made(label) && dependents.FirstOrDefault(d => d.Label == label && !d.When.Holds(Working) && !d.Editor.IsEnabled) is { When: { } when } ? when.Why : null;
 
     /// <summary>Makes the row of a label, if not made yet, as its page shows it; whether there is one.</summary>
     private bool Made(string label) => options.FirstOrDefault(o => o.Label == label) is { } option && option.Row is not null;

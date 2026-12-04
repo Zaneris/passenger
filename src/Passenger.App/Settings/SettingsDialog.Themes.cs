@@ -33,7 +33,7 @@ public sealed partial class SettingsDialog
 
     public Button AddThemeSourceButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Add };
 
-    public Button RemoveThemeSourceButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove, IsEnabled = false };
+    public Button RemoveThemeSourceButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove };
 
     public Button RefreshThemesButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Refresh };
 
@@ -50,9 +50,10 @@ public sealed partial class SettingsDialog
         void List()
         {
             ThemeSourceList.ItemsSource = (string[])[ThemeSource.Repository.Shown.Shown, .. Working.ThemeSources];
-            RemoveThemeSourceButton.IsEnabled = ThemeSourceList.SelectedIndex > 0;
+            GreyRemoveSource();
         }
-        ThemeSourceList.SelectionChanged += (_, _) => RemoveThemeSourceButton.IsEnabled = ThemeSourceList.SelectedIndex > 0;
+        void GreyRemoveSource() => ToolButtons.Grey(RemoveThemeSourceButton, ThemeSourceList.SelectedIndex > 0 ? null : Refusals.NoRowChosen);
+        ThemeSourceList.SelectionChanged += (_, _) => GreyRemoveSource();
         RemoveThemeSourceButton.Click += (_, _) =>
         {
             if (ThemeSourceList.SelectedIndex > 0 && ThemeSourceList.SelectedItem is string source)
@@ -142,7 +143,7 @@ public sealed partial class SettingsDialog
 
     private async Task RefreshThemesAsync()
     {
-        RefreshThemesButton.IsEnabled = false;
+        ToolButtons.Grey(RefreshThemesButton, Refusals.UnderWay);
         try
         {
             ThemeSource[] sources = [ThemeSource.Repository, .. Working.ThemeSources.Select(s => ThemeSource.Of(s, out _)).OfType<ThemeSource>()];
@@ -154,7 +155,7 @@ public sealed partial class SettingsDialog
         }
         finally
         {
-            RefreshThemesButton.IsEnabled = true;
+            ToolButtons.Grey(RefreshThemesButton, null);
         }
     }
 

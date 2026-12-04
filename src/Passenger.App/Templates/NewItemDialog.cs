@@ -66,7 +66,7 @@ public sealed class NewItemDialog : IdeWindow
         MinWidth = 680;
         MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        create.IsEnabled = false;
+        ToolButtons.Grey(create, TemplateWords.ChooseTemplate);
 
         list = new ListBox { Classes = { StyleClasses.Tree }, Padding = new Thickness(Gaps.Normal, 0) };
         ReusedRows.Use(list, Item);
@@ -331,7 +331,7 @@ public sealed class NewItemDialog : IdeWindow
         }
         template = chosen;
         details.IsVisible = chosen is not null;
-        create.IsEnabled = chosen is not null && creating is null;
+        ToolButtons.Grey(create, chosen is null ? TemplateWords.ChooseTemplate : creating is not null ? Refusals.UnderWay : null);
         if (chosen is null)
         {
             ShownWords.Set(heading, TextBlock.TextProperty, TemplateWords.NewItem);
@@ -389,7 +389,7 @@ public sealed class NewItemDialog : IdeWindow
     private void Busy(bool busy)
     {
         TemplateList.Busy(problem, working, busy);
-        create.IsEnabled = !busy && template is not null;
+        ToolButtons.Grey(create, busy ? Refusals.UnderWay : template is null ? TemplateWords.ChooseTemplate : null);
         foreach (Control field in (Control[])[search, list, itemName, space, options.Panel, options.Folded])
         {
             field.IsEnabled = !busy;

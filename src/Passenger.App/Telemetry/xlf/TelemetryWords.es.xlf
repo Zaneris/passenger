@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Mostrar la traza y el intervalo del registro estructurado</target>
         <note>The logs page's button going to the chosen log's trace.</note>
       </trans-unit>
+      <trans-unit id="LogHasNoTrace">
+        <source>The log chosen names no trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">El registro elegido no indica ningún seguimiento</target>
+        <note>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</note>
+      </trans-unit>
       <trans-unit id="ShowSpanLogs">
         <source>Show a retained log of this trace and span</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar un registro conservado de esta traza e intervalo</target>

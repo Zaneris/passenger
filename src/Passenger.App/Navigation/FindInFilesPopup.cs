@@ -172,9 +172,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         Show(choices.Start.Kind);
 
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
-        FindWindow = new Button { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = NavigationWords.OpenInFindWindow, IsEnabled = false, [DockPanel.DockProperty] = Dock.Right };
-        ShownWords.Set(FindWindow, ToolTip.TipProperty, ActionTips.Named(NavigationWords.OpenInFindWindow, KeyWords.Of(FindWindowKey)));
+        FindWindow = new Button { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = NavigationWords.OpenInFindWindow, [DockPanel.DockProperty] = Dock.Right };
         ToolTip.SetShowOnDisabled(FindWindow, true);
+        GreyFindWindow(false);
         FindWindow.Click += (_, _) => KeepInFindWindow();
         top.Children.Add(new DockPanel { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { FindWindow, status } });
         results = new ListBox
@@ -524,9 +524,13 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         results.ItemsSource = lines;
         results.SelectedIndex = lines.Count > 0 ? 0 : -1;
         ShownWords.Set(status, TextBlock.TextProperty, said);
-        FindWindow.IsEnabled = shown.Matches.Count > 0;
+        GreyFindWindow(shown.Matches.Count > 0);
         ShowPreview();
     }
+
+    /// <summary>Open in Find Window greyed, saying why, while the search has found nothing to keep; its tip names its keys.</summary>
+    private void GreyFindWindow(bool found) =>
+        ToolButtons.Grey(FindWindow, found ? null : SharedWords.NothingMatches, ActionTips.Named(NavigationWords.OpenInFindWindow, KeyWords.Of(FindWindowKey)));
 
     private void ShowPreview()
     {

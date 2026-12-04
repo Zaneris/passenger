@@ -495,15 +495,16 @@ public sealed class LiveTreeView : DockPanel
     public event EventHandler<string>? LoopRequested;
 
     /// <summary>The game's tools shown while a game is followed (<paramref name="game"/>), Pause Game Loop pressed while its
-    /// loop is held and Next Frame enabled then, and the choice of what Select Element picks among where the game picks in
-    /// 2D or 3D (<paramref name="picksIn"/>); hidden for an app.</summary>
-    public void ShowGame(bool game, bool held, bool picksIn)
+    /// loop is held, Next Frame greyed saying why while it cannot step (<paramref name="noStep"/>, as its action says), and
+    /// the choice of what Select Element picks among where the game picks in 2D or 3D (<paramref name="picksIn"/>); hidden
+    /// for an app.</summary>
+    public void ShowGame(bool game, bool held, Words? noStep, bool picksIn)
     {
         PickIn.IsVisible = game && picksIn;
         PauseLoop.IsVisible = game;
         PauseLoop.IsChecked = held;
         NextFrame.IsVisible = game;
-        NextFrame.IsEnabled = held;
+        ToolButtons.Grey(NextFrame, noStep, ActionTips.Said(NextFrame));
     }
 
     /// <summary>The tree as shown, a row a visible element.</summary>

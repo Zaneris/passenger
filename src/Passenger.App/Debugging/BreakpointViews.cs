@@ -844,9 +844,9 @@ public sealed class BreakpointsWindow : UserControl
     {
         TextBlock text = new() { Classes = { StyleClasses.Strong }, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
         ShownWords.Set(text, TextBlock.TextProperty, name);
-        // Disabled, so neither a click nor the arrow keys choose it, but in the list's own colour rather than greyed.
+        // In the list's own colour rather than greyed, as no click or key chooses it.
         text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable(TokenKeys.Text));
-        return new ListBoxItem { IsEnabled = false, Content = text };
+        return ListRow.HeadingItem(text);
     }
 
     private ListBoxItem Item(Breakpoint breakpoint)

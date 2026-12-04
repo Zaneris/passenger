@@ -81,7 +81,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
-        stop.IsEnabled = false;
+        ToolButtons.Grey(stop, Refusals.NothingRunning);
         rerun.IsVisible = stop.IsVisible = runs;
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Border tools = ToolBars.Side(rerun, stop, hotReload, clear, foldFilter, ToolBars.Gap(), Overlays);
@@ -773,7 +773,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     public void SetRunning(bool running)
     {
         this.running = running;
-        stop.IsEnabled = running;
+        ToolButtons.Grey(stop, running ? null : Refusals.NothingRunning);
         FollowRerun();
         ShowEmpty();
     }

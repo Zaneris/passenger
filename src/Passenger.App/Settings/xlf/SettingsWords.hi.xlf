@@ -1102,6 +1102,56 @@
         <target state="translated" state-qualifier="leveraged-mt">साइनपोस्ट बंद हैं</target>
         <note>Why a signpost's row is greyed.</note>
       </trans-unit>
+      <trans-unit id="ShowInDiscordOff">
+        <source>Show activity in Discord is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Discord में गतिविधि दिखाना बंद है</target>
+        <note>Why a Discord row is greyed: the folder is not shown in Discord at all.</note>
+      </trans-unit>
+      <trans-unit id="DiscordIdleOff">
+        <source>Only Passenger when idle is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">निष्क्रिय रहने पर केवल Passenger बंद है</target>
+        <note>Why Discord's idle minutes are greyed: the box beside them, that Discord shows only Passenger once you are idle, is off.</note>
+      </trans-unit>
+      <trans-unit id="SoftWrapOff">
+        <source>Soft wrap is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉफ़्ट रैप बंद है</target>
+        <note>Why the files that soft-wrap are greyed: the box beside them, that turns soft wrap on, is off.</note>
+      </trans-unit>
+      <trans-unit id="SaveWhenIdleOff">
+        <source>Save when idle is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">निष्क्रिय रहने पर सहेजना बंद है</target>
+        <note>Why the seconds before an idle save are greyed: the box beside them is off.</note>
+      </trans-unit>
+      <trans-unit id="BuildWindowOnBuildOff">
+        <source>Open the Build window as a build starts is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड शुरू होने पर बिल्ड विंडो खोलना बंद है</target>
+        <note>Why the row for builds another action asks for is greyed: the Build window opens on no build at all.</note>
+      </trans-unit>
+      <trans-unit id="PostfixOff">
+        <source>Postfix completion is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोस्टफ़िक्स कम्प्लीशन बंद है</target>
+        <note>Why the Postfix Completion page's autopopup box and its templates are greyed.</note>
+      </trans-unit>
+      <trans-unit id="ToolPackageNotManual">
+        <source>Only a Manual {tool} configuration names its package</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल मैन्युअल {tool} कॉन्फ़िगरेशन अपना पैकेज बताता है</target>
+        <note>Why ESLint's or Prettier's package field is greyed: the tool is Disabled or Automatic. {tool} is ESLint or Prettier.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestore">
+        <source>Only a built-in template you changed goes back to how Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल आपके द्वारा बदला गया अंतर्निहित टेम्पलेट उसी रूप में लौटता है जैसा Passenger उसे देता है</target>
+        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+      </trans-unit>
+      <trans-unit id="NoShortcutGiven">
+        <source>Press the shortcut first</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले शॉर्टकट दबाएँ</target>
+        <note>Why OK is greyed in the dialog that takes a keyboard or mouse shortcut: none is pressed in its field yet.</note>
+      </trans-unit>
+      <trans-unit id="SecondStrokeOff">
+        <source>Second stroke is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">दूसरा स्ट्रोक बंद है</target>
+        <note>Why a keyboard shortcut's second keystroke field is greyed: the box beside it, which makes the shortcut a chord, is off.</note>
+      </trans-unit>
       <trans-unit id="ReorderAttributesOff">
         <source>Reorder attributes is off</source>
         <target state="translated" state-qualifier="leveraged-mt">एट्रिब्यूट का क्रम बदलें बंद है</target>

@@ -71,8 +71,8 @@ public sealed class TelemetryView : IDisposable
         SpanList.SelectionChanged += (_, _) => ShowSpan();
         logTrace = PageTool(IconKeys.Locate, TelemetryWords.ShowLogTrace, showTrace, "telemetryShowTrace", ShowSelectedTrace, request);
         spanLogs = PageTool(IconKeys.DocumentText, TelemetryWords.ShowSpanLogs, showLogs, "telemetryShowLogs", ShowRelatedLogs, request);
-        logTrace.IsEnabled = false;
-        spanLogs.IsEnabled = false;
+        ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
+        ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
         foreach (OutputView output in new[] { logDetails, spanDetails })
         {
             output.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
@@ -472,7 +472,7 @@ public sealed class TelemetryView : IDisposable
     private void ShowLog()
     {
         logDetails.Clear();
-        logTrace.IsEnabled = false;
+        ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         if (SelectedLog is not { } log)
         {
             return;
@@ -480,7 +480,7 @@ public sealed class TelemetryView : IDisposable
         logDetails.Append(JsonSerializer.Serialize(log.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
         AppendSource(logDetails, log.Data);
         AppendException(logDetails, log.Data);
-        logTrace.IsEnabled = !string.IsNullOrEmpty(log.TraceId);
+        ToolButtons.Grey(logTrace, string.IsNullOrEmpty(log.TraceId) ? TelemetryWords.LogHasNoTrace : null, TelemetryWords.ShowLogTrace);
     }
 
     /// <summary>The chosen trace's spans: anew as it is chosen, the first span chosen; or <paramref name="again"/>, as a
@@ -540,13 +540,13 @@ public sealed class TelemetryView : IDisposable
     private void ShowSpan()
     {
         spanDetails.Clear();
-        spanLogs.IsEnabled = false;
+        ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
         if (SelectedSpan is { } row)
         {
             spanDetails.Append(JsonSerializer.Serialize(row.Span.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
             AppendSource(spanDetails, row.Span.Data);
             AppendException(spanDetails, row.Span.Data);
-            spanLogs.IsEnabled = true;
+            ToolButtons.Grey(spanLogs, null, TelemetryWords.ShowSpanLogs);
         }
     }
 

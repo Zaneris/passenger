@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਟ੍ਰਕਚਰਡ ਲੌਗ ਦਾ ਟ੍ਰੇਸ ਅਤੇ span ਦਿਖਾਓ</target>
         <note>The logs page's button going to the chosen log's trace.</note>
       </trans-unit>
+      <trans-unit id="LogHasNoTrace">
+        <source>The log chosen names no trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੁਣਿਆ ਲੌਗ ਕੋਈ ਟਰੇਸ ਨਹੀਂ ਦੱਸਦਾ</target>
+        <note>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</note>
+      </trans-unit>
       <trans-unit id="ShowSpanLogs">
         <source>Show a retained log of this trace and span</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟ੍ਰੇਸ ਅਤੇ span ਦਾ ਰੱਖਿਆ ਲੌਗ ਦਿਖਾਓ</target>

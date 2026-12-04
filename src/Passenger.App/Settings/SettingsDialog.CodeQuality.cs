@@ -22,22 +22,19 @@ public sealed partial class SettingsDialog
         "…/node_modules/prettier", AppSettings.DefaultPrettierFiles, (s => s.Prettier, (s, v) => s with { Prettier = v }),
         (s => s.PrettierPackage, (s, v) => s with { PrettierPackage = v }), (s => s.PrettierFiles, (s, v) => s with { PrettierFiles = v }));
 
-    /// <summary>A tool's first rows on its page: how it is configured, the package a Manual one names (greyed otherwise), and
-    /// the files it works on, its default where none are written; each read and set through its pair.</summary>
+    /// <summary>A tool's first rows on its page: how it is configured, the package a Manual one names (greyed otherwise, saying
+    /// why), and the files it works on, its default where none are written; each read and set through its pair.</summary>
     private void AddTool(string page, string tool, Words named, Words note, Words packageLabel, string packagePlaceholder, string defaultFiles,
         (Func<AppSettings, ToolConfiguration> Get, Func<AppSettings, ToolConfiguration, AppSettings> Set) configuration,
         (Func<AppSettings, string?> Get, Func<AppSettings, string?, AppSettings> Set) package,
         (Func<AppSettings, string> Get, Func<AppSettings, string, AppSettings> Set) files)
     {
-        TextBox packageBox = Text(package.Get(Working) ?? string.Empty, packagePlaceholder, configuration.Get(Working) == ToolConfiguration.Manual,
-            text => Change(s => package.Set(s, text.Length == 0 ? null : text)));
-        Add(page, SettingsWords.ToolConfigurationLabel, Configuration(tool, configuration.Get(Working), v =>
-        {
-            Change(s => configuration.Set(s, v));
-            packageBox.IsEnabled = v == ToolConfiguration.Manual;
-        }), SettingsWords.ToolConfigurationWords(named), note);
+        TextBox packageBox = Following(packageLabel, Text(package.Get(Working) ?? string.Empty, packagePlaceholder, text => Change(s => package.Set(s, text.Length == 0 ? null : text))),
+            new SettingWhen(s => configuration.Get(s) == ToolConfiguration.Manual, SettingsWords.ToolPackageNotManual(tool)));
+        Add(page, SettingsWords.ToolConfigurationLabel, Configuration(tool, configuration.Get(Working), v => Change(s => configuration.Set(s, v))),
+            SettingsWords.ToolConfigurationWords(named), note);
         Add(page, packageLabel, packageBox, SettingsWords.ToolPackageWords(named));
-        Add(page, SettingsWords.ToolFilesLabel, Text(files.Get(Working), defaultFiles, true, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
+        Add(page, SettingsWords.ToolFilesLabel, Text(files.Get(Working), defaultFiles, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
             SettingsWords.ToolFilesWords(named), SettingsWords.ToolFilesNote);
     }
 
@@ -61,9 +58,9 @@ public sealed partial class SettingsDialog
         return choices;
     }
 
-    private static TextBox Text(string text, string placeholder, bool enabled, Action<string> changed)
+    private static TextBox Text(string text, string placeholder, Action<string> changed)
     {
-        TextBox box = new() { Text = text, PlaceholderText = placeholder, MaxWidth = OptionRow.EditorWidth, IsEnabled = enabled, VerticalAlignment = VerticalAlignment.Center };
+        TextBox box = new() { Text = text, PlaceholderText = placeholder, MaxWidth = OptionRow.EditorWidth, VerticalAlignment = VerticalAlignment.Center };
         TypedText.Hear(box, () => changed((box.Text ?? string.Empty).Trim()));
         return box;
     }

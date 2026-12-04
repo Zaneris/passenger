@@ -760,7 +760,7 @@ public partial class MainWindow : IdeWindow
     /// from under the pointer.</summary>
     private void ShowStop()
     {
-        StopButton.IsEnabled = buildRun.WhyNotStop() is null;
+        ToolButtons.Grey(StopButton, buildRun.WhyNotStop(), ActionTips.Said(StopButton));
         // A configuration said to be running follows its run as Stop does.
         ShowChosenConfiguration(session.Configurations);
         // So does the banner of a folder no longer trusted, which names what runs on.

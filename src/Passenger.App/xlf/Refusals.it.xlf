@@ -1147,6 +1147,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Scegliere prima una riga</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
+      <trans-unit id="UnderWay">
+        <source>Already under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Già in corso</target>
+        <note>Why a button is greyed while what it does runs already (Connect while connecting, Refresh while refreshing), after its name in its tip: "Refresh: Already under way".</note>
+      </trans-unit>
+      <trans-unit id="NoTestsRunning">
+        <source>No tests are being found or run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun test viene cercato o eseguito</target>
+        <note>Why the Unit Tests window's Stop is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoProfileShown">
+        <source>No profile is shown yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun profilo è ancora mostrato</target>
+        <note>Why the Profiler's pages (Call Tree, Hot Spots, Flame Graph…) are greyed: no recording or snapshot is open in it.</note>
+      </trans-unit>
       <trans-unit id="AutoCommits">
         <source>This console commits each statement as it runs</source>
         <target state="translated" state-qualifier="leveraged-mt">Questa console esegue il commit di ogni istruzione man mano che viene eseguita</target>

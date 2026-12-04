@@ -25,21 +25,19 @@ public sealed class PostfixTemplatesPane : ListPane
     private readonly TextBox after = Code();
     private readonly Control about;
 
-    public PostfixTemplatesPane(AppSettings current, Action<Func<AppSettings, AppSettings>> change)
+    /// <param name="follow">Greys an editor of the page, saying why, while the setting it follows is off, as Settings greys
+    /// every row another setting voids.</param>
+    public PostfixTemplatesPane(AppSettings current, Action<Func<AppSettings, AppSettings>> change, Action<Words, Control, SettingWhen> follow)
     {
         turned = new(current.PostfixTemplates);
         this.change = change;
         EnableBox = new CheckBox { [ShownWords.ContentProperty] = SettingsWords.EnablePostfix, IsChecked = current.PostfixCompletion };
-        AutopopupBox = new CheckBox { [ShownWords.ContentProperty] = SettingsWords.PostfixInAutopopup, IsChecked = current.PostfixInCompletion, IsEnabled = current.PostfixCompletion };
-        EnableBox.IsCheckedChanged += (_, _) =>
-        {
-            bool on = EnableBox.IsChecked == true;
-            change(s => s with { PostfixCompletion = on });
-            AutopopupBox.IsEnabled = on;
-            tree.IsEnabled = on;
-        };
+        AutopopupBox = new CheckBox { [ShownWords.ContentProperty] = SettingsWords.PostfixInAutopopup, IsChecked = current.PostfixInCompletion };
+        EnableBox.IsCheckedChanged += (_, _) => change(s => s with { PostfixCompletion = EnableBox.IsChecked == true });
         AutopopupBox.IsCheckedChanged += (_, _) => change(s => s with { PostfixInCompletion = AutopopupBox.IsChecked == true });
-        tree.IsEnabled = current.PostfixCompletion;
+        SettingWhen enabled = new(s => s.PostfixCompletion, SettingsWords.PostfixOff);
+        follow(SettingsWords.PostfixInAutopopup, AutopopupBox, enabled);
+        follow(SettingsWords.EnablePostfix, tree, enabled);
         ReusedRows.Use(tree, RowView);
         tree.ItemsSource = (object[])[Language, .. PostfixTemplates.All];
         tree.SelectionChanged += (_, _) => Describe();

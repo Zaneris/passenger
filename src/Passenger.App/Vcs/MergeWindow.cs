@@ -111,12 +111,12 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     {
         foreach (Button button in buttons)
         {
-            button.IsEnabled = false;
+            ToolButtons.Grey(button, Refusals.UnderWay);
         }
         bool written = await resolve(text);
         foreach (Button button in buttons)
         {
-            button.IsEnabled = true;
+            ToolButtons.Grey(button, null);
         }
         if (!written)
         {

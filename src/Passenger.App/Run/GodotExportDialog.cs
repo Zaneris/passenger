@@ -172,15 +172,16 @@ public sealed class GodotExportDialog : IdeWindow
             : missing.Count == 0 ? godot.Templates is { } at ? LaunchWords.TemplatesInstalledIn(godot.Version ?? string.Empty, PathNames.Shown(at, null)) : LaunchWords.TemplatesInstalled(godot.Version ?? string.Empty)
             : godot.Templates is { } where ? LaunchWords.TemplatesMissingIn(godot.Version ?? string.Empty, Plural.Listed(Words.Names(missing)), PathNames.Shown(where, null))
             : LaunchWords.TemplatesMissing(godot.Version ?? string.Empty, Plural.Listed(Words.Names(missing))));
-        installButton.IsEnabled = !installing && godot is { Problem: null, Templates: not null };
+        ToolButtons.Grey(installButton, installing ? Refusals.UnderWay : godot is null ? LaunchWords.LookingForTemplates : godot.Problem);
         download.IsVisible = godot is { Problem: null } && missing.Count > 0;
-        ShownWords.Set(problem, TextBlock.TextProperty, presets.Count == 0 ? LaunchWords.NoExportPresets(GodotExports.FileName, Godot.GodotEditorPlaces.Export)
+        Words? unexported = presets.Count == 0 ? LaunchWords.NoExportPresets(GodotExports.FileName, Godot.GodotEditorPlaces.Export)
             : path.Length == 0 ? LaunchWords.GiveExportFile
             : godot is { Problem: { } cannot } ? cannot
             : godot is { Unbuilt: { } unbuilt } && preset is not null ? BuildWords.CannotExport(preset.Name, unbuilt)
             : missing.Count > 0 ? LaunchWords.InstallTemplatesFirst(preset!.Name)
-            : null);
-        export.IsEnabled = Problem is null && godot is not null && !installing;
+            : null;
+        ShownWords.Set(problem, TextBlock.TextProperty, unexported);
+        ToolButtons.Grey(export, unexported ?? (installing ? Refusals.UnderWay : godot is null ? LaunchWords.LookingForTemplates : null));
 
         // A word as a command line shows it, in quotes where it holds a space.
         static string Word(string word) => word.Contains(' ', StringComparison.Ordinal) ? $"\"{word}\"" : word;

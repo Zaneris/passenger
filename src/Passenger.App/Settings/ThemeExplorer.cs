@@ -173,7 +173,7 @@ public sealed class ThemeExplorer : StackPanel
         OpenVsxOrder order = Order;
         int offset = more ? found : 0;
         Say(SettingsWords.SearchingOpenVsx, problem: false);
-        MoreButton.IsEnabled = false;
+        ToolButtons.Grey(MoreButton, Refusals.UnderWay);
         (List<ExplorerRow>? read, OpenVsxPage? page, Words? why) = await BackgroundWork.Run(async () =>
         {
             (OpenVsxPage? listed, Words? unread) = await OpenVsx.SearchAsync(words, order, offset, cancel.Token);
@@ -202,7 +202,7 @@ public sealed class ThemeExplorer : StackPanel
         {
             return;
         }
-        MoreButton.IsEnabled = true;
+        ToolButtons.Grey(MoreButton, null);
         if (read is null || page is null)
         {
             Say(SettingsWords.OpenVsxUnsearched(why ?? Words.Verbatim(string.Empty)), problem: true);

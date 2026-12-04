@@ -219,7 +219,7 @@ public sealed class ProfilerView : DockPanel
         ShowPage(ProfilerPage.CallTree);
         foreach (ToggleButton page in pages.Toggles)
         {
-            page.IsEnabled = false;
+            ToolButtons.Grey(page, Refusals.NoProfileShown);
         }
     }
 
@@ -493,7 +493,7 @@ public sealed class ProfilerView : DockPanel
                 Numbers.Column(whole.Duration.TotalMilliseconds, 0), Numbers.Words(snapshot.Samples)));
         foreach (ToggleButton page in pages.Toggles)
         {
-            page.IsEnabled = true;
+            ToolButtons.Grey(page, null);
         }
         rows.Clear();
         // A Godot game's frames give its GDScript and Godot's own work, counted as samples of the run's period, beside the threads.

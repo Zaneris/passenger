@@ -1102,6 +1102,56 @@
         <target state="translated" state-qualifier="leveraged-mt">路标已关闭</target>
         <note>Why a signpost's row is greyed.</note>
       </trans-unit>
+      <trans-unit id="ShowInDiscordOff">
+        <source>Show activity in Discord is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“在 Discord 中显示活动”已关闭</target>
+        <note>Why a Discord row is greyed: the folder is not shown in Discord at all.</note>
+      </trans-unit>
+      <trans-unit id="DiscordIdleOff">
+        <source>Only Passenger when idle is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“空闲时仅显示 Passenger”已关闭</target>
+        <note>Why Discord's idle minutes are greyed: the box beside them, that Discord shows only Passenger once you are idle, is off.</note>
+      </trans-unit>
+      <trans-unit id="SoftWrapOff">
+        <source>Soft wrap is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">软换行已关闭</target>
+        <note>Why the files that soft-wrap are greyed: the box beside them, that turns soft wrap on, is off.</note>
+      </trans-unit>
+      <trans-unit id="SaveWhenIdleOff">
+        <source>Save when idle is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“空闲时保存”已关闭</target>
+        <note>Why the seconds before an idle save are greyed: the box beside them is off.</note>
+      </trans-unit>
+      <trans-unit id="BuildWindowOnBuildOff">
+        <source>Open the Build window as a build starts is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“生成开始时打开‘生成’窗口”已关闭</target>
+        <note>Why the row for builds another action asks for is greyed: the Build window opens on no build at all.</note>
+      </trans-unit>
+      <trans-unit id="PostfixOff">
+        <source>Postfix completion is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">后缀补全已关闭</target>
+        <note>Why the Postfix Completion page's autopopup box and its templates are greyed.</note>
+      </trans-unit>
+      <trans-unit id="ToolPackageNotManual">
+        <source>Only a Manual {tool} configuration names its package</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有手动的 {tool} 配置才指定其包</target>
+        <note>Why ESLint's or Prettier's package field is greyed: the tool is Disabled or Automatic. {tool} is ESLint or Prettier.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestore">
+        <source>Only a built-in template you changed goes back to how Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有你改过的内置模板才会恢复为 Passenger 自带的样子</target>
+        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+      </trans-unit>
+      <trans-unit id="NoShortcutGiven">
+        <source>Press the shortcut first</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先按下快捷键</target>
+        <note>Why OK is greyed in the dialog that takes a keyboard or mouse shortcut: none is pressed in its field yet.</note>
+      </trans-unit>
+      <trans-unit id="SecondStrokeOff">
+        <source>Second stroke is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">第二次击键已关闭</target>
+        <note>Why a keyboard shortcut's second keystroke field is greyed: the box beside it, which makes the shortcut a chord, is off.</note>
+      </trans-unit>
       <trans-unit id="ReorderAttributesOff">
         <source>Reorder attributes is off</source>
         <target state="translated" state-qualifier="leveraged-mt">“重新排列属性”已关闭</target>

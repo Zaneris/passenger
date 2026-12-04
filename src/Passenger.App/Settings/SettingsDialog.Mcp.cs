@@ -21,7 +21,7 @@ public sealed partial class SettingsDialog
     public ListBox AgentFolderList { get; } = new() { Classes = { StyleClasses.Tree }, Height = 96 };
 
     /// <summary>Takes the folder chosen in <see cref="AgentFolderList"/> off it.</summary>
-    public Button RemoveAgentFolderButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove, IsEnabled = false };
+    public Button RemoveAgentFolderButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove };
 
     /// <summary>Each setup's Copy button, by its heading.</summary>
     public IReadOnlyDictionary<string, CopyButton> CopyButtons => copyButtons;
@@ -40,9 +40,10 @@ public sealed partial class SettingsDialog
         {
             AgentFolderList.ItemsSource = Working.AgentFolders.ToArray();
             none.IsVisible = Working.AgentFolders.Count == 0;
-            RemoveAgentFolderButton.IsEnabled = AgentFolderList.SelectedItem is not null;
+            GreyRemoveFolder();
         }
-        AgentFolderList.SelectionChanged += (_, _) => RemoveAgentFolderButton.IsEnabled = AgentFolderList.SelectedItem is not null;
+        void GreyRemoveFolder() => ToolButtons.Grey(RemoveAgentFolderButton, AgentFolderList.SelectedItem is null ? Refusals.NoRowChosen : null);
+        AgentFolderList.SelectionChanged += (_, _) => GreyRemoveFolder();
         RemoveAgentFolderButton.Click += (_, _) =>
         {
             if (AgentFolderList.SelectedItem is string folder)

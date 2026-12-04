@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Trace und Span des strukturierten Protokolls anzeigen</target>
         <note>The logs page's button going to the chosen log's trace.</note>
       </trans-unit>
+      <trans-unit id="LogHasNoTrace">
+        <source>The log chosen names no trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das gewählte Protokoll nennt keine Ablaufverfolgung</target>
+        <note>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</note>
+      </trans-unit>
       <trans-unit id="ShowSpanLogs">
         <source>Show a retained log of this trace and span</source>
         <target state="translated" state-qualifier="leveraged-mt">Ein aufbewahrtes Protokoll zu diesem Trace und Span anzeigen</target>

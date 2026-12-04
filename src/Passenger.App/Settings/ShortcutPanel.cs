@@ -18,7 +18,8 @@ public sealed class ShortcutPanel : StackPanel
     {
         Spacing = Gaps.Small;
         First = new StrokeField(passesDialogKeys: true);
-        Second = new StrokeField(passesDialogKeys: false) { IsEnabled = false };
+        Second = new StrokeField(passesDialogKeys: false);
+        ToolButtons.Grey(Second, SettingsWords.SecondStrokeOff);
         SecondStroke = new CheckBox { [ShownWords.ContentProperty] = secondLabel, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         DockPanel second = new();
         DockPanel.SetDock(SecondStroke, Dock.Left);
@@ -39,7 +40,7 @@ public sealed class ShortcutPanel : StackPanel
         SecondStroke.IsCheckedChanged += (_, _) =>
         {
             bool on = SecondStroke.IsChecked == true;
-            Second.IsEnabled = on;
+            ToolButtons.Grey(Second, on ? null : SettingsWords.SecondStrokeOff);
             (on && First.Stroke is not null ? Second : First).Focus();
             Changed?.Invoke(this, EventArgs.Empty);
         };

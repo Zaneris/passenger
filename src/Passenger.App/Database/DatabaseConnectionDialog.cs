@@ -247,7 +247,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 KeyFile = Located(sshKey),
                 HostKeys = initial?.Tunnel?.HostKeys ?? [],
             };
-            connect.IsEnabled = false;
+            ToolButtons.Grey(connect, Refusals.UnderWay);
             try
             {
                 error.IsVisible = false;
@@ -280,7 +280,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             finally
             {
-                connect.IsEnabled = true;
+                ToolButtons.Grey(connect, null);
                 Progress(null);
             }
             Close(made with { Tunnel = given, TunnelSecret = typed.Length > 0 ? typed : null });
@@ -500,7 +500,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         // Sign In: an account signed in on Entra's page in the browser, a device's code said where that cannot answer here.
         async Task SignInToEntraAsync()
         {
-            entraSignIn.IsEnabled = false;
+            ToolButtons.Grey(entraSignIn, Refusals.UnderWay);
             SayEntra(DatabaseWords.SignInOnPage);
             try
             {
@@ -518,7 +518,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             finally
             {
-                entraSignIn.IsEnabled = true;
+                ToolButtons.Grey(entraSignIn, null);
             }
         }
 

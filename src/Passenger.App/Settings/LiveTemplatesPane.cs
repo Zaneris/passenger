@@ -366,10 +366,11 @@ public sealed class LiveTemplatesPane : ListPane
         LiveTemplate? shown = Chosen;
         form.IsVisible = shown is not null;
         nothing.IsVisible = shown is null;
-        CloneButton.IsEnabled = shown is not null;
+        ToolButtons.Grey(CloneButton, shown is null ? Refusals.NoRowChosen : null, SettingsWords.CloneTemplate);
         if (shown is null)
         {
-            DeleteButton.IsEnabled = RestoreButton.IsEnabled = false;
+            ToolButtons.Grey(DeleteButton, Refusals.NoRowChosen, SettingsWords.DeleteTemplate);
+            ToolButtons.Grey(RestoreButton, Refusals.NoRowChosen, SettingsWords.RestoreDefault);
             return;
         }
         showing = true;
@@ -402,7 +403,8 @@ public sealed class LiveTemplatesPane : ListPane
         EditVariablesButton.IsEnabled = variables.Count > 0;
         MnemonicBox.IsEnabled = LiveTemplates.Availability(shown).Use != TemplateUse.Generation;
         ToolButtons.Grey(DeleteButton, shown.BuiltIn ? SettingsWords.BuiltInTurnedOff : null, SettingsWords.DeleteTemplate);
-        RestoreButton.IsEnabled = shown.BuiltIn && LiveTemplates.BuiltIn.FirstOrDefault(t => t.Key == shown.Key) is { } shipped && !shipped.SameAs(shown);
+        bool restores = shown.BuiltIn && LiveTemplates.BuiltIn.FirstOrDefault(t => t.Key == shown.Key) is { } shipped && !shipped.SameAs(shown);
+        ToolButtons.Grey(RestoreButton, restores ? null : SettingsWords.NothingToRestore, SettingsWords.RestoreDefault);
     }
 
     /// <summary>A row for whichever template the list hands its container: its box, which turns the one it shows on or
