@@ -1,3 +1,4 @@
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Passenger.App.Testing;
@@ -17,18 +18,20 @@ public static class PlatformRunSettings
     /// <summary>What a test host is started with: the run's environment, the variables of its project's run settings (none
     /// with null) where that sets none of their names, and the rest for a bridge with NUnit's part (<see cref="NUnitSettings"/>),
     /// each test asked to say where it is unless they say otherwise when a host is <paramref name="looking"/> for tests. A
-    /// bridge's run settings the run's environment or the one a host inherits names stand, with nothing beside them.</summary>
-    public static IReadOnlyDictionary<string, string>? Given(XElement? settings, bool looking, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited)
+    /// bridge's run settings the run's environment or the one a host inherits names, as written or in a file
+    /// (<paramref name="read"/>, null where it can't be), stand in the place of the project's, NUnit's part alone added.</summary>
+    public static IReadOnlyDictionary<string, string>? Given(XElement? settings, bool looking, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited,
+        Func<string, XElement?> read)
     {
-        if (Named(Variable, environment, inherited) || Named(FileVariable, environment, inherited))
+        if (Named(Variable, environment, inherited) is { } written)
         {
-            return environment;
+            return Theirs(Parsed(written), environment);
         }
-        Dictionary<string, string> given = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        foreach ((string name, string value) in environment ?? new Dictionary<string, string>())
+        if (Named(FileVariable, environment, inherited) is { } file)
         {
-            given[name] = value;
+            return Theirs(read(file), environment);
         }
+        Dictionary<string, string> given = Copied(environment);
         XElement root = settings is null ? new XElement("RunSettings") : new XElement(settings);
         if (root.Element("RunConfiguration") is not { } configuration)
         {
@@ -52,6 +55,49 @@ public static class PlatformRunSettings
         return given;
     }
 
-    private static bool Named(string variable, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited) =>
-        (environment?.GetValueOrDefault(variable) ?? inherited(variable)) is { Length: > 0 };
+    /// <summary>The person's own run settings as a bridge is given them, in the variable it reads before the file's, with
+    /// NUnit's part where they say none (<see cref="NUnitSettings"/>): the environment as it is where they can't be read or
+    /// already say it.</summary>
+    private static IReadOnlyDictionary<string, string>? Theirs(XElement? theirs, IReadOnlyDictionary<string, string>? environment)
+    {
+        if (theirs is not { Name.LocalName: "RunSettings" })
+        {
+            return environment;
+        }
+        XElement given = new(theirs);
+        NUnitSettings.Given(given);
+        if (XNode.DeepEquals(given, theirs))
+        {
+            return environment;
+        }
+        Dictionary<string, string> with = Copied(environment);
+        with[Variable] = given.ToString(SaveOptions.DisableFormatting);
+        return with;
+    }
+
+    private static Dictionary<string, string> Copied(IReadOnlyDictionary<string, string>? environment)
+    {
+        Dictionary<string, string> copied = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        foreach ((string name, string value) in environment ?? new Dictionary<string, string>())
+        {
+            copied[name] = value;
+        }
+        return copied;
+    }
+
+    private static XElement? Parsed(string written)
+    {
+        try
+        {
+            return XElement.Parse(written);
+        }
+        catch (XmlException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What the run's environment, else the one a host inherits, sets a variable to; null where neither sets it to anything.</summary>
+    private static string? Named(string variable, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited) =>
+        (environment?.GetValueOrDefault(variable) ?? inherited(variable)) is { Length: > 0 } value ? value : null;
 }

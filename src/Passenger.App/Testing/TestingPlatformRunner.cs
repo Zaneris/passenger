@@ -79,9 +79,12 @@ public sealed class TestingPlatformRunner : ITestRunner
     }
 
     /// <summary>What a test host of an assembly starts with (<see cref="PlatformRunSettings.Given"/>), its project's run settings
-    /// read from their file, one that cannot be read said and left out. A worker's: it reads the file.</summary>
+    /// read from their file, one that cannot be read said and left out; a file of the person's a variable names is read as
+    /// the host would, from its folder, where its path may be asked of the disk (<see cref="FoundPaths"/>). A worker's: it
+    /// reads the files.</summary>
     private static IReadOnlyDictionary<string, string>? HostEnvironment(TestAssembly assembly, bool looking, IReadOnlyDictionary<string, string>? environment, Action<Words>? log) =>
-        PlatformRunSettings.Given(assembly.RunSettings is { } file ? TestAssemblies.ReadRunSettings(file, log) : null, looking, environment, Environment.GetEnvironmentVariable);
+        PlatformRunSettings.Given(assembly.RunSettings is { } file ? TestAssemblies.ReadRunSettings(file, log) : null, looking, environment, Environment.GetEnvironmentVariable,
+            named => Path.Combine(Path.GetDirectoryName(assembly.Path)!, named) is var theirs && FoundPaths.Askable(theirs) ? TestAssemblies.ReadRunSettings(theirs, null) : null);
 
     private static async Task<(TestAssembly, IReadOnlyList<PlatformNode>, TestHostFailed?)> DiscoverIn(TestAssembly assembly, Action<Words>? log, bool held, DeviceTestHosts? devices,
         CancellationToken cancel)
