@@ -142,7 +142,7 @@ public sealed record ProjectInputs(
         {
             framework = read.Framework;
             references.AddRange(read.Compile);
-            projectReferences.AddRange(read.Projects.Select(p => PathNames.Canonical(Path.Combine(folder, p))).Distinct(PathNames.Comparer));
+            projectReferences.AddRange(read.Projects.Select(p => Path.Combine(folder, p)).Where(FoundPaths.Askable).Select(PathNames.Canonical).Distinct(PathNames.Comparer));
             packages.AddRange(read.Packages);
             foreach (string shared in read.FrameworkReferences)
             {
@@ -155,7 +155,7 @@ public sealed record ProjectInputs(
         // The project file's own references, should the project not be restored yet.
         foreach (XElement reference in Elements(project, MSBuildNames.ProjectReference))
         {
-            if (reference.Attribute("Include")?.Value is { Length: > 0 } include && ProjectItems.PathOf(folder, include) is { Glob: false } named
+            if (reference.Attribute("Include")?.Value is { Length: > 0 } include && ProjectItems.PathOf(folder, include) is { Glob: false } named && FoundPaths.Askable(named.Path)
                 && PathNames.Canonical(named.Path) is var full && !projectReferences.Contains(full, PathNames.Comparer))
             {
                 projectReferences.Add(full);
@@ -205,7 +205,7 @@ public sealed record ProjectInputs(
     /// no assets to read, or assets Passenger could not find, has.</summary>
     private static void FindInCache(Dictionary<string, string> folders, IReadOnlyDictionary<string, string> versions, IEnumerable<string?> roots, string folder)
     {
-        List<string> places = [.. roots.OfType<string>().Where(r => r.Length > 0).Distinct(PathNames.Comparer)];
+        List<string> places = [.. roots.OfType<string>().Where(r => r.Length > 0 && FoundPaths.Askable(r)).Distinct(PathNames.Comparer)];
         bool cached = false;
         foreach ((string id, string version) in versions)
         {
@@ -218,12 +218,12 @@ public sealed record ProjectInputs(
             if (!cached)
             {
                 cached = true;
-                if (NuGetSettings.PackageCache(folder) is { Length: > 0 } cache && !places.Contains(cache, PathNames.Comparer))
+                if (NuGetSettings.PackageCache(folder) is { Length: > 0 } cache && FoundPaths.Askable(cache) && !places.Contains(cache, PathNames.Comparer))
                 {
                     places.Add(cache);
                 }
             }
-            if (places.Select(p => Path.Combine(p, id.ToLowerInvariant(), version.ToLowerInvariant())).FirstOrDefault(Directory.Exists) is { } found)
+            if (places.Select(p => Path.Combine(p, id.ToLowerInvariant(), version.ToLowerInvariant())).Where(FoundPaths.Askable).FirstOrDefault(Directory.Exists) is { } found)
             {
                 folders[id] = found;
             }
@@ -260,7 +260,9 @@ public sealed record ProjectInputs(
     private static IEnumerable<ItemPath> Named(string? value) => ItemPaths.Parts(value).Select(p => ItemPaths.Read(p.Replace('\\', '/'))).OfType<ItemPath>();
 
     /// <summary>A path from the project's folder made canonical, as a walk names the files it finds.</summary>
-    private ItemPath Canonical(ItemPath written) => written with { Path = PathNames.Canonical(Path.Combine(Folder, written.Path)) };
+    private ItemPath Canonical(ItemPath written) => Path.Combine(Folder, written.Path) is var full && FoundPaths.Askable(full)
+        ? written with { Path = PathNames.Canonical(full) }
+        : written with { Path = full };
 
     /// <summary>The files a path from the project's folder names (<c>Assets/**</c>, <c>Assets/*.png</c>) as MSBuild names
     /// them, each with its canonical path: a plain name as written, a glob's folder as written and what its wildcards found
@@ -268,6 +270,10 @@ public sealed record ProjectInputs(
     private IEnumerable<(string Name, string Path)> Found(ItemPath written)
     {
         ItemPath whole = Canonical(written);
+        if (!FoundPaths.Askable(whole.Path))
+        {
+            yield break;
+        }
         if (!written.Glob)
         {
             if (File.Exists(whole.Path))
@@ -367,7 +373,8 @@ public sealed record ProjectInputs(
             int entry = index < 0 ? 0 : place >= 0 ? place : frameworks.Count == bare.Length ? index : 0;
             JsonElement? framed = entry < frameworks.Count ? frameworks[entry].Value : null;
             string framework = FrameworkNames.Short(target.Name);
-            string[] packageFolders = [.. JsonMembers.Properties(root, "packageFolders").Select(f => f.Name)];
+            // Each place it names is asked of the disk only where FoundPaths lets it, as the file may be another machine's.
+            string[] packageFolders = [.. JsonMembers.Properties(root, "packageFolders").Select(f => f.Name).Where(FoundPaths.Askable)];
             List<string> compile = [];
             List<string> projects = [];
             List<string> packages = [];
@@ -395,7 +402,7 @@ public sealed record ProjectInputs(
                 {
                     versions[idAndVersion[0]] = idAndVersion[1];
                 }
-                if (packageFolders.Select(f => Path.Combine(f, relative)).FirstOrDefault(Directory.Exists) is { } inCache)
+                if (packageFolders.Select(f => Path.Combine(f, relative)).Where(FoundPaths.Askable).FirstOrDefault(Directory.Exists) is { } inCache)
                 {
                     found[idAndVersion[0]] = inCache;
                 }
@@ -408,7 +415,7 @@ public sealed record ProjectInputs(
                     foreach (string packageFolder in packageFolders)
                     {
                         string full = Path.Combine(packageFolder, relative, asset.Name);
-                        if (File.Exists(full))
+                        if (FoundPaths.Askable(full) && File.Exists(full))
                         {
                             compile.Add(full);
                             break;
@@ -474,6 +481,10 @@ public sealed record ProjectInputs(
             foreach (string folder in read.PackageFolders)
             {
                 string root = Path.Combine(folder, id.ToLowerInvariant(), downloaded.ToLowerInvariant());
+                if (!FoundPaths.Askable(root))
+                {
+                    continue;
+                }
                 string reference = Path.Combine(root, "ref", target);
                 if (Directory.Exists(reference))
                 {
