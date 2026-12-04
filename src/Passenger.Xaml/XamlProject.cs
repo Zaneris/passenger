@@ -264,20 +264,18 @@ public sealed class XamlProject
     /// <summary>The file an include's or asset's <c>Source</c> names from a file: <c>avares://Assembly/path</c> of this
     /// project or one it references, WPF's <c>pack://application:,,,/</c> and <c>/Assembly;component/path</c> likewise,
     /// WinUI's <c>ms-appx:///path</c> of the app's package, a path from the project's folder (<c>/Theme/Tokens.axaml</c>),
-    /// or one from the file's own folder. Null for one in no project here, or an assembly's own resource.</summary>
+    /// or one from the file's own folder. Null for one in no project here, an assembly's own resource, or a path the disk is
+    /// never asked of however the value reaches it (a share's, a device's, one under an automount root: <see cref="FoundPaths"/>).</summary>
     public string? ResolveSource(string source, string fromFile)
     {
         if (SourceNamed(source) is not { } named)
         {
             return null;
         }
-        if (named.FromFile)
-        {
-            return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(fromFile)!, named.Inside));
-        }
-        string? folder = named.Assembly is not { } assembly || string.Equals(assembly, AssemblyName, named.Compared) ? Folder
+        string? folder = named.FromFile ? Path.GetDirectoryName(fromFile)!
+            : named.Assembly is not { } assembly || string.Equals(assembly, AssemblyName, named.Compared) ? Folder
             : Referenced.FirstOrDefault(r => string.Equals(r.AssemblyName, assembly, named.Compared)).Folder;
-        return folder is null ? null : Path.GetFullPath(Path.Combine(folder, named.Inside));
+        return folder is not null && Path.GetFullPath(Path.Combine(folder, named.Inside)) is var path && FoundPaths.Askable(path) ? path : null;
     }
 
     /// <summary>The library's file an include's or asset's <c>Source</c> names from a file, which no project here builds and

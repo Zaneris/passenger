@@ -18,14 +18,14 @@ public sealed class WorkspaceTrustTests
 {
     /// <summary>A folder not trusted runs none of its code until the person trusts it, and trusting starts what was held
     /// back: its targets, Git's programs, the monitor and the language server, its XAML read asking of no share its assets
-    /// file names, its own TypeScript where the carried one served meanwhile, a project added to its solution without the
+    /// file or its XAML names, its own TypeScript where the carried one served meanwhile, a project added to its solution without the
     /// restore that would run its MSBuild files, a mobile project kept from before with none of its targets run, the SDK
     /// its global.json, or one above a trusted folder, names, and no build or compose run asked from beside the toolbar.</summary>
     [AvaloniaFact]
     public void An_untrusted_folder_runs_none_of_its_code_until_the_person_trusts_it()
     {
         Flow.StepApart<WorkspaceTrustTests>("an untrusted folder runs none of its code until trusted then its targets git monitor and language server run", t => t.An_untrusted_folder_runs_none_of_its_code_until_trusted_then_its_targets_git_monitor_and_language_server_run());
-        Flow.StepApart<WorkspaceTrustTests>("a folder not trusted has its XAML read asking the disk of no share its assets file names", t => t.A_folder_not_trusted_has_its_XAML_read_asking_the_disk_of_no_share_its_assets_file_names());
+        Flow.StepApart<WorkspaceTrustTests>("a folder not trusted has its XAML read asking the disk of no share its assets file or its XAML names", t => t.A_folder_not_trusted_has_its_XAML_read_asking_the_disk_of_no_share_its_assets_file_or_its_XAML_names());
         Flow.StepApart<WorkspaceTrustTests>("an untrusted folder is served by the carried TypeScript until trusted then by its own", t => t.An_untrusted_folder_is_served_by_the_carried_TypeScript_until_trusted_then_by_its_own());
         Flow.StepApart<WorkspaceTrustTests>("a project added to a solution not trusted is made without its restore which would run the folder's MSBuild files", t => t.A_project_added_to_a_solution_not_trusted_is_made_without_its_restore_which_would_run_the_folders_MSBuild_files());
         Flow.StepApart<WorkspaceTrustTests>("a mobile project kept from before is shown in a folder not trusted and none of its targets run until trusted", t => t.A_mobile_project_kept_from_before_is_shown_in_a_folder_not_trusted_and_none_of_its_targets_run_until_trusted());
@@ -179,11 +179,12 @@ public sealed class WorkspaceTrustTests
         }
     }
 
-    /// <summary>The assets file a folder not trusted holds (one committed with it) is read for its XAML, but a package folder it
-    /// names by a share's path is never asked of the disk, as merely asking reaches the share's host: here a spelling of a
-    /// folder this disk holds that FoundPaths refuses (a share's on macOS and Linux, a device's on Windows), whose package's
-    /// assembly the XAML would otherwise take.</summary>
-    private void A_folder_not_trusted_has_its_XAML_read_asking_the_disk_of_no_share_its_assets_file_names()
+    /// <summary>The assets file a folder not trusted holds (one committed with it) is read for its XAML, but no path its files
+    /// name is asked of the disk where asking reaches a share's host: a package folder the assets file names so, whose assembly
+    /// the XAML would take, nor an include its XAML names so, said nothing of beside a missing one of its own. Shares stand in
+    /// as spellings FoundPaths refuses: a share's of a folder this disk holds, and an include climbing to an automount root
+    /// (each a device's on Windows).</summary>
+    private void A_folder_not_trusted_has_its_XAML_read_asking_the_disk_of_no_share_its_assets_file_or_its_XAML_names()
     {
         string folder = PathNames.Canonical(TestFolders.Create("untrusted-assets-"));
         string packages = PathNames.Canonical(TestFolders.Create("untrusted-assets-packages-"));
@@ -193,6 +194,16 @@ public sealed class WorkspaceTrustTests
         string share = OperatingSystem.IsWindows() ? @"\\.\" + packages : "/" + packages;
         Assert.True(FoundPaths.WhyNotAsked(share) is FoundPathRefusal.Share or FoundPathRefusal.Device && Directory.Exists(share),
             $"{share} is not a path FoundPaths refuses that this disk answers for, so the step holds nothing");
+        string included = OperatingSystem.IsWindows() ? @"\\.\" + Path.Combine(folder, "Theme.axaml")
+            : string.Concat(Enumerable.Repeat("../", folder.Split('/', StringSplitOptions.RemoveEmptyEntries).Length)) + "net/passenger-share.invalid/Theme.axaml";
+        Assert.True(FoundPaths.WhyNotAsked(Path.GetFullPath(Path.Combine(folder, included))) is FoundPathRefusal.Automounted or FoundPathRefusal.Device,
+            $"The include {included} reaches no path FoundPaths refuses, so the step holds nothing");
+        // Avalonia from the person's own package cache, so the XAML's types are known and its includes checked.
+        string cache = AvaloniaApp.Metadata("NuGetPackageRoot");
+        string avalonia = $"avalonia/{AvaloniaApp.Version.ToLowerInvariant()}";
+        string referenced = Directory.EnumerateDirectories(Path.Combine(cache, avalonia, "ref")).MaxBy(d => FrameworkNames.VersionOf(Path.GetFileName(d)))!;
+        string compile = System.Text.Json.JsonSerializer.Serialize(Directory.EnumerateFiles(referenced, "*.dll")
+            .ToDictionary(f => $"ref/{Path.GetFileName(referenced)}/{Path.GetFileName(f)}", _ => new Dictionary<string, string>()));
         File.WriteAllText(Path.Combine(folder, "Shop.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -209,16 +220,24 @@ public sealed class WorkspaceTrustTests
         TestFolders.Write(folder, "obj/project.assets.json", $$"""
             {
               "version": 3,
-              "targets": { "{{TestProjects.Framework}}": { "Shared.Controls/1.0.0": { "type": "package", "compile": { "lib/{{TestProjects.Framework}}/Shared.Controls.dll": {} } } } },
-              "libraries": { "Shared.Controls/1.0.0": { "type": "package", "path": "shared.controls/1.0.0" } },
-              "packageFolders": { {{System.Text.Json.JsonSerializer.Serialize(share)}}: {} },
-              "project": { "frameworks": { "{{TestProjects.Framework}}": {} } }
+              "targets": { "{{TestProjects.Framework}}": {
+                "Avalonia/{{AvaloniaApp.Version}}": { "type": "package", "compile": {{compile}} },
+                "Shared.Controls/1.0.0": { "type": "package", "compile": { "lib/{{TestProjects.Framework}}/Shared.Controls.dll": {} } } } },
+              "libraries": {
+                "Avalonia/{{AvaloniaApp.Version}}": { "type": "package", "path": "{{avalonia}}" },
+                "Shared.Controls/1.0.0": { "type": "package", "path": "shared.controls/1.0.0" } },
+              "packageFolders": { {{System.Text.Json.JsonSerializer.Serialize(cache)}}: {}, {{System.Text.Json.JsonSerializer.Serialize(share)}}: {} },
+              "project": { "frameworks": { "{{TestProjects.Framework}}": { "frameworkReferences": { "Microsoft.NETCore.App": { "privateAssets": "all" } } } } }
             }
 
             """);
         string view = Path.Combine(folder, "MainWindow.axaml");
-        File.WriteAllText(view, """
+        File.WriteAllText(view, $"""
             <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Shop.MainWindow">
+                <Window.Styles>
+                    <StyleInclude Source="{included}" />
+                    <StyleInclude Source="Missing.axaml" />
+                </Window.Styles>
                 <TextBlock Text="Hello" />
             </Window>
 
@@ -230,12 +249,18 @@ public sealed class WorkspaceTrustTests
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
             Assert.Null(window.OpenFile(view));
             Ui.Settle();
-            Passenger.Xaml.XamlProject read = Ui.Await(window.XamlService.For(window.EditorArea.Active!)!.Loaded, "MainWindow.axaml's project read")
+            Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
+            Passenger.Xaml.XamlProject read = Ui.Await(window.XamlService.For(document)!.Loaded, "MainWindow.axaml's project read")
                 ?? throw new Xunit.Sdk.XunitException("MainWindow.axaml was not read as Avalonia's XAML");
             Assert.True(read.Inputs.AssetsFile is { } assets && PathNames.Same(assets, Path.Combine(folder, "obj", "project.assets.json")),
                 $"The XAML was read with the assets file {read.Inputs.AssetsFile ?? "none"}, not the folder's own");
             string[] reached = [.. read.Inputs.References.Concat(read.Inputs.PackageFolders.Values).Where(p => p.Contains("shared.controls", StringComparison.OrdinalIgnoreCase))];
             Assert.True(reached.Length == 0, $"The XAML of a folder not trusted took [{string.Join(", ", reached)}] from the package folder its assets file names as {share}, asking the disk of it");
+            Assert.True(read.Inputs.References.Any(r => Path.GetFileName(r) == "Avalonia.Controls.dll"),
+                $"The XAML took no Avalonia.Controls.dll from the person's own package cache {cache}, so none of its includes is checked: [{string.Join(", ", read.Inputs.References)}]");
+            Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains("'Missing.axaml'", StringComparison.Ordinal)), "the folder's own include that is not there said to be missing");
+            string[] said = [.. document.Markers.Select(m => m.Message).Where(m => m.Contains(included, StringComparison.Ordinal))];
+            Assert.True(said.Length == 0, $"The XAML of a folder not trusted said of its include {included} \"{string.Join("; ", said)}\", having asked the disk of the path it reaches");
         }
         finally
         {
