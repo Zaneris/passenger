@@ -98,9 +98,14 @@
         <note>Settings row label: DisplayScale.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleNote">
-        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quanto grande la finestra disegna tutto: menu, finestre degli strumenti, schede, finestre di dialogo, popup, editor e icone, oltre alla scala di visualizzazione del sistema stesso. 100% è la dimensione propria di Passenger; 125% o 150% si addice a uno schermo denso.</target>
-        <note>Settings row note: DisplayScale.</note>
+        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen, and 80% or 90% fits more on a large one. It {least}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quanto grande la finestra disegna tutto: menu, finestre degli strumenti, schede, finestre di dialogo, popup, editor e icone, oltre alla scala di visualizzazione del sistema stesso. 100% è la dimensione propria di Passenger; 125% o 150% si addice a uno schermo denso, 80% o 90% mostra di più su uno grande. La scala di visualizzazione {least}.</target>
+        <note>Settings row note: DisplayScale; {least} is the clause DisplayScaleLeast, saying how low the display scale goes and why, said here of the display scale (“It”).</note>
+      </trans-unit>
+      <trans-unit id="DisplayScaleLeast">
+        <source>goes no lower than {least}: below it the smallest words lose their letters' shapes on a screen the system does not scale</source>
+        <target state="translated" state-qualifier="leveraged-mt">non scende sotto {least}: più in basso le parole più piccole perdono la forma delle loro lettere su uno schermo che il sistema non ridimensiona</target>
+        <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarLabel">
         <source>Show main menu as a menu bar</source>
@@ -1373,8 +1378,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleWords">
-        <source>display scale zoom font size bigger larger interface ui accessibility dpi hidpi 4k monitor percent</source>
-        <target state="translated" state-qualifier="leveraged-mt">scala visualizzazione zoom dimensione carattere più grande interfaccia accessibilità monitor percentuale</target>
+        <source>display scale zoom font size bigger larger smaller interface ui accessibility dpi hidpi 4k monitor percent</source>
+        <target state="translated" state-qualifier="leveraged-mt">scala visualizzazione zoom dimensione carattere più grande più piccolo ridurre interfaccia accessibilità monitor percentuale</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarWords">

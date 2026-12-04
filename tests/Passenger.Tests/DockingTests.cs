@@ -334,7 +334,7 @@ public sealed class DockingTests
     }
 
     /// <summary>The window's own keys, as the keymap gives them, else the action (#2315): Zoom In and Zoom Out step Settings'
-    /// Display scale and Reset Zoom takes it back; Full Screen fills the screen and gives the window back as it was; Hide Side
+    /// Display scale, Zoom Out down to its least, and Reset Zoom takes it back; Full Screen fills the screen and gives the window back as it was; Hide Side
     /// Windows hides the left and right windows alone and brings them back; Jump to Last Tool Window gives the window that last
     /// had the keys them again; Close Tool Window Tab closes the search the Find window shows; Next and Previous Split go
     /// round the editor's splits.</summary>
@@ -364,7 +364,14 @@ public sealed class DockingTests
             Assert.Equal(1.25, window.Settings.DisplayScale);
             Press(AppActions.ResetZoom);
             Assert.Equal(1, window.Settings.DisplayScale);
+            foreach (double smaller in new[] { 0.9, 0.8, Declared.LeastDisplayScale })
+            {
+                Press(AppActions.ZoomOut);
+                Assert.Equal(smaller, window.Settings.DisplayScale);
+            }
             Assert.Equal(Refusals.ZoomedAsFarAsItGoes(up: false).Shown, window.Actions.WhyNot(AppActions.ZoomOut, window.Actions.Context())?.Shown);
+            Press(AppActions.ResetZoom);
+            Assert.Equal(1, window.Settings.DisplayScale);
 
             Press(AppActions.FullScreen);
             Assert.Equal(WindowState.FullScreen, window.WindowState);

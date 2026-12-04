@@ -172,9 +172,10 @@ public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSetting
 
 /// <summary>A size chosen from a drop-down of <paramref name="sizes"/> (1.5 shown as 150%), from the least to the most: the
 /// choice is made in a list that closes as it is made, so a size the window takes at once never moves what the pointer is
-/// on. A size off the list (written by hand) is shown as one of its own and kept; any is held between the least and most.</summary>
-public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings, double, AppSettings> set, IReadOnlyList<double> sizes, SettingRow? row = null)
-    : Setting(row)
+/// on. A size off the list (written by hand) is shown as one of its own and kept; any is held between the least and most,
+/// and one below the least is refused saying <paramref name="belowLeast"/>, why the list goes no lower, where it says.</summary>
+public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings, double, AppSettings> set, IReadOnlyList<double> sizes, SettingRow? row = null,
+    Words? belowLeast = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change) => Box(now, change);
 
@@ -202,6 +203,11 @@ public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings,
     public static string Percent(double size) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{size * 100:0.#}%");
 
     public override AppSettings Clamp(AppSettings settings) => set(settings, Math.Clamp(get(settings), sizes[0], sizes[^1]));
+
+    public override string? Refused(AppSettings was, AppSettings now) =>
+        belowLeast is not null && get(now) != get(was) && get(now) < sizes[0]
+            ? $"{Row!.Label.English} {Percent(get(now))} ({SettingsDialog.PlaceOfPage(Row.Page)}) {belowLeast.English}"
+            : null;
 
     public override AppSettings Other(AppSettings settings) => set(settings, get(settings) == sizes[0] ? sizes[^1] : sizes[0]);
 

@@ -20,8 +20,13 @@ namespace Passenger.App;
 /// taskbar, Alt+Tab and Mission Control; the bar draws none.</summary>
 public partial class MainWindow
 {
-    /// <summary>Room at the bar's left for macOS's traffic lights (<see cref="TrafficLights"/>).</summary>
+    /// <summary>Room at the bar's left for macOS's traffic lights (<see cref="TrafficLights"/>), in the system's points, as
+    /// macOS draws the lights at its own scale whatever the display scale.</summary>
     private const double MacWindowButtons = 72;
+
+    /// <summary>The traffic lights' room in the bar's units: their points whole below a display scale of 100%, grown with
+    /// the bar above it.</summary>
+    private double TrafficLightsRoom => MacWindowButtons / Math.Min(1, settingsStore.Effective.DisplayScale);
 
     /// <summary>Linux's edge round a window that draws its own frame, inside the resize grips' width.</summary>
     private const double LinuxEdge = 1;
@@ -64,6 +69,7 @@ public partial class MainWindow
             MergeTitleBar(!TitleBarMerged);
         }
         ExtendClientAreaTitleBarHeightHint = TitleBarMerged ? Toolbar.Height * next.DisplayScale : -1;
+        LayOutTitleBar();
     }
 
     /// <summary>Whether macOS's traffic lights stand on the bar: but in full screen, where macOS hides them.</summary>
@@ -75,7 +81,7 @@ public partial class MainWindow
     {
         bool fullScreen = WindowState == WindowState.FullScreen;
         WindowButtons.IsVisible = TitleBarMerged && !OperatingSystem.IsMacOS() && !fullScreen;
-        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? MacWindowButtons : Gaps.Normal, 0, WindowButtons.IsVisible ? 0 : Gaps.Normal, 0);
+        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? TrafficLightsRoom : Gaps.Normal, 0, WindowButtons.IsVisible ? 0 : Gaps.Normal, 0);
         bool maximized = WindowState == WindowState.Maximized;
         MaximizeGlyph.Data = Geometry.Parse(maximized ? "M0.5,2.5 H7.5 V9.5 H0.5 Z M2.5,2.5 V0.5 H9.5 V7.5 H7.5" : "M0.5,0.5 H9.5 V9.5 H0.5 Z");
         MaximizeButton[ShownWords.NameProperty] = maximized ? WindowWords.Restore : WindowWords.Maximize;
@@ -83,16 +89,17 @@ public partial class MainWindow
         Root.Margin = new Thickness(framed ? LinuxEdge : 0);
     }
 
-    /// <summary>macOS's traffic lights drawn into the window where macOS draws them, for a screenshot
-    /// (<c>--window-buttons</c>), since the headless platform draws no system chrome; false where there are none to draw:
-    /// Windows' and Linux's are the bar's own, and full screen hides macOS's.</summary>
+    /// <summary>macOS's traffic lights drawn into the window where macOS draws them, at the system's scale whatever the
+    /// display scale, for a screenshot (<c>--window-buttons</c>), since the headless platform draws no system chrome; false
+    /// where there are none to draw: Windows' and Linux's are the bar's own, and full screen hides macOS's.</summary>
     public bool DrawTrafficLights()
     {
         if (!ShowsTrafficLights)
         {
             return false;
         }
-        Root.Children.Add(new TrafficLights());
+        double scale = settingsStore.Effective.DisplayScale;
+        Root.Children.Add(new TrafficLights { RenderTransform = new ScaleTransform(1 / scale, 1 / scale), RenderTransformOrigin = RelativePoint.TopLeft });
         return true;
     }
 

@@ -98,9 +98,14 @@
         <note>Settings row label: DisplayScale.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleNote">
-        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen.</source>
-        <target state="translated" state-qualifier="leveraged-mt">विंडो सब कुछ कितना बड़ा बनाती है: मेनू, टूल विंडो, टैब, संवाद बॉक्स, पॉपअप, एडिटर और आइकन, सिस्टम के अपने डिस्प्ले स्केलिंग के ऊपर। 100% Passenger का अपना आकार है; घनी स्क्रीन के लिए 125% या 150% ठीक रहता है।</target>
-        <note>Settings row note: DisplayScale.</note>
+        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen, and 80% or 90% fits more on a large one. It {least}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">विंडो सब कुछ कितना बड़ा बनाती है: मेनू, टूल विंडो, टैब, संवाद बॉक्स, पॉपअप, एडिटर और आइकन, सिस्टम के अपने डिस्प्ले स्केलिंग के ऊपर। 100% Passenger का अपना आकार है; घनी स्क्रीन के लिए 125% या 150% ठीक रहता है, और बड़ी स्क्रीन पर 80% या 90% ज़्यादा दिखाता है। डिस्प्ले स्केल {least}।</target>
+        <note>Settings row note: DisplayScale; {least} is the clause DisplayScaleLeast, saying how low the display scale goes and why, said here of the display scale (“It”).</note>
+      </trans-unit>
+      <trans-unit id="DisplayScaleLeast">
+        <source>goes no lower than {least}: below it the smallest words lose their letters' shapes on a screen the system does not scale</source>
+        <target state="translated" state-qualifier="leveraged-mt">{least} से नीचे नहीं जाता: इससे छोटा करने पर, जिस स्क्रीन को सिस्टम स्केल नहीं करता उस पर सबसे छोटे शब्दों के अक्षरों का आकार बिगड़ जाता है</target>
+        <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarLabel">
         <source>Show main menu as a menu bar</source>
@@ -1373,8 +1378,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleWords">
-        <source>display scale zoom font size bigger larger interface ui accessibility dpi hidpi 4k monitor percent</source>
-        <target state="translated" state-qualifier="leveraged-mt">डिस्प्ले स्केल ज़ूम फ़ॉन्ट आकार बड़ा इंटरफ़ेस सुलभता मॉनिटर प्रतिशत</target>
+        <source>display scale zoom font size bigger larger smaller interface ui accessibility dpi hidpi 4k monitor percent</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिस्प्ले स्केल ज़ूम फ़ॉन्ट आकार बड़ा छोटा इंटरफ़ेस सुलभता मॉनिटर प्रतिशत</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarWords">

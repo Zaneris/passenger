@@ -58,7 +58,7 @@ public sealed class SettingsTests : IDisposable
     {
         Flow.StepApart<SettingsTests>("display scale applies to open windows and popups and is kept", t => t.Display_scale_applies_to_open_windows_and_popups_and_is_kept());
         Flow.StepApart<SettingsTests>("a display scale is chosen from a list that closes and every window holds its layout and its screen at each", t => t.A_display_scale_is_chosen_from_a_list_that_closes_and_every_window_holds_its_layout_and_its_screen_at_each());
-        Flow.StepApart<SettingsTests>("display scale outside its range still opens usable settings (0, 1)", t => t.Display_scale_outside_its_range_still_opens_usable_settings(0, 1));
+        Flow.StepApart<SettingsTests>("display scale outside its range still opens usable settings (0, 0.75)", t => t.Display_scale_outside_its_range_still_opens_usable_settings(0, Declared.LeastDisplayScale));
         Flow.StepApart<SettingsTests>("display scale outside its range still opens usable settings (10, 3)", t => t.Display_scale_outside_its_range_still_opens_usable_settings(10, 3));
         Flow.StepApart<SettingsTests>("old terminal settings and an unavailable font keep a usable default", t => t.Old_terminal_settings_and_an_unavailable_font_keep_a_usable_default());
     }
@@ -475,8 +475,9 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>A display scale is chosen from a list of sizes that closes as the pointer chooses one, so the size the
     /// window then takes moves nothing the pointer is on, each choice landing where a spin box's arrows moved out from under
-    /// it; at each the main window holds its layout's smallest width and height (640 by 500 units of content however large
-    /// they are drawn), and the Settings dialog, grown with its content, stays on its screen by the windows' one rule.</summary>
+    /// it; the list goes down to 75%, where the smallest words still read, and no lower. At each the list's own popup and the
+    /// dialog take the scale, the main window holds its layout's smallest width and height (640 by 500 units of content
+    /// however large or small they are drawn), and the Settings dialog stays on its screen by the windows' one rule.</summary>
     private void A_display_scale_is_chosen_from_a_list_that_closes_and_every_window_holds_its_layout_and_its_screen_at_each()
     {
         string file = Path.Combine(folder, "Scaled.cs");
@@ -488,28 +489,43 @@ public sealed class SettingsTests : IDisposable
             SettingsDialog dialog = window.ShowSettings();
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
+            Assert.Equal(["75%", "80%", "90%", "100%", "125%", "150%", "175%", "200%", "250%", "300%"], (string[])Editor<ComboBox>(dialog, "Display scale").ItemsSource!);
+            string least = SettingsWords.DisplayScaleLeast(Numbers.Percent(Declared.LeastDisplayScale * 100, 0)).English;
+            Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains($"It {least}.", StringComparison.Ordinal) == true),
+                $"Settings' note under Display scale does not say it {least}");
+            Assert.Equal($"Display scale 50% ({SettingsDialog.PlaceOfPage(SettingsDialog.Appearance)}) {least}",
+                Declared.DisplayScale.Refused(window.Settings, window.Settings with { DisplayScale = 0.5 }));
             Avalonia.Platform.Screen screen = dialog.Screens.ScreenFromWindow(dialog) ?? dialog.Screens.Primary!;
             Size area = screen.WorkingArea.Size.ToSize(screen.Scaling);
-            foreach ((double size, string chosen) in new[] { (1.25, "125%"), (1.5, "150%"), (2.0, "200%"), (3.0, "300%") })
+            double shown = 1;
+            foreach ((double size, string chosen) in new[] { (Declared.LeastDisplayScale, "75%"), (1.25, "125%"), (1.5, "150%"), (2.0, "200%"), (3.0, "300%") })
             {
                 ComboBox box = Editor<ComboBox>(dialog, "Display scale");
                 Ui.Click(box);
                 Assert.True(box.IsDropDownOpen, "A click on the display scale's box did not open its list");
                 ComboBoxItem item = Assert.IsType<ComboBoxItem>(box.ContainerFromIndex(Array.IndexOf((string[])box.ItemsSource!, chosen)));
+                Assert.True(Scale(item) == shown && Scale(box) == shown, $"At {SizeSetting.Percent(shown)} the list's popup was drawn at {Scale(item)} and the dialog at {Scale(box)}");
                 Ui.Click(item);
                 Assert.False(box.IsDropDownOpen, $"The list stayed open under the pointer after {chosen} was chosen");
                 Assert.Equal(size, Scale(window.EditorArea.CodeEditor));
                 Assert.Equal(chosen, Editor<ComboBox>(dialog, "Display scale").SelectedItem);
+                shown = size;
 
                 Assert.True(window.MinWidth == Math.Min(MainWindow.SmallestWidth * size, area.Width) && window.MinHeight == Math.Min(MainWindow.SmallestHeight * size, area.Height),
                     $"At {chosen} the main window's least size was {window.MinWidth}x{window.MinHeight} on a {area} screen");
-                window.Width = MainWindow.SmallestWidth;
+                window.Width = window.MinWidth;
                 Ui.Settle();
                 Control content = window.GetVisualDescendants().OfType<LayoutTransformControl>().First().Child!;
                 Assert.True(content.Bounds.Width >= Math.Min(MainWindow.SmallestWidth, Math.Floor(area.Width / size)),
-                    $"At {chosen} the main window made {MainWindow.SmallestWidth} wide laid its content out {content.Bounds.Width} units wide");
+                    $"At {chosen} the main window made its least width, {window.MinWidth}, laid its content out {content.Bounds.Width} units wide");
                 PixelRect frame = new(dialog.Position, PixelSize.FromSize(dialog.FrameSize ?? dialog.ClientSize, dialog.DesktopScaling));
                 Assert.True(screen.WorkingArea.Contains(frame), $"At {chosen} the Settings dialog's frame {frame} left the screen's working area {screen.WorkingArea}");
+                if (window.TitleBarMerged && OperatingSystem.IsMacOS())
+                {
+                    double barStart = window.FindControl<Control>("ToolbarContent")!.TranslatePoint(default, window)!.Value.X;
+                    Assert.True(barStart >= TrafficLights.Button(2).Right,
+                        $"At {chosen} the toolbar's widgets began {barStart} points in, under macOS's traffic lights, drawn at the system's scale and ending {TrafficLights.Button(2).Right} in");
+                }
             }
             dialog.Close();
             Ui.Settle();

@@ -98,9 +98,14 @@
         <note>Settings row label: DisplayScale.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleNote">
-        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen.</source>
-        <target state="translated" state-qualifier="leveraged-mt">窗口绘制所有内容的大小：菜单、工具窗口、选项卡、对话框、弹出窗口、编辑器和图标，叠加在系统自身的显示缩放之上。100% 是 Passenger 自身的大小；125% 或 150% 适合高像素密度的屏幕。</target>
-        <note>Settings row note: DisplayScale.</note>
+        <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen, and 80% or 90% fits more on a large one. It {least}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗口绘制所有内容的大小：菜单、工具窗口、选项卡、对话框、弹出窗口、编辑器和图标，叠加在系统自身的显示缩放之上。100% 是 Passenger 自身的大小；125% 或 150% 适合高像素密度的屏幕，80% 或 90% 能在大屏幕上显示更多内容。显示缩放{least}。</target>
+        <note>Settings row note: DisplayScale; {least} is the clause DisplayScaleLeast, saying how low the display scale goes and why, said here of the display scale (“It”).</note>
+      </trans-unit>
+      <trans-unit id="DisplayScaleLeast">
+        <source>goes no lower than {least}: below it the smallest words lose their letters' shapes on a screen the system does not scale</source>
+        <target state="translated" state-qualifier="leveraged-mt">最低为 {least}：低于此值，在系统未缩放的屏幕上，最小的文字笔画会糊成一团</target>
+        <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarLabel">
         <source>Show main menu as a menu bar</source>
@@ -1373,8 +1378,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleWords">
-        <source>display scale zoom font size bigger larger interface ui accessibility dpi hidpi 4k monitor percent</source>
-        <target state="translated" state-qualifier="leveraged-mt">显示缩放 缩放 字号 放大 更大 界面 辅助功能 无障碍 高分屏 显示器 百分比</target>
+        <source>display scale zoom font size bigger larger smaller interface ui accessibility dpi hidpi 4k monitor percent</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示缩放 缩放 字号 放大 缩小 更大 更小 界面 辅助功能 无障碍 高分屏 显示器 百分比</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MainMenuBarWords">

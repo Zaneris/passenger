@@ -45,9 +45,18 @@ public static class Declared
         FontChoices.Window, new(D.Appearance, SettingsWords.WindowFontFamilyLabel, SettingsWords.WindowFontFamilyWords,
             SettingsWords.WindowFontFamilyNote));
 
-    public static readonly SizeSetting DisplayScale = new(s => s.DisplayScale, (s, v) => s with { DisplayScale = double.IsFinite(v) ? v : 1 }, [1, 1.25, 1.5, 1.75, 2, 2.5, 3],
+    /// <summary>The least display scale: there, on a screen the system draws at 100%, the lowercase of the type ramp's
+    /// smallest steps (<see cref="TypeRamp.Badge"/>'s bold m, <see cref="TypeRamp.Caption"/>'s e, a and s) still stands five
+    /// pixels high, each stroke and counter a pixel of its own; any smaller and their counters fill in.</summary>
+    public const double LeastDisplayScale = 0.75;
+
+    public static readonly SizeSetting DisplayScale = new(s => s.DisplayScale, (s, v) => s with { DisplayScale = double.IsFinite(v) ? v : 1 },
+        [LeastDisplayScale, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
         new(D.Appearance, SettingsWords.DisplayScaleLabel, SettingsWords.DisplayScaleWords,
-            SettingsWords.DisplayScaleNote));
+            SettingsWords.DisplayScaleNote(BelowLeastScale)), BelowLeastScale);
+
+    /// <summary>Why the display scale goes no lower than the type ramp's least, which its note and its refusal both say.</summary>
+    private static Words BelowLeastScale => SettingsWords.DisplayScaleLeast(Numbers.Percent(LeastDisplayScale * 100, 0));
 
     public static readonly ToggleSetting MainMenuBar = new(s => s.MainMenuBar, (s, v) => s with { MainMenuBar = v },
         new(D.LayoutPage, SettingsWords.MainMenuBarLabel, SettingsWords.MainMenuBarWords,
