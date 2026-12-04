@@ -236,6 +236,7 @@ public sealed partial class CodeEditor
         {
             FollowVimMode();
         }
+        SelectionSet before = selections;
         IReadOnlyList<EditPlan> edits = result.Edits ?? [];
         bool oneStep = !entering && was is not (VimMode.Insert or VimMode.Replace) && edits.Count > 1;
         if (oneStep)
@@ -256,6 +257,11 @@ public sealed partial class CodeEditor
         if (edits.Count == 0 && result.Selections is { } moved)
         {
             Selections = moved;
+        }
+        if (result.TakesStep && result.ChangesNothing)
+        {
+            // A change of nothing is a step of undo all the same, which typing joins where it began insert mode.
+            document.Unchanged(before, selections, StepOf(EditKind.Other));
         }
         if (!entering && vim?.Mode != was)
         {
@@ -291,6 +297,23 @@ public sealed partial class CodeEditor
             VimAsked?.Invoke(this, asked);
         }
         FollowVimComposing();
+    }
+
+    /// <summary>Vim's words for the undo or redo just done in normal mode, as Vim says them: what it took back or made
+    /// again (<paramref name="done"/>), or that there was nothing to.</summary>
+    private void SayVimUndid(bool redo, bool done)
+    {
+        if (vim is null)
+        {
+            return;
+        }
+        Words said = redo ? VimWords.AtNewestChange : VimWords.AtOldestChange;
+        if (done && vimView?.Change is { } change && TextDocument.StepOf(change.Step) is (long number, long time))
+        {
+            TimeSpan ago = System.Diagnostics.Stopwatch.GetElapsedTime(time);
+            said = vim.Undid(change, number, ago, DateTime.Now - ago);
+        }
+        VimSaid?.Invoke(this, new VimMessage(said, Error: false));
     }
 
     /// <summary>An input method composes in insert mode and on the command line alone, never at normal mode's commands; a
@@ -537,6 +560,9 @@ public sealed partial class CodeEditor
 
         public object? UndoStep => editor.document.NextUndo;
 
+        /// <summary>The host's last change apart from Vim mode's keys, not yet taken (<see cref="TakeChange"/>).</summary>
+        public VimHostChange? Change => hostChange;
+
         public VimHostChange? TakeChange()
         {
             VimHostChange? taken = hostChange;
@@ -549,6 +575,14 @@ public sealed partial class CodeEditor
         public void Heard(DocumentChangedEventArgs change, bool own) =>
             hostChange = own ? null : new VimHostChange(change.Before, change.Edits, change.After, change.Reason,
                 change.Reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo);
+
+        /// <summary>An undo or redo of a step that changed nothing, which raises no change: kept for Vim mode as one of no
+        /// edits, as <see cref="Heard"/> keeps a change.</summary>
+        public void HeardUnchanged(ChangeReason reason, bool own)
+        {
+            TextSnapshot text = editor.document.Snapshot;
+            hostChange = own ? null : new VimHostChange(text, [], text, reason, reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo);
+        }
 
         /// <summary>The lines the editor's folds hide in the text it shows; none in any other.</summary>
         public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text) => ReferenceEquals(text, editor.document.Snapshot) ? editor.Folding.Hidden : [];

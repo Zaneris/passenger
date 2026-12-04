@@ -27,7 +27,7 @@ public sealed class VimModeTests : IDisposable
     [AvaloniaFact]
     public void Vim_mode_takes_its_keys_in_the_window_and_its_changes_are_the_windows_own() => Cases.All(
         ("normal mode's keys move and delete, only insert mode types, and the status bar says the mode", Vim_mode_takes_normal_modes_keys_types_only_in_insert_mode_and_says_its_mode),
-        ("an insert session is one step of undo, undo leaves the caret on a character, and undo and redo mark [ ] as Vim's",
+        ("an insert session is one step of undo, undo leaves the caret on a character, undo and redo mark [ ] as Vim's, and a change of nothing is a step",
             An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
@@ -255,7 +255,8 @@ public sealed class VimModeTests : IDisposable
     }
 
     /// <summary>What insert mode types, Enter and Backspace included, is one step of undo however long it took, from the
-    /// key that began it (o opening its line too) to Escape; the caret undo puts back stands on a character.</summary>
+    /// key that began it (o opening its line too) to Escape; the caret undo puts back stands on a character; a change of
+    /// nothing is a step of its own, and u and CTRL-R say what they took back or made again as Vim's do.</summary>
     private void An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character()
     {
         (MainWindow window, CodeEditor editor) = Open("alpha\nomega\n");
@@ -290,6 +291,16 @@ public sealed class VimModeTests : IDisposable
             Keys(window, "`]");
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
             Assert.Equal(("NORMAL", "3:1"), Status(window));
+            // A change of nothing is a step of undo all the same, as Vim's: u takes it back, not the change before, saying so as Vim does.
+            Keys(window, "A!<Esc>0<<u");
+            Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega!\n", () => $"u after a shift of nothing took back the change before it, leaving \"{Text(editor)}\"");
+            Assert.Matches(@"^1 change; before #\d+  \d+ seconds? ago$", StatusWords(window));
+            Keys(window, "uuu");
+            Ui.WaitFor(() => Text(editor) == "alpha\nomega\n", () => $"u left \"{Text(editor)}\"");
+            Assert.Equal("Already at oldest change", StatusWords(window));
+            Ui.Press(window, "control R");
+            Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
+            Assert.Matches(@"^1 more line; after #\d+  \d+ seconds? ago$", StatusWords(window));
         }
         finally
         {

@@ -282,6 +282,56 @@
         <target state="translated" state-qualifier="leveraged-mt">{substitutions, plural, one {# substituição} many {# de substituições} other {# substituições}} em {lines, plural, one {# linha} many {# de linhas} other {# linhas}}</target>
         <note>What Vim mode says, as Vim does, after :s changed more than two lines: {substitutions} how many replacements, {lines} on how many lines.</note>
       </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{what}; before #{change}  {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}; antes de #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after u took a change back: {what} how many lines came or went, or how many lines changed; {change} the number of the change taken back, as written after #; {when} when it was made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="RedoneAfter">
+        <source>{what}; after #{change}  {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}; depois de #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R made a change again: {what} how many lines came or went, or how many lines changed; {change} the number of the change made again, as written after #; {when} when it was first made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="MoreLines">
+        <source>{count, plural, one {# more line} other {# more lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# linha a mais} many {# de linhas a mais} other {# linhas a mais}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines more than before.</note>
+      </trans-unit>
+      <trans-unit id="FewerLines">
+        <source>{count, plural, one {# line less} other {# fewer lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# linha a menos} many {# de linhas a menos} other {# linhas a menos}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines fewer than before.</note>
+      </trans-unit>
+      <trans-unit id="LinesChanged">
+        <source>{count, plural, one {# change} other {# changes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# alteração} many {# de alterações} other {# alterações}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has as many lines as before: how many lines the change spans, one where it changed nothing.</note>
+      </trans-unit>
+      <trans-unit id="SecondsAgo">
+        <source>{seconds, plural, one {# second ago} other {# seconds ago}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{seconds, plural, one {há # segundo} many {há # de segundos} other {há # segundos}}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, as Vim does, for a change under 100 seconds old.</note>
+      </trans-unit>
+      <trans-unit id="ChangedAt">
+        <source>{at, time, medium}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of today 100 seconds old or more: its time.</note>
+      </trans-unit>
+      <trans-unit id="ChangedOn">
+        <source>{day, date, short} {at, time, medium}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{day, date, short} {at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of an earlier day: its date ({day}) and time ({at}).</note>
+      </trans-unit>
+      <trans-unit id="AtOldestChange">
+        <source>Already at oldest change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já na alteração mais antiga</target>
+        <note>What Vim mode says, as Vim does, after u with no change left to take back.</note>
+      </trans-unit>
+      <trans-unit id="AtNewestChange">
+        <source>Already at newest change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já na alteração mais recente</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R with no change taken back to make again.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

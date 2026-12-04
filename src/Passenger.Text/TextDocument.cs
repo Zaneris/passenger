@@ -126,6 +126,10 @@ public sealed class TextDocument
     /// <summary>The step the next <see cref="Redo"/> makes again, or null, as <see cref="NextUndo"/> is.</summary>
     public object? NextRedo => redo.Count > 0 ? redo[^1] : null;
 
+    /// <summary>A step's number, counting from one as steps are made (<see cref="NextUndo"/>, <see cref="NextRedo"/>), and
+    /// when its last edit was, a timestamp of Stopwatch's; null for anything that is no step.</summary>
+    public static (long Number, long Time)? StepOf(object? step) => step is UndoEntry entry ? (entry.Id, entry.Time) : null;
+
     /// <summary>How many anchors the document carries.</summary>
     public int Anchors => anchors.Count;
 
@@ -191,6 +195,20 @@ public sealed class TextDocument
         }
         mergeBroken = false;
         Raise(before, after, sorted, ChangeReason.Edit);
+    }
+
+    /// <summary>A step of undo that changes nothing, as a command that ran over text it left as it was takes one: undo and
+    /// redo take it back and make it again, changing nothing and raising no change, and an edit of its kind may join it
+    /// as it joins any step; none while <see cref="IsReadOnly"/>.</summary>
+    public void Unchanged(SelectionSet selectionsBefore, SelectionSet selectionsAfter, EditKind kind = EditKind.Other)
+    {
+        if (IsReadOnly)
+        {
+            return;
+        }
+        DropRedo();
+        Keep(new UndoEntry(++lastId, kind, Carried(selectionsBefore), selectionsAfter, Stopwatch.GetTimestamp(), [], []));
+        mergeBroken = false;
     }
 
     /// <summary>Changes the text, or only something kept beside it (how its file is stored), as an undoable step of its

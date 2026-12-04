@@ -134,16 +134,21 @@ public sealed partial class CodeEditor
             case EditorActions.Copy:
                 CopyToClipboard();
                 return true;
-            case EditorActions.Undo:
-                if (document.Undo() is { } before)
+            case EditorActions.Undo or EditorActions.Redo:
+                bool redo = action == EditorActions.Redo;
+                bool own = followingVim || vim is not { Mode: VimMode.Normal };
+                SelectionSet? carets = redo ? document.Redo() : document.Undo();
+                if (carets is not null)
                 {
-                    SetSelectionsQuietly(before);
+                    SetSelectionsQuietly(carets);
+                    if (ReferenceEquals(text, document.Snapshot))
+                    {
+                        vimView?.HeardUnchanged(redo ? ChangeReason.Redo : ChangeReason.Undo, own);
+                    }
                 }
-                return true;
-            case EditorActions.Redo:
-                if (document.Redo() is { } after)
+                if (!own)
                 {
-                    SetSelectionsQuietly(after);
+                    SayVimUndid(redo, done: carets is not null);
                 }
                 return true;
         }

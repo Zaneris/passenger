@@ -168,6 +168,17 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// command of several edits begins or ends.</summary>
     public void BreakUndo() => marked?.Text.BreakUndoGroup();
 
+    /// <summary>A step of undo of nothing in the history held, as an editor takes one for a change that changed nothing
+    /// (<see cref="VimResult.TakesStep"/>).</summary>
+    public void Unchanged(EditKind kind)
+    {
+        if (marked is { } held)
+        {
+            hostChange = null;
+            held.Text.Unchanged(SelectionSet.Single(0), SelectionSet.Single(0), kind);
+        }
+    }
+
     /// <summary>The host's undo: the last step of the history taken back, the folds and marks carried through it as an
     /// editor carries them, and the change given to Vim mode at its next key (<see cref="TakeChange"/>); the text it leaves,
     /// null where there is nothing to undo or no history is held.</summary>
@@ -209,6 +220,12 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         if (change is not null)
         {
             Heard(held, change);
+        }
+        else
+        {
+            // A step of nothing taken back or made again raises no change: Vim mode is given one of no edits.
+            TextSnapshot now = held.Text.Snapshot;
+            hostChange = new VimHostChange(now, [], now, redo ? ChangeReason.Redo : ChangeReason.Undo, redo ? held.Text.NextUndo : held.Text.NextRedo);
         }
         return held.Text.Snapshot;
     }

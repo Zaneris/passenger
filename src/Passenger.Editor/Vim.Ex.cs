@@ -146,6 +146,7 @@ public sealed partial class Vim
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
                 VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], name[0] == '>', view, name.Length, caretAtLast: true);
                 TakenMarks(">", [shifted], text, moved, given: 0);
+                stepTaken = true;
                 if (moved.Edit is { } shift)
                 {
                     return new VimResult(true, Edits: [OnFirstNonBlank(text, shift, end)]);
@@ -176,7 +177,7 @@ public sealed partial class Vim
         Land(text, selections, view);
         VimResult result = OneEx(line, text, selections, view);
         Registers.LastCommand = typed;
-        return result;
+        return Stepped(result);
     }
 
     /// <summary>A command line's commands, parted at each '|' after their ranges as Vim parts them: one that takes '|' as

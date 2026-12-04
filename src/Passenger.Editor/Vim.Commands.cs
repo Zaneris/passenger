@@ -424,7 +424,8 @@ public sealed partial class Vim
         return new VimResult(true, stays ? selections : selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)));
     }
 
-    /// <summary>A change made, kept for . to make again; nothing changed where there is no plan.</summary>
+    /// <summary>A change made, kept for . to make again and a step of undo whatever it changed; nothing changed where
+    /// there is no plan.</summary>
     private VimResult Changed(Command command, EditPlan? plan)
     {
         if (plan is null)
@@ -432,6 +433,7 @@ public sealed partial class Vim
             return VimResult.Held;
         }
         Remember(command);
+        stepTaken = true;
         return new VimResult(true, Edits: [plan]);
     }
 

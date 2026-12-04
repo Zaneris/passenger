@@ -597,6 +597,14 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "    seven eight"], 2, 8, "Ra<CR>b<Esc>"),
         Pressing(["one two three", "  four five six", "    seven eight"], 3, 3, "R<CR><CR>x<Esc>"),
         Pressing(["one two three", "  four five six", "    seven eight"], 2, 15, "Ra<CR><Esc>"),
+        // A change of nothing is a step of undo of its own, u taking it back and not the change before, joined by what a change types; a delete to an empty line's end ($) takes none.
+        Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0<<ugg"),
+        Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jxugg"),
+        Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0Xugg"),
+        Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jDugg"),
+        Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jcwX<Esc>uugg"),
+        Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0<<j.uugg"),
+        Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>3<<ugg`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1211,7 +1219,8 @@ public sealed partial class VimTests
 
     /// <summary>What Vim mode did applied to the text, its marks carried through the edits as an editor's anchors are and
     /// its steps of undo kept as an editor keeps them: apart where the mode changes (<paramref name="was"/> to
-    /// <paramref name="now"/>) and for a normal-mode command of several edits, insert mode's joined into one.</summary>
+    /// <paramref name="now"/>) and for a normal-mode command of several edits, insert mode's joined into one, a change of
+    /// nothing a step all the same.</summary>
     private static (TextSnapshot, SelectionSet) Applied(VimResult result, TextSnapshot text, SelectionSet carets, VimTextView view,
         VimMode was = VimMode.Normal, VimMode now = VimMode.Normal)
     {
@@ -1226,6 +1235,10 @@ public sealed partial class VimTests
         {
             (text, carets) = (text.Apply(edit.Edits), edit.Selections);
             view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind);
+        }
+        if (result.TakesStep && result.ChangesNothing)
+        {
+            view.Unchanged(now == VimMode.Insert ? EditKind.Joined : EditKind.Other);
         }
         if (oneStep || (!entering && now != was))
         {

@@ -210,6 +210,8 @@ public sealed partial class Vim
         }
         VimRegister taken = TakenBy(text, stretches, block, lines, view.Indent.TabWidth);
         actedOnNothing = true;
+        // Any operator is a step of undo but a yank, = (the host's layout), and a delete of nothing to an empty line's end ($).
+        stepTaken |= op is not ("y" or "=") && !(op == "d" && stretches.All(t => !t.Lines && t.End == t.Start && t.Inclusive && VimMotions.LineOf(text, t.Start).Length == 0));
         VimResult result = op switch
         {
             "d" => Delete(text, selections, stretches),

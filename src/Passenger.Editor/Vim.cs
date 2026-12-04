@@ -45,8 +45,15 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// <summary>Where the caret jumped from, for the host's places (Back and Forward).</summary>
     public int? JumpedFrom { get; init; }
 
+    /// <summary>A change Vim's undo takes a step for whatever it changed: where <see cref="Edits"/> change no text, the
+    /// host takes a step of nothing (<see cref="TextDocument.Unchanged"/>), so the next undo takes that back.</summary>
+    public bool TakesStep { get; init; }
+
     /// <summary>The last of <see cref="Edits"/>, or null with none.</summary>
     public EditPlan? Edit => Edits is { Count: > 0 } edits ? edits[^1] : null;
+
+    /// <summary>Whether <see cref="Edits"/> change no text: none given, or each an edit of nothing.</summary>
+    public bool ChangesNothing => Edits is null || Edits.All(plan => plan.Edits.All(edit => edit.Length == 0 && edit.Text.Length == 0));
 }
 
 /// <summary>Vim's normal and insert modes as a function from keys to what the editor does, knowing nothing of the window.
@@ -152,6 +159,11 @@ public sealed partial class Vim(VimRegisters registers)
     /// key knows whether its change made a step of its own.</summary>
     private object? stepBefore;
 
+    /// <summary>Set where the command under way ran as a change, which Vim's undo takes a step for whatever it changed
+    /// (<see cref="VimResult.TakesStep"/>): an operator but a yank over what its motion took, a ~, r or J done, a shift
+    /// of lines; a motion that fails, or an insert that types nothing, takes none.</summary>
+    private bool stepTaken;
+
     /// <summary>Set where = asked the host to lay lines out, till a change the host made comes (<see cref="LaidOut"/>).</summary>
     private bool layoutAsked;
 
@@ -172,7 +184,22 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Set while the host presses a macro's or :normal's keys, which q records none of.</summary>
     public bool Playing { get; set; }
 
-    public VimResult Press([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView? view = null)
+    public VimResult Press([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView? view = null) =>
+        Stepped(PressKey(key, text, selections, view));
+
+    /// <summary>A result marked as a step of undo where the command it ends ran as a change (<see cref="stepTaken"/>);
+    /// while . presses a change's keys, the mark waits for the result it makes.</summary>
+    private VimResult Stepped(VimResult result)
+    {
+        if (replaying || !stepTaken)
+        {
+            return result;
+        }
+        stepTaken = false;
+        return result with { TakesStep = true };
+    }
+
+    private VimResult PressKey(string key, TextSnapshot text, SelectionSet selections, IVimView? view)
     {
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
@@ -840,15 +867,15 @@ public sealed partial class Vim(VimRegisters registers)
         }
         landing.Clear();
         KeepUndoLines(view);
-        if (view.TakeChange() is { } change && ReferenceEquals(change.After, text) && change.Edits.Count > 0)
+        if (view.TakeChange() is { } change && ReferenceEquals(change.After, text))
         {
-            if (change.Reason == ChangeReason.Edit)
+            if (change.Reason != ChangeReason.Edit)
+            {
+                Undone(change, text, text.GetLineFromOffset(selections.Primary.Caret), view);
+            }
+            else if (change.Edits.Count > 0)
             {
                 LaidOut(change, text, view);
-            }
-            else
-            {
-                Undone(change, text, view);
             }
         }
     }
@@ -871,8 +898,9 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>[ ] and . after the host's undo or redo, as Vim's after its own: [ and . at the first line it put back or
     /// made again, [ at the line above where that was whole lines at the text's end, ] at its last; each at its line's
     /// start, . taken away past the text's end. Where Vim mode made the step, the lines Vim's undo keeps for it
-    /// (<see cref="StepLines"/>); else what its edits put back or made (<see cref="UndoneLines"/>).</summary>
-    private void Undone(VimHostChange change, TextSnapshot text, IVimView view)
+    /// (<see cref="StepLines"/>); else what its edits put back or made (<see cref="UndoneLines"/>), a step of nothing's
+    /// the caret's line (<paramref name="caretLine"/>).</summary>
+    private void Undone(VimHostChange change, TextSnapshot text, int caretLine, IVimView view)
     {
         layoutAsked = false;
         bool redo = change.Reason == ChangeReason.Redo;
@@ -880,7 +908,8 @@ public sealed partial class Vim(VimRegisters registers)
         int more = after - before;
         (int first, int last, int wasFirst, int wasLast) = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? kept)
             ? redo ? (kept.First, kept.Last + more, kept.First, kept.Last) : (kept.First, kept.Last, kept.First, kept.Last - more)
-            : UndoneLines(change, text);
+            : change.Edits.Count > 0 ? UndoneLines(change, text)
+            : (caretLine, caretLine, caretLine, caretLine);
         // Whole lines taken from or put at the text's end mark the line above them too.
         bool atEnd = last < first ? first > after : wasLast < wasFirst && last >= after && wasFirst > before;
         int top = Math.Clamp(atEnd ? first - 1 : first, 0, after);
@@ -894,6 +923,23 @@ public sealed partial class Vim(VimRegisters registers)
         {
             view.SetMark('.', text.GetLineStart(first), text);
         }
+    }
+
+    /// <summary>What Vim says of the host's undo or redo, as its own says it: how many lines came or went, else how many
+    /// lines the change spans (those Vim's undo keeps, <see cref="StepLines"/>, one for a step of nothing), the step's
+    /// number (<paramref name="number"/>), and when it was made, under 100 seconds ago in seconds, else its time (and an
+    /// earlier day's date).</summary>
+    public Words Undid(VimHostChange change, long number, TimeSpan ago, DateTime at)
+    {
+        int more = VimMotions.LastLine(change.After, breakEnds) - VimMotions.LastLine(change.Before, breakEnds);
+        int spans = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? kept) ? kept.Last - kept.First + 1
+            : change.Edits.Count > 0 ? UndoneLines(change, change.After) is var (first, last, _, _) ? last - first + 1 : 1
+            : 1;
+        Words what = more > 0 ? VimWords.MoreLines(more) : more < 0 ? VimWords.FewerLines(-more) : VimWords.LinesChanged(Math.Max(1, spans));
+        Words when = ago.TotalSeconds < 100 ? VimWords.SecondsAgo(Math.Floor(ago.TotalSeconds))
+            : at.Date == DateTime.Today ? VimWords.ChangedAt(at) : VimWords.ChangedOn(at, at);
+        Words numbered = Words.Verbatim(number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return change.Reason == ChangeReason.Redo ? VimWords.RedoneAfter(what, numbered, when) : VimWords.UndoneBefore(what, numbered, when);
     }
 
     /// <summary>The lines a change's edits made in its text, <paramref name="text"/>, from the first to the last, and the

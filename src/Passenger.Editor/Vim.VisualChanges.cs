@@ -149,8 +149,9 @@ public sealed partial class Vim
             {
                 if (basic is not ("y" or "c"))
                 {
-                    // Taking nothing, the change is still the one . makes again.
+                    // Taking nothing, the change is still the one . makes again, and a step of undo.
                     Remember(acting);
+                    stepTaken = true;
                 }
                 // A block with nothing in its columns still yanks and changes, and over more than one line deletes, a piece for each line.
                 if (block && basic == "y")
@@ -166,6 +167,7 @@ public sealed partial class Vim
             if (op is ">" or "<")
             {
                 Remember(acting);
+                stepTaken = true;
                 VimResult shifted = block ? ShiftBlock(text, stretches, Math.Max(command.Count, 1), op == ">", view, top, left) : Shift(text, carets, stretches, op == ">", view, Math.Max(command.Count, 1));
                 VisualMarks(op, text, shifted);
                 return shifted;
@@ -173,6 +175,7 @@ public sealed partial class Vim
             if (op == "r")
             {
                 Remember(acting);
+                stepTaken = true;
                 VimResult replaced = ReplaceIn(text, stretches, carets, command.Argument!, view);
                 if (replaced.Edits is [{ Edits: [{ } firstPut, ..] edits }])
                 {

@@ -236,4 +236,44 @@
     <value>{substitutions, plural, one {# substitution} other {# substitutions}} on {lines, plural, one {# line} other {# lines}}</value>
     <comment>What Vim mode says, as Vim does, after :s changed more than two lines: {substitutions} how many replacements, {lines} on how many lines.</comment>
   </data>
+  <data name="UndoneBefore" xml:space="preserve">
+    <value>{what}; before #{change}  {when}</value>
+    <comment>What Vim mode says, as Vim does, after u took a change back: {what} how many lines came or went, or how many lines changed; {change} the number of the change taken back, as written after #; {when} when it was made. Two spaces before {when}, as Vim writes them.</comment>
+  </data>
+  <data name="RedoneAfter" xml:space="preserve">
+    <value>{what}; after #{change}  {when}</value>
+    <comment>What Vim mode says, as Vim does, after CTRL-R made a change again: {what} how many lines came or went, or how many lines changed; {change} the number of the change made again, as written after #; {when} when it was first made. Two spaces before {when}, as Vim writes them.</comment>
+  </data>
+  <data name="MoreLines" xml:space="preserve">
+    <value>{count, plural, one {# more line} other {# more lines}}</value>
+    <comment>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines more than before.</comment>
+  </data>
+  <data name="FewerLines" xml:space="preserve">
+    <value>{count, plural, one {# line less} other {# fewer lines}}</value>
+    <comment>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines fewer than before.</comment>
+  </data>
+  <data name="LinesChanged" xml:space="preserve">
+    <value>{count, plural, one {# change} other {# changes}}</value>
+    <comment>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has as many lines as before: how many lines the change spans, one where it changed nothing.</comment>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>{seconds, plural, one {# second ago} other {# seconds ago}}</value>
+    <comment>When a change was made, the last part of what Vim mode says after u or CTRL-R, as Vim does, for a change under 100 seconds old.</comment>
+  </data>
+  <data name="ChangedAt" xml:space="preserve">
+    <value>{at, time, medium}</value>
+    <comment>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of today 100 seconds old or more: its time.</comment>
+  </data>
+  <data name="ChangedOn" xml:space="preserve">
+    <value>{day, date, short} {at, time, medium}</value>
+    <comment>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of an earlier day: its date ({day}) and time ({at}).</comment>
+  </data>
+  <data name="AtOldestChange" xml:space="preserve">
+    <value>Already at oldest change</value>
+    <comment>What Vim mode says, as Vim does, after u with no change left to take back.</comment>
+  </data>
+  <data name="AtNewestChange" xml:space="preserve">
+    <value>Already at newest change</value>
+    <comment>What Vim mode says, as Vim does, after CTRL-R with no change taken back to make again.</comment>
+  </data>
 </root>
