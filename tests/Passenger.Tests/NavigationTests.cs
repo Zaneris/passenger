@@ -424,28 +424,31 @@ public sealed class NavigationTests : IDisposable
     }
 
     /// <summary>The toolbar's Back and Forward run their actions, each greyed while there is no place its way, its tip saying
-    /// why: both as the first file opens, Back once a second file left the first behind, Forward once Back put it ahead.</summary>
+    /// why after its name and keys: both as the first file opens, Back once a second file left the first behind, Forward
+    /// once Back put it ahead.</summary>
     private void The_toolbars_back_and_forward_step_as_their_keys_do_each_greyed_saying_why_where_there_is_no_place_its_way()
     {
         WriteFiles("A.cs", "B.cs");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         Button back = window.FindControl<Button>("BackButton")!;
         Button forward = window.FindControl<Button>("ForwardButton")!;
+        string noBack = SharedWords.Refused(ActionTips.Named(ActionTitles.Back, ActionTips.Keys(AppActions.Back)), Refusals.NoPlaceBefore).Shown;
+        string noForward = SharedWords.Refused(ActionTips.Named(ActionTitles.Forward, ActionTips.Keys(AppActions.Forward)), Refusals.NoPlaceAfter).Shown;
         FromExplorer(window, "A.cs");
         Down(window, 2);
         Ui.Settle();
-        Greyed(back, "Back: No place to go back to", "the first file opened");
-        Greyed(forward, "Forward: No place to go forward to", "the first file opened");
+        Greyed(back, noBack, "the first file opened");
+        Greyed(forward, noForward, "the first file opened");
         FromExplorer(window, "B.cs");
         Down(window, 4);
         Ui.Settle();
-        Greyed(forward, "Forward: No place to go forward to", "B.cs opened after A.cs");
+        Greyed(forward, noForward, "B.cs opened after A.cs");
         Ui.Click(back);
         Shows(window, "A.cs", 2, "The toolbar's Back from B.cs");
-        Greyed(back, "Back: No place to go back to", "Back to the first file");
+        Greyed(back, noBack, "Back to the first file");
         Ui.Click(forward);
         Shows(window, "B.cs", 4, "The toolbar's Forward after its Back");
-        Greyed(forward, "Forward: No place to go forward to", "Forward to the last file");
+        Greyed(forward, noForward, "Forward to the last file");
         Assert.True(back.IsEnabled, $"The toolbar's Back is greyed after Forward put A.cs behind again: {ToolTip.GetTip(back)}");
         window.Close();
 
