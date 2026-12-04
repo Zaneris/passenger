@@ -343,7 +343,7 @@ public partial class ManagedDebugger
             Running = EvaluationRunning,
             HoldOthers = HoldOthersDuringEvaluation,
             GoesButOn = GoesButOn,
-            HoldsAgain = HoldBegins,
+            HoldsAgain = () => HoldBegins(),
             ClearStarts = ClearStartsAsync,
             Log = logger,
             TellThreads = logger is null ? null : thread => logger(WhereThreadsStand(thread)),
@@ -365,7 +365,7 @@ public partial class ManagedDebugger
     private void QueueEvent(object? sender, CorDebugManagedCallbackEventArgs e)
     {
         // Every event comes with the program held, until a continue lets it go.
-        HoldBegins();
+        HoldBegins(heard: true);
         if (e is ExitProcessCorDebugManagedCallbackEventArgs)
         {
             _exited.Set();

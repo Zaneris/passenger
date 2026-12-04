@@ -73,6 +73,34 @@ public sealed class RecorderRingTests
             holds.Went(240);
             Assert.True(holds.Since == 250, $"A continue asked at 240 ended the hold begun at 250, which it never let go: it stands since {holds.Since}");
         }),
+        ("a continue the program was not seen running after ends its hold where it was asked once an event is heard, and where another continue lets it go first there", () =>
+        {
+            // The program ran from the continue at 200 to an event it answered after, heard at 300: its records at 250 are its own.
+            ProgramHolds ran = new();
+            ran.Stopped(100, heard: true);
+            ran.Unseen(200, []);
+            ran.Stopped(300, heard: true);
+            Assert.True(!ran.HeldAt(250, 1) && ran.Since == 300 && ran.HeldBefore(300) == 100,
+                $"A record at 250 was {(ran.HeldAt(250, 1) ? "held" : "the program's")}, {ran.HeldBefore(300)} held before 300 and the hold since {ran.Since}, where the program ran "
+                + "from the continue at 200 to the event heard at 300, its calls there its own, not the debugger's");
+            // Another stop held it past the continue at 200, which let nothing go: a stop asked settles nothing, the continue at 400 ends it.
+            ProgramHolds nested = new();
+            nested.Stopped(100, heard: true);
+            nested.Unseen(200, []);
+            nested.Stopped(250);
+            nested.Went(400);
+            nested.Stopped(500, heard: true);
+            Assert.True(nested.HeldAt(300, 1) && nested.HeldBefore(500) == 300,
+                $"Held at 300: {nested.HeldAt(300, 1)}, {nested.HeldBefore(500)} held before 500, where the program stood held from 100 to the continue at 400 that let it go");
+            // An evaluation's continue let none of the program's code run: its end, heard, ends no hold at the continue before it.
+            ProgramHolds evaluated = new();
+            evaluated.Stopped(100, heard: true);
+            evaluated.Unseen(200, []);
+            evaluated.StillHeld();
+            evaluated.Stopped(300, heard: true);
+            Assert.True(evaluated.Since == 100 && evaluated.HeldAt(250, 1),
+                $"The hold stands since {evaluated.Since}, a record at 250 {(evaluated.HeldAt(250, 1) ? "held" : "the program's")}, where an evaluation ran between, the program held throughout");
+        }),
         ("a record written within a hold, ended or under way, is the debugger's own evaluation's, one between holds the program's", () =>
         {
             ProgramHolds holds = Held((100, 300), (500, 600));

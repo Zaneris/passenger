@@ -27,14 +27,50 @@ internal sealed class ProgramHolds
     /// evaluation's end, null while it runs.</summary>
     private readonly List<(int Thread, long Start, long? End)> apart = [];
 
-    /// <summary>The program stopped at <paramref name="at"/>, for an event or a stop asked of it: a hold begins there where
-    /// none is under way.</summary>
-    public void Stopped(long at)
+    /// <summary>A continue the program was seen neither running after nor stopped since (<see cref="Unseen"/>), with the
+    /// threads an evaluation was left running on; null once an event or another continue settles it.</summary>
+    private (long Asked, int[] Apart)? unseen;
+
+    /// <summary>The program stopped at <paramref name="at"/>, for an event (<paramref name="heard"/>) or a stop asked of it: a
+    /// hold begins there where none is under way. An event is heard only once the program ran to it, so a continue it was not
+    /// seen running after let it go when it was asked.</summary>
+    public void Stopped(long at, bool heard = false)
     {
         lock (gate)
         {
             latest = Math.Max(latest, at);
+            if (heard && unseen is (long asked, int[] left) && asked < at)
+            {
+                unseen = null;
+                End(asked);
+                foreach (int thread in left)
+                {
+                    HoldApart(thread, asked);
+                }
+            }
             open ??= at;
+        }
+    }
+
+    /// <summary>A continue asked at <paramref name="asked"/> that the program was seen neither running after nor stopped
+    /// since: it ran to its next event before the continue answered (as on Linux, the event not yet heard), or another stop
+    /// still holds it. The hold under way ends there once an event is heard after it; a continue before then settles it in
+    /// its place (<see cref="Went"/>, <see cref="StillHeld"/>).</summary>
+    public void Unseen(long asked, IEnumerable<int> apartThreads)
+    {
+        lock (gate)
+        {
+            unseen = (asked, [.. apartThreads]);
+        }
+    }
+
+    /// <summary>A continue that let none of the program's own code run (an evaluation's, a queued event's): one before it
+    /// that the program was not seen running after let nothing go either.</summary>
+    public void StillHeld()
+    {
+        lock (gate)
+        {
+            unseen = null;
         }
     }
 
@@ -45,6 +81,7 @@ internal sealed class ProgramHolds
     {
         lock (gate)
         {
+            unseen = null;
             End(asked);
         }
     }
@@ -56,11 +93,18 @@ internal sealed class ProgramHolds
     {
         lock (gate)
         {
+            unseen = null;
             End(asked);
-            if (!apart.Exists(held => held.Thread == thread && held.End is null))
-            {
-                apart.Add((thread, asked, null));
-            }
+            HoldApart(thread, asked);
+        }
+    }
+
+    /// <summary>Holds <paramref name="thread"/> apart from <paramref name="asked"/>, where it is not held apart already.</summary>
+    private void HoldApart(int thread, long asked)
+    {
+        if (!apart.Exists(held => held.Thread == thread && held.End is null))
+        {
+            apart.Add((thread, asked, null));
         }
     }
 

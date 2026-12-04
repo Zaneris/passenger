@@ -22,12 +22,13 @@ public partial class ManagedDebugger
     /// where the two questions a continue asks to time one cross to the device and back.</summary>
     private bool TimesHolds => _recorder is not null || !_throughRelay;
 
-    /// <summary>The program stands held from now, for an event or a stop asked of it, where holds are timed.</summary>
-    private void HoldBegins()
+    /// <summary>The program stands held from now, for an event <paramref name="heard"/> or a stop asked of it, where holds
+    /// are timed.</summary>
+    private void HoldBegins(bool heard = false)
     {
         if (TimesHolds)
         {
-            _holds.Stopped(Stopwatch.GetTimestamp());
+            _holds.Stopped(Stopwatch.GetTimestamp(), heard);
         }
     }
 
@@ -54,8 +55,8 @@ public partial class ManagedDebugger
     /// <summary>Lets the program go (ICorDebug's Continue): where its own code runs again (no evaluation under way but one run
     /// with every thread let go), no queued event handed over in its place and no other stop holding it, its hold ends as the
     /// continue is asked, where holds are timed, each thread an evaluation was left running on held apart. A continue may answer
-    /// once the program has run to its next event (on Linux), which held it again. With nothing recorded, whose records alone
-    /// ask when each hold was, the holds are summed as they end.</summary>
+    /// once the program ran to its next event (on Linux), heard then or later (<see cref="ProgramHolds.Unseen"/>). With nothing
+    /// recorded, whose records alone ask when each hold was, the holds are summed as they end.</summary>
     private int TryContinueProgram(ICorDebugProcess process)
     {
         bool lets = TimesHolds && (!EvalStatus.IsRunning || EvalStatus.LetThreadsRun) && !(process.TryHasQueuedCallbacks(null!, out bool queued) is Cor.S_OK && queued);
@@ -72,6 +73,14 @@ public partial class ManagedDebugger
             {
                 _holds.Fold();
             }
+        }
+        else if (lets && result is Cor.S_OK)
+        {
+            _holds.Unseen(asked, EvalStatus.Abandoned.Keys);
+        }
+        else if (TimesHolds)
+        {
+            _holds.StillHeld();
         }
         return result;
     }
