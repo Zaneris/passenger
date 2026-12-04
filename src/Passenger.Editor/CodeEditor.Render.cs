@@ -289,9 +289,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The line under an error, a warning or a suggestion, each its own shape as well as its colour
-    /// (<see cref="Underlines"/>); unnecessary code is faded by laying the background over it, half see-through, and so is
-    /// a marker's own <see cref="Marker.Faded"/> text under its line.</summary>
-    private void DrawMarkers(DrawingContext context, LineView view, Gap[] gaps, double left, double y, double clipLeft, double clipRight)
+    /// (<see cref="Underlines"/>), on a line one reaches from the lines above from the line's code on, never through its
+    /// indent; unnecessary code is faded by laying the background over it, half see-through, and so is a marker's own
+    /// <see cref="Marker.Faded"/> text under its line.</summary>
+    private void DrawMarkers(DrawingContext context, TextSnapshot text, LineView view, Gap[] gaps, double left, double y, double clipLeft, double clipRight)
     {
         RowSpan span = view.Span;
         MarkerList markers = decorations.Markers;
@@ -309,6 +310,16 @@ public sealed partial class CodeEditor
             }
             int from = Math.Max(marker.Range.Start, span.Start) - span.Start;
             int to = Math.Min(marker.Range.End, span.End) - span.Start;
+            if (marker.Range.Start < span.Start && span.Row == 0)
+            {
+                int code = TextNavigation.IndentEnd(text, text.GetLine(span.Line)) - span.Start;
+                if (code >= to)
+                {
+                    // A line it reaches only in its indent, or a blank one, has nothing of it to underline.
+                    continue;
+                }
+                from = code;
+            }
             double x1 = left + XWith(view, gaps, from);
             double x2 = left + XWith(view, gaps, to, afterHints: false);
             if (x2 - x1 < metrics.CharWidth / 2)

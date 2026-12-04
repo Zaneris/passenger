@@ -375,7 +375,7 @@ public sealed partial class CodeEditor
             DrawWithHints(context, view, gaps, from, y);
         }
         DrawLinks(context, text, view, gaps, from, y);
-        DrawMarkers(context, view, gaps, from, y, gutter, width);
+        DrawMarkers(context, text, view, gaps, from, y, gutter, width);
         DrawFaded(context, view, gaps, from, y);
         if (!span.IsLast)
         {

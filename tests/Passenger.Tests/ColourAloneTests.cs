@@ -27,6 +27,7 @@ public sealed class ColourAloneTests
     [AvaloniaFact]
     public void Each_state_inks_its_own_line_shape_or_sign_in_one_colour_in_the_gutter_the_stripe_a_diff_and_the_tests() => Cases.All(
         ("An error a warning and a suggestion ink different lines in one colour", An_error_a_warning_and_a_suggestion_ink_different_lines_in_one_colour),
+        ("A suggestion over several lines inks each line's code and none of its indent", A_suggestion_over_several_lines_inks_each_lines_code_and_none_of_its_indent),
         ("The gutters added changed conflicted and deleted marks ink different shapes in one colour", The_gutters_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour),
         ("A diffs added removed changed and conflicted lines ink different signs in one colour", A_diffs_added_removed_changed_and_conflicted_lines_ink_different_signs_in_one_colour),
         ("A tests marks before its run passed failed and running ink different shapes in one colour", A_tests_marks_before_its_run_passed_failed_and_running_ink_different_shapes_in_one_colour),
@@ -44,6 +45,28 @@ public sealed class ColourAloneTests
             editor.SetMarkers([new Marker(new TextRange(0, 20), kind, "said")]);
             return (kind.ToString(), Inked(rig, () => under));
         }), "the lines under code");
+    }
+
+    /// <summary>A suggestion's dots over several lines run under each line after its first from its code on, never through
+    /// the indent before it, and under a blank line among them not at all (#2642).</summary>
+    private void A_suggestion_over_several_lines_inks_each_lines_code_and_none_of_its_indent()
+    {
+        EditorRig rig = new("if (ready)\n{\n        start\n\n}\n");
+        rig.PlaceCaret(rig.Text.Length);
+        rig.Window.Resources[TokenKeys.Editor_Info] = new SolidColorBrush(Color.Parse(Grey));
+        CodeEditor editor = rig.Editor;
+        TextSnapshot text = rig.Document.Snapshot;
+        editor.SetMarkers([new Marker(TextRange.FromBounds(text.GetLineStart(0) + 3, text.GetLine(4).End), MarkerKind.Info, "said")]);
+        Rect Under(int line, int from, int to)
+        {
+            Point start = editor.PointOf(text.GetLineStart(line) + from);
+            return new Rect(start.X, start.Y + editor.LineHeight - 6, editor.PointOf(text.GetLineStart(line) + to).X - start.X, 6);
+        }
+        string indent = Inked(rig, () => Under(2, 0, 8));
+        string code = Inked(rig, () => Under(2, 8, 13));
+        string blank = Inked(rig, () => Under(2, 0, 8).Translate(new Vector(0, editor.LineHeight)));
+        Assert.True(!indent.Contains('#') && code.Contains('#') && !blank.Contains('#'),
+            $"A suggestion over five lines inks the indent of its third '{indent}', that line's code '{code}' and the blank line after it '{blank}', where only the code is underlined");
     }
 
     private void The_gutters_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour()
