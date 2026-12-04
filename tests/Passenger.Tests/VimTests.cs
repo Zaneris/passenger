@@ -515,6 +515,8 @@ public sealed partial class VimTests
         Pressing([""], 1, 1, "dVGma[[c`abX<Esc>J."),
         Pressing([""], 1, 1, "cwz<Esc>.Va(a(pgi  <Esc>"),
         Pressing(["one", "", "two"], 2, 1, "maox<Esc>`a"),
+        // Seed 121075: a yank over _ forced characterwise ends at the column j and k aim for, a $ cut short aiming at the end.
+        Pressing([" e"], 1, 1, "\"b3Dyv_"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

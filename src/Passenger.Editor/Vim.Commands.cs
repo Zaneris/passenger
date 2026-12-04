@@ -758,7 +758,7 @@ public sealed partial class Vim
                 return null;
             }
             int to = op != "y" ? VimMotions.FirstNonBlank(text, line, breakEnds)
-                : n == 1 ? caret : VimMotions.OffsetAtColumn(text, line, operatorAim is { } aim ? aim : AimFrom(text, caret, tab), tab);
+                : n == 1 && operatorAim is null ? caret : VimMotions.OffsetAtColumn(text, line, operatorAim is { } aim ? aim : AimFrom(text, caret, tab), tab);
             return (caret, new VimTarget(to, VimMotionKind.Linewise));
         }
         if (command.Name is "i" or "a")
