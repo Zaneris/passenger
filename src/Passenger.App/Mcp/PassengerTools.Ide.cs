@@ -434,6 +434,7 @@ public sealed partial class PassengerTools
             Matches = [.. searched.Matches.Where(m => !left.Contains(m.Path))],
             Stopped = [.. searched.Stopped.Where(p => !left.Contains(p))],
             Outside = [.. searched.Outside.Where(p => !left.Contains(p))],
+            Generated = [.. searched.Generated.Where(p => !left.Contains(p))],
         }, left);
     }
 

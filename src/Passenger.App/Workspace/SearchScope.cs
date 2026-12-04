@@ -129,6 +129,11 @@ public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool R
         }
     }
 
+    /// <summary>Whether a file lies in a build's output (obj, bin) below the folder searched: the directory chosen that holds
+    /// it, else the open folder <paramref name="root"/> (<see cref="IgnoredFolders.InBuildOutput"/>), so a directory chosen
+    /// inside one is the person's to replace in.</summary>
+    internal bool Generated(string path, string root) => IgnoredFolders.InBuildOutput(path, Folders.FirstOrDefault(f => PathNames.IsUnder(path, f)) ?? root);
+
     private bool Holds(string path) =>
         Folders.Any(f => Recursive ? PathNames.IsUnder(path, f) : PathNames.Same(Path.GetDirectoryName(path) ?? string.Empty, f))
         && !LeftOut.Any(f => PathNames.IsUnder(path, f));

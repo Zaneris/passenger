@@ -49,25 +49,36 @@ public static class IgnoredFolders
     /// never one in node_modules, whatever a project holds there; in a build's output (obj, bin) only the code a generator
     /// or a build step wrote (<see cref="IsGeneratedCode"/>), never what else a build leaves; any other wherever it lies (a
     /// file linked in from elsewhere, a package's own). The folders read from the root, or from the disk's for one outside it.</summary>
-    public static bool Searched(EvaluatedItem item, string root)
+    public static bool Searched(EvaluatedItem item, string root) => FoldersOf(item.Path, root) switch
     {
-        ReadOnlySpan<char> folder = Path.GetDirectoryName(item.Path.AsSpan());
-        string from = PathNames.IsUnder(item.Path, root) ? root : Path.GetPathRoot(item.Path) ?? string.Empty;
+        (Dependencies: true, _) => false,
+        (_, Built: true) => IsGeneratedCode(item),
+        _ => true,
+    };
+
+    /// <summary>Whether a file lies in a build's output (obj, bin), which the next build writes again: a folder so named
+    /// between it and <paramref name="root"/>, read from the root, or from the disk's for one outside it.</summary>
+    public static bool InBuildOutput(string path, string root) => FoldersOf(path, root).Built;
+
+    /// <summary>Whether a folder between a file and <paramref name="root"/> (the disk's root for one outside it) is a
+    /// project's dependencies (node_modules) or a build's output (obj, bin), each name read as its folder reads names.</summary>
+    private static (bool Dependencies, bool Built) FoldersOf(string path, string root)
+    {
+        ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
+        string from = PathNames.IsUnder(path, root) ? root : Path.GetPathRoot(path) ?? string.Empty;
         ReadOnlySpan<char> folders = PathNames.Below(folder, from);
+        bool dependencies = false;
         bool built = false;
         for (int start = 0; start < folders.Length;)
         {
             int end = folders[start..].IndexOfAny(PathNames.Separators) is >= 0 and int at ? start + at : folders.Length;
             ReadOnlySpan<char> name = folders[start..end];
             ReadOnlySpan<char> above = start == 0 ? [] : folders[..(start - 1)];
-            if (FolderNames.Same(name, ProjectFolders.Dependencies, from, above))
-            {
-                return false;
-            }
+            dependencies = dependencies || FolderNames.Same(name, ProjectFolders.Dependencies, from, above);
             built = built || ProjectFolders.Built.Holds(name, from, above);
             start = end + 1;
         }
-        return !built || IsGeneratedCode(item);
+        return (dependencies, built);
     }
 
     /// <summary>Whether a file a project holds in a build's output is code a generator or a build step wrote there: code the

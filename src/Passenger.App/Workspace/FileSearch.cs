@@ -54,13 +54,19 @@ public sealed record FilesFound(IReadOnlyList<SearchMatch> Matches, IReadOnlyLis
     /// are (<see cref="SearchPlace.Paths"/>).</summary>
     public IReadOnlyList<string> Outside { get; init; } = [];
 
-    /// <summary>The matches Replace in Files replaces: those in the files whose search ended, inside the folder searched.</summary>
-    public IReadOnlyList<SearchMatch> Replaceable => Stopped.Count == 0 && Outside.Count == 0 ? Matches
-        : [.. Matches.Where(m => !Stopped.Contains(m.Path) && !Outside.Contains(m.Path))];
+    /// <summary>The files with matches in a build's output (obj, bin) below the folder searched, generated code the next
+    /// build writes again, which Replace leaves as they are (<see cref="SearchPlace.Generated"/>).</summary>
+    public IReadOnlyList<string> Generated { get; init; } = [];
+
+    /// <summary>The matches Replace in Files replaces: those in the files whose search ended, inside the folder searched and
+    /// outside a build's output.</summary>
+    public IReadOnlyList<SearchMatch> Replaceable => Stopped.Count == 0 && Outside.Count == 0 && Generated.Count == 0 ? Matches
+        : [.. Matches.Where(m => !Stopped.Contains(m.Path) && !Outside.Contains(m.Path) && !Generated.Contains(m.Path))];
 
     /// <summary>The files Replace in Files leaves as they are whatever the replacement, each with why.</summary>
     public IEnumerable<(string Path, Words Why)> Unreplaceable =>
-        Stopped.Select(path => (path, FileSearch.StoppedWhy)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)));
+        Stopped.Select(path => (path, FileSearch.StoppedWhy)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)))
+            .Concat(Generated.Select(path => (path, FileSearch.GeneratedWhy)));
 
     /// <summary>Where the search stopped, each file named as <paramref name="name"/> gives it; null when it stopped nowhere.</summary>
     public Words? StoppedIn(Func<string, string> name) =>
@@ -139,6 +145,7 @@ public static class FileSearch
         SearchPattern pattern = SearchPattern.For(query, TextSearch.Apart);
         MatchFilter? filter = MatchFilter.For(query);
         List<string> outside = [];
+        List<string> generated = [];
         byte[] bytes = [];
         foreach ((string path, bool leadsOut) in place.Paths(root, files))
         {
@@ -178,12 +185,16 @@ public static class FileSearch
             {
                 outside.Add(path);
             }
+            else if (searched.Matches.Count > 0 && place.Generated(path, root))
+            {
+                generated.Add(path);
+            }
             if (found.Count >= most)
             {
                 break;
             }
         }
-        return new FilesFound(found, stopped) { Outside = outside };
+        return new FilesFound(found, stopped) { Outside = outside, Generated = generated };
     }, cancellation);
 
     /// <summary>A closed file's text as the editor reads it (<see cref="Editors.EditorArea.ReadText"/>); null for one that
@@ -341,6 +352,9 @@ public static class FileSearch
 
     /// <summary>Why a file outside the folder searched, which a link inside it leads to, is left as it was.</summary>
     public static Words OutsideWhy => WorkspaceWords.OutsideFolder;
+
+    /// <summary>Why a file in a build's output (obj, bin) is left as it was: the next build writes it again.</summary>
+    public static Words GeneratedWhy => Refusals.GeneratedByBuild;
 
     private static string Applied(string text, IReadOnlyList<TextEdit> edits)
     {
