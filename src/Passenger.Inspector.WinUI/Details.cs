@@ -12,13 +12,13 @@ internal static class Details
         foreach (PropertyRead read in values.Where(v => !v.Overridden).OrderBy(v => v.Name, StringComparer.Ordinal))
         {
             ValueGiver? giver = read.Giver >= 0 && read.Giver < givers.Count ? givers[read.Giver] : null;
-            properties.Add(new PropertyValue(read.Name, Short(read.DeclaringType), false, Short(read.Type), Words.CutValue(read.Value ?? "(null)"), SourceOf(read.Source),
+            properties.Add(new PropertyValue(read.Name, Short(read.DeclaringType), false, Short(read.Type), Words.CutValue(read.Value ?? "(null)"), InspectorSays.Source(SourceOf(read.Source)),
                 DetailOf(read.Source, giver), giver is { File: { } file, Line: > 0 } ? inspector.PlaceOf(new Visual(0) { File = file, Line = giver.Line, Column = giver.Column }) : null));
         }
         object? shown = inspector.ObjectOf(visual);
         SourcePlace? source = inspector.PlaceOf(visual);
         return new ElementDetails(inspector.IdOf(visual), visual.Type, visual.FullType, visual.Name, [], [], source,
-            source is null ? visual.FromTheme ? "WinUI's theme made it, in a control's template" : "The app's build recorded no XAML for it" : null,
+            source is null ? visual.FromTheme ? InspectorSays.MadeByWinUIsTheme : InspectorSays.NoXamlRecorded : null,
             null, Layout(shown), properties, []);
     }
 
@@ -39,9 +39,9 @@ internal static class Details
 
     /// <summary>What the giver of a value is, where the row says more than its source: a style's target and key, a visual
     /// state's.</summary>
-    private static string? DetailOf(int source, ValueGiver? giver) => giver is null || source is Sources.Local or Sources.Default ? null
-        : giver.Name is { Length: > 0 } key ? $"{(source == Sources.VisualState ? "Visual state" : "Style")} {key} for {Short(giver.Type)}"
-        : source == Sources.Style ? $"Style for {Short(giver.Type)}"
+    private static InspectorSaid? DetailOf(int source, ValueGiver? giver) => giver is null || source is Sources.Local or Sources.Default ? null
+        : giver.Name is { Length: > 0 } key ? source == Sources.VisualState ? InspectorSays.VisualStateFor(key, Short(giver.Type)) : InspectorSays.StyleKeyFor(key, Short(giver.Type))
+        : source == Sources.Style ? InspectorSays.StyleFor(Short(giver.Type))
         : null;
 
     /// <summary>Where an element is laid out, read from the element: its size, margin, padding and alignment.</summary>

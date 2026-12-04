@@ -27,7 +27,7 @@ internal sealed class Styling
     }
 
     /// <summary>What gave a property its value from a style or a template, for its row: in words, and the setter's XAML.</summary>
-    public sealed record Won(string Detail, SourcePlace? Place);
+    public sealed record Won(InspectorSaid Detail, SourcePlace? Place);
 
     /// <summary>A style, BasedOn after it, until a style is seen twice.</summary>
     private static List<Style> Chain(Style? style)
@@ -46,35 +46,38 @@ internal sealed class Styling
         switch (source)
         {
             case BaseValueSource.Style or BaseValueSource.ImplicitStyleReference:
-                return FirstSetter(styles, property) is { } styled ? new Won($"{Selector(styled.Style)}{Origin(0)}", Details.Place(styled.Setter)) : null;
+                return FirstSetter(styles, property) is { } styled
+                    ? new Won(Origin(0) is { } file ? InspectorSays.StyleFrom(Selector(styled.Style), InspectorSays.AsWritten(file)) : InspectorSays.AsWritten(Selector(styled.Style)),
+                        Details.Place(styled.Setter))
+                    : null;
             case BaseValueSource.StyleTrigger:
-                return LastActive(styles, property) is { } triggered ? new Won($"{Condition(triggered.Trigger)} of its Style", Details.Place(triggered.Setter)) : null;
+                return LastActive(styles, property) is { } triggered ? new Won(InspectorSays.ConditionOfItsStyle(Condition(triggered.Trigger)), Details.Place(triggered.Setter)) : null;
             case BaseValueSource.DefaultStyle:
                 return FirstSetter(theme, property) is { } themed
-                    ? new Won($"{Words.TypeName(element.GetType())}'s default style (the theme)", Details.Place(themed.Setter))
+                    ? new Won(InspectorSays.DefaultStyleOf(Words.TypeName(element.GetType())), Details.Place(themed.Setter))
                     : null;
             case BaseValueSource.DefaultStyleTrigger:
                 return LastActive(theme, property) is { } themeTriggered
-                    ? new Won($"{Condition(themeTriggered.Trigger)} of {Words.TypeName(element.GetType())}'s default style (the theme)", Details.Place(themeTriggered.Setter))
+                    ? new Won(InspectorSays.ConditionOfDefaultStyleOf(Condition(themeTriggered.Trigger), Words.TypeName(element.GetType())), Details.Place(themeTriggered.Setter))
                     : null;
             case BaseValueSource.TemplateTrigger when element is Control { Template: { } own }:
                 return LastActive(own.Triggers, property, null, element) is { } ownTriggered
-                    ? new Won($"{Condition(ownTriggered.Trigger)} of its template", Details.Place(ownTriggered.Setter))
+                    ? new Won(InspectorSays.ConditionOfItsTemplate(Condition(ownTriggered.Trigger)), Details.Place(ownTriggered.Setter))
                     : null;
             case BaseValueSource.ParentTemplateTrigger when element is FrameworkElement { TemplatedParent: Control { Template: { } made } parent, Name: { Length: > 0 } name }:
                 return LastActive(made.Triggers, property, name, parent) is { } partTriggered
-                    ? new Won($"{Condition(partTriggered.Trigger)} of {Details.Describe(parent)}'s template", Details.Place(partTriggered.Setter))
+                    ? new Won(InspectorSays.ConditionOfTemplateOf(Condition(partTriggered.Trigger), Details.Describe(parent)), Details.Place(partTriggered.Setter))
                     : null;
             case BaseValueSource.ParentTemplate when element is FrameworkElement { TemplatedParent: { } maker }:
                 // Set on this element where the template writes it, which is this element's own place in that XAML.
-                return new Won($"{Details.Describe(maker)}'s template", Details.Place(element));
+                return new Won(InspectorSays.TemplateOf(Details.Describe(maker)), Details.Place(element));
             default:
                 return null;
         }
     }
 
-    /// <summary>"from App.xaml" after a style's selector, when WPF recorded where the style is.</summary>
-    private string Origin(int index) => index < styles.Count && Details.Place(styles[index]) is { } at ? $" ({Path.GetFileName(at.File)})" : string.Empty;
+    /// <summary>The file a style is written in ("App.xaml"), said after its selector, when WPF recorded where the style is.</summary>
+    private string? Origin(int index) => index < styles.Count && Details.Place(styles[index]) is { } at ? Path.GetFileName(at.File) : null;
 
     private static (Style Style, Setter Setter)? FirstSetter(List<Style> chain, DependencyProperty property)
     {
@@ -123,14 +126,14 @@ internal sealed class Styling
         bool set = element is FrameworkElement && DependencyPropertyHelper.GetValueSource(element, FrameworkElement.StyleProperty).BaseValueSource == BaseValueSource.Local;
         for (int i = 0; i < styles.Count; i++)
         {
-            string origin = i > 0 ? $"BasedOn by {Selector(styles[i - 1])}" : set ? "Set on it" : $"Implicit, for {Words.TypeName(element.GetType())}";
+            InspectorSaid origin = i > 0 ? InspectorSays.BasedOnBy(Selector(styles[i - 1])) : set ? InspectorSays.SetOnIt : InspectorSays.ImplicitFor(Words.TypeName(element.GetType()));
             reports.Add(StyleReport(styles[i], StyleKinds.Style, origin, BaseValueSource.Style));
         }
         for (int i = styles.Count - 1; i >= 0; i--)
         {
             foreach (TriggerBase trigger in styles[i].Triggers)
             {
-                reports.Add(TriggerReport(trigger, StyleKinds.Trigger, $"Of its Style {Selector(styles[i])}", null, element, BaseValueSource.StyleTrigger));
+                reports.Add(TriggerReport(trigger, StyleKinds.Trigger, InspectorSays.OfItsStyle(Selector(styles[i])), null, element, BaseValueSource.StyleTrigger));
             }
         }
         if (element is Control { Template: { } own })
@@ -139,7 +142,7 @@ internal sealed class Styling
             {
                 if (Setters(trigger).Any(s => s.TargetName is null))
                 {
-                    reports.Add(TriggerReport(trigger, StyleKinds.TemplateTrigger, "Of its template", null, element, BaseValueSource.TemplateTrigger));
+                    reports.Add(TriggerReport(trigger, StyleKinds.TemplateTrigger, InspectorSays.OfItsTemplate, null, element, BaseValueSource.TemplateTrigger));
                 }
             }
         }
@@ -149,25 +152,26 @@ internal sealed class Styling
             {
                 if (Setters(trigger).Any(s => s.TargetName == name))
                 {
-                    reports.Add(TriggerReport(trigger, StyleKinds.TemplateTrigger, $"Of {Details.Describe(parent)}'s template, setting #{name}", name, parent, BaseValueSource.ParentTemplateTrigger));
+                    reports.Add(TriggerReport(trigger, StyleKinds.TemplateTrigger, InspectorSays.OfTemplateSetting(Details.Describe(parent), name), name, parent,
+                        BaseValueSource.ParentTemplateTrigger));
                 }
             }
         }
         for (int i = 0; i < theme.Count; i++)
         {
-            reports.Add(StyleReport(theme[i], StyleKinds.Theme, i == 0 ? "The theme's default style" : $"BasedOn by {Selector(theme[i - 1])}", BaseValueSource.DefaultStyle));
+            reports.Add(StyleReport(theme[i], StyleKinds.Theme, i == 0 ? InspectorSays.ThemesDefaultStyle : InspectorSays.BasedOnBy(Selector(theme[i - 1])), BaseValueSource.DefaultStyle));
         }
         for (int i = theme.Count - 1; i >= 0; i--)
         {
             foreach (TriggerBase trigger in theme[i].Triggers)
             {
-                reports.Add(TriggerReport(trigger, StyleKinds.Trigger, "Of the theme's default style", null, element, BaseValueSource.DefaultStyleTrigger));
+                reports.Add(TriggerReport(trigger, StyleKinds.Trigger, InspectorSays.OfThemesDefaultStyle, null, element, BaseValueSource.DefaultStyleTrigger));
             }
         }
         return reports;
     }
 
-    private StyleReport StyleReport(Style style, string kind, string origin, BaseValueSource from)
+    private StyleReport StyleReport(Style style, string kind, InspectorSaid origin, BaseValueSource from)
     {
         List<SetterReport> setters = [];
         List<Style> chain = from == BaseValueSource.DefaultStyle ? theme : styles;
@@ -175,12 +179,12 @@ internal sealed class Styling
         {
             setters.Add(SetterOf(setter, from, FirstSetter(chain, setter.Property)?.Setter == setter));
         }
-        return new StyleReport(Selector(style), kind, origin, Details.Place(style), true, null, setters);
+        return new StyleReport(Selector(style), InspectorSays.Kind(kind), origin, Details.Place(style), true, null, setters);
     }
 
-    private StyleReport TriggerReport(TriggerBase trigger, string kind, string origin, string? target, DependencyObject on, BaseValueSource from)
+    private StyleReport TriggerReport(TriggerBase trigger, string kind, InspectorSaid origin, string? target, DependencyObject on, BaseValueSource from)
     {
-        string? whyNot = WhyNot(trigger, on);
+        InspectorSaid? whyNot = WhyNot(trigger, on);
         List<SetterReport> setters = [];
         foreach (Setter setter in Setters(trigger).Where(s => s.Property is not null && s.TargetName == target))
         {
@@ -199,7 +203,7 @@ internal sealed class Styling
             };
             setters.Add(SetterOf(setter, from, wins));
         }
-        return new StyleReport(Condition(trigger), kind, origin, Details.Place(trigger), whyNot is null, whyNot, setters);
+        return new StyleReport(Condition(trigger), InspectorSays.Kind(kind), origin, Details.Place(trigger), whyNot is null, whyNot, setters);
     }
 
     /// <summary>A setter's row: it wins when the property's value comes from where the setter is and it is that one, else
@@ -218,25 +222,25 @@ internal sealed class Styling
         }
         if (Details.SourceOf(now) is (ValueSources.Animation or ValueSources.Current) and string over)
         {
-            return new SetterReport(Name(property), Details.Format(setter.Value), Details.Place(setter), SetterStates.Overridden, Words.Giver(over));
+            return new SetterReport(Name(property), Details.Format(setter.Value), Details.Place(setter), SetterStates.Overridden, InspectorSays.Giver(over));
         }
         bool wins = chosen && (now.BaseValueSource == from || (from == BaseValueSource.Style && now.BaseValueSource == BaseValueSource.ImplicitStyleReference));
         return new SetterReport(Name(property), Details.Format(setter.Value), Details.Place(setter), wins ? SetterStates.Wins : SetterStates.Overridden,
             wins ? null : By(now.BaseValueSource));
     }
 
-    private static string By(BaseValueSource source) => source switch
+    private static InspectorSaid By(BaseValueSource source) => source switch
     {
-        BaseValueSource.Local => Words.Giver(ValueSources.Local),
-        BaseValueSource.Style or BaseValueSource.ImplicitStyleReference => "another setter of its Style",
-        BaseValueSource.StyleTrigger => "a trigger of its Style",
-        BaseValueSource.TemplateTrigger => "a trigger of its template",
-        BaseValueSource.ParentTemplate => "the template that made it",
-        BaseValueSource.ParentTemplateTrigger => "a trigger of the template that made it",
-        BaseValueSource.DefaultStyle => "another setter of its default style",
-        BaseValueSource.DefaultStyleTrigger => "a trigger of its default style",
-        BaseValueSource.Inherited => Words.Giver(ValueSources.Inherited),
-        _ => "a later setter",
+        BaseValueSource.Local => InspectorSays.Giver(ValueSources.Local),
+        BaseValueSource.Style or BaseValueSource.ImplicitStyleReference => InspectorSays.AnotherSetterOfItsStyle,
+        BaseValueSource.StyleTrigger => InspectorSays.TriggerOfItsStyle,
+        BaseValueSource.TemplateTrigger => InspectorSays.TriggerOfItsTemplate,
+        BaseValueSource.ParentTemplate => InspectorSays.TemplateThatMadeIt,
+        BaseValueSource.ParentTemplateTrigger => InspectorSays.TriggerOfTemplateThatMadeIt,
+        BaseValueSource.DefaultStyle => InspectorSays.AnotherSetterOfDefaultStyle,
+        BaseValueSource.DefaultStyleTrigger => InspectorSays.TriggerOfItsDefaultStyle,
+        BaseValueSource.Inherited => InspectorSays.Giver(ValueSources.Inherited),
+        _ => InspectorSays.ALaterSetter,
     };
 
     private static string Name(DependencyProperty property) => property.Name;
@@ -279,7 +283,7 @@ internal sealed class Styling
 
     /// <summary>Why a trigger does not apply to an element now (the condition that does not hold), or null when it does.
     /// A data trigger's binding is read from the setters it would make: it applies when they are the values its properties have.</summary>
-    private static string? WhyNot(TriggerBase trigger, DependencyObject on)
+    private static InspectorSaid? WhyNot(TriggerBase trigger, DependencyObject on)
     {
         switch (trigger)
         {
@@ -298,18 +302,18 @@ internal sealed class Styling
                 Setter[] setters = [.. Setters(trigger).Where(s => s.Property is not null && s.TargetName is null)];
                 bool shown = setters.Length > 0 && setters.All(s => Same(on.GetValue(s.Property), s.Value) && DependencyPropertyHelper.GetValueSource(on, s.Property).BaseValueSource
                     is BaseValueSource.StyleTrigger or BaseValueSource.TemplateTrigger or BaseValueSource.DefaultStyleTrigger);
-                return shown ? null : "Its binding's value is not the one it waits for";
+                return shown ? null : InspectorSays.BindingNotAwaited;
             default:
-                return "It applies when its event comes";
+                return InspectorSays.WhenItsEventComes;
         }
     }
 
     /// <summary>Why a trigger's condition does not hold on an element (or the part it names), or null when it does.</summary>
-    private static string? Holds(DependencyObject on, string? sourceName, DependencyProperty? property, object? wanted)
+    private static InspectorSaid? Holds(DependencyObject on, string? sourceName, DependencyProperty? property, object? wanted)
     {
         if (property is null)
         {
-            return "It names no property";
+            return InspectorSays.NamesNoProperty;
         }
         DependencyObject target = on;
         if (sourceName is { Length: > 0 })
@@ -320,11 +324,11 @@ internal sealed class Styling
             }
             else
             {
-                return $"{sourceName} is not in its template";
+                return InspectorSays.NotInItsTemplate(sourceName);
             }
         }
         object? value = target.GetValue(property);
-        return Same(value, wanted) ? null : $"{Of(sourceName, property)} is {Value(value)}, not {Value(wanted)}";
+        return Same(value, wanted) ? null : InspectorSays.IsNotValue(Of(sourceName, property), Value(value), Value(wanted));
     }
 
     private static bool Same(object? value, object? wanted) =>

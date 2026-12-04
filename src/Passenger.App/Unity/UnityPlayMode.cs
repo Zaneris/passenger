@@ -241,14 +241,14 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         SourcePlace? source = script is { Length: > 0 } && Path.IsPathRooted(script) ? new SourcePlace(PathNames.Canonical(script), 0, 0) : null;
         List<(PropertyValue Value, UnitySetting? Setting)> settings = [.. JsonMembers.Items(answer, "properties").Select(p => (new PropertyValue(
             JsonMembers.Text(p, "name") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, false, JsonMembers.Text(p, "type") ?? string.Empty,
-            JsonMembers.Text(p, "value") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, null, null),
+            JsonMembers.Text(p, "value") ?? string.Empty, InspectorSays.AsWritten(JsonMembers.Text(p, "owner") ?? string.Empty), null, null),
             JsonMembers.Text(p, "path") is { Length: > 0 } path && JsonMembers.Text(p, "kind") is { Length: > 0 } kind
                 ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")], UnityValues.Held(JsonMembers.Value(p, "held"))) : null))];
         read[element] = settings;
         List<PropertyValue> properties = [.. settings.Select(s => s.Value)];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
-        return new ElementDetails(element, type, type, JsonMembers.Text(answer, "name"), [], [], source, source is null ? UnityWording.NoProjectScript.Shown : null, null,
+        return new ElementDetails(element, type, type, JsonMembers.Text(answer, "name"), [], [], source, source is null ? InspectorSaid.Of(UnityWording.NoProjectScript) : null, null,
             new LayoutInfo(none, null, 0, 0, flat, null, null, string.Empty, string.Empty), properties, []);
     }
 

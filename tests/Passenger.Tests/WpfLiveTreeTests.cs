@@ -101,27 +101,28 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
 
         ElementDetails delete = Choose(window, "Delete");
         PropertyValue deleteBackground = delete.Properties.Single(p => p.Name == "Background");
-        Assert.True(deleteBackground.Source == ValueSources.Local, $"Delete's Background came from {deleteBackground.Source} {deleteBackground.Detail}, not its local value");
+        Assert.True(deleteBackground.Source.Key == ValueSources.Local, $"Delete's Background came from {deleteBackground.Source.English} {deleteBackground.Detail?.English}, not its local value");
         ElementDetails count = Choose(window, "Count");
         PropertyValue countBackground = count.Properties.Single(p => p.Name == "Background");
-        Assert.True(countBackground.Source == ValueSources.Theme, $"Count's Background came from {countBackground.Source} {countBackground.Detail}, not Button's default style");
+        Assert.True(countBackground.Source.Key == ValueSources.Theme, $"Count's Background came from {countBackground.Source.English} {countBackground.Detail?.English}, not Button's default style");
 
         PropertyValue margin = count.Properties.Single(p => p.Name == "Margin");
-        Assert.True(margin.Source == ValueSources.Style, $"Count's Margin came from {margin.Source} {margin.Detail}, not the implicit Style for Button");
+        Assert.True(margin.Source.Key == ValueSources.Style, $"Count's Margin came from {margin.Source.English} {margin.Detail?.English}, not the implicit Style for Button");
         Assert.Equal((AppXaml, Line(AppXaml, "Property=\"Margin\"")), (PathNames.Canonical(margin.Place!.File), margin.Place.Line));
-        StyleReport implicitStyle = count.Styles.Single(s => s.Kind == StyleKinds.Style);
+        StyleReport implicitStyle = count.Styles.Single(s => s.Kind.Key == StyleKinds.Style);
         Assert.Equal(("Style TargetType=Button", Line(AppXaml, "<Style TargetType=\"Button\">")), (implicitStyle.Selector, implicitStyle.Place?.Line));
-        StyleReport hover = count.Styles.Single(s => s.Kind == StyleKinds.Trigger && s.Selector == "Trigger IsMouseOver=True");
-        Assert.True(hover is { Applies: false, WhyNot: "IsMouseOver is False, not True" }, $"The IsMouseOver trigger applies {hover.Applies}: {hover.WhyNot}");
+        StyleReport hover = count.Styles.Single(s => s.Kind.Key == StyleKinds.Trigger && s.Selector == "Trigger IsMouseOver=True");
+        Assert.True(hover is { Applies: false, WhyNot.English: "IsMouseOver is False, not True" }, $"The IsMouseOver trigger applies {hover.Applies}: {hover.WhyNot?.English}");
         Assert.Contains(hover.Setters, s => s.Property == "Foreground" && s.State == SetterStates.Inactive);
 
         ElementDetails greeting = Choose(window, "Greeting");
         PropertyValue weight = greeting.Properties.Single(p => p.Name == "FontWeight");
-        Assert.True(weight.Source == ValueSources.Style, $"Greeting's FontWeight came from {weight.Source} {weight.Detail}, not its Style");
+        Assert.True(weight.Source.Key == ValueSources.Style, $"Greeting's FontWeight came from {weight.Source.English} {weight.Detail?.English}, not its Style");
         Assert.Equal((AppXaml, Line(AppXaml, "Property=\"FontWeight\"")), (PathNames.Canonical(weight.Place!.File), weight.Place.Line));
         PropertyValue size = greeting.Properties.Single(p => p.Name == "FontSize");
-        Assert.True(size is { Source: ValueSources.Inherited, Value: "15" } && size.Detail == "From MainWindow (its local value)",
-            $"Greeting's FontSize {size.Value} came from {size.Source} {size.Detail}, not the window's local value");
+        Assert.True(size is { Source.Key: ValueSources.Inherited, Value: "15", Detail.English: "From MainWindow (its local value)" },
+            $"Greeting's FontSize {size.Value} came from {size.Source.English} {size.Detail?.English}, not the window's local value");
+        LiveTreeEnglish.SaysNone(window, name => Choose(window, name), "Count", "Greeting");
         Assert.True(greeting.Layout.InWindow is { X: >= 12, Y: >= 12, Width: > 0, Height: > 0 }, $"Greeting's box in its window is {greeting.Layout.InWindow}");
         Assert.True(greeting.Layout.Bounds.Width > 0 && greeting.Layout.Margin == new Edges(0, 0, 0, 0), $"Greeting's layout: {greeting.Layout}");
 
@@ -281,11 +282,12 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
 
         ElementDetails count = Choose(window, "Count");
         PropertyValue text = count.Properties.Single(p => p.Name == "Text");
-        Assert.True(text is { Source: ValueSources.Local, Value: "\"Count\"", Place: { } set } && PathNames.Same(set.File, designer) && set.Line == Line(designer, "Count.Text = "),
-            $"Count's Text {text.Value} came from {text.Source} at {text.Place?.File}:{text.Place?.Line}, not the designer code's line setting it");
+        Assert.True(text is { Source.Key: ValueSources.Local, Value: "\"Count\"", Place: { } set } && PathNames.Same(set.File, designer) && set.Line == Line(designer, "Count.Text = "),
+            $"Count's Text {text.Value} came from {text.Source.English} at {text.Place?.File}:{text.Place?.Line}, not the designer code's line setting it");
         ElementDetails inside = Choose(window, "Inside");
         PropertyValue font = inside.Properties.Single(p => p.Name == "Font");
-        Assert.True(font is { Source: ValueSources.Inherited, Detail: "From Panel#Bold (its local value)" }, $"Inside's Font came from {font.Source} {font.Detail}, not its panel's");
+        Assert.True(font is { Source.Key: ValueSources.Inherited, Detail.English: "From Panel#Bold (its local value)" }, $"Inside's Font came from {font.Source.English} {font.Detail?.English}, not its panel's");
+        LiveTreeEnglish.SaysNone(window, name => Choose(window, name), "Inside");
         Choose(window, "Count");
         Assert.NotNull(tree.GoToSource);
         Ui.Click(tree.GoToSource!);

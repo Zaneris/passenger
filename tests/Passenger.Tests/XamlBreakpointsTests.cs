@@ -292,7 +292,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         // A compiled binding to one member of the DataContext, which Avalonia 12.2 makes a typed expression of.
         Watch(window, "Caption", "Text");
         PropertyValue text = window.LiveTree.PropertyRows.First(p => p.Name == "Text");
-        Assert.True(text is { Source: ValueSources.Local, Detail: "Caption" }, $"The caption's Text row named no binding: {text.Source} {text.Detail}");
+        Assert.True(text is { Source.Key: ValueSources.Local, Detail.English: "Caption" }, $"The caption's Text row named no binding: {text.Source.English} {text.Detail?.English}");
         Ui.TypeToDebugged(window, "rename");
         stop = Stopped(window, "the stop where the caption's binding sets its Text");
         AssertAt(stop, Path.Combine(folder, "MainViewModel.cs"), Line(Path.Combine(folder, "MainViewModel.cs"), "PropertyChanged?.Invoke"));

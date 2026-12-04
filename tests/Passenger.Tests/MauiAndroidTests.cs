@@ -81,7 +81,7 @@ internal static class MauiAndroidTests
             Ui.WaitFor(() => tree.Details?.Name == "CounterBtn", () => $"the button's details; the window says: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
             ElementDetails button = tree.Details!;
             Assert.Equal("Button", button.Type);
-            Assert.True(button.Properties.SingleOrDefault(p => p.Name == "Text") is { Value: "\"Click me\"", Source: ValueSources.Local },
+            Assert.True(button.Properties.SingleOrDefault(p => p.Name == "Text") is { Value: "\"Click me\"", Source.Key: ValueSources.Local },
                 $"The button's Text is not its XAML's, set on it: {button.Properties.SingleOrDefault(p => p.Name == "Text")}");
             Box box = button.Layout.InWindow ?? throw new Xunit.Sdk.XunitException("The button's details give it no place in its window");
             Assert.True(box is { X: > 0, Y: > 0, Width: > 100, Height: > 20 }, $"The button's box in its window is {box}");

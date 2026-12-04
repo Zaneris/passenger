@@ -55,20 +55,20 @@ internal sealed class Styling
                 string origin = host is Application ? "Application" : host is Visual shown ? Details.Describe(shown) : Words.TypeName(host.GetType());
                 foreach (IStyle style in host.Styles)
                 {
-                    FromStyles(style, $"{origin}.Styles", host);
+                    FromStyles(style, InspectorSays.AsWritten($"{origin}.Styles"), host);
                 }
             }
         }
     }
 
     /// <summary>A style that could apply, what kind it is, where it comes from, and the host whose Styles hold it.</summary>
-    private sealed record Candidate(StyleBase Style, string Kind, string Origin, IStyleHost? Host);
+    private sealed record Candidate(StyleBase Style, string Kind, InspectorSaid Origin, IStyleHost? Host);
 
     /// <summary>A control's control theme: its Theme, else the one its style key finds among its resources, as Avalonia's.</summary>
     private static ControlTheme? Theme(StyledElement element) =>
         element.Theme ?? (element.TryFindResource(element.StyleKey, element.ActualThemeVariant, out object? found) ? found as ControlTheme : null);
 
-    private void FromTheme(ControlTheme theme, string kind, string origin)
+    private void FromTheme(ControlTheme theme, string kind, InspectorSaid origin)
     {
         if (theme.BasedOn is { } based)
         {
@@ -85,21 +85,21 @@ internal sealed class Styling
         }
     }
 
-    private void FromStyles(IStyle style, string origin, IStyleHost host)
+    private void FromStyles(IStyle style, InspectorSaid origin, IStyleHost host)
     {
         switch (style)
         {
             case StyleInclude include:
-                origin = include.Source?.ToString() ?? origin;
+                origin = include.Source is { } source ? InspectorSays.AsWritten(source.ToString()) : origin;
                 break;
             case Styles styles when styles.GetType() != typeof(Styles):
-                origin = Words.TypeName(styles.GetType());
+                origin = InspectorSays.AsWritten(Words.TypeName(styles.GetType()));
                 break;
         }
         Nested(style, StyleKinds.Style, origin, host);
     }
 
-    private void Nested(IStyle style, string kind, string origin, IStyleHost? host)
+    private void Nested(IStyle style, string kind, InspectorSaid origin, IStyleHost? host)
     {
         if (style is StyleBase { Setters.Count: > 0 } setting)
         {
@@ -113,11 +113,11 @@ internal sealed class Styling
 
     /// <summary>Where a control theme is defined: the control's Theme, a theme among the application's styles (FluentTheme),
     /// or a resource dictionary, by its file when Avalonia recorded one.</summary>
-    private static string ThemeOrigin(StyledElement element, ControlTheme theme)
+    private static InspectorSaid ThemeOrigin(StyledElement element, ControlTheme theme)
     {
         if (element.Theme == theme)
         {
-            return Details.Place(theme) is { } place ? $"its Theme, {Path.GetFileName(place.File)}" : "its Theme";
+            return Details.Place(theme) is { } place ? InspectorSays.ItsThemeIn(Path.GetFileName(place.File)) : InspectorSays.ItsTheme;
         }
         if (Application.Current is { } app)
         {
@@ -125,11 +125,11 @@ internal sealed class Styling
             {
                 if (style is IResourceProvider provider && provider.TryGetResource(element.StyleKey, element.ActualThemeVariant, out object? found) && found == theme)
                 {
-                    return style is StyleInclude { Source: { } source } ? source.ToString() : Words.TypeName(style.GetType());
+                    return InspectorSays.AsWritten(style is StyleInclude { Source: { } source } ? source.ToString() : Words.TypeName(style.GetType()));
                 }
             }
         }
-        return Details.Place(theme) is { } defined ? Path.GetFileName(defined.File) : "resources";
+        return Details.Place(theme) is { } defined ? InspectorSays.AsWritten(Path.GetFileName(defined.File)) : InspectorSays.FromResources;
     }
 
     /// <summary>Whether a style is one of a control theme's own, nested in it.</summary>
@@ -167,16 +167,15 @@ internal sealed class Styling
 
     /// <summary>The style that gives a property its value: whether it is a theme's, its selector and origin, and where its
     /// setter (else its selector) is written; null when no style does.</summary>
-    public (string Source, string? Detail, SourcePlace? Place)? Winner(AvaloniaProperty property)
+    public (string Source, InspectorSaid Detail, SourcePlace? Place)? Winner(AvaloniaProperty property)
     {
         if (WinningFrame(property)?.Source is not StyleBase style)
         {
             return null;
         }
         Candidate? known = candidates.FirstOrDefault(c => c.Style == style);
-        string origin = known?.Origin ?? string.Empty;
         return (style is ControlTheme || InTheme(style) ? ValueSources.Theme : ValueSources.Style,
-            origin.Length > 0 ? $"{SelectorText(style)} ({origin})" : SelectorText(style),
+            known is null ? InspectorSays.AsWritten(SelectorText(style)) : InspectorSays.StyleFrom(SelectorText(style), known.Origin),
             SetterPlace(style, property) ?? Details.Place(style));
     }
 
@@ -195,14 +194,14 @@ internal sealed class Styling
         {
             IValueFrameDiagnostic? frame = FrameOf(candidate.Style);
             bool applies = frame?.IsActive == true;
-            string? why = null;
+            InspectorSaid? why = null;
             if (!applies)
             {
                 Explained explained = candidate.Style switch
                 {
                     ControlTheme theme => theme.TargetType?.IsAssignableFrom(element.StyleKey) == true
                         ? new Explained(null, true)
-                        : new Explained($"it is a {Words.TypeName(element.StyleKey)}, not a {Words.TypeName(theme.TargetType!)}", false),
+                        : new Explained(InspectorSays.NotA(InspectorSays.It, Words.TypeName(element.StyleKey), Words.TypeName(theme.TargetType!)), false),
                     Style style => Selectors.Explain(style, element, candidate.Host),
                     _ => new Explained(null, true),
                 };
@@ -211,11 +210,9 @@ internal sealed class Styling
                     // Another kind of control's style, or another part's: nothing it could ever say of this one.
                     continue;
                 }
-                why = explained.Why ?? (frame is null
-                    ? "Avalonia did not apply it when it styled this control (the style, its name or its place came after)"
-                    : "its selector does not match now");
+                why = explained.Why ?? (frame is null ? InspectorSays.NotAppliedWhenStyled : InspectorSays.SelectorNoMatchNow);
             }
-            reports.Add(new StyleReport(SelectorText(candidate.Style), candidate.Kind, candidate.Origin, Details.Place(candidate.Style), applies, why,
+            reports.Add(new StyleReport(SelectorText(candidate.Style), InspectorSays.Kind(candidate.Kind), candidate.Origin, Details.Place(candidate.Style), applies, why,
                 [.. candidate.Style.Setters.OfType<Setter>().Where(s => s.Property is not null).Select(s => Setter(s, candidate.Style, applies, element))]));
         }
         return reports;
@@ -240,7 +237,7 @@ internal sealed class Styling
             string source = effective.IsOverriddenCurrentValue ? ValueSources.Current : Details.SourceOf(effective.Priority);
             if (source is ValueSources.Current or ValueSources.Local or ValueSources.Animation)
             {
-                return new SetterReport(name, value, place, SetterStates.Overridden, Words.Giver(source));
+                return new SetterReport(name, value, place, SetterStates.Overridden, InspectorSays.Giver(source));
             }
         }
         IValueFrameDiagnostic? winner = WinningFrame(property);
@@ -249,8 +246,8 @@ internal sealed class Styling
             return new SetterReport(name, value, place, SetterStates.Wins, null);
         }
         StyleBase? other = winner.Source as StyleBase;
-        string by = other is not null ? SelectorText(other)
-            : winner.Type == IValueFrameDiagnostic.FrameType.Template ? Words.Giver(ValueSources.Template) : "another frame";
+        InspectorSaid by = other is not null ? InspectorSays.AsWritten(SelectorText(other))
+            : winner.Type == IValueFrameDiagnostic.FrameType.Template ? InspectorSays.Giver(ValueSources.Template) : InspectorSays.AnotherFrame;
         return new SetterReport(name, value, place, SetterStates.Overridden, by) { ByPlace = other is null ? null : Details.Place(other) };
     }
 

@@ -9,9 +9,6 @@ namespace Passenger.Inspector.Maui;
 /// style or binding gave a value, so a value set is said set, nothing more.</summary>
 internal sealed class Details(Inspector inspector)
 {
-    /// <summary>Why the details name no place in the app's XAML.</summary>
-    private const string NoSource = "MAUI recorded no place in the app's XAML for it: its Debug build records one for each element its XAML makes";
-
     public ElementDetails Of(MauiElement element)
     {
         Type type = element.GetType();
@@ -37,7 +34,7 @@ internal sealed class Details(Inspector inspector)
             element is VisualElement { StyleClass: { } classes } ? [.. classes] : [],
             States(element),
             place,
-            place is null ? NoSource : null,
+            place is null ? InspectorSays.MauiRecordedNone : null,
             null,
             layout,
             Properties(element),
@@ -67,7 +64,7 @@ internal sealed class Details(Inspector inspector)
                 value = $"({error.GetType().Name}: {error.Message})";
             }
             values.Add(new PropertyValue(property.PropertyName, Words.TypeName(property.DeclaringType), false, Words.TypeName(property.ReturnType), value,
-                element.IsSet(property) ? ValueSources.Local : ValueSources.Default, null, null));
+                InspectorSays.Source(element.IsSet(property) ? ValueSources.Local : ValueSources.Default), null, null));
         }
         return values;
     }

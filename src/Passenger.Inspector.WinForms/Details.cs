@@ -28,7 +28,7 @@ internal static class Details
             [],
             States(component),
             null,
-            designed is null ? "Made in code: no designer code names it" : null,
+            designed is null ? InspectorSays.NoDesignerCodeNames : null,
             null,
             Layout(component),
             Properties(component),
@@ -123,16 +123,16 @@ internal static class Details
         foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Sort())
         {
             object? value = Shown.Read(property, component);
-            (string source, string? detail) = SourceOf(component, property);
+            (string source, InspectorSaid? detail) = SourceOf(component, property);
             values.Add(new PropertyValue(property.Name, Words.TypeName(property.ComponentType), false, Words.TypeName(property.PropertyType),
-                Shown.Format(value, property.Converter), source, detail, null));
+                Shown.Format(value, property.Converter), InspectorSays.Source(source), detail, null));
         }
         return values;
     }
 
     /// <summary>Where a property's value came from: set on the component, inherited from the nearest control around it that
     /// sets it (an ambient property it leaves unset), or its default.</summary>
-    private static (string Source, string? Detail) SourceOf(Component component, PropertyDescriptor property)
+    private static (string Source, InspectorSaid? Detail) SourceOf(Component component, PropertyDescriptor property)
     {
         if (Sets(property, component))
         {
@@ -144,7 +144,7 @@ internal static class Details
             {
                 if (TypeDescriptor.GetProperties(around)[property.Name] is { } held && Sets(held, around))
                 {
-                    return (ValueSources.Inherited, Words.InheritedFrom(Shown.Called(around), ValueSources.Local));
+                    return (ValueSources.Inherited, InspectorSays.InheritedFrom(Shown.Called(around), ValueSources.Local));
                 }
             }
         }

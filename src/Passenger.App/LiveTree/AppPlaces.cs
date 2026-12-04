@@ -53,8 +53,10 @@ public static class AppPlaces
 
     /// <summary>What overrides a setter, with where it is written when the app says (its line as the details have it):
     /// "Button.danger (MainWindow.axaml:7)"; null for a setter nothing overrides.</summary>
-    public static string? OverriddenBy(SetterReport setter) =>
-        setter.By is { } by && setter.ByPlace is { } at ? string.Create(CultureInfo.InvariantCulture, $"{by} ({Path.GetFileName(at.File)}:{at.Line})") : setter.By;
+    public static Words? OverriddenBy(SetterReport setter) =>
+        setter.By is { } by && setter.ByPlace is { } at
+            ? LiveTreeWords.ByAt(by.Said, Words.Verbatim(Path.GetFileName(at.File)), Words.Verbatim(at.Line.ToString(CultureInfo.InvariantCulture)))
+            : setter.By?.Said;
 
     /// <summary>A watched property's change with where what set it is written: "… at MainWindow.axaml:7", the editor's
     /// line; the change alone for no place.</summary>

@@ -50,8 +50,8 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>The app's controls in the tree, and where each value and style comes from: a button's background from
     /// Fluent's theme by its selector, a style that does not apply saying which part of its selector fails, a local
     /// value and the theme's setter it overrides, an application style's setter at its line; Go to Source on an element
-    /// and on a style's selector; the tree kept as it last ran while the app is paused; and Select Element choosing the
-    /// control clicked in the app.</summary>
+    /// and on a style's selector; all of it said in the window's words in the pseudo-locale; the tree kept as it last ran
+    /// while the app is paused; and Select Element choosing the control clicked in the app.</summary>
     private void A_debugged_avalonia_app_shows_its_controls_where_each_value_and_style_comes_from_and_the_control_clicked_in_it()
     {
         MainWindow window = Debugged();
@@ -66,27 +66,27 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
 
         ElementDetails save = Choose(window, "Save");
         PropertyValue background = save.Properties.Single(p => p.Name == "Background");
-        Assert.True(background.Source == ValueSources.Theme && background.Detail == "Button (FluentTheme)",
-            $"Save's Background came from {background.Source} {background.Detail}, not Fluent's theme for Button");
-        Assert.Contains(tree.PropertyRows, p => p.Name == "Background" && p.Source == ValueSources.Theme);
+        Assert.True(background.Source.Key == ValueSources.Theme && background.Detail?.English == "Button (FluentTheme)",
+            $"Save's Background came from {background.Source.English} {background.Detail?.English}, not Fluent's theme for Button");
+        Assert.Contains(tree.PropertyRows, p => p.Name == "Background" && p.Source.Key == ValueSources.Theme);
 
         StyleReport danger = save.Styles.Single(s => s.Selector == "Button.danger");
         Assert.False(danger.Applies, "Button.danger applied to a button without the class");
-        Assert.Equal("`.danger` is not in its Classes", danger.WhyNot);
+        Assert.Equal("`.danger` is not in its Classes", danger.WhyNot?.English);
         Assert.Equal(Line("MainWindow.axaml", "Selector=\"Button.danger\""), danger.Place?.Line);
         Assert.Contains(danger.Setters, s => s.Property == "Foreground" && s.State == SetterStates.Inactive);
         StyleReport pressed = save.Styles.Single(s => s.Selector == "Button:pressed");
-        Assert.Equal("`:pressed` is not active on it", pressed.WhyNot);
+        Assert.Equal("`:pressed` is not active on it", pressed.WhyNot?.English);
 
         ElementDetails delete = Choose(window, "Delete");
-        Assert.Equal(ValueSources.Local, delete.Properties.Single(p => p.Name == "Background").Source);
-        SetterReport themes = delete.Styles.Single(s => s.Kind == StyleKinds.Theme).Setters.Single(s => s.Property == "Background");
-        Assert.True(themes is { State: SetterStates.Overridden, By: "its local value" }, $"The theme's Background setter was {themes.State} by {themes.By}");
+        Assert.Equal(ValueSources.Local, delete.Properties.Single(p => p.Name == "Background").Source.Key);
+        SetterReport themes = delete.Styles.Single(s => s.Kind.Key == StyleKinds.Theme).Setters.Single(s => s.Property == "Background");
+        Assert.True(themes is { State: SetterStates.Overridden, By.English: "its local value" }, $"The theme's Background setter was {themes.State} by {themes.By?.English}");
 
         ElementDetails greeting = Choose(window, "Greeting");
         PropertyValue size = greeting.Properties.Single(p => p.Name == "FontSize");
-        Assert.Equal(ValueSources.Style, size.Source);
-        Assert.Equal("TextBlock.title (Application.Styles)", size.Detail);
+        Assert.Equal(ValueSources.Style, size.Source.Key);
+        Assert.Equal("TextBlock.title (Application.Styles)", size.Detail?.English);
         Assert.Equal((Path.Combine(folder, "App.axaml"), Line("App.axaml", "Property=\"FontSize\"")), (PathNames.Canonical(size.Place!.File), size.Place.Line));
 
         // Its link kept as the tree is asked again: a copy of it would lose the click.
@@ -107,6 +107,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.Click(block.GetLogicalDescendants().OfType<Button>().First());
         Assert.Equal(xaml, window.EditorArea.Active?.Path);
         Assert.Equal(Line("MainWindow.axaml", "Selector=\"Button.danger\"") - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
+        LiveTreeEnglish.SaysNone(window, name => Choose(window, name), "Save", "Delete");
 
         Ui.Run(window, AppActions.Pause);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, "the app to pause");
@@ -125,7 +126,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.WaitFor(() => tree.SelectElement.IsChecked == false && tree.Details?.TemplatedParent == "Button#Save",
             "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         Assert.Equal("ContentPresenter", tree.Details!.Type);
-        Assert.Contains(tree.Details.Styles, s => s.Kind == StyleKinds.TemplatedParentTheme && s.Selector.StartsWith("Button:pointerover", StringComparison.Ordinal));
+        Assert.Contains(tree.Details.Styles, s => s.Kind.Key == StyleKinds.TemplatedParentTheme && s.Selector.StartsWith("Button:pointerover", StringComparison.Ordinal));
 
         Stop(window);
         Assert.Empty(tree.Rows);

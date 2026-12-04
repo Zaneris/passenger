@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Choisissez un contrôle dans l’arborescence, ou avec Sélectionner l’élément dans l’application.</target>
         <note>The Live Visual Tree window: the details pane while nothing is chosen.</note>
       </trans-unit>
+      <trans-unit id="PropertiesPage">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Propriétés</target>
+        <note>The Live Visual Tree window: the tab listing the chosen control's properties, each with its value and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="StylesPage">
+        <source>Styles</source>
+        <target state="translated" state-qualifier="leveraged-mt">Styles</target>
+        <note>The Live Visual Tree window: the tab listing the styles that apply to the chosen control and those that could.</note>
+      </trans-unit>
+      <trans-unit id="LayoutPage">
+        <source>Layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">Disposition</target>
+        <note>The Live Visual Tree window: the tab showing where the chosen control is laid out (its margin, border, padding and size).</note>
+      </trans-unit>
       <trans-unit id="TemplatePart">
         <source>A part of {parent}'s template</source>
         <target state="translated" state-qualifier="leveraged-mt">Une partie du modèle de {parent}</target>
@@ -776,6 +791,16 @@
         <source>{change} at {file}:{line}</source>
         <target state="translated" state-qualifier="leveraged-mt">{change} à {file}:{line}</target>
         <note>A property breakpoint's change with where what set it is written: {change} the values before and after, {file} the file, {line} the editor's line, as written.</note>
+      </trans-unit>
+      <trans-unit id="PartsApart">
+        <source>{first} · {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first} · {then}</target>
+        <note>The Live Visual Tree window: two parts of a line apart by a middle dot: a property's source and what gave it its value, a style's kind and where it comes from.</note>
+      </trans-unit>
+      <trans-unit id="ByAt">
+        <source>{by} ({file}:{line})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} ({file}:{line})</target>
+        <note>The Live Visual Tree window: what overrides a style's setter ({by}: another style's selector, its local value…) with where it is written: {file} the file, {line} the editor's line, as written.</note>
       </trans-unit>
       <trans-unit id="NoDesignerCode">
         <source>No designer code of {type} was found under the project's folder</source>

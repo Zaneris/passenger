@@ -172,6 +172,18 @@
     <value>Choose a control in the tree, or with Select Element in the app.</value>
     <comment>The Live Visual Tree window: the details pane while nothing is chosen.</comment>
   </data>
+  <data name="PropertiesPage" xml:space="preserve">
+    <value>Properties</value>
+    <comment>The Live Visual Tree window: the tab listing the chosen control's properties, each with its value and where it came from.</comment>
+  </data>
+  <data name="StylesPage" xml:space="preserve">
+    <value>Styles</value>
+    <comment>The Live Visual Tree window: the tab listing the styles that apply to the chosen control and those that could.</comment>
+  </data>
+  <data name="LayoutPage" xml:space="preserve">
+    <value>Layout</value>
+    <comment>The Live Visual Tree window: the tab showing where the chosen control is laid out (its margin, border, padding and size).</comment>
+  </data>
   <data name="TemplatePart" xml:space="preserve">
     <value>A part of {parent}'s template</value>
     <comment>The Live Visual Tree window: under a control's name: it is a part of another control's template; {parent} is that control.</comment>
@@ -631,6 +643,14 @@
   <data name="ChangedAt" xml:space="preserve">
     <value>{change} at {file}:{line}</value>
     <comment>A property breakpoint's change with where what set it is written: {change} the values before and after, {file} the file, {line} the editor's line, as written.</comment>
+  </data>
+  <data name="PartsApart" xml:space="preserve">
+    <value>{first} · {then}</value>
+    <comment>The Live Visual Tree window: two parts of a line apart by a middle dot: a property's source and what gave it its value, a style's kind and where it comes from.</comment>
+  </data>
+  <data name="ByAt" xml:space="preserve">
+    <value>{by} ({file}:{line})</value>
+    <comment>The Live Visual Tree window: what overrides a style's setter ({by}: another style's selector, its local value…) with where it is written: {file} the file, {line} the editor's line, as written.</comment>
   </data>
   <data name="NoDesignerCode" xml:space="preserve">
     <value>No designer code of {type} was found under the project's folder</value>

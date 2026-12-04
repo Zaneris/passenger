@@ -17,7 +17,7 @@ namespace Passenger.Inspector;
 public static class Wire
 {
     /// <summary>Bumped by a change either end must know of: a hello of another version is refused, saying so.</summary>
-    public const int Version = 12;
+    public const int Version = 13;
 
     /// <summary>The app's environment: the socket's path, where it connects.</summary>
     [IdentifierHome]
@@ -503,7 +503,7 @@ public sealed record ElementDetails(
     IReadOnlyList<string> Classes,
     IReadOnlyList<string> PseudoClasses,
     SourcePlace? Source,
-    [property: VerbatimWords("why the app's inspector found no place for an element, in English as the inspector writes it")] string? NoSource,
+    InspectorSaid? NoSource,
     string? TemplatedParent,
     LayoutInfo Layout,
     IReadOnlyList<PropertyValue> Properties,
@@ -530,13 +530,14 @@ public sealed record Box(double X, double Y, double Width, double Height);
 
 public sealed record Edges(double Left, double Top, double Right, double Bottom);
 
-/// <summary>An Avalonia property's value on a visual and its source (<see cref="ValueSources"/>), with what that source is
-/// (the style's selector, the ancestor it is inherited from) and where it is written when Avalonia knows.</summary>
+/// <summary>An Avalonia property's value on a visual and its source (<see cref="InspectorSays.Source"/>, its key one of
+/// <see cref="ValueSources"/>; a Godot property's category, a Unity component, as written), with what that source is (the
+/// style's selector, the ancestor it is inherited from) and where it is written when Avalonia knows.</summary>
 public sealed record PropertyValue(string Name, string Owner, bool Attached,
-    [property: VerbatimWords("a value's type, as its framework or engine names it")] string Type, string Value, string Source, string? Detail,
+    [property: VerbatimWords("a value's type, as its framework or engine names it")] string Type, string Value, InspectorSaid Source, InspectorSaid? Detail,
     SourcePlace? Place);
 
-/// <summary>The sources a value can have, in the words the window shows.</summary>
+/// <summary>The sources a value can have, each the key of its words in the window (<see cref="InspectorSays.Source"/>).</summary>
 public static class ValueSources
 {
     public const string Local = "Local";
@@ -554,21 +555,23 @@ public static class ValueSources
     public const string Direct = "Direct";
 }
 
-/// <summary>A style that could apply to a visual: its selector as Avalonia writes it, what kind it is (<see cref="StyleKinds"/>),
-/// where it comes from (a file, a theme), where its selector is written, whether it applies and why not, and its setters.</summary>
-public sealed record StyleReport(string Selector, string Kind, string Origin, SourcePlace? Place, bool Applies, string? WhyNot,
+/// <summary>A style that could apply to a visual: its selector as Avalonia writes it, what kind it is
+/// (<see cref="InspectorSays.Kind"/>, its key one of <see cref="StyleKinds"/>), where it comes from (a file, a theme), where
+/// its selector is written, whether it applies and why not, and its setters.</summary>
+public sealed record StyleReport(string Selector, InspectorSaid Kind, InspectorSaid Origin, SourcePlace? Place, bool Applies, InspectorSaid? WhyNot,
     IReadOnlyList<SetterReport> Setters);
 
+/// <summary>The kinds a style can be, each the key of its words in the window (<see cref="InspectorSays.Kind"/>).</summary>
 public static class StyleKinds
 {
     /// <summary>The control's control theme, or one it is based on.</summary>
     public const string Theme = "Theme";
 
     /// <summary>A style nested in the control's control theme.</summary>
-    public const string ThemeStyle = "Theme style";
+    public const string ThemeStyle = "ThemeStyle";
 
     /// <summary>A style nested in the control theme of the control whose template made this one.</summary>
-    public const string TemplatedParentTheme = "Templated parent's theme";
+    public const string TemplatedParentTheme = "TemplatedParentTheme";
 
     public const string Style = "Style";
 
@@ -576,12 +579,12 @@ public static class StyleKinds
     public const string Trigger = "Trigger";
 
     /// <summary>WPF's: a trigger of a control template, the element's own or the one of the control whose template made it.</summary>
-    public const string TemplateTrigger = "Template trigger";
+    public const string TemplateTrigger = "TemplateTrigger";
 }
 
 /// <summary>A setter of a style: the property, the value it sets, where it is written, and what became of it
 /// (<see cref="SetterStates"/>), with what overrides it.</summary>
-public sealed record SetterReport(string Property, string Value, SourcePlace? Place, string State, string? By)
+public sealed record SetterReport(string Property, string Value, SourcePlace? Place, string State, InspectorSaid? By)
 {
     /// <summary>Where what overrides it is written (another style's selector), which Passenger says after <see cref="By"/> at
     /// the editor's line: a place in words keeps the XAML compiler's, which a lone '\r' puts lines ahead.</summary>
@@ -599,6 +602,26 @@ public static class SetterStates
     /// <summary>Its style does not apply now.</summary>
     public const string Inactive = "Inactive";
 }
+
+/// <summary>Words an inspector answers for a person to read, made only by <see cref="InspectorSays"/>: their English, which any
+/// reader takes as it is (an agent, a log), and their key in the window's InspectorWords with its arguments, each words in
+/// turn, a number or text, which the window says in the person's language; no key for words said as written (a name, a
+/// selector, a path, the framework's own).</summary>
+public sealed partial record InspectorSaid(
+    [property: VerbatimWords("the inspector's own English, a framework's words, said as written where this build's resources lack their key")] string English,
+    string? Key = null, IReadOnlyList<InspectorSaidArgument>? Arguments = null)
+{
+    /// <summary>Whether two say the same, their arguments item by item, so two looks at a control finding the same compare
+    /// alike (a record compares its lists by reference).</summary>
+    public bool Equals(InspectorSaid? other) =>
+        other is not null && English == other.English && Key == other.Key && (Arguments ?? []).SequenceEqual(other.Arguments ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(English, Key);
+}
+
+/// <summary>An argument of <see cref="InspectorSaid"/> by its name in the words' pattern: words in turn, a number, or text as
+/// written.</summary>
+public sealed record InspectorSaidArgument(string Name, string? Text = null, double? Number = null, InspectorSaid? Words = null);
 
 /// <summary>An app's tree as the wire carries it, flat: its elements in tree order (<see cref="AppTree.Walk"/>), each
 /// without what it holds, then how many each holds, read back into the tree with a stack of its own. So neither end's

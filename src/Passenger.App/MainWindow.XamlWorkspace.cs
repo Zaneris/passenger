@@ -205,7 +205,7 @@ public partial class MainWindow
             XamlValueKind.Resource => Words.Verbatim(v.Source is { Length: > 0 } key ? $"Resource · {key}" : "Resource"),
             XamlValueKind.Extension => v.Source is { } extension ? Words.Verbatim(extension) : Xaml.XamlWords.MarkupExtension,
             XamlValueKind.Element => Xaml.XamlWords.PropertyElement,
-            _ => Words.Verbatim(ValueSources.Local),
+            _ => InspectorSays.Source(ValueSources.Local).Said,
         }) is var value && WrittenAt(element, v) is int at && at <= text.Length ? value with { Offset = at, Line = text.GetLineFromOffset(at) + 1 } : value)];
 
     /// <summary>Where an element's text writes a value it sets: its attribute's name, or its property element's tag; null where

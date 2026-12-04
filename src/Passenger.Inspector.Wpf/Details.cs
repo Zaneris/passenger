@@ -15,7 +15,7 @@ internal sealed class Details(Inspector inspector)
     public ElementDetails Of(DependencyObject element)
     {
         Type type = element.GetType();
-        (SourcePlace? source, string? noSource) = SourceOf(inspector, element);
+        (SourcePlace? source, InspectorSaid? noSource) = SourceOf(inspector, element);
         Styling styling = new(element);
         FrameworkElement? framed = element as FrameworkElement;
         return new ElementDetails(
@@ -35,7 +35,7 @@ internal sealed class Details(Inspector inspector)
 
     /// <summary>Where an element's XAML is: its own element, or for a root made by its class (a Window, a UserControl) whose
     /// own place WPF did not record, the file its content came from, at its root (line 0); else why there is none.</summary>
-    private static (SourcePlace?, string?) SourceOf(Inspector inspector, DependencyObject element)
+    private static (SourcePlace?, InspectorSaid?) SourceOf(Inspector inspector, DependencyObject element)
     {
         if (Sources.Place(element) is { } own)
         {
@@ -43,7 +43,7 @@ internal sealed class Details(Inspector inspector)
         }
         if (element is FrameworkElement { TemplatedParent: { } parent })
         {
-            return (null, $"Made by {Words.TypeName(parent.GetType())}'s template, which was compiled without line information (a theme's, or a Release build's)");
+            return (null, InspectorSays.TemplateWithoutLines(Words.TypeName(parent.GetType())));
         }
         Queue<DependencyObject> next = new(inspector.Children(element));
         for (int seen = 0; next.Count > 0 && seen < 64; seen++)
@@ -58,7 +58,7 @@ internal sealed class Details(Inspector inspector)
                 next.Enqueue(below);
             }
         }
-        return (null, "Made in code, or by XAML compiled without line information (a Release build, or XamlDebuggingInformation off)");
+        return (null, InspectorSays.CodeOrWithoutLines);
     }
 
     /// <summary>What WPF's states say of an element as Avalonia's pseudo-classes would: :pointerover, :pressed, :focus, :disabled, ...</summary>
@@ -154,39 +154,40 @@ internal sealed class Details(Inspector inspector)
         {
             // A property whose getter fails here (some read their element's state) is shown with why, not the row's end.
             InspectorTrace.Step($"{owner}.{name} could not be read: {error}");
-            return new PropertyValue(name, owner, attached, type, $"({error.GetType().Name}: {error.Message})", ValueSources.Default, null, null);
+            return new PropertyValue(name, owner, attached, type, $"({error.GetType().Name}: {error.Message})", InspectorSays.Source(ValueSources.Default), null, null);
         }
         if (source.IsAnimated)
         {
-            return new PropertyValue(name, owner, attached, type, value, ValueSources.Animation, null, null);
+            return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Animation), null, null);
         }
         if (source.IsCurrent)
         {
-            return new PropertyValue(name, owner, attached, type, value, ValueSources.Current, Words.SetItself, null);
+            return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Current), InspectorSays.SetItself, null);
         }
-        string? coerced = source.IsCoerced ? "coerced" : null;
+        InspectorSaid? coerced = source.IsCoerced ? InspectorSays.Coerced : null;
+        InspectorSaid? bound = source.IsExpression && Bound(element, property) is { } binding ? InspectorSays.AsWritten(binding) : null;
         switch (source.BaseValueSource)
         {
             case BaseValueSource.Local:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Local, Join(source.IsExpression ? Bound(element, property) : null, coerced), null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Local), Join(bound, coerced), null);
             case BaseValueSource.Inherited:
-                (string? from, SourcePlace? at) = InheritedFrom(element, property);
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Inherited, from, at);
+                (InspectorSaid? from, SourcePlace? at) = InheritedFrom(element, property);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Inherited), from, at);
             case BaseValueSource.Style or BaseValueSource.StyleTrigger or BaseValueSource.ImplicitStyleReference
                 or BaseValueSource.DefaultStyle or BaseValueSource.DefaultStyleTrigger
                 or BaseValueSource.TemplateTrigger or BaseValueSource.ParentTemplate or BaseValueSource.ParentTemplateTrigger:
                 Styling.Won? won = styling.Winner(property, source.BaseValueSource);
-                return new PropertyValue(name, owner, attached, type, value, SourceOf(source.BaseValueSource),
-                    Join(won?.Detail ?? Said(element, source.BaseValueSource), source.IsExpression ? Bound(element, property) : null, coerced), won?.Place);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(SourceOf(source.BaseValueSource)),
+                    Join(won?.Detail ?? Said(element, source.BaseValueSource), bound, coerced), won?.Place);
             case BaseValueSource.Default:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Default, coerced, null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Default), coerced, null);
             default:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Default, source.BaseValueSource.ToString(), null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Default), InspectorSays.AsWritten(source.BaseValueSource.ToString()), null);
         }
     }
 
     /// <summary>The source (<see cref="ValueSources"/>) WPF says a value has, as the inspector's shared words name it
-    /// (<see cref="Words.Giver"/>): an animation's or SetCurrentValue's over whatever gave its base value.</summary>
+    /// (<see cref="InspectorSays.Giver"/>): an animation's or SetCurrentValue's over whatever gave its base value.</summary>
     public static string SourceOf(ValueSource source) => source switch
     {
         { IsAnimated: true } => ValueSources.Animation,
@@ -206,24 +207,24 @@ internal sealed class Details(Inspector inspector)
     };
 
     /// <summary>A source WPF names with no setter to point at, in the window's words.</summary>
-    public static string Said(DependencyObject element, BaseValueSource source)
+    public static InspectorSaid Said(DependencyObject element, BaseValueSource source)
     {
         string? parent = element is FrameworkElement { TemplatedParent: { } templated } ? Describe(templated) : null;
         return source switch
         {
-            BaseValueSource.Style => "its Style",
-            BaseValueSource.StyleTrigger => "a trigger of its Style",
-            BaseValueSource.ImplicitStyleReference => $"the implicit Style for {Words.TypeName(element.GetType())}",
-            BaseValueSource.DefaultStyle => $"{Words.TypeName(element.GetType())}'s default style (the theme)",
-            BaseValueSource.DefaultStyleTrigger => $"a trigger of {Words.TypeName(element.GetType())}'s default style (the theme)",
-            BaseValueSource.TemplateTrigger => "a trigger of its template",
-            BaseValueSource.ParentTemplate => parent is null ? "its parent's template" : $"{parent}'s template",
-            BaseValueSource.ParentTemplateTrigger => parent is null ? "a trigger of its parent's template" : $"a trigger of {parent}'s template",
-            _ => source.ToString(),
+            BaseValueSource.Style => InspectorSays.ItsStyle,
+            BaseValueSource.StyleTrigger => InspectorSays.TriggerOfItsStyle,
+            BaseValueSource.ImplicitStyleReference => InspectorSays.ImplicitStyleFor(Words.TypeName(element.GetType())),
+            BaseValueSource.DefaultStyle => InspectorSays.DefaultStyleOf(Words.TypeName(element.GetType())),
+            BaseValueSource.DefaultStyleTrigger => InspectorSays.TriggerOfDefaultStyleOf(Words.TypeName(element.GetType())),
+            BaseValueSource.TemplateTrigger => InspectorSays.TriggerOfItsTemplate,
+            BaseValueSource.ParentTemplate => parent is null ? InspectorSays.ItsParentsTemplate : InspectorSays.TemplateOf(parent),
+            BaseValueSource.ParentTemplateTrigger => parent is null ? InspectorSays.TriggerOfItsParentsTemplate : InspectorSays.TriggerOfTemplateOf(parent),
+            _ => InspectorSays.AsWritten(source.ToString()),
         };
     }
 
-    private static string? Join(params string?[] parts) => parts.Where(p => p is { Length: > 0 }).ToList() is { Count: > 0 } said ? string.Join(", ", said) : null;
+    private static InspectorSaid? Join(params InspectorSaid?[] parts) => parts.OfType<InspectorSaid>().ToList() is { Count: > 0 } said ? said.Aggregate(InspectorSays.Beside) : null;
 
     /// <summary>The binding that gives a property its value, as its XAML would write it, if one does.</summary>
     public static string? Bound(DependencyObject element, DependencyProperty property)
@@ -276,7 +277,7 @@ internal sealed class Details(Inspector inspector)
     }
 
     /// <summary>The ancestor an inherited value comes from (the nearest that has it other than by inheritance), and its XAML.</summary>
-    private static (string?, SourcePlace?) InheritedFrom(DependencyObject element, DependencyProperty property)
+    private static (InspectorSaid?, SourcePlace?) InheritedFrom(DependencyObject element, DependencyProperty property)
     {
         for (DependencyObject? at = InheritanceParent(element); at is not null; at = InheritanceParent(at))
         {
@@ -291,7 +292,7 @@ internal sealed class Details(Inspector inspector)
             }
             if (there is not (BaseValueSource.Inherited or BaseValueSource.Default or BaseValueSource.Unknown))
             {
-                return (Words.InheritedFrom(Describe(at), SourceOf(there)), Sources.Place(at));
+                return (InspectorSays.InheritedFrom(Describe(at), SourceOf(there)), Sources.Place(at));
             }
         }
         return (null, null);

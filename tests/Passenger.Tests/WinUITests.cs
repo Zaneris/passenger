@@ -125,7 +125,7 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             int line = Array.FindIndex(File.ReadAllLines(xaml), l => l.Contains("x:Name=\"Go\"", StringComparison.Ordinal)) + 1;
             Assert.True(go.Source is { } made && PathNames.Same(made.File, xaml) && made.Line == line, $"The button's XAML is {go.Source?.File}:{go.Source?.Line}, not MainWindow.xaml:{line}");
             PropertyValue content = go.Properties.Single(p => p.Name == "Content");
-            Assert.True(content is { Source: ValueSources.Local, Value: "Go" }, $"The button's Content is {content.Value} from {content.Source}, not its local Go");
+            Assert.True(content is { Source.Key: ValueSources.Local, Value: "Go" }, $"The button's Content is {content.Value} from {content.Source.English}, not its local Go");
 
             PassengerTools agent = new(window);
             Assert.Contains("Button#Go \"Go\"", Ui.Await(agent.AppTree(filter: "Button"), "an agent's look at the app's buttons", Slow), StringComparison.Ordinal);

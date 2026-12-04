@@ -559,7 +559,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
                 made[property.Name] = row = Row(property.Name);
                 rows.Children.Add(row.Row);
             }
-            PropertyValue value = new(property.Name, property.Category, false, property.Type.ToString(), GodotVariant.Shown(property.Value), property.Category, null, null);
+            PropertyValue value = new(property.Name, property.Category, false, property.Type.ToString(), GodotVariant.Shown(property.Value), InspectorSays.AsWritten(property.Category), null, null);
             (bool edits, bool notes) = row.Cell.Show((long)state.Id, value);
             row.Cell.Editor.IsVisible = edits;
             row.Cell.Note.IsVisible = notes;

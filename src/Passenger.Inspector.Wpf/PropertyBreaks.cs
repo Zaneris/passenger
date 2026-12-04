@@ -81,8 +81,8 @@ internal sealed class PropertyBreaks
                 return (from, source.BaseValueSource) switch
                 {
                     (ValueSources.Local, _) when source.IsExpression => Words.ChangedByBinding(Details.Bound(Element, property)),
-                    (ValueSources.Style, BaseValueSource.StyleTrigger) => $", by {Details.Said(Element, BaseValueSource.StyleTrigger)}",
-                    (ValueSources.Style, _) => $", by {Details.Said(Element, BaseValueSource.Style)}",
+                    (ValueSources.Style, BaseValueSource.StyleTrigger) => $", by {Details.Said(Element, BaseValueSource.StyleTrigger).English}",
+                    (ValueSources.Style, _) => $", by {Details.Said(Element, BaseValueSource.Style).English}",
                     _ => Words.ChangedBy(from),
                 };
             }

@@ -167,11 +167,11 @@ public sealed class LiveTreeView : DockPanel
         heading = new StackPanel { [DockProperty] = Dock.Top, Margin = new Thickness(ListRow.TextStart, Gaps.Normal, ListRow.TextStart, Gaps.Tight), Spacing = Gaps.Hair };
         foreach (LiveTreePage page in Enum.GetValues<LiveTreePage>())
         {
-            tabs.Add(page, page.ToString());
+            tabs.Add(page, TitleOf(page));
         }
         tabs.Chosen += (_, page) => ShowPage(page);
         // A breakpoint's dot may stand before any name, so each is fitted with its room.
-        listed = new PropertyList<PropertyValue>(properties, value => value.Name, value => value.Source == ValueSources.Default, _ => Dot + Gaps.Small, value => new PropertyActs
+        listed = new PropertyList<PropertyValue>(properties, value => value.Name, value => value.Source.Key == ValueSources.Default, _ => Dot + Gaps.Small, value => new PropertyActs
         {
             Value = value.Value,
             GoToSource = value.Place is { } place ? () => GoToRequested?.Invoke(this, place) : null,
@@ -708,7 +708,7 @@ public sealed class LiveTreeView : DockPanel
         else
         {
             GoToSource = null;
-            heading.Children.Add(new WrappingWords { Text = details.NoSource, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
+            heading.Children.Add(new WrappingWords { [ShownWords.TextProperty] = details.NoSource?.Said, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
         if (headingLink is { } link)
         {
@@ -946,10 +946,18 @@ public sealed class LiveTreeView : DockPanel
             grid.SplitFor(editor: made is not null);
             editor.IsVisible = typing;
             shown.IsVisible = !typing && !edits;
-            string from = value.Detail is { Length: > 0 } detail ? $"{value.Source} · {detail}" : value.Source;
-            grid.ShowSource(notes ? null : Words.Verbatim(from), value.Place is { } place ? PropertyPlace.Of(place.File, place.Line, () => GoToRequested?.Invoke(this, place)) : null);
+            Words from = value.Detail is { } detail ? LiveTreeWords.PartsApart(value.Source.Said, detail.Said) : value.Source.Said;
+            grid.ShowSource(notes ? null : from, value.Place is { } place ? PropertyPlace.Of(place.File, place.Line, () => GoToRequested?.Invoke(this, place)) : null);
         }
     }
+
+    /// <summary>A page's tab, as the window names it.</summary>
+    private static Words TitleOf(LiveTreePage page) => page switch
+    {
+        LiveTreePage.Styles => LiveTreeWords.StylesPage,
+        LiveTreePage.Layout => LiveTreeWords.LayoutPage,
+        _ => LiveTreeWords.PropertiesPage,
+    };
 
     private Control StyleBlock(StyleReport style)
     {
@@ -964,8 +972,12 @@ public sealed class LiveTreeView : DockPanel
         TextBlock selector = new TextBlock { Classes = { StyleClasses.Code, StyleClasses.Strong }, Text = style.Selector, TextWrapping = TextWrapping.Wrap };
         top.Children.Add(selector);
         block.Children.Add(top);
-        block.Children.Add(new WrappingWords { Text = $"{style.Kind} · {style.Origin}", Classes = { StyleClasses.Muted, StyleClasses.Caption } });
-        TextBlock state = new WrappingWords { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = style.Applies ? LiveTreeWords.Applies : LiveTreeWords.DoesNotApply(Words.Verbatim(style.WhyNot ?? string.Empty)) };
+        block.Children.Add(new WrappingWords { [ShownWords.TextProperty] = LiveTreeWords.PartsApart(style.Kind.Said, style.Origin.Said), Classes = { StyleClasses.Muted, StyleClasses.Caption } });
+        TextBlock state = new WrappingWords
+        {
+            Classes = { StyleClasses.Caption },
+            [ShownWords.TextProperty] = style.Applies ? LiveTreeWords.Applies : LiveTreeWords.DoesNotApply(style.WhyNot?.Said ?? Words.Verbatim(string.Empty)),
+        };
         Colored(state, style.Applies ? TokenKeys.Test_Passed : TokenKeys.TextMuted);
         block.Children.Add(state);
         foreach (SetterReport setter in style.Setters)

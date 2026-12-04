@@ -245,14 +245,18 @@
   </ItemGroup>
 
   <!-- An app's tree as the inspector makes it, as the wire carries it, and as an agent's tools and the Live Visual Tree
-       walk it, from the elements alone, and the words the inspector gives values, compiled in since their projects are the
-       inspector and the app. -->
+       walk it, from the elements alone, and the words the inspector gives values and the window says them in, compiled in
+       since their projects are the inspector and the app. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Inspector/Serving.cs" Link="Inspector/Serving.cs" />
     <Compile Include="../../src/Passenger.Inspector/Connection.cs" Link="Inspector/Connection.cs" />
     <Compile Include="../../src/Passenger.Inspector/Protocol.cs" Link="Inspector/Protocol.cs" />
+    <Compile Include="../../src/Passenger.Inspector/InspectorSays.cs" Link="Inspector/InspectorSays.cs" />
     <Compile Include="../../src/Passenger.Inspector/ElementTrees.cs" Link="Inspector/ElementTrees.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AppQuery.cs" Link="App/AppQuery.cs" />
+    <Compile Include="../../src/Passenger.App/LiveTree/InspectorSaid.cs" Link="App/InspectorSaid.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" WordsNamespace="Passenger.App.LiveTree" />
+    <EmbeddedResource Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" LogicalName="Passenger.App.LiveTree.InspectorWords.resources" WordsNamespace="Passenger.App.LiveTree" />
   </ItemGroup>
 
   <!-- Where a MAUI app's elements are in their window, from numbers alone, compiled in since its project is the MAUI

@@ -239,7 +239,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
                     grid.Tag = cell;
                     made = (given, cell);
                 }
-                (edits, _) = made.Value.Cell.Show(0, new PropertyValue(row.Property.Name, row.Property.Category, false, GodotVariant.TypeName(row.Property.Type), row.Text, row.Source.Shown, null, null));
+                (edits, _) = made.Value.Cell.Show(0, new PropertyValue(row.Property.Name, row.Property.Category, false, GodotVariant.TypeName(row.Property.Type), row.Text, InspectorSaid.Of(row.Source), null, null));
             }
             grid.SplitFor(editor: made is not null);
             bool typed = typing == row.Property.Name;

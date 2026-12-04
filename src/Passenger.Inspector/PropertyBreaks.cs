@@ -89,7 +89,7 @@ internal sealed class PropertyBreaks
                 switch (e.Priority)
                 {
                     case BindingPriority.Style or BindingPriority.StyleTrigger when Element is Visual visual && new Styling(visual).Winner(property) is { } won:
-                        return ($", by {(won.Source == ValueSources.Theme ? "theme" : "style")} {won.Detail}", won.Place);
+                        return ($", by {(won.Source == ValueSources.Theme ? "theme" : "style")} {won.Detail.English}", won.Place);
                     case BindingPriority.LocalValue when BindingExpressions.Of(Element, property) is { Priority: BindingPriority.LocalValue } bound:
                         return (Words.ChangedByBinding(bound.Description), null);
                     default:

@@ -254,9 +254,9 @@ public sealed partial class PassengerTools
     {
         string typed = properties?.Trim() ?? string.Empty;
         return new AppElementDetails(AppQuery.Short(element.Element), details.Type, details.FullType, details.Name, [], [],
-            details.Source is { } source ? Placed(source) : null, details.Source is null ? details.NoSource : null, null, null,
+            details.Source is { } source ? Placed(source) : null, details.Source is null ? details.NoSource?.English : null, null, null,
             [.. details.Properties.Where(p => typed.Length == 0 || p.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
-                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source, null, null, null))], []);
+                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source.English, null, null, null))], []);
     }
 
     /// <summary>Sets a node's property to the value a text gives, as the Live Visual Tree's are typed, and says what the game

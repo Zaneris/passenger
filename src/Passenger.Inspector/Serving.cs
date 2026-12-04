@@ -695,33 +695,13 @@ internal static class Words
         }
     }
 
-    /// <summary>What gave a property its value (one of <see cref="ValueSources"/>) where the details name it apart from its
-    /// row: what an inherited value's ancestor had, what overrides a setter.</summary>
-    public static string Giver(string source) => source switch
-    {
-        ValueSources.Current => "the control itself (SetCurrentValue)",
-        ValueSources.Local => "its local value",
-        ValueSources.Animation => "an animation",
-        ValueSources.Style => "a style",
-        ValueSources.Theme => "its default style",
-        ValueSources.Template => "its template",
-        ValueSources.Inherited => "a value it inherits",
-        _ => "a value",
-    };
-
-    /// <summary>The detail of a row whose value the control set itself.</summary>
-    public static string SetItself => $"Set by {Giver(ValueSources.Current)}";
-
-    /// <summary>An inherited value's detail: the ancestor it comes from and what gave it its value there.</summary>
-    public static string InheritedFrom(string ancestor, string source) => $"From {ancestor} ({Giver(source)})";
-
     /// <summary>What a property breakpoint says set a value, after its change: ", by an animation", ", its local value";
     /// nothing where its source says nothing of what set it.</summary>
     public static string ChangedBy(string source) => source switch
     {
-        ValueSources.Local => $", {Giver(source)}",
+        ValueSources.Local => $", {InspectorSays.Giver(source).English}",
         ValueSources.Inherited => ", inherited",
-        ValueSources.Current or ValueSources.Animation or ValueSources.Style or ValueSources.Theme or ValueSources.Template => $", by {Giver(source)}",
+        ValueSources.Current or ValueSources.Animation or ValueSources.Style or ValueSources.Theme or ValueSources.Template => $", by {InspectorSays.Giver(source).English}",
         _ => string.Empty,
     };
 

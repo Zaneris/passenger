@@ -22,7 +22,7 @@ internal sealed class Details(Inspector inspector)
     {
         StyledElement? styled = visual as StyledElement;
         Type type = visual.GetType();
-        (SourcePlace? source, string? noSource) = SourceOf(visual);
+        (SourcePlace? source, InspectorSaid? noSource) = SourceOf(visual);
         Styling styling = new(visual);
         return new ElementDetails(
             inspector.IdOf(visual),
@@ -41,7 +41,7 @@ internal sealed class Details(Inspector inspector)
 
     /// <summary>Where a visual's XAML is: its own element, or for a root made by its class (a Window, a UserControl) the
     /// file its content came from, at its root (line 0); else why there is none.</summary>
-    private static (SourcePlace?, string?) SourceOf(Visual visual)
+    private static (SourcePlace?, InspectorSaid?) SourceOf(Visual visual)
     {
         if (Place(visual) is { } own)
         {
@@ -49,7 +49,7 @@ internal sealed class Details(Inspector inspector)
         }
         if (visual is StyledElement { TemplatedParent: Visual parent })
         {
-            return (null, $"Made by {Words.TypeName(parent.GetType())}'s template, which was compiled without source information (a theme's, or a Release build's)");
+            return (null, InspectorSays.TemplateUnrecorded(Words.TypeName(parent.GetType())));
         }
         if (visual is ILogical logical)
         {
@@ -61,7 +61,7 @@ internal sealed class Details(Inspector inspector)
                 }
             }
         }
-        return (null, "Made in code, or by XAML compiled without source information (a Release build, or AvaloniaXamlCreateSourceInfo off)");
+        return (null, InspectorSays.CodeOrUnrecorded);
     }
 
     /// <summary>Where Avalonia's XAML compiler recorded an object was written (under a Debug build), or null.</summary>
@@ -128,7 +128,7 @@ internal sealed class Details(Inspector inspector)
                 continue;
             }
             PropertyValue row = Row(visual, property, attached: true, styling);
-            if (row.Source != ValueSources.Default)
+            if (row.Source.Key != ValueSources.Default)
             {
                 rows.Add(row);
             }
@@ -148,61 +148,65 @@ internal sealed class Details(Inspector inspector)
             string shown = Shown.Format(visual, name, direct);
             if (styling.Winner(property) is { } styled)
             {
-                return new PropertyValue(name, owner, attached, type, shown, styled.Source, styled.Detail, styled.Place);
+                return new PropertyValue(name, owner, attached, type, shown, InspectorSays.Source(styled.Source), styled.Detail, styled.Place);
             }
             bool initial = property.GetMetadata(visual.GetType()) is IDirectPropertyMetadata { UnsetValue: var unset } && Equals(direct, unset);
-            return new PropertyValue(name, owner, attached, type, shown, initial ? ValueSources.Default : ValueSources.Direct,
+            return new PropertyValue(name, owner, attached, type, shown, InspectorSays.Source(initial ? ValueSources.Default : ValueSources.Direct),
                 initial ? null : Bound(visual, property, BindingPriority.LocalValue), null);
         }
         AvaloniaPropertyValue diagnostic = visual.GetDiagnostic(property);
         string value = Shown.Format(visual, name, diagnostic.Value);
         if (diagnostic.IsOverriddenCurrentValue)
         {
-            return new PropertyValue(name, owner, attached, type, value, ValueSources.Current, Words.SetItself, null);
+            return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Current), InspectorSays.SetItself, null);
         }
         switch (diagnostic.Priority)
         {
             case BindingPriority.LocalValue:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Local, Bound(visual, property, diagnostic.Priority), null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Local), Bound(visual, property, diagnostic.Priority), null);
             case BindingPriority.Animation:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Animation, null, null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Animation), null, null);
             case BindingPriority.Inherited:
-                (string? from, SourcePlace? at) = InheritedFrom(visual, property);
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Inherited, from, at);
+                (InspectorSaid? from, SourcePlace? at) = InheritedFrom(visual, property);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Inherited), from, at);
             case BindingPriority.Template:
-                string? made = visual is StyledElement { TemplatedParent: Visual parent } ? $"{Describe(parent)}'s template" : null;
-                string? binding = Bound(visual, property, diagnostic.Priority);
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Template,
-                    binding is null ? made : made is null ? binding : $"{binding} in {made}", null);
+                InspectorSaid? made = visual is StyledElement { TemplatedParent: Visual parent } ? InspectorSays.TemplateOf(Describe(parent)) : null;
+                string? binding = BindingOf(visual, property, diagnostic.Priority);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Template),
+                    binding is null ? made : made is null ? InspectorSays.AsWritten(binding) : InspectorSays.BindingIn(binding, made), null);
             case BindingPriority.Style or BindingPriority.StyleTrigger when styling.Winner(property) is { } won:
-                return new PropertyValue(name, owner, attached, type, value, won.Source, won.Detail, won.Place);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(won.Source), won.Detail, won.Place);
             case BindingPriority.Style or BindingPriority.StyleTrigger:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Style, null, null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Style), null, null);
             default:
-                return new PropertyValue(name, owner, attached, type, value, ValueSources.Default, null, null);
+                return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Default), null, null);
         }
     }
 
     /// <summary>The binding that gives a property its value at the priority it has, as its XAML would write it, if one does.</summary>
-    private static string? Bound(Visual visual, AvaloniaProperty property, BindingPriority priority) =>
+    private static string? BindingOf(Visual visual, AvaloniaProperty property, BindingPriority priority) =>
         BindingExpressions.Of(visual, property) is { } bound && bound.Priority == priority ? bound.Description : null;
 
+    /// <summary>That binding as a row says what gave its value, as written.</summary>
+    private static InspectorSaid? Bound(Visual visual, AvaloniaProperty property, BindingPriority priority) =>
+        BindingOf(visual, property, priority) is { } binding ? InspectorSays.AsWritten(binding) : null;
+
     /// <summary>The ancestor an inherited value comes from (the nearest that has it other than by inheritance), and its XAML.</summary>
-    private static (string?, SourcePlace?) InheritedFrom(Visual visual, AvaloniaProperty property)
+    private static (InspectorSaid?, SourcePlace?) InheritedFrom(Visual visual, AvaloniaProperty property)
     {
         for (StyledElement? at = (visual as IStyleHost)?.StylingParent as StyledElement; at is not null; at = (at as IStyleHost)?.StylingParent as StyledElement)
         {
             AvaloniaPropertyValue there = at.GetDiagnostic(property);
             if (there.Priority is not (BindingPriority.Inherited or BindingPriority.Unset))
             {
-                return (Words.InheritedFrom(at is Visual ancestor ? Describe(ancestor) : Words.TypeName(at.GetType()), SourceOf(there.Priority)), Place(at));
+                return (InspectorSays.InheritedFrom(at is Visual ancestor ? Describe(ancestor) : Words.TypeName(at.GetType()), SourceOf(there.Priority)), Place(at));
             }
         }
         return (null, null);
     }
 
     /// <summary>The source (<see cref="ValueSources"/>) a value set at an Avalonia priority has, as the inspector's shared
-    /// words name it (<see cref="Words.Giver"/>).</summary>
+    /// words name it (<see cref="InspectorSays.Giver"/>).</summary>
     public static string SourceOf(BindingPriority priority) => priority switch
     {
         BindingPriority.LocalValue => ValueSources.Local,

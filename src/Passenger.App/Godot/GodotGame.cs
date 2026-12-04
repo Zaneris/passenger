@@ -1563,10 +1563,10 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         SourcePlace? source = script is { Length: > 0 } && PathOf(script) is { } file && File.Exists(file) ? new SourcePlace(file, 0, 0) : null;
         ranByReading[(ulong)element] = source is null ? [] : await BackgroundWork.Run(() => GodotMembers.RunByReading(script!, TextOf));
         List<PropertyValue> properties = [.. state.Properties.Where(p => p.Name is not ("name" or "script"))
-            .Select(p => new PropertyValue(p.Name, p.Category, false, p.Type.ToString(), GodotVariant.Shown(p.Value), p.Category, null, null))];
+            .Select(p => new PropertyValue(p.Name, p.Category, false, p.Type.ToString(), GodotVariant.Shown(p.Value), InspectorSays.AsWritten(p.Category), null, null))];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
-        return new ElementDetails(element, state.Class, state.Class, name, [], [], source, source is null ? GodotWording.NoProjectScript.Shown : null, null,
+        return new ElementDetails(element, state.Class, state.Class, name, [], [], source, source is null ? InspectorSaid.Of(GodotWording.NoProjectScript) : null, null,
             new LayoutInfo(none, null, 0, 0, flat, null, null, string.Empty, string.Empty), properties, []);
     }
 
