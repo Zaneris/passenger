@@ -2130,6 +2130,19 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"At the window's least size the Properties window is {properties.Bounds.Width:0.#} px of the {properties.WidthWanted:0.#} it wants for {Fits} whole, the name "
                 + $"{(whole.TextLayout.TextLines.Any(l => l.HasCollapsed) ? "cut" : "whole")} in {whole.Bounds.Width:0.#} px, the frame's columns "
                 + string.Join(", ", dock.ColumnDefinitions.Select(c => $"{c.ActualWidth:0.##} (least {c.MinWidth:0.##})")));
+        // The open tab stands whole beside the strip's XAML Preview toggle, its name cut short where it must be, its × in sight.
+        EditorGroup group = window.EditorArea.ActiveGroup;
+        Avalonia.Controls.Border open = group.TabStrip.GetVisualDescendants().OfType<Avalonia.Controls.Border>()
+            .Single(b => b.Classes.Contains(StyleClasses.Tab) && b.Classes.Contains(StyleClasses.Active));
+        Avalonia.Controls.Button close = open.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Classes.Contains(StyleClasses.TabClose));
+        Avalonia.Controls.ScrollViewer tabs = group.TabStrip.GetVisualDescendants().OfType<Avalonia.Controls.ScrollViewer>().First();
+        double tabStart = open.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
+        double tabEnd = close.TranslatePoint(new Avalonia.Point(close.Bounds.Width, 0), group.TabStrip)?.X ?? double.NaN;
+        double toggle = group.PreviewToggle.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
+        double sight = tabs.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
+        Assert.True(group.PreviewToggle.IsVisible && tabStart >= sight - 0.5 && tabEnd <= toggle + 0.5,
+            $"At the window's least size the open tab runs from {tabStart:0.#} to its × at {tabEnd:0.#} px in a strip whose sight begins at {sight:0.#} px, "
+                + $"under the XAML Preview toggle at {toggle:0.#} px (shown {group.PreviewToggle.IsVisible}), its name cut or under the toggle");
 
         // An attached property's name longer than the frame holds beside the Explorer and the editors leaves the window whole:
         // the Properties window within it, its header and the stripe beside it, the name cut.
