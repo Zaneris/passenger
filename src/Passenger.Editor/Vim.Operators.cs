@@ -509,11 +509,35 @@ public sealed partial class Vim
             {
                 return Selection.At(Settled(after, wrapped.Map(c.Caret, after), breakEnds));
             }
-            // gq leaves the caret on the line its motion reached, the stretch's last where it took that line in.
-            int end = TextEditing.MapOffset(s.Reached >= 0 ? text.GetLineStart(s.Reached) : text.GetLine(s.Last).End, edits, true);
-            return Selection.At(VimMotions.FirstNonBlank(after, after.GetLineFromOffset(Math.Min(end, after.Length)), breakEnds));
+            return Selection.At(WrapLeaves(s));
         });
+        // [ as a delete's over lines (gw's at its caret), ] where gq leaves it, . at the last break put in, else past the first line.
+        Stretch first = stretches.MinBy(s => s.Start);
+        int began = stay && text.GetLineFromOffset(first.Caret) == text.GetLineFromOffset(first.Landing) ? first.Caret : first.Landing;
+        LandAt('[', first.First, Math.Max(0, began - text.GetLineStart(first.First)));
+        LandAt(']', after, WrapLeaves(first));
+        if (edits.Count > 0)
+        {
+            TextEdit last = edits.MaxBy(edit => edit.Start);
+            int from = TextEditing.MapOffset(last.Start, edits, false);
+            int broken = last.Text.LastIndexOf('\n');
+            if (broken >= 0)
+            {
+                LandAt('.', after, from + broken - (broken > 0 && last.Text[broken - 1] == '\r' ? 1 : 0));
+            }
+            else
+            {
+                LandAt('.', first.First + 1, 0);
+            }
+        }
         return edits.Count == 0 ? new VimResult(true, carets) : new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);
+
+        // gq leaves the caret on the line its motion reached, the stretch's last where it took that line in.
+        int WrapLeaves(Stretch s)
+        {
+            int end = TextEditing.MapOffset(s.Reached >= 0 ? text.GetLineStart(s.Reached) : text.GetLine(s.Last).End, edits, true);
+            return VimMotions.FirstNonBlank(after, after.GetLineFromOffset(Math.Min(end, after.Length)), breakEnds);
+        }
     }
 
     private static string IndentOf(int width, IndentOptions indent) =>

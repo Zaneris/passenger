@@ -575,6 +575,9 @@ public sealed partial class VimTests
         Pressing(["one", "two", "three", "four", "five"], 2, 1, ":g/e/s/e/E/<CR>gg`["),
         Pressing(["one", "two", "three", "four", "five"], 2, 1, ":2,3t$<CR>gg`]"),
         Pressing(["one", "two", "three", "four", "five"], 2, 1, ":3,4><CR>gg`]"),
+        // gq's . past its first line where it only joined, gw's [ at the caret.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "gqjgg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "gwwgg`["),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
