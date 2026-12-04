@@ -75,11 +75,7 @@ public partial class MainWindow
         card.FrameChosen += (_, frame) =>
         {
             ClosePins();
-            string path = PathNames.Canonical(frame.Path);
-            if (FoundPaths.Askable(path) && File.Exists(path))
-            {
-                NavigateTo(path, new TextPosition(Math.Max(0, frame.Line - 1), 0));
-            }
+            IdeErrors.Observe(GoToFrameAsync(frame.Path, frame.Line));
         };
         PinCard = card;
         pinLayer = Editors.AssistLayer;
@@ -96,6 +92,17 @@ public partial class MainWindow
             }
         }, DispatcherPriority.Loaded);
         return true;
+    }
+
+    /// <summary>Goes to the line of a frame the game named, its file asked of the disk off the window's thread and only where
+    /// its path may be (<see cref="FoundPaths"/>); a frame of no file here goes nowhere.</summary>
+    private async Task GoToFrameAsync(string named, int line)
+    {
+        if (await FoundPaths.FileAsync(named) is { } path)
+        {
+            UiThread.Check();
+            NavigateTo(path, new TextPosition(Math.Max(0, line - 1), 0));
+        }
     }
 
     /// <summary>Takes the pin card away, the keys it had going back to the editor; whether there was one.</summary>

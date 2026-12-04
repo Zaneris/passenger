@@ -53,6 +53,12 @@ public static class FoundPaths
         return false;
     }
 
+    /// <summary>The file a path found in text names, as the disk names it (<see cref="PathNames.Canonical"/>), asked off the
+    /// calling thread, and only where the path may be asked at all (<see cref="Askable(string)"/>); null where it may not be or
+    /// names no file.</summary>
+    public static Task<string?> FileAsync(string path) =>
+        Askable(path) ? BackgroundWork.Run(() => File.Exists(path) ? PathNames.Canonical(path) : null) : Task.FromResult<string?>(null);
+
     /// <summary>Holds a folder the IDE works in (a window's open folder) until disposed: it and a share's or an automounted
     /// path inside it are its own and asked as any.</summary>
     public static IDisposable Reach(string folder)

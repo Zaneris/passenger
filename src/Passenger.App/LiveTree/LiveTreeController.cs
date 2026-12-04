@@ -1393,12 +1393,16 @@ public sealed partial class LiveTreeController
         }
     }
 
+    private void GoTo(SourcePlace place) => IdeErrors.Observe(GoToAsync(place));
+
     /// <summary>Opens the XAML a link names: a control's element, a style's selector or a setter, at its line (the details
-    /// shown have the editor's, <see cref="AppPlaces"/>); a root recorded by its file alone at its root element.</summary>
-    private void GoTo(SourcePlace place)
+    /// shown have the editor's, <see cref="AppPlaces"/>); a root recorded by its file alone at its root element. The app
+    /// named the file, so the disk is asked of it off the window's thread, and only where it may be (<see cref="FoundPaths"/>).</summary>
+    private async Task GoToAsync(SourcePlace place)
     {
-        string path = PathNames.Canonical(place.File);
-        if (!File.Exists(path))
+        string? path = await FoundPaths.FileAsync(place.File);
+        UiThread.Check();
+        if (path is null)
         {
             parts.Refuse(LiveTreeWords.NotOnThisMachine(place.File));
             return;
