@@ -359,6 +359,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         Ui.PlaceAfter(editor, "public void Two_and_two_make_four");
+        string unmade = window.Actions.WhyNot(AppActions.AppendToTestSession, window.Actions.Context())?.Shown ?? string.Empty;
+        Assert.True(unmade.Contains(Titled(window, AppActions.NewTestSession), StringComparison.Ordinal),
+            $"Append to Unit Test Session before any session greys naming no action that makes one as the menus title it: {unmade}");
         Ui.Run(window, AppActions.NewTestSession);
         TestSession first = Assert.Single(window.Tests.Tree.Sessions);
         Assert.Equal("Two_and_two_make_four", first.Name);

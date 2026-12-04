@@ -178,6 +178,9 @@ public static partial class Refusals
     /// <summary>Continuous testing is off, which the Tests menu's Continuous Testing turns on.</summary>
     public static Words ContinuousTestingOff => ContinuousTestingOffAt(MainMenu.PlaceOf("Tests", ActionTitles.ContinuousTesting));
 
+    /// <summary>No unit test session is made yet, which the Tests menu's New Unit Test Session makes.</summary>
+    public static Words NoTestSession => NoTestSessionAt(MainMenu.PlaceOf("Tests", ActionTitles.NewTestSession));
+
     /// <summary>Add or Remove the passenger-ide Command where Passenger's installer makes the command (Windows) or
     /// install.sh does (Linux); null on macOS, where the person does.</summary>
     public static Words? CommandMadeElsewhere =>

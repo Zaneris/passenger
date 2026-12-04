@@ -1391,9 +1391,9 @@
     <value>The test's runner gives no file for it</value>
     <comment>A test's Go to Source where its runner gave no file for it.</comment>
   </data>
-  <data name="NoTestSession" xml:space="preserve">
-    <value>No unit test session is made yet: New Session makes one of the tests chosen or at the caret</value>
-    <comment>Append to Session, Run Current Session or Show Current Session before any test session is made.</comment>
+  <data name="NoTestSessionAt" xml:space="preserve">
+    <value>No unit test session is made yet: {place} makes one of the tests chosen or at the caret</value>
+    <comment>Append to Unit Test Session, Run Current Unit Test Session, Show Current Unit Test Session or Rename Unit Test Session before any test session is made; {place} is where New Unit Test Session is in the menus (Tests | New Unit Test Session).</comment>
   </data>
   <data name="NoSessionShown" xml:space="preserve">
     <value>The Unit Tests window shows every test, not a session's</value>

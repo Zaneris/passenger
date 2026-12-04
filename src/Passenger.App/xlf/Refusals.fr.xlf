@@ -1727,10 +1727,10 @@
         <target state="translated" state-qualifier="leveraged-mt">L’exécuteur du test ne donne aucun fichier pour lui</target>
         <note>A test's Go to Source where its runner gave no file for it.</note>
       </trans-unit>
-      <trans-unit id="NoTestSession">
-        <source>No unit test session is made yet: New Session makes one of the tests chosen or at the caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune session de tests unitaires n’est encore créée : Nouvelle session en crée une avec les tests choisis ou celui au curseur</target>
-        <note>Append to Session, Run Current Session or Show Current Session before any test session is made.</note>
+      <trans-unit id="NoTestSessionAt">
+        <source>No unit test session is made yet: {place} makes one of the tests chosen or at the caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune session de tests unitaires n’est encore créée : {place} en crée une avec les tests choisis ou celui au curseur</target>
+        <note>Append to Unit Test Session, Run Current Unit Test Session, Show Current Unit Test Session or Rename Unit Test Session before any test session is made; {place} is where New Unit Test Session is in the menus (Tests | New Unit Test Session).</note>
       </trans-unit>
       <trans-unit id="NoSessionShown">
         <source>The Unit Tests window shows every test, not a session's</source>
