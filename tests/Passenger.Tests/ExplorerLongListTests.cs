@@ -28,52 +28,66 @@ public sealed class ExplorerLongListTests : IDisposable
         }
     }
 
-    /// <summary>Down a long list the scrollbar's thumb stays under the pointer moving no file, and a scroll step hands
-    /// its rows other files at the cost of a short list's, as one flow, each step the check one test made in an
+    /// <summary>Down a long list and back up the scrollbar's thumb stays under the pointer moving no file, and a scroll step
+    /// hands its rows other files at the cost of a short list's, as one flow, each step the check one test made in an
     /// instance of its own.</summary>
     [AvaloniaFact]
     public void The_Explorers_long_list_scrolls_under_the_pointer_and_reuses_its_rows()
     {
-        Flow.StepApart<ExplorerLongListTests>("dragging the scrollbars thumb down the long list keeps it under the pointer to the end and moves no file", t => t.Dragging_the_scrollbars_thumb_down_the_long_list_keeps_it_under_the_pointer_to_the_end_and_moves_no_file());
+        Flow.StepApart<ExplorerLongListTests>("dragging the scrollbars thumb down the long list and back up at another display scale keeps it under the pointer to each end and moves no file", t => t.Dragging_the_scrollbars_thumb_down_the_long_list_and_back_up_at_another_display_scale_keeps_it_under_the_pointer_to_each_end_and_moves_no_file());
         Flow.StepApart<ExplorerLongListTests>("a scroll step down the long list hands its rows other files never making a row again and costs what it does in a short one", t => t.A_scroll_step_down_the_long_list_hands_its_rows_other_files_never_making_a_row_again_and_costs_what_it_does_in_a_short_one());
     }
 
-    private void Dragging_the_scrollbars_thumb_down_the_long_list_keeps_it_under_the_pointer_to_the_end_and_moves_no_file()
+    /// <summary>The thumb dragged to the track's end at 100%, then back to its top at 125%, where the pointer's places fall
+    /// between the bar's pixels.</summary>
+    private void Dragging_the_scrollbars_thumb_down_the_long_list_and_back_up_at_another_display_scale_keeps_it_under_the_pointer_to_each_end_and_moves_no_file()
     {
         string folder = Folder(areas: 20, parts: 6, files: 10);
         int files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count();
         MainWindow window = Open(folder);
         ListBox rows = window.ExplorerView.Rows();
-        Thumb thumb = ThumbOf(rows);
+        Drag(window, ThumbOf(rows), 12);
+        Assert.True(rows.ContainerFromItem(window.ExplorerView.Tree.Rows[^1]) is not null,
+            "The thumb dragged to the end of its track left the list's last row out of sight");
+        window.ApplySettings(window.Settings with { DisplayScale = 1.25 });
+        Ui.Settle();
+        Drag(window, ThumbOf(rows), -12);
+        Assert.True(rows.ContainerFromItem(window.ExplorerView.Tree.Rows[0]) is not null,
+            "The thumb dragged to the top of its track at a 125% display scale left the list's first row out of sight");
+        Assert.Equal(files, Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count());
+        Assert.All(Directory.EnumerateDirectories(folder), area => Assert.Equal(6, Directory.EnumerateDirectories(area).Count()));
+        window.Close();
+    }
+
+    /// <summary>Drags a scrollbar's thumb from its middle by <paramref name="step"/> of the window's units at a time to its
+    /// track's end that way, holding it under the pointer at each step, and on past the end, where it is let go.</summary>
+    private static void Drag(MainWindow window, Thumb thumb, double step)
+    {
+        double scale = window.Settings.DisplayScale;
         Point grip = Centre(thumb, window);
         Rect bar = Bounds(thumb.FindAncestorOfType<ScrollBar>()!, window);
+        double half = Bounds(thumb, window).Height / 2;
         window.MouseMove(grip, RawInputModifiers.None);
         Ui.Settle();
         window.MouseDown(grip, MouseButton.Left);
         Ui.Settle();
         int steps = 0;
-        for (Point at = grip + new Point(0, 12); at.Y < bar.Bottom - (thumb.Bounds.Height / 2) - 2; at += new Point(0, 12))
+        for (Point at = grip + new Point(0, step); at.Y > bar.Top + half + 2 && at.Y < bar.Bottom - half - 2; at += new Point(0, step))
         {
             window.MouseMove(at, RawInputModifiers.LeftMouseButton);
             Ui.Settle();
             steps++;
             double off = Centre(thumb, window).Y - at.Y;
             Assert.True(Math.Abs(off) <= 2,
-                $"After {steps} steps of the drag the thumb's middle is {off:0} px from the pointer: the thumb stopped following it, "
-                + "the press on it taken for the start of a drag of the row the scrollbar lies over");
+                $"After {steps} steps of a drag {(step > 0 ? "down" : "up")} at a {scale * 100:0}% display scale the thumb's middle is {off:0.#} px from the pointer: "
+                + "the thumb slipped from under it, or stopped following it, the press on it taken for the start of a drag of the row the scrollbar lies over");
         }
-        // On past the track's end, where the thumb stops at its end.
-        Point end = new(grip.X, bar.Bottom + 20);
+        Point end = new(grip.X, step > 0 ? bar.Bottom + 20 : bar.Top - 20);
         window.MouseMove(end, RawInputModifiers.LeftMouseButton);
         Ui.Settle();
         window.MouseUp(end, MouseButton.Left);
         Ui.Settle();
-        Assert.True(steps >= 20, $"The bar's track gave the drag only {steps} steps");
-        Assert.True(rows.ContainerFromItem(window.ExplorerView.Tree.Rows[^1]) is not null,
-            "The thumb dragged to the end of its track left the list's last row out of sight");
-        Assert.Equal(files, Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count());
-        Assert.All(Directory.EnumerateDirectories(folder), area => Assert.Equal(6, Directory.EnumerateDirectories(area).Count()));
-        window.Close();
+        Assert.True(steps >= 20, $"The bar's track gave the drag {(step > 0 ? "down" : "up")} at a {scale * 100:0}% display scale only {steps} steps");
     }
 
     private void A_scroll_step_down_the_long_list_hands_its_rows_other_files_never_making_a_row_again_and_costs_what_it_does_in_a_short_one()
@@ -174,6 +188,8 @@ public sealed class ExplorerLongListTests : IDisposable
 
     private static Point Centre(Control control, Visual within) => Bounds(control, within).Center;
 
+    /// <summary>A control's bounds in another's units, a display scale between them taken in.</summary>
     private static Rect Bounds(Control control, Visual within) =>
-        new(control.TranslatePoint(default, within) ?? throw new Xunit.Sdk.XunitException($"{control.GetType().Name} is not laid out"), control.Bounds.Size);
+        new(control.TranslatePoint(default, within) ?? throw new Xunit.Sdk.XunitException($"{control.GetType().Name} is not laid out"),
+            control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), within)!.Value);
 }

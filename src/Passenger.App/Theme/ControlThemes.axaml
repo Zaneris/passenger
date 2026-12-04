@@ -41,7 +41,11 @@
     <x:Double x:Key="Passenger.ScrollThumbHoverSize">8</x:Double>
     <CornerRadius x:Key="Passenger.ScrollThumbRadius">4</CornerRadius>
 
+    <!-- The thumb stands where its track's value puts it, never rounded to the pixel: a drag moves the value by the
+         pointer's own distance, reckoned from where the thumb stands, so a rounded place would set the two a little further
+         apart at each step, until the thumb slipped from under the pointer. -->
     <ControlTheme x:Key="Passenger.ScrollThumbTheme" TargetType="Thumb">
+        <Setter Property="UseLayoutRounding" Value="False" />
         <Setter Property="Background" Value="{DynamicResource Passenger.ScrollThumb}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ScrollThumbRadius}" />
         <Setter Property="Template">
