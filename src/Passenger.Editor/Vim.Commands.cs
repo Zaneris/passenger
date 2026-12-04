@@ -353,6 +353,7 @@ public sealed partial class Vim
                 return InsertAfter(text, command.Name == "o" && opened.Edits is [{ } one] ? opened with { Edits = [BelowEmptyLine(text, one, view.LineEnding)] } : opened,
                     command, command.Name);
             case "u":
+                NoteMarksAtUndo(n, text, view);
                 return new VimResult(true, Action: EditorActions.Undo, Repeat: Math.Min(n, MostRepeated));
             case "p" or "P" or "gp" or "gP":
                 return Put(command, text, selections, view);

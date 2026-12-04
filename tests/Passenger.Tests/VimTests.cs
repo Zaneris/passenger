@@ -617,6 +617,11 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 4, "yiwVjpugg`]"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 4, "yyvpu<C-r>gg`."),
         Pressing(["one two", "ab", "last line", "z"], 1, 6, "vj~ugg`]"),
+        // An undo takes away the marks on lines it puts other lines in place of, but the lowercase ones it puts back where they stood.
+        Pressing(["one", "two", "three", "four"], 2, 3, "R<CR><Esc>ugg`^"),
+        Pressing(["one", "two", "three", "four"], 2, 3, "Jmbugg`b"),
+        Pressing(["one", "two", "three", "four"], 2, 3, "jmakJugg`a"),
+        Pressing(["one", "two", "three", "four"], 2, 3, "jmakJu<C-r>gg`a"),
         // = forced characterwise from a line's indent over whole lines leaves ] on the last line's start; = that lays out nothing is a step, its undo marking its lines.
         Pressing(["a;", "  b;", "c;", "  d;", "e;"], 1, 1, "=v2jG`]"),
         Pressing(["a;", "b;", "c;", "d;"], 2, 2, "A!<Esc>==ugg"),

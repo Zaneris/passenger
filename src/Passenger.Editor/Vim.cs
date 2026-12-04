@@ -271,6 +271,7 @@ public sealed partial class Vim(VimRegisters registers)
         {
             int redo = CountOnly();
             pending.Clear();
+            NoteMarksAtUndo(redo, text, view);
             return view.Refuses is { } why ? Refused(why) : new VimResult(true, Action: EditorActions.Redo, Repeat: Math.Clamp(redo, 1, MostRepeated));
         }
         if (key == VimKeys.Delete && pending.Count > 0)
@@ -880,7 +881,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         landing.Clear();
         VimHostChange? heard = view.TakeChange();
-        KeepUndoLines(view);
+        KeepUndoLines(view, heard);
         if (layoutLines is { } laid && view.UndoStep is { } layoutStep && !ReferenceEquals(layoutStep, laid.From) && heard is not { Reason: ChangeReason.Undo or ChangeReason.Redo })
         {
             StepLines.AddOrUpdate(layoutStep, laid.Lines);
@@ -895,6 +896,110 @@ public sealed partial class Vim(VimRegisters registers)
             else if (change.Edits.Count > 0)
             {
                 LaidOut(change, text, view);
+            }
+        }
+        if (Mode is not (VimMode.Insert or VimMode.Replace))
+        {
+            NoteNamedMarks(text, view);
+        }
+    }
+
+    /// <summary>The lowercase marks Vim's undo keeps with each step of the host's undo Vim mode made, as they stood before
+    /// it, and as they stood as its undo began, which its undo and its redo put back (<see cref="Undone"/>).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, KeptMarks> StepMarks = new();
+
+    /// <summary>The lowercase marks as the command under way found them, each at its line and column, noted as each key of
+    /// normal and visual mode begins.</summary>
+    private readonly List<(char Name, int Line, int Column)> namedMarks = [];
+
+    /// <summary>The marks the undo or redo Vim mode asked for may take away (<see cref="NoteMarksAtUndo"/>) as it found them,
+    /// by the length of the text it began from; null with none asked.</summary>
+    private (int Length, List<(char Name, int Offset)> Marks)? marksAtUndo;
+
+    /// <summary>The lowercase marks a step's undo puts back, and those its redo puts back once an undo of it noted them.</summary>
+    private sealed class KeptMarks((char Name, int Line, int Column)[] before)
+    {
+        public (char Name, int Line, int Column)[] Before { get; } = before;
+
+        public (char Name, int Line, int Column)[]? Redone { get; set; }
+    }
+
+    /// <summary>The lowercase marks noted as they stand in <paramref name="text"/> (<see cref="namedMarks"/>).</summary>
+    private void NoteNamedMarks(TextSnapshot text, IVimView view)
+    {
+        namedMarks.Clear();
+        for (char name = 'a'; name <= 'z'; name++)
+        {
+            if (view.Mark(name, text) is int at)
+            {
+                namedMarks.Add(MarkPlace(text, name, at));
+            }
+        }
+    }
+
+    /// <summary>A mark at <paramref name="offset"/> of <paramref name="text"/> as its line and column there.</summary>
+    private static (char Name, int Line, int Column) MarkPlace(TextSnapshot text, char name, int offset)
+    {
+        int at = Math.Min(offset, text.Length);
+        int line = text.GetLineFromOffset(at);
+        return (name, line, at - text.GetLineStart(line));
+    }
+
+    /// <summary>An undo or redo asked for once (u, CTRL-R without a count): the marks it may take away noted where they stand,
+    /// all a delete erases but the uppercase ones, whose line Vim keeps them on.</summary>
+    private void NoteMarksAtUndo(int count, TextSnapshot text, IVimView view)
+    {
+        marksAtUndo = null;
+        if (count > 1)
+        {
+            return;
+        }
+        List<(char Name, int Offset)> marks = [];
+        foreach (char name in Erased)
+        {
+            if (name is not (>= 'A' and <= 'Z') && view.Mark(name, text) is int at)
+            {
+                marks.Add((name, at));
+            }
+        }
+        marksAtUndo = (text.Length, marks);
+    }
+
+    /// <summary>The marks the host's undo or redo Vim mode asked for takes away, as Vim's: each on a line it put a different
+    /// number of lines in place of, but the lowercase marks Vim's undo keeps with the step, which it puts back where they
+    /// stood before the step (an undo) or as its undo began (a redo).</summary>
+    private void FollowMarks(VimHostChange change, TextSnapshot text, bool redo, IVimView view)
+    {
+        if (marksAtUndo is { } asked && asked.Length == change.Before.Length && change.Edits.Count > 0)
+        {
+            List<(int First, int Last)> replaced = [.. EditLines(change, text).Where(e => e.Last - e.First != e.WasLast - e.WasFirst).Select(e => (e.WasFirst, e.WasLast))];
+            foreach ((char name, int offset) in asked.Marks)
+            {
+                int line = change.Before.GetLineFromOffset(Math.Min(offset, change.Before.Length));
+                if (replaced.Any(lines => line >= lines.First && line <= lines.Last))
+                {
+                    view.EraseMark(name);
+                    jumpMarkGone |= name == '\'';
+                }
+            }
+        }
+        if (change.Step is not { } step || !StepMarks.TryGetValue(step, out KeptMarks? kept))
+        {
+            marksAtUndo = null;
+            return;
+        }
+        if (!redo && marksAtUndo is { } before && before.Length == change.Before.Length)
+        {
+            kept.Redone = [.. before.Marks.Where(mark => mark.Name is >= 'a' and <= 'z').Select(mark => MarkPlace(change.Before, mark.Name, mark.Offset))];
+        }
+        marksAtUndo = null;
+        int lastLine = VimMotions.LastLine(text, breakEnds);
+        foreach ((char name, int line, int column) in redo ? kept.Redone ?? [] : kept.Before)
+        {
+            if (line <= lastLine)
+            {
+                LineSpan span = text.GetLine(line);
+                view.SetMark(name, (int)Math.Min(span.Start + (long)column, span.End), text);
             }
         }
     }
@@ -923,13 +1028,21 @@ public sealed partial class Vim(VimRegisters registers)
         Last,
     }
 
-    /// <summary>The lines Vim's undo keeps for the last command's change kept by the step of undo it made, where it made
-    /// one of its own.</summary>
-    private void KeepUndoLines(IVimView view)
+    /// <summary>The lines Vim's undo keeps for the last command's change, and the lowercase marks as they stood before it
+    /// (<see cref="namedMarks"/>), kept by the step of undo it made, where it made one of its own; never by a step an undo or
+    /// redo (<paramref name="heard"/>) went to.</summary>
+    private void KeepUndoLines(IVimView view, VimHostChange? heard)
     {
-        if (undoLines is { } lines && view.UndoStep is { } step && !ReferenceEquals(step, stepBefore))
+        if (view.UndoStep is { } step && !ReferenceEquals(step, stepBefore))
         {
-            StepLines.AddOrUpdate(step, lines);
+            if (undoLines is { } lines)
+            {
+                StepLines.AddOrUpdate(step, lines);
+            }
+            if (heard is not { Reason: ChangeReason.Undo or ChangeReason.Redo } && !StepMarks.TryGetValue(step, out _))
+            {
+                StepMarks.AddOrUpdate(step, new KeptMarks([.. namedMarks]));
+            }
         }
         undoLines = null;
     }
@@ -943,6 +1056,7 @@ public sealed partial class Vim(VimRegisters registers)
     {
         layoutAsked = false;
         bool redo = change.Reason == ChangeReason.Redo;
+        FollowMarks(change, text, redo, view);
         (int before, int after) = (VimMotions.LastLine(change.Before, breakEnds), VimMotions.LastLine(text, breakEnds));
         int more = after - before;
         UndoLines? kept = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? found) ? found : null;
@@ -995,17 +1109,26 @@ public sealed partial class Vim(VimRegisters registers)
     /// lines at the text's end after the line it begins at the end of, else the lines its two ends stand on.</summary>
     private static (int First, int Last, int WasFirst, int WasLast) UndoneLines(VimHostChange change, TextSnapshot text)
     {
+        (int First, int Last, int WasFirst, int WasLast) all = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
+        foreach ((int first, int last, int wasFirst, int wasLast) in EditLines(change, text))
+        {
+            all = (Math.Min(all.First, first), Math.Max(all.Last, last), Math.Min(all.WasFirst, wasFirst), Math.Max(all.WasLast, wasLast));
+        }
+        return all;
+    }
+
+    /// <summary>Each edit's lines in <see cref="UndoneLines"/>' terms: those it made in the change's text and those it put
+    /// them in place of in the text before.</summary>
+    private static IEnumerable<(int First, int Last, int WasFirst, int WasLast)> EditLines(VimHostChange change, TextSnapshot text)
+    {
         TextSnapshot before = change.Before;
         int shift = 0;
-        (int First, int Last, int WasFirst, int WasLast) all = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
         foreach (TextEdit edit in change.Edits)
         {
             int at = edit.Start + shift;
             shift += edit.Text.Length - edit.Length;
-            (int first, int last, int wasFirst, int wasLast) = Lines(edit, at);
-            all = (Math.Min(all.First, first), Math.Max(all.Last, last), Math.Min(all.WasFirst, wasFirst), Math.Max(all.WasLast, wasLast));
+            yield return Lines(edit, at);
         }
-        return all;
 
         (int, int, int, int) Lines(TextEdit edit, int at)
         {
