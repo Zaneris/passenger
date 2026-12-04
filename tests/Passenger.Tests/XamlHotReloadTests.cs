@@ -107,11 +107,11 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
             HotReloadOutcome unknown = Said(window, before);
             LiveTreeView tree = window.LiveTree;
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Delete");
-            Ui.WaitFor(() => tree.Details?.Name == "Delete" && tree.FailuresShown.Any(f => f.StartsWith("XAML Hot Reload error: ", StringComparison.Ordinal) && f.Contains("Fooo", StringComparison.Ordinal)),
-                () => $"Delete's details to show the edit refused in its tag, where they show {string.Join("; ", tree.FailuresShown)} ({unknown.Said})");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Delete" && window.LiveDetails.FailuresShown.Any(f => f.StartsWith("XAML Hot Reload error: ", StringComparison.Ordinal) && f.Contains("Fooo", StringComparison.Ordinal)),
+                () => $"Delete's details to show the edit refused in its tag, where they show {string.Join("; ", window.LiveDetails.FailuresShown)} ({unknown.Said})");
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Greeting");
-            Ui.WaitFor(() => tree.Details?.Name == "Greeting", "the greeting's details");
-            Assert.True(tree.FailuresShown.Count == 0, $"The greeting, whose tag has no refused edit, shows {string.Join("; ", tree.FailuresShown)}");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Greeting", "the greeting's details");
+            Assert.True(window.LiveDetails.FailuresShown.Count == 0, $"The greeting, whose tag has no refused edit, shows {string.Join("; ", window.LiveDetails.FailuresShown)}");
         }
         finally
         {

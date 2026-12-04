@@ -234,8 +234,8 @@ public sealed class GodotLiveValuesTests : IClassFixture<GodotLiveValuesTests.Ga
             }
             Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Spark"), () => $"Main's nodes ({string.Join(", ", tree.Rows.Select(r => r.Element.Name))})");
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Spark");
-            Ui.WaitFor(() => tree.ReadShown is not null, () => $"the pane to say what reading the node ran (it shows {tree.Details?.Name})", TimeSpan.FromSeconds(20));
-            Assert.Contains("counted ran as this was read", tree.ReadShown, StringComparison.Ordinal);
+            Ui.WaitFor(() => window.LiveDetails.ReadShown is not null, () => $"the pane to say what reading the node ran (it shows {window.LiveDetails.Details?.Name})", TimeSpan.FromSeconds(20));
+            Assert.Contains("counted ran as this was read", window.LiveDetails.ReadShown, StringComparison.Ordinal);
 
             Ui.WaitFor(() => Hint(script, reads) != "reads: 0", () => $"the count of what choosing the node ran ({Hints(script)})", TimeSpan.FromSeconds(20));
             Ui.Hold(TimeSpan.FromSeconds(1.5), "the game's next beat, so the count read holds all choosing it ran");

@@ -3,9 +3,9 @@ using Passenger.App.State;
 
 namespace Passenger.App.LiveTree;
 
-/// <summary>The Live Visual Tree's split between the tree and the chosen element's details, as the person dragged it for
-/// each kind of source, in the store's liveTree.json, every folder alike: the tree's share of the window, or null where the
-/// split follows what is shown (<see cref="LiveTreeView.DraggedSplit"/>).</summary>
+/// <summary>The Live Visual Tree's split with the window sharing its side, by default the Properties window showing the
+/// element chosen, as the person dragged it for each kind of source, in the store's liveTree.json, every folder alike: the
+/// tree's share of the side, or null where the split follows what is shown (<see cref="Docking.ToolWindow.Half"/>).</summary>
 public sealed record LiveTreeState : IStateDocument<LiveTreeState>
 {
     /// <summary>The least share either side of the split is kept at: a drag past it reads as a slip of the pointer.</summary>

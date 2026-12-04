@@ -10,6 +10,9 @@ public partial class MainWindow
     /// <summary>The Live Visual Tree tool window.</summary>
     public LiveTreeView LiveTree => liveTree!.View;
 
+    /// <summary>The element chosen in the Live Visual Tree, as the Properties window shows it.</summary>
+    public LiveDetailsView LiveDetails => liveTree!.DetailsView;
+
     /// <summary>The Avalonia or WPF app the Live Visual Tree follows, or null.</summary>
     public LiveApp? LiveApp => liveTree!.App as LiveApp;
 
@@ -44,7 +47,7 @@ public partial class MainWindow
     private void AddLiveTree()
     {
         liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => Say(text), why => Refuse(why), NavigateTo, Editors, async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
-            (popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close(), UnityMessengerPlay));
+            (popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close(), list => ShowProperties(list), LetGoOfProperties, UnityMessengerPlay));
         bindingValues = new BindingValuesController(Editors, liveTree);
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };
         overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => Say(text), why => Refuse(why)));

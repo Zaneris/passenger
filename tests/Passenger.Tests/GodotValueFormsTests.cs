@@ -53,8 +53,8 @@ public sealed class GodotValueFormsTests : IClassFixture<GodotValueFormsTests.Ga
             LiveTreeView tree = window.LiveTree;
             Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Main"), () => $"the game's Main node ({string.Join(", ", tree.Rows.Select(r => r.Element.Name))})", TimeSpan.FromMinutes(1));
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Main");
-            Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "waves") && tree.PropertyRows.Any(p => p.Name == "look"),
-                () => $"Main's waves and look ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "waves") && window.LiveDetails.PropertyRows.Any(p => p.Name == "look"),
+                () => $"Main's waves and look ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
             Ui.WaitFor(() => Printed(window, "waves [1, 2, 3]"), () => $"the game to print its first values ({Tail(window)})", TimeSpan.FromMinutes(1));
 
             GodotItemsEditor waves = Items(window, "waves", "[1, 2, 3]");
@@ -63,8 +63,8 @@ public sealed class GodotValueFormsTests : IClassFixture<GodotValueFormsTests.Ga
             Ui.WaitFor(() => waves.Fields.Count == 3 && waves.Fields[1].Text == "5", () => $"the item's row to show what the game holds ({string.Join(", ", waves.Fields.Select(f => f.Text))})");
             Ui.Click(waves.Add);
             Ui.WaitFor(() => Printed(window, "waves [1, 5, 3, 0]"), () => $"the game to print the item added, an int's zero ({Tail(window)}; {window.Status})", TimeSpan.FromMinutes(1));
-            Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "waves" && p.Value == "[1, 5, 3, 0]"),
-                () => $"waves' row to show what the game holds ({tree.PropertyRows.FirstOrDefault(p => p.Name == "waves")?.Value})");
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "waves" && p.Value == "[1, 5, 3, 0]"),
+                () => $"waves' row to show what the game holds ({window.LiveDetails.PropertyRows.FirstOrDefault(p => p.Name == "waves")?.Value})");
             Ui.Press(window, "ESCAPE");
 
             GodotItemsEditor scores = Items(window, "scores", "{ \"red\": 1, \"blue\": 2 }");
@@ -130,8 +130,8 @@ public sealed class GodotValueFormsTests : IClassFixture<GodotValueFormsTests.Ga
         LiveTreeView tree = window.LiveTree;
         Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Main"), () => $"the game's Main node ({string.Join(", ", tree.Rows.Select(r => r.Element.Name))})", TimeSpan.FromMinutes(1));
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Main");
-        Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "grid") && tree.PropertyRows.Any(p => p.Name == "skin"),
-            () => $"Main's grid and skin ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
+        Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "grid") && window.LiveDetails.PropertyRows.Any(p => p.Name == "skin"),
+            () => $"Main's grid and skin ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
     }
 
     /// <summary>A resource's form opened from its row's Properties, its anti_aliasing cleared, and the game printing it so.</summary>
@@ -186,12 +186,12 @@ public sealed class GodotValueFormsTests : IClassFixture<GodotValueFormsTests.Ga
     private static Control Shown(MainWindow window, string name)
     {
         LiveTreeView tree = window.LiveTree;
-        if (tree.PropertyFilter.Text != name)
+        if (window.LiveDetails.PropertyFilter.Text != name)
         {
-            tree.PropertyFilter.Text = name;
+            window.LiveDetails.PropertyFilter.Text = name;
         }
-        Ui.WaitFor(() => tree.PropertyRowOf(name) is { IsEffectivelyVisible: true }, () => $"{name}'s row ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
-        return tree.PropertyRowOf(name)!;
+        Ui.WaitFor(() => window.LiveDetails.PropertyRowOf(name) is { IsEffectivelyVisible: true }, () => $"{name}'s row ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
+        return window.LiveDetails.PropertyRowOf(name)!;
     }
 
     private MainWindow Open()

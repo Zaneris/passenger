@@ -184,8 +184,22 @@ public sealed class DockHost : Grid
             }
             area.Children.Add(pane);
         }
-        leftArea.Children.Add(new HairlineDivider(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 });
-        rightArea.Children.Add(new HairlineDivider(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 });
+        foreach ((Grid side, ToolAnchor top, ToolAnchor under) in ((Grid, ToolAnchor, ToolAnchor)[])[(leftArea, ToolAnchor.LeftTop, ToolAnchor.LeftBottom), (rightArea, ToolAnchor.RightTop, ToolAnchor.RightBottom)])
+        {
+            HairlineDivider halves = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
+            double? from = null;
+            halves.Splitter.DragStarted += (_, _) => from = panes[top].Bounds.Height;
+            halves.Splitter.DragCompleted += (_, _) => DraggedHalves(panes[top], panes[under], from);
+            side.Children.Add(halves);
+            // A half asked of the side is measured against the side's height.
+            side.SizeChanged += (_, _) =>
+            {
+                if (panes[top].Window?.Half is not null || panes[under].Window?.Half is not null)
+                {
+                    Split(side, panes[top], panes[under], rows: true);
+                }
+            };
+        }
         bottomArea.Children.Add(new HairlineDivider(GridResizeDirection.Columns) { [Grid.ColumnProperty] = 1 });
         peekPane = new ToolPane(this) { Peeking = true };
         peekPane.LeastChanged += (_, _) => Fit();
@@ -472,6 +486,14 @@ public sealed class DockHost : Grid
         window.Order = windows.Count(w => w.Anchor == window.Anchor);
         window.Unserved = WhyUnserved?.Invoke(window);
         windows.Add(window);
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ToolWindow.Half))
+            {
+                Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
+                Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
+            }
+        };
         if (window.InEditorAtFirst)
         {
             window.Mode = ToolMode.Editor;
@@ -643,14 +665,24 @@ public sealed class DockHost : Grid
     }
 
     /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
-    /// Properties), once in the layout: hidden, closed or moved after, it stays as the person leaves it, and one closed off
-    /// its stripe already stays closed. Restore Default Layout offers it again.</summary>
+    /// Properties, a running app's element chosen), once in the layout: hidden, closed or moved after, it stays as the person
+    /// leaves it, and one closed off its stripe already stays closed. A window docked open in its place stays: it goes to
+    /// the other half of that side where that is empty, else waits to be offered again. Restore Default Layout offers it
+    /// again.</summary>
     public void Offer([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         ToolWindow window = this[id];
         if (window.Offered || window.Unserved is not null)
         {
             return;
+        }
+        if (window is { IsClosed: false, IsShown: false, Mode: ToolMode.Docked } && DockedOpen(window.Anchor, window))
+        {
+            if (DockedOpen(OtherHalf(window.Anchor), window))
+            {
+                return;
+            }
+            Move(window, OtherHalf(window.Anchor));
         }
         window.Offered = true;
         if (window is { IsClosed: false, IsShown: false })
@@ -660,6 +692,10 @@ public sealed class DockHost : Grid
         }
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a window other than one is docked open in a place.</summary>
+    private bool DockedOpen(ToolAnchor anchor, ToolWindow other) =>
+        Served.Any(w => w != other && w.Anchor == anchor && w is { IsShown: true, Mode: ToolMode.Docked } && w != peeked);
 
     private static ToolAnchor OtherHalf(ToolAnchor anchor) => anchor switch
     {
@@ -1529,10 +1565,26 @@ public sealed class DockHost : Grid
         SetColumn(rightSeam, right);
     }
 
+    /// <summary>The width what the editors show needs whole (a form's design, drawn at its size): on a frame too narrow for it
+    /// beside the sides, the sides give way to it down to their least widths; 0 for none.</summary>
+    public double EditorsNeed
+    {
+        get;
+        set
+        {
+            if (Math.Abs(field - value) > 0.5)
+            {
+                field = value;
+                Fit();
+            }
+        }
+    }
+
     /// <summary>Gives the open areas their sizes, fitted to the frame as it is: on one smaller than they were kept on (a
-    /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, where a
-    /// splitter stops too, and, wide, the room the bottom area's headers take at their least. Maximised, a window may take
-    /// all of the frame but its edge.</summary>
+    /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, or what it
+    /// shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least; a splitter
+    /// stops there too, and, wide, at the room the bottom area's headers take at their least. Maximised, a window may take all
+    /// of the frame but its edge.</summary>
     private void Fit()
     {
         bool leftOpen = panes[ToolAnchor.LeftTop].Window is not null || panes[ToolAnchor.LeftBottom].Window is not null;
@@ -1546,10 +1598,25 @@ public sealed class DockHost : Grid
         double right = rightOpen ? rightWidth : 0;
         double bottom = bottomOpen ? bottomHeight : 0;
         double between = Math.Max(across * share, wide && bottomOpen ? Least(ToolAnchor.BottomLeft) + Least(ToolAnchor.BottomRight) + 1 : 0);
+        double leastLeft = leftOpen ? Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom)) : 0;
+        double leastRight = rightOpen ? Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom)) : 0;
+        if (maximized is null && EditorsNeed > between)
+        {
+            between = Math.Max(between, Math.Min(EditorsNeed, across - leastLeft - leastRight));
+        }
         if (across > 0 && left + right > across - between)
         {
             double scale = Math.Max(0, across - between) / (left + right);
             (left, right) = (left * scale, right * scale);
+            // Neither side below its least: the other gives what it lacks.
+            if (left < leastLeft)
+            {
+                (left, right) = (leastLeft, Math.Max(leastRight, right - (leastLeft - left)));
+            }
+            else if (right < leastRight)
+            {
+                (left, right) = (Math.Max(leastLeft, left - (leastRight - right)), leastRight);
+            }
         }
         if (down > 0)
         {
@@ -1623,8 +1690,8 @@ public sealed class DockHost : Grid
     /// <summary>The least a place may be while it shows a window: what its header holds at its least.</summary>
     private double Least(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.LeastWidth : 0;
 
-    /// <summary>A side's two halves: both shown share it, as the person last split it while both were; one shown fills
-    /// it.</summary>
+    /// <summary>A side's two halves: both shown share it as a window in one asks (<see cref="ToolWindow.Half"/>), else as the
+    /// person last split it while both were; one shown fills it.</summary>
     private static void Split(Grid area, ToolPane first, ToolPane second, bool rows)
     {
         bool a = first.Window is not null;
@@ -1633,6 +1700,16 @@ public sealed class DockHost : Grid
         GridLength secondHalf = rows ? area.RowDefinitions[2].Height : area.ColumnDefinitions[2].Width;
         bool kept = a && b && firstHalf is { IsStar: true, Value: > 0 } && secondHalf is { IsStar: true, Value: > 0 };
         GridLength Star(bool on, GridLength was) => kept ? was : on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        if (rows && a && b && (Asked(first, area) ?? Mirrored(Asked(second, area))) is (GridLength top, GridLength under))
+        {
+            if (firstHalf != top || secondHalf != under)
+            {
+                area.RowDefinitions[0].Height = top;
+                area.RowDefinitions[2].Height = under;
+            }
+            area.Children.OfType<HairlineDivider>().Single().IsVisible = true;
+            return;
+        }
         if (rows)
         {
             area.RowDefinitions[0].Height = Star(a, firstHalf);
@@ -1646,6 +1723,33 @@ public sealed class DockHost : Grid
             area.ColumnDefinitions[2].Width = Star(b, secondHalf);
         }
         area.Children.OfType<HairlineDivider>().Single().IsVisible = a && b;
+    }
+
+    /// <summary>The split a half's window asks of its side, its half's and the other's (<see cref="ToolWindow.Half"/>): a
+    /// height it needs, with what its place takes round its view, while under half the side, else half each; a share as
+    /// asked; null for none.</summary>
+    private static (GridLength, GridLength)? Asked(ToolPane pane, Grid area) => pane.Window?.Half switch
+    {
+        { IsStar: true, Value: > 0 and < 1 } share => (new GridLength(share.Value, GridUnitType.Star), new GridLength(1 - share.Value, GridUnitType.Star)),
+        { IsAbsolute: true, Value: > 0 } needs when needs.Value + pane.Around < area.Bounds.Height / 2 => (new GridLength(needs.Value + pane.Around), GridLength.Star),
+        { IsAbsolute: true } => (GridLength.Star, GridLength.Star),
+        _ => null,
+    };
+
+    private static (GridLength, GridLength)? Mirrored((GridLength First, GridLength Second)? asked) => asked is { } halves ? (halves.Second, halves.First) : null;
+
+    /// <summary>The person dragged the split between a side's halves: each half's window hears its share; a press that moved
+    /// nothing tells nothing.</summary>
+    private static void DraggedHalves(ToolPane first, ToolPane second, double? from)
+    {
+        double whole = first.Bounds.Height + second.Bounds.Height;
+        if (from is not double began || whole <= 0 || Math.Abs(first.Bounds.Height - began) < 1)
+        {
+            return;
+        }
+        double share = first.Bounds.Height / whole;
+        first.Window?.DraggedHalf(share);
+        second.Window?.DraggedHalf(1 - share);
     }
 
     /// <summary>Keeps the size the person dragged an area to (its definition no longer the size it was given), kept

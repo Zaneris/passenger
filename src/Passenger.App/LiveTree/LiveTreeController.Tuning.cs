@@ -53,14 +53,14 @@ public sealed partial class LiveTreeController : IGodotTuner
     /// All its count, and the list of a game that ended what is left to keep.</summary>
     private void OnTuning(object? sender, EventArgs e)
     {
-        view?.RefreshCells();
+        detailsView?.RefreshCells();
         ShowKeepAll();
     }
 
     /// <summary>Keep All after the chosen node's heading while it has values changed and not kept.</summary>
     private void ShowKeepAll()
     {
-        if (view is null)
+        if (detailsView is not { } view)
         {
             return;
         }

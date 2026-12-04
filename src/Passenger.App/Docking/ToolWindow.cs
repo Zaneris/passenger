@@ -273,6 +273,20 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// is again.</summary>
     public bool Offered { get; internal set; }
 
+    /// <summary>What it asks of its side's split while it shares the side with another, one over the other: its half's share
+    /// of the side (a star), or the height its view needs (pixels), which its half takes while under half the side; null
+    /// leaves the split as the person last left it.</summary>
+    public GridLength? Half
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    /// <summary>The person dragged the split between its half and the other's: its half's share of the side now.</summary>
+    public event EventHandler<double>? HalfDragged;
+
+    internal void DraggedHalf(double share) => HalfDragged?.Invoke(this, share);
+
     /// <summary>The name a menu gives a place: "Left Top", "Bottom Right".</summary>
     public static Words Name(ToolAnchor anchor) => anchor switch
     {

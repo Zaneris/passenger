@@ -41,13 +41,20 @@ public sealed record PropertyActs
 /// <see cref="WhyNot"/> says why.</summary>
 public sealed record PropertyBreak(bool On, Action Turn, Words? WhyNot);
 
+/// <summary>A list of properties as the window holding it knows it: its name column, whose widest name it is never narrower
+/// than (<see cref="PropertyColumns.Least"/>).</summary>
+public interface IPropertyList
+{
+    PropertyColumns Columns { get; }
+}
+
 /// <summary>A list of properties as every one shows it, the Live Visual Tree's running element's, a form's component's, a
 /// Godot scene's node's and a XAML element's: its title over a filter by name and, where it holds values at their defaults,
 /// the Defaults toggle; its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
 /// (<see cref="PropertyActs"/>: Copy Value, Go to Source, Reset where the list writes the value, Break When Value Changes
 /// where a running app gives it) and one set of its keys: Enter and F2 edit the value where it is written here, Enter else
 /// going where it is set, as F4 does. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
-public sealed class PropertyList<T> : DockPanel where T : class
+public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 {
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox filter;

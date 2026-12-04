@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
@@ -40,6 +41,14 @@ public sealed class PropertyColumns
 
     /// <summary>The name column's width changed: each row lays itself out again.</summary>
     public event Action? Changed;
+
+    /// <summary>The least the list may be across with every name whole, its value under it: the widest name with its row's
+    /// edges and the list's own; 0 until the names were measured.</summary>
+    public double Least => widest <= 0 ? 0 : widest + PropertyRow.Edges.Left + PropertyRow.Edges.Right + list.Margin.Left + list.Margin.Right
+        + (list is TemplatedControl edged ? edged.Padding.Left + edged.Padding.Right + edged.BorderThickness.Left + edged.BorderThickness.Right : 0);
+
+    /// <summary>The widest name changed, and with it <see cref="Least"/>.</summary>
+    public event Action? LeastChanged;
 
     /// <summary>The list's names now, each with the width of what stands before it in its row (an indent, a chevron).</summary>
     public void Fit(IEnumerable<(string Name, double Before)> names)
@@ -91,10 +100,15 @@ public sealed class PropertyColumns
     /// <summary>The widest of the names the list shows, in the font taken last.</summary>
     private void Widen()
     {
+        double was = widest;
         widest = 0;
         foreach ((string name, double before) in names)
         {
             widest = Math.Max(widest, Measured(name, before));
+        }
+        if (widest != was)
+        {
+            LeastChanged?.Invoke();
         }
     }
 

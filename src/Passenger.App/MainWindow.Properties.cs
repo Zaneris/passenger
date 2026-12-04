@@ -5,7 +5,7 @@ using A = Passenger.App.AppActions;
 namespace Passenger.App;
 
 /// <summary>The Properties window, beside every design (<see cref="PropertiesView"/>): a form's chosen component's, the XAML
-/// element at the caret's, a Godot scene's node's. It is a window of its own, not a part of Structure's, so it stands as
+/// element at the caret's, a Godot scene's node's, a running app's element chosen in the Live Visual Tree. It is a window of its own, not a part of Structure's, so it stands as
 /// tall as its place beside the design whatever else is open, and opens with the design rather than with the outline; a
 /// design shows its list there as it is chosen and, the first time one does, shows the window beside it (<see cref="Docking.DockHost.Offer"/>).</summary>
 public partial class MainWindow

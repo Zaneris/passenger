@@ -108,13 +108,13 @@ public sealed class GodotTuneTests : IClassFixture<GodotTuneTests.Game>
             Control tint = Shown(window, "Tint");
             Button swatch = tint.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "#FFFFFF"));
             // The node read again as the swatch is pressed, another of its values changed, keeps the swatch under the press.
-            string slid = tree.Details!.Properties.First(p => p.Name == "Speed").Value;
+            string slid = window.LiveDetails.Details!.Properties.First(p => p.Name == "Speed").Value;
             Ui.ClickAcross(swatch, () =>
             {
-                Ui.Await(window.Session.Game!.SetValueAsync(tree.Details!.Id, "Speed", 9.0), "Speed set again as the swatch is pressed");
+                Ui.Await(window.Session.Game!.SetValueAsync(window.LiveDetails.Details!.Id, "Speed", 9.0), "Speed set again as the swatch is pressed");
                 Assert.Null(window.Actions.Run(AppActions.LiveTreeRefresh)?.Shown);
-                Ui.WaitFor(() => tree.Details?.Properties.First(p => p.Name == "Speed").Value != slid,
-                    () => $"Main read again with Speed's new value ({tree.Details?.Properties.First(p => p.Name == "Speed").Value})");
+                Ui.WaitFor(() => window.LiveDetails.Details?.Properties.First(p => p.Name == "Speed").Value != slid,
+                    () => $"Main read again with Speed's new value ({window.LiveDetails.Details?.Properties.First(p => p.Name == "Speed").Value})");
             });
             Ui.WaitFor(() => Picker(window) is not null, "the colour picker over Tint's swatch, pressed as Main was read again");
             ColourPicker picker = Picker(window)!;
@@ -129,7 +129,7 @@ public sealed class GodotTuneTests : IClassFixture<GodotTuneTests.Game>
             Ui.Click(picker.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "Choose")));
             Ui.WaitFor(() => Noted(Shown(window, "Tint")) == "Changed from #FFFFFF", () => $"Tint's row to say what it was ({Noted(Shown(window, "Tint"))})");
             Assert.Null(Picker(window));
-            Assert.Equal("Keep All (2)…", tree.HeadingLink?.Content as string);
+            Assert.Equal("Keep All (2)…", window.LiveDetails.HeadingLink?.Content as string);
             Stop(window);
         }
         finally
@@ -219,8 +219,8 @@ public sealed class GodotTuneTests : IClassFixture<GodotTuneTests.Game>
         Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Main"),
             () => $"the Live Visual Tree to show the game's nodes ({window.LiveSource?.State}; {string.Join(", ", tree.Rows.Select(r => r.Element.Name))})", TimeSpan.FromMinutes(1));
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Main");
-        Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Speed") && tree.PropertyRows.Any(p => p.Name == "Tint"),
-            () => $"Main's properties ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
+        Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Speed") && window.LiveDetails.PropertyRows.Any(p => p.Name == "Tint"),
+            () => $"Main's properties ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
         Ui.WaitFor(() => Run(window).Contains("tint ffffff speed 1\n", StringComparison.Ordinal), () => $"the game to print its first tint and speed ({Tail(window)})", TimeSpan.FromMinutes(1));
         return window;
     }
@@ -229,12 +229,12 @@ public sealed class GodotTuneTests : IClassFixture<GodotTuneTests.Game>
     private static Control Shown(MainWindow window, string name)
     {
         LiveTreeView tree = window.LiveTree;
-        if (tree.PropertyFilter.Text != name)
+        if (window.LiveDetails.PropertyFilter.Text != name)
         {
-            tree.PropertyFilter.Text = name;
+            window.LiveDetails.PropertyFilter.Text = name;
         }
-        Ui.WaitFor(() => tree.PropertyRowOf(name) is { IsEffectivelyVisible: true }, () => $"{name}'s row ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
-        return tree.PropertyRowOf(name)!;
+        Ui.WaitFor(() => window.LiveDetails.PropertyRowOf(name) is { IsEffectivelyVisible: true }, () => $"{name}'s row ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
+        return window.LiveDetails.PropertyRowOf(name)!;
     }
 
     /// <summary>What a row's note says, while it shows one.</summary>

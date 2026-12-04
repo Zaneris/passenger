@@ -582,18 +582,18 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
 
             Passenger.App.LiveTree.LiveTreeView tree = window.LiveTree;
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Main");
-            Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Greeting"), () => $"Main's properties ({tree.Details?.Type}: {string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
-            Assert.Equal("frame", tree.PropertyRows.First(p => p.Name == "Greeting").Value);
-            Assert.True(tree.Details!.Source is { } script && PathNames.Same(script.File, ScriptPath), $"Main's link goes to {tree.Details.Source?.File}, not its script");
-            tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == "Greeting");
-            tree.Edit(tree.PropertyRows.First(p => p.Name == "Greeting"));
-            Ui.WaitFor(() => tree.Editing is { IsVisible: true }, "the Greeting's value to become a box to type in");
-            tree.Editing!.Focus();
-            tree.Editing.SelectAll();
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Greeting"), () => $"Main's properties ({window.LiveDetails.Details?.Type}: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))})");
+            Assert.Equal("frame", window.LiveDetails.PropertyRows.First(p => p.Name == "Greeting").Value);
+            Assert.True(window.LiveDetails.Details!.Source is { } script && PathNames.Same(script.File, ScriptPath), $"Main's link goes to {window.LiveDetails.Details.Source?.File}, not its script");
+            window.LiveDetails.PropertyList.SelectedItem = window.LiveDetails.PropertyRows.First(p => p.Name == "Greeting");
+            window.LiveDetails.Edit(window.LiveDetails.PropertyRows.First(p => p.Name == "Greeting"));
+            Ui.WaitFor(() => window.LiveDetails.Editing is { IsVisible: true }, "the Greeting's value to become a box to type in");
+            window.LiveDetails.Editing!.Focus();
+            window.LiveDetails.Editing.SelectAll();
             window.KeyTextInput("hello");
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => Run(window).Contains("hello ", StringComparison.Ordinal), () => $"the game to print the greeting typed ({Run(window)})", TimeSpan.FromMinutes(1));
-            Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Greeting" && p.Value == "hello"), "the Greeting's row to show what the game now holds");
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Greeting" && p.Value == "hello"), "the Greeting's row to show what the game now holds");
 
             int raised = LineOf(File.ReadAllText(ScriptPath), "GD.PushError");
             Ui.WaitFor(() => window.BottomPanel.Problems.GodotProblems.Any(p => p.Message == "Spinner fell over"),

@@ -159,23 +159,23 @@ public sealed class UnityEditorLinkTests
             Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveScene { Name: var shown } && shown == configuration && window.LiveTree.Rows.Any(r => r.Element.Name == "Mover"),
                 () => $"the Live Visual Tree to show the scene the editor plays: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {window.LiveTree.StatusLine}");
             window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
-            Ui.WaitFor(() => window.LiveTree.Details?.Name == "Mover" && window.LiveTree.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "12"),
-                () => $"the Live Visual Tree to show the Mover's Frames: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
-            Assert.True(window.LiveTree.Details?.Source is { } script && PathNames.Same(script.File, mover), "The Live Visual Tree named no script of the Mover's");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Mover" && window.LiveDetails.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "12"),
+                () => $"the Live Visual Tree to show the Mover's Frames: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
+            Assert.True(window.LiveDetails.Details?.Source is { } script && PathNames.Same(script.File, mover), "The Live Visual Tree named no script of the Mover's");
             // A value typed for it, set through the package as it plays; one its kind does not read refused, saying what it takes.
             SetFrames(window, "twenty");
             string refused = App.LiveTree.LiveTreeWords.NotSet("Mover Mover", "Frames", App.LiveTree.LiveTreeWords.PropertyTakesValue("Frames", App.LiveTree.LiveTreeWords.AWholeNumber)).Shown;
             Ui.WaitFor(() => Ui.Said(window).Contains(refused, StringComparison.Ordinal), () => $"Frames typed as twenty to be refused as no whole number: {Ui.Said(window)}");
             Assert.DoesNotContain("set", editor.Asked);
             SetFrames(window, "40");
-            Ui.WaitFor(() => window.LiveTree.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "40"),
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "40"),
                 () => $"Frames typed as 40 to be set in the editor and shown; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
             Assert.True(editor.Params.TryGetValue("set", out JsonElement set) && JsonMembers.Text(set, "id") == "4242" && JsonMembers.Number(set, "component") == 1
                 && JsonMembers.Text(set, "path") == "Frames", $"The editor was asked to set {set}, not the Mover's Frames by its component and path");
             // A color and an enum take the typed editors Godot's values take, as the package says their kinds; a choice made is set as it is made.
             Ui.WaitFor(() => Shown<Avalonia.Controls.TextBlock>(window).Any(t => t.Text == "#FF0000") && Shown<ToolDropDown>(window).Count == 1
                     && Shown<Avalonia.Controls.CheckBox>(window) is [{ IsChecked: true }],
-                () => $"the Tint to show its colour's swatch and the Where its choices: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
+                () => $"the Tint to show its colour's swatch and the Where its choices: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
             Shown<ToolDropDown>(window)[0].SelectedIndex = 1;
             Ui.WaitFor(() => editor.Params.TryGetValue("set", out JsonElement chosen) && JsonMembers.Text(chosen, "path") == "Where" && JsonMembers.Number(chosen, "value") == 1
                     && JsonMembers.Bool(chosen, "settles") == true,
@@ -298,17 +298,16 @@ public sealed class UnityEditorLinkTests
 
     /// <summary>The controls of a kind the Live Visual Tree's properties show now.</summary>
     private static List<T> Shown<T>(MainWindow window) where T : Avalonia.Controls.Control =>
-        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveTree.PropertyList).OfType<T>().Where(c => c.IsEffectivelyVisible)];
+        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveDetails.PropertyList).OfType<T>().Where(c => c.IsEffectivelyVisible)];
 
     /// <summary>The Mover's Frames typed in the Live Visual Tree, as a person sets it: its value made a box, the text typed, Enter.</summary>
     private static void SetFrames(MainWindow window, string text)
     {
-        App.LiveTree.LiveTreeView tree = window.LiveTree;
-        tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == "Frames");
-        tree.Edit(tree.PropertyRows.First(p => p.Name == "Frames"));
-        Ui.WaitFor(() => tree.Editing is { IsVisible: true }, "the Frames' value to become a box to type in");
-        tree.Editing!.Focus();
-        tree.Editing.SelectAll();
+        window.LiveDetails.PropertyList.SelectedItem = window.LiveDetails.PropertyRows.First(p => p.Name == "Frames");
+        window.LiveDetails.Edit(window.LiveDetails.PropertyRows.First(p => p.Name == "Frames"));
+        Ui.WaitFor(() => window.LiveDetails.Editing is { IsVisible: true }, "the Frames' value to become a box to type in");
+        window.LiveDetails.Editing!.Focus();
+        window.LiveDetails.Editing.SelectAll();
         window.KeyTextInput(text);
         Ui.Press(window, "ENTER");
     }
