@@ -83,6 +83,8 @@ export AVALONIA_TELEMETRY_OPTOUT=1
 export GREENHOUSE_HEADLESS=1
 # The log shows its fixed times as they are wherever the pictures are taken.
 export TZ=UTC
+# A caret stands shown, as a system with no caret blink asks, so no picture catches it between blinks.
+export PASSENGER_SYSTEM_MOTION=full,blink=none
 
 # A canonical path, since MSBuild and Roslyn report resolved ones (macOS's TMPDIR is under the /var symbolic link).
 tmp=$(realpath "${TMPDIR:-/tmp}")
