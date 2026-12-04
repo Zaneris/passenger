@@ -41,7 +41,8 @@ public sealed class RunPane : DockPanel
         partTabs.Chosen += (_, part) => ShowPart(part);
         partBar = ToolBars.Top(new ScrollViewer { Content = partTabs, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
         partBar[DockProperty] = Dock.Top;
-        partBar.IsVisible = false;
+        // A run left with one part shows no strip, and no empty bar in its place.
+        partBar.Bind(IsVisibleProperty, partTabs.GetObservable(IsVisibleProperty));
         Children.Add(partBar);
         consoles = new Panel { Children = { console, Telemetry } };
         Children.Add(consoles);
@@ -82,7 +83,6 @@ public sealed class RunPane : DockPanel
                 consoles.Children.Add(part.Console);
             }
         }
-        partBar.IsVisible = parts.Count > 0;
         if (parts.Count > 0)
         {
             tabBar.IsVisible = false;

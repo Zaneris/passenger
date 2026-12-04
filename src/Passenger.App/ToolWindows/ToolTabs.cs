@@ -47,11 +47,29 @@ public static class ToolTabs
 
     /// <summary>A tool window's row of tabs, one open: <see cref="ChoiceRow{TKey}"/>'s tabs, each standing for what it opens,
     /// which Next Tab and Previous Tab step through while the window has the keys. In a tool window's header its tabs stand
-    /// in a <see cref="Row"/> (<see cref="InHeader(Control?)"/>).</summary>
+    /// in a <see cref="Row"/> (<see cref="InHeader(Control?)"/>). It shows only while it offers the person something
+    /// (<see cref="Offers"/>), whatever its owner sets: a lone tab that closes nothing says only what the window shows
+    /// below it.</summary>
     public sealed class Strip<TKey> : ChoiceRow<TKey>, ITabbed, IHeaderTabs
         where TKey : notnull
     {
         private readonly Dictionary<TKey, Action> closes = [];
+
+        static Strip() => IsVisibleProperty.OverrideMetadata<Strip<TKey>>(new StyledPropertyMetadata<bool>(coerce: (strip, shown) => shown && ((Strip<TKey>)strip).Offers));
+
+        public Strip() => CoerceValue(IsVisibleProperty);
+
+        protected override void TogglesChanged() => CoerceValue(IsVisibleProperty);
+
+        /// <summary>Whether the tabs shown offer a choice between two or more, or a tab to close.</summary>
+        public bool Offers
+        {
+            get
+            {
+                List<TKey> shown = [.. Keys.Where(key => this[key].IsVisible)];
+                return shown.Count > 1 || shown.Any(closes.ContainsKey);
+            }
+        }
 
         public bool StepTab(int step) => StepChoice(step);
 
@@ -78,7 +96,15 @@ public static class ToolTabs
             {
                 closes[key] = close;
             }
-            return Join(key, Tab(title, close, closeTip), name);
+            ToggleButton tab = Join(key, Tab(title, close, closeTip), name);
+            tab.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == IsVisibleProperty)
+                {
+                    CoerceValue(IsVisibleProperty);
+                }
+            };
+            return tab;
         }
     }
 

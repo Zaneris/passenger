@@ -88,6 +88,12 @@ public abstract class ChoiceRow<TKey> : WrapPanel
     {
         toggles.Clear();
         holder.Children.Clear();
+        TogglesChanged();
+    }
+
+    /// <summary>A toggle came, or every toggle went.</summary>
+    protected virtual void TogglesChanged()
+    {
     }
 
     /// <summary>Lays its toggles, those to come too, in <paramref name="row"/>, its one child from then on, where they
@@ -118,6 +124,7 @@ public abstract class ChoiceRow<TKey> : WrapPanel
             Choice = key;
             Chosen?.Invoke(this, key);
         };
+        TogglesChanged();
         return toggle;
     }
 }

@@ -27,7 +27,7 @@ namespace Passenger.Tests;
 
 /// <summary>Rules the whole window keeps, each decided once in a shared piece and held here across what the tests open:
 /// a menu's current value checked and still enabled (MenuChoice); every tool window's tabs one look (ToolTabs,
-/// Shell.axaml's panelTab); every popup's width from one scale, its title one size and its rows one height
+/// Shell.axaml's panelTab), a lone one that closes nothing shown nowhere (ToolTabs.Strip); every popup's width from one scale, its title one size and its rows one height
 /// (PopupFrame); a menu opening against its widget; the scrollbars, thin and arrowless; the open editor tab's ×; the
 /// focus ring; every list's rows made once (ReusedRows); every Settings page a message names one the dialog lists
 /// (SettingsDialog.PlaceOfPage); every window's icon the icon file's (AppIcon, which Shell.axaml's Window style gives);
@@ -366,6 +366,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     && underline.Fill is ISolidColorBrush ink && ink.Color == mark && (tab.IsChecked != true || Math.Abs(underline.Bar.Width - tab.Bounds.Width) < 0.5),
                     $"{where} is {(tab.IsChecked == true ? "open" : "closed")} and its chosen mark {(underline.IsEffectivelyVisible ? "shows" : "is hidden")} "
                     + $"along its {underline.Side} {underline.Bar.Width:0.#} wide, where the open tab alone is underlined across its width in the chosen mark");
+            }
+            // A strip of one tab that closes nothing offers nothing, and says only what the window shows under it.
+            foreach (IGrouping<Visual?, ToggleButton> strip in ToolWindowParts(window).OfType<ToggleButton>().Where(t => t.Classes.Contains(StyleClasses.PanelTab))
+                .GroupBy(t => t.GetVisualAncestors().FirstOrDefault(row => row is WrapPanel or ShrinkingRow)))
+            {
+                Assert.False(strip.Count() == 1 && !strip.Single().GetVisualDescendants().OfType<Button>().Any(b => b.Classes.Contains(StyleClasses.TabClose)),
+                    $"{action}'s window shows a strip of its one tab '{Words(strip.First())}', which closes nothing and takes a line to say what the window shows under it");
             }
         }
         Assert.True(seen >= 5, $"Only {seen} tool window tabs were found in Problems, Git, Debug, the Terminal and Aspire");
