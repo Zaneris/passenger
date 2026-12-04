@@ -181,7 +181,7 @@
     <PackageVersion Include="NVorbis" Version="0.10.5" />
     <PackageVersion Include="NLayer" Version="3.0.1" />
     <!-- An SVG file's picture. -->
-    <PackageVersion Include="Svg.Skia" Version="5.2.4" />
+    <PackageVersion Include="Svg.Skia" Version="5.2.5" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
          language but C#. -->
     <PackageVersion Include="Tint" Version="0.3.0" />
