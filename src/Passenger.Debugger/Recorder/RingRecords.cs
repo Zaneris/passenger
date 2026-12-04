@@ -138,9 +138,9 @@ internal readonly record struct RecorderClock(ulong Frequency, ulong AtLoad, lon
         return Own(Timestamp(ticks), wall);
     }
 
-    /// <summary>Whether a record stamped <paramref name="ticks"/> was written while the debugger held the program, so by a call
-    /// an evaluation of its own made, none of the program's.</summary>
-    public bool Held(ulong ticks) => Holds.HeldAt(Timestamp(ticks));
+    /// <summary>Whether a record stamped <paramref name="ticks"/> on <paramref name="thread"/> was written while the debugger
+    /// held the program, or that thread apart, so by a call an evaluation of its own made, none of the program's.</summary>
+    public bool Held(ulong ticks, uint thread) => Holds.HeldAt(Timestamp(ticks), (int)thread);
 
     /// <summary>When the program stopped at <paramref name="timestamp"/> (a <see cref="System.Diagnostics.Stopwatch"/> one) was,
     /// as a record then would say it.</summary>

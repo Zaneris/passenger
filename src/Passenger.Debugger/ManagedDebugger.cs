@@ -342,6 +342,8 @@ public partial class ManagedDebugger
             WhyNoAbortTakes = WhyNoAbortTakes,
             Running = EvaluationRunning,
             HoldOthers = HoldOthersDuringEvaluation,
+            GoesButOn = GoesButOn,
+            HoldsAgain = HoldBegins,
             ClearStarts = ClearStartsAsync,
             Log = logger,
             TellThreads = logger is null ? null : thread => logger(WhereThreadsStand(thread)),
@@ -371,7 +373,12 @@ public partial class ManagedDebugger
         }
         else if (e is EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs)
         {
-            EvalStatus.EndCame(e, EvaluationThread(e)?.TryGetID(out uint thread) is Cor.S_OK ? (int)thread : null);
+            int? thread = EvaluationThread(e)?.TryGetID(out uint id) is Cor.S_OK ? (int)id : null;
+            EvalStatus.EndCame(e, thread);
+            if (thread is int on && TimesHolds)
+            {
+                _holds.Returned(on, System.Diagnostics.Stopwatch.GetTimestamp());
+            }
         }
         else if (e is BreakpointCorDebugManagedCallbackEventArgs or Exception2CorDebugManagedCallbackEventArgs)
         {
@@ -2173,6 +2180,14 @@ internal sealed class EvalStatus
     /// none of the program's code and one at its first instruction, left to <see cref="ClearStarts"/>
     /// (<see cref="ManagedDebugger.HoldOthersDuringEvaluation"/>).</summary>
     internal required Action<ICorDebugThread> HoldOthers { get; init; }
+
+    /// <summary>Lets every thread go for an evaluation on the thread given that the person asked to run so: the program's own
+    /// code runs on the others, that thread held apart until its end (<see cref="ManagedDebugger.GoesButOn"/>).</summary>
+    internal required Action<ICorDebugThread> GoesButOn { get; init; }
+
+    /// <summary>The program is held from now by a stop an evaluation asks, which it stands at once the evaluation is left
+    /// unfinished (<see cref="ManagedDebugger.HoldBegins"/>).</summary>
+    internal required Action HoldsAgain { get; init; }
 
     /// <summary>With the evaluation on the thread given let go, lets each thread its hold left at its first instruction run
     /// past it, then holds it, so the hold keeps none where no collection can run (<see cref="ManagedDebugger.ClearStartsAsync"/>).</summary>

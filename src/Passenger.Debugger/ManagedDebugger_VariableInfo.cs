@@ -234,6 +234,12 @@ public partial class ManagedDebugger
             string? parameterName = metadataImport!.TryGetParamForMethodIndex(corDebugFunction.Token, checked((uint)(index + 1)), out mdParamDef paramDef) is Cor.S_OK
                 ? metadataImport.GetParamProps(paramDef).szName
                 : null;
+            if (parameterName is not null && GeneratedNameParser.GetKind(parameterName) is GeneratedNameKind.TransparentIdentifier)
+            {
+                // A query clause's range variables after a let or a second from, in the object the compiler carries them in.
+                await AddRangeVariables(argumentCorDebugValue, threadId, stackDepth, result);
+                continue;
+            }
             string? argumentName = parameterName ?? string.Create(CultureInfo.InvariantCulture, $"arg_{index}");
             if (argumentName is null)
             {
@@ -243,6 +249,48 @@ public partial class ManagedDebugger
                 index < declared.Length ? declared[index] : null);
         }
         return classContainingHoistedLocalsValue;
+    }
+
+    /// <summary>The range variables a query clause's transparent identifier carries (the compiler's anonymous object, after a
+    /// let or a second from), each a row under its own name as the query writes it.</summary>
+    private async Task AddRangeVariables(ICorDebugValue carrier, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result)
+    {
+        if (carrier.UnwrapDebugValueToObjectOrNull() is not { } carried)
+        {
+            return;
+        }
+        // Every value read before any is shown, which may evaluate in the program and void the object read before it.
+        List<(string Name, ICorDebugValue Value)> variables = [];
+        AnonymousMembers(carried, variables);
+        foreach ((string name, ICorDebugValue value) in variables)
+        {
+            await AddValueRow(result, name, CSharpNames.Written(name), value, threadId, stackDepth);
+        }
+    }
+
+    /// <summary>An anonymous object's members, each by its name and value in the order declared, those of a transparent
+    /// identifier it holds (a query's range variables carried on) in its place.</summary>
+    private static void AnonymousMembers(ICorDebugObjectValue anonymous, List<(string Name, ICorDebugValue Value)> members)
+    {
+        IMetaDataImport metadata = anonymous.Class.Module.GetMetaDataInterface<IMetaDataImport>();
+        foreach (mdFieldDef field in metadata.EnumFields(anonymous.Class.Token))
+        {
+            string declared = metadata.GetFieldProps(field).szField;
+            if (!GeneratedNameParser.TryParseGeneratedName(declared, out GeneratedNameKind kind, out int open, out int close) || kind is not GeneratedNameKind.AnonymousTypeField)
+            {
+                continue;
+            }
+            string name = declared[(open + 1)..close];
+            ICorDebugValue value = anonymous.GetFieldValue(anonymous.Class, field);
+            if (GeneratedNameParser.GetKind(name) is not GeneratedNameKind.TransparentIdentifier)
+            {
+                members.Add((name, value));
+            }
+            else if (value.UnwrapDebugValueToObjectOrNull() is { } carried)
+            {
+                AnonymousMembers(carried, members);
+            }
+        }
     }
 
     /// <summary>Whether a thread's exception is held by no object the debugger can read, as the runtime gives it at times under

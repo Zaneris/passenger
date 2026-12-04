@@ -12,13 +12,13 @@ namespace Passenger.Tests;
 
 /// <summary>A folder holding two Godot projects of GDScript alone, client/ and server/, each with its main.tscn, and a Godot
 /// editor on each connected through Passenger's addon, stood in for here as its wire speaks (no Godot needed): the window
-/// takes both, and what each holds is read against its own project's files alone.</summary>
+/// takes both, what each holds is read against its own project's files alone, and once they went the window closes at once.</summary>
 public sealed class GodotEditorProjectsTests
 {
     private const string Scene = "[gd_scene format=3]\n\n[node name=\"Main\" type=\"Node\"]\n";
 
     [AvaloniaFact]
-    public void A_scene_unsaved_in_one_projects_editor_holds_its_writes_and_not_the_other_projects_scene_of_its_name()
+    public void Each_projects_editor_is_read_against_its_own_files_and_the_window_closes_at_once_once_they_went()
     {
         string folder = PathNames.Canonical(TestFolders.Create("godot-two-editors-"));
         string client = Project(folder, "client");
@@ -29,26 +29,27 @@ public sealed class GodotEditorProjectsTests
         window.KeepLayout();
         window.OpenFolder(folder);
         Ui.Settle();
-        try
-        {
-            using StandIn clientEditor = Connect(client, 1);
-            using StandIn serverEditor = Connect(server, 2);
-            Ui.WaitFor(() => window.GodotEditorsConnected == 2, () => $"both projects' editors to be taken ({window.GodotEditorsConnected} are)");
-            Ui.Await(Waiting.Apart(() => clientEditor.TellAsync("scenes", new JsonObject { ["open"] = new JsonArray("res://main.tscn"), ["unsaved"] = new JsonArray(), ["sure"] = true })),
-                "the client's editor to say it has its main.tscn open and saved");
-            Ui.Await(Waiting.Apart(() => serverEditor.TellAsync("scenes", new JsonObject { ["open"] = new JsonArray("res://main.tscn"), ["unsaved"] = new JsonArray("res://main.tscn"), ["sure"] = true })),
-                "the server's editor to say it holds its main.tscn unsaved");
-            string held = Path.Combine(server, "main.tscn");
-            Ui.WaitFor(() => window.HeldByGodot(held)?.Contains("unsaved edits", StringComparison.Ordinal) == true,
-                () => $"the server's main.tscn to be held unsaved ({window.HeldByGodot(held) ?? "nothing held"}): Passenger would write over what server/'s editor holds");
+        Flow.Step(nameof(A_scene_unsaved_in_one_projects_editor_holds_its_writes_and_not_the_other_projects_scene_of_its_name),
+            () => A_scene_unsaved_in_one_projects_editor_holds_its_writes_and_not_the_other_projects_scene_of_its_name(window, client, server));
+        Flow.Step(nameof(The_window_closed_with_no_editor_linked_ends_what_it_held_with_its_thread_idle_waiting_out_no_limit),
+            () => The_window_closed_with_no_editor_linked_ends_what_it_held_with_its_thread_idle_waiting_out_no_limit(window, folder));
+    }
 
-            Assert.True(window.HeldByGodot(Path.Combine(client, "main.tscn")) is null && window.GodotHasOpen(Path.Combine(client, "main.tscn")),
-                $"client/'s main.tscn, open and saved in its own editor, is held as {window.HeldByGodot(Path.Combine(client, "main.tscn"))}: a scene of one project was read against the other's editor");
-        }
-        finally
-        {
-            window.Close();
-        }
+    private static void A_scene_unsaved_in_one_projects_editor_holds_its_writes_and_not_the_other_projects_scene_of_its_name(MainWindow window, string client, string server)
+    {
+        using StandIn clientEditor = Connect(client, 1);
+        using StandIn serverEditor = Connect(server, 2);
+        Ui.WaitFor(() => window.GodotEditorsConnected == 2, () => $"both projects' editors to be taken ({window.GodotEditorsConnected} are)");
+        Ui.Await(Waiting.Apart(() => clientEditor.TellAsync("scenes", new JsonObject { ["open"] = new JsonArray("res://main.tscn"), ["unsaved"] = new JsonArray(), ["sure"] = true })),
+            "the client's editor to say it has its main.tscn open and saved");
+        Ui.Await(Waiting.Apart(() => serverEditor.TellAsync("scenes", new JsonObject { ["open"] = new JsonArray("res://main.tscn"), ["unsaved"] = new JsonArray("res://main.tscn"), ["sure"] = true })),
+            "the server's editor to say it holds its main.tscn unsaved");
+        string held = Path.Combine(server, "main.tscn");
+        Ui.WaitFor(() => window.HeldByGodot(held)?.Contains("unsaved edits", StringComparison.Ordinal) == true,
+            () => $"the server's main.tscn to be held unsaved ({window.HeldByGodot(held) ?? "nothing held"}): Passenger would write over what server/'s editor holds");
+
+        Assert.True(window.HeldByGodot(Path.Combine(client, "main.tscn")) is null && window.GodotHasOpen(Path.Combine(client, "main.tscn")),
+            $"client/'s main.tscn, open and saved in its own editor, is held as {window.HeldByGodot(Path.Combine(client, "main.tscn"))}: a scene of one project was read against the other's editor");
 
         static StandIn Connect(string project, int editor)
         {
@@ -56,6 +57,21 @@ public sealed class GodotEditorProjectsTests
             JsonElement listing = StandIn.ListingOf(project)!.Value;
             return Ui.Await(Waiting.Apart(() => StandIn.ConnectAsync(listing, project, editor)), $"{Path.GetFileName(project)}'s editor to connect");
         }
+    }
+
+    /// <summary>The window closed once both editors went: what it held ends with its thread running nothing, as the process
+    /// waits for it after the window's loop has stopped, and nothing waits out the window's limit.</summary>
+    private static void The_window_closed_with_no_editor_linked_ends_what_it_held_with_its_thread_idle_waiting_out_no_limit(MainWindow window, string folder)
+    {
+        Ui.WaitFor(() => window.GodotEditorsConnected == 0, () => $"both editors to be let go once they went ({window.GodotEditorsConnected} are linked)");
+        int logged = Ui.IdeLog().Length;
+        window.Close();
+        Task ended = window.Ended ?? throw new InvalidOperationException("The window closed with no end to wait for");
+        Ui.Idle(ended, "what the closed window held to end, its thread running nothing", MainWindow.EndLimit + TimeSpan.FromSeconds(5));
+        string log = Ui.IdeLog();
+        string? waited = (log.Length >= logged ? log[logged..] : log).Split('\n')
+            .FirstOrDefault(line => line.Contains($"Closing {folder}: ", StringComparison.Ordinal));
+        Assert.True(waited is null, $"Closing the Godot projects' window with no editor linked waited out its limit, so Passenger takes {Durations.Said(MainWindow.EndLimit)} to quit: {waited}");
     }
 
     /// <summary>A Godot project of GDScript alone in a folder of the open one, its main.tscn beside its project.godot.</summary>
