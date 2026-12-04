@@ -448,6 +448,13 @@ public sealed partial class Vim
         {
             return;
         }
+        if (intoEmptied)
+        {
+            // On an emptied text, given its line break for the command alone, ' lands on its one line once that is the text's.
+            LandAt('\'', 0, 0);
+            jumpMarkGone = false;
+            return;
+        }
         if (!jumpMarkGone && view.Mark('\'', text) is { } before)
         {
             view.SetMark(JumpBefore, before, text);
