@@ -13,9 +13,9 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>Find in Files' scope and file mask: the solution, one project (a project nested in its folder left to
-/// itself), a directory with or without its subdirectories, or a named scope; a mask of wildcards with commas, a !
-/// leaving files out; the Solution view's Edit menu opening Find and Replace in Files on a row's folder, project or
-/// file; and the scope and mask coming back the next time, and after a restart.</summary>
+/// itself, what it holds from elsewhere taken in), a directory with or without its subdirectories, or a named scope; a
+/// mask of wildcards with commas, a ! leaving files out; the Solution view's Edit menu opening Find and Replace in Files on
+/// a row's folder, project or file; and the scope and mask coming back the next time, and after a restart.</summary>
 public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.Shop>, IDisposable
 {
     private readonly Shop shop;
@@ -33,8 +33,9 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
 
     /// <summary>Find in Files searches and replaces in the scope chosen alone: a project's files without a project
     /// nested in it, a file mask and one after a bang, a folder's menu replacing only under it, a scope changed never
-    /// replacing files of the search before nor Replace All pressed as it changes replacing outside the new one, and
-    /// the scope and mask coming back when Find opens again and after a restart.</summary>
+    /// replacing files of the search before nor Replace All pressed as it changes replacing outside the new one, a
+    /// project's and the solution's taking in what the project holds from outside the folder, and the scope and mask
+    /// coming back when Find opens again and after a restart.</summary>
     [AvaloniaFact]
     public void Find_in_files_searches_and_replaces_in_the_scope_chosen_alone()
     {
@@ -43,6 +44,7 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
         Flow.StepApart("Replace in Files from a folder's menu changes only the files under it", () => new FindInFilesScopeTests(shop), t => t.Replace_in_files_from_a_folders_menu_changes_only_the_files_under_it());
         Flow.StepApart("changing the scope cannot replace files from the previous search before the next search finishes", () => new FindInFilesScopeTests(shop), t => t.Changing_the_scope_cannot_replace_files_from_the_previous_search_before_the_next_search_finishes());
         Flow.StepApart("Replace All pressed as the scope changes replaces in the new scope alone", () => new FindInFilesScopeTests(shop), t => t.Replace_all_pressed_as_the_scope_changes_replaces_in_the_new_scope_alone());
+        Flow.StepApart("a projects scope and the solutions search a file linked in from outside the folder and a packages code replacing only the linked one", () => new FindInFilesScopeTests(shop), t => t.A_projects_scope_and_the_solutions_search_a_file_linked_in_from_outside_the_folder_and_a_packages_code_replacing_only_the_linked_one());
         Flow.StepApart("the scope and the mask come back when find opens again and after a restart", () => new FindInFilesScopeTests(shop), t => t.The_scope_and_the_mask_come_back_when_find_opens_again_and_after_a_restart());
     }
 
@@ -226,6 +228,64 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
             Assert.True(File.ReadAllText(Full(file)) == before[file], $"Replace All in the current file changed {file}, which the solution's search had found");
         }
         window.Close();
+    }
+
+    /// <summary>Till links in a ledger from a folder outside the open one, and a NuGet package outside it adds its own code to
+    /// Till through its targets: the solution's search and Till's own find both, as they find Till's own file, and Replace
+    /// All in Till writes the ledger and leaves the package's code as NuGet wrote it, naming it as not replaced.</summary>
+    private void A_projects_scope_and_the_solutions_search_a_file_linked_in_from_outside_the_folder_and_a_packages_code_replacing_only_the_linked_one()
+    {
+        string till = PathNames.Canonical(TestFolders.Create("scope-till-"));
+        string outside = PathNames.Canonical(TestFolders.Create("scope-outside-"));
+        try
+        {
+            string ledger = Path.Combine(outside, "Ledger", "Ledger.cs");
+            string counter = Path.Combine(outside, "packages", "kit", "1.0.0", "src", "Counter.cs");
+            TestFolders.Write(outside, "Ledger/Ledger.cs", "class Ledger { decimal tally; }\n");
+            TestFolders.Write(outside, "packages/kit/1.0.0/.nupkg.metadata", "{ \"version\": 2 }\n");
+            TestFolders.Write(outside, "packages/kit/1.0.0/build/Kit.targets",
+                "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)../src/Counter.cs\" />\n  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(outside, "packages/kit/1.0.0/src/Counter.cs", "class Counter { int tally; }\n");
+            TestFolders.Write(till, "Till/Till.csproj", TestProjects.Library($"<NuGetPackageRoot>{Path.Combine(outside, "packages")}/</NuGetPackageRoot>")
+                .With($"  <ItemGroup>\n    <Compile Include=\"{ledger}\" Link=\"Ledger.cs\" />\n  </ItemGroup>\n  <Import Project=\"{Path.Combine(outside, "packages", "kit", "1.0.0", "build", "Kit.targets")}\" />\n"));
+            TestFolders.Write(till, "Till/Drawer.cs", "class Drawer { int tally; }\n");
+            TestFolders.Write(till, "Till.slnx", "<Solution>\n  <Project Path=\"Till/Till.csproj\" />\n</Solution>\n");
+            MainWindow window = Ui.OpenFolder(till, languageServer: false);
+            List<string> asked = [];
+            window.Confirm = (_, question, _) =>
+            {
+                asked.Add(question);
+                return Task.FromResult(true);
+            };
+            Ui.WaitFor(() => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, counter)) == true && p.Evaluated.Items.Any(i => i.Link == "Ledger.cs")),
+                "MSBuild to evaluate Till with the ledger it links in and the package's code");
+
+            FindInFilesPopup popup = Find(window);
+            Assert.Equal(SearchScopeKind.Solution, popup.ScopeKind);
+            Search(popup, "tally");
+            string[] solution = Found(popup);
+            Assert.True(solution.SequenceEqual(["Counter.cs", "Drawer.cs", "Ledger.cs"]), $"Searching the solution found [{string.Join(", ", solution)}], not Till's own Drawer.cs, the ledger it links in and the package's Counter.cs");
+            popup.ScopeKind = SearchScopeKind.Project;
+            popup.Project = PathNames.Canonical(Path.Combine(till, "Till", "Till.csproj"));
+            Ui.Settle();
+            string[] project = Found(popup);
+            Assert.True(project.SequenceEqual(["Counter.cs", "Drawer.cs", "Ledger.cs"]), $"Searching Till found [{string.Join(", ", project)}], not its own Drawer.cs, the ledger it links in and the package's Counter.cs");
+
+            popup.Replacement = "count";
+            popup.RequestReplace();
+            Ui.WaitFor(() => window.Status?.StartsWith("Replaced", StringComparison.Ordinal) == true, () => $"the replacement in Till: {window.Status}");
+            Assert.True(window.Status!.StartsWith("Replaced 2 matches in 2 files", StringComparison.Ordinal) && window.Status.Contains("Counter.cs", StringComparison.Ordinal),
+                $"Replace All in Till said \"{window.Status}\", not that it replaced in Drawer.cs and the ledger and left the package's Counter.cs");
+            Assert.True(Assert.Single(asked).Contains("Counter.cs", StringComparison.Ordinal), $"Replace All asked \"{asked[0]}\", naming nothing it would leave");
+            Assert.Equal("class Ledger { decimal count; }\n", File.ReadAllText(ledger));
+            Assert.Equal("class Counter { int tally; }\n", File.ReadAllText(counter));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(till);
+            TestFolders.Delete(outside);
+        }
     }
 
     private void The_scope_and_the_mask_come_back_when_find_opens_again_and_after_a_restart()

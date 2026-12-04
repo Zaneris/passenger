@@ -330,6 +330,11 @@ public sealed record ProjectModel(
     /// <summary>Why MSBuild could not evaluate it, when it could not.</summary>
     public string? Problem => Evaluated?.Problem;
 
+    /// <summary>The items it holds as its evaluation names them, files and Folders, from its folder or from elsewhere (a link,
+    /// a NuGet package's own build file's), but those a shared project brings in, which are that project's; none before it is
+    /// evaluated.</summary>
+    public IEnumerable<EvaluatedItem> HeldItems => Evaluated?.Items.Where(i => i.Shared is null) ?? [];
+
     /// <summary>The assemblies it references by themselves, every framework's, each once by its name, a file's path
     /// canonical; none before it is evaluated.</summary>
     public IReadOnlyList<AssemblyDependency> AssemblyReferences => Evaluated is { } evaluated

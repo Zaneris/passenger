@@ -6,8 +6,9 @@ using Passenger.App.Workspace;
 
 namespace Passenger.App.Navigation;
 
-/// <summary>Go to File: a query over every file in the folder, and those its projects hold of package folders, ranked as
-/// it is typed, the recent files when it is empty. Up and Down move through the results, Enter opens one, Escape leaves.</summary>
+/// <summary>Go to File: a query over every file in the folder, and those its projects hold that its walk passes over (a
+/// linked file from elsewhere, a package's), ranked as it is typed, the recent files when it is empty. Up and Down move
+/// through the results, Enter opens one, Escape leaves.</summary>
 public sealed partial class GoToFilePopup : SearchPopup<FileHit>
 {
     private readonly FileIndex index;

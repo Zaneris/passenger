@@ -1124,8 +1124,8 @@ public sealed class ExplorerTree
     /// <summary>The files a project holds of a NuGet package (by its id) that the package's own build file names with no Link
     /// of its own, by where each lies in the package's version folder, one for each version its frameworks take.</summary>
     private List<ProjectFiles> PackagesOwn(string project, string id) =>
-        [.. (projects.GetValueOrDefault(project)?.Evaluated?.Items ?? [])
-            .Where(i => i is { Packaged: true, Link: null, Shared: null })
+        [.. (projects.GetValueOrDefault(project)?.HeldItems ?? [])
+            .Where(i => i is { Packaged: true, Link: null })
             .Select(i => (Item: i, Package: Packages.PackageFolders.VersionOf(i.Path)))
             .Where(p => p.Package is { } found && found.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
             .GroupBy(p => p.Package!.Value.Folder, PathNames.Comparer)

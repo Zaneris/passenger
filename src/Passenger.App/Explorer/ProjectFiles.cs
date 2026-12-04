@@ -43,7 +43,7 @@ internal sealed class ProjectFiles
     public Dictionary<string, string> DependentUpon { get; } = new(PathNames.Comparer);
 
     public ProjectFiles(ProjectModel project)
-        : this(project.Folder, project.Evaluated?.Items.Where(i => i.Shared is null && !(i.Packaged && i.Link is null)) ?? [], project.IsProgram)
+        : this(project.Folder, project.HeldItems.Where(i => !(i.Packaged && i.Link is null)), project.IsProgram)
     {
     }
 
