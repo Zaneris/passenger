@@ -401,8 +401,7 @@ public sealed record GodotMonitors(double Fps, double Process, double Physics, d
     }
 
     /// <summary>The monitors in a line of words: "60 FPS · 1.2 ms process · 41.7 MB · 1,500 objects · 2 nodes".</summary>
-    public Words Said => GodotWording.Monitors(Fps, Words.Verbatim((Process * 1000).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)),
-        Sizes.Words((long)Memory), Objects, Nodes);
+    public Words Said => GodotWording.Monitors(Fps, Numbers.Column(Process * 1000, 1), Sizes.Words((long)Memory), Objects, Nodes);
 }
 
 /// <summary>What Godot's own profilers send while turned on (<see cref="GodotWords.ProfileServers"/>, <see cref="GodotWords.ProfileVisual"/>):

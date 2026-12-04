@@ -606,6 +606,8 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
 
             Ui.WaitFor(() => window.Session.Game?.Monitors is { Objects: > 0, Nodes: >= 2 }, "the game's monitors");
             Ui.WaitFor(() => tree.MonitorsLine?.Contains(" FPS · ", StringComparison.Ordinal) == true, () => $"the Live Visual Tree to read the game's monitors ({tree.MonitorsLine})");
+            string german = (window.Session.Game!.Monitors! with { Process = 0.0012 }).Said.In(UiLanguage.Of("de", LanguageSetting.Carried)!);
+            Assert.True(german.Contains("1,2 ms", StringComparison.Ordinal), $"The monitors' line in German writes a frame's process time as \"{german}\", where German writes 1,2 as its other numbers");
             Stop(window);
         }
         finally
