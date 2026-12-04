@@ -410,19 +410,28 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>A tool window's tab is ToolTabs' own, and a window's tabs are a ToolTabs.Strip, which keeps one open and
     /// says each press: the tabs' class given anywhere else fails here, naming its line, as does a tab ToolTabs.Tab makes
-    /// for anything but a list's row (a session's tab, which its list makes and its model keeps one open).</summary>
+    /// for anything but a list's row (a session's tab, which its list makes and its model keeps one open). Such a list
+    /// stands in a tool window's header, so it lays its tabs in ToolTabs.Row, as the header lays a Strip's, or they go whole
+    /// there with no Hidden Tabs to reach them.</summary>
     [Fact]
     public void Every_tool_windows_tab_is_ToolTabs_own_and_a_windows_tabs_are_a_strip()
     {
         Regex byHand = new(@"\bStyleClasses\.PanelTab\b|Classes=""[^""]*\bpanelTab\b");
         Regex lone = new(@"\bToolTabs\.Tab\(");
+        Regex row = new(@"\bItemsPanel\s*=\s*new\s+FuncTemplate<Panel\?>\(\s*ToolTabs\.Row\s*\)");
         string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ToolTabs.cs", StringComparison.Ordinal))
             .SelectMany(f => byHand.Matches(f.Text).Concat(lone.Matches(f.Text).Where(m => !MemberAfter(f.Text, m.Index).Contains(".Showing<", StringComparison.Ordinal)))
                 .Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {f.Text.Split('\n')[LineOf(f.Text, m.Index) - 1].Trim()}"))];
         Assert.True(found.Length == 0, $"{found.Length} tool window tabs are made by hand, so each keeps one open its own way or lets the open one go: "
             + $"make a window's tabs a ToolTabs.Strip:\n{string.Join("\n", found)}");
+        string[] unrowed = [.. UiFiles().Where(f => !f.Path.EndsWith("/ToolTabs.cs", StringComparison.Ordinal) && !row.IsMatch(f.Text))
+            .SelectMany(f => lone.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {f.Text.Split('\n')[LineOf(f.Text, m.Index) - 1].Trim()}"))];
+        Assert.True(unrowed.Length == 0, $"{unrowed.Length} lists' tabs stand in a panel of their own, so in a header they narrow, go or wrap otherwise than "
+            + $"every header's tabs and none goes behind Hidden Tabs: give the list ItemsPanel = new FuncTemplate<Panel?>(ToolTabs.Row):\n{string.Join("\n", unrowed)}");
         Assert.Matches(byHand, "            ToggleButton button = new() { Classes = { StyleClasses.PanelTab } };");
         Assert.Matches(lone, "        consoleTab = ToolTabs.Tab(\"Console\", true);");
+        Assert.Matches(row, "            ItemsPanel = new FuncTemplate<Panel?>(ToolTabs.Row),");
+        Assert.DoesNotMatch(row, "            ItemsPanel = new FuncTemplate<Panel?>(() => new ShrinkingRow { Spacing = Gaps.Hair }),");
     }
 
     /// <summary>A few choices side by side, or one thing turned on or off by its words, are Segments, so each looks, keeps

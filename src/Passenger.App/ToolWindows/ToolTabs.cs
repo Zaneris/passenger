@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -13,9 +15,18 @@ namespace Passenger.App.ToolWindows;
 /// its name, the open one underlined in the accent), a press on the open one leaving it open (<see cref="ChoiceToggle"/>),
 /// and a × on one that closes (a search's, a shell's, a history's), shown on the open tab and the one under the pointer; a
 /// middle-click closes it too. A window's tabs are a <see cref="Strip{TKey}"/>, but for a list's rows (a session's tab),
-/// which the list makes and its model keeps one open.</summary>
+/// which the list makes and its model keeps one open. In a tool window's header they stand in a <see cref="Row"/>.</summary>
 public static class ToolTabs
 {
+    /// <summary>The least a tab's name gives way to: a few letters and its ellipsis.</summary>
+    private const double NameLeast = 42;
+
+    /// <summary>The room a tab takes beside its name, its padding either side (Shell.axaml's panelTab).</summary>
+    private const double TabPadding = Gaps.Wide + Gaps.Wide;
+
+    /// <summary>The room a closable tab's × takes, its 16-pixel square and the gap before it.</summary>
+    private const double CloseRoom = 16 + Gaps.Small;
+
     /// <summary>Tabs Next Tab and Previous Tab step through, and Close Tool Window Tab closes the one shown of, while what
     /// holds them has the keys: a tool window's (<see cref="Strip{TKey}"/>), the Terminal's shells.</summary>
     public interface ITabbed
@@ -28,14 +39,23 @@ public static class ToolTabs
         bool CloseTab();
     }
 
+    /// <summary>Tabs a tool window's header may hold, which it lays in a <see cref="Row"/>.</summary>
+    private interface IHeaderTabs
+    {
+        void InHeader();
+    }
+
     /// <summary>A tool window's row of tabs, one open: <see cref="ChoiceRow{TKey}"/>'s tabs, each standing for what it opens,
-    /// which Next Tab and Previous Tab step through while the window has the keys.</summary>
-    public sealed class Strip<TKey> : ChoiceRow<TKey>, ITabbed
+    /// which Next Tab and Previous Tab step through while the window has the keys. In a tool window's header its tabs stand
+    /// in a <see cref="Row"/> (<see cref="InHeader(Control?)"/>).</summary>
+    public sealed class Strip<TKey> : ChoiceRow<TKey>, ITabbed, IHeaderTabs
         where TKey : notnull
     {
         private readonly Dictionary<TKey, Action> closes = [];
 
         public bool StepTab(int step) => StepChoice(step);
+
+        void IHeaderTabs.InHeader() => HoldIn(Row());
 
         public bool CloseTab()
         {
@@ -62,6 +82,62 @@ public static class ToolTabs
         }
     }
 
+    /// <summary>What a tool window's header shows after its title, each <see cref="Strip{TKey}"/> in it laying its tabs in
+    /// a <see cref="Row"/>, as every header's tabs stand.</summary>
+    internal static Control? InHeader(Control? tools)
+    {
+        foreach (IHeaderTabs tabs in tools?.GetSelfAndLogicalDescendants().OfType<IHeaderTabs>() ?? [])
+        {
+            tabs.InHeader();
+        }
+        return tools;
+    }
+
+    /// <summary>A tool window header's row of tabs, a <see cref="Strip{TKey}"/>'s there or a list's (the Terminal's shells,
+    /// the Debug window's programs): short of room, they narrow, the last first, each to a few letters and its ellipsis;
+    /// then those with no room go whole, the last first, the open one staying, and Hidden Tabs at the row's end lists them,
+    /// each opening as a press on its tab does. Its tabs are never cut away whole, so a longer language loses none.</summary>
+    public static ShrinkingRow Row()
+    {
+        ShrinkingRow row = null!;
+        Button hidden = ToolButtons.Of(IconKeys.ChevronDown, Editors.EditorWords.HiddenTabs, () => ShowHidden(row));
+        hidden.Name = "HiddenToolTabs";
+        hidden.VerticalAlignment = VerticalAlignment.Center;
+        row = new ShrinkingRow { Spacing = Gaps.Hair, HoldsTabs = true, Lister = hidden };
+        return row;
+    }
+
+    /// <summary>Hidden Tabs' menu: each tab the row has no room for, by its words, opening it as a press on it does.</summary>
+    private static void ShowHidden(ShrinkingRow row)
+    {
+        if (row.Lister is not { } hidden)
+        {
+            return;
+        }
+        ContextMenu menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (Control gone in row.GoneWhole)
+        {
+            // The tab itself, or the one a list's presenter holds.
+            if ((gone as ToggleButton ?? gone.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault()) is { } tab)
+            {
+                menu.Items.Add(ListMenus.Item(Named(tab), () => tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
+            }
+        }
+        menu.Open(hidden);
+    }
+
+    /// <summary>A tab's words: those it was given, else what its title says (a session's name and where it stands).</summary>
+    private static Words Named(ToggleButton tab)
+    {
+        if (ShownWords.Of(tab, ContentControl.ContentProperty) is { } given)
+        {
+            return given;
+        }
+        TextBlock[] said = [.. tab.GetLogicalDescendants().OfType<TextBlock>().Where(words => !string.IsNullOrEmpty(words.Text))];
+        return said.Length == 1 && ShownWords.Of(said[0], TextBlock.TextProperty) is { } words ? words
+            : Words.Verbatim(string.Join(" ", said.Select(words => words.Text)));
+    }
+
     /// <summary>A tab's title saying where what it stands for is: its name, then its state muted ("running", "ended 1"), as
     /// the Run window's parts and the Debug window's programs show theirs; with too little room its name gives way, the
     /// state kept whole.</summary>
@@ -79,8 +155,14 @@ public static class ToolTabs
     {
         if (close is null)
         {
-            return title is Control own ? new ChoiceToggle { Classes = { StyleClasses.PanelTab }, Content = own }
-                : new ChoiceToggle { Classes = { StyleClasses.PanelTab }, [ShownWords.ContentProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty) };
+            // Its name gives way, ending in an ellipsis, down to a few letters, as a closable tab's does.
+            return title is Control own ? new ChoiceToggle { Classes = { StyleClasses.PanelTab }, [ShrinkingRow.LeastProperty] = TabPadding + NameLeast, Content = own }
+                : new ChoiceToggle
+                {
+                    Classes = { StyleClasses.PanelTab },
+                    [ShrinkingRow.LeastProperty] = TabPadding + NameLeast,
+                    [ShownWords.ContentProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty),
+                };
         }
         Control name = title as Control ?? new TextBlock { [ShownWords.TextProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty), VerticalAlignment = VerticalAlignment.Center };
         Button button = ToolButtons.Small(IconKeys.Close, closeTip ?? SharedWords.Close);
@@ -96,7 +178,7 @@ public static class ToolTabs
         {
             Classes = { StyleClasses.PanelTab },
             // Its name gives way before its ×, ending in an ellipsis, down to a few letters, so every tab stays to choose.
-            [ShrinkingRow.LeastProperty] = 88,
+            [ShrinkingRow.LeastProperty] = TabPadding + NameLeast + CloseRoom,
             // Given less room than it wants, it takes all of it, its ellipsis where the room ends rather than a letter before.
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new DockPanel { Children = { button, name } },

@@ -68,8 +68,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         {
             ItemsSource = tabs,
             VerticalAlignment = VerticalAlignment.Center,
-            // In a narrow window the last tabs give way first, each name ending in an ellipsis, as the Debug window's do.
-            ItemsPanel = new FuncTemplate<Panel?>(() => new ShrinkingRow { Spacing = Gaps.Hair }),
+            ItemsPanel = new FuncTemplate<Panel?>(ToolTabs.Row),
         };
         ReusedRows.Use(strip, Tab);
         Children.Add(view);

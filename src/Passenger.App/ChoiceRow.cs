@@ -8,15 +8,20 @@ namespace Passenger.App;
 /// its toggle and leaves the others unchosen, a press on the chosen one leaves it chosen, and <see cref="Chosen"/> says
 /// every press, which the view follows by showing what it stands for. The view says what it shows through
 /// <see cref="Choice"/>, which raises nothing. Its toggles wrap onto another line where the row has no room for them all, so
-/// none is cut. Each kind is its own look: a tool window's tabs (<see cref="ToolWindows.ToolTabs.Strip{TKey}"/>), a few
-/// choices side by side (<see cref="Segments{TKey}"/>).</summary>
+/// none is cut, unless it lays them in a row of its own (<see cref="HoldIn"/>: a tool window header's tabs). Each kind is
+/// its own look: a tool window's tabs (<see cref="ToolWindows.ToolTabs.Strip{TKey}"/>), a few choices side by side
+/// (<see cref="Segments{TKey}"/>).</summary>
 public abstract class ChoiceRow<TKey> : WrapPanel
     where TKey : notnull
 {
     private readonly List<(TKey Key, ToggleButton Toggle)> toggles = [];
 
+    /// <summary>The panel its toggles stand in: itself, or the row it holds them in.</summary>
+    private Panel holder;
+
     protected ChoiceRow()
     {
+        holder = this;
         Orientation = Orientation.Horizontal;
         ItemSpacing = Gaps.Hair;
         LineSpacing = Gaps.Hair;
@@ -82,7 +87,22 @@ public abstract class ChoiceRow<TKey> : WrapPanel
     public void Clear()
     {
         toggles.Clear();
+        holder.Children.Clear();
+    }
+
+    /// <summary>Lays its toggles, those to come too, in <paramref name="row"/>, its one child from then on, where they
+    /// wrapped onto another line: a row that gives way as a tool window header's tabs do. Once only.</summary>
+    protected void HoldIn(Panel row)
+    {
+        if (holder != this)
+        {
+            return;
+        }
+        Control[] held = [.. Children];
         Children.Clear();
+        row.Children.AddRange(held);
+        Children.Add(row);
+        holder = row;
     }
 
     /// <summary>Adds a toggle in the kind's look, standing for <paramref name="key"/>, unchosen, named before it is styled
@@ -92,7 +112,7 @@ public abstract class ChoiceRow<TKey> : WrapPanel
     {
         toggle.Name = name;
         toggles.Add((key, toggle));
-        Children.Add(toggle);
+        holder.Children.Add(toggle);
         toggle.Click += (_, _) =>
         {
             Choice = key;

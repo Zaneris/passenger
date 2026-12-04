@@ -138,8 +138,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             ItemsSource = model.Sessions,
             VerticalAlignment = VerticalAlignment.Center,
-            // In a narrow window the last tabs give way first, each name ending in an ellipsis.
-            ItemsPanel = new FuncTemplate<Panel?>(() => new ShrinkingRow()),
+            ItemsPanel = new FuncTemplate<Panel?>(ToolTabs.Row),
         };
         ReusedRows.Use(sessions, SessionTab);
         HeaderTools = sessions;
