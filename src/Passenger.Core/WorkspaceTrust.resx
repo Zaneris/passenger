@@ -14,6 +14,6 @@
   </resheader>
   <data name="Untrusted" xml:space="preserve">
     <value>The folder is not trusted: Passenger runs none of its code until it is</value>
-    <comment>Why a folder's code does not run, in the one sentence every refusal of it says (Settings › Trusted Folders gives the trust).</comment>
+    <comment>Why a folder's code does not run, in the one sentence every refusal of it and the banner over the folder say (Settings | Trusted Folders gives the trust).</comment>
   </data>
 </root>

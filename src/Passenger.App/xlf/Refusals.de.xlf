@@ -158,14 +158,9 @@
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
       <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vertraut, führt Passenger beim Arbeiten den Code des Ordners aus: Entwurfszeitbuilds und Wiederherstellung beim Öffnen, die Analysetools und Quellgeneratoren, die seine Projekte nennen, Builds, Ausführungen, Tests und Debuggen, sein eigenes TypeScript, ESLint, Prettier, Oxlint, Oxfmt und Biome sowie die Programme, die seine Git-Konfiguration nennt.</target>
-        <note>What trusting a folder lets Passenger run, as the trust question and the banner say it.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedSaid">
-        <source>This folder is not trusted: none of its code runs until you trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Ordner ist nicht vertrauenswürdig: Nichts von seinem Code wird ausgeführt, bis Sie ihm vertrauen</target>
-        <note>What the banner over an untrusted folder says.</note>
+        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vertraut, führt Passenger beim Arbeiten den Code des Ordners aus: Entwurfszeitbuilds und Wiederherstellung beim Öffnen, die Analysetools und Quellgeneratoren, die seine Projekte nennen, Builds, Ausführungen, Tests, Debuggen und Profiling, dotnet format, die Vorschauen für Avalonia, MAUI und WPF und den Windows Forms-Designer, die Vorschau einer HTML-Seite samt ihren Skripts, den Headless-Editor von Godot, das .NET SDK, das seine global.json nennt, sein eigenes TypeScript, ESLint, Prettier, Oxlint, Oxfmt und Biome, die Programme, die seine Git-Konfiguration nennt, sowie die Datenbanken, die seine Dateien nennen.</target>
+        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>
@@ -2048,13 +2043,13 @@
         <note>An agent's package search in a folder not trusted, whose nuget.config may name any server; {tool} is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
-        <source>This folder is not trusted: none of its code runs until you trust the Git repository it is in, {repository}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Ordner ist nicht vertrauenswürdig: Nichts von seinem Code wird ausgeführt, bis Sie dem Git-Repository vertrauen, in dem er liegt, {repository}</target>
+        <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner ist nicht vertrauenswürdig: Passenger führt keinen Code daraus aus, bis Sie dem Git-Repository vertrauen, in dem er liegt, {repository}</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
-        <source>This folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diesem Ordner wird nicht mehr vertraut: {running} {count, plural, one {läuft weiter, bis es endet} other {laufen weiter, bis sie enden}} oder dieses Fenster geschlossen wird</target>
+        <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner ist nicht mehr vertrauenswürdig: {running} {count, plural, one {läuft weiter, bis es endet} other {laufen weiter, bis sie enden}} oder dieses Fenster geschlossen wird</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">

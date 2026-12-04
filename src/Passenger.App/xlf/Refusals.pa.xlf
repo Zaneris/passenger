@@ -158,14 +158,9 @@
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
       <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਕੰਮ ਕਰਦੇ ਹੋਏ ਇਸ ਦਾ ਕੋਡ ਚਲਾਉਂਦਾ ਹੈ: ਖੁੱਲ੍ਹਦੇ ਸਮੇਂ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡ ਅਤੇ ਰੀਸਟੋਰ, ਇਸ ਦੇ ਪ੍ਰੋਜੈਕਟ ਜਿਨ੍ਹਾਂ analyzer ਅਤੇ ਸੋਰਸ ਜੈਨਰੇਟਰਾਂ ਦਾ ਨਾਂ ਦਿੰਦੇ ਹਨ, ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗਿੰਗ, ਇਸ ਦਾ ਆਪਣਾ TypeScript, ESLint, Prettier, Oxlint, Oxfmt ਅਤੇ Biome, ਅਤੇ ਉਹ ਪ੍ਰੋਗਰਾਮ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀ Git ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਿੰਦੀ ਹੈ।</target>
-        <note>What trusting a folder lets Passenger run, as the trust question and the banner say it.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedSaid">
-        <source>This folder is not trusted: none of its code runs until you trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਜਦ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ</target>
-        <note>What the banner over an untrusted folder says.</note>
+        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਕੰਮ ਕਰਦੇ ਹੋਏ ਇਸ ਦਾ ਕੋਡ ਚਲਾਉਂਦਾ ਹੈ: ਖੁੱਲ੍ਹਦੇ ਸਮੇਂ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡ ਅਤੇ ਰੀਸਟੋਰ, ਇਸ ਦੇ ਪ੍ਰੋਜੈਕਟ ਜਿਨ੍ਹਾਂ analyzer ਅਤੇ ਸੋਰਸ ਜੈਨਰੇਟਰਾਂ ਦਾ ਨਾਂ ਦਿੰਦੇ ਹਨ, ਬਿਲਡ, ਰਨ, ਟੈਸਟ, ਡੀਬੱਗਿੰਗ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲਿੰਗ, dotnet format, Avalonia, MAUI ਅਤੇ WPF ਦੇ ਪ੍ਰੀਵਿਊ ਅਤੇ Windows Forms ਡਿਜ਼ਾਈਨਰ, ਕਿਸੇ HTML ਪੰਨੇ ਦਾ ਪ੍ਰੀਵਿਊ ਅਤੇ ਉਸ ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ, Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ, ਇਸ ਦੀ global.json ਜਿਸ .NET SDK ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਇਸ ਦਾ ਆਪਣਾ TypeScript, ESLint, Prettier, Oxlint, Oxfmt ਅਤੇ Biome, ਉਹ ਪ੍ਰੋਗਰਾਮ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀ Git ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਿੰਦੀ ਹੈ, ਅਤੇ ਉਹ ਡਾਟਾਬੇਸ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ।</target>
+        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>
@@ -2048,13 +2043,13 @@
         <note>An agent's package search in a folder not trusted, whose nuget.config may name any server; {tool} is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
-        <source>This folder is not trusted: none of its code runs until you trust the Git repository it is in, {repository}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਜਦ ਤੱਕ ਤੁਸੀਂ ਉਸ Git ਰਿਪੋਜ਼ਟਰੀ, {repository}, 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ ਜਿਸ ਵਿੱਚ ਇਹ ਹੈ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ</target>
+        <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ: ਜਦੋਂ ਤੱਕ ਉਹ Git ਰਿਪੋਜ਼ਟਰੀ, {repository}, ਭਰੋਸੇਯੋਗ ਨਾ ਹੋਵੇ ਜਿਸ ਵਿੱਚ ਇਹ ਹੈ, Passenger ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
-        <source>This folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਇਸ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਹੈ: {running} {count, plural, one {ਖ਼ਤਮ ਹੋਣ ਤੱਕ ਚੱਲਦਾ ਰਹਿੰਦਾ ਹੈ} other {ਖ਼ਤਮ ਹੋਣ ਤੱਕ ਚੱਲਦੇ ਰਹਿੰਦੇ ਹਨ}} ਜਾਂ ਜਦ ਤੱਕ ਇਹ ਵਿੰਡੋ ਬੰਦ ਨਾ ਹੋਵੇ</target>
+        <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਹੁਣ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ: {running} {count, plural, one {ਖ਼ਤਮ ਹੋਣ ਤੱਕ ਚੱਲਦਾ ਰਹਿੰਦਾ ਹੈ} other {ਖ਼ਤਮ ਹੋਣ ਤੱਕ ਚੱਲਦੇ ਰਹਿੰਦੇ ਹਨ}} ਜਾਂ ਜਦ ਤੱਕ ਇਹ ਵਿੰਡੋ ਬੰਦ ਨਾ ਹੋਵੇ</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">

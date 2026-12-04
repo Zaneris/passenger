@@ -83,7 +83,7 @@ public sealed class WorkspaceTrustTests
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
             Ui.Settle();
 
-            Assert.Equal(Refusals.UntrustedSaid.Shown, window.TrustSaid);
+            Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
             Assert.True(window.Vcs.Branch is { Length: > 0 }, "Git's status was not read in the folder not trusted, where it runs without the repository's programs");
             Assert.False(File.Exists(monitored), "Git ran the repository's fsmonitor in a folder not trusted");
             Assert.Null(window.Session.CSharp);
@@ -201,13 +201,13 @@ public sealed class WorkspaceTrustTests
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
             Ui.Settle();
             Assert.False(window.Session.Trusted);
-            Assert.Equal(Refusals.UntrustedSaid.Shown, window.TrustSaid);
+            Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
 
             Open(window, elsewhere);
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
             Open(window, first);
             Assert.Null(window.AskingTrust);
-            Assert.Equal(Refusals.UntrustedSaid.Shown, window.TrustSaid);
+            Assert.Equal(Refusals.Untrusted.Shown, window.TrustSaid);
 
             Open(window, second);
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.TrustParent);
@@ -442,7 +442,7 @@ public sealed class WorkspaceTrustTests
             Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(AppActions.Rerun, window.Actions.Context())?.Shown);
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
-            Ui.WaitFor(() => window.TrustSaid == Refusals.UntrustedSaid.Shown, () => $"the banner to say only that the folder is not trusted once the program ended ({window.TrustSaid})");
+            Ui.WaitFor(() => window.TrustSaid == Refusals.Untrusted.Shown, () => $"the banner to say only that the folder is not trusted once the program ended ({window.TrustSaid})");
 
             Ui.Click(row.Forget);
             Assert.Null(settings.TrustedFolders.Of(folder));

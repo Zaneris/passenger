@@ -158,14 +158,9 @@
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
       <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">受信任后，Passenger 会在工作时运行其代码：打开时的设计时生成和还原、其项目指定的分析器和源生成器、生成、运行、测试和调试、它自己的 TypeScript、ESLint、Prettier、Oxlint、Oxfmt 和 Biome，以及其 Git 配置指定的程序。</target>
-        <note>What trusting a folder lets Passenger run, as the trust question and the banner say it.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedSaid">
-        <source>This folder is not trusted: none of its code runs until you trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">此文件夹不受信任：在你信任它之前，其中的代码都不会运行</target>
-        <note>What the banner over an untrusted folder says.</note>
+        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">受信任后，Passenger 会在工作时运行其代码：打开时的设计时生成和还原、其项目指定的分析器和源生成器、生成、运行、测试、调试和性能分析、dotnet format、Avalonia、MAUI 和 WPF 预览器以及 Windows Forms 设计器、HTML 页面的预览及其脚本、Godot 的无界面编辑器、其 global.json 指定的 .NET SDK、它自己的 TypeScript、ESLint、Prettier、Oxlint、Oxfmt 和 Biome、其 Git 配置指定的程序，以及其文件指定的数据库。</target>
+        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>
@@ -2048,12 +2043,12 @@
         <note>An agent's package search in a folder not trusted, whose nuget.config may name any server; {tool} is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
-        <source>This folder is not trusted: none of its code runs until you trust the Git repository it is in, {repository}</source>
-        <target state="translated" state-qualifier="leveraged-mt">此文件夹不受信任：在你信任其所在的 Git 存储库 {repository} 之前，其中的代码都不会运行</target>
+        <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹不受信任：在其所在的 Git 存储库 {repository} 受信任之前，Passenger 不会运行其中的任何代码</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
-        <source>This folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
+        <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
         <target state="translated" state-qualifier="leveraged-mt">此文件夹不再受信任：{running} {count, plural, other {会继续运行，直到其结束或此窗口关闭}}</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>

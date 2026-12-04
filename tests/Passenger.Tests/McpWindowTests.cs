@@ -491,7 +491,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(question.IsVisible && !window.Session.Trusted, "The agent's click answered the trust question the person is asked");
 
             Ui.ClickButton(question, WorkspaceTrustDialog.Untrusted);
-            Ui.WaitFor(() => window.TrustSaid == Refusals.UntrustedSaid.English, "the banner over the folder opened without trusting it");
+            Ui.WaitFor(() => window.TrustSaid == Refusals.Untrusted.English, "the banner over the folder opened without trusting it");
             string title = window.Actions[AppActions.TrustFolder]!.Title.English;
             Avalonia.Controls.Button link = window.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => (b.Content as string) == title && b.IsEffectivelyVisible);
             Avalonia.Point at = Avalonia.VisualExtensions.TranslatePoint(link, new Avalonia.Point(link.Bounds.Width / 2, link.Bounds.Height / 2), window)
@@ -502,7 +502,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
                 $"The agent's click on the banner's Trust Folder was answered: {Text(clicked)}{Said()}");
             Ui.Settle();
             Assert.False(window.Session.Trusted || WorkspaceTrust.Trusts(folder), "The agent's click on the banner trusted the person's folder");
-            Assert.Equal((Refusals.UntrustedSaid.English, Refusals.TrustIsThePersons.English), (window.TrustSaid, window.Status));
+            Assert.Equal((Refusals.Untrusted.English, Refusals.TrustIsThePersons.English), (window.TrustSaid, window.Status));
 
             Ui.Click(link);
             Ui.WaitFor(() => window.Session.Trusted && window.TrustSaid is null, "the person's own click on Trust Folder to trust the folder");

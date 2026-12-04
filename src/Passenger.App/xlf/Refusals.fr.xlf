@@ -158,14 +158,9 @@
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
       <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests and debugging, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, and the programs its Git configuration names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Approuvé, Passenger exécute son code au fil du travail : générations au moment du design et restauration à l’ouverture, analyseurs et générateurs de source que ses projets désignent, générations, exécutions, tests et débogage, ses propres TypeScript, ESLint, Prettier, Oxlint, Oxfmt et Biome, et les programmes que sa configuration Git désigne.</target>
-        <note>What trusting a folder lets Passenger run, as the trust question and the banner say it.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedSaid">
-        <source>This folder is not trusted: none of its code runs until you trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce dossier n’est pas approuvé : aucun de son code ne s’exécute tant que vous ne l’approuvez pas</target>
-        <note>What the banner over an untrusted folder says.</note>
+        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Approuvé, Passenger exécute son code au fil du travail : générations au moment du design et restauration à l’ouverture, analyseurs et générateurs de source que ses projets désignent, générations, exécutions, tests, débogage et profilage, dotnet format, les aperçus Avalonia, MAUI et WPF et le concepteur Windows Forms, l’aperçu d’une page HTML et ses scripts, l’éditeur sans interface de Godot, le SDK .NET que désigne son global.json, ses propres TypeScript, ESLint, Prettier, Oxlint, Oxfmt et Biome, les programmes que sa configuration Git désigne, et les bases de données que ses fichiers désignent.</target>
+        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>
@@ -2048,13 +2043,13 @@
         <note>An agent's package search in a folder not trusted, whose nuget.config may name any server; {tool} is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
-        <source>This folder is not trusted: none of its code runs until you trust the Git repository it is in, {repository}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce dossier n’est pas approuvé : aucun de son code ne s’exécute tant que vous n’approuvez pas le dépôt Git dans lequel il se trouve, {repository}</target>
+        <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est pas approuvé : Passenger n’exécute pas son code tant que le dépôt Git dans lequel il se trouve, {repository}, ne l’est pas</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
-        <source>This folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce dossier n’est plus approuvé : {running} {count, plural, one {continue de s’exécuter jusqu’à sa fin} other {continuent de s’exécuter jusqu’à leur fin}} ou à la fermeture de cette fenêtre</target>
+        <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est plus approuvé : {running} {count, plural, one {continue de s’exécuter jusqu’à sa fin} other {continuent de s’exécuter jusqu’à leur fin}} ou à la fermeture de cette fenêtre</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">
