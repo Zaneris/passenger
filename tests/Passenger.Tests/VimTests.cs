@@ -402,10 +402,12 @@ public sealed partial class VimTests
             + "it does before a one-column one, and made again by . Vim's leaves the cursor a column further on",
             (vimCase, _, passenger) => vimCase.Commands.Any(command => command.Keys[0] is "v" or "V" && command.Keys.Contains("A"))
                 && passenger.Seen.Contains(HoldsControl)),
-        ("is, as, ( and ) about a line opening with a form feed alone or a form feed and a blank, which Vim's take by no rule "
-            + "found as the form feed's own, unlike a macro line's or another control character's: from the blanks opening the line "
-            + "below \"\\f\", is takes that line whole, from those below \"\\f \" the form feed alone, from the blank of "
-            + "\"\\f (\" below an empty line as takes that empty line, and ) goes back to the form feed",
+        ("is, as, ( and ) about a line opening with a form feed alone, or a form feed and a blank or an end mark, which Vim's "
+            + "take by no rule found as the form feed's own, unlike a macro line's or another control character's: from the blanks "
+            + "opening the line below \"\\f\", is takes that line whole, from those below \"\\f \" the form feed alone, from the "
+            + "blank of \"\\f (\" below an empty line as takes that empty line, ) goes back to the form feed, and from the \".\" of "
+            + "\"\\f.\" below a line an operator's is and as take the sentence before it with its line break, a visual one from its "
+            + "start to the \".\"",
             (vimCase, _, passenger) => (vimCase.Uses(SentenceObject) || vimCase.Keys.Contains(")") || vimCase.Keys.Contains("("))
                 && passenger.Seen.Contains(FormFeedAlone)),
         ("A block's < (an operator's forced by CTRL-V too) leaves Vim's cursor at the block's top left even past the end of a top line nothing shifted, where no "
@@ -427,7 +429,7 @@ public sealed partial class VimTests
     private const string VisualSentenceNearMacro = "is or as in visual mode within a line of a macro line";
     private const string HoldsControl = "a control character shown as a mark";
     private const string HoldsTab = "a tab";
-    private const string FormFeedAlone = "a line opening with a form feed alone or a form feed and a blank";
+    private const string FormFeedAlone = "a line opening with a form feed alone, or a form feed and a blank or an end mark";
 
     /// <summary>Cases every run compares beside its random ones: shapes the random cases seldom make, each once a
     /// difference.</summary>
@@ -609,6 +611,11 @@ public sealed partial class VimTests
         Pressing(["a", "    xy", "z"], 2, 6, "$Ra<CR><BS><Esc>"),
         Pressing(["a", "  xy", "z"], 2, 4, "$Ra<CR><BS><Esc>"),
         Pressing(["one two three", "four five six", "seven"], 2, 1, "R<BS>x<Esc>G`["),
+        // Seeds 171051 and 181011: gi into an emptied text writes into its one line, so lines put over what it typed leave the line after them.
+        Pressing(["o'"], 1, 1, ":g/o/d<CR>gib<Esc>vwp"),
+        Pressing([""], 1, 1, "dd.giXba<Esc>v}p"),
+        // Seed 161014: is from an end mark right after a form feed opening its line takes the sentence before, as Kept says.
+        Sentences(["", "\f."], 2, 2, "gUvis"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1192,8 +1199,8 @@ public sealed partial class VimTests
 
     /// <summary>What Passenger's side came through that <see cref="Kept"/> may name: two lines in a row that each hold one
     /// sentence's end mark or closer alone, a control character, a tab, a line opening with a form feed alone or before a
-    /// blank, a text of end marks, closers and white alone, a line of blanks opening the text or a paragraph, a word of end
-    /// marks and closers alone.</summary>
+    /// blank or an end mark, a text of end marks, closers and white alone, a line of blanks opening the text or a paragraph,
+    /// a word of end marks and closers alone.</summary>
     private static void Observe(TextSnapshot text, HashSet<string> seen)
     {
         seen.UnionWith(Enumerable.Range(1, Math.Max(0, text.LineCount - 1)).Any(line => LoneMark(text, line - 1) && LoneMark(text, line)) ? [LoneMarks] : []);
@@ -1201,7 +1208,7 @@ public sealed partial class VimTests
         seen.UnionWith(all.Any(c => ControlCharacters.MarkOf(c) is not null) ? [HoldsControl] : []);
         seen.UnionWith(all.Contains('\t', StringComparison.Ordinal) ? [HoldsTab] : []);
         seen.UnionWith(Enumerable.Range(0, text.LineCount).Any(line => text.GetLine(line) is { Length: > 0 } feed && text[feed.Start] == '\f'
-            && (feed.Length == 1 || text[feed.Start + 1] is ' ' or '\t')) ? [FormFeedAlone] : []);
+            && (feed.Length == 1 || text[feed.Start + 1] is ' ' or '\t' or '.' or '!' or '?')) ? [FormFeedAlone] : []);
         seen.UnionWith(all.Any(c => c != '\n') && all.All(c => EndMark(c) || c is ' ' or '\t' or '\n') ? [MarksAlone] : []);
         seen.UnionWith(all.Split([' ', '\t', '\n']).Any(word => word.Length > 0 && word.All(EndMark)) ? [MarkWord] : []);
         seen.UnionWith(Enumerable.Range(0, text.LineCount).Any(line => text.GetLine(line) is { Length: > 0 } blanks && TextNavigation.IndentEnd(text, blanks) == blanks.End

@@ -337,7 +337,7 @@ public sealed partial class Vim(VimRegisters registers)
     /// insert or a put, which there writes into the one empty line Vim's empty buffer holds.</summary>
     private bool WritesIntoEmpty(Command command, TextSnapshot text, IVimView view) =>
         text.Length == 0 && breakEnds && view.Refuses is null && (command.Operator == "c"
-            || command is { Operator: null, Name: "C" or "s" or "S" or "i" or "a" or "I" or "gI" or "A" or "o" or "O" or "p" or "P" or "gp" or "gP" or "R" });
+            || command is { Operator: null, Name: "C" or "s" or "S" or "i" or "a" or "I" or "gI" or "gi" or "A" or "o" or "O" or "p" or "P" or "gp" or "gP" or "R" });
 
     /// <summary>A command that writes into an empty text run on the one empty line Vim's empty buffer holds, given its line
     /// break first, so what it writes keeps the file's final line break as Vim's 'eol' does; one that writes nothing (a put
