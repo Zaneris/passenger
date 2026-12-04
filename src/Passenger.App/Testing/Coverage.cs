@@ -123,8 +123,11 @@ public sealed class CoverageReport
     public DateTimeOffset Taken { get; }
 
     /// <summary>What the run measured as a person reads it, said one way wherever it is said (after the run's tally, and in
-    /// the Coverage window begun with a capital): the lines and the branches its tests ran, or that it measured none.</summary>
-    public Words Said => Files.Count == 0 ? TestingWords.NoCoverage : TestingWords.CoverageRan(Counts.LinesShown, Counts.BranchesShown);
+    /// the Coverage window begun with a capital): the lines and the branches its tests ran, the lines alone of code with no
+    /// branches, or that it measured none.</summary>
+    public Words Said => Files.Count == 0 ? TestingWords.NoCoverage
+        : Counts.Branches == 0 ? TestingWords.CoverageRanNoBranches(Counts.LinesShown)
+        : TestingWords.CoverageRan(Counts.LinesShown, Counts.BranchesShown);
 
     /// <summary>A file's lines, none for a file no report named.</summary>
     public IReadOnlyList<CoveredLine> In(string path) => Files.TryGetValue(path, out IReadOnlyList<CoveredLine>? lines) ? lines : [];

@@ -115,7 +115,12 @@
       <trans-unit id="CoverageRan">
         <source>{lines}, {branches} run</source>
         <target state="translated" state-qualifier="leveraged-mt">{lines}, {branches} eseguiti</target>
-        <note>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4) or no branches).</note>
+        <note>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</note>
+      </trans-unit>
+      <trans-unit id="CoverageRanNoBranches">
+        <source>{lines} run, in code with no branches</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lines} eseguite, in codice senza rami</target>
+        <note>What a run with coverage measured of code with no branches (no if, switch or loop), said after its tally and, begun with a capital, in the Coverage window: the lines its tests ran ({lines} is 82% of lines (41 of 50)).</note>
       </trans-unit>
       <trans-unit id="Lines">
         <source>{percent} of lines ({run, number} of {lines, number})</source>

@@ -34,6 +34,7 @@ public class CoverageReportTests
     public void Coverage_merges_by_branch_counts_by_member_writes_as_cobertura_and_maps_tests_to_lines() => Cases.All(
         ("two test assemblies runs of one method take its branches together", Two_test_assemblies_runs_of_one_method_take_its_branches_together),
         ("a state machines and a lambdas lines count as the overload they are written in", A_state_machines_and_a_lambdas_lines_count_as_the_overload_they_are_written_in),
+        ("what a run measured of code with no branches says its lines alone", What_a_run_measured_of_code_with_no_branches_says_its_lines_alone),
         ("the cobertura written gives the rates and each lines branches taken", The_cobertura_written_gives_the_rates_and_each_lines_branches_taken),
         ("the places a test counted read as the lines they stand for", The_places_a_test_counted_read_as_the_lines_they_stand_for),
         ("a files change reaches only the tests that ran a line it changed or stood beside", A_files_change_reaches_only_the_tests_that_ran_a_line_it_changed_or_stood_beside),
@@ -55,6 +56,14 @@ public class CoverageReportTests
         Assert.Equal(("Jobs", 3, new CoverageCounts(8, 5, 0, 0)), (type.Name, type.Line, type.Counts));
         Assert.Equal(["Jobs 3: 1 of 1", "Run(Int32) 5: 4 of 5", "Run() 12: 0 of 2"],
             type.Children.Select(m => $"{m.Name} {m.Line}: {m.Counts.LinesRun} of {m.Counts.Lines}"));
+    }
+
+    /// <summary>Said after the run's tally, in the Coverage window and to an agent: a share of branches only where the code
+    /// has some, never "no branches run" of code that has none.</summary>
+    private static void What_a_run_measured_of_code_with_no_branches_says_its_lines_alone()
+    {
+        Assert.Equal(("62% of lines (5 of 8) run, in code with no branches", "100% of lines (2 of 2), 100% of branches (2 of 2) run"),
+            (Read(Jobs).Said.English, Read(Signed(taken: 0, last: 1), Signed(taken: 1, last: 0)).Said.English));
     }
 
     private static void The_cobertura_written_gives_the_rates_and_each_lines_branches_taken()

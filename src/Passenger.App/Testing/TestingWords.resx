@@ -102,7 +102,11 @@
   </data>
   <data name="CoverageRan" xml:space="preserve">
     <value>{lines}, {branches} run</value>
-    <comment>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4) or no branches).</comment>
+    <comment>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</comment>
+  </data>
+  <data name="CoverageRanNoBranches" xml:space="preserve">
+    <value>{lines} run, in code with no branches</value>
+    <comment>What a run with coverage measured of code with no branches (no if, switch or loop), said after its tally and, begun with a capital, in the Coverage window: the lines its tests ran ({lines} is 82% of lines (41 of 50)).</comment>
   </data>
   <data name="Lines" xml:space="preserve">
     <value>{percent} of lines ({run, number} of {lines, number})</value>
