@@ -4,7 +4,7 @@ namespace Passenger.UnitTests.Core;
 
 /// <summary>Which paths read out of a program's or a file's text the disk may be asked about, told from the text alone: a
 /// path on this machine's own volumes, never a share's, a device's or one under an automount root, however it is written,
-/// unless it lies inside a folder the IDE works in already.</summary>
+/// unless it lies at or inside a folder the IDE works in already.</summary>
 public class FoundPathsTests
 {
     private static readonly string Here = OperatingSystem.IsWindows() ? @"C:\work\Shop\Program.cs" : "/work/Shop/Program.cs";
@@ -69,7 +69,7 @@ public class FoundPathsTests
     [Fact]
     public void A_path_is_asked_only_where_it_is_whole_or_reached_and_a_file_address_only_naming_this_machine() => Cases.All(
         ("An empty path or one holding a nul is never asked", An_empty_path_or_one_holding_a_nul_is_never_asked),
-        ("A shares path inside a folder the IDE works in may be asked and none outside it", A_shares_path_inside_a_folder_the_IDE_works_in_may_be_asked_and_none_outside_it),
+        ("A shares path at or inside a folder the IDE works in may be asked and none outside it", A_shares_path_at_or_inside_a_folder_the_IDE_works_in_may_be_asked_and_none_outside_it),
         ("A folder held as reached lets its paths be asked until let go", A_folder_held_as_reached_lets_its_paths_be_asked_until_let_go),
         ("A file address names a path here only without another host and never a shares", A_file_address_names_a_path_here_only_without_another_host_and_never_a_shares));
 
@@ -79,13 +79,17 @@ public class FoundPathsTests
         Assert.Equal(FoundPathRefusal.Malformed, FoundPaths.WhyNotAsked("a\0b.cs"));
     }
 
-    /// <summary>A folder opened on a share (or an automounted one) is the IDE's already: a path inside it may be asked,
-    /// its dots resolved first, so none climbs out of it to the share beside it or another host.</summary>
-    private void A_shares_path_inside_a_folder_the_IDE_works_in_may_be_asked_and_none_outside_it()
+    /// <summary>A folder opened on a share (or an automounted one) is the IDE's already: it and a path inside it may be
+    /// asked, its dots resolved first, so none climbs out of it to the share beside it or another host.</summary>
+    private void A_shares_path_at_or_inside_a_folder_the_IDE_works_in_may_be_asked_and_none_outside_it()
     {
         string share = OperatingSystem.IsWindows() ? @"\\fileserver\code\Shop" : "/net/fileserver/code/Shop";
         string inside = Path.Combine(share, "src", "a.cs");
         Assert.True(FoundPaths.Askable(inside, [share]), $"{inside} inside {share} may not be asked");
+        foreach (string itself in (string[])[share, share + Path.DirectorySeparatorChar, Path.Combine(share, "src", "..")])
+        {
+            Assert.True(FoundPaths.Askable(itself, [share + Path.DirectorySeparatorChar]), $"{itself}, the folder {share} itself, may not be asked");
+        }
         foreach (string outside in (string[])[Path.Combine(share, "..", "..", "other", "a.cs"), share + "Copy" + Path.DirectorySeparatorChar + "a.cs",
             OperatingSystem.IsWindows() ? @"\\otherhost\code\Shop\a.cs" : "/net/otherhost/code/Shop/a.cs"])
         {

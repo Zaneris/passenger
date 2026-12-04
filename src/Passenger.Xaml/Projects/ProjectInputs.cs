@@ -137,7 +137,8 @@ public sealed record ProjectInputs(
         List<string> packages = [];
         string? framework = null;
         string? chosen = evaluation?.TargetFramework;
-        Assets? read = assets is null ? null : ReadAssets(assets, chosen);
+        PackagePlaces places = new();
+        Assets? read = assets is null ? null : ReadAssets(assets, chosen, places);
         if (read is not null)
         {
             framework = read.Framework;
@@ -149,7 +150,7 @@ public sealed record ProjectInputs(
                 // The SDK's own name for the framework's pack where the evaluation gives it, a workload's (Microsoft.Android.Ref.37) included.
                 ReferencePack? named = evaluation?.Packs.FirstOrDefault(p => string.Equals(p.Framework, shared, StringComparison.OrdinalIgnoreCase));
                 string pack = named?.Name ?? PackOf(shared, read);
-                references.AddRange(FrameworkAssemblies(dotnet, read, pack, named?.Version, ProfileOf(shared, pack)));
+                references.AddRange(FrameworkAssemblies(dotnet, read, pack, named?.Version, ProfileOf(shared, pack), places));
             }
         }
         // The project file's own references, should the project not be restored yet.
@@ -186,7 +187,7 @@ public sealed record ProjectInputs(
             versions.TryAdd(id, version);
         }
         Dictionary<string, string> folders = read is null ? new(StringComparer.OrdinalIgnoreCase) : new(read.Folders, StringComparer.OrdinalIgnoreCase);
-        FindInCache(folders, versions, [evaluation?.PackageRoot, .. read?.PackageFolders ?? []], folder);
+        FindInCache(folders, versions, [evaluation?.PackageRoot, .. read?.PackageFolders ?? []], folder, places);
         // Two profiles of one framework (WPF's and Windows Forms') share its pack.
         return new ProjectInputs(projectPath, assemblyName, framework, [.. references.Distinct(StringComparer.Ordinal)], projectReferences, SourceFilesOf(folder),
             ImplicitUsingsOf(assets, framework, assemblyName), assets, packages)
@@ -202,10 +203,12 @@ public sealed record ProjectInputs(
 
     /// <summary>The folder of each package the restore's assets did not place, at the version the project takes, from the
     /// first package folder that holds it, the package cache the project's folder restores into last: what a project with
-    /// no assets to read, or assets Passenger could not find, has.</summary>
-    private static void FindInCache(Dictionary<string, string> folders, IReadOnlyDictionary<string, string> versions, IEnumerable<string?> roots, string folder)
+    /// no assets to read, or assets Passenger could not find, has; each asked of the disk only where <paramref name="places"/>
+    /// lets it.</summary>
+    private static void FindInCache(Dictionary<string, string> folders, IReadOnlyDictionary<string, string> versions, IEnumerable<string?> roots, string folder,
+        PackagePlaces places)
     {
-        List<string> places = [.. roots.OfType<string>().Where(r => r.Length > 0 && FoundPaths.Askable(r)).Distinct(PathNames.Comparer)];
+        List<string> looked = [.. roots.OfType<string>().Where(r => r.Length > 0 && places.Askable(r)).Distinct(PathNames.Comparer)];
         bool cached = false;
         foreach ((string id, string version) in versions)
         {
@@ -218,12 +221,12 @@ public sealed record ProjectInputs(
             if (!cached)
             {
                 cached = true;
-                if (NuGetSettings.PackageCache(folder) is { Length: > 0 } cache && FoundPaths.Askable(cache) && !places.Contains(cache, PathNames.Comparer))
+                if (NuGetSettings.PackageCache(folder) is { Length: > 0 } cache && places.Askable(cache) && !looked.Contains(cache, PathNames.Comparer))
                 {
-                    places.Add(cache);
+                    looked.Add(cache);
                 }
             }
-            if (places.Select(p => Path.Combine(p, id.ToLowerInvariant(), version.ToLowerInvariant())).Where(FoundPaths.Askable).FirstOrDefault(Directory.Exists) is { } found)
+            if (looked.Select(p => Path.Combine(p, id.ToLowerInvariant(), version.ToLowerInvariant())).Where(places.Askable).FirstOrDefault(Directory.Exists) is { } found)
             {
                 folders[id] = found;
             }
@@ -344,7 +347,7 @@ public sealed record ProjectInputs(
 
     /// <summary>The restore's assets for one target: the framework chosen (<paramref name="chosen"/>, as the project names it)
     /// where the restore has it, else its first target without a runtime, which is what the project compiles against.</summary>
-    private static Assets? ReadAssets(string path, string? chosen)
+    private static Assets? ReadAssets(string path, string? chosen, PackagePlaces places)
     {
         try
         {
@@ -373,8 +376,8 @@ public sealed record ProjectInputs(
             int entry = index < 0 ? 0 : place >= 0 ? place : frameworks.Count == bare.Length ? index : 0;
             JsonElement? framed = entry < frameworks.Count ? frameworks[entry].Value : null;
             string framework = FrameworkNames.Short(target.Name);
-            // Each place it names is asked of the disk only where FoundPaths lets it, as the file may be another machine's.
-            string[] packageFolders = [.. JsonMembers.Properties(root, "packageFolders").Select(f => f.Name).Where(FoundPaths.Askable)];
+            // Each place it names is asked of the disk only where it may be (PackagePlaces), as the file may be another machine's.
+            string[] packageFolders = [.. JsonMembers.Properties(root, "packageFolders").Select(f => f.Name).Where(places.Askable)];
             List<string> compile = [];
             List<string> projects = [];
             List<string> packages = [];
@@ -402,7 +405,7 @@ public sealed record ProjectInputs(
                 {
                     versions[idAndVersion[0]] = idAndVersion[1];
                 }
-                if (packageFolders.Select(f => Path.Combine(f, relative)).Where(FoundPaths.Askable).FirstOrDefault(Directory.Exists) is { } inCache)
+                if (packageFolders.Select(f => Path.Combine(f, relative)).Where(places.Askable).FirstOrDefault(Directory.Exists) is { } inCache)
                 {
                     found[idAndVersion[0]] = inCache;
                 }
@@ -415,7 +418,7 @@ public sealed record ProjectInputs(
                     foreach (string packageFolder in packageFolders)
                     {
                         string full = Path.Combine(packageFolder, relative, asset.Name);
-                        if (FoundPaths.Askable(full) && File.Exists(full))
+                        if (places.Askable(full) && File.Exists(full))
                         {
                             compile.Add(full);
                             break;
@@ -473,7 +476,7 @@ public sealed record ProjectInputs(
     /// the SDK's own (<c>packs/Microsoft.NETCore.App.Ref/10.0.x/ref/net10.0/</c>, in any of <paramref name="dotnet"/>'s
     /// folders, the user's own first), at the version the SDK names, else the newest of the target's major version, else
     /// the newest of any. A target's platform is not part of the pack's folder.</summary>
-    private static IEnumerable<string> FrameworkAssemblies(WorkloadFolders? dotnet, Assets read, string pack, string? version, string? profile)
+    private static IEnumerable<string> FrameworkAssemblies(WorkloadFolders? dotnet, Assets read, string pack, string? version, string? profile, PackagePlaces places)
     {
         string target = FrameworkNames.VersionOf(read.Framework) is { Major: >= 5 } net ? string.Create(CultureInfo.InvariantCulture, $"net{net.Major}.{net.Minor}") : read.Framework;
         foreach ((string id, string downloaded) in read.Downloads.Where(d => string.Equals(d.Id, pack, StringComparison.OrdinalIgnoreCase)))
@@ -481,7 +484,7 @@ public sealed record ProjectInputs(
             foreach (string folder in read.PackageFolders)
             {
                 string root = Path.Combine(folder, id.ToLowerInvariant(), downloaded.ToLowerInvariant());
-                if (!FoundPaths.Askable(root))
+                if (!places.Askable(root))
                 {
                     continue;
                 }

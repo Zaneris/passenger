@@ -4,8 +4,8 @@ namespace Passenger.Core;
 /// PDB's document) may be asked of the disk, told from its text alone: a path on this machine's own volumes may, and a
 /// share's, a device's or one under an automount root never, since merely asking about it reaches another machine (Windows
 /// signing in to the share's host as the person), opens a device or mounts what it names. Every place that turns such text
-/// into a file asks here before it asks the disk, so showing a line reaches nothing; a share's path inside a folder the IDE
-/// already works in (<see cref="Reach"/>, one the person opened on a share) is that folder's.</summary>
+/// into a file asks here before it asks the disk, so showing a line reaches nothing; a share's path at or inside a folder the
+/// IDE already works in (<see cref="Reach"/>, one the person opened on a share) is that folder's.</summary>
 public static class FoundPaths
 {
     /// <summary>The roots under which naming a path mounts it: macOS's and autofs's -hosts map (/net/host/… mounts that
@@ -18,10 +18,10 @@ public static class FoundPaths
     private static string[] reached = [];
 
     /// <summary>Whether a path may be asked of the disk: one on this machine's own volumes, as its text says, or a share's
-    /// or an automounted one inside a folder the IDE works in.</summary>
+    /// or an automounted one at or inside a folder the IDE works in.</summary>
     public static bool Askable(string path) => Askable(path, []);
 
-    /// <summary>Whether a path may be asked of the disk, as <see cref="Askable(string)"/> and inside one of
+    /// <summary>Whether a path may be asked of the disk, as <see cref="Askable(string)"/> and at or inside one of
     /// <paramref name="folders"/> too, which the IDE reaches already; never a device's.</summary>
     public static bool Askable(string path, IEnumerable<string> folders)
     {
@@ -45,7 +45,7 @@ public static class FoundPaths
         }
         foreach (string folder in Volatile.Read(ref reached).Concat(folders))
         {
-            if (PathNames.IsUnder(full, folder))
+            if (PathNames.Within(Path.TrimEndingDirectorySeparator(full), Path.TrimEndingDirectorySeparator(folder)))
             {
                 return true;
             }
@@ -53,8 +53,8 @@ public static class FoundPaths
         return false;
     }
 
-    /// <summary>Holds a folder the IDE works in (a window's open folder) until disposed: a share's or an automounted path
-    /// inside it is its own and asked as any.</summary>
+    /// <summary>Holds a folder the IDE works in (a window's open folder) until disposed: it and a share's or an automounted
+    /// path inside it are its own and asked as any.</summary>
     public static IDisposable Reach(string folder)
     {
         string full = Path.GetFullPath(folder);
