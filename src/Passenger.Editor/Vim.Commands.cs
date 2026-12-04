@@ -393,7 +393,7 @@ public sealed partial class Vim
 
     /// <summary>J or gJ done. Lines joined are kept for . as a count of that many, fewer than asked where the text ended
     /// first; on the last line, with nothing below to join, a count past two takes each caret to its line's start (but
-    /// for such a J made again by . with no count) and is kept for . as asked, and any smaller count fails.</summary>
+    /// for such a J made again by . with no count) and is kept for . without its count, as J alone, and any smaller count fails.</summary>
     private VimResult Joined(Command command, EditPlan? plan, TextSnapshot text, SelectionSet selections)
     {
         int asked = Math.Max(command.Count, 2);
@@ -413,7 +413,7 @@ public sealed partial class Vim
             return VimResult.Held;
         }
         bool stays = replaying && !replayingCounted && lastChange is { JoinedNothing: true };
-        Remember(command);
+        Remember(command with { Count = 0 });
         lastChange = lastChange is null ? null : lastChange with { JoinedNothing = true };
         return new VimResult(true, stays ? selections : selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)));
     }

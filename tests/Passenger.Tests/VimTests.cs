@@ -578,6 +578,9 @@ public sealed partial class VimTests
         // gq's . past its first line where it only joined, gw's [ at the caret.
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "gqjgg`."),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "gwwgg`["),
+        // Seed 151011: a J that joined nothing on the last line is made again by . elsewhere as a join of two lines.
+        Pressing(["", "", ""], 3, 1, "4gJgg~."),
+        Pressing(["a", "b", "c", "d", "e"], 5, 1, "4Jgg."),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
