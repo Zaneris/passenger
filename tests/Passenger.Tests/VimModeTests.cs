@@ -27,7 +27,7 @@ public sealed class VimModeTests : IDisposable
     [AvaloniaFact]
     public void Vim_mode_takes_its_keys_in_the_window_and_its_changes_are_the_windows_own() => Cases.All(
         ("normal mode's keys move and delete, only insert mode types, and the status bar says the mode", Vim_mode_takes_normal_modes_keys_types_only_in_insert_mode_and_says_its_mode),
-        ("an insert session is one step of undo, undo leaves the caret on a character, undo and redo mark [ ] as Vim's, and a change of nothing is a step",
+        ("an insert session is one step of undo, undo leaves the caret on a character, undo and redo mark [ ] as Vim's, and a change of nothing is a step, = that lays out nothing too",
             An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
@@ -301,6 +301,19 @@ public sealed class VimModeTests : IDisposable
             Ui.Press(window, "control R");
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
             Assert.Matches(@"^1 more line; after #\d+  \d+ seconds? ago$", StatusWords(window));
+            // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
+            string xml = Path.Combine(folder, "Two.xml");
+            File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");
+            window.OpenFile(xml);
+            Ui.Settle();
+            CodeEditor laid = window.EditorArea.CodeEditor;
+            laid.Focus();
+            Keys(window, "jfxrXgg==");
+            Ui.Settle();
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(laid) == "<a>\n    <b>X</b>\n</a>\n", () => $"u after = that laid out nothing took back the change before it, leaving \"{Text(laid)}\"");
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(laid) == "<a>\n    <b>x</b>\n</a>\n", () => $"u left \"{Text(laid)}\"");
         }
         finally
         {

@@ -607,6 +607,10 @@ public sealed partial class VimTests
         Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jcwX<Esc>uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0<<j.uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>3<<ugg`]"),
+        // = forced characterwise from a line's indent over whole lines leaves ] on the last line's start; = that lays out nothing is a step, its undo marking its lines.
+        Pressing(["a;", "  b;", "c;", "  d;", "e;"], 1, 1, "=v2jG`]"),
+        Pressing(["a;", "b;", "c;", "d;"], 2, 2, "A!<Esc>==ugg"),
+        Pressing(["a;", "b;", "  c;", "d;", "e;"], 2, 2, "=2jugg`["),
         // R's Backspace takes back the indent Enter put a blank at a time, Escape the rest but a last blank; from a line's start it takes [ back to the line before.
         Pressing(["a", "    xy", "z"], 2, 6, "$Ra<CR><BS><Esc>"),
         Pressing(["a", "  xy", "z"], 2, 4, "$Ra<CR><BS><Esc>"),
@@ -1259,7 +1263,8 @@ public sealed partial class VimTests
     }
 
     /// <summary>The lines = asked laid out by the host, which here stands in for the language's Reformat Code by laying each
-    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank.</summary>
+    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank. A
+    /// layout that changes nothing is a step of undo of nothing, as the window takes one.</summary>
     private static (TextSnapshot, SelectionSet) LaidOut(TextSnapshot text, SelectionSet carets, IReadOnlyList<(int First, int Last)> lines, VimTextView view)
     {
         List<TextEdit> flush = [];
@@ -1276,6 +1281,7 @@ public sealed partial class VimTests
         }
         if (flush.Count == 0)
         {
+            view.Unchanged(EditKind.Other);
             return (text, carets);
         }
         TextSnapshot after = view.Change(text, flush);

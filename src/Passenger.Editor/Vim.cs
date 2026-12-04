@@ -167,6 +167,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Set where = asked the host to lay lines out, till a change the host made comes (<see cref="LaidOut"/>).</summary>
     private bool layoutAsked;
 
+    /// <summary>The lines = asked laid out, which Vim's undo keeps whatever the layout changed, and the step of undo before it:
+    /// kept by the step the layout makes once it comes (<see cref="StepLines"/>), forgotten at the next command.</summary>
+    private (UndoLines Lines, object? From)? layoutLines;
+
     public Vim()
         : this(new VimRegisters())
     {
@@ -302,6 +306,7 @@ public sealed partial class Vim(VimRegisters registers)
         pending.Clear();
         searchSaid = null;
         stepBefore = view.UndoStep;
+        layoutLines = null;
         // A command Vim mode doesn't know is swallowed whole, so its keys never type into the text.
         SelectionSet? aimedFor = wantedFor;
         (jumpCarried, jumpOwed) = (jumpOwed, false);
@@ -866,8 +871,14 @@ public sealed partial class Vim(VimRegisters registers)
             view.SetMark(name, (int)Math.Min(line.Start + (long)column, line.End), text);
         }
         landing.Clear();
+        VimHostChange? heard = view.TakeChange();
         KeepUndoLines(view);
-        if (view.TakeChange() is { } change && ReferenceEquals(change.After, text))
+        if (layoutLines is { } laid && view.UndoStep is { } layoutStep && !ReferenceEquals(layoutStep, laid.From) && heard is not { Reason: ChangeReason.Undo or ChangeReason.Redo })
+        {
+            StepLines.AddOrUpdate(layoutStep, laid.Lines);
+            layoutLines = null;
+        }
+        if (heard is { } change && ReferenceEquals(change.After, text))
         {
             if (change.Reason != ChangeReason.Edit)
             {

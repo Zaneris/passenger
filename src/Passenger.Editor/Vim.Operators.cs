@@ -72,10 +72,24 @@ public sealed partial class Vim
         if (op == "=" && !acted.MessageIsError && Unforced(command, op, text, selections.Primary.Caret, view) is ({ } from, { } to))
         {
             // = marks [ and ] where its motion, object or doubled operator began and ended, before the force turns it.
-            LandAt('[', text, Math.Min(from, to.Offset));
-            LandAt(']', text, Math.Max(from, to.Offset));
+            (int low, int high) = (Math.Min(from, to.Offset), Math.Max(from, to.Offset));
+            LandAt('[', text, low);
+            LandAt(']', text, ForcedExclusiveEnd(command, to.Kind, text, low, high));
         }
         return acted;
+    }
+
+    /// <summary>Where = leaves ] for a motion forced characterwise that the force made exclusive (j, G), ending at a later
+    /// line's start: the line before's start where its stretch began in an indent and became whole lines, else that line's
+    /// last character, as the stretch ends there; else <paramref name="high"/>, the motion's end.</summary>
+    private static int ForcedExclusiveEnd(Command command, VimMotionKind kind, TextSnapshot text, int low, int high)
+    {
+        int line = text.GetLineFromOffset(high);
+        if (command.Forced != "v" || kind == VimMotionKind.Exclusive || high != text.GetLineStart(line) || line <= text.GetLineFromOffset(low))
+        {
+            return high;
+        }
+        return VimMotions.InIndent(text, low) ? text.GetLineStart(line - 1) : LastCharacter(text, line - 1);
     }
 
     /// <summary>[ and ] about what an operator took and . where it changed the text, in the text its edits make: a yank's and a
@@ -218,7 +232,7 @@ public sealed partial class Vim
             "c" => Change(command, text, selections, stretches, view),
             "y" => Yank(text, selections, stretches, view),
             ">" or "<" => Shift(text, selections, stretches, op == ">", view),
-            "=" => Reindent(text, selections, stretches),
+            "=" => Reindent(text, selections, stretches, view),
             "gq" or "gw" => Wrap(op == "gw", text, selections, stretches, view),
             _ => Case(command, op, text, selections, stretches, view),
         };
@@ -502,10 +516,11 @@ public sealed partial class Vim
 
     /// <summary>=: the lines the stretches span laid out by the host as its Reformat Code lays them out, each caret on its
     /// stretch's first line's first non-blank.</summary>
-    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
+    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, IVimView view)
     {
         SelectionSet carets = selections.With(c => Mine(stretches, c.Caret) is { } s ? Selection.At(VimMotions.FirstNonBlank(text, s.First, breakEnds)) : c);
         layoutAsked = true;
+        layoutLines = (new UndoLines(stretches.Min(s => s.First), stretches.Max(s => s.Last)), view.UndoStep);
         return new VimResult(true, carets) { Request = new VimRequest(VimRequestKind.Reformat) { Lines = LinesOf(stretches) } };
     }
 

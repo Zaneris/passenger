@@ -114,7 +114,7 @@ public partial class MainWindow
                 }
                 else if (editor == Editors.CodeEditor && Editors.Active is { } shown)
                 {
-                    VimWork(Assist.Actions.ReformatLinesAsync(shown, request.Lines));
+                    VimWork(VimReformatAsync(editor, shown, request.Lines));
                 }
                 break;
             case VimRequestKind.Action:
@@ -130,6 +130,17 @@ public partial class MainWindow
                     Request(request.Kind == VimRequestKind.Older ? A.Back : A.Forward);
                 }
                 break;
+        }
+    }
+
+    /// <summary>Vim's = over its lines, laid out as Reformat Code lays them out; where the layout left them as they were, a
+    /// step of undo of nothing all the same, as Vim's = takes one, so the next u takes back the = and not the change before.</summary>
+    private async Task VimReformatAsync(CodeEditor editor, OpenDocument shown, IReadOnlyList<(int First, int Last)> lines)
+    {
+        object? before = shown.Text.NextUndo;
+        if (await Assist.Actions.ReformatLinesAsync(shown, lines) is { Applied: true } && ReferenceEquals(shown.Text.NextUndo, before))
+        {
+            shown.Text.Unchanged(editor.Selections, editor.Selections);
         }
     }
 
