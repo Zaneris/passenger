@@ -717,11 +717,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਖ ਸੀਨ</target>
         <note>A Godot project's page over its project.godot: a section's heading: the scene the game starts in.</note>
       </trans-unit>
-      <trans-unit id="Setting">
-        <source>Setting</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗ</target>
-        <note>A Godot project's page over its project.godot: a link to the setting's line in project.godot.</note>
-      </trans-unit>
       <trans-unit id="NotThere">
         <source>not there · {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮੌਜੂਦ ਨਹੀਂ · {place}</target>

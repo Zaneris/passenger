@@ -153,15 +153,15 @@ public sealed class GodotPageViewer
 
         // A main scene project.godot names by its uid is shown by its res:// path.
         Section(GodotWording.MainSceneSection, [facts.MainScene is ({ } res, int line, { } scene)
-            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)), Muted(Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{line + 1}"))),
-                Link(GodotWording.Setting, () => pages.GoTo(project, line)))
+            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)),
+                Link(Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{line + 1}")), () => pages.GoTo(project, line)), null)
             : facts.MainScene is ({ } missing, int at, null)
-                ? Row(Said(missing), Muted(GodotWording.NotThere(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{at + 1}"))), Link(GodotWording.Setting, () => pages.GoTo(project, at)))
+                ? Row(Said(missing), Link(GodotWording.NotThere(string.Create(CultureInfo.InvariantCulture, $"{GodotProject.FileName}:{at + 1}")), () => pages.GoTo(project, at)), null)
                 : Empty(GodotWording.NamesNoMainScene(GodotProject.FileName)), .. MainSceneChoice(facts)]);
 
         Section(GodotWording.AutoloadsSection, facts.Autoloads.Count == 0 ? [Empty(GodotWording.NoAutoloads)]
-            : [.. facts.Autoloads.Select(a => Row(Link(a.Name, () => pages.GoTo(project, a.Line)), Autoload(facts.Folder, a),
-                a.File is { } loaded ? Link(a.Res!, () => pages.Open(loaded)) : Muted(a.Res ?? string.Empty)))]);
+            : [.. facts.Autoloads.Select(a => Row(Link(a.Name, () => pages.GoTo(project, a.Line)), Autoload(a, pages),
+                Link(a.Global ? MakeNodeWords : MakeGlobalWords, () => Ask(facts.Folder, GodotPageEdits.Autoload(a, !a.Global)))))]);
 
         Section(GodotWording.InputMapSection, [.. facts.Actions.Count == 0 ? [Empty(GodotWording.NoInputActions)] : facts.Actions.SelectMany(a => Action(facts.Folder, project, a)),
             .. ActionMaking(facts)]);
@@ -212,7 +212,8 @@ public sealed class GodotPageViewer
         });
     }
 
-    /// <summary>A row: what it is (a link to its line or file, or words), what it says beside, and a link at its end.</summary>
+    /// <summary>A row: what it is (a link to its line or file, or words), what it says beside (a place in it a link), and
+    /// what it does at its end, every row's action in that one place.</summary>
     private static Control Row(Control name, Control? detail, Control? end)
     {
         Grid row = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), MinHeight = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0) };
@@ -255,12 +256,12 @@ public sealed class GodotPageViewer
 
     private static Control Empty(Words words) => new EmptyState(words);
 
-    /// <summary>What an autoload is (a global the scripts name, or a node), and a link that asks to make it the other.</summary>
-    private Control Autoload(string folder, GodotPageAutoload autoload)
+    /// <summary>What an autoload is (a global the scripts name, or a node) and what it loads, a link to the file there is.</summary>
+    private static Control Autoload(GodotPageAutoload autoload, GodotProjectPages pages)
     {
         StackPanel said = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Wide };
         said.Children.Add(Muted(autoload.Global ? GodotWording.AutoloadGlobal : GodotWording.AutoloadNode));
-        said.Children.Add(Link(autoload.Global ? MakeNodeWords : MakeGlobalWords, () => Ask(folder, GodotPageEdits.Autoload(autoload, !autoload.Global))));
+        said.Children.Add(autoload.File is { } loaded ? Link(autoload.Res!, () => pages.Open(loaded)) : Muted(autoload.Res ?? string.Empty));
         return said;
     }
 

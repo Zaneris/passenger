@@ -447,7 +447,7 @@ public sealed class NavigationBar
             letter.Text = kind;
             badge.Background = InfoCard.Brush(brush);
             badge.IsVisible = true;
-            name.Text = row.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(row.Name));
             Mark.IsVisible = !first;
             Button.IsVisible = true;
             Button.Margin = default;
@@ -459,7 +459,8 @@ public sealed class NavigationBar
         public void ShowMore(Words list, bool after)
         {
             badge.IsVisible = false;
-            name.Text = "›";
+            // Alone on the bar, it names what it lists (the file's top level, by the file's name), never a mark of nothing.
+            ShownWords.Set(name, TextBlock.TextProperty, after ? Words.Verbatim("›") : list);
             // The mark is the button itself, standing where a part's mark would.
             Mark.IsVisible = false;
             Button.IsVisible = true;

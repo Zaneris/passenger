@@ -25,11 +25,13 @@ public static class FileIconSet
     /// <summary>A compose file (<see cref="Containers.ComposeFiles.IsCompose"/>), and a Docker Compose project.</summary>
     public static readonly FileIconLook Compose = new("Docker", Blue);
 
-    /// <summary>A Godot script, and a Godot game's C# project.</summary>
+    /// <summary>A Godot project's own files (its project.godot, its scripts, scenes and resources), and a Godot game's C#
+    /// project.</summary>
     public static readonly FileIconLook Godot = new("Godot", Blue);
 
     private static readonly Dictionary<string, FileIconLook> Names = new(StringComparer.OrdinalIgnoreCase)
     {
+        [GodotProject.FileName] = Godot,
         ["package.json"] = new("Npm", Red),
         ["package-lock.json"] = new("Npm", Red),
         [".npmrc"] = new("Npm", Red),
@@ -380,6 +382,10 @@ public static class FileIconSet
         [".f90"] = new("Fortran", Maroon),
         [".ino"] = new("Arduino", Cyan),
         [GodotFileKinds.Script] = Godot,
+        [GodotFileKinds.TextScene] = Godot,
+        [GodotFileKinds.BinaryScene] = Godot,
+        [GodotFileKinds.ExportedScene] = Godot,
+        [GodotFileKinds.TextResource] = Godot,
         [".hx"] = new("Haxe", Orange),
         [".g4"] = new("Antlr", Red),
         [".sol"] = new("Solidity", Grey),

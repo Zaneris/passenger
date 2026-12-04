@@ -36,6 +36,7 @@ public sealed class FileIconsTests : IDisposable
         Write("run.sh", "echo run\n");
         Write("main.go", "package main\n");
         Write("order.proto", "syntax = \"proto3\";\nmessage Order { int32 id = 1; }\n");
+        Write("main.tscn", "[gd_scene format=3]\n\n[node name=\"Main\" type=\"Node2D\"]\n");
         Write("logo.png", "");
         Write("app.test.ts", "");
         Write("notes.unknown", "");
@@ -289,6 +290,7 @@ public sealed class FileIconsTests : IDisposable
                 ("run.sh", "Terminal", "Purple"),
                 ("main.go", "Go", "Blue"),
                 ("order.proto", "Protobuf", "Purple"),
+                ("main.tscn", "Godot", "Blue"),
                 ("logo.png", "Image", "Orange"),
                 ("app.test.ts", "TestTypeScript", "Blue"),
                 ("notes.unknown", "File", null),

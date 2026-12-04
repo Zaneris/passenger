@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Navigation;
@@ -99,6 +100,14 @@ public sealed class NavigationBarTests : IDisposable
             window.KeyTextInput("record Order;");
             Ui.WaitFor(() => bar.Bar.IsVisible && bar.Shown.SequenceEqual(["Order"]),
                 () => $"the bar back naming the record typed into the emptied file, not {(bar.Bar.IsVisible ? string.Join(" › ", bar.Shown) : "hidden")}");
+
+            // With no part holding the caret, the bar's one button names what it lists: the file's top level, by the file's name.
+            Ui.Press(window, "HOME");
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, "UP");
+            Ui.WaitFor(() => bar.Shown.Count == 0 && bar.ListsMore, () => $"the bar listing the file's top with the caret above the record, not {string.Join(" › ", bar.Shown)}");
+            string?[] read = [.. bar.Buttons.Select(b => b.GetVisualDescendants().OfType<TextBlock>().LastOrDefault(t => t.IsVisible)?.Text)];
+            Assert.True(read is ["Cart.cs"], $"Alone on the bar, the button listing the file's top reads [{string.Join(", ", read)}], a mark of nothing, not the file's name");
         }
         finally
         {

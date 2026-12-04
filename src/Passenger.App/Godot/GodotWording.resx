@@ -584,10 +584,6 @@
     <value>Main Scene</value>
     <comment>A Godot project's page over its project.godot: a section's heading: the scene the game starts in.</comment>
   </data>
-  <data name="Setting" xml:space="preserve">
-    <value>Setting</value>
-    <comment>A Godot project's page over its project.godot: a link to the setting's line in project.godot.</comment>
-  </data>
   <data name="NotThere" xml:space="preserve">
     <value>not there · {place}</value>
     <comment>A Godot project's page over its project.godot: beside a main scene project.godot names that is not in the project; {place} is project.godot's line.</comment>

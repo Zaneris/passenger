@@ -142,7 +142,9 @@ public sealed class GodotProjectPageTests
             "the page to show the preset added to export_presets.cfg on disk", TimeSpan.FromSeconds(30));
 
         page = Shown(window);
-        Assert.Equal(2, page.Body.GetVisualDescendants().OfType<Button>().Count(b => b.Content as string is { } words && (words == GodotPageViewer.MakeGlobalWords.English || words == GodotPageViewer.MakeNodeWords.English)));
+        Button[] makes = [.. page.Body.GetVisualDescendants().OfType<Button>().Where(b => b.Content as string is { } words && (words == GodotPageViewer.MakeGlobalWords.English || words == GodotPageViewer.MakeNodeWords.English))];
+        Assert.Equal(2, makes.Length);
+        Assert.True(makes.All(b => Grid.GetColumn(b) == 2), "An autoload's Make Node… or Make Global… stands mid-row, where every other row's action stands at its end");
         Ui.ClickButton(page.Body, GodotPageViewer.MakeNodeWords.English);
         Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before Score is made a node");
         Ui.ClickButton(DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single()), "Make Node");
