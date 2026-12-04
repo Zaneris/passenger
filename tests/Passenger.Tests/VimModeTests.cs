@@ -335,6 +335,19 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => Text(laid) == "<a>\n    <b>X</b>\n</a>\n", () => $"u after = that laid out nothing took back the change before it, leaving \"{Text(laid)}\"");
             Keys(window, "u");
             Ui.WaitFor(() => Text(laid) == "<a>\n    <b>x</b>\n</a>\n", () => $"u left \"{Text(laid)}\"");
+            // = at two carets lays out both their lines as one step of undo, as every command of Vim mode is one.
+            string three = Path.Combine(folder, "Three.xml");
+            File.WriteAllText(three, "<a>\n<b>x</b>\n<c/>\n<d>y</d>\n</a>\n");
+            window.OpenFile(three);
+            Ui.Settle();
+            CodeEditor two = window.EditorArea.CodeEditor;
+            two.Focus();
+            TextSnapshot flush = two.Document.Snapshot;
+            two.Selections = SelectionSet.Create([Selection.At(flush.GetLineStart(1)), Selection.At(flush.GetLineStart(3))], 0);
+            Keys(window, "==");
+            Ui.WaitFor(() => Text(two).Split('\n') is [_, { } b, "<c/>", { } d, ..] && b.StartsWith(' ') && d.StartsWith(' '), () => $"= at two carets left \"{Text(two)}\"");
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(two) == "<a>\n<b>x</b>\n<c/>\n<d>y</d>\n</a>\n", () => $"u after = at two carets took back one line's layout alone, leaving \"{Text(two)}\"");
         }
         finally
         {

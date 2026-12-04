@@ -1055,9 +1055,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     }
 
     /// <summary>Vim's =: each stretch of the file's lines laid out as Reformat Code lays out a selection, the last first so
-    /// the lines above stay where they were, then each caret on its line's first non-blank; what it came to said and given
-    /// back, not applied where the language server could not be asked (its words already said), null where nothing lays
-    /// the file out or the server failed.</summary>
+    /// the lines above stay where they were, all one step of undo where nothing else made one meanwhile, then each caret on
+    /// its line's first non-blank; what it came to said and given back, changed where any stretch was, not applied where
+    /// the language server could not be asked (its words already said), null where nothing lays the file out or the
+    /// server failed.</summary>
     internal async Task<Reformatted?> ReformatLinesAsync(OpenDocument document, IReadOnlyList<(int First, int Last)> lines)
     {
         using (BackgroundWork.Scope())
@@ -1071,6 +1072,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     lines = lines.Count > 0 ? [lines[^1]] : lines;
                 }
+                long place = document.Text.UndoPlace;
+                int laid = 0;
                 for (int i = lines.Count - 1; i >= 0; i--)
                 {
                     TextSnapshot text = document.Text.Snapshot;
@@ -1089,6 +1092,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                     {
                         break;
                     }
+                    laid += done.Changed ? 1 : 0;
+                }
+                if (laid > 1 && document.Text.UndoPlace - place == laid)
+                {
+                    document.Text.JoinUndoSince(place);
+                }
+                if (done is { Applied: true, Changed: false } && laid > 0)
+                {
+                    done = done with { Changed = true, Said = AssistWords.Reformatted };
                 }
                 if (context.Editors.Active == document)
                 {
