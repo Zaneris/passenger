@@ -3573,11 +3573,26 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         frame = chosen;
-        if (navigate && chosen.Source?.Path is { } path && File.Exists(path))
+        if (navigate && chosen.Source?.Path is { } path)
         {
-            Navigate?.Invoke(this, (path, Current(path, chosen)));
+            await GoToFrameAsync(path, chosen);
+            if (stop != shown || Session != session)
+            {
+                return;
+            }
         }
         await ShowVariables();
+    }
+
+    /// <summary>Goes to a frame's line where its file is on this disk, asked off the window's thread (the stack's path is
+    /// left as the debugger named it where no file was there as it was read, <see cref="FoundPaths.FileAsync"/>), while
+    /// it is still the frame chosen.</summary>
+    private async Task GoToFrameAsync(string path, DapStackFrame chosen)
+    {
+        if (await FoundPaths.FileAsync(path) is { } file && frame == chosen)
+        {
+            Navigate?.Invoke(this, (file, Current(file, chosen)));
+        }
     }
 
     /// <summary>How many snapshots the folder's sessions have taken, which numbers each.</summary>
@@ -3633,9 +3648,9 @@ public sealed partial class DebugController : IDisposable
     private void ShowSnapshotFrame(TakenSnapshot snapshot, DapStackFrame chosen, bool navigate)
     {
         frame = chosen;
-        if (navigate && chosen.Source?.Path is { } path && File.Exists(path))
+        if (navigate && chosen.Source?.Path is { } path)
         {
-            Navigate?.Invoke(this, (path, Current(path, chosen)));
+            IdeErrors.Observe(GoToFrameAsync(path, chosen));
         }
         List<VariableNode> rows = [];
         if (chosen.Id == snapshot.Frames.FirstOrDefault()?.Id)

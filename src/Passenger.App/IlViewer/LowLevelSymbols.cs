@@ -30,6 +30,8 @@ internal static class LowLevelSymbols
         return writer.ToString().TrimEnd();
     }
 
+    /// <summary>Where a compiled symbol is written: its source, where its PDB names one on this machine (asked of the disk only
+    /// where it may be, <see cref="FoundPaths.File"/>), else its decompiled code. A worker's, as it reads the assembly.</summary>
     public static FileLink? Definition(CompiledSymbol symbol)
     {
         try
@@ -52,7 +54,7 @@ internal static class LowLevelSymbols
     private static FileLink? SourceOf(PEReader image, CompiledSymbol symbol)
     {
         if (symbol.Token.Kind != HandleKind.MethodDefinition
-            || !image.TryOpenAssociatedPortablePdb(symbol.Assembly, path => File.Exists(path) ? OpenShared(path) : null,
+            || !image.TryOpenAssociatedPortablePdb(symbol.Assembly, path => FoundPaths.File(path) is { } pdb ? OpenShared(pdb) : null,
                 out MetadataReaderProvider? provider, out _) || provider is null)
         {
             return null;
@@ -65,9 +67,9 @@ internal static class LowLevelSymbols
                 if (!point.IsHidden && !point.Document.IsNil)
                 {
                     string path = symbols.GetString(symbols.GetDocument(point.Document).Name);
-                    if (Path.IsPathFullyQualified(path) && FoundPaths.Askable(path) && File.Exists(path))
+                    if (Path.IsPathFullyQualified(path) && FoundPaths.File(path) is { } file)
                     {
-                        return new FileLink(path, new TextPosition(point.StartLine - 1, Math.Max(0, point.StartColumn - 1))) { CompiledLines = true };
+                        return new FileLink(file, new TextPosition(point.StartLine - 1, Math.Max(0, point.StartColumn - 1))) { CompiledLines = true };
                     }
                 }
             }

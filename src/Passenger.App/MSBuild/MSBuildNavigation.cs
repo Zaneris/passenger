@@ -117,7 +117,7 @@ public static class MSBuildNavigation
     }
 
     /// <summary>The hover card's lines, its first the name as code: what the name is and, from the evaluation, its value
-    /// now and where that was set; null where it says nothing.</summary>
+    /// now and where that was set; null where it says nothing. A worker's, as it asks the disk of a file the text names.</summary>
     public static IReadOnlyList<Words>? Describe(MSBuildSymbol symbol, MSBuildContext context, VulnerabilityLookup? vulnerabilities = null)
     {
         MSBuildInsight? insight = context.Insight;
@@ -182,7 +182,8 @@ public static class MSBuildNavigation
             case MSBuildSymbolKind.File:
                 string full = Full(context.Path, symbol.Name);
                 card.Add(Words.Verbatim(symbol.Name));
-                card.Add(!Core.FoundPaths.Askable(full) || There(full) ? Words.Verbatim(full) : MSBuildWords.NotThere(Words.Verbatim(full)));
+                card.Add(Core.FoundPaths.File(full) is { } file ? Words.Verbatim(file)
+                    : Core.FoundPaths.Askable(full) ? MSBuildWords.NotThere(Words.Verbatim(full)) : Words.Verbatim(full));
                 break;
         }
         return card.Count == 0 ? null : card;
@@ -237,14 +238,15 @@ public static class MSBuildNavigation
         AppendDocumentation(card, context.Schema.Items.GetValueOrDefault(type)?.Documentation);
     }
 
-    /// <summary>The places Go to Declaration offers for a name, the one it would go to first; none where it leads nowhere.</summary>
+    /// <summary>The places Go to Declaration offers for a name, the one it would go to first; none where it leads nowhere.
+    /// A worker's, as it asks the disk of a file the text names.</summary>
     public static IReadOnlyList<MSBuildTarget> Targets(MSBuildSymbol symbol, MSBuildContext context)
     {
         MSBuildInsight? insight = context.Insight;
         if (insight is null)
         {
-            return symbol.Kind == MSBuildSymbolKind.File && There(Full(context.Path, symbol.Name))
-                ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(Full(context.Path, symbol.Name), 1, 1))]
+            return symbol.Kind == MSBuildSymbolKind.File && Core.FoundPaths.File(Full(context.Path, symbol.Name)) is { } named
+                ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(named, 1, 1))]
                 : [];
         }
         switch (symbol.Kind)
@@ -274,8 +276,9 @@ public static class MSBuildNavigation
             case MSBuildSymbolKind.Sdk:
                 return [.. insight.SdkImports(symbol.Name).Select(f => new MSBuildTarget(MSBuildWords.FileOfSdk(Words.Verbatim(Path.GetFileName(f)), Words.Verbatim(symbol.Name)), new MSBuildPlace(f, 1, 1)))];
             case MSBuildSymbolKind.File:
-                string full = Full(context.Path, symbol.Name);
-                return There(full) ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(full, 1, 1))] : [];
+                return Core.FoundPaths.File(Full(context.Path, symbol.Name)) is { } file
+                    ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(file, 1, 1))]
+                    : [];
         }
         return [];
     }
@@ -287,23 +290,19 @@ public static class MSBuildNavigation
         return context.Insight?.ImportsAt(context.Path, line, column) ?? [];
     }
 
-    /// <summary>The file a project's text names from its own folder, as the file system names it where the disk may be
-    /// asked of it (<see cref="Core.FoundPaths"/>), else whole as written.</summary>
+    /// <summary>The path a project's text names from its own folder, made whole without asking the disk, which is asked
+    /// once, where it may be, through <see cref="Core.FoundPaths.File"/>.</summary>
     private static string Full(string from, string relative)
     {
         try
         {
-            string full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(from)!, relative.Replace('\\', '/')));
-            return Core.FoundPaths.Askable(full) ? Core.PathNames.Canonical(full) : full;
+            return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(from)!, relative.Replace('\\', '/')));
         }
         catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
         {
             return relative;
         }
     }
-
-    /// <summary>Whether a file a project's text names is there, a share's or a device's never asked.</summary>
-    private static bool There(string full) => Core.FoundPaths.Askable(full) && File.Exists(full);
 
     /// <summary>Where a property's value came from: the file and line that last set it, the environment, the command line.</summary>
     private static Words Origin(InsightProperty property, MSBuildInsight insight) => property.Origin switch

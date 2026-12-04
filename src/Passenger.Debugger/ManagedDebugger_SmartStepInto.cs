@@ -92,8 +92,8 @@ public partial class ManagedDebugger
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Step-in calls of IL_{start:X4}..IL_{end:X4}, lines {points[at].StartLine}-{points[last].EndLine}: {calls.Count}"));
         string? path = ModuleMetadataReader.DocumentOf(points[at]);
-        SyntaxTree? source = path is not null && FoundPaths.Askable(path) && File.Exists(path)
-            ? CodeBrackets.Parse(SourceText.From(File.ReadAllText(path)), CodeBrackets.Defining(preprocessorSymbols ?? [], languageVersion).WithDocumentationMode(DocumentationMode.None))
+        SyntaxTree? source = path is not null && FoundPaths.File(path) is { } file
+            ? CodeBrackets.Parse(SourceText.From(File.ReadAllText(file)), CodeBrackets.Defining(preprocessorSymbols ?? [], languageVersion).WithDocumentationMode(DocumentationMode.None))
             : null;
         List<(StepInPlan Plan, string Label, LinePositionSpan? Place)> found = source is null || CodeBrackets.DeepAt(source) is not null
             ? FromCalls(module, calls, threadId, range, start, end)

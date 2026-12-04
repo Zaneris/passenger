@@ -57,7 +57,14 @@ public static class FoundPaths
     /// calling thread, and only where the path may be asked at all (<see cref="Askable(string)"/>); null where it may not be or
     /// names no file.</summary>
     public static Task<string?> FileAsync(string path) =>
-        Askable(path) ? BackgroundWork.Run(() => File.Exists(path) ? PathNames.Canonical(path) : null) : Task.FromResult<string?>(null);
+        Askable(path) ? BackgroundWork.Run(() => Existing(path)) : Task.FromResult<string?>(null);
+
+    /// <summary><see cref="FileAsync"/>'s answer asked on the calling thread, for work already off the window's thread (a
+    /// hover card worked out apart, a PDB read for a debugger), which a hop to another worker would only delay; never on
+    /// the window's thread.</summary>
+    public static string? File(string path) => Askable(path) ? Existing(path) : null;
+
+    private static string? Existing(string path) => System.IO.File.Exists(path) ? PathNames.Canonical(path) : null;
 
     /// <summary>Holds a folder the IDE works in (a window's open folder) until disposed: it and a share's or an automounted
     /// path inside it are its own and asked as any.</summary>

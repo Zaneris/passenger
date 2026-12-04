@@ -1239,7 +1239,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             string? xaml;
             if (place.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
-                xaml = MarkupCompiled(DocumentUris.ToPath(place.Uri), place.Range.Start.Line);
+                xaml = await MarkupCompiledAsync(DocumentUris.ToPath(place.Uri), place.Range.Start.Line);
             }
             else if (GeneratedFile().Match(Uri.UnescapeDataString(place.Uri)) is { Success: true } generated)
             {
@@ -1314,9 +1314,11 @@ internal sealed partial class XamlAssist : LanguageAssist
         XmlTree.Parse(text).Elements.Select(XamlFile.NameAttribute).FirstOrDefault(a => a is { IsValueClosed: true } && a.Value == name);
 
     /// <summary>The XAML file a line of the C# WPF's MarkupCompile or WinUI's XAML compiler wrote (<c>obj/…/MainWindow.g.cs</c>,
-    /// or the design-time <c>.g.i.cs</c>) was made from: the file its nearest <c>#line</c> above names, else the one its
-    /// <c>#pragma checksum</c> does (WinUI's, which writes no <c>#line</c> before its fields); null for a file that is not one.</summary>
-    private static string? MarkupCompiled(string path, int line)
+    /// or the design-time <c>.g.i.cs</c>) was made from, as the disk names it: the file its nearest <c>#line</c> above names,
+    /// else the one its <c>#pragma checksum</c> does (WinUI's, which writes no <c>#line</c> before its fields), the C# read and
+    /// the XAML asked of the disk off the window's thread, where it may be (<see cref="Passenger.Core.FoundPaths.FileAsync"/>);
+    /// null for a file that is not one, or a XAML file not there.</summary>
+    private static async Task<string?> MarkupCompiledAsync(string path, int line)
     {
         string name = Path.GetFileName(path);
         if (!(name.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".g.i.cs", StringComparison.OrdinalIgnoreCase))
@@ -1324,6 +1326,12 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return null;
         }
+        return await BackgroundWork.Run(() => MarkupSource(path, line)) is { } xaml ? await Passenger.Core.FoundPaths.FileAsync(xaml) : null;
+    }
+
+    /// <summary>The XAML path a markup compiler's C# names above a line, made whole from the C# file's folder; null for none.</summary>
+    private static string? MarkupSource(string path, int line)
+    {
         string[] lines = (EditorArea.ReadText(path) ?? string.Empty).Split('\n');
         for (int at = Math.Min(line, lines.Length - 1); at >= 0; at--)
         {
@@ -1334,8 +1342,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             if (directive.Success)
             {
-                string xaml = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, directive.Groups["file"].Value.Replace('\\', Path.DirectorySeparatorChar)));
-                return Passenger.Core.FoundPaths.Askable(xaml) && File.Exists(xaml) ? Passenger.Core.PathNames.Canonical(xaml) : null;
+                return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, directive.Groups["file"].Value.Replace('\\', Path.DirectorySeparatorChar)));
             }
         }
         return null;

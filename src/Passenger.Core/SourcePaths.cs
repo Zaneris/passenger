@@ -115,7 +115,7 @@ public static class SourcePaths
         {
             return known;
         }
-        if (!Path.IsPathFullyQualified(path) || !FoundPaths.Askable(path) || !File.Exists(path))
+        if (!Path.IsPathFullyQualified(path) || FoundPaths.File(path) is not { } file)
         {
             return null;
         }
@@ -123,6 +123,6 @@ public static class SourcePaths
         {
             Canonicals.Clear();
         }
-        return Canonicals[path] = PathNames.Canonical(path).Replace('\\', '/');
+        return Canonicals[path] = file.Replace('\\', '/');
     }
 }

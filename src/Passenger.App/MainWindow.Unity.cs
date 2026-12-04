@@ -293,7 +293,7 @@ public partial class MainWindow
             return;
         }
         string? log = await BackgroundWork.Run(() => RunningUnityEditor(project) is { } editor ? UnityEditors.LogOf(editor.CommandWords) : UnityEditors.LogOf([]));
-        if (log is null || !await BackgroundWork.Run(() => FoundPaths.Askable(log) && File.Exists(log)))
+        if (log is null || await FoundPaths.FileAsync(log) is null)
         {
             held.Tell(false, Refusals.NoUnityEditorLog(name));
             return;
