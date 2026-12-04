@@ -10,9 +10,9 @@ using Passenger.Editor;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>The Problems window over its <see cref="ProblemsModel"/>, built as the window is first shown: a tab for each
-/// list with its count, the shown tab's rows, errors before warnings and messages, and on the right a toggle for each
-/// severity with its count and the filter by text; a double-click or Enter goes to a problem, and the web address in its
-/// message is a link.</summary>
+/// list with its count, in the window's header (<see cref="Tabs"/>), the shown tab's rows, errors before warnings and
+/// messages, and above them the filter by text and a toggle for each severity with its count; a double-click or Enter
+/// goes to a problem, and the web address in its message is a link.</summary>
 public sealed class ProblemsView : DockPanel
 {
     private static readonly (ProblemSeverity Severity, Words Tip, string Icon, string Brush)[] Severities =
@@ -39,7 +39,6 @@ public sealed class ProblemsView : DockPanel
             tabs.Add(tab, Words.Verbatim(string.Empty));
         }
         tabs.Chosen += (_, tab) => model.Shown = tab;
-        bar.Children.Add(tabs);
         search = SearchBox.Finding(ToolWindowWords.FilterProblems);
         search.Text = model.Filter.Text;
         TypedText.Hear(search, () => model.Filter = model.Filter with { Text = (search.Text ?? string.Empty).Trim() });
@@ -51,7 +50,8 @@ public sealed class ProblemsView : DockPanel
             severities[severity] = (button, count);
             shown.Children.Add(button);
         }
-        bar.Children.AddRange([ToolFlow.Spring(), shown, search]);
+        // The filter first and the toggles at the end, as a property list's filter and its Defaults stand.
+        bar.Children.AddRange([search, ToolFlow.Spring(), shown]);
         Border topBar = ToolBars.Top(bar);
         list = new TreeList
         {
@@ -93,6 +93,9 @@ public sealed class ProblemsView : DockPanel
             }
         };
     }
+
+    /// <summary>The tab of each list, for the tool window's header.</summary>
+    public Control Tabs => tabs;
 
     /// <summary>The list's choice made the model's, scrolled to when the model reveals it.</summary>
     private void Follow(bool reveal)

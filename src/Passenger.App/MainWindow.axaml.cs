@@ -934,6 +934,7 @@ public partial class MainWindow : IdeWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowProblems,
             ActionTitle = ActionTitles.ShowProblems,
+            Tools = () => ProblemsWindow.Tabs,
         });
     }
 

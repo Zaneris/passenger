@@ -650,7 +650,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Avalonia.Controls.Primitives.ToggleButton Toggle(string name) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
             .OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(b => Avalonia.Controls.ToolTip.GetTip(b) as string == $"Show {name}");
         string Count(string name) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Toggle(name)).OfType<Avalonia.Controls.TextBlock>().Single().Text ?? string.Empty;
-        string FileTab() => (string)Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.Primitives.ToggleButton>()
+        string FileTab() => (string)Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.ProblemsWindow.Tabs).OfType<Avalonia.Controls.Primitives.ToggleButton>()
             .First(b => b.Content is string title && title.StartsWith("File", StringComparison.Ordinal)).Content!;
         string[] Listed() => [.. problems.Rows.Where(r => r.Problem is not null).Select(r => r.Problem!.Code ?? r.Problem!.Message)];
         // A message the server adds (a suggestion) is counted on its toggle, which a window starts with off.

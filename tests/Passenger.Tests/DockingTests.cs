@@ -684,7 +684,7 @@ public sealed class DockingTests
         Ui.Settle();
         Control problems = dock[ToolWindowIds.Problems].Content;
         Assert.Contains(problems, dock.GetVisualDescendants());
-        Assert.Contains(problems.GetVisualDescendants().OfType<ToggleButton>(), t => t.IsChecked == true && t.Content as string == "Build  1");
+        Assert.Contains(window.ProblemsWindow.Tabs.GetVisualDescendants().OfType<ToggleButton>(), t => t.IsChecked == true && t.Content as string == "Build  1");
         Assert.Contains(problems.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == broken.Message);
         dock.Show(ToolWindowIds.Debug);
         Ui.Settle();
