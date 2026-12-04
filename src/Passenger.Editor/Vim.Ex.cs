@@ -585,6 +585,8 @@ public sealed partial class Vim
         LandAt('[', only is null ? first : lastChanged, 0);
         LandAt(']', only is null ? rangeEnd : lastChanged, 0);
         LandAt('.', only is null ? firstChanged : lastChanged, 0);
+        // Vim keeps each line's substitute apart: its redo leaves . on the last line it makes again.
+        undoLines = new UndoLines(changedLines.Min(), lastLine) { RedoDot = UndoDot.Last };
         Words? said = changedLines.Count > 2 ? VimWords.SubstitutionsOnLines(matched, changedLines.Count) : null;
         return new VimResult(true, Edits: [plan]) { Message = said, Highlight = SearchShown() };
     }
@@ -797,11 +799,10 @@ public sealed partial class Vim
         }
         TextSnapshot after = text.Apply(edits);
         LineSpan moving = text.GetLine(first);
-        if (!move)
-        {
-            // Vim's undo keeps none of the lines about a copy's, which its undo takes and its redo puts.
-            undoLines = new UndoLines(put.Below + 1, put.Below);
-        }
+        // Vim's undo keeps none of the lines about a copy's; a move's as a put of the lines and a delete, its marks by the entry it took last.
+        undoLines = !move ? new UndoLines(put.Below + 1, put.Below)
+            : below >= end ? new UndoLines(first, below) { UndoPast = 1, UndoDot = UndoDot.Last }
+            : new UndoLines(below + 1, end) { RedoPast = 1, RedoDot = UndoDot.Last };
         // [ and ] at the lines put, . there too for a copy, for a move where the lines went from where that is above.
         LandAt('[', landed - count + 1, 0);
         LandAt(']', landed, 0);

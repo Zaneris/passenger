@@ -610,6 +610,14 @@ public sealed partial class Vim(VimRegisters registers)
         inserting = null;
         // A block's session, which marks what it wrote as a block (TypedOnLines) unless it typed a line break.
         bool block = blockStart is not null;
+        if (blockStart is { } blockBegun && !blockChange && selections.Count == blockBegun.Lines.Length)
+        {
+            // Vim keeps a block's I or A as its first line's typing and a copy below, redo leaving . on the second; one line, or a line break typed, as the first line's.
+            int blockTop = blockBegun.Lines[0];
+            undoLines = text.LineCount > blockBegun.Text.LineCount ? new UndoLines(blockTop, blockTop)
+                : blockBegun.Lines.Length == 1 ? new UndoLines(blockTop, blockTop) { UndoPast = 1, RedoPast = 1 }
+                : new UndoLines(blockTop, blockBegun.Lines[^1]) { RedoDot = UndoDot.Next };
+        }
         string? typed = null;
         if (session is { } s && selections.Count == s.Carets && text.Length >= s.Length && (text.Length - s.Length) % s.Carets == 0
             && s.First + ((text.Length - s.Length) / s.Carets) <= text.Length)
@@ -892,8 +900,28 @@ public sealed partial class Vim(VimRegisters registers)
     }
 
     /// <summary>The lines Vim's undo keeps for a change, from <see cref="First"/> to <see cref="Last"/> of the text before
-    /// it (none where Last is First - 1): what its undo puts back and its redo makes again in their place.</summary>
-    private sealed record UndoLines(int First, int Last);
+    /// it (none where Last is First - 1): what its undo puts back and its redo makes again in their place; and, where Vim
+    /// keeps the change as several entries of undo, how many lines past those its undo and its redo leave ] and where
+    /// they leave . (<see cref="UndoDot"/>).</summary>
+    private sealed record UndoLines(int First, int Last)
+    {
+        public int UndoPast { get; init; }
+
+        public UndoDot UndoDot { get; init; }
+
+        public int RedoPast { get; init; }
+
+        public UndoDot RedoDot { get; init; }
+    }
+
+    /// <summary>Where Vim's undo or redo of a change leaves .: on the first line it puts back or makes again, the line after
+    /// it, or the line it leaves ] on before the text's end bounds ] (past that end, nowhere).</summary>
+    private enum UndoDot
+    {
+        First,
+        Next,
+        Last,
+    }
 
     /// <summary>The lines Vim's undo keeps for the last command's change kept by the step of undo it made, where it made
     /// one of its own.</summary>
@@ -917,22 +945,31 @@ public sealed partial class Vim(VimRegisters registers)
         bool redo = change.Reason == ChangeReason.Redo;
         (int before, int after) = (VimMotions.LastLine(change.Before, breakEnds), VimMotions.LastLine(text, breakEnds));
         int more = after - before;
-        (int first, int last, int wasFirst, int wasLast) = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? kept)
+        UndoLines? kept = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? found) ? found : null;
+        (int first, int last, int wasFirst, int wasLast) = kept is not null
             ? redo ? (kept.First, kept.Last + more, kept.First, kept.Last) : (kept.First, kept.Last, kept.First, kept.Last - more)
             : change.Edits.Count > 0 ? UndoneLines(change, text)
             : (caretLine, caretLine, caretLine, caretLine);
         // Whole lines taken from or put at the text's end mark the line above them too.
         bool atEnd = last < first ? first > after : wasLast < wasFirst && last >= after && wasFirst > before;
         int top = Math.Clamp(atEnd ? first - 1 : first, 0, after);
+        // Where Vim keeps the change as several entries, ] goes past the lines kept and . where the last entry it took leaves it.
+        last += kept is null ? 0 : redo ? kept.RedoPast : kept.UndoPast;
+        int dot = (kept is null ? UndoDot.First : redo ? kept.RedoDot : kept.UndoDot) switch
+        {
+            UndoDot.Next => first + 1,
+            UndoDot.Last => Math.Max(first, last),
+            _ => first,
+        };
         view.SetMark('[', text.GetLineStart(top), text);
         view.SetMark(']', text.GetLineStart(Math.Clamp(Math.Max(first, last), top, after)), text);
-        if (first > after)
+        if (dot > after)
         {
             view.EraseMark('.');
         }
         else
         {
-            view.SetMark('.', text.GetLineStart(first), text);
+            view.SetMark('.', text.GetLineStart(dot), text);
         }
     }
 

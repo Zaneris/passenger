@@ -607,6 +607,16 @@ public sealed partial class VimTests
         Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jcwX<Esc>uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0<<j.uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>3<<ugg`]"),
+        // Where Vim keeps a step as several entries of undo, its undo and redo mark as the entry they took last: a change of lines, :s, :m, a block's I, a put over a stretch.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "2ccX<Esc>ugg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "2ccX<Esc>u<C-r>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, ":%s/e/-/<CR>u<C-r>gg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, ":m3<CR>ugg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, ":2,3m0<CR>u<C-r>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 4, "<C-v>jjIX<Esc>u<C-r>gg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 4, "yiwVjpugg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 4, "yyvpu<C-r>gg`."),
+        Pressing(["one two", "ab", "last line", "z"], 1, 6, "vj~ugg`]"),
         // = forced characterwise from a line's indent over whole lines leaves ] on the last line's start; = that lays out nothing is a step, its undo marking its lines.
         Pressing(["a;", "  b;", "c;", "  d;", "e;"], 1, 1, "=v2jG`]"),
         Pressing(["a;", "b;", "c;", "d;"], 2, 2, "A!<Esc>==ugg"),

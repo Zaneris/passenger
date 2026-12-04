@@ -92,6 +92,11 @@ public sealed partial class Vim
         return VimMotions.InIndent(text, low) ? text.GetLineStart(line - 1) : LastCharacter(text, line - 1);
     }
 
+    /// <summary>The last line Vim's undo keeps for an operator over <paramref name="stretches"/>: each one's last line, or,
+    /// for characters taking the line break ending a line, the line after it.</summary>
+    private static int UndoBottom(TextSnapshot text, IEnumerable<Stretch> stretches) =>
+        stretches.Max(s => s.Lines || s.End <= s.Start ? s.Last : Math.Max(s.Last, text.GetLineFromOffset(s.End)));
+
     /// <summary>[ and ] about what an operator took and . where it changed the text, in the text its edits make: a yank's and a
     /// change of case's from its first place to its last (over lines, from the first line's start to the last's end); a
     /// delete's where the text went, . after one across lines on the line after its first; a shift's or a delete's over lines
@@ -108,7 +113,7 @@ public sealed partial class Vim
         if (op != "y")
         {
             // Vim's undo keeps every line the operator spans, whatever it changed of each.
-            undoLines = new UndoLines(top, bottom);
+            undoLines = new UndoLines(top, UndoBottom(text, sorted));
         }
         TextSnapshot after = (result.Edits ?? []).Aggregate(text, (made, plan) => made.Apply(plan.Edits));
         bool lines = first.Lines || op is ">" or "<";
@@ -435,6 +440,16 @@ public sealed partial class Vim
             return Selection.At(TextEditing.MapOffset(start, edits, false) + (TextNavigation.IndentEnd(text, text.GetLine(s.First)) - start));
         });
         bool lines = merged.Any(s => s.Lines);
+        if (merged is [{ Lines: true } over] && over.Last > over.First && selections.Count == 1)
+        {
+            // Vim keeps a change of lines as their delete and the first line's change: undo leaves . on the second, redo ] past what was typed.
+            undoLines = new UndoLines(over.First, over.Last) { UndoDot = UndoDot.Next, RedoPast = 1 };
+        }
+        else if (merged is [{ Lines: false } across] && UndoBottom(text, merged) > across.First && selections.Count == 1)
+        {
+            // Characters over lines keep every line they span, the one after a line break they take too.
+            undoLines = new UndoLines(across.First, UndoBottom(text, merged));
+        }
         EditPlan plan = new(edits, carets, EditKind.Other);
         return InsertAfter(text, plan, command, lines ? "cc" : "c", view);
     }

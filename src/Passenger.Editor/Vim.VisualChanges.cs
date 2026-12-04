@@ -179,6 +179,8 @@ public sealed partial class Vim
                 VimResult replaced = ReplaceIn(text, stretches, carets, command.Argument!, view);
                 if (replaced.Edits is [{ Edits: [{ } firstPut, ..] edits }])
                 {
+                    // Vim's undo keeps every line the stretch spans, as an operator's.
+                    undoLines = block && !lines ? new UndoLines(top, bottom) : new UndoLines(stretches.Min(s => s.First), UndoBottom(text, stretches));
                     // [ and . on the first character replaced, ] where the stretch ends, a block's right edge on its last line.
                     TextSnapshot after = text.Apply(edits);
                     Stretch end = stretches.MaxBy(s => s.End);
@@ -731,6 +733,11 @@ public sealed partial class Vim
             // P over a block whose top line's part ran to that line's end, past text it leaves, puts the lines below that line.
             Stretch first = stretches[0];
             bool belowTop = keep && first.First == over.Top && first.End > first.Start && first.End == text.GetLine(over.Top).End && first.Start > text.GetLine(over.Top).Start;
+            if (!keep && below == over.Bottom)
+            {
+                // Vim keeps p's lines below a block as the block's delete and the put below it: undo's ] one past, redo's . on the last line put.
+                undoLines = new UndoLines(over.Top, over.Bottom) { UndoPast = 1, RedoDot = UndoDot.Last };
+            }
             return PutLinesBy(value, keep, keep && !belowTop, text, stretches, over.Top, belowTop ? over.Top : below, eol, replaced, times);
         }
         if (value.Blockwise && (block || stretches.TrueForAll(s => !s.Lines)))
@@ -813,6 +820,12 @@ public sealed partial class Vim
             shift += put.Length - (s.End - s.Start);
         }
         TextSnapshot after = text.Apply(edits);
+        if (stretches is [{ } only] && !block && !intoEmptied)
+        {
+            // Vim keeps a put over a stretch as its delete and the put: ] past the lines kept (two over lines), lines put over characters redone on the line they go on.
+            int past = only.Lines ? 2 : 1;
+            undoLines = new UndoLines(only.First, only.Last) { UndoPast = past, RedoPast = past, RedoDot = !only.Lines && value.Linewise ? UndoDot.Next : UndoDot.First };
+        }
         if (putAt is { } placed)
         {
             // [ and . where the text went in, ] on its last character.
