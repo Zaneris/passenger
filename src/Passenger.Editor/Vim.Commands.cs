@@ -356,10 +356,23 @@ public sealed partial class Vim
                 return Again(command.Count, text, selections, view);
             case "r":
                 EditPlan? replaced = Replace(text, selections, n, command.Argument!, view);
-                if (replaced is { Edits: [{ } broken, ..] } && command.Argument == "\n")
+                if (replaced is { Edits: [{ } put, ..] })
                 {
-                    // r with a line break stops as insert mode does, where its new line's text begins.
-                    Stopped(text.Apply(replaced.Edits), SelectionSet.Single(broken.Start + broken.Text.Length));
+                    TextSnapshot after = text.Apply(replaced.Edits);
+                    // [ where it began, ] and . on its last; a break's ] after the new line's indent, its . there where that indent went alone.
+                    bool broke = command.Argument == "\n";
+                    int last = broke ? put.Start + put.Text.Length : put.Start + put.Text.Length - command.Argument!.Length;
+                    LandAt('[', after, put.Start);
+                    LandAt(']', after, last);
+                    LineSpan on = VimMotions.LineOf(text, put.Start);
+                    bool unindented = broke && Math.Min(TextNavigation.IndentEnd(text, on), put.Start) > on.Start
+                        && VimMotions.Repeated(n, put.Start, p => TextNavigation.NextGrapheme(text, p)) >= on.End;
+                    LandAt('.', after, broke && !unindented ? put.Start : last);
+                    if (broke)
+                    {
+                        // r with a line break stops as insert mode does, where its new line's text begins.
+                        Stopped(after, SelectionSet.Single(last));
+                    }
                 }
                 return Changed(command, replaced);
             case "J":

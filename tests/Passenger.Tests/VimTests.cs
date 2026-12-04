@@ -542,6 +542,12 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five", "six"], 2, 8, "ddgg`["),
         Pressing(["one two three", "  four five", "six"], 1, 7, "dwG`."),
         Pressing(["one two three", "  four five", "six"], 1, 7, "gUiw`]"),
+        // [ ] and . from ~, r and J: ~'s ] a character before its caret, r's . on its last, J's [ where the first line ended.
+        Pressing(["one two three", "  four five six"], 1, 13, "3~`]"),
+        Pressing(["one two three", "  four five six"], 1, 5, "3rx0`."),
+        Pressing(["  x y", "z"], 1, 5, "r<CR>gg`."),
+        Pressing(["one", "  two", "    three", "four"], 1, 2, "3J0`["),
+        Pressing(["one", "  two", "    three", "four"], 1, 2, "3Jgg'."),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

@@ -747,6 +747,8 @@ public sealed partial class Vim
         List<(char Name, int At)> kept = [];
         List<TextEdit> edits = [];
         List<(int LineStart, int Landing)> landings = [];
+        // The first join's line, where its first line ended and how long the line it joined came to, for [, ] and .
+        (int Line, int Ended, int Length)? firstJoin = null;
         int reached = -1;
         Span<char> ends = stackalloc char[2];
         Span<char> starts = stackalloc char[1];
@@ -792,12 +794,20 @@ public sealed partial class Vim
                 joinedLength += space.Length + (next.End - body);
                 joinedFrom = body;
             }
+            firstJoin ??= (first, text.GetLine(first).Length, joinedLength);
             landings.Add((text.GetLineStart(first), landing));
             reached = last;
         }
         if (edits.Count == 0)
         {
             return null;
+        }
+        if (firstJoin is { } join)
+        {
+            // [ where the first line ended, ] just past the joined line's end, . at the start of the line after it.
+            LandAt('[', join.Line, join.Ended);
+            LandAt(']', join.Line, join.Length);
+            LandAt('.', join.Line + 1, 0);
         }
         foreach ((char name, int at) in kept)
         {
@@ -853,6 +863,14 @@ public sealed partial class Vim
         }
         TextSnapshot after = text.Apply(edits);
         List<Selection> carets = [.. ends.Select(e => Selection.At(Settled(after, e, breakEnds)))];
+        if (edits.Any(edit => edit.Text != text.GetText(edit.Start, edit.Length)))
+        {
+            // [ and . where the first toggling began, ] a character before where its caret settles, so on the line's last one before it.
+            int settled = carets[0].Caret;
+            LandAt('[', after, edits[0].Start);
+            LandAt(']', after, Math.Max(VimMotions.LineOf(after, settled).Start, VimMotions.StepBack(after, settled)));
+            LandAt('.', after, edits[0].Start);
+        }
         return new EditPlan(edits, SelectionSet.Create(carets, Math.Min(selections.PrimaryIndex, carets.Count - 1)), EditKind.Other);
     }
 }
