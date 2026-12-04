@@ -37,9 +37,9 @@ public sealed record EfTool(EfToolPlace Place, string Version, string Where)
     }
 
     /// <summary>The ef.dll inside dotnet-ef 10's or 11's package, which <see cref="EfLaunch"/> starts as dotnet ef would: the
-    /// local tool's in the package cache the folder's restores use, the global tool's in its store; null for another version
-    /// or a package not there (a local tool not restored).</summary>
-    public string? EfDll(string folder)
+    /// local tool's in the package cache the folder's restores use, where it may be asked of the disk (<paramref name="places"/>),
+    /// the global tool's in its store; null for another version or a package not there (a local tool not restored).</summary>
+    public string? EfDll(string folder, PackagePlaces places)
     {
         string[]? inside = Major switch
         {
@@ -53,7 +53,7 @@ public sealed record EfTool(EfToolPlace Place, string Version, string Where)
         }
         string version = Version.ToLowerInvariant();
         string? package = Place == EfToolPlace.Local
-            ? Passenger.Packages.NuGetSettings.GlobalPackagesFolder(folder) is { } packages ? Path.Combine(packages, EfTools.Id, version) : null
+            ? places.CacheOf(folder) is { } packages ? Path.Combine(packages, EfTools.Id, version) : null
             : Path.Combine(Path.GetDirectoryName(Where)!, ".store", EfTools.Id, version, EfTools.Id, version);
         string? efDll = package is null ? null : Path.Combine([package, .. inside]);
         return efDll is not null && File.Exists(efDll) ? efDll : null;
@@ -128,10 +128,10 @@ public static class EfTools
         return VersionOrder.Newest(Directory.EnumerateDirectories(store)) is { } newest ? new EfTool(EfToolPlace.Global, Path.GetFileName(newest), program) : null;
     }
 
-    /// <summary>Whether the tool's package at a version is in the package cache the folder's restores use, so restoring the
-    /// folder's local tools reaches no feed.</summary>
-    public static bool Cached(string version, string folder) =>
-        Passenger.Packages.NuGetSettings.GlobalPackagesFolder(folder) is { } packages && File.Exists(Path.Combine(packages, Id, version.ToLowerInvariant(), $"{Id}.{version.ToLowerInvariant()}.nupkg"));
+    /// <summary>Whether the tool's package at a version is in the package cache the folder's restores use, where it may be
+    /// asked of the disk (<paramref name="places"/>), so restoring the folder's local tools reaches no feed.</summary>
+    public static bool Cached(string version, string folder, PackagePlaces places) =>
+        places.CacheOf(folder) is { } packages && File.Exists(Path.Combine(packages, Id, version.ToLowerInvariant(), $"{Id}.{version.ToLowerInvariant()}.nupkg"));
 
     /// <summary>Each folder's manifests from the folder up, nearest first, as dotnet looks for them, in the person's folders
     /// alone (<see cref="FoldersUp"/>): a tool another user's manifest names is none of the project's.</summary>

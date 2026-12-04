@@ -146,11 +146,13 @@
   </ItemGroup>
 
   <!-- Which projects the Migrations window offers dotnet ef, from the projects and their C# files' text alone, the folders it
-       offers Add Migration, and the names of EF Core's packages it reads, compiled in since their project is the app's. -->
+       offers Add Migration, the names of EF Core's packages it reads, and where it finds dotnet-ef's package, compiled in
+       since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Migrations/EfTargets.cs" Link="App/EfTargets.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfOutputFolders.cs" Link="App/EfOutputFolders.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfRestore.cs" Link="App/EfRestore.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfTools.cs" Link="App/EfTools.cs" />
   </ItemGroup>
 
   <!-- What a theme file says, read from its JSON alone against a table of tokens, a theme source as its words name it, a

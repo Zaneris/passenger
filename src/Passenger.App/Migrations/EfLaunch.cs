@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Passenger.Core;
+using Passenger.Packages;
 
 namespace Passenger.App.Migrations;
 
@@ -45,7 +46,8 @@ internal sealed class EfLaunch
         IReadOnlyDictionary<string, string> startup, string working)
     {
         bool eleven = tool.Major >= 11;
-        if (tool.EfDll(Path.GetDirectoryName(startupPath)!) is not { } efDll
+        PackagePlaces places = new();
+        if (tool.EfDll(Path.GetDirectoryName(startupPath)!, places) is not { } efDll
             || FrameworkNames.Major(Value(startup, MSBuildNames.TargetFrameworkMoniker)) is not { } major
             || major < (eleven ? 10 : 2)
             || (eleven && (defaults?.Beyond == true || Value(startup, MSBuildNames.TargetPlatformIdentifier).Length > 0 || Value(startup, MSBuildNames.DesignAssembly).Length > 0
@@ -66,8 +68,9 @@ internal sealed class EfLaunch
         }
         using (restored)
         {
+            // Each package folder it names is probed only where it may be asked of the disk, as the file may be another machine's.
             string[] folders = JsonMembers.Object(restored.RootElement, "packageFolders") is { } packageFolders
-                ? [.. packageFolders.EnumerateObject().Select(p => p.Name)] : [];
+                ? [.. packageFolders.EnumerateObject().Select(p => p.Name).Where(places.Askable)] : [];
             if (Runtime(restored, folders, startup, "Microsoft.EntityFrameworkCore.Design") is not { } design)
             {
                 return null;

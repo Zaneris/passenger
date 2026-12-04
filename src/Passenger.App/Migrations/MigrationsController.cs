@@ -1467,7 +1467,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         EfOutcome outcome = await running;
         // A manifest's tool never restored, whose package the cache holds: restored once, reaching no feed, and run again.
         if (!outcome.Succeeded && !retried && setting.Tool is { Place: EfToolPlace.Local } local && NotRestored(outcome)
-            && EfTools.Cached(local.Version, setting.Startup.Folder))
+            && EfTools.Cached(local.Version, setting.Startup.Folder, new Passenger.Packages.PackagePlaces()))
         {
             toolRestore ??= ToolCommandAsync(["tool", "restore", "--tool-manifest", local.Where], Path.GetDirectoryName(local.Where)!, work);
             if (await toolRestore is null)

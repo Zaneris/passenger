@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using NuGet.Configuration;
+using Passenger.App.Migrations;
 using Passenger.Core;
 using Passenger.Packages;
 
@@ -108,6 +109,8 @@ public sealed class NuGetSettingsTests : IDisposable
         ("a config nested past what is read is said not to read and ends nothing", () => Cases.Each(["", "src/App"], NestedPastWhatIsRead, below => $"in the folder{(below.Length > 0 ? " above" : "")}")),
         ("a config that does not read in a parent another user owns is left out unread", () => Cases.Each([false, true], UnreadInAnothersParent, deep => deep ? "nested too deeply" : "malformed")),
         ("a folder whose config does not read looks for packages where NuGet does with none named", () => Cases.Each([false, true], PackagesWithNoneNamed, deep => deep ? "nested too deeply" : "malformed")),
+        ("EF Core's tools take the package cache a folder's config names only where it may be asked, the person's own read",
+            () => Cases.Each([false, true], EfToolsInCache, persons => persons ? "the person's own cache" : "a share the folder names")),
         ("a feed's credentials are the first element its name encodes to in any letter case", () => Cases.Each(
             [("MyFeed", "<myfeed /><MyFeed />", 0), ("My Feed", "<Other /><my_x0020_feed />", 1), ("MyFeed", "<MyFeeds />", -1)],
             row => CredentialsElement(row.Item1, row.Item2, row.Item3))));
@@ -157,6 +160,36 @@ public sealed class NuGetSettingsTests : IDisposable
             Assert.True(cache == Path.Combine(home, ".nuget", "packages"),
                 $"A project not restored, under a nuget.config that does not read, would have none of its packages found for its XAML: looked in {cache}");
         });
+    }
+
+    /// <summary>The local dotnet-ef's package and ef.dll (<see cref="EfTools.Cached"/>, <see cref="EfTool.EfDll"/>), looked for
+    /// in the package cache a folder's nuget.config names: never asked of one FoundPaths refuses (on Windows a device's spelling
+    /// of a cache this disk holds, which it would answer; elsewhere an automounted host's), and found in the person's own
+    /// (<see cref="PackagePlaces"/>).</summary>
+    private void EfToolsInCache(bool persons)
+    {
+        string root = Fresh();
+        string cache = Path.Combine(root, "packages");
+        string package = Path.Combine(cache, EfTools.Id, "10.0.1");
+        string tools = Path.Combine(package, "tools", "net8.0", "any", "tools", "net8.0", "any");
+        Directory.CreateDirectory(tools);
+        File.WriteAllText(Path.Combine(package, $"{EfTools.Id}.10.0.1.nupkg"), string.Empty);
+        File.WriteAllText(Path.Combine(tools, "ef.dll"), string.Empty);
+        string named = persons ? cache : OperatingSystem.IsWindows() ? @"\\.\" + cache : "/net/passenger-share.invalid/packages";
+        string project = Path.Combine(root, "project");
+        Directory.CreateDirectory(project);
+        File.WriteAllText(Path.Combine(project, "nuget.config"),
+            $"<configuration><config><add key=\"globalPackagesFolder\" value=\"{System.Security.SecurityElement.Escape(named)}\" /></config></configuration>");
+        Assert.True(NuGetSettings.GlobalPackagesFolder(project) is { } read && PathNames.Same(read, named)
+            && (persons || FoundPaths.WhyNotAsked(named) is FoundPathRefusal.Device or FoundPathRefusal.Automounted && (!OperatingSystem.IsWindows() || Directory.Exists(named))),
+            $"The folder's cache reads as {NuGetSettings.GlobalPackagesFolder(project)}, not {named}, a place FoundPaths refuses, so the row holds nothing");
+        PackagePlaces places = new(() => persons ? cache : null);
+        EfTool tool = new(EfToolPlace.Local, "10.0.1", Path.Combine(project, ".config", "dotnet-tools.json"));
+        bool cached = EfTools.Cached("10.0.1", project, places);
+        string? efDll = tool.EfDll(project, places);
+        Assert.True(persons ? cached && efDll is not null : !cached && efDll is null, persons
+            ? $"EF's tools passed over the person's own package cache, {named}, so the local dotnet-ef is restored and started through dotnet ef: cached {cached}, ef.dll {efDll ?? "none"}"
+            : $"EF's tools asked the disk of {named}, which the folder's nuget.config names: cached {cached}, ef.dll {efDll ?? "none"}");
     }
 
     /// <summary>The element holding a feed's credentials, as each place reading or editing nuget.config finds it: the first
