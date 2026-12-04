@@ -193,15 +193,15 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     public Button? CatchLink => thrownRow.Children.OfType<WrapPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault();
 
     /// <summary>The stack trace's lines as every stack trace is shown (<see cref="ShownStack"/>), in the code's font: each
-    /// frame's file named from the open folder, its file and line a link where the console finds one, the place as written
-    /// whole in its tip, the lines of no code of the person's dimmed, and each run of others' frames folded into one row,
-    /// which opens in place, its lines under it, and stays open as the trace is shown again.</summary>
+    /// frame's file named from the open folder, its file and line a link where the console finds one in the line as written,
+    /// the place as written whole in its tip, the lines of no code of the person's dimmed, and each run of others' frames
+    /// folded into one row, which opens in place, its lines under it, and stays open as the trace is shown again.</summary>
     private void ShowStack()
     {
         stack.Children.Clear();
         IReadOnlyList<string> written = Frames;
         string[] lines = [.. written.Select(line => ShownStack.Named(line, folder))];
-        IReadOnlyList<StackRun> runs = ShownStack.Runs(lines, line => ShownStack.IsDimmed(line, links));
+        IReadOnlyList<StackRun> runs = ShownStack.Runs(written, line => ShownStack.IsDimmed(line, links));
         int next = 0;
         for (int at = 0; at < lines.Length; at++)
         {
@@ -254,17 +254,17 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         return row;
     }
 
-    /// <summary>A line of the trace: a frame's place a link where the console finds its file, else its words, dimmed where
-    /// it is of no code of the person's.</summary>
+    /// <summary>A line of the trace as shown: a frame's place a link where the console finds its file in the line as
+    /// written, whose path the folder's name of it stands for, else its words, dimmed where it is of no code of the person's.</summary>
     private Control Line(string written, string line)
     {
-        FoundLink[] found = links.In(line);
-        if (found.FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
+        if (links.In(written).FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } found)
         {
             TextBlock words = Code(line);
             ListRow.Dim(words, ShownStack.IsStackLine(line));
             return words;
         }
+        FoundLink place = ShownStack.Moved(found, written, line);
         Button link = new()
         {
             Classes = { StyleClasses.Link, StyleClasses.Code },

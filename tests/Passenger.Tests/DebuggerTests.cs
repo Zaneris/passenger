@@ -5857,8 +5857,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             TestFolders.Write(Path.Combine(folder, "Helpers"), "Helpers.csproj", Project + "  </PropertyGroup>\n"
                 + "  <ItemGroup>\n    <ProjectReference Include=\"../Tools/Tools.csproj\" />\n  </ItemGroup>\n</Project>\n");
             TestFolders.Write(Path.Combine(folder, "Viewer"), "Viewer.csproj", Project + "    <OutputType>Exe</OutputType>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n"
-                + "  <ItemGroup>\n    <Reference Include=\"Shapes\" HintPath=\"../lib/Shapes.dll\" />\n  </ItemGroup>\n</Project>\n");
-            string program = TestFolders.Write(Path.Combine(folder, "Viewer"), "Program.cs", "Shapes.Circle circle = new(2);\ndouble area = circle.Area();\nConsole.WriteLine(area);\n");
+                + "  <ItemGroup>\n    <Reference Include=\"Shapes\" HintPath=\"../lib/Shapes.dll\" />\n    <Compile Remove=\"Viewer/**\" />\n  </ItemGroup>\n</Project>\n");
+            string program = TestFolders.Write(Path.Combine(folder, "Viewer"), "Program.cs",
+                "Shapes.Circle circle = new(2);\ndouble area = circle.Area();\nConsole.WriteLine(area);\nthrow new InvalidOperationException($\"viewed {area}\");\n");
+            // At the path the card names the program's file by from the open folder, under the program's own folder.
+            string decoy = TestFolders.Write(Path.Combine(folder, "Viewer", "Viewer"), "Program.cs", "Console.WriteLine(\"another program\");\n");
             TestFolders.Write(folder, "Embedded.slnx", "<Solution>\n  <Project Path=\"Tools/Tools.csproj\" />\n  <Project Path=\"Helpers/Helpers.csproj\" />\n  <Project Path=\"Viewer/Viewer.csproj\" />\n</Solution>\n");
             Restore.Run(Path.Combine(folder, "Embedded.slnx"));
             MainWindow window = Ui.OpenFolder(folder, languageServer: true);
@@ -5889,8 +5892,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == called),
                 () => $"Find Usages of Area in the library's embedded {embedded.Name} to list the program's call, where it lists "
                     + $"{string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(Path.GetFileName))}, saying {window.Status}");
+            // Its exception's card names the frame's file from the open folder, a link to the file the frame names.
             Ui.Run(window, AppActions.Resume);
-            WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end");
+            Ui.WaitFor(() => window.ExceptionCardLinks.Count > 0, () => $"the exception's card, its frame a link: {window.ExceptionCardText ?? "no card"}");
+            string place = $"{Path.Combine("Viewer", "Program.cs")}:line 4";
+            Assert.Equal(place, ((TextBlock)Assert.Single(window.ExceptionCardLinks).Content!).Text);
+            Ui.Click(window.ExceptionCardLinks[0]);
+            Ui.Settle();
+            Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, program) && editor.CaretPosition.Line == 3
+                && !window.EditorArea.Documents.Any(d => d.Path is { } path && PathNames.Same(path, decoy)),
+                $"The card's link to {place} opened {window.EditorArea.Active?.Path} at line {editor.CaretPosition.Line + 1}, where the frame names {program}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
             window.Close();
         }
         finally

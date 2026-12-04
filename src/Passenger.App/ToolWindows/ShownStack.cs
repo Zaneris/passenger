@@ -39,6 +39,20 @@ public static class ShownStack
         return named is null ? text : named.Append(text, done, text.Length - done).ToString();
     }
 
+    /// <summary>Where a link the console found in a frame's line as written stands in the line as shown (<see cref="Named"/>):
+    /// what ends after the frame's path moves by as much as naming the path from the folder changed it.</summary>
+    public static FoundLink Moved(FoundLink link, string written, string shown)
+    {
+        if (shown.Length == written.Length || ConsoleLinks.FramePath(written) is not (int at, int length))
+        {
+            return link;
+        }
+        int moved = shown.Length - written.Length;
+        int start = link.Start >= at + length ? link.Start + moved : link.Start;
+        int end = link.Start + link.Length >= at + length ? link.Start + link.Length + moved : link.Start + link.Length;
+        return link with { Start = start, Length = end - start };
+    }
+
     /// <summary>Whether a line is one a stack trace is made of: a frame ("   at A.B()") or a line .NET writes between them
     /// ("--- End of stack trace from previous location ---").</summary>
     public static bool IsStackLine(ReadOnlySpan<char> line)
