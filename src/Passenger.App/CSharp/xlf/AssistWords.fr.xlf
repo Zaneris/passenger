@@ -3454,6 +3454,26 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">signal de {type}, selon l’éditeur Godot ouvert</target>
         <note>Completion's detail of a signal the open Godot editor answers: the type that has it.</note>
       </trans-unit>
+      <trans-unit id="SceneNodeDetail">
+        <source>{node} · {scene}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} · {scene}</target>
+        <note>Completion's detail of a node path in a Godot scene: what the node is ({node}, its type, or its type with its script) and the scene's file name.</note>
+      </trans-unit>
+      <trans-unit id="EditorFileDetail">
+        <source>{extension} · the open Godot editor's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{extension} · de l’éditeur Godot ouvert</target>
+        <note>Completion's detail of a res:// path only the open Godot editor names: the file's extension (.tscn).</note>
+      </trans-unit>
+      <trans-unit id="SignalDetail">
+        <source>signal{parameters} · {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">signal{parameters} · {type}</target>
+        <note>Completion's detail of a signal a Godot script declares: {parameters} its parameters as C# writes them ((int score)), right after the word, and {type} the script's class.</note>
+      </trans-unit>
+      <trans-unit id="AspireResourceDetail">
+        <source>Aspire resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">ressource Aspire</target>
+        <note>Completion's detail of an Aspire resource's name, in an AppHost or a service's configuration.</note>
+      </trans-unit>
       <trans-unit id="GherkinScenario">
         <source>A scenario: an example of the feature''s behavior</source>
         <target state="translated" state-qualifier="leveraged-mt">Un scénario : un exemple du comportement de la fonctionnalité</target>

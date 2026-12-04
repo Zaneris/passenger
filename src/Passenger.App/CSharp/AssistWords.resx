@@ -2767,6 +2767,22 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>signal of {type}, as the open Godot editor answers</value>
     <comment>Completion's detail of a signal the open Godot editor answers: the type that has it.</comment>
   </data>
+  <data name="SceneNodeDetail" xml:space="preserve">
+    <value>{node} · {scene}</value>
+    <comment>Completion's detail of a node path in a Godot scene: what the node is ({node}, its type, or its type with its script) and the scene's file name.</comment>
+  </data>
+  <data name="EditorFileDetail" xml:space="preserve">
+    <value>{extension} · the open Godot editor's</value>
+    <comment>Completion's detail of a res:// path only the open Godot editor names: the file's extension (.tscn).</comment>
+  </data>
+  <data name="SignalDetail" xml:space="preserve">
+    <value>signal{parameters} · {type}</value>
+    <comment>Completion's detail of a signal a Godot script declares: {parameters} its parameters as C# writes them ((int score)), right after the word, and {type} the script's class.</comment>
+  </data>
+  <data name="AspireResourceDetail" xml:space="preserve">
+    <value>Aspire resource</value>
+    <comment>Completion's detail of an Aspire resource's name, in an AppHost or a service's configuration.</comment>
+  </data>
   <data name="GherkinScenario" xml:space="preserve">
     <value>A scenario: an example of the feature''s behavior</value>
     <comment>What completion says beside Gherkin's Scenario keyword.</comment>

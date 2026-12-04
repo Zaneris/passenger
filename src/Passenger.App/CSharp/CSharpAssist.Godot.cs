@@ -159,7 +159,7 @@ internal sealed partial class CSharpAssist
                 {
                     Label = path,
                     Kind = CompletionItemKind.Field,
-                    Detail = $"{GodotChecks.Shown(target).English} · {Path.GetFileName(scene)}",
+                    Detail = AssistWords.SceneNodeDetail(GodotChecks.Shown(target), Words.Verbatim(Path.GetFileName(scene))).Shown,
                     FilterText = path,
                     SortText = " " + path,
                 };
@@ -195,7 +195,7 @@ internal sealed partial class CSharpAssist
             .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = Path.GetExtension(res), FilterText = res, SortText = " " + res })];
         HashSet<string> listed = [.. files.Select(f => f.Label)];
         files.AddRange(edited.SelectMany(names => names).Where(res => res.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal) && listed.Add(res))
-            .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = $"{Path.GetExtension(res)} · the open Godot editor's", FilterText = res, SortText = " " + res }));
+            .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = AssistWords.EditorFileDetail(Words.Verbatim(Path.GetExtension(res))).Shown, FilterText = res, SortText = " " + res }));
         return files;
     }
 
@@ -215,7 +215,7 @@ internal sealed partial class CSharpAssist
         {
             Label = s.Name,
             Kind = CompletionItemKind.Event,
-            Detail = $"signal{s.Shown} · {own.Name}",
+            Detail = AssistWords.SignalDetail(Words.Code(s.Shown), Words.Verbatim(own.Name)).Shown,
             FilterText = s.Name,
             SortText = " " + s.Name,
         })];

@@ -3454,6 +3454,26 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">sinal de {type}, conforme a resposta do editor do Godot aberto</target>
         <note>Completion's detail of a signal the open Godot editor answers: the type that has it.</note>
       </trans-unit>
+      <trans-unit id="SceneNodeDetail">
+        <source>{node} · {scene}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} · {scene}</target>
+        <note>Completion's detail of a node path in a Godot scene: what the node is ({node}, its type, or its type with its script) and the scene's file name.</note>
+      </trans-unit>
+      <trans-unit id="EditorFileDetail">
+        <source>{extension} · the open Godot editor's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{extension} · do editor do Godot aberto</target>
+        <note>Completion's detail of a res:// path only the open Godot editor names: the file's extension (.tscn).</note>
+      </trans-unit>
+      <trans-unit id="SignalDetail">
+        <source>signal{parameters} · {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">sinal{parameters} · {type}</target>
+        <note>Completion's detail of a signal a Godot script declares: {parameters} its parameters as C# writes them ((int score)), right after the word, and {type} the script's class.</note>
+      </trans-unit>
+      <trans-unit id="AspireResourceDetail">
+        <source>Aspire resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">recurso do Aspire</target>
+        <note>Completion's detail of an Aspire resource's name, in an AppHost or a service's configuration.</note>
+      </trans-unit>
       <trans-unit id="GherkinScenario">
         <source>A scenario: an example of the feature''s behavior</source>
         <target state="translated" state-qualifier="leveraged-mt">Um cenário: um exemplo do comportamento da funcionalidade</target>

@@ -57,7 +57,7 @@ internal sealed partial class CSharpAssist
         {
             Label = name,
             Kind = CompletionItemKind.Value,
-            Detail = "Aspire resource",
+            Detail = AssistWords.AspireResourceDetail.Shown,
             TextEdit = new LspTextEdit(range, System.Text.Json.JsonSerializer.Serialize(name)[1..^1]),
         })], lsp.OffsetOf(range.Start), [], false)
         {

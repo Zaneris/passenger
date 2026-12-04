@@ -148,7 +148,7 @@ internal sealed partial class CSharpAssist
                 {
                     Label = $"{path}/{p.Path}",
                     Kind = CompletionItemKind.Field,
-                    Detail = $"{GodotChecks.Shown(p.Node).English} · {loaded.Split('/')[^1]}",
+                    Detail = AssistWords.SceneNodeDetail(GodotChecks.Shown(p.Node), Words.Verbatim(loaded.Split('/')[^1])).Shown,
                     FilterText = $"{path}/{p.Path}",
                     SortText = $" {path}/{p.Path}",
                 }));
