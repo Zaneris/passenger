@@ -85,10 +85,12 @@ public sealed partial class DebugController
         IdeErrors.Observe(ReadBinsAsync(session));
     }
 
-    /// <summary>A page of the method's calls as the pane asks it, shown while the stop and the method stay.</summary>
+    /// <summary>A page of the method's calls as the pane asks it, shown while the stop and the method stay, held as the
+    /// window's work until it is shown or let go.</summary>
     private async Task ReadCallsAsync(DebugSession session, CallsArguments asked)
     {
         UiThread.Check();
+        using IDisposable held = BackgroundWork.Scope();
         int stop = session.Stops;
         CallsSubject? subject = view.Subject;
         CallsResponse read;
@@ -107,10 +109,12 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>The run counted for the overview, the moment shown marked, shown while the stop stays.</summary>
+    /// <summary>The run counted for the overview, the moment shown marked, shown while the stop stays, held as the window's
+    /// work until it is shown or let go.</summary>
     private async Task ReadBinsAsync(DebugSession session)
     {
         UiThread.Check();
+        using IDisposable held = BackgroundWork.Scope();
         int stop = session.Stops;
         CallsSubject? subject = view.TimelineShows == TimelineShows.Calls ? view.Subject : null;
         int? marked = view.MomentShown?.Index;
@@ -130,10 +134,12 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>The plotted column along the run, shown while the stop, the method and the column stay.</summary>
+    /// <summary>The plotted column along the run, shown while the stop, the method and the column stay, held as the window's
+    /// work until it is shown or let go.</summary>
     private async Task ReadTrendAsync(DebugSession session, CallsSubject subject, int column)
     {
         UiThread.Check();
+        using IDisposable held = BackgroundWork.Scope();
         int stop = session.Stops;
         TrendResponse read;
         try

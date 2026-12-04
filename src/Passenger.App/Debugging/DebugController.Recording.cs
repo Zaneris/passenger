@@ -235,10 +235,11 @@ public sealed partial class DebugController
     }
 
     /// <summary>A window of the stopped thread's moments as the pane asks it (all of them for its filter), shown there while
-    /// the stop stays; null where the debugger refused it.</summary>
+    /// the stop stays, held as the window's work until it is shown or let go; null where the debugger refused it.</summary>
     private async Task<TimelineResponse?> ReadWindowAsync(DebugSession session, TimelineArguments window)
     {
         UiThread.Check();
+        using IDisposable held = BackgroundWork.Scope();
         int stop = session.Stops;
         TimelineResponse read;
         try
