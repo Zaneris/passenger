@@ -684,6 +684,9 @@ public sealed partial class VimTests
         // :m's undo and redo leave the caret where it stood only near the lines Vim's two entries of it put or took, else on a line those entries name.
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, ":2,3m0<CR>u"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "j:2m4<CR>u<C-r>"),
+        // ':' from visual mode leaves the caret at the stretch's start: where the cursor went up over whole lines, the cursor; a block's top left.
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jjVkk:m$<CR>u"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "<C-v>jh:<Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

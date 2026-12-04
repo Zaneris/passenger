@@ -419,12 +419,14 @@ public sealed partial class Vim
         }
         if (key == ":")
         {
-            // The command line takes the stretch's lines, visual mode ending at its start (whole lines' first column) as Vim's does.
+            // The command line takes the stretch's lines, visual mode ending at its start as Vim's does (a block's top left).
             pending.Clear();
-            (bool lines, bool block) = (Mode == VimMode.VisualLine, Mode == VimMode.VisualBlock);
-            List<int> starts = [.. regions.Select(r => lines ? VimMotions.LineOf(text, r.Low).Start : r.Low)];
+            bool lines = Mode == VimMode.VisualLine;
+            List<int> starts = Mode == VimMode.VisualBlock && regions.Count > 0
+                ? [VimMotions.OffsetAtColumn(text, text.GetLineFromOffset(regions[0].Low), BlockSpan(text, regions[0], view).Left, view.Indent.TabWidth)]
+                : [.. regions.Select(r => lines && text.GetLineFromOffset(r.Cursor) >= text.GetLineFromOffset(r.Anchor) ? VimMotions.LineOf(text, r.Low).Start : r.Low)];
             VimResult left = LeaveVisual(text, view);
-            if (!block && starts.Count == left.Selections?.Count)
+            if (starts.Count == left.Selections?.Count)
             {
                 left = left with { Selections = SelectionSet.Create([.. starts.Select(at => Selection.At(Settled(text, at, breakEnds)))], left.Selections.PrimaryIndex) };
             }
