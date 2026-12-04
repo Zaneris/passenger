@@ -1348,9 +1348,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.FindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
         "The solution's own C# and Razor symbols (not packages') whose names match query by substring, initials or camel " +
-        "humps (\"GH\" finds GetHashCode), as Go to Symbol finds them, the name itself first, then names starting with it, " +
-        "types before members, then what only its source generators declare, in a read-only copy of their code; an indexer " +
-        "by this[] or Item. Other files' names are in their outline.")]
+        "humps (\"GH\" finds GetHashCode), as Go to Symbol finds and ranks them: the name itself first, then the solution's " +
+        "own before what only its source generators declare (in a read-only copy of their code), names starting with it " +
+        "before others; an indexer by this[] or Item. Other files' names are in their outline.")]
     public Task<CallToolResult> FindSymbol(
         string query,
         [Description("class, interface, struct, enum, method, property, field, event, constructor...")] string? kind = null,
@@ -1380,13 +1380,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             ? [.. (await NamedAsync(session, "this[]", "property", limit, cancel, noneRefused: false)).Symbols.Select(Found)]
             : [];
         IReadOnlyList<SymbolInformation> found = await session.SymbolsAsync(query);
-        // Each target framework finds a symbol again; the server's order is not by match, so the name itself first, a generator's too, which no limit cuts.
-        List<SymbolInformation> matching = [.. WorkspaceSymbols.Kept(found)
+        // Each target framework finds a symbol again; the server's order is not by match, so as Go to Symbol ranks, the name itself first, a generator's too, which no limit cuts.
+        string? root = Session.Folder;
+        List<SymbolInformation> matching = [.. GoToRank.Ordered(WorkspaceSymbols.Kept(found)
             .Where(s => kind is null || SymbolKinds.Name(s.Kind).Equals(kind, StringComparison.OrdinalIgnoreCase))
-            .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character))
-            .OrderBy(s => NameMatch(s.Name, query) > 0)
-            .ThenBy(WorkspaceSymbols.Generated)
-            .ThenBy(s => NameMatch(s.Name, query))
+            .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character)), s => GoToRank.OfName(query, s.Name, Navigation.GoToOrigins.Of(s, root)))
             .ThenBy(s => SymbolKinds.Name(s.Kind) is "class" or "interface" or "struct" or "enum" ? 0 : 1)];
         List<SymbolInformation> kept = [.. matching.Take(Math.Max(0, limit - indexers.Count))];
         if (indexers.Count == 0 && kept.Count == 0 && FailedLoads() is { Count: > 0 } failed)
@@ -1411,15 +1409,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>How the entries an agent's limit left out are read.</summary>
     private const string LargerLimit = "a larger limit lists them";
-
-    /// <summary>How well a symbol's name matches a query: the name itself, then in another letter case, then one that starts
-    /// with it, then one that has it, then Go to Symbol's other matches (initials, humps).</summary>
-    private static int NameMatch(string name, string query) =>
-        name == query ? 0
-        : name.Equals(query, StringComparison.OrdinalIgnoreCase) ? 1
-        : name.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 2
-        : name.Contains(query, StringComparison.OrdinalIgnoreCase) ? 3
-        : 4;
 
     /// <summary>What a code tool asks about: a place an agent gave, or the one C# symbol it named (<see cref="NamedAsync"/>).</summary>
     private sealed record CodePlace(string Path, int Line, int Column);

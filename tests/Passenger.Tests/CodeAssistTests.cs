@@ -540,8 +540,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Go to Symbol lists the solution's own declarations first, never a source generator's part of one of them: a
-    /// [GeneratedRegex] method is found in its own file alone, and what only the generator declares comes after, said to be
-    /// generated, nothing at a path no file is at.</summary>
+    /// [GeneratedRegex] method is found in its own file alone, the name typed whole first, its type named by its start next,
+    /// and what only the generator declares comes after, said to be generated, nothing at a path no file is at; Go to
+    /// Everything ranks the name typed whole first too, before the type and the file named by its start (#2642).</summary>
     private void Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after()
     {
         project.Write("Words.cs", "using System.Text.RegularExpressions;\n\nstatic partial class Words\n{\n"
@@ -560,6 +561,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 && rows.SkipWhile(r => r.Generated is null).All(r => r.Generated is not null && r.Where?.English.Contains(".g.cs (generated):", StringComparison.Ordinal) == true),
                 $"Go to Symbol listed the method more than once, or a generator's symbol before the person's or unsaid: {Listed()}");
             Assert.DoesNotContain(rows, r => r.Where is { } where && where.English.StartsWith('/'));
+            Assert.True(rows is [{ Name: "Word" or "Word()" }, { Name: "Words" }, ..], $"Go to Symbol did not list the method typed whole first and its type after it: {Listed()}");
+            Ui.Press(window, "ESCAPE");
+
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup everything = Assert.IsType<SymbolPopup>(window.Popup);
+            window.KeyTextInput("Word");
+            Ui.WaitFor(() => everything.IsSettled && everything.Rows.Any(r => r.Kind == SymbolRow.FileKind && r.Name == "Words.cs") && everything.Rows.Any(r => r.Name == "Words"),
+                () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
+            string[] ranked = [.. everything.Rows.Select(r => r.Name)];
+            Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
         }
         finally
         {

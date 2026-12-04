@@ -36,28 +36,38 @@ public static class FuzzyMatch
             return Slashed(query, relativePath);
         }
         ReadOnlySpan<char> name = Path.GetFileName(relativePath.AsSpan());
+        return Named(query, name, Path.GetFileNameWithoutExtension(name), relativePath.Length / 8);
+    }
+
+    /// <summary>How well a typed query names a symbol by its name (Go to Symbol's, Go to Everything's), each way as a file's
+    /// name is named (<see cref="Score(string, string)"/>), the name read whole: no extension, no path.</summary>
+    public static int? Name(string query, string name) => query.Length == 0 ? 0 : Named(query, name, name, 0);
+
+    /// <summary>A name's score: the name or its stem typed whole, then its start, its humps, anywhere in it, its letters in
+    /// order, each way less <paramref name="far"/> for a file deep in the folder.</summary>
+    private static int? Named(string query, ReadOnlySpan<char> name, ReadOnlySpan<char> stem, int far)
+    {
         // Each way of matching below finds the query's letters in the name in order: most names fail this one look.
         if (!Within(query, name))
         {
             return null;
         }
-        ReadOnlySpan<char> stem = Path.GetFileNameWithoutExtension(name);
         if (name.Equals(query, StringComparison.OrdinalIgnoreCase) || stem.Equals(query, StringComparison.OrdinalIgnoreCase))
         {
-            return 1000 - relativePath.Length / 8;
+            return 1000 - far;
         }
         if (name.StartsWith(query, StringComparison.OrdinalIgnoreCase))
         {
-            return 900 - name.Length - relativePath.Length / 8;
+            return 900 - name.Length - far;
         }
         if (Humps(query, stem))
         {
-            return 850 - name.Length - relativePath.Length / 8;
+            return 850 - name.Length - far;
         }
         int at = name.IndexOf(query, StringComparison.OrdinalIgnoreCase);
         if (at >= 0)
         {
-            return 700 - at - name.Length - relativePath.Length / 8;
+            return 700 - at - name.Length - far;
         }
         // Letters in order only once there are enough to mean something: two found anywhere match nearly every file.
         if (query.Length >= 3 && InOrder(query, name) is { } nameSpread && nameSpread <= name.Length / 2)

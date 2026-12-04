@@ -177,63 +177,74 @@ public sealed class FileIndex
         }
     }
 
-    /// <summary>The best matches for a query, best first (the highest score, then the shortest path, then by name), as
+    /// <summary>The best matches for a query, best first (<see cref="GoToRank"/>, then the shortest path, then by name), as
     /// relative paths, <paramref name="beside"/> (files the walk passes over that the folder's projects hold, as
     /// <see cref="PathNames.Shown"/> gives them) ranked among them. A file without one of the query's letters is passed over
     /// unscored; only the best <paramref name="limit"/> are kept as the rest are scored, the worst of them first in line to
     /// go, since a first letter matches most of a large folder.</summary>
-    public IReadOnlyList<string> Search(string query, int limit = 60, IReadOnlyList<string>? beside = null)
+    public IReadOnlyList<string> Search(string query, int limit = 60, IReadOnlyList<string>? beside = null) =>
+        [.. Ranked(query, limit, beside).Select(found => found.Path)];
+
+    /// <summary><see cref="Search"/>'s matches with their ranks, for a list that ranks them among entries of other kinds (Go
+    /// to Everything's symbols): the walk's files the person's own, those beside them by where they lie
+    /// (<see cref="Navigation.GoToOrigins"/>).</summary>
+    public IReadOnlyList<(string Path, GoToRank Rank)> Ranked(string query, int limit = 60, IReadOnlyList<string>? beside = null)
     {
         string trimmed = query.Trim();
         if (limit <= 0)
         {
             return [];
         }
-        PriorityQueue<string, (int Score, string Path)> best = new(limit + 1, WorstFirst.Instance);
+        PriorityQueue<(string Path, GoToRank Rank), (GoToRank Rank, string Path)> best = new(limit + 1, WorstFirst.Instance);
         ulong wanted = FuzzyMatch.Wanted(trimmed);
+        string root = Root ?? string.Empty;
         for (int i = 0; i < count; i++)
         {
-            Offer(files[i], letters[i]);
+            Offer(files[i], letters[i], walked: true);
         }
         for (int i = 0; i < (beside?.Count ?? 0); i++)
         {
-            Offer(beside![i], PathLetters.Of(beside[i]));
+            Offer(beside![i], PathLetters.Of(beside[i]), walked: false);
         }
-        string[] found = new string[best.Count];
+        (string Path, GoToRank Rank)[] found = new (string, GoToRank)[best.Count];
         for (int i = found.Length - 1; i >= 0; i--)
         {
             found[i] = best.Dequeue();
         }
         return found;
 
-        void Offer(string path, PathLetters held)
+        void Offer(string path, PathLetters held, bool walked)
         {
-            if (FuzzyMatch.Score(trimmed, wanted, path, held) is not { } score)
+            if (GoToRank.OfFile(trimmed, wanted, path, held, CodeOrigin.Own) is not { } rank)
             {
                 return;
             }
+            if (!walked)
+            {
+                rank = rank with { Origin = Navigation.GoToOrigins.Of(Path.IsPathFullyQualified(path) ? path : Path.Combine(root, path), root) };
+            }
             if (best.Count < limit)
             {
-                best.Enqueue(path, (score, path));
+                best.Enqueue((path, rank), (rank, path));
             }
-            else if (best.TryPeek(out _, out (int Score, string Path) worst) && WorstFirst.Instance.Compare((score, path), worst) > 0)
+            else if (best.TryPeek(out _, out (GoToRank Rank, string Path) worst) && WorstFirst.Instance.Compare((rank, path), worst) > 0)
             {
-                best.DequeueEnqueue(path, (score, path));
+                best.DequeueEnqueue((path, rank), (rank, path));
             }
         }
     }
 
-    /// <summary>Matches in the order they go from a list of the best: a lower score, then a longer path, then later by name.</summary>
-    private sealed class WorstFirst : IComparer<(int Score, string Path)>
+    /// <summary>Matches in the order they go from a list of the best: a lower rank, then a longer path, then later by name.</summary>
+    private sealed class WorstFirst : IComparer<(GoToRank Rank, string Path)>
     {
         public static readonly WorstFirst Instance = new();
 
-        public int Compare((int Score, string Path) x, (int Score, string Path) y)
+        public int Compare((GoToRank Rank, string Path) x, (GoToRank Rank, string Path) y)
         {
-            int byScore = x.Score.CompareTo(y.Score);
-            if (byScore != 0)
+            int byRank = x.Rank.CompareTo(y.Rank);
+            if (byRank != 0)
             {
-                return byScore;
+                return byRank;
             }
             int byLength = y.Path.Length.CompareTo(x.Path.Length);
             return byLength != 0 ? byLength : StringComparer.OrdinalIgnoreCase.Compare(y.Path, x.Path);

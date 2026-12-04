@@ -342,7 +342,7 @@ public sealed class Navigator
     /// <summary>Go to Symbol: the solution's types and members by name or CamelHumps, as the language server finds them.</summary>
     public void ShowGoToSymbol() => ShowSymbols(NavigationWords.GoToSymbol, NavigationWords.SymbolPlaceholder, SearchSymbols);
 
-    /// <summary>Search Everywhere: types first, then files, then members.</summary>
+    /// <summary>Go to Everything: the solution's symbols and the folder's files, ranked as one list.</summary>
     public void ShowGoToEverything() => ShowSymbols(NavigationWords.GoToEverything, NavigationWords.EverythingPlaceholder, SearchEverything);
 
     private void ShowSymbols(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search)
@@ -399,9 +399,16 @@ public sealed class Navigator
             ? text.GetText(primary.Start, primary.Length) : null;
     }
 
-    private async Task<IReadOnlyList<SymbolRow>> SearchSymbols(string query, CancellationToken cancel)
+    private async Task<IReadOnlyList<SymbolRow>> SearchSymbols(string query, CancellationToken cancel) =>
+        [.. (await RankedSymbols(query, cancel)).Select(found => found.Row)];
+
+    /// <summary>The solution's symbols a query names, best first as every Go to list ranks (<see cref="GoToRank"/>), each with
+    /// its rank: what a source generator declares of one the solution's own files declare too left out
+    /// (<see cref="Lsp.WorkspaceSymbols.Kept"/>), what only a generator declares placed as it is gone to.</summary>
+    private async Task<IReadOnlyList<(SymbolRow Row, GoToRank? Rank)>> RankedSymbols(string query, CancellationToken cancel)
     {
-        if (query.Trim().Length == 0)
+        string asked = query.Trim();
+        if (asked.Length == 0)
         {
             return [];
         }
@@ -410,12 +417,15 @@ public sealed class Navigator
         {
             throw new Lsp.LanguageServerFailed(csharp is null ? Refusals.NoCSharp : NavigationWords.ServerNotReady(csharp.State));
         }
-        IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(query.Trim(), cancel);
+        IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(asked, cancel);
         string? root = Session.Folder;
         Passenger.App.Editors.OpenTexts open = Editors.Texts();
         System.Collections.Concurrent.ConcurrentDictionary<string, Lsp.ServerLines?> files = symbolFiles;
-        // What only a source generator declares after the solution's own files' symbols, its place read as it is gone to.
-        return await BackgroundWork.Run(() => (IReadOnlyList<SymbolRow>)[.. Lsp.WorkspaceSymbols.Kept(found).OrderBy(Lsp.WorkspaceSymbols.Generated).Take(200).Select(symbol =>
+        return await BackgroundWork.Run(() => (IReadOnlyList<(SymbolRow, GoToRank?)>)[.. GoToRank.Ordered(
+            Lsp.WorkspaceSymbols.Kept(found).Select(symbol => (Symbol: symbol, Rank: GoToRank.OfName(asked, symbol.Name, GoToOrigins.Of(symbol, root)))), s => s.Rank)
+            .Take(200).Select(s => (RowOf(s.Symbol), s.Rank))], cancel);
+
+        SymbolRow RowOf(Lsp.SymbolInformation symbol)
         {
             if (Lsp.DocumentUris.GeneratedName(symbol.Location.Uri) is { } made)
             {
@@ -431,11 +441,12 @@ public sealed class Navigator
                 ? ServerPlaces.Differing(text)
                 : files.GetOrAdd(path, at => ServerPlaces.Differing(ServerPlaces.Read(at)));
             return SymbolRowOf(symbol, path, root, ServerPlaces.PositionOf(lines, symbol.Location.Range.Start));
-        })], cancel);
+        }
     }
 
-    /// <summary>Go to Everything: types first, then files, then members; the recent files before anything is
-    /// typed.</summary>
+    /// <summary>Go to Everything: the solution's symbols and the folder's files in one list ranked as every Go to list ranks
+    /// (<see cref="GoToRank"/>), among those ranked alike types first, then files, then members; the recent files before
+    /// anything is typed.</summary>
     private async Task<IReadOnlyList<SymbolRow>> SearchEverything(string query, CancellationToken cancel)
     {
         ProjectSession session = Session;
@@ -445,18 +456,19 @@ public sealed class Navigator
             return [.. session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
         }
         (string named, TextPosition? at) = GoToFilePopup.PlaceIn(query);
-        IReadOnlyList<SymbolRow> symbols = [];
+        IReadOnlyList<(SymbolRow Row, GoToRank? Rank)> symbols = [];
         try
         {
-            symbols = session.CSharp?.Session is { IsLoaded: true } ? await SearchSymbols(named, cancel) : [];
+            symbols = session.CSharp?.Session is { IsLoaded: true } ? await RankedSymbols(named, cancel) : [];
         }
         catch (Lsp.LanguageServerFailed)
         {
             // The files still match without the server.
         }
-        IEnumerable<SymbolRow> files = session.Index.Search(named, beside: HeldBeside(session)).Take(20).Select(relative => FileRow(relative, at));
-        static bool IsType(Lsp.SymbolKind kind) => kind is Lsp.SymbolKind.Class or Lsp.SymbolKind.Enum or Lsp.SymbolKind.Interface or Lsp.SymbolKind.Struct;
-        return [.. symbols.Where(r => IsType(r.Kind)), .. files, .. symbols.Where(r => !IsType(r.Kind))];
+        IEnumerable<(SymbolRow Row, GoToRank? Rank)> files = session.Index.Ranked(named, 20, HeldBeside(session)).Select(found => (FileRow(found.Path, at), (GoToRank?)found.Rank));
+        static int KindOrder(SymbolRow row) => row.Kind is Lsp.SymbolKind.Class or Lsp.SymbolKind.Enum or Lsp.SymbolKind.Interface or Lsp.SymbolKind.Struct ? 0
+            : row.Kind == SymbolRow.FileKind ? 1 : 2;
+        return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank).ThenBy(found => KindOrder(found.Row)).Select(found => found.Row)];
 
         SymbolRow FileRow(string relative, TextPosition? place = null) =>
             new(Path.GetFileName(relative), null, Path.GetDirectoryName(relative), SymbolRow.FileKind, Path.Combine(root, relative), place ?? new TextPosition(0, 0));
