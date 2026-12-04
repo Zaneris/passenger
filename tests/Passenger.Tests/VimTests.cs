@@ -593,6 +593,10 @@ public sealed partial class VimTests
         Pressing(["a;", "  b;", "c;", "  d;", "e;"], 1, 1, "=G`."),
         Pressing(["a;", "  b;", "c;", "  d;", "e;"], 2, 3, "==`["),
         Pressing(["a;", "  b;", "c;", "  d;", "e;"], 2, 3, "=j`]"),
+        // R's Enter indents the new line as the part before it, the blanks after it going, a bare indent with nothing typed too.
+        Pressing(["one two three", "  four five six", "    seven eight"], 2, 8, "Ra<CR>b<Esc>"),
+        Pressing(["one two three", "  four five six", "    seven eight"], 3, 3, "R<CR><CR>x<Esc>"),
+        Pressing(["one two three", "  four five six", "    seven eight"], 2, 15, "Ra<CR><Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
