@@ -232,7 +232,9 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
 
     /// <summary>Till links in a ledger from a folder outside the open one, and a NuGet package outside it adds its own code to
     /// Till through its targets: the solution's search and Till's own find both, as they find Till's own file, and Replace
-    /// All in Till writes the ledger and leaves the package's code as NuGet wrote it, naming it as not replaced.</summary>
+    /// All in Till writes the ledger and leaves the package's code as NuGet wrote it, naming it as not replaced. Of what Till
+    /// holds in folders the search passes over, a generator's code it shows from obj is found, a node package's file its SDK
+    /// takes in from node_modules never.</summary>
     private void A_projects_scope_and_the_solutions_search_a_file_linked_in_from_outside_the_folder_and_a_packages_code_replacing_only_the_linked_one()
     {
         string till = PathNames.Canonical(TestFolders.Create("scope-till-"));
@@ -247,8 +249,12 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
                 "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)../src/Counter.cs\" />\n  </ItemGroup>\n</Project>\n");
             TestFolders.Write(outside, "packages/kit/1.0.0/src/Counter.cs", "class Counter { int tally; }\n");
             TestFolders.Write(till, "Till/Till.csproj", TestProjects.Library($"<NuGetPackageRoot>{Path.Combine(outside, "packages")}/</NuGetPackageRoot>")
-                .With($"  <ItemGroup>\n    <Compile Include=\"{ledger}\" Link=\"Ledger.cs\" />\n  </ItemGroup>\n  <Import Project=\"{Path.Combine(outside, "packages", "kit", "1.0.0", "build", "Kit.targets")}\" />\n"));
+                .With($"  <ItemGroup>\n    <Compile Include=\"{ledger}\" Link=\"Ledger.cs\" />\n    <None Include=\"obj/generated/**/*.cs\" />\n  </ItemGroup>\n  <Import Project=\"{Path.Combine(outside, "packages", "kit", "1.0.0", "build", "Kit.targets")}\" />\n"));
             TestFolders.Write(till, "Till/Drawer.cs", "class Drawer { int tally; }\n");
+            string emitted = Path.Combine(till, "Till", "obj", "generated", "Kit", "Drawer.g.cs");
+            string dependency = Path.Combine(till, "Till", "node_modules", "kit", "index.js");
+            TestFolders.Write(till, "Till/obj/generated/Kit/Drawer.g.cs", "partial class Drawer { int emitted; }\n");
+            TestFolders.Write(till, "Till/node_modules/kit/index.js", "export const tally = 0; // emitted\n");
             TestFolders.Write(till, "Till.slnx", "<Solution>\n  <Project Path=\"Till/Till.csproj\" />\n</Solution>\n");
             MainWindow window = Ui.OpenFolder(till, languageServer: false);
             List<string> asked = [];
@@ -257,8 +263,9 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
                 asked.Add(question);
                 return Task.FromResult(true);
             };
-            Ui.WaitFor(() => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, counter)) == true && p.Evaluated.Items.Any(i => i.Link == "Ledger.cs")),
-                "MSBuild to evaluate Till with the ledger it links in and the package's code");
+            Ui.WaitFor(() => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, counter)) == true && p.Evaluated.Items.Any(i => i.Link == "Ledger.cs")
+                    && p.Evaluated.Items.Any(i => PathNames.Same(i.Path, PathNames.Canonical(emitted))) && p.Evaluated.Items.Any(i => PathNames.Same(i.Path, PathNames.Canonical(dependency)))),
+                "MSBuild to evaluate Till with the ledger it links in, the package's code, the generator's code it shows and the node package's file its SDK takes in");
 
             FindInFilesPopup popup = Find(window);
             Assert.Equal(SearchScopeKind.Solution, popup.ScopeKind);
@@ -279,6 +286,11 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
             Assert.True(Assert.Single(asked).Contains("Counter.cs", StringComparison.Ordinal), $"Replace All asked \"{asked[0]}\", naming nothing it would leave");
             Assert.Equal("class Ledger { decimal count; }\n", File.ReadAllText(ledger));
             Assert.Equal("class Counter { int tally; }\n", File.ReadAllText(counter));
+            Assert.Equal("export const tally = 0; // emitted\n", File.ReadAllText(dependency));
+
+            Search(popup, "emitted");
+            string[] generated = Found(popup);
+            Assert.True(generated.SequenceEqual(["Drawer.g.cs"]), $"Searching Till for what its generator emitted found [{string.Join(", ", generated)}], not the generator's Drawer.g.cs it shows from obj alone, never the node package's index.js");
             window.Close();
         }
         finally

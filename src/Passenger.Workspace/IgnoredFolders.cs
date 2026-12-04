@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Passenger.Core;
+using Passenger.Host;
 
 namespace Passenger.Workspace;
 
@@ -7,9 +8,9 @@ namespace Passenger.Workspace;
 /// in the Explorer: version control's own stores, build output, dependencies and other IDEs' state. A project's build
 /// output and dependencies are read as their folder reads names, as its own folders are (<see cref="ProjectFolders.Passed"/>);
 /// every other name only as written, so a folder of the person's named Artifacts or Packages is their code. Go to File and
-/// Find in Files never search them, a folder with no solution never takes its projects from them, and the folder watcher
-/// never hears of them (on Linux never watches them) but for a restore's assets in obj, kept apart, so what the index lists
-/// is what the watcher keeps current.</summary>
+/// Find in Files search none of their files but what a project holds there that a search takes (<see cref="Searched"/>), a
+/// folder with no solution never takes its projects from them, and the folder watcher never hears of them (on Linux never
+/// watches them) but for a restore's assets in obj, kept apart, so what the index lists is what the watcher keeps current.</summary>
 public static class IgnoredFolders
 {
     /// <summary>NuGet's restore folder for packages.config, and as often a JavaScript monorepo's source (packages/*/package.json),
@@ -42,6 +43,40 @@ public static class IgnoredFolders
     /// <summary>The names passed over wherever they are, whatever they hold: a project's build output and dependencies
     /// (<see cref="ProjectFolders.Passed"/>) among them.</summary>
     public static IReadOnlySet<string> Names { get; } = new HashSet<string>([.. ProjectFolders.Passed.Names, .. Written], StringComparer.Ordinal);
+
+    /// <summary>Whether a search of the folder's files (Find in Files, Go to File, Search Everywhere, the Explorer's filter)
+    /// takes a file a project holds that the walk from <paramref name="root"/> passes over (<see cref="FolderWalk.HeldBeside"/>):
+    /// never one in node_modules, whatever a project holds there; in a build's output (obj, bin) only the code a generator
+    /// or a build step wrote (<see cref="IsGeneratedCode"/>), never what else a build leaves; any other wherever it lies (a
+    /// file linked in from elsewhere, a package's own). The folders read from the root, or from the disk's for one outside it.</summary>
+    public static bool Searched(EvaluatedItem item, string root)
+    {
+        ReadOnlySpan<char> folder = Path.GetDirectoryName(item.Path.AsSpan());
+        string from = PathNames.IsUnder(item.Path, root) ? root : Path.GetPathRoot(item.Path) ?? string.Empty;
+        ReadOnlySpan<char> folders = PathNames.Below(folder, from);
+        bool built = false;
+        for (int start = 0; start < folders.Length;)
+        {
+            int end = folders[start..].IndexOfAny(PathNames.Separators) is >= 0 and int at ? start + at : folders.Length;
+            ReadOnlySpan<char> name = folders[start..end];
+            ReadOnlySpan<char> above = start == 0 ? [] : folders[..(start - 1)];
+            if (FolderNames.Same(name, ProjectFolders.Dependencies, from, above))
+            {
+                return false;
+            }
+            built = built || ProjectFolders.Built.Holds(name, from, above);
+            start = end + 1;
+        }
+        return !built || IsGeneratedCode(item);
+    }
+
+    /// <summary>Whether a file a project holds in a build's output is code a generator or a build step wrote there: code the
+    /// project compiles (a build step's, a .resx's strongly typed class, XAML's code), or code of a language a project
+    /// compiles that it holds to show (a source generator's emitted files, which the compiler adds itself).</summary>
+    public static bool IsGeneratedCode(EvaluatedItem item) => item.Type == MSBuildNames.Compile || PathNames.HasExtension(item.Path, CompiledLanguages);
+
+    /// <summary>The source files of the languages .NET's projects compile: C#, Visual Basic and F#.</summary>
+    private static readonly string[] CompiledLanguages = [".cs", ".vb", ".fs"];
 
     /// <summary>Whether a file lies in a folder a test framework writes into the person's project as its own output
     /// (<see cref="GdUnit4Runner"/>), which no one means to commit. Its folders are read in place: every file of a status

@@ -6,8 +6,14 @@ namespace Passenger.Core;
 /// the build writes into an Obj where case is ignored. Framework-free, since the project host compiles it in.</summary>
 public static class ProjectFolders
 {
+    /// <summary>The names of a project's build output, its built files and what the build writes on the way.</summary>
+    public static FolderNames Built { get; } = new(["bin", "obj"]);
+
+    /// <summary>The name of the folder a JavaScript package manager fills with a project's dependencies.</summary>
+    public const string Dependencies = "node_modules";
+
     /// <summary>The names of a project's build output and dependencies, passed over wherever they are under it.</summary>
-    public static FolderNames Passed { get; } = new(["bin", "obj", "node_modules"]);
+    public static FolderNames Passed { get; } = new([.. Built.Names, Dependencies]);
 
     /// <summary>Whether a project's wildcards enter a folder under its own: not its build output, its dependencies or a
     /// hidden folder.</summary>
