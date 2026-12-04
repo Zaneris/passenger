@@ -178,7 +178,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         int name = editor.Document.Snapshot.ToString().IndexOf("Two_and_two_make_five", StringComparison.Ordinal) + 2;
         Ui.RightClick(editor, editor.PointOf(name) + new Vector(1, editor.LineHeight / 2));
         Avalonia.Controls.ContextMenu menu = window.OpenContextMenu ?? throw new InvalidOperationException("No context menu opened");
-        Assert.Contains("Run 'Two_and_two_make_five'", menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string));
+        Assert.Contains(TestingWords.RunNamed("Two_and_two_make_five").Shown, menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string));
         menu.Close();
         window.Close();
     }
@@ -207,14 +207,14 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         tree.SelectedItem = window.Tests.Tree.Rows.First(r => r.Name == "Flaky");
         // The rows' menu names each of the window's actions as every other menu does, by its title in the window's registry.
         string[] titled = [.. new[] { AppActions.RunTests, AppActions.DebugTests, AppActions.RunTestsUntilFailure, AppActions.CoverTests, AppActions.NewTestSession, AppActions.AppendToTestSession }
-            .Select(id => window.Actions[id]!.Title.Shown)];
+            .Select(id => Titled(window, id))];
         string[] listed = [.. tree.ContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string ?? string.Empty).Take(titled.Length)];
         Assert.True(listed.SequenceEqual(titled), $"The Unit Tests rows' menu named its actions [{string.Join(", ", listed)}], not as the window titles them [{string.Join(", ", titled)}]");
         string[] untitled = [.. Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(window.BottomPanel.Tests).OfType<Button>()
-            .Where(b => b is not ToggleButton && ActionButtons.GetAction(b) is { } id && ActionTips.Of(b)?.StartsWith(window.Actions[id]!.Title.Shown, StringComparison.Ordinal) != true)
+            .Where(b => b is not ToggleButton && ActionButtons.GetAction(b) is { } id && ActionTips.Of(b)?.StartsWith(Titled(window, id), StringComparison.Ordinal) != true)
             .Select(b => $"{ActionButtons.GetAction(b)}: {ActionTips.Of(b)}")];
         Assert.True(untitled.Length == 0, $"The Unit Tests window's toolbar names actions otherwise than the window titles them: {string.Join("; ", untitled)}");
-        Ui.ChooseFromMenu(tree, "Run Unit Tests Until Failure");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTestsUntilFailure));
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Flaky")?.State == TestState.Failed, "the run that fails", TimeSpan.FromSeconds(180));
         Assert.Equal(3, window.Tests.Runs);
         Assert.Equal("Flaky failed on run 3", window.Status);
@@ -375,7 +375,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    DoublerTests", "      Twice_two"], Shown(window));
         // Renamed from its tab's menu in the naming popup, the session's tab takes the name.
         Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
-        Ui.ChooseFromMenu(sessionTabs.Toggles[2], "Rename Unit Test Session…");
+        Ui.ChooseFromMenu(sessionTabs.Toggles[2], Titled(window, AppActions.RenameTestSession));
         Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
         window.KeyTextInput("Doubling");
         Ui.Press(window, "ENTER");
@@ -610,8 +610,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => Method(window, "Runs_too") is not null, "the tests from their code");
         TestNode chosenBefore = Method(window, "Runs_too")!;
 
-        Assert.Contains("Run 'Runs_anywhere'", TestMarkMenu(window, file, "    public void Runs_anywhere() { }").Select(i => i.Header as string));
-        Ui.Choose(window.TestMarkMenu, "Run 'Runs_anywhere'");
+        string runAnywhere = TestingWords.RunNamed("Runs_anywhere").Shown;
+        Assert.Contains(runAnywhere, TestMarkMenu(window, file, "    public void Runs_anywhere() { }").Select(i => i.Header as string));
+        Ui.Choose(window.TestMarkMenu, runAnywhere);
         Ui.WaitFor(() => !window.Tests.IsBusy, "the run from the run icon", TimeSpan.FromSeconds(180));
         List<TestNode> anywhere = [.. window.Tests.Tree.Methods.Where(m => m.Name == "Runs_anywhere")];
         Assert.True(anywhere.Count == 2 && anywhere.All(m => m.State == TestState.Passed),
@@ -1046,7 +1047,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             window.Tests.Tree.Toggle(exiting);
         }
         tree.SelectedItem = Method(window, "Exits");
-        Ui.ChooseFromMenu(tree, "Run Unit Tests Until Failure");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTestsUntilFailure));
         Ui.WaitFor(() => window.Status?.StartsWith("Run 1 broke off: ", StringComparison.Ordinal) == true || window.Tests.Runs > 1,
             () => $"Run Until Failure to stop after its run broken off; it says '{window.Status}'", TimeSpan.FromSeconds(120));
         Assert.True(window.Tests.Runs == 1, $"Run Until Failure went on to run {window.Tests.Runs} after its first run broke off");
@@ -1076,7 +1077,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
         window.Tests.Tree.Reveal(Row("Even(value: 2)"));
         tree.SelectedItem = Row("Even(value: 2)");
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && Row("Even(value: 2)").Results.SingleOrDefault() is { } fresh && fresh != even,
             () => $"the run of the passing row alone: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(120));
         Assert.StartsWith("Tests passed: 1, failed: 0 of 1", window.BottomPanel.Tests.Status, StringComparison.Ordinal);
@@ -1112,8 +1113,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.Name == "Parses") == 2, "both projects' Parses from their code");
 
         const string Line = "    public void Parses() { }";
-        Assert.Contains("Run 'Parses'", TestMarkMenu(window, file, Line).Select(i => i.Header as string));
-        Ui.Choose(window.TestMarkMenu, "Run 'Parses'");
+        string runParses = TestingWords.RunNamed("Parses").Shown;
+        Assert.Contains(runParses, TestMarkMenu(window, file, Line).Select(i => i.Header as string));
+        Ui.Choose(window.TestMarkMenu, runParses);
         Ui.WaitFor(() => !window.Tests.IsBusy, () => $"the run from the run icon: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(180));
         Assert.True(Of("Parser.Tests.Copy").State == TestState.NotRun,
             $"Run 'Parses' from Parser.Tests' file ran the copy's test of the same name too, saying '{window.BottomPanel.Tests.Status}'");
@@ -1228,9 +1230,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
         Passenger.App.Explorer.ExplorerNode Row(Passenger.App.Explorer.NodeKind kind, string name) =>
             window.ExplorerView.Tree.Rows.First(r => r.Kind == kind && r.Name == name);
-        Assert.DoesNotContain("Run Unit Tests", RowMenu(window, Row(Passenger.App.Explorer.NodeKind.Project, "App")));
-        Assert.Contains("Run Unit Tests", RowMenu(window, Row(Passenger.App.Explorer.NodeKind.Project, "App.Tests")));
-        Ui.ChooseFromRowMenu(window, Row(Passenger.App.Explorer.NodeKind.Solution, "Both"), "Run Unit Tests");
+        string runTests = Titled(window, AppActions.RunTests);
+        Assert.DoesNotContain(runTests, RowMenu(window, Row(Passenger.App.Explorer.NodeKind.Project, "App")));
+        Assert.Contains(runTests, RowMenu(window, Row(Passenger.App.Explorer.NodeKind.Project, "App.Tests")));
+        Ui.ChooseFromRowMenu(window, Row(Passenger.App.Explorer.NodeKind.Solution, "Both"), runTests);
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Adds")?.State == TestState.Passed, "the solution's tests to run", TimeSpan.FromSeconds(180));
         window.Close();
 
@@ -1432,7 +1435,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         TestNode passing = positive.Children[1];
         TestOutcome failed = failing.Results[0];
         tree.SelectedItem = positive;
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && failing.Results.FirstOrDefault() is { } fresh && fresh != failed, "the run of the fixture's method", TimeSpan.FromSeconds(120));
         Assert.Equal("Tests passed: 1, failed: 1 of 2", System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty));
 
@@ -1444,7 +1447,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Settle();
         Assert.Equal(["Fixtures.Tests", "  Fixtures.Tests", "    Parameterised", "      Positive", "        Parameterised(1).Positive"], Shown(window));
         tree.SelectedItem = passing;
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && passing.Results.FirstOrDefault() is { } fresh && fresh != passed, "the run of the instance found", TimeSpan.FromSeconds(120));
         Assert.Equal("Tests passed: 1, failed: 0 of 1", System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty));
         Assert.Same(failed, failing.Results[0]);
@@ -1512,7 +1515,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => Method(window, "Keeps") is not null, "the tests read from the code");
 
         // Each test under every category it has (its class's too), a trait not named Category by name and value.
-        GroupBy(window, "Categories");
+        GroupBy(window, TestingWords.GroupingCategories.Shown);
         Assert.Equal(
             [
                 "Fast", "  Parsing.Tests.ParserTests", "    Reads", "  Store.Tests.StoreTests", "    Keeps",
@@ -1523,7 +1526,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             Shown(window));
         Assert.True(Count(window, "All Tests") == "5", $"A test under two categories was counted twice: All says {Count(window, "All Tests")} of 5 tests");
 
-        GroupBy(window, "Project");
+        GroupBy(window, TestingWords.LevelProject.Shown);
         Assert.Equal(
             [
                 "Xunit.Tests", "  Owner [Ann]", "    Sums.Tests.SumTests", "      Adds", "  Slow", "    Sums.Tests.SumTests", "      Adds", "      Subtracts",
@@ -1532,12 +1535,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
                 "MSTest.Tests", "  Fast", "    Store.Tests.StoreTests", "      Keeps", "  Slow", "    Store.Tests.StoreTests", "      Keeps",
             ],
             Shown(window));
-        Ui.Click(ToolbarControl<Button>(window, "Group By"));
+        Ui.Click(ToolbarControl<Button>(window, Passenger.App.ToolWindows.ToolWindowWords.GroupBy.Shown));
         MenuItem ticked = Assert.Single(window.BottomPanel.Tests.OpenMenu!.Items.OfType<MenuItem>(), i => i is { ToggleType: MenuItemToggleType.Radio, IsChecked: true });
-        Assert.Equal("Project and Categories", Ui.WordsOf(ticked));
+        Assert.Equal(TestingWords.GroupingProjectCategories.Shown, Ui.WordsOf(ticked));
         window.BottomPanel.Tests.OpenMenu!.Close();
 
-        GroupBy(window, "Projects and Namespaces");
+        GroupBy(window, TestingWords.GroupingProjectsNamespaces.Shown);
         Assert.Equal(
             [
                 "Xunit.Tests", "  Sums.Tests", "    PlainTests", "      Plain", "    SumTests", "      Adds", "      Subtracts",
@@ -1958,7 +1961,7 @@ public sealed class UnitTestsResponsivenessTests : UnitTestsFolders
         int rewrites = 0;
         details.Document.Changed += (_, _) => rewrites++;
         // The results taken in batches: the chosen project's details are written again once a batch, not once a result.
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.PumpUntil(() => !window.Tests.IsBusy, "the run of 3,000 tests to end", TimeSpan.FromMinutes(3));
         Ui.Settle();
         Assert.Equal(3000, project.Methods.Count(m => m.Results.Count > 0));
@@ -2056,7 +2059,7 @@ public sealed class UnitTestsResponsivenessTests : UnitTestsFolders
             ListBox tree = Tree(window);
             tree.SelectedItem = moved;
             editor.Selections = SelectionSet.Single(0);
-            Ui.ChooseFromMenu(tree, "Go to Source");
+            Ui.ChooseFromMenu(tree, Passenger.App.ToolWindows.ListMenus.GoToSource.Shown);
             Assert.Equal(two, editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret));
             window.Close();
             return (least, kept);
@@ -2134,10 +2137,13 @@ public abstract class UnitTestsFolders : IDisposable
     protected static int ShownTests(MainWindow window) =>
         window.Tests.Tree.Rows.Count(r => r.Kind == TestNodeKind.Row || r is { Kind: TestNodeKind.Method, HasChildren: false });
 
+    /// <summary>An action's title as the window's menus and buttons name it.</summary>
+    protected static string Titled(MainWindow window, string action) => window.Actions[action]!.Title.Shown;
+
     /// <summary>Chooses an item of the toolbar's Group By menu.</summary>
     protected static void GroupBy(MainWindow window, string item)
     {
-        Ui.Click(ToolbarControl<Button>(window, "Group By"));
+        Ui.Click(ToolbarControl<Button>(window, Passenger.App.ToolWindows.ToolWindowWords.GroupBy.Shown));
         Ui.Choose(window.BottomPanel.Tests.OpenMenu, item);
     }
 
@@ -2269,7 +2275,7 @@ public abstract class UnitTestsFolders : IDisposable
 
     /// <summary>The Unit Tests window's Stop, on its toolbar.</summary>
     protected static Button StopButton(MainWindow window) =>
-        window.BottomPanel.Tests.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Stop", StringComparison.Ordinal));
+        window.BottomPanel.Tests.GetVisualDescendants().OfType<Button>().Single(b => ActionButtons.GetAction(b) == AppActions.StopTests);
 
     /// <summary>A window on the test's Sums.Tests with its tests' file open, the C# language server started only where a test
     /// asks it something (Hot Reload): finding, running and debugging tests ask nothing of it.</summary>

@@ -347,13 +347,13 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(Path.Combine(folder, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(folder, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        const string Missing = "The .NET SDK 1.0.100 that global.json asks for is not installed: install it, or have global.json name one that is";
+        string lacking = Refusals.SdkAskedNotInstalled(MissingSdkTests.PinnedVersion, "global.json").English;
         JsonElement workspace = await Call(client, McpTools.Workspace);
         Assert.True(workspace.TryGetProperty("sdkMissing", out JsonElement missing)
-            && missing.GetString() == $"{Missing}. This Passenger, an agent's own, installs nothing: the person installs it with Install .NET SDK in the banner over their Passenger's window",
+            && missing.GetString() == $"{lacking}. This Passenger, an agent's own, installs nothing: the person installs it with Install .NET SDK in the banner over their Passenger's window",
             $"workspace, where global.json asks for an SDK not installed, answered: {workspace}");
         CallToolResult run = await Result(client, McpTools.Run);
-        Assert.True(run.IsError == true && Text(run).Contains(Missing, StringComparison.Ordinal), $"run without the SDK answered: {Text(run)}");
+        Assert.True(run.IsError == true && Text(run).Contains(lacking, StringComparison.Ordinal), $"run without the SDK answered: {Text(run)}");
     }
 
     /// <summary>An agent's own Passenger trusts the folder it was started on, since the agent runs there already: it says
@@ -386,12 +386,11 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", folder]);
         JsonElement workspace = await Call(client, McpTools.Workspace);
         Assert.True(workspace.TryGetProperty("sdkMissing", out _), $"workspace, where global.json asks for an SDK not installed, answered: {workspace}");
-        const string Missing = "The folder's projects are not loaded, so the C# language server has none of their code to search or read: "
-            + "The .NET SDK 1.0.100 that global.json asks for is not installed";
+        string unloadable = Refusals.ProjectsUnloadable(Refusals.SdkAskedNotInstalled(MissingSdkTests.PinnedVersion, "global.json")).English;
         foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Greeter.cs", "Caller.cs"))
         {
             CallToolResult answer = await Result(client, tool, arguments);
-            Assert.True(answer.IsError == true && Text(answer).Contains(Missing, StringComparison.Ordinal),
+            Assert.True(answer.IsError == true && Text(answer).Contains(unloadable, StringComparison.Ordinal),
                 $"{tool} {JsonSerializer.Serialize(arguments)}, of a project with no SDK to load with, answered: {Text(answer)}");
         }
 
@@ -402,7 +401,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(Path.Combine(unstarted, "Caller.cs"), Caller);
         await using McpClient serverless = await Start(["--mcp", unstarted],
             environment: new() { [global::Passenger.Lsp.RoslynServerFolder.ServerVariable] = Path.Combine(unstarted, "no-server") });
-        string couldNot = Refusals.CSharpUnavailable("The Roslyn language server is missing").English;
+        string couldNot = Refusals.CSharpUnavailable(global::Passenger.Lsp.LspWords.RoslynServerMissing).English;
         foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Greeter.cs", "Caller.cs").Append((McpTools.Diagnostics, new())))
         {
             CallToolResult answer = await Result(serverless, tool, arguments);

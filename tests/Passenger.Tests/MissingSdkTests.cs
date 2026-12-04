@@ -15,8 +15,11 @@ namespace Passenger.Tests;
 /// global.json asks for an SDK there is. New Solution beside it gives dotnet's words whole as it refuses.</summary>
 public sealed class MissingSdkTests : IDisposable
 {
+    /// <summary>The SDK <see cref="Pinned"/> asks for.</summary>
+    internal const string PinnedVersion = "1.0.100";
+
     /// <summary>A global.json asking for an SDK no machine has, and no other.</summary>
-    internal const string Pinned = "{ \"sdk\": { \"version\": \"1.0.100\", \"rollForward\": \"disable\" } }\n";
+    internal const string Pinned = "{ \"sdk\": { \"version\": \"" + PinnedVersion + "\", \"rollForward\": \"disable\" } }\n";
 
     private readonly string root = PathNames.Canonical(TestFolders.Create("missing-sdk-"));
     private readonly string settings = TestFolders.Create("settings-");
