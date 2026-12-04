@@ -547,8 +547,8 @@
       },
       "NodaTime": {
         "type": "Transitive",
-        "resolved": "3.2.3",
-        "contentHash": "FNRoHeMMeF2BcFY95EnbB4BuPnG38Eb01+8j1l4atN0qdkxoGQtZMRqImd2YyUvjAoR82wp1H3cWFea4mpP1Hg=="
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "NuGet.Common": {
         "type": "Transitive",
@@ -836,7 +836,7 @@
           "Avalonia.Skia": "[12.2.1, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
           "CassandraCSharpDriver": "[3.23.0, )",
-          "ClickHouse.Driver": "[1.5.0, )",
+          "ClickHouse.Driver": "[1.7.0, )",
           "DuckDB.NET.Data.Full": "[1.5.6.1, )",
           "Google.Protobuf": "[3.36.2, )",
           "Grpc.Net.Client": "[2.85.0, )",
@@ -1146,12 +1146,12 @@
       },
       "ClickHouse.Driver": {
         "type": "CentralTransitive",
-        "requested": "[1.5.0, )",
-        "resolved": "1.5.0",
-        "contentHash": "IGlC+ggX5aQMHlkuS/Z5GcoCwq+EnsultSYHY23PH7FkZEbFnxuig3BZgGyGk8QpjnbAzt0uSCe3ib+mpSyn/w==",
+        "requested": "[1.7.0, )",
+        "resolved": "1.7.0",
+        "contentHash": "sLUONpBBCQWCOvFJKuKVMVBvxA6njB7mkF/uFqELRWtxW99RuE68lAG7/Q3g8xGqzIf4gl3WBg+2dgkb6o6/gA==",
         "dependencies": {
           "Microsoft.IO.RecyclableMemoryStream": "3.0.1",
-          "NodaTime": "3.2.3"
+          "NodaTime": "3.3.7"
         }
       },
       "Cucumber.CucumberExpressions": {
