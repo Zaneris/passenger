@@ -43,7 +43,7 @@ internal static class RingRecords
 {
     /// <summary>The records from <paramref name="from"/> to <paramref name="head"/>, those the ring still holds whole: from
     /// the first chunk's start it holds where it has wrapped past <paramref name="from"/>, saying in <paramref name="lost"/>
-    /// about how many records it let go before.</summary>
+    /// about how many records it let go before, by the size of those it holds.</summary>
     public static List<RingRecord> Read(RecorderRegion region, ulong from, ulong head, out ulong lost)
     {
         long ring = (long)region.Read64(RecorderLayout.Header.RingOffset);
@@ -51,9 +51,10 @@ internal static class RingRecords
         ulong chunk = region.Read32(RecorderLayout.Header.ChunkSize);
         ulong oldest = head > size ? (head - size + chunk - 1) / chunk * chunk : 0;
         lost = 0;
+        ulong passed = 0;
         if (from < oldest)
         {
-            lost = (oldest - from) / AverageRecord;
+            passed = oldest - from;
             from = oldest;
         }
         List<RingRecord> records = [];
@@ -78,10 +79,12 @@ internal static class RingRecords
             }
             position += length;
         }
+        // The records let go were written as those after them, whose size says how many a stretch held.
+        lost = passed / (records.Count > 0 ? Math.Max(8, (head - from) / (ulong)records.Count) : AverageRecord);
         return records;
     }
 
-    /// <summary>About how many bytes a record takes, to say how many a lost stretch of the ring held.</summary>
+    /// <summary>About how many bytes a record takes, where none read says how many a lost stretch of the ring held.</summary>
     private const ulong AverageRecord = 96;
 }
 

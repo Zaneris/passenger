@@ -940,6 +940,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(view.TimelineViews[TimelineShows.Moments]);
         Ui.WaitFor(() => debug.TimelineRead is { Dropped: > 0 },
             () => $"the Timeline to say moments were let go, where it read {debug.TimelineRead?.Dropped} let go of {debug.TimelineRead?.Recorded}: the query's 15,000 calls hold more than the 10,000 kept");
+        // Those recorded in all count those let go and those kept, however a batch let them go.
+        Assert.True(debug.TimelineRead!.Recorded >= debug.TimelineRead.Dropped + debug.TimelineRead.Total,
+            $"The Timeline read {debug.TimelineRead.Recorded} recorded in all, {debug.TimelineRead.Dropped} let go and {debug.TimelineRead.Total} kept, where every moment let go or kept was recorded");
         List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
         code.GoTo(new TextPosition(9, 8));
         Ui.Click(view.TimelineViews[TimelineShows.Calls]);

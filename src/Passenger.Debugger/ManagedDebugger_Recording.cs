@@ -262,8 +262,10 @@ public partial class ManagedDebugger
         _ringRead = head;
         if (lost > 0)
         {
-            // The ring let go of records never read: the depths heard since stand until calls at them are heard again.
-            _momentsDropped += (int)Math.Min(int.MaxValue, lost);
+            // Records never read, recorded all the same: the depths heard since stand until calls at them are heard again.
+            int unread = (int)Math.Min(int.MaxValue / 2, lost);
+            _momentsDropped += unread;
+            _momentsRecorded += unread;
         }
         RecorderClock clock = RecorderClock.Of(region, _holds);
         // A call made while the debugger held the program, or its thread apart, is its own evaluation's (a condition's, a watch's).
@@ -277,6 +279,8 @@ public partial class ManagedDebugger
             List<(ulong Position, uint Function)> depths = DepthsOf(record.Thread);
             Context context = ContextOf(record);
             bool kept = shared?[i] ?? true;
+            // A record let go before it was kept was recorded all the same, and numbers the moments after it.
+            _momentsRecorded += kept ? 0 : 1;
             switch (record.Kind)
             {
                 case RecorderLayout.RecordKind.Call:
