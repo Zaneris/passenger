@@ -272,7 +272,7 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | font, font size | fonte, tamanho da fonte |  |  |
 | display scale | escala da tela |  |  |
 | high contrast | Alto Contraste |  |  |
-| language | idioma |  | the language a person reads (Settings › Language) |
+| language | idioma |  | the language a person reads (Settings \| General \| Language) |
 | programming language | linguagem |  | C#, XAML, GDScript |
 | system | sistema |  | as in "System follows your system's languages" |
 

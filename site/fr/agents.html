@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Télécharger <small>pour {label}</small></span>
         <span data-word="linuxNext">Voyez ensuite <a href="/fr/linux">comment installer sous Linux</a>. <a href="#download">Autres systèmes</a>.</span>
         <span data-word="otherSystems"><a href="#download">Autres systèmes et architectures</a></span>
-        <span data-word="armOrX64">Arm64 pour un PC à processeur Arm, comme un Snapdragon&nbsp;; x64 pour un PC Intel ou AMD. Paramètres &rsaquo; Système &rsaquo; Informations système vous l’indique. <a href="#download">Autres systèmes</a></span>
+        <span data-word="armOrX64">Arm64 pour un PC à processeur Arm, comme un Snapdragon&nbsp;; x64 pour un PC Intel ou AMD. Paramètres | Système | Informations système vous l’indique. <a href="#download">Autres systèmes</a></span>
         <span data-word="copy">Copier</span>
         <span data-word="copied">Copié</span>
         <span data-word="selectAndCopy">Sélectionner et copier</span>
@@ -189,7 +189,7 @@
                 <div>
                     <h3><code>--mcp-attach</code> : votre fenêtre</h3>
                     <p>L’agent rejoint la fenêtre Passenger que vous avez ouverte sur le dossier où il travaille. Ses points d’arrêt et ses arrêts apparaissent dans votre éditeur, ses exécutions dans votre fenêtre Exécution, et la barre d’état indique ce qu’il fait. Configurez-le avant même que Passenger ne tourne : l’agent a ses outils dès le départ, et son premier appel ouvre le dossier dans Passenger, en le démarrant si besoin. Il ne rejoint jamais une fenêtre ouverte sur un autre dossier, et ses outils n’atteignent que le dossier que vous avez ouvert et, une fois approuvé, les projets que sa solution nomme à côté.</p>
-                    <p>La fenêtre demande avant de laisser entrer un agent, via un socket dans le dossier de votre propre utilisateur : Autoriser, Ne pas autoriser, ou Toujours pour ce dossier (ou activez Paramètres &rsaquo; Agents &rsaquo; Activer le serveur MCP). Dans tous les cas, Passenger vous demande avant chaque appel d’un outil qui modifie quelque chose, exécute du code dans un programme en pause ou ouvre un autre dossier dans votre fenêtre, en montrant ce que l’agent lui a transmis : Autoriser une fois pour cet appel, ou Autoriser pour cette session pour chaque appel de cet outil jusqu’à la déconnexion de l’agent. Un agent sur le point de faire plusieurs modifications peut demander une seule fois pour tous les outils, qu’Autoriser pour cette session lui laisse utiliser sans demander jusqu’à sa déconnexion ; Refuser fait que chaque outil continue de demander. Une question sans réponse se ferme au bout de deux minutes, et l’agent en est informé.</p>
+                    <p>La fenêtre demande avant de laisser entrer un agent, via un socket dans le dossier de votre propre utilisateur : Autoriser, Ne pas autoriser, ou Toujours pour ce dossier (ou activez Paramètres | Agents | Activer le serveur MCP). Dans tous les cas, Passenger vous demande avant chaque appel d’un outil qui modifie quelque chose, exécute du code dans un programme en pause ou ouvre un autre dossier dans votre fenêtre, en montrant ce que l’agent lui a transmis : Autoriser une fois pour cet appel, ou Autoriser pour cette session pour chaque appel de cet outil jusqu’à la déconnexion de l’agent. Un agent sur le point de faire plusieurs modifications peut demander une seule fois pour tous les outils, qu’Autoriser pour cette session lui laisse utiliser sans demander jusqu’à sa déconnexion ; Refuser fait que chaque outil continue de demander. Une question sans réponse se ferme au bout de deux minutes, et l’agent en est informé.</p>
                 </div>
                 <div>
                     <h3><code>--mcp DOSSIER</code> : la sienne</h3>
@@ -205,7 +205,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Le configurer</h2>
-                <p>Le plus rapide : Paramètres &rsaquo; Agents de Passenger montre la configuration de chaque agent avec le chemin de votre copie déjà rempli, chacune avec un bouton Copier. L’agent démarre Passenger depuis l’endroit où il est installé :</p>
+                <p>Le plus rapide : Paramètres | Agents de Passenger montre la configuration de chaque agent avec le chemin de votre copie déjà rempli, chacune avec un bouton Copier. L’agent démarre Passenger depuis l’endroit où il est installé :</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
@@ -231,7 +231,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>Dans Settings &rsaquo; Developer, choisissez Edit Config, ajoutez Passenger, puis redémarrez Claude. Claude Desktop le démarre hors de vos dossiers ; nommez donc celui où travailler après <code>--mcp-attach</code> :</p>
+                    <p>Dans Settings | Developer, choisissez Edit Config, ajoutez Passenger, puis redémarrez Claude. Claude Desktop le démarre hors de vos dossiers ; nommez donc celui où travailler après <code>--mcp-attach</code> :</p>
 <pre>{
   "mcpServers": {
     "passenger": {
@@ -254,7 +254,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Application de bureau Codex</summary>
-                    <p>Dans Settings &rsaquo; MCP servers, choisissez Add server, nommez-le <code>passenger</code>, choisissez STDIO, indiquez le chemin de Passenger comme commande et <code>--mcp-attach</code> comme argument, puis enregistrez et choisissez Restart. L’application et le Codex CLI partagent leurs paramètres : l’ajouter dans l’un l’ajoute aux deux.</p>
+                    <p>Dans Settings | MCP servers, choisissez Add server, nommez-le <code>passenger</code>, choisissez STDIO, indiquez le chemin de Passenger comme commande et <code>--mcp-attach</code> comme argument, puis enregistrez et choisissez Restart. L’application et le Codex CLI partagent leurs paramètres : l’ajouter dans l’un l’ajoute aux deux.</p>
                 </details>
                 <details class="client">
                     <summary>OpenCode</summary>

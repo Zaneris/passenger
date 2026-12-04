@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Descargar <small>para {label}</small></span>
         <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
         <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
-        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración | Sistema | Información le dice cuál. <a href="#download">Otros sistemas</a></span>
         <span data-word="copy">Copiar</span>
         <span data-word="copied">Copiado</span>
         <span data-word="selectAndCopy">Seleccionar y copiar</span>
@@ -115,7 +115,7 @@
     <ul>
         <li><strong>Un SDK de .NET para los proyectos que abra, .NET 8 o posterior</strong>, desde <a href="https://learn.microsoft.com/dotnet/core/install/linux">los paquetes para Linux o el script de instalación de Microsoft</a>, con <code>dotnet</code> en su PATH (o <code>DOTNET_ROOT</code> indicando su carpeta). Passenger compila y ejecuta sus proyectos con él, y sin uno le dice lo que falta e instala uno en un paso en cuanto usted acepta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye.</li>
         <li><strong>Git</strong>, las bibliotecas de X11 y fontconfig, y una fuente, que la mayoría de los escritorios ya tienen. Passenger incluye sus propias fuentes, Inter para la ventana y JetBrains Mono para el código, y dibuja los caracteres que les faltan (otras escrituras, muchos símbolos, emoji) con las fuentes que enumera fontconfig. En un escritorio Wayland, Passenger se ejecuta mediante XWayland.</li>
-        <li><strong>Node.js</strong>, o <a href="https://bun.sh/">Bun</a> para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML). El paquete de su distribución puede ser más antiguo; <a href="https://nodejs.org/en/download">nodejs.org</a> tiene los actuales, y Configuración &rsaquo; Lenguajes y marcos &rsaquo; Web puede indicar cuál usar.</li>
+        <li><strong>Node.js</strong>, o <a href="https://bun.sh/">Bun</a> para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML). El paquete de su distribución puede ser más antiguo; <a href="https://nodejs.org/en/download">nodejs.org</a> tiene los actuales, y Configuración | Lenguajes y marcos | Web puede indicar cuál usar.</li>
         <li><strong>WebKitGTK 4.1</strong>, solo para la vista previa de HTML, que avisa cuando falta.</li>
         <li><strong>Un equipo x64 para aplicaciones Android</strong>, que .NET compila en Linux x64 pero no en Arm64; Passenger instala el SDK de Android y un JDK en cuanto usted acepta.</li>
     </ul>
@@ -144,12 +144,12 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 <pre>passenger-ide ~/src/MySolution</pre>
     <p>El comando es <code>passenger-ide</code>, como en Windows y macOS, para que nunca choque con el <code>passenger</code> de Phusion Passenger. Una instalación anterior a ese nombre ve su enlace <code>passenger</code> movido al nuevo nombre; cualquier otro <code>passenger</code> se deja como está.</p>
 
-    <p>La barra de herramientas es la barra de título de la ventana, como en Windows y macOS, con los botones de la ventana a la derecha. Para tener en su lugar la barra de título de su gestor de ventanas, desactive Configuración &rsaquo; Apariencia &rsaquo; Diseño &rsaquo; Combinar el menú principal con el título de la ventana. Con WSL y con gestores de ventanas en mosaico, se queda la del gestor de ventanas.</p>
+    <p>La barra de herramientas es la barra de título de la ventana, como en Windows y macOS, con los botones de la ventana a la derecha. Para tener en su lugar la barra de título de su gestor de ventanas, desactive Configuración | Apariencia | Diseño | Combinar el menú principal con el título de la ventana. Con WSL y con gestores de ventanas en mosaico, se queda la del gestor de ventanas.</p>
 
     <p>Con Orca, Passenger lee la línea donde está el cursor en el editor de código y el terminal; <a href="/es/accessibility">Accesibilidad</a> dice lo que recibe el lector de pantalla de cada sistema.</p>
 
     <h2>Actualizar</h2>
-    <p>Instalado con <code>install.sh</code>, Passenger se actualiza solo. Descarga una versión más reciente en segundo plano (Ayuda &rsaquo; Buscar actualizaciones pregunta al instante), la comprueba frente a las sumas SHA-256 de la versión y la coloca al cerrarse, o al instante con Reiniciar para actualizar, conservando su configuración. Instalado para todos, pide la contraseña de un administrador donde su escritorio puede pedirla, o le da el comando que debe ejecutar. La versión reemplazada se conserva hasta que se inicia la nueva.</p>
+    <p>Instalado con <code>install.sh</code>, Passenger se actualiza solo. Descarga una versión más reciente en segundo plano (Ayuda | Buscar actualizaciones pregunta al instante), la comprueba frente a las sumas SHA-256 de la versión y la coloca al cerrarse, o al instante con Reiniciar para actualizar, conservando su configuración. Instalado para todos, pide la contraseña de un administrador donde su escritorio puede pedirla, o le da el comando que debe ejecutar. La versión reemplazada se conserva hasta que se inicia la nueva.</p>
     <p>Ejecutado desde donde se descomprimió su archivo, Passenger solo avisa de que hay una versión más reciente y enlaza el archivo para su equipo: descomprímalo en su lugar, o instálelo. Una copia que instaló su gestor de paquetes la actualiza él.</p>
     <p>Para llevar Passenger en una memoria USB o mantenerlo aparte, cree una carpeta llamada <code>data</code> en la carpeta <code>passenger</code> descomprimida, junto a su lanzador. Esa copia pasa a ser portátil: guarda su configuración, su diseño, sus carpetas de confianza y su historial en <code>data</code>, nunca en su carpeta personal, no agrega nada a su menú ni a sus archivos recientes, y avisa cuando sale una versión sin reemplazarse a sí misma.</p>
 
@@ -172,7 +172,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         <li><strong>Iniciado desde el menú de aplicaciones, Passenger no encuentra <code>dotnet</code> ni <code>git</code>:</strong> toma el PATH que establece su shell de inicio de sesión, como lo haría un terminal, así que agregue sus carpetas a él en el perfil de su shell (<code>~/.profile</code>, <code>~/.bashrc</code> o <code>~/.zshrc</code>), o establezca allí <code>DOTNET_ROOT</code>.</li>
         <li><strong>Los cambios hechos fuera de Passenger no se ven:</strong> las supervisiones de inotify que comparten sus programas se han agotado. Passenger lo dice cuando ocurre, con el comando que sube el límite.</li>
         <li><strong>Asociar al proceso se rechaza:</strong> la mayoría de las distribuciones solo dejan que un depurador se asocie a sus propios procesos hijos. Depurar un programa que inicia Passenger funciona tal cual; para asociarse a uno que no inició, permítalo hasta el próximo reinicio con <code>sudo sysctl kernel.yama.ptrace_scope=0</code>.</li>
-        <li><strong>Para informar de un problema,</strong> Ayuda &rsaquo; Mostrar registro en el administrador de archivos abre los registros de Passenger, en <code>~/.local/share/Passenger/logs</code>; el <code>passenger.log</code> de allí dice qué salió mal.</li>
+        <li><strong>Para informar de un problema,</strong> Ayuda | Mostrar registro en el administrador de archivos abre los registros de Passenger, en <code>~/.local/share/Passenger/logs</code>; el <code>passenger.log</code> de allí dice qué salió mal.</li>
     </ul>
 </main>
 <footer>

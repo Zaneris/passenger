@@ -273,7 +273,7 @@ uses for branch.
 | font, font size | tipo di carattere, dimensioni del carattere |  |  |
 | display scale | scala di visualizzazione |  |  |
 | high contrast | contrasto elevato |  |  |
-| language | lingua |  | the language a person reads (Settings › Language) |
+| language | lingua |  | the language a person reads (Settings \| General \| Language) |
 | programming language | linguaggio |  | C#, XAML, GDScript |
 | system | sistema |  | as in "System follows your system's languages" |
 

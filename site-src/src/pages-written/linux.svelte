@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger on Linux: install the free C# and .NET IDE";
     export const description = "How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -32,7 +32,7 @@
         <li><strong>Node.js</strong>, or <a href="https://bun.sh/">Bun</a> for a
             folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or
             later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; <a href="https://nodejs.org/en/download">nodejs.org</a>
-            has current ones, and Settings › Languages and Frameworks › Web can name the one to use.</li>
+            has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</li>
         <li><strong>WebKitGTK 4.1</strong>, only for the HTML preview, which says so where it's missing.</li>
         <li><strong>An x64 machine for Android apps</strong>, which .NET builds on x64 Linux but not on Arm64; Passenger
             installs the Android SDK and a JDK once you agree.</li>
@@ -71,7 +71,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
         new name; any other <code>passenger</code> is left as it is.</p>
 
     <p>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have
-        your window manager's own title bar instead, turn off Settings › Appearance › Layout › Merge main menu with
+        your window manager's own title bar instead, turn off Settings | Appearance | Layout | Merge main menu with
         window title. Under WSL and tiling window managers, the window manager's stays.</p>
 
     <p>With Orca, Passenger reads the line the caret is on in the code editor and the terminal;
@@ -79,7 +79,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 
     <h2>Updating</h2>
     <p>Installed with <code>install.sh</code>, Passenger updates itself. It downloads a newer release in the background
-        (Help › Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place
+        (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place
         as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an
         administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is
         kept until the new one starts.</p>
@@ -128,7 +128,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         <li><strong>Attach to Process is refused:</strong> most distributions only let a debugger attach to its own child
             processes. Debugging a program Passenger starts works as it is; to attach to one it did not start, allow it
             until the next restart with <code>sudo sysctl kernel.yama.ptrace_scope=0</code>.</li>
-        <li><strong>To report a problem,</strong> Help › Show Log in File Manager opens Passenger's logs, in
+        <li><strong>To report a problem,</strong> Help | Show Log in File Manager opens Passenger's logs, in
             <code>~/.local/share/Passenger/logs</code>; <code>passenger.log</code> there says what went wrong.</li>
     </ul>
 </main>

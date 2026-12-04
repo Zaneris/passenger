@@ -273,7 +273,7 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | font, font size | fuente, tamaño de fuente |  |  |
 | display scale | escala de pantalla |  |  |
 | high contrast | contraste alto |  |  |
-| language | idioma |  | the language a person reads (Settings › Language) |
+| language | idioma |  | the language a person reads (Settings \| General \| Language) |
 | programming language | lenguaje |  | C#, XAML, GDScript |
 | system | sistema |  | as in "System follows your system's languages" |
 

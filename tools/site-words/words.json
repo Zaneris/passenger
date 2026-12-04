@@ -14,7 +14,7 @@
  "downloadFor": {"en": "Download <small>for {label}</small>", "note": "site.js: the Download button for the visitor's system; {label} a system and processor as written (macOS, Apple Silicon)", "script": true},
  "linuxNext": {"en": "Then see <a href=\"/linux\">how to install on Linux</a>. <a href=\"#download\">Other systems</a>.", "note": "site.js: under the Download button for Linux", "script": true},
  "otherSystems": {"en": "<a href=\"#download\">Other systems and architectures</a>", "note": "site.js: under the Download button", "script": true},
- "armOrX64": {"en": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems</a>", "note": "site.js: under the two Windows Download buttons where the browser did not tell the processor; Settings › System › About as Windows names them in the language", "script": true},
+ "armOrX64": {"en": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings | System | About says which. <a href=\"#download\">Other systems</a>", "note": "site.js: under the two Windows Download buttons where the browser did not tell the processor; Settings | System | About as Windows names them in the language", "script": true},
  "copy": {"en": "Copy", "note": "site.js: a button beside a setup command or path on the agents page", "script": true},
  "copied": {"en": "Copied", "note": "site.js: the Copy button for a moment once it copied", "script": true},
  "selectAndCopy": {"en": "Select and copy", "note": "site.js: the Copy button where the browser refused to copy", "script": true},

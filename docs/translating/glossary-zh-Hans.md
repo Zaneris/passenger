@@ -272,7 +272,7 @@ takes it off by that character); never …… or ...
 | font, font size | 字体, 字号 |  |  |
 | display scale | 显示缩放 |  |  |
 | high contrast | 高对比度 |  |  |
-| language | 语言 |  | the language a person reads (Settings › Language) |
+| language | 语言 |  | the language a person reads (Settings \| General \| Language) |
 | programming language | 语言 |  | C#, XAML, GDScript |
 | system | 系统 |  | as in "System follows your system's languages" |
 

@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.";
-    export const modified = "2026-12-02";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Sections",
         links: [
@@ -889,7 +889,7 @@
                         <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
                     </ul>
                     <p class="note">Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About
-                        This Mac says which). Drag Passenger onto Applications, then choose Tools › Add the
+                        This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the
                         passenger-ide Command… for its <code>passenger-ide</code> command in a terminal. Or
                         install it with Homebrew, <code>brew install passenger-ide</code>, which puts the command
                         on your PATH too. Each new release downloads in the background and installs as Passenger
@@ -902,7 +902,7 @@
                         <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">installer</span></a></li>
                     </ul>
                     <p class="note">Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or
-                        AMD (Settings › System › About says which). Installs for you alone, with no
+                        AMD (Settings | System | About says which). Installs for you alone, with no
                         administrator, and puts the <code>passenger-ide</code> command on your Path. Each new release
                         downloads in the background and installs as Passenger closes.</p>
                 </div>

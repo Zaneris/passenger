@@ -274,7 +274,7 @@ postposition after it. Where an argument's gender would change a verb, prefer a 
 | font, font size | ਫੌਂਟ, ਫੌਂਟ ਆਕਾਰ | translit |  |
 | display scale | ਡਿਸਪਲੇ ਸਕੇਲ | translit |  |
 | high contrast | ਉੱਚ ਕੰਟ੍ਰਾਸਟ |  |  |
-| language | ਭਾਸ਼ਾ |  | the language a person reads (Settings › Language) |
+| language | ਭਾਸ਼ਾ |  | the language a person reads (Settings \| General \| Language) |
 | programming language | ਪ੍ਰੋਗਰਾਮਿੰਗ ਭਾਸ਼ਾ | translit | C#, XAML, GDScript |
 | system | ਸਿਸਟਮ | translit | as in "System follows your system's languages" |
 

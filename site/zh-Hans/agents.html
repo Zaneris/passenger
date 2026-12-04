@@ -62,7 +62,7 @@
         <span data-word="downloadFor">下载 <small>适用于 {label}</small></span>
         <span data-word="linuxNext">然后查看<a href="/zh-Hans/linux">如何在 Linux 上安装</a>。<a href="#download">其他系统</a>。</span>
         <span data-word="otherSystems"><a href="#download">其他系统和架构</a></span>
-        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
+        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” | “系统” | “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
         <span data-word="copy">复制</span>
         <span data-word="copied">已复制</span>
         <span data-word="selectAndCopy">选择并复制</span>
@@ -189,7 +189,7 @@
                 <div>
                     <h3><code>--mcp-attach</code>：你的窗口</h3>
                     <p>代理会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：代理一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</p>
-                    <p>窗口在让代理进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” &rsaquo;“代理” &rsaquo;“启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示代理传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到代理断开。打算进行多项修改的代理可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知代理。</p>
+                    <p>窗口在让代理进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “代理” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示代理传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到代理断开。打算进行多项修改的代理可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知代理。</p>
                 </div>
                 <div>
                     <h3><code>--mcp 文件夹</code>：它自己的</h3>
@@ -205,7 +205,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>进行设置</h2>
-                <p>最快的方法：Passenger 的“设置” &rsaquo;“代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</p>
+                <p>最快的方法：Passenger 的“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
@@ -231,7 +231,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>在 Settings &rsaquo; Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 <code>--mcp-attach</code> 后面写明工作文件夹：</p>
+                    <p>在 Settings | Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 <code>--mcp-attach</code> 后面写明工作文件夹：</p>
 <pre>{
   "mcpServers": {
     "passenger": {
@@ -254,7 +254,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Codex 桌面应用</summary>
-                    <p>在 Settings &rsaquo; MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
+                    <p>在 Settings | MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
                 </details>
                 <details class="client">
                     <summary>OpenCode</summary>

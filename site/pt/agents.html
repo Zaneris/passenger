@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Baixar <small>para {label}</small></span>
         <span data-word="linuxNext">Depois veja <a href="/pt/linux">como instalar no Linux</a>. <a href="#download">Outros sistemas</a>.</span>
         <span data-word="otherSystems"><a href="#download">Outros sistemas e arquiteturas</a></span>
-        <span data-word="armOrX64">Arm64 para um PC com processador Arm, como um Snapdragon; x64 para um com Intel ou AMD. Configurações &rsaquo; Sistema &rsaquo; Sobre diz qual. <a href="#download">Outros sistemas</a></span>
+        <span data-word="armOrX64">Arm64 para um PC com processador Arm, como um Snapdragon; x64 para um com Intel ou AMD. Configurações | Sistema | Sobre diz qual. <a href="#download">Outros sistemas</a></span>
         <span data-word="copy">Copiar</span>
         <span data-word="copied">Copiado</span>
         <span data-word="selectAndCopy">Selecionar e copiar</span>
@@ -189,7 +189,7 @@
                 <div>
                     <h3><code>--mcp-attach</code>: sua janela</h3>
                     <p>O agente entra na janela do Passenger que você abriu sobre a pasta em que ele trabalha. Os pontos de interrupção e as paradas dele aparecem no seu editor, as execuções na sua janela Execução, e a barra de status diz o que ele está fazendo. Configure antes mesmo de o Passenger estar rodando: o agente tem as ferramentas desde o início, e a primeira chamada dele abre a pasta no Passenger, iniciando-o se precisar. Ele nunca entra em uma janela de outra pasta, e as ferramentas dele só alcançam a pasta que você abriu e, depois que você confia nela, os projetos que a solução dela lista ao lado.</p>
-                    <p>A janela pergunta antes de deixar um agente entrar, por um socket na pasta do seu próprio usuário: Permitir, Não permitir ou Sempre para esta pasta (ou ative Configurações &rsaquo; Agentes &rsaquo; Habilitar Servidor MCP). De qualquer forma, o Passenger pergunta antes de cada chamada a uma ferramenta que altera algo, executa código em um programa em pausa ou abre outra pasta na sua janela, mostrando o que o agente passou: Permitir Uma Vez para aquela chamada, ou Permitir nesta Sessão para cada chamada daquela ferramenta até o agente desconectar. Um agente prestes a fazer várias alterações pode pedir uma vez por todas as ferramentas, que Permitir nesta Sessão deixa usar sem perguntar até ele desconectar; Negar faz cada ferramenta continuar perguntando. Uma pergunta que ninguém responde fecha depois de dois minutos, e o agente fica sabendo.</p>
+                    <p>A janela pergunta antes de deixar um agente entrar, por um socket na pasta do seu próprio usuário: Permitir, Não permitir ou Sempre para esta pasta (ou ative Configurações | Agentes | Habilitar Servidor MCP). De qualquer forma, o Passenger pergunta antes de cada chamada a uma ferramenta que altera algo, executa código em um programa em pausa ou abre outra pasta na sua janela, mostrando o que o agente passou: Permitir Uma Vez para aquela chamada, ou Permitir nesta Sessão para cada chamada daquela ferramenta até o agente desconectar. Um agente prestes a fazer várias alterações pode pedir uma vez por todas as ferramentas, que Permitir nesta Sessão deixa usar sem perguntar até ele desconectar; Negar faz cada ferramenta continuar perguntando. Uma pergunta que ninguém responde fecha depois de dois minutos, e o agente fica sabendo.</p>
                 </div>
                 <div>
                     <h3><code>--mcp PASTA</code>: uma só dele</h3>
@@ -205,7 +205,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Configure</h2>
-                <p>O jeito mais rápido: Configurações &rsaquo; Agentes do Passenger mostra a configuração de cada agente com o caminho da sua cópia já preenchido, cada uma com um botão Copiar. O agente inicia o Passenger de onde ele está instalado:</p>
+                <p>O jeito mais rápido: Configurações | Agentes do Passenger mostra a configuração de cada agente com o caminho da sua cópia já preenchido, cada uma com um botão Copiar. O agente inicia o Passenger de onde ele está instalado:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
@@ -231,7 +231,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>Em Settings &rsaquo; Developer, escolha Edit Config, adicione o Passenger e reinicie o Claude. O Claude Desktop o inicia fora das suas pastas, então indique a pasta de trabalho depois de <code>--mcp-attach</code>:</p>
+                    <p>Em Settings | Developer, escolha Edit Config, adicione o Passenger e reinicie o Claude. O Claude Desktop o inicia fora das suas pastas, então indique a pasta de trabalho depois de <code>--mcp-attach</code>:</p>
 <pre>{
   "mcpServers": {
     "passenger": {
@@ -254,7 +254,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Aplicativo para desktop do Codex</summary>
-                    <p>Em Settings &rsaquo; MCP servers, escolha Add server, dê o nome <code>passenger</code>, escolha STDIO, informe o caminho do Passenger como comando e <code>--mcp-attach</code> como argumento, salve e escolha Restart. O aplicativo e o Codex CLI compartilham as configurações, então adicionar em um adiciona nos dois.</p>
+                    <p>Em Settings | MCP servers, escolha Add server, dê o nome <code>passenger</code>, escolha STDIO, informe o caminho do Passenger como comando e <code>--mcp-attach</code> como argumento, salve e escolha Restart. O aplicativo e o Codex CLI compartilham as configurações, então adicionar em um adiciona nos dois.</p>
                 </details>
                 <details class="client">
                     <summary>OpenCode</summary>

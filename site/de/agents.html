@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Download <small>für {label}</small></span>
         <span data-word="linuxNext">Dann lesen Sie, <a href="/de/linux">wie Sie unter Linux installieren</a>. <a href="#download">Andere Systeme</a>.</span>
         <span data-word="otherSystems"><a href="#download">Andere Systeme und Architekturen</a></span>
-        <span data-word="armOrX64">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href="#download">Andere Systeme</a></span>
+        <span data-word="armOrX64">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen | System | Info sagt es Ihnen. <a href="#download">Andere Systeme</a></span>
         <span data-word="copy">Kopieren</span>
         <span data-word="copied">Kopiert</span>
         <span data-word="selectAndCopy">Markieren und kopieren</span>
@@ -189,7 +189,7 @@
                 <div>
                     <h3><code>--mcp-attach</code>: Ihr Fenster</h3>
                     <p>Der Agent schließt sich dem Passenger-Fenster an, das Sie über dem Ordner geöffnet haben, in dem er arbeitet. Seine Haltepunkte und Halts erscheinen in Ihrem Editor, seine Läufe in Ihrem Fenster „Ausführen“, und die Statusleiste nennt, was er gerade tut. Richten Sie ihn ein, bevor Passenger überhaupt läuft: Der Agent hat seine Tools von Anfang an, und sein erster Aufruf öffnet den Ordner in Passenger und startet es bei Bedarf. Er schließt sich nie einem Fenster über einem anderen Ordner an, und seine Tools erreichen nur den Ordner, den Sie geöffnet haben, und – sobald Sie ihm vertrauen – die Projekte, die seine Projektmappe daneben nennt.</p>
-                    <p>Das Fenster fragt, bevor es einen Agenten hereinlässt, über einen Socket im Ordner Ihres eigenen Benutzers: Zulassen, Nicht zulassen oder Immer für diesen Ordner (oder schalten Sie Einstellungen &rsaquo; Agenten &rsaquo; MCP-Server aktivieren ein). In jedem Fall fragt Passenger Sie vor jedem Aufruf eines Tools, das etwas ändert, Code in einem angehaltenen Programm ausführt oder einen anderen Ordner in Ihrem Fenster öffnet, und zeigt, was der Agent übergeben hat: „Einmal zulassen“ für diesen Aufruf oder „Für diese Sitzung zulassen“ für jeden Aufruf dieses Tools, bis sich der Agent trennt. Ein Agent, der mehrere Änderungen vorhat, kann einmal für alle Tools fragen, die er mit „Für diese Sitzung zulassen“ ungefragt nutzen darf, bis er sich trennt; „Verweigern“ lässt jedes Tool weiter fragen. Eine Frage, die niemand beantwortet, schließt sich nach zwei Minuten, und der Agent erfährt es.</p>
+                    <p>Das Fenster fragt, bevor es einen Agenten hereinlässt, über einen Socket im Ordner Ihres eigenen Benutzers: Zulassen, Nicht zulassen oder Immer für diesen Ordner (oder schalten Sie Einstellungen | Agenten | MCP-Server aktivieren ein). In jedem Fall fragt Passenger Sie vor jedem Aufruf eines Tools, das etwas ändert, Code in einem angehaltenen Programm ausführt oder einen anderen Ordner in Ihrem Fenster öffnet, und zeigt, was der Agent übergeben hat: „Einmal zulassen“ für diesen Aufruf oder „Für diese Sitzung zulassen“ für jeden Aufruf dieses Tools, bis sich der Agent trennt. Ein Agent, der mehrere Änderungen vorhat, kann einmal für alle Tools fragen, die er mit „Für diese Sitzung zulassen“ ungefragt nutzen darf, bis er sich trennt; „Verweigern“ lässt jedes Tool weiter fragen. Eine Frage, die niemand beantwortet, schließt sich nach zwei Minuten, und der Agent erfährt es.</p>
                 </div>
                 <div>
                     <h3><code>--mcp ORDNER</code>: ein eigenes</h3>
@@ -205,7 +205,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Einrichten</h2>
-                <p>Der schnellste Weg: Einstellungen &rsaquo; Agenten in Passenger zeigt die Einrichtung jedes Agenten mit dem Pfad Ihrer eigenen Kopie, jeweils mit einer Schaltfläche zum Kopieren. Der Agent startet Passenger von dort, wo es installiert ist:</p>
+                <p>Der schnellste Weg: Einstellungen | Agenten in Passenger zeigt die Einrichtung jedes Agenten mit dem Pfad Ihrer eigenen Kopie, jeweils mit einer Schaltfläche zum Kopieren. Der Agent startet Passenger von dort, wo es installiert ist:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
@@ -231,7 +231,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>Wählen Sie unter Settings &rsaquo; Developer „Edit Config“, fügen Sie Passenger hinzu und starten Sie Claude neu. Claude Desktop startet es in keinem Ihrer Ordner, also nennen Sie den Arbeitsordner nach <code>--mcp-attach</code>:</p>
+                    <p>Wählen Sie unter Settings | Developer „Edit Config“, fügen Sie Passenger hinzu und starten Sie Claude neu. Claude Desktop startet es in keinem Ihrer Ordner, also nennen Sie den Arbeitsordner nach <code>--mcp-attach</code>:</p>
 <pre>{
   "mcpServers": {
     "passenger": {
@@ -254,7 +254,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Codex-Desktop-App</summary>
-                    <p>Wählen Sie unter Settings &rsaquo; MCP servers „Add server“, nennen Sie ihn <code>passenger</code>, wählen Sie STDIO, geben Sie den Pfad zu Passenger als Befehl und <code>--mcp-attach</code> als Argument an, speichern Sie und wählen Sie „Restart“. Die App und die Codex CLI teilen ihre Einstellungen, ein Eintrag in einer gilt also für beide.</p>
+                    <p>Wählen Sie unter Settings | MCP servers „Add server“, nennen Sie ihn <code>passenger</code>, wählen Sie STDIO, geben Sie den Pfad zu Passenger als Befehl und <code>--mcp-attach</code> als Argument an, speichern Sie und wählen Sie „Restart“. Die App und die Codex CLI teilen ihre Einstellungen, ein Eintrag in einer gilt also für beide.</p>
                 </details>
                 <details class="client">
                     <summary>OpenCode</summary>

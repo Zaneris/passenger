@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: debug .NET in Docker Compose and Aspire, free";
     export const description = "Debug, Hot Reload and profile every .NET service of a Docker Compose file, a Dockerfile or an Aspire AppHost, in a free and open-source IDE.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -138,7 +138,7 @@
                 </Card>
                 <Card title="Its containers go with it">
                     <p>The containers an AppHost makes are listed under it in the Containers window and removed with the run,
-                        however it ends. A container you made Persistent stays yours. Add › Aspire Orchestration adds
+                        however it ends. A container you made Persistent stays yours. Add | Aspire Orchestration adds
                         an AppHost to a solution that has none.</p>
                 </Card>
             </div>

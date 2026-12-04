@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Scarica <small>per {label}</small></span>
         <span data-word="linuxNext">Poi vedi <a href="/it/linux">come installarlo su Linux</a>. <a href="#download">Altri sistemi</a>.</span>
         <span data-word="otherSystems"><a href="#download">Altri sistemi e architetture</a></span>
-        <span data-word="armOrX64">Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href="#download">Altri sistemi</a></span>
+        <span data-word="armOrX64">Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni | Sistema | Informazioni sul sistema lo indica. <a href="#download">Altri sistemi</a></span>
         <span data-word="copy">Copia</span>
         <span data-word="copied">Copiato</span>
         <span data-word="selectAndCopy">Seleziona e copia</span>
@@ -189,7 +189,7 @@
                 <div>
                     <h3><code>--mcp-attach</code>: la tua finestra</h3>
                     <p>L’agente si unisce alla finestra di Passenger che hai aperto sulla cartella in cui lavora. I suoi punti di interruzione e le sue soste compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Si configura ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su un’altra cartella, e i suoi strumenti raggiungono solo la cartella aperta e, una volta considerata attendibile, i progetti che la sua soluzione indica accanto.</p>
-                    <p>La finestra chiede prima di far entrare un agente, tramite un socket nella cartella del tuo utente: Consenti, Non consentire o Sempre per questa cartella (oppure attiva Impostazioni &rsaquo; Agenti &rsaquo; Abilita server MCP). In ogni caso, Passenger chiede prima di ogni chiamata a uno strumento che modifica qualcosa, esegue codice in un programma in pausa o apre un’altra cartella nella tua finestra, mostrando ciò che l’agente gli ha passato: Consenti una volta per quella chiamata, o Consenti per questa sessione per ogni chiamata a quello strumento finché l’agente non si disconnette. Un agente che sta per fare diverse modifiche può chiedere una sola volta per tutti gli strumenti, che Consenti per questa sessione gli lascia usare senza chiedere finché non si disconnette; Nega fa sì che ogni strumento continui a chiedere. Una domanda senza risposta si chiude dopo due minuti, e l’agente ne viene informato.</p>
+                    <p>La finestra chiede prima di far entrare un agente, tramite un socket nella cartella del tuo utente: Consenti, Non consentire o Sempre per questa cartella (oppure attiva Impostazioni | Agenti | Abilita server MCP). In ogni caso, Passenger chiede prima di ogni chiamata a uno strumento che modifica qualcosa, esegue codice in un programma in pausa o apre un’altra cartella nella tua finestra, mostrando ciò che l’agente gli ha passato: Consenti una volta per quella chiamata, o Consenti per questa sessione per ogni chiamata a quello strumento finché l’agente non si disconnette. Un agente che sta per fare diverse modifiche può chiedere una sola volta per tutti gli strumenti, che Consenti per questa sessione gli lascia usare senza chiedere finché non si disconnette; Nega fa sì che ogni strumento continui a chiedere. Una domanda senza risposta si chiude dopo due minuti, e l’agente ne viene informato.</p>
                 </div>
                 <div>
                     <h3><code>--mcp CARTELLA</code>: una sua</h3>
@@ -205,7 +205,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Configurarlo</h2>
-                <p>La via più rapida: Impostazioni &rsaquo; Agenti di Passenger mostra la configurazione di ogni agente con il percorso della tua copia già inserito, ciascuna con un pulsante Copia. L’agente avvia Passenger da dove è installato:</p>
+                <p>La via più rapida: Impostazioni | Agenti di Passenger mostra la configurazione di ogni agente con il percorso della tua copia già inserito, ciascuna con un pulsante Copia. L’agente avvia Passenger da dove è installato:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
@@ -231,7 +231,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>In Settings &rsaquo; Developer, scegli Edit Config, aggiungi Passenger e riavvia Claude. Claude Desktop lo avvia fuori dalle tue cartelle, quindi indica quella in cui lavorare dopo <code>--mcp-attach</code>:</p>
+                    <p>In Settings | Developer, scegli Edit Config, aggiungi Passenger e riavvia Claude. Claude Desktop lo avvia fuori dalle tue cartelle, quindi indica quella in cui lavorare dopo <code>--mcp-attach</code>:</p>
 <pre>{
   "mcpServers": {
     "passenger": {
@@ -254,7 +254,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>App desktop di Codex</summary>
-                    <p>In Settings &rsaquo; MCP servers, scegli Add server, chiamalo <code>passenger</code>, scegli STDIO, indica il percorso di Passenger come comando e <code>--mcp-attach</code> come argomento, poi salva e scegli Restart. L’app e la Codex CLI condividono le impostazioni, quindi aggiungerlo in una lo aggiunge a entrambe.</p>
+                    <p>In Settings | MCP servers, scegli Add server, chiamalo <code>passenger</code>, scegli STDIO, indica il percorso di Passenger come comando e <code>--mcp-attach</code> come argomento, poi salva e scegli Restart. L’app e la Codex CLI condividono le impostazioni, quindi aggiungerlo in una lo aggiunge a entrambe.</p>
                 </details>
                 <details class="client">
                     <summary>OpenCode</summary>

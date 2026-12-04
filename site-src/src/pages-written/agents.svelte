@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: a C# and .NET MCP server for coding agents";
     export const description = "Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -123,7 +123,7 @@
                         and its tools reach only the folder you have open and, once you trust it, the projects its solution
                         names beside it.</p>
                     <p>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't
-                        allow, or Always for this folder (or turn on Settings › Agents › Enable MCP
+                        allow, or Always for this folder (or turn on Settings | Agents | Enable MCP
                         Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code
                         in a paused program or opens another folder in your window, showing what the agent gave it: Allow
                         Once for that call, or Allow for This Session for every call of that tool until the agent
@@ -149,7 +149,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Set it up</h2>
-                <p>The quickest way in: Passenger's Settings › Agents shows each agent's setup with your copy's own
+                <p>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own
                     path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
@@ -177,7 +177,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>In Settings › Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
+                    <p>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
                         starts it in no folder of yours, so name the one to work in after <code>--mcp-attach</code>:</p>
 <pre>{`{
   "mcpServers": {
@@ -201,7 +201,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Codex desktop app</summary>
-                    <p>In Settings › MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
+                    <p>In Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
                         Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
                         Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
                 </details>

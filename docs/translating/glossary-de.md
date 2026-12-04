@@ -275,7 +275,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | font, font size | Schriftart, Schriftgrad |  |  |
 | display scale | Anzeigeskalierung |  |  |
 | high contrast | hoher Kontrast |  |  |
-| language | Sprache |  | the language a person reads (Settings › Language) |
+| language | Sprache |  | the language a person reads (Settings \| General \| Language) |
 | programming language | Sprache |  | C#, XAML, GDScript |
 | system | System |  | as in "System follows your system's languages" |
 

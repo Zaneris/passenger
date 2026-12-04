@@ -274,7 +274,7 @@ glossary; *commit*, *cherry-pick*, *rebase*, *diff* and *thread* stay as French 
 | font, font size | police, taille de police |  |  |
 | display scale | échelle d’affichage |  |  |
 | high contrast | contraste élevé |  |  |
-| language | langue |  | the language a person reads (Settings › Language) |
+| language | langue |  | the language a person reads (Settings \| General \| Language) |
 | programming language | langage |  | C#, XAML, GDScript |
 | system | système |  | as in "System follows your system's languages" |
 

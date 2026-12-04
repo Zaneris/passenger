@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger in your language: a free C# IDE in nine languages";
     export const description = "Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi.";
-    export const modified = "2026-12-02";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -89,7 +89,7 @@
                         to English.</p>
                 </Card>
                 <Card title="Or the one you choose">
-                    <p>Settings › General › Language lists each language named in itself and in yours, and a
+                    <p>Settings | General | Language lists each language named in itself and in yours, and a
                         change shows at once in every window, with no restart.</p>
                 </Card>
                 <Card title="Words that read whole">

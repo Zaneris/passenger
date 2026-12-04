@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger for Godot 4: a free C# and GDScript IDE";
     export const description = "A free, open-source IDE for Godot 4 games in C# and GDScript: C# checked against your scenes, GDScript read as Godot reads it, and the running game in your code.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -151,7 +151,7 @@
 
             <div class="grid two">
                 <Card title="With Godot's editor">
-                    <p>Tools › Make Passenger Godot's Script Editor… has Godot open each script in Passenger at
+                    <p>Tools | Make Passenger Godot's Script Editor… has Godot open each script in Passenger at
                         its line, and Open in Godot Editor goes the other way. Passenger's addon has a game Godot's Play
                         starts debugged in Passenger, and lets Passenger play and stop the game in your editor.</p>
                 </Card>
@@ -192,7 +192,7 @@
             <h2>Good to know</h2>
             <ul class="limits">
                 <li><strong>Godot 4.</strong> GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds
-                    it from <code>GODOT</code>, the PATH or your applications, or where Settings › Languages and Frameworks › Godot names it,
+                    it from <code>GODOT</code>, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it,
                     and is tested on Godot 4.7 and 4.8's release candidate.</li>
                 <li><strong>The Game window</strong> takes Godot 4.4 or newer (4.5 or newer on macOS), and under Wayland it
                     needs XWayland; otherwise the game draws in a window of its own.</li>

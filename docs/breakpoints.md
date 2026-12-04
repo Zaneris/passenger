@@ -1,7 +1,7 @@
 # A file of breakpoints
 
-Run › Export Breakpoints… (or Export… in the Breakpoints window) writes a folder's line, method and CLR exception
-breakpoints to a JSON file; Run › Import Breakpoints… (or Import…) adds a file's breakpoints to the folder's, so they
+Run | Export Breakpoints… (or Export… in the Breakpoints window) writes a folder's line, method and CLR exception
+breakpoints to a JSON file; Run | Import Breakpoints… (or Import…) adds a file's breakpoints to the folder's, so they
 move to another machine, another clone of the repository, or a colleague. Import adds only what is not set already: a
 line, a method or an exception type that has a breakpoint keeps its own, and "Any exception" stays as the folder has it.
 Data and property breakpoints belong to one debugging session and are never written.
@@ -58,7 +58,7 @@ Data and property breakpoints belong to one debugging session and are never writ
 
 ## Snapshot points
 
-A snapshot point (Run › Toggle Snapshot Point, Add Snapshot Point in the gutter's menu, or Take a snapshot in a
+A snapshot point (Run | Toggle Snapshot Point, Add Snapshot Point in the gutter's menu, or Take a snapshot in a
 breakpoint's popup) reads a running program's state at a line without stopping it, through Passenger's own .NET debugger,
 in a program launched, attached to or running in a container. At each hit it takes, the debugger reads the thread's frames
 and, for its ten top frames of the user's code, their locals and arguments and their members two levels down, as a stop's
@@ -69,7 +69,7 @@ its code gives, as a property its getter computes, written …). The point's own
 frame as a watch's are, running the code they call within the time any evaluation is given. Then the program goes on: it
 was held only while the debugger read, which each snapshot says.
 
-The Debug window's Snapshots tab (Run › Snapshots) lists the folder's snapshots, the newest first, through its debugging
+The Debug window's Snapshots tab (Run | Snapshots) lists the folder's snapshots, the newest first, through its debugging
 sessions and after them; Enter or a double click shows one in Frames and Variables as a past stop, its values as they were
 then. An agent
 sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of `snapshots`.
@@ -77,8 +77,8 @@ sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of
 ## Recorded calls
 
 Every program Passenger's own .NET debugger starts records the calls of its own code from its start, so at any stop, an
-unhandled exception's included, Step Back goes back through what led there with nothing turned on. Settings › Build, Run
-and Debug › Debugger › Record calls (on at first) turns it off for work where its cost counts, and a program takes it as
+unhandled exception's included, Step Back goes back through what led there with nothing turned on. Settings | Build, Run
+and Debug | Debugger | Record calls (on at first) turns it off for work where its cost counts, and a program takes it as
 it starts; an agent's `debug_start` with `record` false starts one recording nothing, Settings left as it is. The program
 loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust, carried under `debugger/recorder/`),
 which copies each call of the person's code into memory the debugger shares with it, inside the program and with no
@@ -154,7 +154,7 @@ wrote; past them the methods holding the most moments let their oldest go first,
 lambda called thousands of times leaves every call of a method called a few times (the service method that ran the
 query, the request before) within reach, which its timeline says.
 
-At a stop, Run › Step Back Over, Step Back Into and Step Back Out, and Step Forward Over, Into and Out (or `debug_step`'s
+At a stop, Run | Step Back Over, Step Back Into and Step Back Out, and Step Forward Over, Into and Out (or `debug_step`'s
 `back` and `forward` before `over`, `into` or `out`), go through the moments of the run the stop is in: its thread's, and
 an async call's on whichever thread it went on on. A call and its return stand at the call's depth, what ran inside it
 deeper: Into goes to the moment beside the one shown, Over to the nearest at its depth or shallower, past a call's
@@ -182,7 +182,7 @@ in, with its arguments as they were (actions Find Action and an agent's `ide_act
 statement, the stop is the throw, showing the frame's values as it was thrown: there Step Back to the Throw greys saying
 so, and from a moment stepped back to it shows the throw's.
 
-While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
+While a program records, the Debug window's Timeline (Run | Timeline) stands in the Debugger tab beside the frames and
 values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists
 every recorded call of the method the caret is in, a lambda's or a local function's own where it is in one, named as its
 frames name it (a moment's menu has Show Calls of This Method for another's), a row
@@ -218,5 +218,5 @@ char, a number, an enum, a decimal or a string, or a nullable of one, in an asyn
 its state machine's (but for null set to one there, which is also how the compiler clears it); a struct of another kind, an
 object made, a call's result and anything read through a reference given away is not. A condition only a call could answer (a method, a
 property with a body) leaves the rest of the method as it is, never guessed. It is read again at every stop and step and
-cleared once the program runs on; Settings › Build, Run and Debug › Debugger's Gray the code a stop won't run turns it off. An agent's `debug_state`
+cleared once the program runs on; Settings | Build, Run and Debug | Debugger's Gray the code a stop won't run turns it off. An agent's `debug_state`
 names the lines in `wontRun` and the values in `valuesAhead`.

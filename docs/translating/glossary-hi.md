@@ -273,7 +273,7 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | font, font size | फ़ॉन्ट, फ़ॉन्ट आकार | translit |  |
 | display scale | डिस्प्ले स्केल | translit |  |
 | high contrast | उच्च कॉन्ट्रास्ट |  |  |
-| language | भाषा |  | the language a person reads (Settings › Language) |
+| language | भाषा |  | the language a person reads (Settings \| General \| Language) |
 | programming language | प्रोग्रामिंग भाषा | translit | C#, XAML, GDScript |
 | system | सिस्टम | translit | as in "System follows your system's languages" |
 

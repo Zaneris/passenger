@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger with a screen reader: accessibility in a free C# IDE";
     export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-03";
     export const nav = {
         label: "Pages",
         links: [
@@ -104,7 +104,7 @@
                     <dd>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change,
                         and as a build or a test run passes or fails, the debugger stops your program, a command fails in
                         the terminal or a save is refused. They play while a screen reader runs, or always, and Settings
-                        › Accessibility turns each on or off.</dd>
+                        | Accessibility turns each on or off.</dd>
                 </div>
             </dl>
         </section>
@@ -158,7 +158,7 @@
                     <dt>Not by color alone</dt>
                     <dd>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and
                         conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its
-                        letter. Settings › Accessibility › Colors of states lays a color-blind safe palette
+                        letter. Settings | Accessibility | Colors of states lays a color-blind safe palette
                         over any theme.</dd>
                 </div>
                 <div>
@@ -168,7 +168,7 @@
                 </div>
                 <div>
                     <dt>Larger</dt>
-                    <dd>Settings › Appearance's display scale draws the whole interface larger on top of your system's
+                    <dd>Settings | Appearance's display scale draws the whole interface larger on top of your system's
                         scaling, and the code's size and font are yours to choose.</dd>
                 </div>
                 <div>

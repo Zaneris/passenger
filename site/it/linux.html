@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Scarica <small>per {label}</small></span>
         <span data-word="linuxNext">Poi vedi <a href="/it/linux">come installarlo su Linux</a>. <a href="#download">Altri sistemi</a>.</span>
         <span data-word="otherSystems"><a href="#download">Altri sistemi e architetture</a></span>
-        <span data-word="armOrX64">Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href="#download">Altri sistemi</a></span>
+        <span data-word="armOrX64">Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni | Sistema | Informazioni sul sistema lo indica. <a href="#download">Altri sistemi</a></span>
         <span data-word="copy">Copia</span>
         <span data-word="copied">Copiato</span>
         <span data-word="selectAndCopy">Seleziona e copia</span>
@@ -115,7 +115,7 @@
     <ul>
         <li><strong>Un SDK .NET per i progetti che si aprono, .NET 8 o successivo</strong>, dai <a href="https://learn.microsoft.com/dotnet/core/install/linux">pacchetti Linux o dallo script di installazione di Microsoft</a>, con <code>dotnet</code> nel PATH (o <code>DOTNET_ROOT</code> che ne indica la cartella). Passenger compila ed esegue i progetti con esso, e se manca dice cosa manca e ne installa uno in un passaggio, previo consenso. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include.</li>
         <li><strong>Git</strong>, le librerie X11 e fontconfig, e un font, che la maggior parte dei desktop ha già. Passenger include i propri font, Inter per la finestra e JetBrains Mono per il codice, e disegna i caratteri che mancano loro (altre scritture, molti simboli, emoji) con i font elencati da fontconfig. Su un desktop Wayland, Passenger gira tramite XWayland.</li>
-        <li><strong>Node.js</strong>, o <a href="https://bun.sh/">Bun</a> per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; <a href="https://nodejs.org/en/download">nodejs.org</a> ha quelli attuali, e Impostazioni &rsaquo; Linguaggi e framework &rsaquo; Web può indicare quello da usare.</li>
+        <li><strong>Node.js</strong>, o <a href="https://bun.sh/">Bun</a> per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; <a href="https://nodejs.org/en/download">nodejs.org</a> ha quelli attuali, e Impostazioni | Linguaggi e framework | Web può indicare quello da usare.</li>
         <li><strong>WebKitGTK 4.1</strong>, solo per l’anteprima HTML, che lo segnala dove manca.</li>
         <li><strong>Un computer x64 per le app Android</strong>, che .NET compila su Linux x64 ma non su Arm64; Passenger installa l’SDK Android e un JDK previo consenso.</li>
     </ul>
@@ -144,12 +144,12 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 <pre>passenger-ide ~/src/MySolution</pre>
     <p>Il comando è <code>passenger-ide</code>, come su Windows e macOS, così non incrocia mai il <code>passenger</code> di Phusion Passenger. In un’installazione precedente a questo nome, il collegamento <code>passenger</code> viene spostato sul nuovo nome; qualsiasi altro <code>passenger</code> resta com’è.</p>
 
-    <p>La barra degli strumenti è la barra del titolo della finestra, come su Windows e macOS, con i pulsanti della finestra a destra. Per avere invece la barra del titolo del window manager, si disattiva Impostazioni &rsaquo; Aspetto &rsaquo; Layout &rsaquo; Unisci il menu principale al titolo della finestra. Con WSL e con i window manager a tile resta quella del window manager.</p>
+    <p>La barra degli strumenti è la barra del titolo della finestra, come su Windows e macOS, con i pulsanti della finestra a destra. Per avere invece la barra del titolo del window manager, si disattiva Impostazioni | Aspetto | Layout | Unisci il menu principale al titolo della finestra. Con WSL e con i window manager a tile resta quella del window manager.</p>
 
     <p>Con Orca, Passenger legge la riga in cui si trova il cursore nell’editor di codice e nel terminale; <a href="/it/accessibility">Accessibilità</a> dice cosa riceve il lettore di schermo di ogni sistema.</p>
 
     <h2>Aggiornamenti</h2>
-    <p>Installato con <code>install.sh</code>, Passenger si aggiorna da solo. Scarica una versione più recente in background (Guida &rsaquo; Controlla aggiornamenti chiede subito), la verifica rispetto ai checksum SHA-256 della versione e la mette al suo posto alla chiusura, o subito con Riavvia per aggiornare, mantenendo le impostazioni. Installato per tutti, chiede la password di un amministratore dove il desktop può chiederla, o dà il comando da eseguire. La versione sostituita viene conservata finché non si avvia quella nuova.</p>
+    <p>Installato con <code>install.sh</code>, Passenger si aggiorna da solo. Scarica una versione più recente in background (Guida | Controlla aggiornamenti chiede subito), la verifica rispetto ai checksum SHA-256 della versione e la mette al suo posto alla chiusura, o subito con Riavvia per aggiornare, mantenendo le impostazioni. Installato per tutti, chiede la password di un amministratore dove il desktop può chiederla, o dà il comando da eseguire. La versione sostituita viene conservata finché non si avvia quella nuova.</p>
     <p>Avviato da dove è stato estratto il suo archivio, Passenger si limita a segnalare che è uscita una versione più recente e collega l’archivio per il tuo computer: lo si estrae al suo posto, o lo si installa. Una copia installata dal gestore di pacchetti viene aggiornata da quest’ultimo.</p>
     <p>Per portare Passenger su una chiavetta USB o tenerlo a parte, si crea una cartella chiamata <code>data</code> nella cartella <code>passenger</code> estratta, accanto al suo launcher. Quella copia diventa portatile: conserva impostazioni, layout, cartelle attendibili e cronologia in <code>data</code>, mai nella cartella home, non aggiunge nulla al menu né ai file recenti, e segnala una nuova versione senza sostituirsi da sola.</p>
 
@@ -172,7 +172,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         <li><strong>Avviato dal menu delle applicazioni, Passenger non trova <code>dotnet</code> o <code>git</code>:</strong> prende il PATH impostato dalla shell di login, come farebbe un terminale, quindi le loro cartelle vanno aggiunte nel profilo della shell (<code>~/.profile</code>, <code>~/.bashrc</code> o <code>~/.zshrc</code>), oppure lì va impostato <code>DOTNET_ROOT</code>.</li>
         <li><strong>Le modifiche fatte fuori da Passenger passano inosservate:</strong> i watch di inotify condivisi dai programmi sono esauriti. Passenger lo segnala quando succede, con il comando che alza il limite.</li>
         <li><strong>Connetti a processo viene rifiutato:</strong> la maggior parte delle distribuzioni consente a un debugger di connettersi solo ai propri processi figli. Il debug di un programma avviato da Passenger funziona così com’è; per connettersi a uno che non ha avviato, lo si consente fino al prossimo riavvio con <code>sudo sysctl kernel.yama.ptrace_scope=0</code>.</li>
-        <li><strong>Per segnalare un problema,</strong> Guida &rsaquo; Mostra log in File Manager apre i log di Passenger, in <code>~/.local/share/Passenger/logs</code>; il <code>passenger.log</code> lì dentro dice cosa è andato storto.</li>
+        <li><strong>Per segnalare un problema,</strong> Guida | Mostra log in File Manager apre i log di Passenger, in <code>~/.local/share/Passenger/logs</code>; il <code>passenger.log</code> lì dentro dice cosa è andato storto.</li>
     </ul>
 </main>
 <footer>

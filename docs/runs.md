@@ -1,6 +1,6 @@
 # Runs of several parts
 
-A run of several parts starts what an app needs together, set up once in Edit Configurations (Add New Configuration ›
+A run of several parts starts what an app needs together, set up once in Edit Configurations (Add New Configuration |
 Several Parts) and started by one Run or Debug: .NET projects, a package.json script run by its own package manager, a
 package's dependencies installed by it, commands, and a Compose application's services. Each part starts once the one before it is ready, and Stop ends
 them all. Each part not debugged has a tab of its own in the Run window (or the Terminal window, where its .NET project's

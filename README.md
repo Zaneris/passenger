@@ -217,7 +217,7 @@ diagram, and reach a database through SSL or an SSH tunnel. The website's
 
 ### Godot 4
 
-A Godot 4 game, in C# or in GDScript alone, runs, debugs, profiles and Hot Reloads on the Godot Settings › Languages and Frameworks › Godot names
+A Godot 4 game, in C# or in GDScript alone, runs, debugs, profiles and Hot Reloads on the Godot Settings | Languages and Frameworks | Godot names
 or the one found. A breakpoint in C# or GDScript stops the game and a saved script reloads in it; Run Current Scene
 plays the scene open, Run Another Copy plays up to 16 copies for multiplayer, and on Windows, macOS and Linux under X11
 the game can draw in a pane beside its code. New Project makes a game, Publish exports it through its presets, and
@@ -272,7 +272,7 @@ its own, each dark and light, and every file with an icon in each look's colors.
 ### In your language
 
 Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi as well
-as English, following your system's language or the one Settings › General › Language names, switched at once with no
+as English, following your system's language or the one Settings | General | Language names, switched at once with no
 restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures read in it. Every
 translation is machine-made and marked so, and [docs/translating](docs/translating/README.md) says how a native speaker
 can improve one.
@@ -339,7 +339,7 @@ needs:
 - **Node.js**, or **Bun** for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON,
   Dockerfiles and YAML; C#, XAML, GDScript and shaders do without them;
 - for Godot games, **Godot 4** (its .NET build for C#), found from `GODOT`, the PATH or your applications, or named in
-  Settings › Languages and Frameworks › Godot; Passenger is tested on Godot 4.7 and 4.8's betas;
+  Settings | Languages and Frameworks | Godot; Passenger is tested on Godot 4.7 and 4.8's betas;
 - for Blazor's WebAssembly debugging, **Chrome, Edge or another Chromium browser**;
 - for containers, **a container engine running Linux containers** (Docker Desktop, Colima, OrbStack, Rancher Desktop,
   Podman or a remote engine).

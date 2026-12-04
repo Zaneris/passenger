@@ -62,7 +62,7 @@
         <span data-word="downloadFor">Download <small>for {label}</small></span>
         <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
         <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
-        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings | System | About says which. <a href="#download">Other systems</a></span>
         <span data-word="copy">Copy</span>
         <span data-word="copied">Copied</span>
         <span data-word="selectAndCopy">Select and copy</span>
@@ -233,7 +233,7 @@
                         and its tools reach only the folder you have open and, once you trust it, the projects its solution
                         names beside it.</p>
                     <p>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't
-                        allow, or Always for this folder (or turn on Settings › Agents › Enable MCP
+                        allow, or Always for this folder (or turn on Settings | Agents | Enable MCP
                         Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code
                         in a paused program or opens another folder in your window, showing what the agent gave it: Allow
                         Once for that call, or Allow for This Session for every call of that tool until the agent
@@ -259,7 +259,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Set it up</h2>
-                <p>The quickest way in: Passenger's Settings › Agents shows each agent's setup with your copy's own
+                <p>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own
                     path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
@@ -287,7 +287,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>In Settings › Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
+                    <p>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
                         starts it in no folder of yours, so name the one to work in after <code>--mcp-attach</code>:</p>
 <pre>{
   "mcpServers": {
@@ -311,7 +311,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Codex desktop app</summary>
-                    <p>In Settings › MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
+                    <p>In Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
                         Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
                         Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
                 </details>
