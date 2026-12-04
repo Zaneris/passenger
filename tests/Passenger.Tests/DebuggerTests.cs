@@ -837,18 +837,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>Price and Cost do the same eight times, each asking Is, Price held by its breakpoint's condition, which asks Is
-    /// too, until the eighth stops: Price's calls took the program less than its holds, marked held, Cost's none; Is lists the
-    /// program's own fifteen calls, none of the condition's; the moments before the stop were that long before it as the program
-    /// ran, as the step back's banner says; and the stop's line says how long the program ran of its own, the holds left out.</summary>
+    /// <summary>Price and Cost do the same eight times, each asking Is, Price held by its breakpoint's condition, which takes
+    /// 50 ms and asks Is too, until the eighth stops: Price's calls took the program less than its holds, marked held, Cost's
+    /// none; Is lists the program's own fifteen calls, none of the condition's; the moments before the stop were that long before
+    /// it as the program ran, as the step back's banner says; and the stop's line says how long the program ran of its own, the
+    /// holds left out.</summary>
     private void A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own()
     {
         Write("Program.cs", "for (int i = 1; i <= 8; i++)\n{\n    Order order = new(i, i * 2);\n    Cost(order);\n    Price(order);\n}\n"
             + "decimal Price(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
             + "decimal Cost(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
-            + "record Order(int Id, int Quantity)\n{\n    public bool Is(int id) => Id == id;\n}\n");
+            + "record Order(int Id, int Quantity)\n{\n    public bool Is(int id) => Id == id;\n    public bool After(int milliseconds) { Thread.Sleep(milliseconds); return true; }\n}\n");
         MainWindow window = Open();
-        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.Is(8)", null);
+        // A condition that takes its time, held far longer than the breakpoint's trap and continue, which no hold times, take.
+        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.After(50) && order.Is(8)", null);
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 10
