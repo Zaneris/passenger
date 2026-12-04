@@ -4,12 +4,12 @@
     "net10.0": {
       "Aspire.Hosting.AppHost": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "LbLxTi7CLuF5QSDQqQqdZpkqhB1EpxPf+VMpHKOPYJBeFiIBX3opriAuJZsmjiaY3gXGMk4sJwXiNLRAUXZr3w==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "swP9aLwDJ3EIHZbCl8C11sj6ERFNXkWQ07dO6ogidcZd+vu+0GUDdifT90FXv5a4hRNWR+SGJq+DdwPE89Zq3Q==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
+          "Aspire.Hosting": "17.0.1",
           "Google.Protobuf": "3.36.1",
           "Grpc.AspNetCore": "2.83.0",
           "Grpc.Net.ClientFactory": "2.83.0",
@@ -43,15 +43,15 @@
       },
       "Aspire.Hosting.Azure.Functions": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "VmQNeBvHYg3WXJfnmpzOqVvjDTrIn8Xw3xSaYAOMaXfKNC0nkrT3kaebaed1KDp7xZ+3kwhr8k2dgjWAcPHzSw==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "rlAVRk6uPSD5kB3bw66Lvk6uU0YtqAAjDNFFGMFyHk0/BnZdDYdHfu4RytIR5mfr6GwfDdSZGJlbSM50llks9A==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "AspNetCore.HealthChecks.Azure.Storage.Queues": "9.0.0",
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting.Azure": "17.0.0",
-          "Aspire.Hosting.Azure.Storage": "17.0.0",
+          "Aspire.Hosting.Azure": "17.0.1",
+          "Aspire.Hosting.Azure.Storage": "17.0.1",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",
@@ -97,8 +97,8 @@
       },
       "Aspire.Hosting": {
         "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "Yk+rWXPLZ195FQFs2OWrGLBdvtzKiG6Y6HYlE2pxppLaoKdbv+GZe18Ez/1L0YbSRzAcuYI5342+CG5mYFirPg==",
+        "resolved": "17.0.1",
+        "contentHash": "g6VwTAGkMrq2fY4OIKihxLz7mGpmdhNZa3EH35W3exwECXEc02xdK9myV7furN+nCJK6xZMImDGsCazXaOBSwg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
           "Google.Protobuf": "3.36.1",
@@ -134,11 +134,11 @@
       },
       "Aspire.Hosting.Azure": {
         "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "H7QNWxKQckc8zNb4Jof8yYzCxqm1WXzBpzQhdg5Oqn3ax2NeFtMU1x1RbV7pagIdpxkMhmaM/MqY9sPp0CtLrA==",
+        "resolved": "17.0.1",
+        "contentHash": "ncgzEMDzyZNdHoGka04dwXvsgVVNrZwRepNmcedTHKbSvb7ZulXnCZ4VsD+6EnRljbRMmQy76V21G98oWG9qQA==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.0",
+          "Aspire.Hosting": "17.0.1",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",
@@ -180,13 +180,13 @@
       },
       "Aspire.Hosting.Azure.Storage": {
         "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "Zx3mea70+KCLhAOMYd2H8t85rhnWeyFc6Ii4/sTR0xcEwETLpQW+Ht8aefR6+yjG3kGyvlY7FkchlUpsclRlnA==",
+        "resolved": "17.0.1",
+        "contentHash": "9VVVCfUtm9rNqyKC67P/BflZWPR0O2v1tN16OnNaEjW6i5ONRCfEaFMG5D+9uicpT2dWmv4YUHsG0RSglEkXyw==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "AspNetCore.HealthChecks.Azure.Storage.Queues": "9.0.0",
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting.Azure": "17.0.0",
+          "Aspire.Hosting.Azure": "17.0.1",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",

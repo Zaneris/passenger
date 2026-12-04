@@ -98,7 +98,7 @@ public static partial class TemplatePacks
                 "A cross-platform Avalonia UI Application using the MVVM pattern targeting Desktop, Mobile and Browser with WebAssembly",
                 ["Desktop", "Xaml", "Avalonia", "Browser", "Mobile", "Android", "iOS"], "AvaloniaApplication"),
         ]),
-        new("Aspire.ProjectTemplates", TemplateWords.OfferAspire, "17.0.0", "Microsoft",
+        new("Aspire.ProjectTemplates", TemplateWords.OfferAspire, "17.0.1", "Microsoft",
         [
             new("Aspire Starter App (ASP.NET Core/Blazor)", "aspire-starter", true, ["C#"],
                 "A project template for creating an Aspire app with a Blazor web frontend and web API backend service, with optional Redis caching.",

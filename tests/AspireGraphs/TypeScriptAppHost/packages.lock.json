@@ -4,9 +4,9 @@
     "net10.0": {
       "Aspire.Hosting": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "Yk+rWXPLZ195FQFs2OWrGLBdvtzKiG6Y6HYlE2pxppLaoKdbv+GZe18Ez/1L0YbSRzAcuYI5342+CG5mYFirPg==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "g6VwTAGkMrq2fY4OIKihxLz7mGpmdhNZa3EH35W3exwECXEc02xdK9myV7furN+nCJK6xZMImDGsCazXaOBSwg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
           "Google.Protobuf": "3.36.1",
@@ -42,19 +42,19 @@
       },
       "Aspire.Hosting.CodeGeneration.TypeScript": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "Kry3SYd5mpc+WegDCgv7bMgJCZQn24O0G0w561lwEQb4gw3EuG/U3QOELTp7NZCFIZJa7qOKfn0BIKL1xg1nPg==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "quwHSskkWM4EZc8tREkGfmRu98AJEzbLnI5r8BbAppTD6rcJALg/ZkqSHrfMRWsiXWnBIcO0J4ux8dE5qvfstg==",
         "dependencies": {
-          "Aspire.TypeSystem": "17.0.0",
+          "Aspire.TypeSystem": "17.0.1",
           "Microsoft.Extensions.Primitives": "10.0.15",
           "Semver": "3.0.0"
         }
       },
       "Aspire.TypeSystem": {
         "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "bdYiM9O8RcgvHIWrQvUI2KD7njP8Y6ypq5jSxneB4Xt7d+dF2IUGVNij9zpbMtBTZQCytqbMVDgOJc9iFrBmSw=="
+        "resolved": "17.0.1",
+        "contentHash": "A36fd0r0/IkW/JwlwiGxNqFPyT37rsDiQ8wN5ojpv5qdOQlwPCzN0sbm4x9RDZ5cNTpjXgY7xyTTRPPJBce4Tw=="
       },
       "AspNetCore.HealthChecks.Uris": {
         "type": "Transitive",

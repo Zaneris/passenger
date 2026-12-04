@@ -39,7 +39,7 @@
          tests' local feed: its templates write an AppHost of the package alone, adding its services by path, and the SDK,
          obsolete from 17, is the one the tests' AppHosts written with it name. Every C# AppHost of it takes its dashboard
          and orchestrator from the CLI's bundle. -->
-    <AspireTemplatesVersion>17.0.0</AspireTemplatesVersion>
+    <AspireTemplatesVersion>17.0.1</AspireTemplatesVersion>
     <!-- And Aspire 13's AppHost SDK and AppHost package, kept while people use 13 far more than 17 (#2345): one test runs
          an AppHost of that SDK, adding a service with AddProject, whose dashboard and orchestrator come from its packages
          (Passenger.Tests.csproj downloads them where PassengerAspireRuntime is true), not the CLI's bundle. Dropped once
