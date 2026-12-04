@@ -783,12 +783,12 @@ public sealed partial class Vim
         }
         int count = end - first + 1;
         int landed = move && below >= end ? below : below + count;
-        // A copy or a move is undone where the caret stood, as a put.
-        undoCursor ??= commandCaret;
         if (move && (below == end || below == first - 1))
         {
             return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));
         }
+        // A copy is undone where the caret stood, as a put; a move as Vim's two entries of it, the lines put and those taken.
+        undoCursor ??= move && commandCaret is { } caret ? MoveEntries(caret, first, end, below, text) : commandCaret;
         string eol = view.LineEnding;
         // A copy puts the lines named below the line named; a move puts the lines between on the other side of them.
         (int From, int To, int Below) put = !move ? (first, end, below) : below < first ? (below + 1, first - 1, end) : (end + 1, below, first - 1);
@@ -824,6 +824,21 @@ public sealed partial class Vim
                 new TextMove(moving.Start, text.GetLine(end).End - moving.Start, after.GetLineStart(landed - count + 1))] : [],
         };
         return new VimResult(true, Edits: [plan]);
+    }
+
+    /// <summary>Where Vim's undo and redo of :m's move of the lines <paramref name="first"/> to <paramref name="end"/> below
+    /// <paramref name="below"/> leave the cursor, Vim keeping the move as two entries, the lines put below there and then
+    /// those taken from their place, each by its lines' numbers as the text stood when it was made; an entry ending the text
+    /// reaching a line higher where its undo or redo puts lines back.</summary>
+    private UndoCursor MoveEntries(UndoCursor caret, int first, int end, int below, TextSnapshot text)
+    {
+        int count = end - first + 1;
+        int last = VimMotions.LastLine(text, breakEnds);
+        (int, int) put = (below, below + 1);
+        (int, int) madeAgain = (below == last ? below - 1 : below, below + count + 1);
+        return below > end
+            ? caret with { Undone = new EntriesCursor(first, put, (first - 1, end + 1)), Redone = new EntriesCursor(below + 1, madeAgain, (first - 1, first)) }
+            : caret with { Undone = new EntriesCursor(end + 1, put, (end == last ? end - 1 : end, end + count + 1)), Redone = new EntriesCursor(below + 1, madeAgain, (end, end + 1)) };
     }
 
     /// <summary>:normal: its keys pressed on the caret's line, or at the start of each line named, each line found by

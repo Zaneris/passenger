@@ -681,6 +681,9 @@ public sealed partial class VimTests
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAk2ccx<Esc>`A"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAkv2jd`A"),
         Pressing(["one two", "  three four", "five six", "    seven", "      eight"], 2, 10, "GmAddggdGu`A"),
+        // :m's undo and redo leave the caret where it stood only near the lines Vim's two entries of it put or took, else on a line those entries name.
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, ":2,3m0<CR>u"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "j:2m4<CR>u<C-r>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

@@ -1147,8 +1147,22 @@ public sealed partial class Vim(VimRegisters registers)
     }
 
     /// <summary>Where Vim's undo and redo of a change leave the cursor: on <see cref="Line"/>, at <see cref="Column"/> (no
-    /// further than the line's last character); at the last line's first non-blank where the text ends above Line.</summary>
-    private sealed record UndoCursor(int Line, int Column);
+    /// further than the line's last character); at the last line's first non-blank where the text ends above Line. Where
+    /// Vim keeps the change as two entries of undo, <see cref="Undone"/> and <see cref="Redone"/> say when it goes elsewhere.</summary>
+    private sealed record UndoCursor(int Line, int Column)
+    {
+        public EntriesCursor? Undone { get; init; }
+
+        public EntriesCursor? Redone { get; init; }
+    }
+
+    /// <summary>Where Vim's undo or redo of a change it keeps as two entries leaves the cursor: where the change began while
+    /// that line lies between <see cref="One"/>'s or <see cref="Two"/>'s ends (each entry's lines, from the line above
+    /// what it took or put to the line below), else at <see cref="Target"/>'s first non-blank, the last line's past the end.</summary>
+    private sealed record EntriesCursor(int Target, (int First, int Last) One, (int First, int Last) Two)
+    {
+        public bool Holds(int line) => (line >= One.First && line <= One.Last) || (line >= Two.First && line <= Two.Last);
+    }
 
     /// <summary>A command begins at the carets <paramref name="selections"/>: where its change's undo leaves the cursor is
     /// told afresh.</summary>
@@ -1186,8 +1200,8 @@ public sealed partial class Vim(VimRegisters registers)
 
     /// <summary>Where Vim's undo or redo leaves the cursor once the host's undo or redo made <paramref name="change"/> of
     /// <paramref name="text"/>: as the step's change began (<see cref="UndoCursor"/>), but at the first non-blank of the
-    /// first line the change put where that line lies apart from those lines (a line or more between); null where Vim
-    /// mode made no such step, the host's own carets standing.</summary>
+    /// first line the change put where that line lies apart from those lines (a line or more between), or as the change's
+    /// two entries say (<see cref="EntriesCursor"/>); null where Vim mode made no such step, the host's own carets standing.</summary>
     public int? UndoneCaret(VimHostChange change, TextSnapshot text, IVimView view)
     {
         if (change.Step is not { } step || !StepCursors.TryGetValue(step, out UndoCursor? cursor))
@@ -1196,19 +1210,29 @@ public sealed partial class Vim(VimRegisters registers)
         }
         bool ends = view.KeepsFinalLineBreak;
         int last = VimMotions.LastLine(text, ends);
-        (int first, int put) = (cursor.Line, cursor.Line);
-        if (change.Edits.Count > 0)
+        if ((change.Reason == ChangeReason.Redo ? cursor.Redone : cursor.Undone) is { } entries)
         {
-            (first, put) = (int.MaxValue, int.MinValue);
-            foreach ((int from, int to, int _, int _) in EditLines(change, text, belowAnyLine: true))
+            if (!entries.Holds(cursor.Line))
             {
-                (first, put) = (Math.Min(first, from), Math.Max(put, to));
+                return VimMotions.FirstNonBlank(text, Math.Clamp(entries.Target, 0, last), ends);
             }
         }
-        first = Math.Clamp(first, 0, last);
-        if (cursor.Line < first - 1 || cursor.Line > Math.Max(put, first - 1) + 1)
+        else
         {
-            return VimMotions.FirstNonBlank(text, first, ends);
+            (int first, int put) = (cursor.Line, cursor.Line);
+            if (change.Edits.Count > 0)
+            {
+                (first, put) = (int.MaxValue, int.MinValue);
+                foreach ((int from, int to, int _, int _) in EditLines(change, text, belowAnyLine: true))
+                {
+                    (first, put) = (Math.Min(first, from), Math.Max(put, to));
+                }
+            }
+            first = Math.Clamp(first, 0, last);
+            if (cursor.Line < first - 1 || cursor.Line > Math.Max(put, first - 1) + 1)
+            {
+                return VimMotions.FirstNonBlank(text, first, ends);
+            }
         }
         if (cursor.Line > last)
         {
