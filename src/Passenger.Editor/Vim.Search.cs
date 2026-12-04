@@ -398,7 +398,14 @@ public sealed partial class Vim
         if (view.Mark(mark, text) is not { } at)
         {
             searchSaid = (VimWords.MarkNotSet, true);
-            return mark == '\'' ? new VimTarget(0, exact ? VimMotionKind.Exclusive : VimMotionKind.Linewise) : null;
+            // Never set, '' and `` go to the text's start, as Vim's does; taken away with its line, nowhere.
+            return mark == '\'' && !jumpMarkGone ? new VimTarget(0, exact ? VimMotionKind.Exclusive : VimMotionKind.Linewise) : null;
+        }
+        if (mark is '<' or '>' && lastVisual is { Mode: VimMode.VisualLine })
+        {
+            // A stretch of whole lines begins at its first line's start and ends at its last line's end.
+            LineSpan line = VimMotions.LineOf(text, at);
+            at = mark == '<' ? line.Start : line.End;
         }
         return exact ? new VimTarget(Settled(text, at, breakEnds), VimMotionKind.Exclusive) : new VimTarget(VimMotions.FirstNonBlank(text, text.GetLineFromOffset(at), breakEnds), VimMotionKind.Linewise);
     }
@@ -411,7 +418,21 @@ public sealed partial class Vim
         {
             return VimResult.Held;
         }
-        view.SetMark(name == '`' ? '\'' : name, selections.Primary.Caret, text);
+        if (name is '\'' or '`')
+        {
+            SetJumpMark(selections.Primary.Caret, text, view);
+        }
+        else
+        {
+            view.SetMark(name, selections.Primary.Caret, text);
+        }
         return new VimResult(true, selections);
+    }
+
+    /// <summary>The mark ' set where a jump left, '' and `` going there again.</summary>
+    private void SetJumpMark(int at, TextSnapshot text, IVimView view)
+    {
+        view.SetMark('\'', at, text);
+        jumpMarkGone = false;
     }
 }

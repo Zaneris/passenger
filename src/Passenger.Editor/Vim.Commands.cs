@@ -353,7 +353,13 @@ public sealed partial class Vim
                 againAim = aims is [int aimedAt] && selections.Count == 1 ? aimedAt : null;
                 return Again(command.Count, text, selections, view);
             case "r":
-                return Changed(command, Replace(text, selections, n, command.Argument!, view));
+                EditPlan? replaced = Replace(text, selections, n, command.Argument!, view);
+                if (replaced is { Edits: [{ } broken, ..] } && command.Argument == "\n")
+                {
+                    // r with a line break stops as insert mode does, where its new line's text begins.
+                    Stopped(text.Apply(replaced.Edits), SelectionSet.Single(broken.Start + broken.Text.Length));
+                }
+                return Changed(command, replaced);
             case "J":
                 return Joined(command, Join(text, selections, n, view, spaced: true, Options.JoinSpaces), text, selections);
             case "~":
@@ -429,7 +435,7 @@ public sealed partial class Vim
         int from = selections.Primary.Caret;
         if (Jumping.Contains(command.Name) && moved.Primary.Caret != from)
         {
-            view.SetMark('\'', from, text);
+            SetJumpMark(from, text, view);
             result = result with { JumpedFrom = from };
         }
         return result;

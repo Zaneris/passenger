@@ -132,6 +132,9 @@ public sealed partial class Vim(VimRegisters registers)
     /// which the next key sets as the mark ^ once those edits are the text's (<see cref="LandStop"/>).</summary>
     private (int Line, int Column)? insertStopped;
 
+    /// <summary>Whether a delete took the mark ' away with its line since it was last set, so '' and `` go nowhere.</summary>
+    private bool jumpMarkGone;
+
     public Vim()
         : this(new VimRegisters())
     {

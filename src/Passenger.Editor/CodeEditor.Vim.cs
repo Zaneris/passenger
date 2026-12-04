@@ -245,9 +245,9 @@ public sealed partial class CodeEditor
         foreach (EditPlan plan in edits)
         {
             // Marks on lines a plan moves (:m) go with them, where anchors would stay where the lines were taken.
-            IReadOnlyList<(char Name, int At, int LineStart, int Column)> carried = plan.Moved.Count > 0 ? vimView?.MarksMovedBy(plan.Moved) ?? [] : [];
+            IReadOnlyList<(char Name, int LineStart, int Column)> carried = plan.Moved.Count > 0 ? vimView?.Marks.MovedBy(plan.Moved) ?? [] : [];
             Apply(plan);
-            vimView?.SetMoved(carried);
+            vimView?.Marks.SetMoved(carried);
         }
         if (oneStep)
         {
@@ -498,10 +498,10 @@ public sealed partial class CodeEditor
     private sealed class EditorVimView(CodeEditor editor) : IVimView
     {
         /// <summary>Each document's marks, held by anchors so edits carry them, shared by every editor showing it.</summary>
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextDocument, Dictionary<char, HeldMark>> Marks = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextDocument, VimMarks> DocumentMarks = new();
 
-        /// <summary>A mark's character and its line's start, and the column it was set in (<see cref="VimMarks.Place"/>).</summary>
-        private sealed record HeldMark(Anchor At, Anchor LineStart, int Column);
+        /// <summary>The marks of the document the editor shows.</summary>
+        public VimMarks Marks => DocumentMarks.GetValue(editor.document, document => new VimMarks(document));
 
         public IndentOptions Indent => editor.Indent;
 
@@ -526,75 +526,11 @@ public sealed partial class CodeEditor
             return target == row ? offset : editor.OffsetAtRow(text, target, x, out _);
         }
 
-        public int? Mark(char name, TextSnapshot text) =>
-            Marks.TryGetValue(editor.document, out Dictionary<char, HeldMark>? held) && held.TryGetValue(name, out HeldMark? mark) && mark.At.IsLive
-                ? VimMarks.Place(text, mark.At.Offset, mark.LineStart.Offset, mark.Column)
-                : null;
+        public int? Mark(char name, TextSnapshot text) => Marks.Place(name, text);
 
-        public void SetMark(char name, int offset, TextSnapshot text)
-        {
-            EraseMark(name);
-            int at = Math.Clamp(offset, 0, editor.document.Snapshot.Length);
-            int lineStart = VimMotions.LineOf(editor.document.Snapshot, at).Start;
-            Marks.GetOrCreateValue(editor.document)[name] = new HeldMark(
-                editor.document.AnchorAt(at, AnchorGravity.Before), editor.document.AnchorAt(lineStart, AnchorGravity.Before), at - lineStart);
-        }
+        public void SetMark(char name, int offset, TextSnapshot text) => Marks.Set(name, offset);
 
-        /// <summary>The marks on text a plan's moves take, at the places in the text after it they go to.</summary>
-        public IReadOnlyList<(char Name, int At, int LineStart, int Column)> MarksMovedBy(IReadOnlyList<TextMove> moves) =>
-            Marks.TryGetValue(editor.document, out Dictionary<char, HeldMark>? held)
-                ? [.. held.Where(mark => mark.Value.At.IsLive && VimMarks.MovedTo(mark.Value.At.Offset, moves) is not null)
-                    .Select(mark => (mark.Key, VimMarks.MovedTo(mark.Value.At.Offset, moves)!.Value,
-                        VimMarks.MovedTo(mark.Value.LineStart.Offset, moves) ?? VimMarks.MovedTo(mark.Value.At.Offset, moves)!.Value, mark.Value.Column))]
-                : [];
-
-        /// <summary>The marks a plan's moves took put where they went (<see cref="MarksMovedBy"/>).</summary>
-        public void SetMoved(IReadOnlyList<(char Name, int At, int LineStart, int Column)> moved)
-        {
-            foreach ((char name, int at, int lineStart, int column) in moved)
-            {
-                EraseMark(name);
-                Marks.GetOrCreateValue(editor.document)[name] = new HeldMark(
-                    editor.document.AnchorAt(at, AnchorGravity.Before), editor.document.AnchorAt(lineStart, AnchorGravity.Before), column);
-            }
-        }
-
-        /// <summary>The document's marks whose line was joined to the one above keep the column they reached there, in the
-        /// text a change made (<see cref="VimMarks.Rebased"/>).</summary>
-        public void Rebase(TextSnapshot text)
-        {
-            if (!Marks.TryGetValue(editor.document, out Dictionary<char, HeldMark>? held))
-            {
-                return;
-            }
-            List<(char Name, int LineStart, int Column)>? rebased = null;
-            foreach ((char name, HeldMark mark) in held)
-            {
-                if (mark.At.IsLive && VimMarks.Rebased(text, mark.At.Offset, mark.LineStart.Offset, mark.Column) is { } kept)
-                {
-                    (rebased ??= []).Add((name, kept.LineStart, kept.Column));
-                }
-            }
-            if (rebased is null)
-            {
-                return;
-            }
-            foreach ((char name, int lineStart, int column) in rebased)
-            {
-                HeldMark mark = held[name];
-                mark.LineStart.Remove();
-                held[name] = mark with { LineStart = editor.document.AnchorAt(lineStart, AnchorGravity.Before), Column = column };
-            }
-        }
-
-        public void EraseMark(char name)
-        {
-            if (Marks.TryGetValue(editor.document, out Dictionary<char, HeldMark>? held) && held.Remove(name, out HeldMark? mark))
-            {
-                mark.At.Remove();
-                mark.LineStart.Remove();
-            }
-        }
+        public void EraseMark(char name) => Marks.Erase(name);
 
         /// <summary>The lines the editor's folds hide in the text it shows; none in any other.</summary>
         public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text) => ReferenceEquals(text, editor.document.Snapshot) ? editor.Folding.Hidden : [];

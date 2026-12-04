@@ -158,7 +158,7 @@ public sealed partial class Vim
         if (op is "d" or "c" && !empty)
         {
             Registers.Delete(command.Register, taken, IsJump(command) || jumpCarried);
-            EraseMarks(text, stretches, op == "c", view);
+            jumpMarkGone |= EraseMarks(text, stretches, op == "c", view);
         }
         else if (op == "y")
         {
@@ -175,24 +175,29 @@ public sealed partial class Vim
     /// <summary>The marks a mark command sets, which a delete of their line erases.</summary>
     private const string Marked = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    /// <summary>The marks a delete of their line erases: those a mark command sets and where insert mode last stopped.</summary>
-    private const string Erased = Marked + "^";
+    /// <summary>The marks a delete of their line erases: those a mark command sets, where the last jump left and where
+    /// insert mode last stopped.</summary>
+    private const string Erased = Marked + "'^";
 
-    /// <summary>The marks a join carries along: those a mark command sets and the visual stretch's.</summary>
-    private const string JoinedMarks = Marked + "'<>[]";
+    /// <summary>The marks a join carries along: those a mark command sets, the visual stretch's and where insert mode last
+    /// stopped.</summary>
+    private const string JoinedMarks = Marked + "'<>[]^";
 
     /// <summary>The marks on lines a delete or change takes out whole erased, as Vim erases them: a stretch of lines its
-    /// own (a change's but its first, which it keeps), any other the lines between its ends.</summary>
-    private static void EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view)
+    /// own (a change's but its first, which it keeps), any other the lines between its ends; whether ' was among them.</summary>
+    private static bool EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view)
     {
+        bool jump = false;
         foreach (char name in Erased)
         {
             if (view.Mark(name, text) is { } at && text.GetLineFromOffset(at) is int line
                 && stretches.Any(s => s.Lines ? line >= s.First + (change ? 1 : 0) && line <= s.Last : line > s.First && line < s.Last))
             {
                 view.EraseMark(name);
+                jump |= name == '\'';
             }
         }
+        return jump;
     }
 
     private static Stretch Whole(TextSnapshot text, int first, int last, int caret)
@@ -461,9 +466,19 @@ public sealed partial class Vim
             int end = s.Lines ? text.GetLine(s.Last).End : s.End;
             string was = text.GetText(start, end - start);
             string made = Cased(was, op);
-            if (made != was)
+            // Each run of characters whose case changed is an edit of its own, so a mark on a line it spans keeps its line.
+            for (int i = 0; i < was.Length;)
             {
-                edits.Add(new TextEdit(start, end - start, made));
+                int from = i;
+                while (i < was.Length && was[i] != made[i])
+                {
+                    i++;
+                }
+                if (i > from)
+                {
+                    edits.Add(new TextEdit(start + from, i - from, made[from..i]));
+                }
+                i = Math.Max(i, from + 1);
             }
         }
         SelectionSet carets = selections.With(c =>

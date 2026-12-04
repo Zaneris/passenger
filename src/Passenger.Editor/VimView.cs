@@ -74,9 +74,9 @@ public interface IVimView
 /// (<see cref="Fold"/>), for Vim mode's tests and any host without an editor.</summary>
 public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", MarkupKind markup = MarkupKind.None) : IVimView
 {
-    /// <summary>Each mark's character and the start of its line, carried through edits (<see cref="Follow"/>), and the
-    /// column it was set in.</summary>
-    private readonly Dictionary<char, (int At, int LineStart, int Column)> marks = [];
+    /// <summary>The text edited, carried through the edits made to it (<see cref="Follow"/>), and the marks on it: made
+    /// afresh for a text other than the one the marks were set on.</summary>
+    private (TextDocument Text, VimMarks Marks)? marked;
 
     /// <summary>The fold regions, closed or opened: from the end of the line each shows on to the end of its last line,
     /// carried through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
@@ -116,15 +116,19 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         };
     }
 
-    public int? Mark(char name, TextSnapshot text) => marks.TryGetValue(name, out (int At, int LineStart, int Column) held) ? VimMarks.Place(text, held.At, held.LineStart, held.Column) : null;
+    public int? Mark(char name, TextSnapshot text) => marked?.Marks.Place(name, text);
 
     public void SetMark(char name, int offset, TextSnapshot text)
     {
-        int lineStart = VimMotions.LineOf(text, Math.Min(offset, text.Length)).Start;
-        marks[name] = (offset, lineStart, offset - lineStart);
+        if (marked is not { } held || held.Text.Snapshot.Length != text.Length || held.Text.Snapshot.ToString() != text.ToString())
+        {
+            TextDocument document = new(text.ToString());
+            marked = held = (document, new VimMarks(document));
+        }
+        held.Marks.Set(name, offset);
     }
 
-    public void EraseMark(char name) => marks.Remove(name);
+    public void EraseMark(char name) => marked?.Marks.Erase(name);
 
     /// <summary>Folds and closes lines <paramref name="first"/> to <paramref name="last"/> of <paramref name="text"/>:
     /// the first shown, the rest hidden behind it.</summary>
@@ -163,48 +167,112 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         }
     }
 
-    /// <summary>The marks carried through edits made to the text (sorted, in the old text's coordinates), as an editor's
-    /// anchors carry them: one in text taken out lands where it was taken. Each then keeps the column it reached on a
-    /// line it was joined to (<see cref="VimMarks.Rebased"/>), in <paramref name="after"/>, the text the edits made.</summary>
+    /// <summary>The folds and marks carried through edits made to the text (sorted, in the old text's coordinates): the
+    /// marks by the anchors an editor carries them by, then each on a line joined to the one above carried along
+    /// (<see cref="VimMarks.Rebase"/>); <paramref name="after"/> is the text the edits made.</summary>
     public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after)
     {
         // A fold whose last lines a change took ends at the end of the line before them, as a region ends at a line's end.
         folds = [.. folds.Select(f => f with { Start = TextEditing.MapOffset(f.Start, edits, afterInsertions: true), End = TextEditing.MapOffset(f.End, edits, afterInsertions: false) })
             .Select(f => f.End > f.Start && f.End <= after.Length && VimMotions.LineOf(after, f.End) is { Line: > 0 } line && line.Start == f.End
                 ? f with { End = after.GetLine(line.Line - 1).End } : f)];
-        foreach (char name in marks.Keys.ToList())
+        if (marked is { } held && edits.Count > 0)
         {
-            (int at, int lineStart, int column) = marks[name];
-            (at, lineStart) = (TextEditing.MapOffset(at, edits, afterInsertions: false), TextEditing.MapOffset(lineStart, edits, afterInsertions: false));
-            marks[name] = VimMarks.Rebased(after, at, lineStart, column) is { } kept ? (at, kept.LineStart, kept.Column) : (at, lineStart, column);
+            held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0));
+            held.Marks.Rebase(held.Text.Snapshot);
         }
     }
 
-    /// <summary>The marks carried through a plan, those on text it moves (<see cref="EditPlan.Moved"/>) going with it.</summary>
+    /// <summary>The folds and marks carried through a plan, the marks on lines it moves (<see cref="EditPlan.Moved"/>)
+    /// going with them.</summary>
     public void Follow(EditPlan plan, TextSnapshot after)
     {
-        Dictionary<char, (int, int, int)> moved = [];
-        foreach ((char name, (int at, int lineStart, int column)) in marks)
-        {
-            if (VimMarks.MovedTo(at, plan.Moved) is { } to)
-            {
-                moved[name] = (to, VimMarks.MovedTo(lineStart, plan.Moved) ?? to, column);
-            }
-        }
+        IReadOnlyList<(char Name, int LineStart, int Column)> moved = plan.Moved.Count > 0 ? marked?.Marks.MovedBy(plan.Moved) ?? [] : [];
         Follow(plan.Edits, after);
-        foreach ((char name, (int, int, int) held) in moved)
-        {
-            marks[name] = held;
-        }
+        marked?.Marks.SetMoved(moved);
     }
 }
 
-/// <summary>Where Vim keeps a mark: on the line its character goes to, in the column it was set in whatever is put or
-/// taken before it on that line, but carried along when that line is joined to the one above.</summary>
-internal static class VimMarks
+/// <summary>Vim's marks on a document's text, kept as Vim keeps them: each on its line, held by an anchor at the line's
+/// start that keeps to it (<see cref="AnchorGravity.Line"/>), so lines put above it push it down and lines taken above it
+/// bring it up; in the column it was set in, whatever is put or taken before it on that line; and carried along, its
+/// column with it, where its line is joined to the one above (<see cref="Rebase"/>).</summary>
+internal sealed class VimMarks(TextDocument document)
 {
+    private readonly Dictionary<char, (Anchor Line, int Column)> marks = [];
+
+    /// <summary>Where the mark <paramref name="name"/> stands in <paramref name="text"/>, the document's text: its line's
+    /// start and its column, never past the line's end; null where it is not set.</summary>
+    public int? Place(char name, TextSnapshot text)
+    {
+        if (!marks.TryGetValue(name, out (Anchor Line, int Column) mark) || !mark.Line.IsLive)
+        {
+            return null;
+        }
+        LineSpan line = VimMotions.LineOf(text, Math.Min(mark.Line.Offset, text.Length));
+        return (int)Math.Min(line.Start + (long)mark.Column, line.End);
+    }
+
+    /// <summary>Sets the mark <paramref name="name"/> at an offset of the document's text.</summary>
+    public void Set(char name, int offset)
+    {
+        TextSnapshot text = document.Snapshot;
+        int lineStart = VimMotions.LineOf(text, Math.Clamp(offset, 0, text.Length)).Start;
+        Put(name, lineStart, Math.Max(0, offset - lineStart));
+    }
+
+    /// <summary>Takes the mark <paramref name="name"/> away; nothing where it is not set.</summary>
+    public void Erase(char name)
+    {
+        if (marks.Remove(name, out (Anchor Line, int Column) mark))
+        {
+            mark.Line.Remove();
+        }
+    }
+
+    /// <summary>The marks on lines a plan's moves take (<see cref="EditPlan.Moved"/>), at the line starts in the text after
+    /// it they go to, for <see cref="SetMoved"/> once the plan is applied.</summary>
+    public IReadOnlyList<(char Name, int LineStart, int Column)> MovedBy(IReadOnlyList<TextMove> moves) =>
+        [.. marks.Where(mark => mark.Value.Line.IsLive && MovedTo(mark.Value.Line.Offset, moves) is not null)
+            .Select(mark => (mark.Key, MovedTo(mark.Value.Line.Offset, moves)!.Value, mark.Value.Column))];
+
+    /// <summary>The marks a plan's moves took put on the lines they went to (<see cref="MovedBy"/>).</summary>
+    public void SetMoved(IReadOnlyList<(char Name, int LineStart, int Column)> moved)
+    {
+        foreach ((char name, int lineStart, int column) in moved)
+        {
+            Put(name, lineStart, column);
+        }
+    }
+
+    /// <summary>Each mark a change left inside a line, its own having been joined to the one before it, carried to that
+    /// line's start, its column growing by where it landed, so text later put or taken before it leaves it as Vim's.</summary>
+    public void Rebase(TextSnapshot text)
+    {
+        List<(char Name, int LineStart, int Column)>? rebased = null;
+        foreach ((char name, (Anchor line, int column)) in marks)
+        {
+            int at = Math.Min(line.Offset, text.Length);
+            int start = VimMotions.LineOf(text, at).Start;
+            if (line.IsLive && at > start)
+            {
+                (rebased ??= []).Add((name, start, column + at - start));
+            }
+        }
+        foreach ((char name, int lineStart, int column) in rebased ?? [])
+        {
+            Put(name, lineStart, column);
+        }
+    }
+
+    private void Put(char name, int lineStart, int column)
+    {
+        Erase(name);
+        marks[name] = (document.AnchorAt(lineStart, AnchorGravity.Line), column);
+    }
+
     /// <summary>Where a place in text a move takes goes, null where no move takes it.</summary>
-    public static int? MovedTo(int offset, IReadOnlyList<TextMove> moves)
+    private static int? MovedTo(int offset, IReadOnlyList<TextMove> moves)
     {
         foreach (TextMove move in moves)
         {
@@ -214,26 +282,6 @@ internal static class VimMarks
             }
         }
         return null;
-    }
-
-    /// <summary>Where a mark's line start was carried into the middle of its line, as when that line is joined to the one
-    /// above, the line's own start and the column the mark reached there, which text later put or taken before it on the
-    /// line leaves as it is; null where its line start is its line's own or on another line.</summary>
-    public static (int LineStart, int Column)? Rebased(TextSnapshot text, int at, int lineStart, int column)
-    {
-        LineSpan line = VimMotions.LineOf(text, Math.Min(at, text.Length));
-        lineStart = Math.Min(lineStart, text.Length);
-        return lineStart > line.Start && VimMotions.LineOf(text, lineStart).Line == line.Line ? (line.Start, column + lineStart - line.Start) : null;
-    }
-
-    /// <summary>A mark's place from its character's offset and its line's start, each carried through the edits since it
-    /// was set (a line's start before text put there), and the column it was set in; never past its line's end.</summary>
-    public static int Place(TextSnapshot text, int at, int lineStart, int column)
-    {
-        at = Math.Min(at, text.Length);
-        LineSpan line = VimMotions.LineOf(text, at);
-        int from = VimMotions.LineOf(text, Math.Min(lineStart, text.Length)).Line == line.Line ? Math.Min(lineStart, text.Length) : line.Start;
-        return Math.Min(from + column, line.End);
     }
 }
 

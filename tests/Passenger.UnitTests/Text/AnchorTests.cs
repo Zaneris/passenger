@@ -14,16 +14,19 @@ public class AnchorTests
         ("An anchor has moved when a handler of the change reads it", An_anchor_has_moved_when_a_handler_of_the_change_reads_it),
         ("Several carets edits move an anchor by what each before it changed", Several_carets_edits_move_an_anchor_by_what_each_before_it_changed));
 
-    private void Text_typed_at_an_anchor_goes_after_it_or_before_it_by_its_gravity() => Cases.Each<(AnchorGravity gravity, int after)>(
+    private void Text_typed_at_an_anchor_goes_after_it_or_before_it_by_its_gravity() => Cases.Each<(AnchorGravity gravity, string typed, int after)>(
     [
-        (AnchorGravity.Before, 5),
-        (AnchorGravity.After, 8),
+        (AnchorGravity.Before, "abc", 5),
+        (AnchorGravity.After, "abc", 8),
+        // A line's start keeps to its line: lines put in there go before it, other text after it.
+        (AnchorGravity.Line, "abc", 5),
+        (AnchorGravity.Line, "ab\n", 8),
     ], row =>
     {
-        (AnchorGravity gravity, int after) = row;
+        (AnchorGravity gravity, string typed, int after) = row;
         TextDocument document = new("0123456789");
         Anchor anchor = document.AnchorAt(5, gravity);
-        Edit(document, new TextEdit(5, 0, "abc"));
+        Edit(document, new TextEdit(5, 0, typed));
         Assert.Equal(after, anchor.Offset);
     });
 
@@ -154,7 +157,7 @@ public class AnchorTests
         for (int i = 0; i < 300; i++)
         {
             int at = random.Next(document.Snapshot.Length + 1);
-            anchors.Add((document.AnchorAt(at, random.Next(2) == 0 ? AnchorGravity.Before : AnchorGravity.After), at));
+            anchors.Add((document.AnchorAt(at, (AnchorGravity)random.Next(3)), at));
         }
         for (int step = 0; step < 1_000; step++)
         {
@@ -187,8 +190,8 @@ public class AnchorTests
         Assert.Equal(anchors.Count, document.Anchors);
     });
 
-    /// <summary>One edit's rule: before it unmoved, past it shifted, at an insertion by gravity, at a stretch's start kept, at
-    /// its end past the new text, inside it to its start or with After past the new text.</summary>
+    /// <summary>One edit's rule: before it unmoved, past it shifted, at an insertion by gravity (Line's past lines put in),
+    /// at a stretch's start kept, at its end past the new text, inside it to its start or with After past the new text.</summary>
     private static int Carried(int offset, AnchorGravity gravity, TextEdit edit)
     {
         if (offset < edit.Start)
@@ -199,7 +202,9 @@ public class AnchorTests
         {
             return offset + edit.Text.Length - edit.Length;
         }
-        bool after = edit.Length == 0 || (offset > edit.Start && offset < edit.End) ? gravity == AnchorGravity.After : offset == edit.End;
+        bool after = edit.Length == 0 || (offset > edit.Start && offset < edit.End)
+            ? gravity == AnchorGravity.After || (gravity == AnchorGravity.Line && edit.Length == 0 && edit.Text is [.., '\n' or '\r'])
+            : offset == edit.End;
         return after ? edit.Start + edit.Text.Length : edit.Start;
     }
 

@@ -481,6 +481,18 @@ public sealed partial class VimTests
         // Seeds 101003 and 101075: a delete of the line insert mode stopped on takes the place away, gi then inserting at the caret.
         Pressing(["one two", "three four", "five six", "seven"], 2, 6, "iab<Esc>ddGgiX<Esc>"),
         Pressing(["", "f"], 1, 1, "CXX  <Esc>mafxd'agi <Esc>"),
+        // Marks keep to their lines: lines put above push one down, a case change or split leaves it, J carries ^, r<CR> sets it.
+        Pressing(["one", "two", "three"], 2, 1, "ma:1y<CR>gP`a"),
+        Pressing(["one two", "three four", "five"], 2, 3, "makg~j`a"),
+        Pressing(["one two", "three four"], 1, 6, "ma:s/ /\\r/<CR>`a"),
+        Pressing(["one two", "  three four"], 2, 6, "i<Esc>kJgiX<Esc>"),
+        Pressing(["one two", "  three four"], 2, 9, "r<CR>kgiX<Esc>"),
+        Pressing(["one", "two", "three"], 2, 1, "vl<Esc>:1y<CR>Pgvd"),
+        Pressing(["one two", "three four", "five"], 1, 1, "Vj<Esc>G`>"),
+        // ' taken away with its line goes nowhere, where never set it goes to the text's start.
+        Pressing(["one", "two", "three", "four"], 2, 2, "m'jkdd``"),
+        // Seed 101063: gi after lines put above the line insert mode stopped on.
+        Pressing([""], 1, 1, "<C-v>ipiwC<Esc>gPgi   b<Esc>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -647,7 +659,7 @@ public sealed partial class VimTests
                 keys.AddRange(Each(register + count + acts));
                 break;
             case 5:
-                string inserts = Pick(random, ["i", "a", "I", "A", "o", "O", "cc", "C", "s", "S", "cw"]);
+                string inserts = Pick(random, ["i", "a", "I", "A", "o", "O", "cc", "C", "s", "S", "cw", "gi"]);
                 keys.AddRange(Each(count + inserts));
                 keys.AddRange(Typing(random));
                 uses.UnionWith(inserts is "o" or "O" ? [OpensLine] : []);

@@ -1,11 +1,13 @@
 namespace Passenger.Text;
 
 /// <summary>Where an anchor goes when text is inserted at its very place: <see cref="Before"/> stays before the text,
-/// <see cref="After"/> goes after it.</summary>
+/// <see cref="After"/> goes after it, and <see cref="Line"/>, at a line's start, goes after lines put in there (text ending
+/// with a line break) but stays before any other text, so it keeps to its line.</summary>
 public enum AnchorGravity
 {
     Before,
     After,
+    Line,
 }
 
 /// <summary>A place in a document's text, carried through each change before anyone hears of it
@@ -248,7 +250,8 @@ internal sealed class AnchorTree
             {
                 int offset = anchor.key;
                 bool goesAfter = anchor.pressed
-                    || (edit.Length == 0 || (offset > start && offset < end) ? anchor.Gravity == AnchorGravity.After : offset == end);
+                    || (edit.Length == 0 || (offset > start && offset < end) ? anchor.Gravity == AnchorGravity.After
+                        || (anchor.Gravity == AnchorGravity.Line && edit.Length == 0 && EndsLine(edit.Text)) : offset == end);
                 Reset(anchor, goesAfter ? start + inserted : start);
                 if (offset > start && anchor.key == start)
                 {
@@ -273,6 +276,9 @@ internal sealed class AnchorTree
         root = Rooted(Merge(Merge(Rooted(before), Rooted(placed)), Rooted(after)));
         Press();
     }
+
+    /// <summary>Whether inserted text ends with a line break, so puts whole lines before what follows it.</summary>
+    private static bool EndsLine(string text) => text.Length > 0 && text[^1] is '\n' or '\r';
 
     /// <summary>Those the edit just applied pressed to its start are pressed for the next, and those before are not: the
     /// edits are apart, so only an insertion at that start, next in the list, reaches them.</summary>
