@@ -5,8 +5,9 @@ using Passenger.Core;
 
 namespace Passenger.App.LiveTree;
 
-/// <summary>What a window lends the overlays: its Run and Debug windows, its actions and the status bar.</summary>
-public sealed record OverlaysParts(ToolViews Views, ActionRegistry Actions, Action<Words> Say);
+/// <summary>What a window lends the overlays: its Run and Debug windows, its actions and the status bar, its refusals
+/// heard at once.</summary>
+public sealed record OverlaysParts(ToolViews Views, ActionRegistry Actions, Action<Words> Say, Action<Words> Refuse);
 
 /// <summary>Avalonia's renderer debug overlays (its FPS counter, the dirty rectangles each frame redraws, and graphs of past
 /// layout and render times) in an app Run, Debug or Profile launched with Passenger's inspector in it: the Run window's toggle
@@ -96,7 +97,7 @@ public sealed class OverlaysCommands
         UiThread.Check();
         if (app is null || session is not { } current)
         {
-            parts.Say(NoApp);
+            parts.Refuse(NoApp);
             return NoApp;
         }
         HashSet<string> wanted = [.. app.Overlays];
@@ -116,7 +117,7 @@ public sealed class OverlaysCommands
         }
         catch (LiveAppException failed)
         {
-            parts.Say(failed.Why);
+            parts.Refuse(failed.Why);
             return failed.Why;
         }
     }

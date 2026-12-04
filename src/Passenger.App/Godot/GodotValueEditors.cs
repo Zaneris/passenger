@@ -462,7 +462,7 @@ public sealed class GodotItemsEditor : Border
 
     private void Refused(Words why)
     {
-        tuner.Say(why);
+        tuner.Refuse(why);
         Show(shown);
     }
 }
@@ -613,7 +613,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         (object? read, Words? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
         if (wanted is not null)
         {
-            tuner.Say(LiveTreeWords.PropertyTakesValue(name, wanted));
+            tuner.Refuse(LiveTreeWords.PropertyTakesValue(name, wanted));
             return;
         }
         try
@@ -622,7 +622,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            tuner.Say(GodotWording.NotSetBecause(name, failed.Why));
+            tuner.Refuse(GodotWording.NotSetBecause(name, failed.Why));
             return;
         }
         Settled(resource);
@@ -645,7 +645,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            tuner.Say(GodotWording.ResourceUnreadAgain(failed.Why));
+            tuner.Refuse(GodotWording.ResourceUnreadAgain(failed.Why));
         }
     }
 
@@ -666,5 +666,5 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         slot.IsVisible = false;
     }
 
-    public void Say(Words words) => tuner.Say(words);
+    public void Refuse(Words why) => tuner.Refuse(why);
 }

@@ -23,6 +23,13 @@ public partial class MainWindow
     /// <summary>Says why something the person asked for was refused, with the way on, heard at once.</summary>
     private void Refuse(Words why, StatusPlace? more = null) => SayAs(why, more, Urgency.Assertive);
 
+    /// <summary>Refuses as <see cref="Refuse"/> does, handing back why, for what answers with it.</summary>
+    private Words Refused(Words why)
+    {
+        Refuse(why);
+        return why;
+    }
+
     private void SayAs(Words said, StatusPlace? more, Urgency urgency)
     {
         if (more is null || (status.Text == said && status.Place is not null))

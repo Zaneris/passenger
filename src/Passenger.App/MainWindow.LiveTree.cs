@@ -43,13 +43,13 @@ public partial class MainWindow
 
     private void AddLiveTree()
     {
-        liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => status.Text = text, NavigateTo, Editors, async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
+        liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => Say(text), why => Refuse(why), NavigateTo, Editors, async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
             (popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close(), UnityMessengerPlay));
         bindingValues = new BindingValuesController(Editors, liveTree);
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };
-        overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => status.Text = text));
+        overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => Say(text), why => Refuse(why)));
         overlays.Bind(session);
-        gameAudio = new Godot.GameAudioCommands(new Godot.GameAudioParts(Bottom.Debug.GameAudio, actions!, text => status.Text = text, () => AgentsOwn));
+        gameAudio = new Godot.GameAudioCommands(new Godot.GameAudioParts(Bottom.Debug.GameAudio, actions!, text => Say(text), why => Refuse(why), () => AgentsOwn));
         gameAudio.Bind(session);
     }
 

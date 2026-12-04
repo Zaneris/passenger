@@ -64,7 +64,7 @@ public sealed class GodotValueCellsTests
         {
         }
 
-        public void Say(Words words) => Said.Add(words.English);
+        public void Refuse(Words why) => Said.Add(why.English);
     }
 
     private static GodotItemsEditor Form(object? value, GodotHint hint, Sends sends, Tuner tuner, GodotType type = GodotType.Array)

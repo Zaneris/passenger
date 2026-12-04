@@ -20,7 +20,7 @@ public partial class MainWindow
     public string SnapshotFolder => profiler!.SnapshotFolder;
 
     private void AddProfiler() => profiler = new ProfilerCommands(new ProfilerParts(() => session, () => buildRun, Dock, actions!, Bottom.Run,
-        text => status.Text = text, () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
+        text => Say(text), why => Refuse(why), () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
         ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => ConfirmAsync(title, text, yes, null), ProfileAspireAsync, ShowInTerminal));
 
     /// <summary>Profiles the chosen configuration as Profile does: null once it runs, else what stopped it.</summary>

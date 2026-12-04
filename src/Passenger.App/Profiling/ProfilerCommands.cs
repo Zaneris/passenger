@@ -12,13 +12,13 @@ using Passenger.Text;
 
 namespace Passenger.App.Profiling;
 
-/// <summary>What a window lends its profiler: its session and that session's builds and runs, the tool windows' frame and
-/// the window's actions, the Run console a profiled program writes to, the status bar, the store's folder, the system's
-/// file panel for a snapshot to open, going to a place in the code, choosing a control of a process in the Live Visual
-/// Tree, the editors, whose text a control's XAML place is read in, the choice of a .NET program in a running container
-/// (Attach to Process's dialog), and such a program made ready to profile: Passenger's tools put in its container, its id
-/// there, and the place it is recorded at; and a tab of the Terminal window a program runs in, shown, for a configuration
-/// that uses the terminal.</summary>
+/// <summary>What a window lends its profiler: its session and that session's builds and runs, the tool windows' frame
+/// and the window's actions, the Run console a profiled program writes to, the status bar (its refusals heard at once),
+/// the store's folder, the system's file panel for a snapshot to open, going to a place in the code, choosing a control
+/// of a process in the Live Visual Tree, the editors, whose text a control's XAML place is read in, the choice of a
+/// .NET program in a running container (Attach to Process's dialog), and such a program made ready to profile:
+/// Passenger's tools put in its container, its id there, and the place it is recorded at; and a tab of the Terminal
+/// window a program runs in, shown, for a configuration that uses the terminal.</summary>
 public sealed record ProfilerParts(
     Func<ProjectSession> Session,
     Func<BuildRunController> Builds,
@@ -26,6 +26,7 @@ public sealed record ProfilerParts(
     ActionRegistry Actions,
     OutputView RunConsole,
     Action<Words> Say,
+    Action<Words> Refuse,
     Func<string> StateFolder,
     Func<Task<string?>> PickSnapshot,
     Action<string, TextPosition> Navigate,
@@ -121,7 +122,7 @@ public sealed class ProfilerCommands
         {
             if (parts.Actions.Run(action) is { } why)
             {
-                parts.Say(why);
+                parts.Refuse(why);
             }
         };
         made.KillRequested += (_, _) =>
@@ -1007,7 +1008,7 @@ public sealed class ProfilerCommands
     {
         if (Held(ToGetSnapshot) is { } paused)
         {
-            parts.Say(paused);
+            parts.Refuse(paused);
             return Task.FromResult(new SnapshotRead(null, paused));
         }
         if (Session.Profiling is { } run)
@@ -1033,7 +1034,7 @@ public sealed class ProfilerCommands
         Session.Profiling = null;
         Words why = ProfilingWords.LetGoUnread(paused);
         View.Stopped(why);
-        parts.Say(why);
+        parts.Refuse(why);
         // A program Profile started goes on, Kill's to end, and is put away once it has ended.
         BackgroundWork.Track(Session.Profiled?.Run == run ? run.LetGoAsync().AsTask() : run.DisposeAsync().AsTask());
         ShowKill();
@@ -1095,7 +1096,7 @@ public sealed class ProfilerCommands
                         if (!closing.IsCancellationRequested && profiled == Session && !profiled.IsEnded)
                         {
                             View.Stopped(unread);
-                            parts.Say(unread);
+                            parts.Refuse(unread);
                         }
                         return true;
                     }).WaitAsync(closing).ConfigureAwait(false);
@@ -1148,24 +1149,24 @@ public sealed class ProfilerCommands
     {
         if (Session.Profiling is not { } run)
         {
-            parts.Say(NoneProfiling);
+            parts.Refuse(NoneProfiling);
             return (null, "no program is being profiled");
         }
         if (Held(ToTakeHeap) is { } paused)
         {
-            parts.Say(paused);
+            parts.Refuse(paused);
             return (null, paused.English);
         }
         if (run.WhyNoHeap is { } none)
         {
-            parts.Say(ProfilingWords.NoMemorySnapshot(none));
+            parts.Refuse(ProfilingWords.NoMemorySnapshot(none));
             return (null, none);
         }
         string name = profilingName;
         if (parts.Actions.Work.Begin(AppActions.MemorySnapshot, ProfilingWords.TakingMemorySnapshot(name)) is not { } work)
         {
             Words busy = parts.Actions.Work.Busy(AppActions.MemorySnapshot);
-            parts.Say(busy);
+            parts.Refuse(busy);
             return (null, busy.English);
         }
         using IDisposable held = BackgroundWork.Scope();
@@ -1204,12 +1205,12 @@ public sealed class ProfilerCommands
             if (error is not OperationCanceledException && await EndedAsync(run))
             {
                 Words ended = ProfilingWords.EndedBeforeHeap(name);
-                parts.Say(ended);
+                parts.Refuse(ended);
                 work.Tell(false, ended);
                 return (null, ended.English);
             }
             Words why = error is OperationCanceledException ? ProfilingWords.ItWasStopped : RefusedException.Of(error);
-            parts.Say(ProfilingWords.NoMemorySnapshot(why));
+            parts.Refuse(ProfilingWords.NoMemorySnapshot(why));
             work.Tell(false, ProfilingWords.NoMemorySnapshot(why));
             return (null, why.English);
         }
@@ -1248,7 +1249,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception error) when (error is InvalidOperationException || TraceFailures.Of(error))
         {
-            parts.Say(ProfilingWords.NotASnapshot(Path.GetFileName(path), RefusedException.Of(error)));
+            parts.Refuse(ProfilingWords.NotASnapshot(Path.GetFileName(path), RefusedException.Of(error)));
             return null;
         }
     }
@@ -1265,7 +1266,7 @@ public sealed class ProfilerCommands
     {
         if (await ProfileAsync() is { } problem)
         {
-            parts.Say(problem);
+            parts.Refuse(problem);
         }
     }
 
@@ -1273,7 +1274,7 @@ public sealed class ProfilerCommands
     {
         if (await AttachAsync(choose: true) is { } problem)
         {
-            parts.Say(problem);
+            parts.Refuse(problem);
         }
     }
 
@@ -1285,7 +1286,7 @@ public sealed class ProfilerCommands
             : function.File;
         if (!File.Exists(file))
         {
-            parts.Say(ProfilingWords.ScriptNotAmongFiles(function.Name, function.File));
+            parts.Refuse(ProfilingWords.ScriptNotAmongFiles(function.Name, function.File));
             return;
         }
         parts.Navigate(PathNames.Canonical(file), new TextPosition(Math.Max(0, function.Line - 1), 0));
@@ -1316,7 +1317,7 @@ public sealed class ProfilerCommands
     {
         if (FrameName.Of(method) is not { } split || Session.CSharp?.Session is not { IsLoaded: true } server)
         {
-            parts.Say(ProfilingWords.NotInOpenCode(method));
+            parts.Refuse(ProfilingWords.NotInOpenCode(method));
             return;
         }
         string name = split.Method;
@@ -1334,12 +1335,12 @@ public sealed class ProfilerCommands
         }
         catch (Lsp.LanguageServerFailed failed)
         {
-            parts.Say(ProfilingWords.NotLookedFor(method, failed.Why));
+            parts.Refuse(ProfilingWords.NotLookedFor(method, failed.Why));
             return;
         }
         if (found.FirstOrDefault(s => s.Name.StartsWith(query, StringComparison.Ordinal) && InType(s.Owner, typeName))?.Location is not { } location)
         {
-            parts.Say(ProfilingWords.NotInOpenCode(method));
+            parts.Refuse(ProfilingWords.NotInOpenCode(method));
             return;
         }
         parts.NavigateToServer(Lsp.DocumentUris.ToPath(location.Uri), location.Range.Start);

@@ -143,7 +143,7 @@ public partial class MainWindow
         string file = Path.Combine(folder, GodotProject.FileName);
         if (edit.Refused is { } refusal)
         {
-            return Told(refusal);
+            return Refused(refusal);
         }
         bool agreed = await ConfirmAsync(edit.Asked, edit.Question, edit.Yes, null);
         // The keys go back to the page the link was on, which the write's reading draws again.
@@ -153,29 +153,23 @@ public partial class MainWindow
         }
         if (!agreed)
         {
-            return Told(edit.Left);
+            return Said(edit.Left);
         }
         if (!ReadGodotProject(file, out FileText? had, out Words? unread))
         {
-            return Told(unread);
+            return Refused(unread);
         }
         if (edit.Change(had.Text) is null)
         {
-            return Told(edit.Unchanged);
+            return Refused(edit.Unchanged);
         }
         if (await ChangeGodotProjectAsync(edit.Command, file, edit.Change) is { } refused)
         {
-            return Told(refused);
+            return Refused(refused);
         }
         Editors.GodotPages?.Refresh();
         status.Text = edit.Done;
         return null;
-
-        Words Told(Words why)
-        {
-            status.Text = why;
-            return why;
-        }
     }
 
     /// <summary>A plugin enabled or disabled in its project's project.godot once the person agrees: the list of those enabled
@@ -195,25 +189,19 @@ public partial class MainWindow
         }
         if (!agreed)
         {
-            return Told(GodotWording.PluginLeft(plugin.Name, plugin.Enabled ? "true" : "false"));
+            return Said(GodotWording.PluginLeft(plugin.Name, plugin.Enabled ? "true" : "false"));
         }
         if (!ReadGodotProject(file, out FileText? had, out Words? unread))
         {
-            return Told(unread);
+            return Refused(unread);
         }
         if (Set(had.Text) is not null && await ChangeGodotProjectAsync(GodotWording.PluginCommand(doing, plugin.Name), file, Set) is { } refused)
         {
-            return Told(refused);
+            return Refused(refused);
         }
         Editors.GodotPages?.Refresh();
         status.Text = GodotWording.PluginSet(plugin.Name, doing, GodotProject.FileName);
         return null;
-
-        Words Told(Words why)
-        {
-            status.Text = why;
-            return why;
-        }
 
         // project.godot's text with the plugin put in the list of those enabled or taken out, or null where it is so already.
         string? Set(string text)

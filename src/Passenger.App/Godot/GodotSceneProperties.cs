@@ -22,17 +22,18 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
     private readonly ListBox list = new();
     private readonly Action<Control, Control> showPopup;
     private readonly Action closePopup;
-    private readonly Action<Words> say;
+    private readonly Action<Words> refuse;
     private readonly Action<string, int> goTo;
     private GodotValueCells? cells;
     private event Action? Refreshed;
 
     /// <param name="goTo">Puts the caret on a line of a scene's file, from 1.</param>
-    public GodotSceneProperties(Action<Control, Control> showPopup, Action closePopup, Action<Words> say, Action<string, int> goTo)
+    /// <param name="refuse">Says why a value was not set, as the window says any refusal.</param>
+    public GodotSceneProperties(Action<Control, Control> showPopup, Action closePopup, Action<Words> refuse, Action<string, int> goTo)
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
-        this.say = say;
+        this.refuse = refuse;
         this.goTo = goTo;
         properties = new PropertyList<GodotSceneProperty>(list, r => r.Property.Name, r => !r.Set && !r.Beneath, _ => 0, row => new PropertyActs
         {
@@ -102,7 +103,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
         }
         catch (LiveAppException refused)
         {
-            say(GodotWording.NotSetBecause(property, refused.Why));
+            refuse(GodotWording.NotSetBecause(property, refused.Why));
         }
     }
 
@@ -120,7 +121,7 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
         }
         catch (LiveAppException refused)
         {
-            say(GodotWording.NotSetBecause(property, refused.Why));
+            refuse(GodotWording.NotSetBecause(property, refused.Why));
         }
     }
 
@@ -270,5 +271,5 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
 
     void IGodotTuner.ClosePopup() => closePopup();
 
-    void IGodotTuner.Say(Words words) => say(words);
+    void IGodotTuner.Refuse(Words why) => refuse(why);
 }

@@ -53,7 +53,7 @@ public partial class MainWindow
     {
         if (Solution is not { } solution)
         {
-            return Said(Refusals.NoSolution);
+            return Refused(Refusals.NoSolution);
         }
         using CancellationTokenSource cancel = new();
         void WindowClosed(object? sender, EventArgs args) => cancel.Cancel();
@@ -69,7 +69,7 @@ public partial class MainWindow
                 .. AspireOrchestration.PackagesProps(choice, session.Workspace?.Projects ?? [])];
             if (SaveBeforeWriting(existing) is { } unsaved)
             {
-                return Said(unsaved);
+                return Refused(unsaved);
             }
             status.Text = AspireWords.PreparingOrchestration;
             Task<IReadOnlyList<AspireOrchestration.Write>> preparing = AspireOrchestration.PrepareAsync(solution.Path, filter, staging, choice, cancel.Token);
@@ -79,7 +79,7 @@ public partial class MainWindow
             // One read again meanwhile is the same solution: each file is written only as it was read (CheckUnchanged).
             if (Solution is not { } now || !PathNames.Same(now.Path, solution.Path))
             {
-                return Said(AspireWords.SolutionChangedMeanwhile);
+                return Refused(AspireWords.SolutionChangedMeanwhile);
             }
             if (existing.Concat(writes.Select(w => w.Path)).Any(path => Editors.Documents.Any(d => PathNames.Same(d.Path, path) && d.IsModified)))
             {
@@ -98,7 +98,7 @@ public partial class MainWindow
             }, into) is { } refused)
             {
                 ReloadSolution();
-                return Said(into is null ? AspireWords.OrchestrationNotAdded(refused) : AspireWords.OrchestrationNotAddedUndo(refused, into.Name));
+                return Refused(into is null ? AspireWords.OrchestrationNotAdded(refused) : AspireWords.OrchestrationNotAddedUndo(refused, into.Name));
             }
             ReloadSolution();
             return Said(writes.Count == 0 ? AspireWords.OrchestrationConfigured : AspireAdded);
@@ -111,7 +111,7 @@ public partial class MainWindow
         {
             FollowWritten(writes.Select(w => w.Path));
             ReloadSolution();
-            return Said(AspireWords.OrchestrationNotAddedUndo(RefusedException.Of(error), AspireWords.AddOrchestrationCommand));
+            return Refused(AspireWords.OrchestrationNotAddedUndo(RefusedException.Of(error), AspireWords.AddOrchestrationCommand));
         }
         finally
         {

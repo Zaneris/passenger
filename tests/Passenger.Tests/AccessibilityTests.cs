@@ -138,6 +138,13 @@ public sealed class AccessibilityTests : IDisposable
                 ("Export failed: the signing key is missing", AutomationLiveSetting.Assertive)]),
                 $"A work's stages and end were heard as {Said(heard)}, not each once with the tick left out and the failure at once");
 
+            // A refusal a feature says by the window's words, not an action's, is heard at once as an action's is.
+            heard.Clear();
+            Ui.Await(window.AddAspireOrchestrationAsync(new Passenger.App.Aspire.AspireOrchestrationChoice([], null, null)), "Add Aspire Orchestration with no solution");
+            Ui.Settle();
+            Assert.True(heard is [(var noSolution, AutomationLiveSetting.Assertive)] && noSolution == Refusals.NoSolution.Shown,
+                $"Add Aspire Orchestration refused with no solution open was heard as {Said(heard)}, not at once as \"{Refusals.NoSolution.Shown}\"");
+
             heard.Clear();
             ConfirmDialog question = new("Delete", "Move notes.txt to the Trash?", "Delete") { ShowActivated = false };
             question.Show(window);

@@ -6,9 +6,9 @@ using Passenger.Core;
 
 namespace Passenger.App.Godot;
 
-/// <summary>What a window lends a game's audio: its Debug window's toolbar toggle, its actions, the status bar, and whether it
-/// is an agent's own.</summary>
-public sealed record GameAudioParts(ToggleButton Toggle, ActionRegistry Actions, Action<Words> Say, Func<bool> AgentsOwn);
+/// <summary>What a window lends a game's audio: its Debug window's toolbar toggle, its actions, the status bar (its
+/// refusals heard at once), and whether it is an agent's own.</summary>
+public sealed record GameAudioParts(ToggleButton Toggle, ActionRegistry Actions, Action<Words> Say, Action<Words> Refuse, Func<bool> AgentsOwn);
 
 /// <summary>The audio of the game a Debug tab debugs, a Godot game or the Unity Editor's Play mode, muted and let play again from
 /// the Debug window's toolbar (the toggle there while the chosen tab's program is a game, pressed while it is muted) or Mute
@@ -29,7 +29,7 @@ public sealed class GameAudioCommands
         {
             if (parts.Actions.Run(AppActions.MuteGameAudio) is { } why)
             {
-                parts.Say(why);
+                parts.Refuse(why);
             }
             Show();
         };
@@ -126,7 +126,7 @@ public sealed class GameAudioCommands
         catch (LiveAppException failed)
         {
             work?.Tell(false, LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
-            parts.Say(LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
             return;
         }
         bool kept = game is GodotGame && !byAgent && Mcp.AgentCall.Current is null && current.State is not null;

@@ -27,7 +27,8 @@ public interface IGodotTuner
 
     void ClosePopup();
 
-    void Say(Words words);
+    /// <summary>Says why a value was not set or read, as the window says any refusal (heard at once).</summary>
+    void Refuse(Words why);
 }
 
 /// <summary>Where a value editor's values come from and go: a running game's nodes (<see cref="GodotGame"/>), a scene's
@@ -530,7 +531,7 @@ internal sealed class GodotValueCell : LiveValueCell
         }
         catch (LiveAppException failed)
         {
-            tuner.Say(GodotWording.NotSetBecause(name, failed.Why));
+            tuner.Refuse(GodotWording.NotSetBecause(name, failed.Why));
             return;
         }
         tuner.Settled(at);
@@ -574,7 +575,7 @@ internal sealed class GodotValueCell : LiveValueCell
         catch (LiveAppException failed)
         {
             pending = null;
-            tuner.Say(GodotWording.ValueNotSet(failed.Why));
+            tuner.Refuse(GodotWording.ValueNotSet(failed.Why));
         }
         finally
         {

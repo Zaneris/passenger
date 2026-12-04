@@ -950,7 +950,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
         }
 
-        public void Say(Passenger.Core.Words words)
+        public void Refuse(Passenger.Core.Words why)
         {
         }
     }
@@ -6266,6 +6266,34 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(bare, "        Second = new StrokeField(passesDialogKeys: false) { IsEnabled = false };");
         Assert.Matches(bare, "                    <Button Name=\"StopButton\" IsEnabled=\"False\" />");
         Assert.DoesNotMatch(bare, "        create.IsEnabled = chosen is not null;");
+    }
+
+    /// <summary>A part of the App the window lends its status bar to (a controller's parts, a pane made with the window's
+    /// words) is lent the window's Refuse beside it, so a refusal said there is heard at once, as an action's is: a
+    /// construction handed the status bar's words (a lambda setting status.Text or calling Say) and no Refuse fails here,
+    /// naming its file.</summary>
+    [Fact]
+    public void Every_part_lent_the_status_bar_is_lent_Refuse()
+    {
+        Regex made = new(@"\bnew\s+[\w.]+\s*\(");
+        Regex sink = new(@"\b\w+\s*=>\s*(?:status\.Text\s*=|Say\()");
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && f.Path.EndsWith(".cs", StringComparison.Ordinal)))
+        {
+            foreach (string statement in text.Split(';'))
+            {
+                if (made.IsMatch(statement) && sink.IsMatch(statement) && !statement.Contains("Refuse(", StringComparison.Ordinal))
+                {
+                    string said = string.Join(' ', statement.Split((char[])[' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries));
+                    found.Add($"{path}: {said[..Math.Min(160, said.Length)]}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} parts are lent the status bar without Refuse, so their refusals are heard as calmly as news: "
+            + $"lend each the window's Refuse beside its Say:\n{string.Join("\n", found)}");
+        Assert.Matches(sink, "new OverlaysParts(Bottom, actions!, text => status.Text = text)");
+        Assert.Matches(sink, "new OverlaysParts(Bottom, actions!, text => Say(text))");
+        Assert.DoesNotMatch(sink, "Editors.SaveFailed += (_, problem) => status.Text = problem");
     }
 
     /// <summary>A style class is given only to a control a style of it takes: a selector of Shell.axaml or ControlThemes.axaml

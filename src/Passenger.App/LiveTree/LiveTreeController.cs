@@ -12,11 +12,12 @@ using Passenger.Text;
 
 namespace Passenger.App.LiveTree;
 
-/// <summary>What a window lends its Live Visual Tree: the tool windows' frame, the window's actions, the status bar, going to
-/// a place in a file, the editors, whose text the app's XAML places are read in, a change of files as one command of Undo
-/// (a Godot value kept; null once made, else why not), a popup beside a control of the window's, and the loop Pause Game
-/// Loop holds where no game is followed (<see cref="IUntoldLoop"/>).</summary>
-public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<string, TextPosition> Navigate, EditorArea Editors,
+/// <summary>What a window lends its Live Visual Tree: the tool windows' frame, the window's actions, the status bar
+/// (its refusals heard at once), going to a place in a file, the editors, whose text the app's XAML places are read in,
+/// a change of files as one command of Undo (a Godot value kept; null once made, else why not), a popup beside a
+/// control of the window's, and the loop Pause Game Loop holds where no game is followed (<see
+/// cref="IUntoldLoop"/>).</summary>
+public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<Words> Refuse, Action<string, TextPosition> Navigate, EditorArea Editors,
     Func<Words, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<Words?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
     Action ClosePopup, Func<IUntoldLoop?>? UntoldLoop = null);
 
@@ -141,7 +142,7 @@ public sealed partial class LiveTreeController
         {
             if (parts.Actions.Run(AppActions.LiveTreeRefresh) is { } why)
             {
-                parts.Say(why);
+                parts.Refuse(why);
             }
         };
         made.GoToRequested += (_, place) => GoTo(place);
@@ -151,7 +152,7 @@ public sealed partial class LiveTreeController
             : live.WhyNotWatched ?? (Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger);
         made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGamesSet;
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
-        made.NotEdited += (_, why) => parts.Say(why);
+        made.NotEdited += (_, why) => parts.Refuse(why);
         made.PropertiesAlone = app is ILiveScene;
         made.Cells = app is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
         made.DraggedSplit = splits.SplitOf(app);
@@ -180,7 +181,7 @@ public sealed partial class LiveTreeController
         {
             if (parts.Actions.Run(action) is { } why)
             {
-                parts.Say(why);
+                parts.Refuse(why);
             }
         };
         made.SourceChosen += (_, at) =>
@@ -523,7 +524,7 @@ public sealed partial class LiveTreeController
             {
                 if (session == current && !current.IsEnded && current.Debug.SessionOf(live) == debugged)
                 {
-                    parts.Say(LiveTreeWords.BreakFailed(breakpoint.Location, error.Why));
+                    parts.Refuse(LiveTreeWords.BreakFailed(breakpoint.Location, error.Why));
                 }
             }
         }
@@ -790,7 +791,7 @@ public sealed partial class LiveTreeController
         catch (LiveAppException failed)
         {
             work?.Tell(false, LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
-            parts.Say(LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
             return;
         }
         Words said = hold ? frame is long count ? LiveTreeWords.LoopPausedAt(name, count) : LiveTreeWords.LoopPaused(name)
@@ -818,7 +819,7 @@ public sealed partial class LiveTreeController
         catch (LiveAppException failed)
         {
             work?.Tell(false, LiveTreeWords.Titled(ActionTitles.NextFrame, failed.Why));
-            parts.Say(LiveTreeWords.Titled(ActionTitles.NextFrame, failed.Why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.NextFrame, failed.Why));
         }
     }
 
@@ -874,7 +875,7 @@ public sealed partial class LiveTreeController
         }
         catch (LiveAppException error)
         {
-            parts.Say(LiveTreeWords.NotSet(element, value.Name, error.Why));
+            parts.Refuse(LiveTreeWords.NotSet(element, value.Name, error.Why));
             return;
         }
         parts.Say(LiveTreeWords.SetTo(element, value.Name, text));
@@ -1196,7 +1197,7 @@ public sealed partial class LiveTreeController
         if (WhyNotAsk() is { } why)
         {
             Picking(false);
-            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.SelectElement, why));
             return;
         }
         if (app is ILiveGame game)
@@ -1216,7 +1217,7 @@ public sealed partial class LiveTreeController
         catch (LiveAppException error)
         {
             Picking(false);
-            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
             return;
         }
         if (on)
@@ -1266,7 +1267,7 @@ public sealed partial class LiveTreeController
         {
             Picking(false);
             work?.Tell(false, LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
-            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
+            parts.Refuse(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
             return;
         }
         Words said = !on ? LiveTreeWords.SelectElementOff(game.Name) : game.PickHow(in3D);
@@ -1354,7 +1355,7 @@ public sealed partial class LiveTreeController
         string path = PathNames.Canonical(place.File);
         if (!File.Exists(path))
         {
-            parts.Say(LiveTreeWords.NotOnThisMachine(place.File));
+            parts.Refuse(LiveTreeWords.NotOnThisMachine(place.File));
             return;
         }
         TextPosition at = place.Line > 0 ? new TextPosition(place.Line - 1, Math.Max(0, place.Column - 1)) : RootElement(CSharp.ServerPlaces.TextOf(parts.Editors, path));

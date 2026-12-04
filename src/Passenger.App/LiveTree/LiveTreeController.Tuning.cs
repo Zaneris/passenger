@@ -42,7 +42,7 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     public void ClosePopup() => parts.ClosePopup();
 
-    public void Say(Words words) => parts.Say(words);
+    public void Refuse(Words why) => parts.Refuse(why);
 
     /// <summary>The tuning a value set belongs to: the game followed's, or that of a game whose unkept values are held.</summary>
     private GodotTuning? TuningOf(GodotTuned tuned) =>
@@ -170,7 +170,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         }
         if (made.Count == 0 && refused.Count == 1)
         {
-            parts.Say(refused[0]);
+            parts.Refuse(refused[0]);
             return;
         }
         GodotKeepPreview preview = new(title, keeping.Planned, refused);
@@ -198,7 +198,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         List<XamlFileChange> changes = [.. keeping.Files.Select(file => new XamlFileChange(file.File, now => now == file.Was ? [TextEdit.Between(file.Was, file.Now)] : []))];
         if (await parts.Change(title, changes) is { } why)
         {
-            parts.Say(LiveTreeWords.Titled(title, why));
+            parts.Refuse(LiveTreeWords.Titled(title, why));
             return;
         }
         foreach ((GodotTuned tuned, _) in made)

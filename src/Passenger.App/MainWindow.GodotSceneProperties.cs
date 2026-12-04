@@ -49,7 +49,7 @@ public partial class MainWindow
             return;
         }
         sceneProperties ??= new GodotSceneProperties((popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))),
-            () => popups.Close(), words => status.Text = words, (file, line) => NavigateTo(file, new Passenger.Text.TextPosition(line - 1, 0)));
+            () => popups.Close(), why => Refuse(why), (file, line) => NavigateTo(file, new Passenger.Text.TextPosition(line - 1, 0)));
         ShowProperties(sceneProperties);
         row = NodeOf(view.Rows, row);
         if (row is not { Kind: SymbolRow.NodeKind } || !PathNames.Same(row.Path, scene) || Editors.TextOf(scene)?.ToString() is not { } text
