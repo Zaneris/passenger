@@ -57,8 +57,8 @@ public interface IVimView
     /// object while it is that step; null with none.</summary>
     object? UndoStep { get; }
 
-    /// <summary>The host's last change of the text apart from Vim mode's own (an undo, a redo) made while Vim mode stood in
-    /// normal mode, where nothing changed the text since: given once, then null till the next.</summary>
+    /// <summary>The host's last change of the text apart from Vim mode's own (an undo, a redo, the lines = asked laid out)
+    /// made while Vim mode stood in normal mode, where nothing changed the text since: given once, then null till the next.</summary>
     VimHostChange? TakeChange();
 
     /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
@@ -175,6 +175,24 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>The host's redo, as <see cref="Undo"/> is.</summary>
     public TextSnapshot? Redo() => Took(redo: true);
+
+    /// <summary>A change the host makes apart from Vim mode's keys (the lines = asked laid out), a step of the history, given
+    /// to Vim mode at its next key as an editor's is; the text it makes.</summary>
+    public TextSnapshot Change(TextSnapshot text, IReadOnlyList<TextEdit> edits)
+    {
+        TextSnapshot after = text.Apply(edits);
+        if (marked is not { } held)
+        {
+            FollowFolds(edits, after);
+            return after;
+        }
+        DocumentChangedEventArgs? change = Heard(held.Text, () => held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0)));
+        if (change is not null)
+        {
+            Heard(held, change);
+        }
+        return held.Text.Snapshot;
+    }
 
     private TextSnapshot? Took(bool redo)
     {

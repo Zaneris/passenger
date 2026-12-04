@@ -69,6 +69,12 @@ public sealed partial class Vim
         {
             TakenMarks(op, stretches, text, acted);
         }
+        if (op == "=" && !acted.MessageIsError && Unforced(command, op, text, selections.Primary.Caret, view) is ({ } from, { } to))
+        {
+            // = marks [ and ] where its motion, object or doubled operator began and ended, before the force turns it.
+            LandAt('[', text, Math.Min(from, to.Offset));
+            LandAt(']', text, Math.Max(from, to.Offset));
+        }
         return acted;
     }
 
@@ -497,6 +503,7 @@ public sealed partial class Vim
     private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
     {
         SelectionSet carets = selections.With(c => Mine(stretches, c.Caret) is { } s ? Selection.At(VimMotions.FirstNonBlank(text, s.First, breakEnds)) : c);
+        layoutAsked = true;
         return new VimResult(true, carets) { Request = new VimRequest(VimRequestKind.Reformat) { Lines = LinesOf(stretches) } };
     }
 

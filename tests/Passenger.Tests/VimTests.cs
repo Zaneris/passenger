@@ -589,6 +589,10 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "oab<Esc>ugg`."),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Ju<C-r>gg`]"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 1, 1, "vj~ugg`]"),
+        // = marks [ and ] where its motion began and ended, . at the first line its layout changed.
+        Pressing(["a;", "  b;", "c;", "  d;", "e;"], 1, 1, "=G`."),
+        Pressing(["a;", "  b;", "c;", "  d;", "e;"], 2, 3, "==`["),
+        Pressing(["a;", "  b;", "c;", "  d;", "e;"], 2, 3, "=j`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1084,7 +1088,7 @@ public sealed partial class VimTests
             VimMode was = vim.Mode;
             VimResult result = vim.Press(key, text, carets, view);
             seen.UnionWith(result.Action is not (null or EditorActions.Undo or EditorActions.Redo)
-                || result.Request is { Kind: not VimRequestKind.Commands } ? [Asked] : []);
+                || result.Request is { Kind: not (VimRequestKind.Commands or VimRequestKind.Reformat) } ? [Asked] : []);
             // A key ending a characterwise stretch other than by leaving or yanking it changed it, its text or not.
             seen.UnionWith(charwise && !Vim.IsVisual(vim.Mode) && key is not (VimKeys.Escape or "v" or "y" or "Y" or ":") ? [CharwiseChange] : []);
             if (result.Replay is { } replay)
@@ -1137,6 +1141,10 @@ public sealed partial class VimTests
                     break;
                 }
                 (text, carets) = (undone, SelectionSet.Single(Math.Min(carets.Primary.Caret, undone.Length)));
+            }
+            if (result.Request is { Kind: VimRequestKind.Reformat } layout)
+            {
+                (text, carets) = LaidOut(text, carets, layout.Lines, view);
             }
             if (vim.Mode == VimMode.Normal)
             {
@@ -1220,6 +1228,30 @@ public sealed partial class VimTests
             view.BreakUndo();
         }
         return result.Edits is not { Count: > 0 } && result.Selections is { } moved ? (text, moved) : (text, carets);
+    }
+
+    /// <summary>The lines = asked laid out by the host, which here stands in for the language's Reformat Code by laying each
+    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank.</summary>
+    private static (TextSnapshot, SelectionSet) LaidOut(TextSnapshot text, SelectionSet carets, IReadOnlyList<(int First, int Last)> lines, VimTextView view)
+    {
+        List<TextEdit> flush = [];
+        foreach ((int first, int last) in lines)
+        {
+            for (int number = first; number <= Math.Min(last, text.LineCount - 1); number++)
+            {
+                LineSpan line = text.GetLine(number);
+                if (TextNavigation.IndentEnd(text, line) is int end && end > line.Start)
+                {
+                    flush.Add(new TextEdit(line.Start, end - line.Start, string.Empty));
+                }
+            }
+        }
+        if (flush.Count == 0)
+        {
+            return (text, carets);
+        }
+        TextSnapshot after = view.Change(text, flush);
+        return (after, carets.With(c => Selection.At(TextNavigation.IndentEnd(after, after.GetLine(after.GetLineFromOffset(TextEditing.MapOffset(c.Caret, flush, false)))))));
     }
 
     /// <summary>The smallest case that still differs, found by taking out a command, a line or a character, or a count,

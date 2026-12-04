@@ -152,6 +152,9 @@ public sealed partial class Vim(VimRegisters registers)
     /// key knows whether its change made a step of its own.</summary>
     private object? stepBefore;
 
+    /// <summary>Set where = asked the host to lay lines out, till a change the host made comes (<see cref="LaidOut"/>).</summary>
+    private bool layoutAsked;
+
     public Vim()
         : this(new VimRegisters())
     {
@@ -814,7 +817,8 @@ public sealed partial class Vim(VimRegisters registers)
     }
 
     /// <summary>The marks the last command's edits move, now that they are the text's (<see cref="landing"/>), ' after an
-    /// operator over a jump (<see cref="LandJump"/>), and those the host's undo or redo since sets (<see cref="Undone"/>).</summary>
+    /// operator over a jump (<see cref="LandJump"/>), and those the host's change since sets: an undo's or redo's
+    /// (<see cref="Undone"/>), the layout = asked for (<see cref="LaidOut"/>).</summary>
     private void Land(TextSnapshot text, SelectionSet selections, IVimView view)
     {
         LandJump(text, selections, view);
@@ -836,9 +840,16 @@ public sealed partial class Vim(VimRegisters registers)
         }
         landing.Clear();
         KeepUndoLines(view);
-        if (view.TakeChange() is { Reason: not ChangeReason.Edit } change && ReferenceEquals(change.After, text) && change.Edits.Count > 0)
+        if (view.TakeChange() is { } change && ReferenceEquals(change.After, text) && change.Edits.Count > 0)
         {
-            Undone(change, text, view);
+            if (change.Reason == ChangeReason.Edit)
+            {
+                LaidOut(change, text, view);
+            }
+            else
+            {
+                Undone(change, text, view);
+            }
         }
     }
 
@@ -863,6 +874,7 @@ public sealed partial class Vim(VimRegisters registers)
     /// (<see cref="StepLines"/>); else what its edits put back or made (<see cref="UndoneLines"/>).</summary>
     private void Undone(VimHostChange change, TextSnapshot text, IVimView view)
     {
+        layoutAsked = false;
         bool redo = change.Reason == ChangeReason.Redo;
         (int before, int after) = (VimMotions.LastLine(change.Before, breakEnds), VimMotions.LastLine(text, breakEnds));
         int more = after - before;
@@ -923,6 +935,27 @@ public sealed partial class Vim(VimRegisters registers)
         static bool StartsLine(string part) => part.Length == 0 || part[0] is '\n' or '\r';
 
         static int Breaks(string part) => part.Count(c => c == '\n');
+    }
+
+    /// <summary>. after the lines = asked laid out, as Vim's: at the start of the first line the layout changed, where the
+    /// host's change after the request is that layout.</summary>
+    private void LaidOut(VimHostChange change, TextSnapshot text, IVimView view)
+    {
+        if (!layoutAsked)
+        {
+            return;
+        }
+        layoutAsked = false;
+        TextEdit first = change.Edits[0];
+        int line = text.GetLineFromOffset(first.Start);
+        LineSpan now = text.GetLine(line);
+        LineSpan was = change.Before.GetLine(change.Before.GetLineFromOffset(first.Start));
+        // A layout's first edit may begin at the end of a line it leaves as it was.
+        if (now.Length == was.Length && text.GetText(now.Start, now.Length) == change.Before.GetText(was.Start, was.Length) && line < VimMotions.LastLine(text, breakEnds))
+        {
+            line++;
+        }
+        view.SetMark('.', text.GetLineStart(line), text);
     }
 
     /// <summary>The blanks of each line a caret ends on at its end, where the line holds nothing else; null with none.</summary>

@@ -198,7 +198,16 @@ public sealed partial class Vim
                 return put;
             }
             VimResult acted = Act(acting, basic, stretches, text, carets, view, block && !lines, (top, bottom, left, right));
-            if (basic != "c")
+            if (basic == "=" && !acted.MessageIsError)
+            {
+                // = marks [ and ] at the stretch's ends: over lines from the line it began on, a block's at its top left and bottom right.
+                Region over = taken[0];
+                (int from, int to) = block && !lines ? (VimMotions.OffsetAtColumn(text, top, left, tab), VimMotions.OffsetAtColumn(text, bottom, right, tab))
+                    : lines ? (VimMotions.LineOf(text, over.Anchor).Start, over.Cursor) : (over.Anchor, over.Cursor);
+                LandAt('[', text, Math.Min(from, to));
+                LandAt(']', text, Math.Max(from, to));
+            }
+            else if (basic != "c")
             {
                 VisualMarks(basic, text, acted);
             }
