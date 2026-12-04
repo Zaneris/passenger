@@ -735,7 +735,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// <summary>The design shown beside or in place of the active file, once the designer has drawn it.</summary>
     internal static FormDesignPane Drawn(MainWindow window)
     {
-        FormDesignPane pane = Assert.IsType<FormDesignPane>(window.EditorArea.ActiveGroup.Side);
+        // A file just opened shows its design only once the window has read it as a form's.
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane,
+            () => $"the form's design beside {window.EditorArea.Active?.Name}, not {window.EditorArea.ActiveGroup.Side?.GetType().Name ?? "nothing"}");
+        FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
         Ui.WaitFor(() => pane.Design.Frame is not null, () => $"the designer to draw the form, not \"{pane.Design.Status}\" ({string.Join(" | ", pane.Design.Notes)})", TimeSpan.FromMinutes(2));
         Assert.True(pane.Design.Notes.Count == 0, $"The designer did not draw all of the form: {string.Join(" | ", pane.Design.Notes)}");
         return pane;
