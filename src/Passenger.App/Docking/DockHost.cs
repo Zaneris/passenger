@@ -652,22 +652,39 @@ public sealed class DockHost : Grid
     /// windowed one already open stays where it is, and one opened comes without the keys (an agent's asking).</summary>
     public void ShowBehind([IdentifierOf(typeof(ToolWindowIds))] string id) => Show(id, forward: false);
 
-    /// <summary>Shows a window as <see cref="Show(string)"/> does, but never in the place of one that is to stay in view:
-    /// docked where <paramref name="stays"/> is shown, it goes to the other half of that side first.</summary>
-    public void ShowBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] string stays)
+    /// <summary>Shows a window as <see cref="Show(string)"/> does, but never in the place of one that is to stay in view
+    /// (<see cref="PlaceBeside"/>).</summary>
+    public void ShowBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
+    {
+        PlaceBeside(id, stays);
+        Show(id);
+    }
+
+    /// <summary>Moves a docked window out of a place where one that is to stay in view stands docked open, to the nearest
+    /// place none of them holds (<see cref="Nearest"/>), one where no window stands open first; elsewhere it stays.</summary>
+    public void PlaceBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
     {
         ToolWindow window = this[id];
-        if (window.Unserved is null && this[stays] is { IsShown: true, Unserved: null, Mode: ToolMode.Docked } kept && window.Mode == ToolMode.Docked && window.Anchor == kept.Anchor)
+        if (window is not { Unserved: null, Mode: ToolMode.Docked })
         {
-            Move(window, OtherHalf(window.Anchor));
+            return;
         }
-        Show(id);
+        List<ToolWindow> kept = [.. stays.Select(s => this[s]).Where(w => w != window && w is { IsShown: true, Unserved: null, Mode: ToolMode.Docked } && w != peeked)];
+        if (kept.All(w => w.Anchor != window.Anchor))
+        {
+            return;
+        }
+        ToolAnchor[] places = [.. Nearest(window.Anchor).Where(place => kept.All(w => w.Anchor != place))];
+        if (places.Length > 0)
+        {
+            Move(window, places.FirstOrDefault(place => !DockedOpen(place, window), places[0]));
+        }
     }
 
     /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
     /// Properties, a running app's element chosen), once in the layout: hidden, closed or moved after, it stays as the person
-    /// leaves it, and one closed off its stripe already stays closed. A window docked open in its place stays: it goes to
-    /// the other half of that side where that is empty, else waits to be offered again. Restore Default Layout offers it
+    /// leaves it, and one closed off its stripe already stays closed. A window docked open in its place stays: it goes to the
+    /// nearest place where none is (<see cref="Nearest"/>), else waits to be offered again. Restore Default Layout offers it
     /// again.</summary>
     public void Offer([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
@@ -678,11 +695,12 @@ public sealed class DockHost : Grid
         }
         if (window is { IsClosed: false, IsShown: false, Mode: ToolMode.Docked } && DockedOpen(window.Anchor, window))
         {
-            if (DockedOpen(OtherHalf(window.Anchor), window))
+            ToolAnchor[] free = [.. Nearest(window.Anchor).Where(place => !DockedOpen(place, window))];
+            if (free.Length == 0)
             {
                 return;
             }
-            Move(window, OtherHalf(window.Anchor));
+            Move(window, free[0]);
         }
         window.Offered = true;
         if (window is { IsClosed: false, IsShown: false })
@@ -697,14 +715,17 @@ public sealed class DockHost : Grid
     private bool DockedOpen(ToolAnchor anchor, ToolWindow other) =>
         Served.Any(w => w != other && w.Anchor == anchor && w is { IsShown: true, Mode: ToolMode.Docked } && w != peeked);
 
-    private static ToolAnchor OtherHalf(ToolAnchor anchor) => anchor switch
+    /// <summary>The places nearest one, in turn: itself, its area's other half, then the halves of the area beside it, the
+    /// one that meets it first: a side's the bottom area's at that side, the bottom area's the side over it, its lower half
+    /// first. The side across the editors is never among them.</summary>
+    private static ToolAnchor[] Nearest(ToolAnchor anchor) => anchor switch
     {
-        ToolAnchor.LeftTop => ToolAnchor.LeftBottom,
-        ToolAnchor.LeftBottom => ToolAnchor.LeftTop,
-        ToolAnchor.RightTop => ToolAnchor.RightBottom,
-        ToolAnchor.RightBottom => ToolAnchor.RightTop,
-        ToolAnchor.BottomLeft => ToolAnchor.BottomRight,
-        _ => ToolAnchor.BottomLeft,
+        ToolAnchor.LeftTop => [ToolAnchor.LeftTop, ToolAnchor.LeftBottom, ToolAnchor.BottomLeft, ToolAnchor.BottomRight],
+        ToolAnchor.LeftBottom => [ToolAnchor.LeftBottom, ToolAnchor.LeftTop, ToolAnchor.BottomLeft, ToolAnchor.BottomRight],
+        ToolAnchor.RightTop => [ToolAnchor.RightTop, ToolAnchor.RightBottom, ToolAnchor.BottomRight, ToolAnchor.BottomLeft],
+        ToolAnchor.RightBottom => [ToolAnchor.RightBottom, ToolAnchor.RightTop, ToolAnchor.BottomRight, ToolAnchor.BottomLeft],
+        ToolAnchor.BottomLeft => [ToolAnchor.BottomLeft, ToolAnchor.BottomRight, ToolAnchor.LeftBottom, ToolAnchor.LeftTop],
+        _ => [ToolAnchor.BottomRight, ToolAnchor.BottomLeft, ToolAnchor.RightBottom, ToolAnchor.RightTop],
     };
 
     private void Show(string id, bool forward)

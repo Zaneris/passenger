@@ -186,6 +186,7 @@ public sealed partial class LiveTreeController
         made.PropertiesRequested += (_, _) =>
         {
             ShowInProperties();
+            parts.Dock.PlaceBeside(ToolWindowIds.Properties, window.Id, ToolWindowIds.Game);
             if (parts.Actions.Run(AppActions.ShowProperties) is { } why)
             {
                 parts.Refuse(why);
@@ -924,18 +925,11 @@ public sealed partial class LiveTreeController
         await ShowDetailsAsync(shown.Id);
     }
 
-    /// <summary>Shows the window, a game's beside the Game window it may be drawn in, which stays in view, and the element
-    /// chosen in the Properties window.</summary>
+    /// <summary>Shows the window beside the Game window a game may be drawn in and the Properties window, which stay in view,
+    /// and the element chosen in the Properties window.</summary>
     private void ShowWindow()
     {
-        if (app is Godot.GodotGame)
-        {
-            parts.Dock.ShowBeside(window.Id, ToolWindowIds.Game);
-        }
-        else
-        {
-            parts.Dock.Show(window.Id);
-        }
+        parts.Dock.ShowBeside(window.Id, ToolWindowIds.Game, ToolWindowIds.Properties);
         if (app is { State: not LiveAppState.Ended })
         {
             ShowInProperties();
