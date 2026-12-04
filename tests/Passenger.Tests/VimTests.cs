@@ -510,6 +510,11 @@ public sealed partial class VimTests
         Pressing(["", "o"], 1, 1, ":g/o/d<CR>cv)X<Esc>"),
         Pressing(["", "}x"], 2, 2, "g~<C-v>]]"),
         Pressing(["", "}x"], 2, 1, "g~<C-v>]]"),
+        // Seeds 121013, 121016, 121069: an emptied text's line keeps its marks given its break, a put over lines takes ^ away.
+        Pressing([""], 1, 1, "dd.ma+c`abXa <Esc>J."),
+        Pressing([""], 1, 1, "dVGma[[c`abX<Esc>J."),
+        Pressing([""], 1, 1, "cwz<Esc>.Va(a(pgi  <Esc>"),
+        Pressing(["one", "", "two"], 2, 1, "maox<Esc>`a"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

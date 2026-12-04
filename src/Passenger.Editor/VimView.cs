@@ -189,7 +189,7 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         if (marked is { } held && edits.Count > 0)
         {
             held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0));
-            held.Marks.Rebase(held.Text.Snapshot);
+            held.Marks.Rebase(held.Text.Snapshot, KeepsFinalLineBreak);
         }
     }
 
@@ -256,15 +256,21 @@ internal sealed class VimMarks(TextDocument document)
     }
 
     /// <summary>Each mark a change left inside a line, its own having been joined to the one before it, carried to that
-    /// line's start, its column growing by where it landed, so text later put or taken before it leaves it as Vim's.</summary>
-    public void Rebase(TextSnapshot text)
+    /// line's start, its column growing by where it landed, so text later put or taken before it leaves it as Vim's; one a
+    /// final line break went before (an emptied text's one line given its break) back on the last line, where
+    /// <paramref name="breakEnds"/> says that break ends the text.</summary>
+    public void Rebase(TextSnapshot text, bool breakEnds)
     {
         List<(char Name, int LineStart, int Column)>? rebased = null;
         foreach ((char name, (Anchor line, int column)) in marks)
         {
             int at = Math.Min(line.Offset, text.Length);
             int start = VimMotions.LineOf(text, at).Start;
-            if (line.IsLive && at > start)
+            if (line.IsLive && breakEnds && at == text.Length && at > 0 && text[at - 1] is '\n' or '\r')
+            {
+                (rebased ??= []).Add((name, VimMotions.LineOf(text, at - 1).Start, column));
+            }
+            else if (line.IsLive && (at > start || (line.Gravity == AnchorGravity.Before && text.Length > 0)))
             {
                 (rebased ??= []).Add((name, start, column + at - start));
             }
@@ -275,10 +281,12 @@ internal sealed class VimMarks(TextDocument document)
         }
     }
 
+    /// <summary>A mark held at its line's start; on an emptied text before whatever is put in there, the break its one line
+    /// is given first among it, till the text holds anything (<see cref="Rebase"/>).</summary>
     private void Put(char name, int lineStart, int column)
     {
         Erase(name);
-        marks[name] = (document.AnchorAt(lineStart, AnchorGravity.Line), column);
+        marks[name] = (document.AnchorAt(lineStart, document.Snapshot.Length == 0 ? AnchorGravity.Before : AnchorGravity.Line), column);
     }
 
     /// <summary>Where a place in text a move takes goes, null where no move takes it.</summary>

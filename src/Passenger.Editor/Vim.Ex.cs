@@ -768,7 +768,7 @@ public sealed partial class Vim
         // An emptied text is the one empty line its final line break ends.
         TextEdit added = text.Length == 0 && breakEnds ? new TextEdit(0, 0, eol + eol)
             : put.Below < 0 ? new TextEdit(0, 0, lines + eol)
-            : new TextEdit(under.End, 0, eol + lines);
+            : move ? new TextEdit(under.End, 0, eol + lines) : BelowEmptyLine(text, new TextEdit(under.End, 0, eol + lines), eol);
         List<TextEdit> edits = [added];
         if (move)
         {

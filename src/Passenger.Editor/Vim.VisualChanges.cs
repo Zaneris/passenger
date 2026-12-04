@@ -627,6 +627,8 @@ public sealed partial class Vim
         }
         Remember(command with { Keys = keep ? ["\"", "_", "d"] : ["d"], Count = 0 });
         stretches.Sort((a, b) => a.Start.CompareTo(b.Start));
+        // What is put over takes the marks of lines it takes whole away with them, as a delete does.
+        jumpMarkGone |= EraseMarks(text, stretches, change: false, view);
         VimRegister replaced = TakenBy(text, stretches, block, over, view.Indent.TabWidth);
         string eol = view.LineEnding;
         int times = Math.Clamp(command.Count, 1, Math.Max(1, MostRepeatedText / Math.Max(1, value.Text.Length)));

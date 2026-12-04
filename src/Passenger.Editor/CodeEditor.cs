@@ -956,7 +956,7 @@ public sealed partial class CodeEditor : Control
         FollowUsages();
         FollowLinkEdits();
         HideFoldPreview();
-        vimView?.Marks.Rebase(e.After);
+        vimView?.Marks.Rebase(e.After, vimView.KeepsFinalLineBreak);
         if (!editing)
         {
             leaning = [];

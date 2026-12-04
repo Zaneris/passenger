@@ -343,7 +343,9 @@ public sealed partial class Vim
                 // A closed fold is one line: o opens below the last line it hides, O above the line it shows on.
                 SelectionSet opening = selections.With(s => Shown(text.GetLineFromOffset(s.Caret)) is var (first, last) && last > first
                     ? Selection.At(command.Name == "o" ? text.GetLine(last).End : text.GetLineStart(first)) : s);
-                return InsertAfter(text, TextEditing.StartNewLine(text, opening, view.LineEnding, view.Indent, above: command.Name == "O", view.Markup), command, command.Name);
+                EditPlan opened = TextEditing.StartNewLine(text, opening, view.LineEnding, view.Indent, above: command.Name == "O", view.Markup);
+                return InsertAfter(text, command.Name == "o" && opened.Edits is [{ } one] ? opened with { Edits = [BelowEmptyLine(text, one, view.LineEnding)] } : opened,
+                    command, command.Name);
             case "u":
                 return new VimResult(true, Action: EditorActions.Undo, Repeat: Math.Min(n, MostRepeated));
             case "p" or "P" or "gp" or "gP":
@@ -367,6 +369,14 @@ public sealed partial class Vim
         }
         return MoveTo(command, text, selections, view);
     }
+
+    /// <summary>Lines put below an empty line (o's, :t's) put in after that line's break, the same text, so what keeps to
+    /// the empty line (a mark) stays on it as lines put above the next go before that line.</summary>
+    private static TextEdit BelowEmptyLine(TextSnapshot text, TextEdit put, string eol) =>
+        put.Length == 0 && put.Text.StartsWith(eol, StringComparison.Ordinal) && VimMotions.LineOf(text, put.Start) is { Length: 0 } line
+            && line.Start == put.Start && line.BreakLength == eol.Length && text.GetText(line.End, line.BreakLength) == eol
+            ? new TextEdit(line.EndIncludingBreak, 0, put.Text[eol.Length..] + eol)
+            : put;
 
     /// <summary>J or gJ done. Lines joined are kept for . as a count of that many, fewer than asked where the text ended
     /// first; on the last line, with nothing below to join, a count past two takes each caret to its line's start (but
