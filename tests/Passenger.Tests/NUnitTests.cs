@@ -204,7 +204,7 @@ public sealed class NUnitTests : NUnitFolders
         TestNode failing = compared.Children.Single(r => r.Name == "OneIsTwo");
         TestOutcome before = failing.Results[0];
         tree.SelectedItem = failing;
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && !ReferenceEquals(failing.Results.FirstOrDefault(), before), "the run of the row chosen", TimeSpan.FromSeconds(120));
         Assert.Equal("Tests passed: 0, failed: 1 of 1", Tally(window));
         Assert.Equal(TestState.Failed, failing.State);
@@ -257,7 +257,7 @@ public sealed class NUnitTests : NUnitFolders
         TestOutcome other = first.Results[0];
         ListBox tree = Tree(window);
         tree.SelectedItem = second;
-        Ui.ChooseFromMenu(tree, "Run");
+        Ui.ChooseFromMenu(tree, Titled(window, AppActions.RunTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && !ReferenceEquals(second.Results.FirstOrDefault(), before), "the run of the row chosen", TimeSpan.FromSeconds(120));
         Assert.Equal("Tests passed: 1, failed: 0 of 1", Tally(window));
         Assert.Same(other, first.Results[0]);
