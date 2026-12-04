@@ -118,6 +118,20 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             || (l.StartsWith("---", StringComparison.Ordinal) && l.EndsWith("---", StringComparison.Ordinal)))];
         string[] Dimmed() => [.. details.Faded.Select(r => details.Document.Snapshot.GetText(r).Trim())];
         Ui.WaitFor(() => Dimmed().SequenceEqual(runners), () => $"the trace's lines but the test's frame dimmed, where [{string.Join(" | ", Dimmed())}] are, of:\n{shown}");
+        // The runners' frames folded into one row, as the debugger's Frames folds them, saying how many and whose, opening in place.
+        TextSnapshot said = details.Document.Snapshot;
+        int runFrames = runners.Count(l => l.StartsWith("at ", StringComparison.Ordinal));
+        string Folds() => string.Join(" | ", details.FoldRegions.Select(f => $"line {said.GetLineFromOffset(f.Start)} {(f.Folded ? "folded" : "open")}"))
+            + $"; {string.Join(" | ", details.Decorations.LineAnnotations.Select(a => $"line {a.Line}: {a.Text.English}"))}";
+        Ui.WaitFor(() => details.FoldRegions is [{ Folded: true } folded] && said.GetText(new TextRange(folded.Start, folded.End - folded.Start)).Trim().StartsWith(runners[0], StringComparison.Ordinal)
+            && details.Decorations.LineAnnotations is [{ } note] && note.Text.English.StartsWith($"{runFrames} frames of .NET", StringComparison.Ordinal),
+            () => $"the runners' {runFrames} frames folded into one row saying so, where the details hold {Folds()}");
+        // Its placeholder stands after the line above the run, the test's own frame.
+        Point chip = details.TranslatePoint(details.PointOf(details.FoldRegions[0].Start) + new Vector(details.LineHeight * 0.75, details.LineHeight / 2), window)!.Value;
+        window.MouseDown(chip, Avalonia.Input.MouseButton.Left);
+        window.MouseUp(chip, Avalonia.Input.MouseButton.Left);
+        Ui.Settle();
+        Assert.True(details.FoldRegions is [{ Folded: false }], $"A click on the run's placeholder left it folded: {Folds()}");
         // The path's start, which the pane shows however long the path is.
         int frame = shown.IndexOf("Two_and_two_make_five() in ", StringComparison.Ordinal) + "Two_and_two_make_five() in ".Length + 1;
         // Away from the file's line first, so the click is what brings it back there.

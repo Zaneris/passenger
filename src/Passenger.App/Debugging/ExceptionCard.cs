@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -124,13 +125,17 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         _ => null,
     }).OfType<string>());
 
+    /// <summary>The rows of the stack trace's runs of others' frames, each folded or open, in order.</summary>
+    public IReadOnlyList<Button> FoldedRuns => [.. stack.Children.OfType<Button>()];
+
     /// <summary>The links to the frames' places, in the stack trace's order.</summary>
     public IReadOnlyList<Button> FrameLinks => [.. stack.Children.OfType<WrapPanel>().SelectMany(row => row.Children.OfType<Button>())];
 
-    /// <summary>A line of the stack trace as it reads.</summary>
+    /// <summary>A line of the stack trace as it reads, a run folded as what it stands for.</summary>
     private static string Said(Control line) => line switch
     {
         TextBlock words => words.Text ?? string.Empty,
+        Button { Content: ShrinkingRow { Children: [_, TextBlock run] } } => run.Text ?? string.Empty,
         Panel row => string.Concat(row.Children.Select(part => part is Button { Content: TextBlock link } ? link.Text : Said(part))),
         _ => string.Empty,
     };
@@ -189,40 +194,95 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
 
     /// <summary>The stack trace's lines as every stack trace is shown (<see cref="ShownStack"/>), in the code's font: each
     /// frame's file named from the open folder, its file and line a link where the console finds one, the place as written
-    /// whole in its tip, and the lines of no code of the person's dimmed.</summary>
+    /// whole in its tip, the lines of no code of the person's dimmed, and each run of others' frames folded into one row,
+    /// which opens in place, its lines under it, and stays open as the trace is shown again.</summary>
     private void ShowStack()
     {
         stack.Children.Clear();
-        foreach (string written in Frames)
+        IReadOnlyList<string> written = Frames;
+        string[] lines = [.. written.Select(line => ShownStack.Named(line, folder))];
+        IReadOnlyList<StackRun> runs = ShownStack.Runs(lines, line => ShownStack.IsDimmed(line, links));
+        int next = 0;
+        for (int at = 0; at < lines.Length; at++)
         {
-            string line = ShownStack.Named(written, folder);
-            FoundLink[] found = links.In(line);
-            if (found.FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
+            if (next < runs.Count && runs[next].First == at)
             {
-                TextBlock words = Code(line);
-                ListRow.Dim(words, ShownStack.IsStackLine(line));
-                stack.Children.Add(words);
-                continue;
+                StackRun run = runs[next++];
+                bool open = opened.Contains(at);
+                stack.Children.Add(RunRow(run, open, lines));
+                if (!open)
+                {
+                    at += run.Count - 1;
+                    continue;
+                }
             }
-            Button link = new()
-            {
-                Classes = { StyleClasses.Link, StyleClasses.Code },
-                Content = new WrappingWords { Text = line.Substring(place.Start, place.Length) },
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(ConsoleLinks.FramePath(written) is (int at, int length) ? written[at..] : written.Trim()));
-            link.Click += (_, e) =>
-            {
-                e.Handled = true;
-                LinkClicked?.Invoke(this, file);
-            };
-            WrapPanel row = new() { Orientation = Orientation.Horizontal, Children = { Code(line[..place.Start]), link } };
-            if (place.Start + place.Length < line.Length)
-            {
-                row.Children.Add(Code(line[(place.Start + place.Length)..]));
-            }
-            stack.Children.Add(row);
+            stack.Children.Add(Line(written[at], lines[at]));
         }
+    }
+
+    /// <summary>The runs of the trace opened, by their first line.</summary>
+    private readonly HashSet<int> opened = [];
+
+    /// <summary>A run of others' frames folded: its chevron and what it stands for, its lines in its tip; a press opens or
+    /// closes it in place.</summary>
+    private Button RunRow(StackRun run, bool open, string[] lines)
+    {
+        void Toggle()
+        {
+            if (!opened.Remove(run.First))
+            {
+                opened.Add(run.First);
+            }
+            ShowStack();
+        }
+        RowExpander chevron = new(Toggle) { Expands = true, IsOpen = open };
+        TextBlock words = Code(string.Empty);
+        ShownWords.Set(words, TextBlock.TextProperty, run.Said);
+        Button row = new()
+        {
+            Classes = { StyleClasses.Link, StyleClasses.Code },
+            Content = new ShrinkingRow { Children = { chevron, words } },
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        ShownWords.Set(row, AutomationProperties.NameProperty, run.Said);
+        ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', lines.Skip(run.First).Take(run.Count).Select(line => line.Trim()))));
+        row.Click += (_, e) =>
+        {
+            e.Handled = true;
+            Toggle();
+        };
+        return row;
+    }
+
+    /// <summary>A line of the trace: a frame's place a link where the console finds its file, else its words, dimmed where
+    /// it is of no code of the person's.</summary>
+    private Control Line(string written, string line)
+    {
+        FoundLink[] found = links.In(line);
+        if (found.FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
+        {
+            TextBlock words = Code(line);
+            ListRow.Dim(words, ShownStack.IsStackLine(line));
+            return words;
+        }
+        Button link = new()
+        {
+            Classes = { StyleClasses.Link, StyleClasses.Code },
+            Content = new WrappingWords { Text = line.Substring(place.Start, place.Length) },
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(ConsoleLinks.FramePath(written) is (int at, int length) ? written[at..] : written.Trim()));
+        link.Click += (_, e) =>
+        {
+            e.Handled = true;
+            LinkClicked?.Invoke(this, file);
+        };
+        WrapPanel row = new() { Orientation = Orientation.Horizontal, Children = { Code(line[..place.Start]), link } };
+        if (place.Start + place.Length < line.Length)
+        {
+            row.Children.Add(Code(line[(place.Start + place.Length)..]));
+        }
+        return row;
     }
 
     private static TextBlock Code(string text) => new WrappingWords { Text = text, Classes = { StyleClasses.Code } };

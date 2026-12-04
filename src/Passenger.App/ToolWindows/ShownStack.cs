@@ -7,9 +7,10 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>A .NET stack trace as the IDE shows it, one way wherever it shows one (an exception's card, a failed test's
 /// details): each frame's file named from the open folder (<see cref="PathNames.Shown"/>), its place a link where the
-/// console finds the file (<see cref="ConsoleLinks"/>), and every line of the trace but a frame of the person's code dimmed,
+/// console finds the file (<see cref="ConsoleLinks"/>), every line of the trace but a frame of the person's code dimmed,
 /// a frame being theirs where it has a file of theirs to go to, as the debugger's Frames reads one
-/// (<see cref="FrameRow.IsOwn"/>).</summary>
+/// (<see cref="FrameRow.IsOwn"/>), and each run of others' frames folded into one, opening in place, as Frames folds one
+/// (<see cref="Runs"/>).</summary>
 public static class ShownStack
 {
     /// <summary>A text with each frame's file named from the open folder ("at A.B() in src/A.cs:line 4"), every other line
@@ -50,6 +51,64 @@ public static class ShownStack
     public static bool IsDimmed(string line, ConsoleLinks links) =>
         IsStackLine(line) && !links.In(line).Any(link => link.Target is FileLink);
 
+    /// <summary>Each run of a trace's lines holding two or more frames of no code of the person's (<see cref="IsDimmed"/>),
+    /// the lines .NET writes between them in it, in order: its first line, how many lines, and what it says folded ("8 frames
+    /// of .NET", <see cref="FrameRow.RunSaid"/>).</summary>
+    public static IReadOnlyList<StackRun> Runs(IReadOnlyList<string> lines, Func<string, bool> dimmed)
+    {
+        List<StackRun> runs = [];
+        int at = 0;
+        while (at < lines.Count)
+        {
+            int end = at;
+            while (end < lines.Count && dimmed(lines[end]))
+            {
+                end++;
+            }
+            string[] owners = [.. lines.Skip(at).Take(end - at).Select(MethodOf).OfType<string>().Select(FrameRow.OwnerOfType)];
+            if (owners.Length >= 2)
+            {
+                runs.Add(new StackRun(at, end - at, FrameRow.RunSaid(owners.Length, [.. owners.Distinct()])));
+            }
+            at = Math.Max(end, at + 1);
+        }
+        return runs;
+    }
+
+    /// <summary>The runs of a text's lines dimmed (<see cref="Dimmed"/>, each a line's words) that fold
+    /// (<see cref="Runs(IReadOnlyList{string}, Func{string, bool})"/>), by the text's lines.</summary>
+    public static IReadOnlyList<StackRun> Runs(TextSnapshot text, IReadOnlyList<TextRange> dimmed)
+    {
+        List<StackRun> runs = [];
+        int at = 0;
+        while (at < dimmed.Count)
+        {
+            int first = text.GetLineFromOffset(dimmed[at].Start);
+            int end = at + 1;
+            while (end < dimmed.Count && text.GetLineFromOffset(dimmed[end].Start) == first + (end - at))
+            {
+                end++;
+            }
+            string[] lines = [.. dimmed.Skip(at).Take(end - at).Select(text.GetText)];
+            runs.AddRange(Runs(lines, _ => true).Select(run => run with { First = first + run.First }));
+            at = end;
+        }
+        return runs;
+    }
+
+    /// <summary>The method a frame's line names, qualified ("System.Linq.Enumerable.ToList"); null for another line.</summary>
+    private static string? MethodOf(string line)
+    {
+        ReadOnlySpan<char> words = line.AsSpan().Trim();
+        if (!words.StartsWith("at ", StringComparison.Ordinal))
+        {
+            return null;
+        }
+        words = words[3..];
+        int open = words.IndexOf('(');
+        return (open > 0 ? words[..open] : words).Trim().ToString();
+    }
+
     /// <summary>The stretches of a text dimmed (<see cref="IsDimmed"/>), each a line's words, in order; a line is read into
     /// a pooled buffer, so one of no stack trace costs no string.</summary>
     public static IReadOnlyList<TextRange> Dimmed(TextSnapshot text, ConsoleLinks links)
@@ -77,3 +136,7 @@ public static class ShownStack
         return dimmed ?? (IReadOnlyList<TextRange>)[];
     }
 }
+
+/// <summary>A run of a stack trace's lines folded into one (<see cref="ShownStack.Runs"/>): its first line's place among
+/// them, how many lines it holds, and what it says folded.</summary>
+public readonly record struct StackRun(int First, int Count, Words Said);

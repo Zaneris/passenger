@@ -296,14 +296,35 @@ public sealed class TestsView : DockPanel
         OutputView.FollowSize(details);
         details.LinkClicked += (_, link) => LinkClicked?.Invoke(this, (LinkTarget)link.Target);
         // A frame's file found or gone on the disk makes it the person's code or none of it.
-        Links.Changed += (_, _) => UiThread.Post(ShowDimmed);
+        Links.Changed += (_, _) => UiThread.Post(ShowStack);
+        details.FoldsToggled += (_, regions) => openRuns = [.. regions.Where(r => !r.Folded).Select(r => detailsText.Snapshot.GetLineFromOffset(r.Start))];
         result.Children.Add(details);
-        ShowDimmed();
+        ShowStack();
         return details;
     }
 
-    /// <summary>The details' stack traces' lines of no code of the person's dimmed (<see cref="ShownStack"/>).</summary>
-    private void ShowDimmed() => details?.Decorations.SetFaded(ShownStack.Dimmed(detailsText.Snapshot, Links));
+    /// <summary>The lines whose runs of frames under them the person opened in the details shown.</summary>
+    private HashSet<int> openRuns = [];
+
+    /// <summary>The details' stack traces as every stack trace is shown (<see cref="ShownStack"/>): the lines of no code of
+    /// the person's dimmed, and each run of others' frames folded away under the line before it, what it stands for beside
+    /// that line's placeholder ("8 frames of .NET"), one the person opened kept open.</summary>
+    private void ShowStack()
+    {
+        if (details is null)
+        {
+            return;
+        }
+        TextSnapshot text = detailsText.Snapshot;
+        IReadOnlyList<TextRange> dimmed = ShownStack.Dimmed(text, Links);
+        details.Decorations.SetFaded(dimmed);
+        IReadOnlyList<StackRun> runs = ShownStack.Runs(text, dimmed);
+        // A run at the text's top keeps its first line, under which the rest fold.
+        int Above(StackRun run) => Math.Max(run.First - 1, 0);
+        details.SetFoldRegions([.. runs.Select(run => new FoldRegion(text.GetLine(Above(run)).End, text.GetLine(run.First + run.Count - 1).End, FoldPlaceholder.Hidden,
+            Folded: !openRuns.Contains(Above(run))))]);
+        details.Decorations.SetLineAnnotations([.. runs.Select(run => new LineAnnotation(Above(run), run.Said, LineAnnotationLook.Muted))]);
+    }
 
     /// <summary>The open folder, from which a frame's file in the details is named (<see cref="ShownStack"/>); given by the window.</summary>
     public Func<string?> OpenFolder { get; set; } = () => null;
@@ -424,7 +445,8 @@ public sealed class TestsView : DockPanel
         {
             details.Selections = SelectionSet.Single(0);
             details.ScrollTo(default);
-            ShowDimmed();
+            openRuns = [];
+            ShowStack();
         }
     }
 

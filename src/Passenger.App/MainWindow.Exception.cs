@@ -31,6 +31,9 @@ public partial class MainWindow
     /// <summary>The exception card's links to its frames' places.</summary>
     public IReadOnlyList<Button> ExceptionCardLinks => exceptionCard?.FrameLinks ?? [];
 
+    /// <summary>The exception card's rows of its stack trace's runs of others' frames, a press opening or closing one.</summary>
+    public IReadOnlyList<Button> ExceptionCardRuns => exceptionCard?.FoldedRuns ?? [];
+
     /// <summary>The exception card's link to the catch that takes the exception, once its place is found; null without.</summary>
     public Button? ExceptionCardCatchLink => exceptionCard?.CatchLink;
 

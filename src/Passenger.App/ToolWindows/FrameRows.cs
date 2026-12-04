@@ -128,8 +128,18 @@ public sealed class FrameRow : Observable, ITreeRow
         {
             owners.AddRange(Folded.Select(ModuleOf).OfType<string>().Select(Path.GetFileNameWithoutExtension).OfType<string>().Distinct());
         }
-        return ToolWindowWords.FramesOf(Folded.Count, Plural.Listed([.. owners.Take(MostOwners).Select(Words.Verbatim)]));
+        return RunSaid(Folded.Count, owners);
     }
+
+    /// <summary>What a run of <paramref name="count"/> frames folded says, its owners named in their order, the first few:
+    /// "8 frames of .NET", "3 frames of .NET and Xunit". A stack trace's runs say it too (<see cref="ShownStack"/>).</summary>
+    internal static Words RunSaid(int count, IReadOnlyList<string> owners) =>
+        ToolWindowWords.FramesOf(count, Plural.Listed([.. owners.Take(MostOwners).Select(Words.Verbatim)]));
+
+    /// <summary>Whose code a frame a stack trace writes is, by the name of its method's type: .NET's, else the library its
+    /// first name part names ("Xunit.Sdk.TestInvoker" Xunit's).</summary>
+    internal static string OwnerOfType(string name) =>
+        IsDotnet(name) || name.IndexOf('.', StringComparison.Ordinal) is not (> 0 and var dot) ? DotnetName : name[..dot];
 
     /// <summary>How many owners a run's words name, the first in the stack.</summary>
     private const int MostOwners = 3;

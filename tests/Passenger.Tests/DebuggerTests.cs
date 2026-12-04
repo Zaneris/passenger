@@ -3909,6 +3909,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(Thrown(editor) is (10, string left) && left.StartsWith("InvalidOperationException (thrown, caught in ", StringComparison.Ordinal)
             && !left.StartsWith("InvalidOperationException (thrown, caught in Program", StringComparison.Ordinal) && window.Debugger.Stop?.Exception == "InvalidOperationException: left to List.Sort",
             $"The stop's line said {Thrown(editor)} of {window.Debugger.Stop?.Exception}, where List.Sort's own catch takes the comparer's exception at line 10");
+        // The card's stack trace folds List.Sort's frames into one row as Frames does, a press opening it in place.
+        Ui.WaitFor(() => window.ExceptionCardRuns.Count > 0, () => $"the card's stack trace to fold List.Sort's frames into one row: {window.ExceptionCardText ?? "no card"}");
+        static string Trace(string card) => card[card.IndexOf("\nStack trace\n", StringComparison.Ordinal)..];
+        string folded = Trace(window.ExceptionCardText!);
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(folded, @"\n\d+ frames of \.NET(\n|$)") && !folded.Contains("ArraySortHelper", StringComparison.Ordinal),
+            $"The card's stack trace reads {folded}, where List.Sort's frames are one row saying how many frames of .NET it holds");
+        string run = folded.Split('\n').First(l => l.EndsWith("frames of .NET", StringComparison.Ordinal));
+        Ui.Click(window.ExceptionCardRuns[0]);
+        Ui.WaitFor(() => Trace(window.ExceptionCardText!) is var open && open.Contains("ArraySortHelper", StringComparison.Ordinal) && open.Contains(run, StringComparison.Ordinal),
+            () => $"the press to open List.Sort's frames under their row, where the card reads {window.ExceptionCardText}");
         FramesFolded(window);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end past the exceptions it handles");
