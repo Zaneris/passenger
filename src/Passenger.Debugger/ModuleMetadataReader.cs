@@ -864,18 +864,23 @@ public partial class ModuleMetadataReader : IDisposable
             : null;
     }
 
-    /// <summary>Whether a catch or filter of a method whose handler begins at <paramref name="handlerOffset"/> guards the IL
-    /// offset <paramref name="ilOffset"/>; false where the body is not read (an update's, or a module's with no image).</summary>
+    /// <summary>Whether a catch or filter of a method whose handler holds <paramref name="handlerOffset"/> (<see cref="Holds"/>)
+    /// guards the IL offset <paramref name="ilOffset"/>; false where the body is not read (an update's, or a module's with no
+    /// image).</summary>
     internal bool GuardsAt(int methodToken, int ilOffset, int handlerOffset, int? version = null) =>
-        Body(methodToken, version) is { } body && body.ExceptionRegions.Any(region => region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter
-            && region.HandlerOffset == handlerOffset && ilOffset >= region.TryOffset && ilOffset < region.TryOffset + region.TryLength);
+        Body(methodToken, version) is { } body && body.ExceptionRegions.Any(region => Holds(region, handlerOffset)
+            && ilOffset >= region.TryOffset && ilOffset < region.TryOffset + region.TryLength);
 
-    /// <summary>Whether a method has a catch or filter whose handler begins at <paramref name="handlerOffset"/>; null where its
-    /// body is not read (an update's, or a module's with no image).</summary>
+    /// <summary>Whether a method has a catch or filter whose handler holds <paramref name="handlerOffset"/> (<see
+    /// cref="Holds"/>); null where its body is not read (an update's, or a module's with no image).</summary>
     internal bool? CatchesAt(int methodToken, int handlerOffset, int? version = null) =>
-        Body(methodToken, version) is { } body
-            ? body.ExceptionRegions.Any(region => region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter && region.HandlerOffset == handlerOffset)
-            : null;
+        Body(methodToken, version) is { } body ? body.ExceptionRegions.Any(region => Holds(region, handlerOffset)) : null;
+
+    /// <summary>Whether a catch's or filter's handler holds the IL offset the runtime gives a catch found at: its first in code
+    /// built for debugging, one inside it in optimized code, whose handler's start maps to the IL nearest it (the reflection
+    /// invoker's filter in .NET's own library, at 82 of a handler beginning at 81).</summary>
+    private static bool Holds(ExceptionRegion region, int handlerOffset) => region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter
+        && handlerOffset >= region.HandlerOffset && handlerOffset < region.HandlerOffset + region.HandlerLength;
 
     /// <summary>Whether a catch the person wrote in a method may take an exception thrown at an IL offset inside its try, of
     /// <paramref name="thrown"/>'s types (full names, the exception's own and each it derives from): a catch of one of them,
