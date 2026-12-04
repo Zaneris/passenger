@@ -752,6 +752,7 @@ a new name, and `just site-shots` retakes its images.
   a list listed again greys nothing its choice enables until the choice is taken again (`BranchesPanel.listing`).
 - **Avalonia stamps headless input with when it is handled**, and its velocity tracker takes a move more than 40 ms after the last, or a release 40 ms after it, for a finger at rest: a test's touch fling goes through `Ui.Fling`, stamped a frame apart with no frame between. The inspector of Passenger's own windows answers on its UI thread's current dispatcher, as each headless test makes a new one.
 - **Avalonia's headless `KeyTextInput` and `KeyPress` run the window's queued work before the key**, so a count taken around one includes what came due before it: count from the key's change.
+- **Avalonia's Track measures a dragged thumb's move against its layout-rounded Bounds** after each layout, an error that builds on itself step by step: the scroll thumb is never rounded (`Passenger.ScrollThumbTheme`).
 - **Avalonia 12.1 counts a run of clicks per button**: a press of another button starts a new run (`ClickCount` 1); a
   control with no background is no pointer target.
 - **Windows makes a layered child window only for a program whose manifest names Windows 8 or later** (refusing it with error 0 otherwise), so every program hosting the editor carries `src/Passenger.App/app.manifest`, the tests included.
