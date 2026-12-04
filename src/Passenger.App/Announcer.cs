@@ -71,6 +71,9 @@ public sealed class Announcer
     {
         UiThread.Check();
         Live(region, Urgency.Polite);
+        // What was told in one language is never heard in another: a change of language takes it away.
+        region.AttachedToVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed += Forget;
+        region.DetachedFromVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed -= Forget;
         root.Children.Add(region);
         windows.AddOrUpdate(window, this);
         later = new Debounce(Gathering, () =>
@@ -145,6 +148,13 @@ public sealed class Announcer
     {
         string? words = AutomationProperties.GetHelpText(opened);
         Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : $"{opened.Title}. {words}", Urgency.Polite);
+    }
+
+    /// <summary>Words heard, or told and still gathered, in the language before, which none reads any more.</summary>
+    private void Forget(object? sender, EventArgs e)
+    {
+        told.Clear();
+        region.Text = null;
     }
 
     private void Hear()
