@@ -208,7 +208,7 @@ public sealed partial class DebugController : IDisposable
         view.PinRequested += pinned;
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
-        view.StepsInTimeWhyNot = action => DebugModel.StepsInTime.Single(s => s.Action == action) is { Back: true } back ? WhyNotStepBack(back.Step) : WhyNotStepForward();
+        view.StepsInTimeWhyNot = action => action == AppActions.StepBack ? WhyNotStepBack() : WhyNotStepForward();
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
@@ -2314,12 +2314,12 @@ public sealed partial class DebugController : IDisposable
                 DebugState.Starting => StillStarting,
                 _ => null,
             }, new("Run", 1, 1));
-        // From a recorded moment shown, each step goes forward through the recording, to the live stop past the newest.
-        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Over, session => session.StepOverAsync(), DebuggingWords.StepOverVerb)),
+        // From a recorded moment shown, each step goes through the recording, Step Over as Step Forward, to the live stop past the newest.
+        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb)),
             (d, _) => d.WhyNotStep(), new("Run", 1, 2));
         Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)),
             (d, _) => d.WhyNotStep(), new("Run", 1, 3));
-        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.MomentShown is null ? d.SmartStepIntoAsync() : d.SaidAsync(d.StepForwardAsync(MomentStep.Into))),
+        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.MomentShown is null ? d.SmartStepIntoAsync() : d.SaidAsync(d.StepInTimeAsync(MomentStep.Into))),
             (d, _) => d.WhyNotStep(), new("Run", 1, 4));
         Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb)),
             (d, _) => d.WhyNotStep(), new("Run", 1, 5));
@@ -2348,17 +2348,14 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Over, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
+        AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
         AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
         Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 26));
-        // Over, into and out back, then forward, as the Debug window's toolbar has them.
-        for (int i = 0; i < DebugModel.StepsInTime.Count; i++)
-        {
-            (string action, string _, Words title, bool back, MomentStep step) = DebugModel.StepsInTime[i];
-            Add(action, title, (d, _) => IdeErrors.Observe(d.SaidAsync(back ? d.StepBackAsync(step) : d.StepForwardAsync(step))),
-                (d, _) => back ? d.WhyNotStepBack(step) : d.WhyNotStepForward(), new("Run", 1, 7 + i));
-        }
+        // One step back and one forward on the shown method's own lines, as the Debug window's toolbar has them.
+        Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Back))), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
+        Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Forward))), (d, _) => d.WhyNotStepForward(),
+            new("Run", 1, 8));
         // At a stop on an exception, back to its throw and to the call it was thrown in, as the exception's offer has them.
         Add(AppActions.StepBackToThrow, ActionTitles.StepBackToThrow, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackToThrowAsync(call: false))),
             (d, _) => d.WhyNotStepBackToThrow(call: false), null);
@@ -3658,7 +3655,7 @@ public sealed partial class DebugController : IDisposable
             // Each named by its expression, as a watch's row is.
             rows.AddRange(snapshot.Taken.Asked.Select(value => VariableNode.From(value, 0, captured: true)));
         }
-        rows.AddRange(snapshot.LocalsOf(chosen).Select(v => VariableNode.From(v, 0, captured: true)));
+        rows.AddRange(snapshot.ShownValues(chosen).Select(v => VariableNode.From(v, 0, captured: true)));
         if (rows.Count == 0)
         {
             Words unread = snapshot.Unread(chosen);
@@ -3674,7 +3671,7 @@ public sealed partial class DebugController : IDisposable
             {
                 values.TryAdd(row.Name, row.Value);
             }
-            ShowInlineValues(chosen, values, past: true, returned: chosen.Id == snapshot.Frames.FirstOrDefault()?.Id ? ReturnedOf(snapshot, rows) : null);
+            ShowInlineValues(chosen, values, past: true, returned: chosen.Id == snapshot.Top?.Id ? ReturnedOf(snapshot, rows) : null);
         }
     }
 

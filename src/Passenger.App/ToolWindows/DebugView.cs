@@ -65,11 +65,12 @@ public sealed class TimelineRow(DapMoment? moment, int depth, TimelinePlace plac
 }
 
 /// <summary>The Debug tool window over its <see cref="DebugModel"/>, built as it is first shown: a toolbar down the left
-/// (rerun, resume, pause, stop, detach, then View Breakpoints and Mute Breakpoints), the stepping actions (Smart Step Into
-/// after Step Into) across the top beside the Debugger and Console tabs, and under Debugger the frames of the chosen
-/// thread on the left with the variables of the chosen frame on the right, an expression to evaluate or watch above
-/// them, and while a program records its Timeline across them all. Each program debugged has a tab in the window's header
-/// (<see cref="DebugModel.Sessions"/>), whose frames, values, console and toolbar the window shows while it is chosen.</summary>
+/// (rerun, resume, pause, stop, detach, then View Breakpoints and Mute Breakpoints), the stepping actions across the top
+/// beside the Debugger and Console tabs (the steps through code, then Step Back and Step Forward, Evaluate, and Just My Code
+/// apart), and under Debugger, on the left half, the frames of the chosen thread beside the variables of the chosen frame,
+/// an expression to evaluate or watch above them, and while a program records its Timeline on the right half. Each program
+/// debugged has a tab in the window's header (<see cref="DebugModel.Sessions"/>), whose frames, values, console and
+/// toolbar the window shows while it is chosen.</summary>
 public sealed partial class DebugView : DockPanel, IOwnKeys
 {
     private readonly DebugModel model;
@@ -246,7 +247,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         past.Link(BackToSnapshots, model.ShowSnapshots);
         past.Say(PastSaid());
         // Over the values of a recorded moment shown as a past stop: which it is, the live stop a link away, heard as it changes.
-        Banner recalled = Banner.Past();
+        Banner recalled = Banner.Past(wraps: true);
         recalled.Link(BackToLive, model.BackToLive);
         recalled.Say(RecalledSaid());
         model.MovedChanged += (_, _) =>
@@ -324,10 +325,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         model.TimelineFocused += (_, _) => ListKeys.Hold(model.TimelineShows == TimelineShows.Calls ? calls : moments, chooseFirst: false, NavigationMethod.Tab);
 
-        // The frames a third of the width and the variables the rest, so a narrow window narrows both.
-        PaneSplit values = new(framesPane, variablesPane, "*,1,2*");
-        // While a program records, its Timeline first, the frames and values in sight beside it (LaysTimeline).
-        framesColumn = new PaneSplit(timelinePane, values, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"3*,{TimelineDivider},2*"));
+        // The thread and frames two fifths of the stop's panes and the variables and watches the rest, so a narrow window narrows both.
+        PaneSplit values = new(framesPane, variablesPane, "2*,1,3*");
+        // The stop's own story first, half the width; while a program records, its Timeline beside it (LaysTimeline).
+        framesColumn = new PaneSplit(values, timelinePane, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"*,{TimelineDivider},*"));
         LaysTimeline();
         placeholder = new EmptyState(Refusals.NothingDebugged);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
@@ -404,7 +405,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             justMyCode.IsChecked = model.ShowsJustMyCode;
         };
 
-        // Beside the tabs on one line, the tools after Step Out going whole where it is narrow, each still in the Run menu.
+        // Beside the tabs on one line, the steps through code, then through time, then Evaluate, Just My Code apart at the end.
         steps = new ShrinkingRow
         {
             Spacing = Gaps.Hair,
@@ -415,10 +416,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 Tool(AppActions.StepInto, IconKeys.StepInto, ActionTitles.StepInto),
                 Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, ActionTitles.SmartStepInto),
                 Tool(AppActions.StepOut, IconKeys.StepOut, ActionTitles.StepOut),
-                justMyCode,
+                Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
             },
         };
-        foreach ((string action, string icon, Words title, bool _, MomentStep _) in DebugModel.StepsInTime)
+        foreach ((string action, string icon, Words title) in DebugModel.StepsInTime)
         {
             steps.Children.Add(Tool(action, icon, title));
             // Its tip says why it goes nowhere again once shown, as a tip naming keys is said again then.
@@ -426,9 +427,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         }
         steps.Children.AddRange(
             [
-                Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
                 Tool(AppActions.Evaluate, IconKeys.Evaluate, ActionTitles.Evaluate.TrimmedEnd('…')),
                 new Border { Width = 12 },
+                justMyCode,
                 model.Overlays,
                 model.GameAudio,
             ]);
@@ -930,19 +931,19 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private const double TimelineBeside = 900;
 
     /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
-    /// leave a call's rows no room under the values; over them where it is narrow (a 640-wide window's), as its columns need
+    /// leave a call's rows no room under the values; under them where it is narrow (a 640-wide window's), as its columns need
     /// the width, giving way down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person
     /// moves the divider; none where the program neither records nor recorded.</summary>
     private void LaysTimeline()
     {
-        framesColumn.SetPresentation(stack: debugger is null || debugger.Bounds.Width < TimelineBeside, onlySecond: !model.HasTimeline);
+        framesColumn.SetPresentation(stack: debugger is null || debugger.Bounds.Width < TimelineBeside, onlyFirst: !model.HasTimeline);
         // Each by its least as its style sets it, never as a short row last laid it out.
         double bar = timelineBar.MinHeight;
         double stop = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom + ValuesKept * ListRow.Height;
         double room = framesColumn.Bounds.Height - TimelineDivider;
-        framesColumn.FirstLeastHigh = bar;
+        framesColumn.SecondLeastHigh = bar;
         // Short of room for a call's titles and a row under its bar, the Timeline keeps its bar alone, never part of a row.
-        framesColumn.SecondLeastHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
+        framesColumn.FirstKeptHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
     }
 
     /// <summary>The height of the divider's row between the Timeline and the frames and values.</summary>
@@ -951,7 +952,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>How many of a stop's values Variables keeps in sight under the Timeline, which gives way to them.</summary>
     public const int ValuesKept = 5;
 
-    /// <summary>The Timeline over the frames and values, or beside them, and its divider.</summary>
+    /// <summary>The frames and values, and the Timeline under them or beside them, and its divider.</summary>
     public PaneSplit TimelineSplit => framesColumn;
 
     /// <summary>What can be pressed in the state the model shows.</summary>
@@ -1007,7 +1008,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// tips saying why.</summary>
     private void ShowStepsInTime()
     {
-        foreach ((string action, string _, Words _, bool _, MomentStep _) in DebugModel.StepsInTime)
+        foreach ((string action, string _, Words _) in DebugModel.StepsInTime)
         {
             Button tool = tools[action];
             ToolButtons.Grey(tool, model.NotPaused() ?? model.StepsInTimeWhyNot(action), ActionTips.Said(tool));

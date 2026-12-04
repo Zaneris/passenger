@@ -1767,35 +1767,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Schritt zurück zum auslösenden Aufruf</target>
         <note>The title of the action app.debug.stepBackToThrowingCall, as Find Action, its tips and the offer at a stop on an exception show it: the recorded call the exception was thrown in, shown as a past stop with its arguments.</note>
       </trans-unit>
-      <trans-unit id="StepBackOver">
-        <source>Step Back Over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück (Prozedur)</target>
-        <note>The title of the action app.debug.stepBackOver, as the menus, Find Action and its tips show it.</note>
+      <trans-unit id="StepBack">
+        <source>Step Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück</target>
+        <note>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it: one step back through the recorded calls on the shown method's own lines (a call it made, its start, the line that called it), shown as a past stop.</note>
       </trans-unit>
-      <trans-unit id="StepBackInto">
-        <source>Step Back Into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück (einzeln)</target>
-        <note>The title of the action app.debug.stepBackInto, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
-      <trans-unit id="StepBackOut">
-        <source>Step Back Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück (heraus)</target>
-        <note>The title of the action app.debug.stepBackOut, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
-      <trans-unit id="StepForwardOver">
-        <source>Step Forward Over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt vor (Prozedur)</target>
-        <note>The title of the action app.debug.stepForwardOver, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
-      <trans-unit id="StepForwardInto">
-        <source>Step Forward Into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt vor (einzeln)</target>
-        <note>The title of the action app.debug.stepForwardInto, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
-      <trans-unit id="StepForwardOut">
-        <source>Step Forward Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt vor (heraus)</target>
-        <note>The title of the action app.debug.stepForwardOut, as the menus, Find Action and its tips show it.</note>
+      <trans-unit id="StepForward">
+        <source>Step Forward</source>
+        <target state="translated" state-qualifier="leveraged-mt">Schritt vor</target>
+        <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it: one step forward through the recorded calls from a past stop shown, to the live stop past the newest.</note>
       </trans-unit>
       <trans-unit id="MuteBreakpoints">
         <source>Mute Breakpoints</source>

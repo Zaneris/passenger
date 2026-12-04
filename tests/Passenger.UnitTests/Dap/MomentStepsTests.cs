@@ -2,57 +2,86 @@ using Passenger.Dap;
 
 namespace Passenger.UnitTests.Dap;
 
-/// <summary>The steps through a recording's moments by their depths: over a call's inside, into the moment beside, out of
-/// the call holding a moment, back and forward, from a moment or from the live stop past the newest.</summary>
+/// <summary>The steps through a recording's moments, one at a time on the shown method's own lines: its start, each call it
+/// made at its line, its return; past its start the line that called it; into a call made at a line, out to the line that
+/// called the method shown; forward into the calls running still at the stop, to the live stop past the newest.</summary>
 public class MomentStepsTests
 {
-    /// <summary>Main's loop of two Price calls, the first calling Discount, the second throwing and catching inside itself,
-    /// and the live stop in Main after the loop, one deeper than Main's call.</summary>
-    private static readonly DapMoment[] Loop =
+    /// <summary>A top-level program's Main calling Twice twice, then Outer, which calls Middle, stopped in Middle after its
+    /// first call of Inner, before its second: the deep stop's moments, the stop three recorded calls deep.</summary>
+    private static readonly DapMoment[] Deep =
     [
-        Moment(DapMomentKinds.Call, 0, "Main()"),
-        Moment(DapMomentKinds.Call, 1, "Price(1)"),
-        Moment(DapMomentKinds.Call, 2, "Discount(1)"),
-        Moment(DapMomentKinds.Return, 2, "Discount() returned 0"),
-        Moment(DapMomentKinds.Return, 1, "Price() returned 10"),
-        Moment(DapMomentKinds.Call, 1, "Price(2)"),
-        Moment(DapMomentKinds.Thrown, 2, "thrown"),
-        Moment(DapMomentKinds.Caught, 2, "caught"),
-        Moment(DapMomentKinds.Return, 1, "Price() returned 20"),
+        Moment(DapMomentKinds.Call, 0, "Main()", 1),
+        Moment(DapMomentKinds.Call, 1, "Twice(3)", 30),
+        Moment(DapMomentKinds.Return, 1, "Twice() returned 6", 32),
+        Moment(DapMomentKinds.Call, 1, "Twice(6)", 30),
+        Moment(DapMomentKinds.Return, 1, "Twice() returned 12", 32),
+        Moment(DapMomentKinds.Call, 1, "Outer(5)", 10),
+        Moment(DapMomentKinds.Call, 2, "Middle(6)", 16),
+        Moment(DapMomentKinds.Call, 3, "Inner(6, 2)", 23),
+        Moment(DapMomentKinds.Return, 3, "Inner() returned 12", 24),
     ];
 
-    private const int Live = 9;
+    /// <summary>Main's loop of two Price calls, the first calling Discount, the second throwing and catching inside itself,
+    /// and the live stop in Main after the loop.</summary>
+    private static readonly DapMoment[] Loop =
+    [
+        Moment(DapMomentKinds.Call, 0, "Main()", 1),
+        Moment(DapMomentKinds.Call, 1, "Price(1)", 10),
+        Moment(DapMomentKinds.Call, 2, "Discount(1)", 12),
+        Moment(DapMomentKinds.Return, 2, "Discount() returned 0", 12),
+        Moment(DapMomentKinds.Return, 1, "Price() returned 10", 10),
+        Moment(DapMomentKinds.Call, 1, "Price(2)", 10),
+        Moment(DapMomentKinds.Thrown, 2, "thrown", 11),
+        Moment(DapMomentKinds.Caught, 2, "caught", 11),
+        Moment(DapMomentKinds.Return, 1, "Price() returned 20", 10),
+    ];
 
     [Fact]
-    public void A_step_goes_over_into_or_out_by_the_moments_depths() => Cases.All(
-        ("back over from the live stop passes each call's inside to the one before", () =>
-            Assert.Equal(["Price() returned 20", "Price(2)", "Price() returned 10", "Price(1)", "Main()"], Walk(Live, 1, back: true, MomentStep.Over))),
-        ("back into goes to the moment beside, inside a call", () => Assert.Equal("Discount() returned 0", Said(MomentSteps.Back(Loop, 4, 1, MomentStep.Into)))),
-        ("back out goes to the call holding the moment, a return's being its caller's", () =>
+    public void A_step_goes_one_step_on_the_shown_methods_own_lines() => Cases.All(
+        ("a top-level program stopped before any call of its own steps back to Main's start, which the stop follows, and forward to the stop", () =>
         {
-            Assert.Equal("Price(2)", Said(MomentSteps.Back(Loop, 7, 2, MomentStep.Out)));
-            Assert.Equal("Main()", Said(MomentSteps.Back(Loop, 4, 1, MomentStep.Out)));
-            Assert.Equal("Main()", Said(MomentSteps.Back(Loop, Live, 1, MomentStep.Out)));
+            MomentSteps owner = new([Deep[0]], 1);
+            Assert.Equal(new MomentPlace(0, 0), owner.Go(Live(1), MomentStep.Back));
+            Assert.True(owner.StartsTheStop(new MomentPlace(0, 0)));
+            Assert.Null(owner.Go(new MomentPlace(0, 0), MomentStep.Back));
+            Assert.Equal(Live(1), owner.Go(new MomentPlace(0, 0), MomentStep.Forward));
         }),
-        ("back from the earliest moment or out of the outermost goes nowhere", () =>
+        ("a deep stop steps back through the method's calls, its start, its caller's line, up to Main's start, and forward again", () =>
         {
-            Assert.Null(MomentSteps.Back(Loop, 0, 0, MomentStep.Into));
-            Assert.Null(MomentSteps.Back(Loop, 0, 0, MomentStep.Out));
+            string[] back = ["Inner() returned 12 at Middle", "Middle(6)", "Middle(6) at Outer", "Outer(5)", "Outer(5) at Main", "Twice() returned 12 at Main",
+                "Twice() returned 6 at Main", "Main()"];
+            Assert.Equal(back, Walk(Deep, 3, Live(Deep.Length), MomentStep.Back));
+            Assert.Equal([.. back.Reverse().Skip(1), "the live stop"], Walk(Deep, 3, new MomentPlace(0, 0), MomentStep.Forward));
+            Assert.False(new MomentSteps(Deep, 3).StartsTheStop(new MomentPlace(6, 0)));
         }),
-        ("back out where the holding call was let go goes nowhere", () => Assert.Null(MomentSteps.Back(Loop[6..], 1, 2, MomentStep.Out))),
-        ("back over where only moments deeper are kept goes nowhere", () => Assert.Null(MomentSteps.Back(Loop[2..], 2, 1, MomentStep.Over))),
-        ("forward over passes a call's inside to its return then the next call", () =>
-            Assert.Equal(["Price() returned 10", "Price(2)", "Price() returned 20"], Walk(1, 1, back: false, MomentStep.Over))),
-        ("forward out goes past the end of the call holding the moment, to the live stop past the newest", () =>
+        ("into a call made at a line goes to its start, forward through it to its return, then back to the line that called it", () =>
         {
-            Assert.Equal("Price() returned 10", Said(MomentSteps.Forward(Loop, 2, 2, MomentStep.Out)));
-            Assert.Equal(Live, MomentSteps.Forward(Loop, 4, 1, MomentStep.Out));
+            MomentSteps deep = new(Deep, 3);
+            MomentPlace twice = new(2, 1);
+            Assert.Equal(new MomentPlace(1, 0), deep.Go(twice, MomentStep.Into));
+            Assert.Equal(["Twice() returned 6", "Twice() returned 6 at Main", "Twice() returned 12 at Main"], Walk(Deep, 3, new MomentPlace(1, 0), MomentStep.Forward).Take(3));
+            Assert.Equal(twice, deep.Go(new MomentPlace(1, 0), MomentStep.Back));
+            Assert.Equal(twice, deep.Go(new MomentPlace(1, 0), MomentStep.Out));
         }),
-        ("forward into from the newest goes to the live stop, and from the live stop stays there", () =>
+        ("out of a method running still at the stop goes to the live stop, and into where no call is made goes forward", () =>
         {
-            Assert.Equal(Live, MomentSteps.Forward(Loop, Live - 1, 1, MomentStep.Into));
-            Assert.Equal(Live, MomentSteps.Forward(Loop, Live, 1, MomentStep.Over));
+            MomentSteps deep = new(Deep, 3);
+            Assert.Equal(Live(Deep.Length), deep.Go(new MomentPlace(5, 0), MomentStep.Out));
+            Assert.Equal(new MomentPlace(2, 1), deep.Go(new MomentPlace(0, 0), MomentStep.Into));
         }),
+        ("an exception thrown and caught inside a call is a step of its own on that call's lines", () =>
+            Assert.Equal(["Price(2)", "thrown", "caught", "Price() returned 20", "Price() returned 20 at Main", "the live stop"],
+                Walk(Loop, 1, new MomentSteps(Loop, 1).Go(new MomentPlace(8, 1), MomentStep.Into)!.Value, MomentStep.Forward, first: true))),
+        ("a caller's frame chosen at the live stop steps back from its line calling the next", () =>
+        {
+            MomentSteps deep = new(Deep, 3);
+            Assert.Equal(new MomentPlace(5, 0), deep.Go(Live(Deep.Length, frame: 1), MomentStep.Back));
+            Assert.Equal(new MomentPlace(4, 1), deep.Go(new MomentPlace(8, 3), MomentStep.Back));
+        }),
+        ("with the outermost call let go, the steps begin at its first call kept, at the line calling it", () =>
+            Assert.Equal(["Inner() returned 12 at Middle", "Middle(6)", "Middle(6) at Outer", "Outer(5)", "Outer(5) at a caller let go", "Twice() returned 12 at a caller let go"],
+                Walk(Deep[3..], 3, Live(6), MomentStep.Back))),
         ("an exception's stop steps back to its throw and the call it was thrown in, none where a catch came after the newest throw", () =>
         {
             Assert.Equal(((int, int?)?)(6, 5), MomentSteps.Throw(Loop[..7]));
@@ -61,20 +90,68 @@ public class MomentStepsTests
             Assert.Null(MomentSteps.Throw(Loop[..6]));
         }));
 
-    /// <summary>What each step in turn shows, from <paramref name="from"/> standing at <paramref name="depth"/>, until it goes
-    /// nowhere or reaches the live stop.</summary>
-    private static List<string> Walk(int from, int depth, bool back, MomentStep step)
-    {
-        List<string> shown = [];
-        while ((back ? MomentSteps.Back(Loop, from, depth, step) : MomentSteps.Forward(Loop, from, depth, step)) is int to && to < Loop.Length)
+    [Fact]
+    public void A_frame_at_the_stop_is_the_recorded_call_of_its_method() => Cases.All(
+        ("each frame is its call's, the deepest first, a generic one by its method whatever its type arguments", () =>
         {
-            shown.Add(Loop[to].Said.Format);
-            (from, depth) = (to, Loop[to].Depth);
+            MomentSteps deep = new(Deep, 3);
+            DapStackFrame[] frames = [Frame("Middle", 17), Frame("Outer", 10), Frame("Main", 5)];
+            Assert.Equal([0, 1, 2], Enumerable.Range(0, 3).Select(at => deep.Running(frames, at)));
+            DapMoment[] generic = [.. Deep[..6], Moment(DapMomentKinds.Call, 2, "Middle<T>(6)", 16) with { Place = Place("Box<T>.Middle", 16) }];
+            Assert.Equal(0, new MomentSteps(generic, 3).Running([Frame("Box<int>.Middle", 17), Frame("Outer", 10)], 0));
+        }),
+        ("a frame of no recorded call stands with the nearest recorded below it, none below them all", () =>
+        {
+            MomentSteps deep = new(Deep, 3);
+            DapStackFrame[] frames = [Frame("List.ForEach", 0, file: null), Frame("Middle", 17), Frame("Outer", 10), Frame("Main", 5), Frame("Start", 0, file: null)];
+            Assert.Equal(0, deep.Running(frames, 0));
+            Assert.Null(deep.Running(frames, 4));
+        }));
+
+    /// <summary>What each step in turn shows from <paramref name="from"/>, a caller's line as the moment shown there and its
+    /// method ("Twice() returned 6 at Main"), until it goes nowhere or past the live stop; with <paramref name="first"/>, the
+    /// place it begins at too.</summary>
+    private static List<string> Walk(DapMoment[] moments, int stopDepth, MomentPlace from, MomentStep step, bool first = false)
+    {
+        MomentSteps steps = new(moments, stopDepth);
+        List<string> shown = first ? [Said(moments, from)] : [];
+        while (steps.Go(from, step) is { } to)
+        {
+            shown.Add(Said(moments, to));
+            if (to.At >= moments.Length)
+            {
+                break;
+            }
+            from = to;
         }
         return shown;
     }
 
-    private static string? Said(int? at) => at is int to && to < Loop.Length ? Loop[to].Said.Format : null;
+    private static string Said(DapMoment[] moments, MomentPlace place) => place.At >= moments.Length ? "the live stop"
+        : place.Frame == 0 ? moments[place.At].Said.Format
+        : $"{moments[place.At].Said.Format} at {CallerOf(moments, place.At)}";
 
-    private static DapMoment Moment(string kind, int depth, string said) => new(0, kind, 1, 0, new DapStackFrame { Name = said }, depth, new DapMessage(0, said));
+    /// <summary>The method a moment's call was made from: the call holding it.</summary>
+    private static string CallerOf(DapMoment[] moments, int at)
+    {
+        int depth = moments[at].Depth;
+        for (int before = at - 1; before >= 0; before--)
+        {
+            if (moments[before].Depth < depth && moments[before].Kind == DapMomentKinds.Call)
+            {
+                return moments[before].Place.Name;
+            }
+        }
+        return "a caller let go";
+    }
+
+    private static MomentPlace Live(int count, int frame = 0) => new(count, frame);
+
+    private static DapMoment Moment(string kind, int depth, string said, int line) =>
+        new(0, kind, 1, 0, Place(said.IndexOfAny(['(', '<']) is int name and > 0 ? said[..name] : said, line), depth, new DapMessage(0, said));
+
+    private static DapStackFrame Place(string name, int line) => new() { Name = name, Line = line, Source = new DapSource { Path = "/p/Program.cs" } };
+
+    private static DapStackFrame Frame(string name, int line, string? file = "/p/Program.cs") =>
+        new() { Name = name, Line = line, Source = file is null ? null : new DapSource { Path = file } };
 }

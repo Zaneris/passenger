@@ -126,12 +126,9 @@ ICONS = [
     ("Overlays", "Layer", "20_regular"),
     # A Godot game's loop stepped one frame while it is held.
     ("NextFrame", "Next", "20_regular"),
-    # Step back debugging: Over Step Over's arrow turned, Into along time, Out up and back.
-    ("StepBackOver", "Arrow Step Back", "20_regular"),
-    ("StepBackInto", "Arrow Step In Left", "20_regular"),
-    ("StepBackOut", "Arrow Turn Up Left", "20_regular"),
-    ("StepForwardOver", "Arrow Step Over", "20_regular"),
-    ("StepForwardInto", "Arrow Step In Right", "20_regular"),
+    # Step back debugging: back and forward through time, hooks turning back and on, apart from the steps through code.
+    ("StepBack", "Arrow Hook Up Left", "20_regular"),
+    ("StepForward", "Arrow Hook Up Right", "20_regular"),
     # A debugged Godot game's audio muted from the Debug window's toolbar.
     ("MuteAudio", "Speaker Mute", "20_regular"),
     # Apply Hot Reload Changes on the toolbar and the Run and Debug windows: a flame.
@@ -210,10 +207,7 @@ COMPOSED = [
 ]
 
 # Resource key, then an icon (as above) drawn mirrored left to right: the twin of one going the other way.
-MIRRORED = [
-    # Step Forward Out, out of a recorded moment's call up and on, Step Back Out's mirror.
-    ("StepForwardOut", ("Arrow Turn Up Left", "20_regular")),
-]
+MIRRORED = []
 
 # Resource key and the Codicon's name.
 CODICONS = [

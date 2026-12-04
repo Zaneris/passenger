@@ -2912,9 +2912,9 @@
         <target state="translated" state-qualifier="leveraged-mt">在已运行的过程中前进和后退</target>
         <note>debugging: h3 1</note>
       </trans-unit>
-      <trans-unit id="e6bd9e6bd252">
-        <source>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made with its arguments and the value it returned, with the frames below it and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls. Each call's time is your program's own, the time the debugger held it left out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在某次中断时，“后退一步”和“前进一步”会把录制的时刻当作过去的中断逐一走过：代码发出的每次调用及其参数和返回值，连同其下方的帧和代码旁当时的值。“时间线”列出你所在方法的每次调用，每个参数各占一列，上方是整个运行的概览，并可沿各次调用绘制任意数值。每次调用的时间都是程序自身的时间，调试器挂起它的时间不计在内。</target>
+      <trans-unit id="ce914e98982f">
+        <source>At a stop, Step Back and Step Forward walk what led there one step at a time, on the lines of the method you're in, as past stops: each call it made, at the line that made it, with its arguments and the value it returned, then its start and the line that called it, back to where the program began. Step Into goes into a call and Step Out back to its caller, with the frames and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls. Each call's time is your program's own, the time the debugger held it left out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在某次中断时，“后退一步”和“前进一步”会在你所在方法的各行上，把通向这里的经过当作过去的中断一步一步走过：它发出的每次调用，停在发出调用的那一行，连同参数和返回值；然后是它的开头和调用它的那一行，一直回到程序开始的地方。“逐语句”进入一次调用，“跳出”回到调用方，帧和代码旁的值都与当时一样。“时间线”列出你所在方法的每次调用，每个参数各占一列，上方是整个运行的概览，并可沿各次调用绘制任意数值。每次调用的时间都是程序自身的时间，调试器挂起它的时间不计在内。</target>
         <note>debugging: p 4</note>
       </trans-unit>
       <trans-unit id="5ce0b32b33d2">

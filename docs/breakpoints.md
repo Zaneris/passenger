@@ -154,25 +154,26 @@ wrote; past them the methods holding the most moments let their oldest go first,
 lambda called thousands of times leaves every call of a method called a few times (the service method that ran the
 query, the request before) within reach, which its timeline says.
 
-At a stop, Run | Step Back Over, Step Back Into and Step Back Out, and Step Forward Over, Into and Out (or `debug_step`'s
-`back` and `forward` before `over`, `into` or `out`), go through the moments of the run the stop is in: its thread's, and
-an async call's on whichever thread it went on on. A call and its return stand at the call's depth, what ran inside it
-deeper: Into goes to the moment beside the one shown, Over to the nearest at its depth or shallower, past a call's
-inside, and Out back to the call holding the moment or forward past that call's end. The live stop stands one step past
-the newest moment, at the depth of the calls its method makes, so from a stop after a loop Step Back Over goes back one
-call of it at a time. Each is shown in Frames and Variables as a past stop, a snapshot's way: the method's frame where it
-stood (its first line at a call, its last at a return) above the recorded calls it ran in, each where it made the next
-call with its arguments as they were at its own call, its values as they were then, which the editor's lines show as a
-stop's show its own. A step forward past the newest moment comes back to the live stop. While a moment is shown, Step
-Over, Step Into and Step Out (and Smart Step Into and the forced steps) go forward through the moments as their twins do,
+At a stop, Run | Step Back and Step Forward (or `debug_step`'s `back` and `forward`) go one step at a time through the
+calls recorded in the run the stop is in (its thread's, and an async call's on whichever thread it went on on), on the
+shown method's own lines: each call it made, at the line making it, what the call returned beside it as a step over shows
+it; an exception thrown or caught there, a breakpoint passed; its start, with its arguments; past its start, the line of
+its caller that called it. Step Back from the live stop goes to the last of these the stopped method recorded (a caller's,
+where its frame is chosen), and on back, caller by caller, to Main's start, before which nothing is recorded; a method's
+start the stop follows with no call of the person's code between them says so, as the recording keeps calls, not each
+line. Step Forward goes the other way, over a call made at a line but into the calls running still at the stop, the way
+back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
+Variables as a past stop, a snapshot's way: the recorded frames as they were (a call's own above the one it was called
+from, at the line calling it), the step's frame chosen, its line marked apart from the live stop's, its values as they
+were then, which the editor's lines show as a stop's show its own. While a step is shown, Step Over goes on as Step
+Forward does, Step Into (and Smart Step Into) into the call made at the line shown, to its start, then through it to its
+return at its last line, and Step Out to the line that called the method shown (the live stop for one running still), all
 running nothing, and Resume Program and Run to Cursor go on from the live stop, saying so. The keys are Passenger's own,
 in every keymap:
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
-| Step Back Over, Step Forward Over | Alt+[, Alt+] | Ctrl+Cmd+[, Ctrl+Cmd+] |
-| Step Back Into, Step Forward Into | Ctrl+Alt+Shift+;, Ctrl+Alt+Shift+' | Ctrl+Shift+Cmd+[, Ctrl+Shift+Cmd+] |
-| Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
+| Step Back, Step Forward | Alt+[, Alt+] | Ctrl+Cmd+[, Ctrl+Cmd+] |
 
 Stopped on an exception (one left unhandled, or one an exception breakpoint stops at as it is thrown), the exception's
 card under the line that threw it offers first the moments that led to it, where the recording holds its throw: Step
@@ -182,8 +183,9 @@ in, with its arguments as they were (actions Find Action and an agent's `ide_act
 statement, the stop is the throw, showing the frame's values as it was thrown: there Step Back to the Throw greys saying
 so, and from a moment stepped back to it shows the throw's.
 
-While a program records, the Debug window's Timeline (Run | Timeline) stands in the Debugger tab beside the frames and
-values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists
+While a program records, the Debug window's Timeline (Run | Timeline) stands in the right half of the Debugger tab, beside
+the stop's thread, frames and values on the left, or under them where the tab is narrower than 900 pixels, as a call's
+columns need the width; each pane keeps the share its divider is dragged to. This Method lists
 every recorded call of the method the caret is in, a lambda's or a local function's own where it is in one, named as its
 frames name it (a moment's menu has Show Calls of This Method for another's), a row
 each: its moment, where it was called from, each argument in a column of its own, what it returned (or the exception that

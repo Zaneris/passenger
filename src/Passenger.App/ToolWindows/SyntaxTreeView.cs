@@ -56,8 +56,8 @@ internal sealed class SyntaxTreeView : Panel
                 SelectChosenSource();
             }
         };
-        split = new PaneSplit(list, details, "4*,1,*") { IsVisible = false, FirstLeastHigh = ListRow.Height * 2, SecondLeastHigh = ListRow.Height * 2 };
-        split.SetPresentation(stack: true, onlySecond: false);
+        split = new PaneSplit(list, details, "4*,1,*") { IsVisible = false, FirstLeastHigh = ListRow.Height * 2, SecondKeptHigh = ListRow.Height * 2 };
+        split.SetPresentation(stack: true);
         Children.Add(split);
         Children.Add(message);
     }

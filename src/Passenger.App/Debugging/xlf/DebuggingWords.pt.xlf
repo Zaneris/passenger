@@ -1349,6 +1349,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, call {Momento {index} · chamada a {what}} other {Momento {index} · {what}}}</target>
         <note>What a recorded moment of step back debugging is, over its values, where how many were recorded is not read: {index} its number, {what} the debugger's words for it, {kind} call or other.</note>
       </trans-unit>
+      <trans-unit id="MomentNoted">
+        <source>{moment} · {note}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{moment} · {note}</target>
+        <note>A recorded moment over its values as a step back or forward shows it ({moment}: MomentBeforeStop's) and what the step says of where it stands ({note}: NothingCalledBeforeStop).</note>
+      </trans-unit>
+      <trans-unit id="NothingCalledBeforeStop">
+        <source>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma chamada do seu código foi executada daqui até a parada em {place}: a gravação guarda chamadas, não cada linha</target>
+        <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
+      </trans-unit>
       <trans-unit id="MomentBeforeStop">
         <source>{moment} · {before} before the stop</source>
         <target state="translated" state-qualifier="leveraged-mt">{moment} · {before} antes da parada</target>

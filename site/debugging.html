@@ -155,10 +155,12 @@
             <div class="feature">
                 <div class="text">
                     <h3>Back and forward through what ran</h3>
-                    <p>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made
-                        with its arguments and the value it returned, with the frames below it and the values beside the code
-                        as they were. The Timeline lists every call of the method you're in, each argument in a column of
-                        its own, over an overview of the whole run, and plots any number across the calls. Each call's
+                    <p>At a stop, Step Back and Step Forward walk what led there one step at a time, on the lines of the
+                        method you're in, as past stops: each call it made, at the line that made it, with its arguments and
+                        the value it returned, then its start and the line that called it, back to where the program began.
+                        Step Into goes into a call and Step Out back to its caller, with the frames and the values beside the
+                        code as they were. The Timeline lists every call of the method you're in, each argument in a column
+                        of its own, over an overview of the whole run, and plots any number across the calls. Each call's
                         time is your program's own, the time the debugger held it left out.</p>
                     <h3>The moments that matter</h3>
                     <p>Async methods are followed across the threads they run on, so stepping back from a stop after an

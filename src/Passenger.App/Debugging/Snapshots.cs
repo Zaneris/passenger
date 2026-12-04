@@ -31,8 +31,27 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>Its frames, its thread's from the top.</summary>
     public IReadOnlyList<DapStackFrame> Frames => [.. Taken.Frames.Select(f => f.Frame)];
 
-    /// <summary>The frame shown first: the top one with a source, else the top one.</summary>
-    public DapStackFrame? Top => Frames.FirstOrDefault(f => f.Source?.Path is not null) ?? Frames.FirstOrDefault();
+    /// <summary>The frame shown first: a recorded moment's step's own (<see cref="Chosen"/>), else the top one with a source,
+    /// else the top one.</summary>
+    public DapStackFrame? Top => Chosen > 0 && Chosen < Taken.Frames.Count ? Taken.Frames[Chosen].Frame
+        : Frames.FirstOrDefault(f => f.Source?.Path is not null) ?? Frames.FirstOrDefault();
+
+    /// <summary>Which of a recorded moment's frames a step through the recording stands at: 0 its own, 1 the one its call was
+    /// made from, at the line making it.</summary>
+    public int Chosen { get; init; }
+
+    /// <summary>What a step through the recording says of where it stands, after its words; null for nothing more.</summary>
+    public Words? Note { get; init; }
+
+    /// <summary>A frame's values as a past stop shows them: those read with it, after them at the line a step stands at in a
+    /// caller what the call made there returned, as a step over a call shows it.</summary>
+    public IReadOnlyList<DapVariable> ShownValues(DapStackFrame frame)
+    {
+        IReadOnlyList<DapVariable> rows = LocalsOf(frame);
+        bool stepped = Chosen > 0 && Chosen < Taken.Frames.Count && Taken.Frames[Chosen].Frame.Id == frame.Id;
+        return stepped && Moment is { Kind: DapMomentKinds.Return } moment && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..]
+            && moment.Said.Format.StartsWith(returned.Name + " ", StringComparison.Ordinal) ? [returned, .. rows] : rows;
+    }
 
     /// <summary>What its point reads at each snapshot (its Also read), each as its row says it, its value cut as a line's is
     /// ("total * 10 = 30 · seen.Count = 2"); empty for a point that reads nothing more.</summary>
@@ -59,7 +78,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// Program.cs:12, taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."). A recorded moment: its number of
     /// those recorded, what happened and how long before the stop, its thread only where the stop's is another ("Moment 54
     /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop").</summary>
-    public Words Said => Moment is { } recorded ? MomentSaid(recorded)
+    public Words Said => Moment is { } recorded ? Note is { } note ? DebuggingWords.MomentNoted(MomentSaid(recorded), note) : MomentSaid(recorded)
         : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadWords, paused: Durations.Words(Paused));
 
     private Words MomentSaid(DapMoment recorded)

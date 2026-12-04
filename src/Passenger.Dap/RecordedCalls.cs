@@ -79,6 +79,15 @@ public sealed class RecordedCalls
         }
     }
 
+    /// <summary>Where a call's end lies among the moments (-1 for none recorded), or a return's call; -1 for another moment.</summary>
+    internal int PairOf(int at) => paired[at];
+
+    /// <summary>How a call ended (<see cref="DapCallEnds"/>); null for another moment.</summary>
+    internal string? EndOf(int at) => ended[at];
+
+    /// <summary>The place of the call a moment ran in, -1 for none kept.</summary>
+    internal int HolderOf(int at) => holder[at];
+
     /// <summary>A call that ended before the moment at <paramref name="before"/> with no return: by the exception its last
     /// moment threw, else with no end recorded.</summary>
     private void End(int call, int before)

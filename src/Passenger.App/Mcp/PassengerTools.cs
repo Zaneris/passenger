@@ -3152,9 +3152,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line and waits for it to stop. back or forward before one (back over) " +
-        "goes through the moments recorded before the stop, their frames and values as they were, forward from the newest to " +
-        "the live stop; moment, from debug_state of timeline, goes to one.")]
+        "Steps (kind) over, into or out of the current line and waits for it to stop. back and forward step through the calls " +
+        "recorded before the stop on the shown method's own lines (a call it made, its start, the line that called it), their " +
+        "frames and values as they were, forward from the newest to the live stop; over, into and out from there go forward, " +
+        "into the call at the line, out to its caller's; moment, from debug_state of timeline, goes to one.")]
     public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
         CancellationToken cancel = default)
     {
@@ -3162,44 +3163,39 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return await Recalled(number, session, cancel);
         }
-        (bool? back, MomentStep step) = StepOf(kind);
-        // From a recorded moment the window shows, a step goes forward through the recording, as the Step actions do.
-        if (back is not null || await OnUi(cancel, async () => await Paused(session, choose: true) is not null && Session.Debug.MomentShown is not null))
+        (bool inTime, MomentStep step) = StepOf(kind);
+        // From a recorded moment the window shows, a step goes on through the recording, as the Step actions do.
+        if (inTime || await OnUi(cancel, async () => await Paused(session, choose: true) is not null && Session.Debug.MomentShown is not null))
         {
-            return await Recalled(back ?? false, step, session, cancel);
+            return await Recalled(step, session, cancel);
         }
         return await Resume(step switch
         {
-            MomentStep.Over => s => s.StepOverAsync(),
+            MomentStep.Forward => s => s.StepOverAsync(),
             MomentStep.Into => s => s.StepIntoAsync(),
             _ => s => s.StepOutAsync(),
         }, waitSeconds, session, cancel);
     }
 
-    /// <summary>A step as debug_step's kind names it: over, into or out, and back or forward before one (alone, into).</summary>
-    private static (bool? Back, MomentStep Step) StepOf(string kind) => kind.Split(' ', StringSplitOptions.RemoveEmptyEntries) switch
+    /// <summary>A step as debug_step's kind names it, and whether it steps through the recording alone: over (forward there),
+    /// into or out, the program's own from the live stop; back or forward, through the recording.</summary>
+    private static (bool InTime, MomentStep Step) StepOf(string kind) => kind.Trim() switch
     {
-        [var how] when StepNamed(how) is { } step => (null, step),
-        [("back" or "forward") and var way] => (way == "back", MomentStep.Into),
-        [("back" or "forward") and var way, var how] when StepNamed(how) is { } step => (way == "back", step),
-        _ => throw new ArgumentException($"A step is over, into or out, or back or forward before one of them, not '{kind}'"),
+        "over" => (false, MomentStep.Forward),
+        "into" => (false, MomentStep.Into),
+        "out" => (false, MomentStep.Out),
+        "back" => (true, MomentStep.Back),
+        "forward" => (true, MomentStep.Forward),
+        _ => throw new ArgumentException($"A step is over, into, out, back or forward, not '{kind}'"),
     };
 
-    private static MomentStep? StepNamed(string how) => how switch
-    {
-        "over" => MomentStep.Over,
-        "into" => MomentStep.Into,
-        "out" => MomentStep.Out,
-        _ => null,
-    };
-
-    /// <summary>The recorded moment a step back or forward goes to from the one shown, as the steps through the recording show
+    /// <summary>Where a step through the recording goes from what the window shows, as the steps through the recording show
     /// it; past the newest, the live stop.</summary>
-    private Task<object> Recalled(bool back, MomentStep step, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    private Task<object> Recalled(MomentStep step, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
         DebugController debugger = Session.Debug;
-        if (await (back ? debugger.StepBackAsync(step) : debugger.StepForwardAsync(step)) is { } why)
+        if (await debugger.StepInTimeAsync(step) is { } why)
         {
             throw new InvalidOperationException(why.English);
         }
@@ -3253,8 +3249,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment, DebugSession session) => new(moment.Index, moment.Kind, shown.Said.English,
+        shown.Top is { } step ? Placed(step, session) is { } place ? $"{step.Name} at {place}" : step.Name : null,
         [.. shown.Frames.Select(f => Placed(f, session) is { } at ? $"{f.Name} at {at}" : f.Name)],
-        [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
+        [.. shown.Top is { } stood ? shown.ShownValues(stood).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
         levels > 0 && value.VariablesReference > 0 ? [.. snapshot.Values(value.VariablesReference).Select(member => Valued(snapshot, member, levels - 1))] : null);
@@ -5129,9 +5126,10 @@ public sealed record SnapshotInfo(int Snapshot, string Point, string Program, st
 /// <summary>A snapshot's value, with its members where it has them, as they were read.</summary>
 public sealed record SnapshotValue(string Name, string Value, string? Type, IReadOnlyList<SnapshotValue>? Members);
 
-/// <summary>A recorded moment shown as a past stop: its number, what it is (call or return), what happened and when, its
-/// frames, its top frame's values with their members, and what it left unread.</summary>
-public sealed record MomentInfo(int Moment, string Kind, string Said, IReadOnlyList<string> Frames, IReadOnlyList<SnapshotValue> Values, string? Cut);
+/// <summary>A recorded moment shown as a past stop: its number, what it is (call or return), what happened and when, the
+/// frame a step stands at (its own, or at a caller's line the one its call was made from), its frames, that frame's values
+/// with their members, and what it left unread.</summary>
+public sealed record MomentInfo(int Moment, string Kind, string Said, string? At, IReadOnlyList<string> Frames, IReadOnlyList<SnapshotValue> Values, string? Cut);
 
 /// <summary>A recorded moment as a timeline lists it: its number, call or return, what happened, where, and how many
 /// recorded calls it ran in.</summary>

@@ -338,67 +338,79 @@ public sealed partial class DebugController
 
     /// <summary>Why a step back goes nowhere now (a program started recording nothing has recorded nothing; once the
     /// timeline is read, nothing it keeps is one the step goes to); null where it goes.</summary>
-    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
+    private Words? WhyNotStepBack() => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
         : !Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
-        : ReadAtStop is { } read ? NowhereBack(read, step)
+        : ReadAtStop is { } read ? Nowhere(read, MomentStep.Back)
         : null);
 
-    /// <summary>Why a step forward goes nowhere now: the live stop is shown; null where it goes.</summary>
+    /// <summary>Why a step forward through the recording goes nowhere now: the live stop is shown; null where it goes.</summary>
     private Words? WhyNotStepForward() => NotPaused() ?? (MomentShown is null ? Refusals.LiveStop : null);
 
-    /// <summary>Where the moment shown stands in a timeline and its depth, the live stop's past its newest moment.</summary>
-    private (int At, int Depth) ShownIn(TimelineResponse read) =>
-        MomentShown is { } shown ? (IndexOf(read.Moments, shown), shown.Depth) : (read.Moments.Count, read.StopDepth);
+    /// <summary>The steps through a timeline as last read, for the read they are of.</summary>
+    private (TimelineResponse Read, MomentSteps Steps)? walked;
 
-    /// <summary>Why a step back from what is shown goes nowhere in a timeline; null where it goes.</summary>
-    private Words? NowhereBack(TimelineResponse read, MomentStep step)
+    /// <summary>The steps through a timeline read, made once a read.</summary>
+    private MomentSteps StepsOf(TimelineResponse read)
     {
-        (int at, int depth) = ShownIn(read);
-        return read.Moments.Count == 0 ? Refusals.NothingRecorded
-            : at == 0 ? Refusals.EarliestMoment
-            : MomentSteps.Back(read.Moments, at, depth, step) is not null ? null
-            : step == MomentStep.Out ? Refusals.NoCallHolding : Refusals.EarliestAtDepth;
+        if (walked is not { } known || known.Read != read)
+        {
+            walked = known = (read, new MomentSteps(read.Moments, read.StopDepth));
+        }
+        return known.Steps;
     }
 
-    /// <summary>Shows the moment a step back goes to from the one shown (from the live stop, before it); refused, says why.</summary>
-    public Task<Words?> StepBackAsync(MomentStep step) => InTurnAsync(async () =>
+    /// <summary>Where the steps stand in a timeline: the moment shown and its frame chosen, or the live stop and the recorded
+    /// call running still that its frame chosen is (the stopped one where another thread's is chosen); null for a frame of the
+    /// live stop below every recorded call.</summary>
+    private MomentPlace? StandingIn(TimelineResponse read, MomentSteps steps)
+    {
+        if (MomentShown is { } shown)
+        {
+            int chosen = ShownPast is { } past && frame is { } at ? past.Frames.ToList().FindIndex(f => f.Id == at.Id) : 0;
+            return new MomentPlace(IndexOf(read.Moments, shown), Math.Max(0, chosen));
+        }
+        IReadOnlyList<DapStackFrame> stack = Stop?.Frames ?? [];
+        int live = frame is { } chosenLive ? stack.ToList().FindIndex(f => f.Id == chosenLive.Id) : 0;
+        return steps.Running(stack, Math.Max(0, live)) is int running ? new MomentPlace(read.Moments.Count, running) : null;
+    }
+
+    /// <summary>Why a step through the recording goes nowhere from what is shown in a timeline; null where it goes.</summary>
+    private Words? Nowhere(TimelineResponse read, MomentStep step)
+    {
+        MomentSteps steps = StepsOf(read);
+        return read.Moments.Count == 0 ? Refusals.NothingRecorded
+            : StandingIn(read, steps) is not { } from ? Refusals.NoCallHolding
+            : steps.Go(from, step) is not null ? null
+            : step == MomentStep.Back ? Refusals.EarliestMoment : Refusals.LiveStop;
+    }
+
+    /// <summary>Shows where a step through the recording goes from what is shown (from the live stop, back before it): a
+    /// recorded moment as a past stop, its step's frame chosen, or the live stop past the newest; refused, says why.</summary>
+    public Task<Words?> StepInTimeAsync(MomentStep step) => InTurnAsync(async () =>
     {
         UiThread.Check();
-        if (WhyNotStepBack(step) is { } why)
+        if ((step == MomentStep.Back ? WhyNotStepBack() : WhyNotStepForward()) is { } why)
         {
             return why;
         }
         DebugSession session = Session!;
         TimelineResponse read = await TimelineAsync(session);
-        if (NowhereBack(read, step) is { } nowhere)
+        if (Nowhere(read, step) is { } nowhere)
         {
             return nowhere;
         }
-        (int at, int depth) = ShownIn(read);
-        await ShowMomentAsync(session, read.Moments[MomentSteps.Back(read.Moments, at, depth, step)!.Value]);
-        return null;
-    });
-
-    /// <summary>Shows the moment a step forward goes to from the one shown, or the live stop past the newest; refused, says why.</summary>
-    public Task<Words?> StepForwardAsync(MomentStep step) => InTurnAsync(async () =>
-    {
-        UiThread.Check();
-        if (WhyNotStepForward() is { } why)
-        {
-            return why;
-        }
-        DebugSession session = Session!;
-        TimelineResponse read = await TimelineAsync(session);
-        (int at, int depth) = ShownIn(read);
-        int to = MomentSteps.Forward(read.Moments, at, depth, step);
-        if (to >= read.Moments.Count)
+        MomentSteps steps = StepsOf(read);
+        MomentPlace to = steps.Go(StandingIn(read, steps)!.Value, step)!.Value;
+        if (to.At >= read.Moments.Count)
         {
             await BackToLiveAsync();
             return null;
         }
-        await ShowMomentAsync(session, read.Moments[to]);
+        // Where no call of the person's code came between a method's start and the stop, the start says so.
+        Words? note = steps.StartsTheStop(to) && Stop?.Top is { } top ? DebuggingWords.NothingCalledBeforeStop(view.PlaceShown(top) ?? top.Name) : null;
+        await ShowMomentAsync(session, read.Moments[to.At], to.Frame, note);
         return null;
     });
 
@@ -419,10 +431,11 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>A step from the stop: from a recorded moment shown, forward through the recording as far as it goes (to the
-    /// live stop past the newest); else the program's own.</summary>
+    /// <summary>A step from the stop: from a recorded moment shown, through the recording, Step Over as Step Forward, Step
+    /// Into into the call made at the line shown, Step Out to the line that called the method shown (the live stop for one
+    /// running still); else the program's own.</summary>
     private Task StepAsync(MomentStep step, Func<DebugSession, Task> live, Words verb) =>
-        MomentShown is null ? ResumeAsync(live, verb) : SaidAsync(StepForwardAsync(step));
+        MomentShown is null ? ResumeAsync(live, verb) : SaidAsync(StepInTimeAsync(step));
 
     /// <summary>Why a step goes nowhere now: from a recorded moment, as a step forward through the recording; else from the stop.</summary>
     private Words? WhyNotStep() => MomentShown is null ? NotSteppable() : WhyNotStepForward();
@@ -452,9 +465,10 @@ public sealed partial class DebugController
     /// <summary>The moment asked to be shown last, which one read after it no longer is.</summary>
     private int momentAsked;
 
-    /// <summary>A recorded moment shown as a past stop: its frames, its values as they were, its place gone to; one asked
-    /// for after it while it is read is shown in its place.</summary>
-    public async Task ShowMomentAsync(DebugSession session, DapMoment moment)
+    /// <summary>A recorded moment shown as a past stop: its frames, its values as they were, its place gone to, the frame at
+    /// <paramref name="chosen"/> (0 its own, 1 the one its call was made from) chosen and marked as its place, with what a
+    /// step says of it beside its words; one asked for after it while it is read is shown in its place.</summary>
+    public async Task ShowMomentAsync(DebugSession session, DapMoment moment, int chosen = 0, Words? note = null)
     {
         UiThread.Check();
         momentAsked = moment.Index;
@@ -470,6 +484,8 @@ public sealed partial class DebugController
             Recorded = known?.Recorded,
             Stopped = known?.Stopped,
             StopThread = session.StoppedThread,
+            Chosen = Math.Min(chosen, Math.Max(0, read.Frames.Count - 1)),
+            Note = note,
         });
         MomentShown = moment;
         view.ShowMoment(moment);

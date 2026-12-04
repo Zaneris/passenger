@@ -1089,6 +1089,14 @@
     <value>{kind, select, call {Moment {index} · {what} called} other {Moment {index} · {what}}}</value>
     <comment>What a recorded moment of step back debugging is, over its values, where how many were recorded is not read: {index} its number, {what} the debugger's words for it, {kind} call or other.</comment>
   </data>
+  <data name="MomentNoted" xml:space="preserve">
+    <value>{moment} · {note}</value>
+    <comment>A recorded moment over its values as a step back or forward shows it ({moment}: MomentBeforeStop's) and what the step says of where it stands ({note}: NothingCalledBeforeStop).</comment>
+  </data>
+  <data name="NothingCalledBeforeStop" xml:space="preserve">
+    <value>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</value>
+    <comment>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</comment>
+  </data>
   <data name="MomentBeforeStop" xml:space="preserve">
     <value>{moment} · {before} before the stop</value>
     <comment>A recorded moment over its values ({moment}, MomentOf) and how long before the program's stop it was recorded ({before}: 600 ms).</comment>

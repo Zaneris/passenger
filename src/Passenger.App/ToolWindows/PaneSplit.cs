@@ -6,9 +6,10 @@ namespace Passenger.App.ToolWindows;
 /// <summary>Two panes, a tool window's or an editor's and its file's own (a preview): side by side, and in a place narrow
 /// and tall, as a side dock or the editors beside it are, the first over the second, where side by side would leave
 /// neither room for its words; or either way whatever the shape, as its user sets them (<see cref="SetPresentation"/>).
-/// Each way keeps its own shares, which its divider moves; one over the other, each may keep a least height the other
-/// gives way to (<see cref="FirstLeastHigh"/>, <see cref="SecondLeastHigh"/>). With no second pane the first takes it all,
-/// no divider of its own standing in the tree; the second may stand alone too, the first hidden.</summary>
+/// Each way keeps its own shares, which its divider moves; one over the other, each may hold a least height whatever the
+/// divider says (<see cref="FirstLeastHigh"/>, <see cref="SecondLeastHigh"/>) and keep one the other gives way to until the
+/// person moves the divider (<see cref="FirstKeptHigh"/>, <see cref="SecondKeptHigh"/>). With no second pane the first takes
+/// it all, no divider of its own standing in the tree; either may stand alone too, the other hidden.</summary>
 public sealed class PaneSplit : Grid
 {
     private readonly Control first;
@@ -25,8 +26,14 @@ public sealed class PaneSplit : Grid
     /// <summary>Whether the second pane, while there is one, stands alone over every cell, the first hidden.</summary>
     private bool secondOnly;
 
+    /// <summary>Whether the first pane stands alone over every cell, the second hidden.</summary>
+    private bool firstOnly;
+
     /// <summary>Whether the first pane is hidden by <see cref="secondOnly"/>.</summary>
     private bool firstHidden;
+
+    /// <summary>Whether the second pane is hidden by <see cref="firstOnly"/>.</summary>
+    private bool secondHidden;
 
     /// <summary>Whether the person moved the divider one over the other since the shares were laid.</summary>
     private bool moved;
@@ -67,9 +74,38 @@ public sealed class PaneSplit : Grid
         }
     }
 
-    /// <summary>The least height the second pane takes while the panes stand one over the other, the first giving way to it
-    /// down to its own least, until the person moves the divider: from then on their split stands, whatever room it leaves.</summary>
+    /// <summary>The least height the second pane takes while the panes stand one over the other, whatever the divider says.</summary>
     public double SecondLeastHigh
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                Lay();
+            }
+        }
+    }
+
+    /// <summary>The height the first pane keeps while the panes stand one over the other, the second giving way to it down
+    /// to its own least, until the person moves the divider: from then on their split stands, whatever room it leaves.</summary>
+    public double FirstKeptHigh
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                Lay();
+            }
+        }
+    }
+
+    /// <summary>The height the second pane keeps while the panes stand one over the other, the first giving way to it down
+    /// to its own least, until the person moves the divider: from then on their split stands, whatever room it leaves.</summary>
+    public double SecondKeptHigh
     {
         get;
         set
@@ -95,6 +131,9 @@ public sealed class PaneSplit : Grid
             }
             if (second is not null)
             {
+                // A pane going takes back what this split's own hiding did to it.
+                second.IsVisible = second.IsVisible || secondHidden;
+                secondHidden = false;
                 Children.Remove(second);
             }
             else
@@ -127,15 +166,17 @@ public sealed class PaneSplit : Grid
     internal event EventHandler? DirectionChanged;
 
     /// <summary>The panes stand as <paramref name="stack"/> says whatever the place's shape (null: as the shape stands
-    /// them), and with <paramref name="onlySecond"/> the second alone while there is one.</summary>
-    internal void SetPresentation(bool? stack, bool onlySecond)
+    /// them), and with <paramref name="onlySecond"/> the second alone while there is one, with <paramref name="onlyFirst"/>
+    /// the first alone.</summary>
+    internal void SetPresentation(bool? stack, bool onlySecond = false, bool onlyFirst = false)
     {
-        if (stackedOverride == stack && secondOnly == onlySecond)
+        if (stackedOverride == stack && secondOnly == onlySecond && firstOnly == onlyFirst)
         {
             return;
         }
         stackedOverride = stack;
         secondOnly = onlySecond;
+        firstOnly = onlyFirst;
         Lay();
         InvalidateMeasure();
     }
@@ -159,24 +200,30 @@ public sealed class PaneSplit : Grid
     private void Lay()
     {
         bool alone = secondOnly && second is not null;
-        beside.IsVisible = second is not null && !alone && !stacked;
-        under.IsVisible = second is not null && !alone && stacked;
+        bool firstAlone = firstOnly && !alone && second is not null;
+        beside.IsVisible = second is not null && !alone && !firstAlone && !stacked;
+        under.IsVisible = second is not null && !alone && !firstAlone && stacked;
         if (alone != firstHidden)
         {
             // Only this split's own hiding is undone, never the first pane's own (a log's branches turned off).
             firstHidden = alone;
             first.IsVisible = !alone;
         }
-        Place(first, 0, second is null);
+        if (second is not null && firstAlone != secondHidden)
+        {
+            secondHidden = firstAlone;
+            second.IsVisible = !firstAlone;
+        }
+        Place(first, 0, second is null || firstAlone);
         if (second is not null)
         {
             Place(second, 2, alone);
         }
         if (RowDefinitions.Count == 3)
         {
-            bool both = second is not null && !alone && stacked;
-            RowDefinitions[0].MinHeight = both ? FirstLeastHigh : 0;
-            RowDefinitions[2].MinHeight = both && !moved ? SecondLeastHigh : 0;
+            bool both = second is not null && !alone && !firstAlone && stacked;
+            RowDefinitions[0].MinHeight = both ? Math.Max(FirstLeastHigh, moved ? 0 : FirstKeptHigh) : 0;
+            RowDefinitions[2].MinHeight = both ? Math.Max(SecondLeastHigh, moved ? 0 : SecondKeptHigh) : 0;
         }
     }
 

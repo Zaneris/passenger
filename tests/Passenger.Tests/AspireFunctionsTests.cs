@@ -220,9 +220,9 @@ public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, ID
         // Recording on, its worker records nothing, which func starts with startup hooks of its own: the Timeline and a step back say why.
         Assert.True(window.Debugger.RecordsCalls && session.Recordable?.English == Refusals.RecordsNoFunctionsWorker.English
             && window.BottomPanel.Debug.TimelineEmpty().English == Refusals.RecordsNoFunctionsWorker.English
-            && window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.English == Refusals.RecordsNoFunctionsWorker.English,
+            && window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.English == Refusals.RecordsNoFunctionsWorker.English,
             $"With recording {(window.Debugger.RecordsCalls ? "on" : "off")}, the worker's Timeline says \"{window.BottomPanel.Debug.TimelineEmpty().English}\" and Step Back Into "
-            + $"\"{window.Actions.WhyNot(AppActions.StepBackInto, window.Actions.Context())?.English}\", where both say a Functions app's worker records nothing");
+            + $"\"{window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.English}\", where both say a Functions app's worker records nothing");
         window.Perform(AppActions.Resume);
         Assert.Equal(AspireFunctionsApp.Answer, Ui.AwaitPumped(request, "the function's answer once let go"));
     }

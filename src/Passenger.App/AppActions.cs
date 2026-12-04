@@ -665,19 +665,14 @@ public static class AppActions
     public const string ToggleBreakpointEnabled = "app.debug.toggleBreakpointEnabled";
 
     // Step back debugging, which Rider's keymaps give no keys: the programs debugged record their calls, and a stop steps
-    // back and forward through them, over a call's inside, into it, or out of the call holding a moment. Brackets mean time
-    // in every keymap: Ctrl+Cmd's on the Mac (Option's type there), Shift for Into, Option for Out; elsewhere Alt's for Over,
-    // every other bracket a keymap's own, so the keys below them, Ctrl+Alt+; and ' for Out, with Shift for Into.
+    // back and forward through them one step at a time on the shown method's own lines. Brackets mean time in every keymap:
+    // Ctrl+Cmd's on the Mac (Option's type there), Alt's elsewhere.
     public const string RestartToRecord = "app.debug.restartToRecord";
     // At a stop on an exception, the moment it was thrown and the call it was thrown in, which its offer steps back to.
     public const string StepBackToThrow = "app.debug.stepBackToThrow";
     public const string StepBackToThrowingCall = "app.debug.stepBackToThrowingCall";
-    public const string StepBackOver = "app.debug.stepBackOver";
-    public const string StepBackInto = "app.debug.stepBackInto";
-    public const string StepBackOut = "app.debug.stepBackOut";
-    public const string StepForwardOver = "app.debug.stepForwardOver";
-    public const string StepForwardInto = "app.debug.stepForwardInto";
-    public const string StepForwardOut = "app.debug.stepForwardOut";
+    public const string StepBack = "app.debug.stepBack";
+    public const string StepForward = "app.debug.stepForward";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
 
     // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.
@@ -1164,12 +1159,8 @@ public static class AppActions
             .Bind(PreviousRegion, OperatingSystem.IsMacOS() ? "control meta shift BACK_QUOTE" : "control alt shift BACK_QUOTE")
             .Bind(ReadAsText, OperatingSystem.IsMacOS() ? "control meta R" : "control alt R");
         bool mac = OperatingSystem.IsMacOS();
-        keymap.Bind(StepBackOver, mac ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET")
-            .Bind(StepForwardOver, mac ? "control meta CLOSE_BRACKET" : "alt CLOSE_BRACKET")
-            .Bind(StepBackInto, mac ? "control meta shift OPEN_BRACKET" : "control alt shift SEMICOLON")
-            .Bind(StepForwardInto, mac ? "control meta shift CLOSE_BRACKET" : "control alt shift QUOTE")
-            .Bind(StepBackOut, mac ? "control meta alt OPEN_BRACKET" : "control alt SEMICOLON")
-            .Bind(StepForwardOut, mac ? "control meta alt CLOSE_BRACKET" : "control alt QUOTE");
+        keymap.Bind(StepBack, mac ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET")
+            .Bind(StepForward, mac ? "control meta CLOSE_BRACKET" : "alt CLOSE_BRACKET");
         // Rider's Console.History.Browse and Console.Transaction.Commit: $default's, the Mac's with Cmd for Ctrl, as KeysIn says.
         bool commandKey = OperatingSystem.IsMacOS() && preset != KeymapPreset.Emacs;
         keymap.Bind(DatabaseCommit, commandKey ? "meta alt shift ENTER" : "control alt shift ENTER");

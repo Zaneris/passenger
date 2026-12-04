@@ -79,10 +79,11 @@ public sealed class Banner : Border
     }
 
     /// <summary>A banner over what a past stop shows (a recorded moment, a snapshot), on a ground of its own with the
-    /// history's mark at its start, so it reads as the past and as no other notice.</summary>
-    public static Banner Past()
+    /// history's mark at its start, so it reads as the past and as no other notice; with <paramref name="wraps"/> its words
+    /// wrap to be read whole (what a step through a recording says of where it stands).</summary>
+    public static Banner Past(bool wraps = false)
     {
-        Banner banner = new(wraps: false);
+        Banner banner = new(wraps);
         banner.Bind(BackgroundProperty, banner.GetResourceObservable(TokenKeys.Banner_Past));
         RowIcon mark = new() { DataKey = IconKeys.History };
         banner.words.Margin = new Thickness(Gaps.Wide + RowIcon.Size + Gaps.Normal, 0, Gaps.Wide, 0);
