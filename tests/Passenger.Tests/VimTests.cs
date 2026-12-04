@@ -605,6 +605,10 @@ public sealed partial class VimTests
         Pressing(["abc", "", "ghi"], 1, 1, "A!<Esc>jcwX<Esc>uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>0<<j.uugg"),
         Pressing(["abc", "def", "ghi"], 2, 2, "A!<Esc>3<<ugg`]"),
+        // R's Backspace takes back the indent Enter put a blank at a time, Escape the rest but a last blank; from a line's start it takes [ back to the line before.
+        Pressing(["a", "    xy", "z"], 2, 6, "$Ra<CR><BS><Esc>"),
+        Pressing(["a", "  xy", "z"], 2, 4, "$Ra<CR><BS><Esc>"),
+        Pressing(["one two three", "four five six", "seven"], 2, 1, "R<BS>x<Esc>G`["),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
