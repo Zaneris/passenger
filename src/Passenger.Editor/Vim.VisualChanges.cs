@@ -751,7 +751,14 @@ public sealed partial class Vim
             if (!keep && below == over.Bottom)
             {
                 // Vim keeps p's lines below a block as the block's delete and the put below it: undo's ] one past, redo's . on the last line put.
-                undoLines = new UndoLines(over.Top, over.Bottom) { UndoPast = 1, RedoDot = UndoDot.Last };
+                undoLines = over.Top == over.Bottom ? new UndoLines(over.Top, over.Bottom) { UndoPast = 1, RedoPast = 1, RedoDot = UndoDot.Next }
+                    : new UndoLines(over.Top, over.Bottom) { UndoPast = 1, RedoDot = UndoDot.Last };
+            }
+            else if (keep)
+            {
+                // P's lines above a block, its delete and the put: ] at the block's lines, a line past them over one line.
+                int past = over.Top == over.Bottom ? 1 : 0;
+                undoLines = new UndoLines(over.Top, over.Bottom) { UndoPast = past, RedoPast = past };
             }
             return PutLinesBy(value, keep, keep && !belowTop, text, stretches, over.Top, belowTop ? over.Top : below, eol, replaced, times);
         }
@@ -766,6 +773,14 @@ public sealed partial class Vim
             {
                 Registers.Delete(null, replaced, always: false);
             }
+            if (!intoEmptied)
+            {
+                // Vim keeps it as the delete and the put: ] past the lines kept as far as the block's rows reach, past characters by them all.
+                int rows = value.Parts.Count;
+                (int first, int last) = block ? (over.Top, over.Bottom) : (stretches[0].First, stretches[^1].Last);
+                int past = block ? Math.Max(0, rows - (last - first)) : rows;
+                undoLines = new UndoLines(first, last) { UndoPast = past, RedoPast = past };
+            }
             // Over an emptied text's line, taking nothing, it leaves the text emptied unless it writes there.
             IReadOnlyList<EditPlan> deleted = deletes.Count == 0 && intoEmptied ? [] : [new EditPlan(deletes, SelectionSet.Single(corner), EditKind.Other)];
             return new VimResult(true, Edits: [.. deleted, .. put.Edits ?? []]);
@@ -777,6 +792,11 @@ public sealed partial class Vim
             List<TextEdit> pieces = [.. stretches.Select(t => new TextEdit(t.Start, t.End - t.Start, each))];
             TextSnapshot filled = text.Apply(pieces);
             int lastOfFirst = stretches[0].Start + Math.Max(0, each.Length - 1);
+            if (over.Top == over.Bottom && !intoEmptied)
+            {
+                // Over one line Vim keeps it as the delete and the put: ] a line past both ways.
+                undoLines = new UndoLines(over.Top, over.Bottom) { UndoPast = 1, RedoPast = 1 };
+            }
             // [ and ] about the first line's text, . where the last line's begins.
             LandAt('[', filled, stretches[0].Start);
             LandAt(']', filled, lastOfFirst);

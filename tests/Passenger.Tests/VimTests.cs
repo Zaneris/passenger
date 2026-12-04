@@ -642,6 +642,12 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "vlDgg2vd"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "vjjhygg1vd"),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "2<C-v>d"),
+        // A block's put is one step of undo; over one line, or a block put over characters, undo's and redo's ] go past as Vim keeps its delete and put.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "<C-v>jlyG<C-v>lpu"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yiw<C-v>lpugg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "<C-v>jlyggvjpugg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yy<C-v>lPu<C-r>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yiw2Vpu<C-r>gg`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1256,7 +1262,7 @@ public sealed partial class VimTests
 
     /// <summary>What Vim mode did applied to the text, its marks carried through the edits as an editor's anchors are and
     /// its steps of undo kept as an editor keeps them: apart where the mode changes (<paramref name="was"/> to
-    /// <paramref name="now"/>) and for a normal-mode command of several edits, insert mode's joined into one, a change of
+    /// <paramref name="now"/>), a normal-mode command's several edits joined into one as insert mode's are, a change of
     /// nothing a step all the same.</summary>
     private static (TextSnapshot, SelectionSet) Applied(VimResult result, TextSnapshot text, SelectionSet carets, VimTextView view,
         VimMode was = VimMode.Normal, VimMode now = VimMode.Normal)
@@ -1264,6 +1270,7 @@ public sealed partial class VimTests
         bool typing = was is VimMode.Insert or VimMode.Replace;
         bool entering = !typing && now is VimMode.Insert or VimMode.Replace;
         bool oneStep = !entering && !typing && result.Edits is { Count: > 1 };
+        long place = view.UndoPlace;
         if (entering || oneStep)
         {
             view.BreakUndo();
@@ -1272,6 +1279,10 @@ public sealed partial class VimTests
         {
             (text, carets) = (text.Apply(edit.Edits), edit.Selections);
             view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind);
+        }
+        if (oneStep)
+        {
+            view.JoinUndoSince(place);
         }
         if (result.TakesStep && result.ChangesNothing)
         {

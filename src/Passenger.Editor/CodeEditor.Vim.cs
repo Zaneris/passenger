@@ -239,6 +239,7 @@ public sealed partial class CodeEditor
         SelectionSet before = selections;
         IReadOnlyList<EditPlan> edits = result.Edits ?? [];
         bool oneStep = !entering && was is not (VimMode.Insert or VimMode.Replace) && edits.Count > 1;
+        long place = document.UndoPlace;
         if (oneStep)
         {
             document.BreakUndoGroup();
@@ -252,6 +253,7 @@ public sealed partial class CodeEditor
         }
         if (oneStep)
         {
+            document.JoinUndoSince(place);
             document.BreakUndoGroup();
         }
         if (edits.Count == 0 && result.Selections is { } moved)

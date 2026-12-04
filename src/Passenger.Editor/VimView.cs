@@ -168,6 +168,13 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// command of several edits begins or ends.</summary>
     public void BreakUndo() => marked?.Text.BreakUndoGroup();
 
+    /// <summary>Where the history held stands now, for <see cref="JoinUndoSince"/>.</summary>
+    public long UndoPlace => marked?.Text.UndoPlace ?? 0;
+
+    /// <summary>The steps of undo made since <paramref name="place"/> joined into one, as an editor joins a command's several
+    /// edits.</summary>
+    public void JoinUndoSince(long place) => marked?.Text.JoinUndoSince(place);
+
     /// <summary>A step of undo of nothing in the history held, as an editor takes one for a change that changed nothing
     /// (<see cref="VimResult.TakesStep"/>).</summary>
     public void Unchanged(EditKind kind)
