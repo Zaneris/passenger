@@ -69,9 +69,9 @@ public sealed partial class CodeEditor : Control
     private bool editing;
     private int? pendingGoTo;
 
-    /// <summary>Where <see cref="GoTo"/> last put the caret on screen: in which text, the caret, the view's top since and
-    /// how far below it the caret's row stands.</summary>
-    private (TextSnapshot Text, int Caret, double Top, double Below)? placed;
+    /// <summary>Where <see cref="GoTo"/> last put the caret on screen: in which text, the caret, the view's top it went from,
+    /// its top since, and whether the jump left the view still (<see cref="PlaceFor"/>).</summary>
+    private (TextSnapshot Text, int Caret, double From, double Top, bool Still)? placed;
     private bool pendingEnd;
     private bool ligatures;
     private Metrics metrics;
@@ -554,9 +554,9 @@ public sealed partial class CodeEditor : Control
 
     private Size Viewport => new(Math.Max(0, Bounds.Width - GutterWidth), Bounds.Height);
 
-    /// <summary>Puts the primary caret at a line and column (from zero) and scrolls it into the middle
-    /// of the view, as opening a file at a position does; never past where the last line stands at the view's foot, so a
-    /// file that fits the view shows from its first line.</summary>
+    /// <summary>Puts the primary caret at a line and column (from zero) and scrolls only as far as the place needs
+    /// (<see cref="PlaceFor"/>), as every jump does: opening a file at a position, a declaration, a link, a search's match, a
+    /// debugger's stop.</summary>
     public void GoTo(TextPosition position)
     {
         int offset = document.Snapshot.GetOffset(position);
@@ -569,45 +569,47 @@ public sealed partial class CodeEditor : Control
     /// show that place too.</summary>
     public event EventHandler<int>? WentTo;
 
-    /// <summary>Puts the primary caret at a line and column as <see cref="GoTo"/> does, but leaves the view still where the
-    /// place's row already stands in it, clear of its top and foot by <see cref="StillMargin"/> rows (a debugger's stops,
-    /// stepping along what is shown); elsewhere it scrolls as GoTo does.</summary>
-    public void GoToKeepingView(TextPosition position)
-    {
-        int offset = document.Snapshot.GetOffset(position);
-        if (!StandsInView(offset))
-        {
-            GoTo(position);
-            return;
-        }
-        SetSelections(SelectionSet.Single(offset), reveal: false);
-        Reveal(offset);
-        placed = (document.Snapshot, offset, scroll.Y, PointOf(offset).Y);
-        WentTo?.Invoke(this, offset);
-    }
-
-    /// <summary>The rows a place <see cref="GoToKeepingView"/> leaves the view still for stands clear of the view's top and
-    /// foot, where there is text beyond them.</summary>
+    /// <summary>The rows a place a jump leaves the view still for stands clear of the view's top and foot, where there is
+    /// text beyond them.</summary>
     private const int StillMargin = 2;
 
-    /// <summary>Whether an offset's row stands in the view laid out, clear of its edges by <see cref="StillMargin"/> rows
-    /// (fewer in a view too short for them).</summary>
-    private bool StandsInView(int offset)
+    /// <summary>Whether an offset's row stands in a view whose top is at <paramref name="top"/>, clear of its edges by
+    /// <see cref="StillMargin"/> rows (fewer in a view too short for them).</summary>
+    private bool StandsInView(int offset, double top)
     {
         if (Bounds.Height <= 0 || pendingGoTo is not null || awaitedY is not null)
         {
             return false;
         }
-        double top = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
+        double row = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
         double usable = Viewport.Height - horizontal.DesiredSize.Height;
         double margin = Math.Min(StillMargin * metrics.LineHeight, Math.Max(0, (usable - metrics.LineHeight) / 2));
-        double above = scroll.Y > 0 ? margin : 0;
-        double below = scroll.Y < MaxScrollY ? margin : 0;
-        return top >= scroll.Y + above && top + metrics.LineHeight <= scroll.Y + usable - below;
+        double above = top > 0 ? margin : 0;
+        double below = top < MaxScrollY ? margin : 0;
+        return row >= top + above && row + metrics.LineHeight <= top + usable - below;
     }
 
-    /// <summary>Scrolls an offset a third of the way down the view, as <see cref="GoTo"/> does; not laid out yet, the
-    /// first arrange does it, leaving the carets as they stand then (a selection made after the GoTo).</summary>
+    /// <summary>Where the view's top goes for a jump to an offset from a view whose top stood at <paramref name="from"/>, and
+    /// whether that leaves the view still: a text that fits the view at its top, its first line whole under what stands above
+    /// it (a diff's header); a place that already stands in the view, clear of its edges, where it is; elsewhere the place a
+    /// third of the way down (<see cref="ThirdDown"/>).</summary>
+    private (double Top, bool Still) PlaceFor(int offset, double from) =>
+        Fits ? (0, true) : StandsInView(offset, from) ? (from, true) : (ThirdDown(offset), false);
+
+    /// <summary>Whether the text's rows all fit the view, the horizontal scroll bar's room left out.</summary>
+    private bool Fits => RowCount * metrics.LineHeight <= Viewport.Height - horizontal.DesiredSize.Height;
+
+    /// <summary>The view's top that puts an offset a third of the way down, never past where the last line stands at the
+    /// view's foot.</summary>
+    private double ThirdDown(int offset)
+    {
+        double y = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
+        double lastAtFoot = Math.Max(0, RowCount * metrics.LineHeight - Viewport.Height);
+        return Math.Min(y - Viewport.Height / 3, lastAtFoot);
+    }
+
+    /// <summary>Scrolls to show an offset as <see cref="GoTo"/> does (<see cref="PlaceFor"/>); not laid out yet, the first
+    /// arrange does it, leaving the carets as they stand then (a selection made after the GoTo).</summary>
     private void ScrollToPlace(int offset)
     {
         if (Bounds.Height <= 0)
@@ -615,17 +617,16 @@ public sealed partial class CodeEditor : Control
             pendingGoTo = offset;
             return;
         }
-        double y = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
-        // A text that fits stays at its top, its first line whole under what stands above it (a diff's header).
-        bool fits = RowCount * metrics.LineHeight <= Viewport.Height - horizontal.DesiredSize.Height;
-        double lastAtFoot = Math.Max(0, RowCount * metrics.LineHeight - Viewport.Height);
-        ScrollTo(new Vector(scroll.X, fits ? 0 : Math.Min(y - Viewport.Height / 3, lastAtFoot)));
+        double from = scroll.Y;
+        (double top, bool still) = PlaceFor(offset, from);
+        ScrollTo(new Vector(scroll.X, top));
         Reveal(offset);
-        placed = (document.Snapshot, offset, scroll.Y, PointOf(offset).Y);
+        placed = (document.Snapshot, offset, from, scroll.Y, still);
     }
 
-    /// <summary>Rows come or gone (folds landing, rows above lines): the caret <see cref="GoTo"/> put on screen stays on its
-    /// row of the view while neither the view, the caret nor the text has moved since, else the view's top line stays.</summary>
+    /// <summary>Rows come or gone (folds landing, rows above lines), while neither the view, the caret nor the text has moved
+    /// since a <see cref="GoTo"/>: a view it left still is placed again as the jump would place it from where it went from
+    /// (<see cref="PlaceFor"/>), one it scrolled keeps the caret a third of the way down; else the view's top line stays.</summary>
     private void KeepPlace()
     {
         if (placed is not { } at || !ReferenceEquals(at.Text, document.Snapshot) || at.Caret != selections.Primary.Caret || at.Top != scroll.Y || Bounds.Height <= 0)
@@ -633,7 +634,7 @@ public sealed partial class CodeEditor : Control
             KeepTopLine(() => { });
             return;
         }
-        double y = Math.Clamp((RowOfOffset(at.Text, at.Caret, LeansBack(at.Caret)).Row * metrics.LineHeight) - at.Below, 0, MaxScrollY);
+        double y = Math.Clamp(at.Still ? PlaceFor(at.Caret, at.From).Top : Fits ? 0 : ThirdDown(at.Caret), 0, MaxScrollY);
         placed = at with { Top = y };
         scroll = new Vector(scroll.X, y);
         UpdateScrollBars();

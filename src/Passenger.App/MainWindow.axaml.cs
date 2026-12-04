@@ -742,7 +742,7 @@ public partial class MainWindow : IdeWindow
     {
         // A moment chosen in the Timeline is shown with the keys left there, so Up and Down walk on.
         bool walking = debugView?.MomentsList.IsKeyboardFocusWithin == true;
-        navigator.NavigateTo(path, position, keepingView: true);
+        navigator.NavigateTo(path, position);
         ShowToolWindow(ToolWindowIds.Debug);
         if (!Bottom.Debug.IsMemoryShown)
         {

@@ -1790,9 +1790,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
 
         // An interface member, its name in a comment before it, whose implementation is called too: its list is what its count counts.
-        window.OpenFile(project.PathOf("Gauges.cs"));
+        window.NavigateTo(project.PathOf("Gauges.cs"), new TextPosition(12, 4));
         Ui.Settle();
         Ui.WaitFor(() => Said(2) == "1 usage / 1 implementation", () => $"IGauge.Read's signpost says '{Said(2)}', where it is called once itself and implemented once");
+        Ui.WaitFor(() => Said(12) == "no usages", () => $"Both's signpost says '{Said(12)}', where nothing calls it");
+        // Gone to at its last code, the file fits the view, which stays at its top as the signposts land above its lines (#2642).
+        Assert.True(editor.ScrollOffset.Y == 0 && editor.CaretPosition == new TextPosition(12, 4),
+            $"Going to line 13 of Gauges.cs, which fits the view, left it scrolled {editor.ScrollOffset.Y / editor.LineHeight:0.#} rows down once its signposts landed, the caret at {editor.CaretPosition}");
         Ui.Click(editor, editor.RowAbovePoint(2, 0, 0) ?? throw new InvalidOperationException("IGauge.Read's signpost is not drawn"));
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IGauge.Read's signpost ({window.Status})");
         IReadOnlyList<Usage> read = ((UsagesPopup)window.Popup!).Rows;
