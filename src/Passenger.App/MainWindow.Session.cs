@@ -232,7 +232,7 @@ public partial class MainWindow
         Bind(opened);
         // In the view the folder keeps from the start, so its rows are made once.
         explorerView = kept?.Workspace.Value.ExplorerView ?? Passenger.App.Explorer.ExplorerViewKind.Solution;
-        Explorer.Load(opened.Workspace!, explorerView);
+        Explorer.Load(opened.Workspace!, explorerView, kept?.Workspace.Value.ExplorerRows ?? []);
         opened.Start();
         FindTests();
         Editors.ShowFolderHint(folder);

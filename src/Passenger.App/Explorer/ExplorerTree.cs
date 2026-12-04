@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Passenger.Core;
@@ -479,6 +480,84 @@ public sealed class ExplorerTree
         }
         node.IsExpanded = false;
         Rows.Close(node);
+    }
+
+    /// <summary>The most projects a solution's first look opens (<see cref="OpenFirstLook"/>): one of more shows them closed
+    /// under its folders, a list of its projects to choose from rather than a wall of their files.</summary>
+    public const int MostProjectsOpened = 9;
+
+    /// <summary>Opens the rows a first look at a solution wants, as it shows with no rows kept: its folders down to its
+    /// projects and, where it has at most <see cref="MostProjectsOpened"/> (the programs beside it counted), each project to
+    /// its Dependencies and its top files and folders, which stay closed; a project opened alone stands open already, as the
+    /// top always does, and the folder's files open no further.</summary>
+    public void OpenFirstLook()
+    {
+        if (Root is not { Kind: NodeKind.Solution } || solution is null)
+        {
+            return;
+        }
+        bool few = solution.Projects.Count() + programs.Count <= MostProjectsOpened;
+        // Down the rows as they open: a folder's rows come in after it, so each is reached once its holder is open.
+        for (int at = 0; at < Rows.Count; at++)
+        {
+            ExplorerNode row = Rows[at];
+            if (row.Kind == NodeKind.SolutionFolder && row.Projects.Count > 0 || row.Kind == NodeKind.Project && few)
+            {
+                Expand(row);
+            }
+        }
+    }
+
+    /// <summary>What names a row from one showing of the tree to the next: its file or folder, a solution folder's place in
+    /// the solution, else where it stands under its project.</summary>
+    public static string KeyOf(ExplorerNode row) =>
+        (row.Kind == NodeKind.SolutionFolder ? row.SolutionPath : row.Path) ?? string.Create(CultureInfo.InvariantCulture, $"{row.Owner}/{row.Depth}/{row.Kind}/{row.Name}");
+
+    /// <summary>The keys of the rows open, in their order, as they stand without the filter: neither those it opened over
+    /// them nor those open out of sight under a closed one.</summary>
+    public List<string> OpenKeys()
+    {
+        List<string> open = [];
+        if (Root is not null)
+        {
+            Walk(Root);
+        }
+        return open;
+
+        void Walk(ExplorerNode node)
+        {
+            if (!(openBefore?.Contains(node) ?? node.IsExpanded))
+            {
+                return;
+            }
+            open.Add(KeyOf(node));
+            foreach (ExplorerNode child in node.LoadedChildren ?? [])
+            {
+                Walk(child);
+            }
+        }
+    }
+
+    /// <summary>Opens the rows <paramref name="open"/> names (<see cref="KeyOf"/>) down from the top, the top itself closed
+    /// where it is not among them: a tree shown anew, open as it was.</summary>
+    public void OpenAgain(IReadOnlySet<string> open)
+    {
+        if (Root is null)
+        {
+            return;
+        }
+        if (!open.Contains(KeyOf(Root)))
+        {
+            Collapse(Root);
+            return;
+        }
+        for (int at = 0; at < Rows.Count; at++)
+        {
+            if (Rows[at] is { HasChildren: true, IsExpanded: false } row && open.Contains(KeyOf(row)))
+            {
+                Expand(row);
+            }
+        }
     }
 
     /// <summary>Closes every row but the top one, the rows out of sight under a closed one too, so none opens again with

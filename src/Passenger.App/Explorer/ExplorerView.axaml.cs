@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -181,31 +180,29 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>Reads the folder again in the view asked for, keeping the folders that were open open and the chosen row
-    /// chosen, and the filter as it was.</summary>
+    /// chosen, and the filter as it was; a tree under another top than before (a solution come or gone) opens as that top
+    /// was left, else as a first look.</summary>
     public void Refresh()
     {
-        static string Key(ExplorerNode row) => (row.Kind == NodeKind.SolutionFolder ? row.SolutionPath : row.Path) ?? string.Create(CultureInfo.InvariantCulture, $"{row.Owner}/{row.Depth}/{row.Kind}/{row.Name}");
         // The rows open are those open before the filter, which it opens again over them.
         Tree.Unfilter();
-        HashSet<string> open = new(Tree.Rows.Where(r => r.IsExpanded).Select(Key), StringComparer.Ordinal);
-        string? chosen = Selected is { } selected ? Key(selected) : null;
-        ExplorerNode? again = null;
+        string? top = Tree.Root is { } before ? ExplorerTree.KeyOf(before) : null;
+        List<string> open = Tree.OpenKeys();
+        string? chosen = Selected is { } selected ? ExplorerTree.KeyOf(selected) : null;
         Show(viewAsked == ExplorerViewKind.Solution);
-        // Down the rows as they open: a folder's rows come in after it, so each folder is reached once its holder is open.
-        for (int at = 0; at < Tree.Rows.Count; at++)
+        if (Tree.Root is { } root && ExplorerTree.KeyOf(root) == top)
         {
-            ExplorerNode row = Tree.Rows[at];
-            string key = Key(row);
-            if (row is { HasChildren: true, IsExpanded: false } && open.Remove(key))
-            {
-                Tree.Expand(row);
-            }
-            if (again is null && key == chosen)
-            {
-                again = row;
-            }
+            Tree.OpenAgain(new HashSet<string>(open, StringComparer.Ordinal));
         }
-        if (again is not null)
+        else
+        {
+            if (top is not null)
+            {
+                left[top] = open;
+            }
+            OpenAsLeft();
+        }
+        if (chosen is not null && Tree.Rows.FirstOrDefault(r => ExplorerTree.KeyOf(r) == chosen) is { } again)
         {
             Rows.SelectedItem = again;
         }
@@ -251,14 +248,62 @@ public partial class ExplorerView : UserControl
     /// finds one again.</summary>
     private ExplorerViewKind viewAsked = ExplorerViewKind.Solution;
 
-    /// <summary>Shows a workspace in the view asked for: its folder's files, or the Solution view where it has a solution
-    /// (or was opened as a project), else its files.</summary>
-    public void Load(WorkspaceModel workspace, ExplorerViewKind view)
+    /// <summary>The rows open under each top the Explorer showed in the folder, by its key and theirs
+    /// (<see cref="ExplorerTree.KeyOf"/>): what the folder kept as it opened, and each top as it was last left.</summary>
+    private Dictionary<string, List<string>> left = new(StringComparer.Ordinal);
+
+    /// <summary>The rows open under each top the Explorer showed in the folder (its solution, a project opened alone, its
+    /// files), the one shown now as it stands, which the window keeps with the folder and gives back as it opens it again.</summary>
+    public Dictionary<string, List<string>> OpenRows()
     {
+        Leave();
+        return new(left, StringComparer.Ordinal);
+    }
+
+    /// <summary>Takes the rows open under the top shown as it is left, for that top to open on as it shows again.</summary>
+    private void Leave()
+    {
+        if (Tree.Root is { } root)
+        {
+            left[ExplorerTree.KeyOf(root)] = Tree.OpenKeys();
+        }
+    }
+
+    /// <summary>The tree just shown opened as its top was left, else as a first look at it opens.</summary>
+    private void OpenAsLeft()
+    {
+        if (Tree.Root is not { } root)
+        {
+            return;
+        }
+        if (left.TryGetValue(ExplorerTree.KeyOf(root), out List<string>? open))
+        {
+            Tree.OpenAgain(new HashSet<string>(open, StringComparer.Ordinal));
+        }
+        else
+        {
+            Tree.OpenFirstLook();
+        }
+    }
+
+    /// <summary>Shows a workspace in the view asked for: its folder's files, or the Solution view where it has a solution
+    /// (or was opened as a project), else its files; open as the folder <paramref name="kept"/> its rows (<see
+    /// cref="OpenRows"/>), else as the folder open was left.</summary>
+    public void Load(WorkspaceModel workspace, ExplorerViewKind view, IReadOnlyDictionary<string, List<string>>? kept = null)
+    {
+        if (kept is null)
+        {
+            Leave();
+        }
+        else
+        {
+            left = new(kept, StringComparer.Ordinal);
+        }
         folder = workspace.Folder;
         viewAsked = view;
         Take(workspace);
         Show(solutionView: view == ExplorerViewKind.Solution);
+        OpenAsLeft();
         Rows.IsVisible = true;
         filterBar.IsVisible = true;
         ShowHint();
@@ -273,6 +318,7 @@ public partial class ExplorerView : UserControl
         programs = [];
         projects = [];
         project = null;
+        left = new(StringComparer.Ordinal);
         ViewSwitch.IsVisible = false;
         Tree.Clear();
         Rows.IsVisible = false;
@@ -401,7 +447,9 @@ public partial class ExplorerView : UserControl
             return;
         }
         bool keys = Rows.IsKeyboardFocusWithin;
+        Leave();
         Show(solutionView: view == ExplorerViewKind.Solution);
+        OpenAsLeft();
         Narrow();
         // The Solution view's filter takes what the projects hold beside the folder's files, the Files view's not.
         Refilter();

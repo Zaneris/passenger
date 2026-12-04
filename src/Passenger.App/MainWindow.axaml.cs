@@ -1096,6 +1096,7 @@ public partial class MainWindow : IdeWindow
         Folds = session.Folds.Capture(Editors.Documents),
         GodotTemplatesStyle = godotTemplatesStyle,
         ExplorerView = explorerView,
+        ExplorerRows = Explorer.OpenRows(),
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
     });
 

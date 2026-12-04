@@ -97,12 +97,13 @@ public sealed class SolutionFoldersTests : IDisposable
         Ui.Press(window, "RIGHT");
         Assert.True(items.IconKey == IconKeys.SolutionFolderOpen, "An open solution folder still shows the closed one's icon");
         // Declared project first, README.md before .editorconfig, _shared last: sorted by kind, then name, punctuation first.
+        List<ExplorerNode> own = [.. tree.Rows.Where(r => r.Kind is NodeKind.Solution or NodeKind.SolutionFolder or NodeKind.Project || r.IsSolutionItem)];
         Assert.Equal(
             ["Shop", "  _shared", "  Solution Items", "    .editorconfig", "    README.md", "  src", "    Shop.Core", "  Shop.Web"],
-            tree.Rows.Select(r => new string(' ', r.Depth * 2) + r.Name));
+            own.Select(r => new string(' ', r.Depth * 2) + r.Name));
         Assert.Equal(
             [NodeKind.Solution, NodeKind.SolutionFolder, NodeKind.SolutionFolder, NodeKind.File, NodeKind.File, NodeKind.SolutionFolder, NodeKind.Project, NodeKind.Project],
-            tree.Rows.Select(r => r.Kind));
+            own.Select(r => r.Kind));
 
         Ui.DoubleClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.File, "README.md")));
         Assert.Equal(PathNames.Canonical(Path.Combine(folder, "README.md")), window.EditorArea.Active?.Path);

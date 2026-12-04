@@ -7,9 +7,9 @@ namespace Passenger.App.Workspace;
 
 /// <summary>What a folder's window had open, kept in the folder's place in the store: the editors' splits, tabs (pinned
 /// or not) and carets, the editor windows, the recent files, the projects unloaded, the target frameworks chosen, the
-/// Migrations window's environments and output folders, the files' folds, the Explorer's view, where Attach to Process's
-/// programs run and whether Godot's script editor was offered, so opening the folder again brings them back. Only the
-/// window a person uses keeps it, as with the layout.</summary>
+/// Migrations window's environments and output folders, the files' folds, the Explorer's view and its rows open, where
+/// Attach to Process's programs run and whether Godot's script editor was offered, so opening the folder again brings
+/// them back. Only the window a person uses keeps it, as with the layout.</summary>
 public sealed record WorkspaceState : IStateDocument<WorkspaceState>
 {
     public EditorLayout? Editors { get; init; }
@@ -52,6 +52,11 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// Files view.</summary>
     public Explorer.ExplorerViewKind ExplorerView { get; init; }
 
+    /// <summary>The Explorer's rows open as the person left them, under each top it showed (the solution, a project opened
+    /// alone, the folder's files), by its key and theirs (<see cref="Explorer.ExplorerTree.KeyOf"/>); a top with none opens
+    /// as a first look at it does (<see cref="Explorer.ExplorerTree.OpenFirstLook"/>).</summary>
+    public Dictionary<string, List<string>> ExplorerRows { get; init; } = [];
+
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
@@ -63,6 +68,8 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     public WorkspaceState Clamped() => this with
     {
         ExplorerView = Enum.IsDefined(ExplorerView) ? ExplorerView : Explorer.ExplorerViewKind.Solution,
+        ExplorerRows = (ExplorerRows ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is not null)
+            .ToDictionary(p => p.Key, p => (List<string>)[.. p.Value.Where(k => k is { Length: > 0 })], StringComparer.Ordinal),
         AttachScope = AttachScope is { } scope && Enum.IsDefined(scope.Where) && (scope.Where == Debugging.AttachWhere.Container) == scope.Container is { Length: > 0 } ? scope : null,
         Folds = [.. (Folds ?? []).Where(f => f is { Path.Length: > 0 }).Take(FoldMemory.Kept).Select(f => f with
         {
