@@ -523,6 +523,11 @@ public sealed partial class VimTests
         // Seed 131051: sentences forced from a blank opening a line, their end keeping an empty line, go on to the line after it.
         Pressing(["o.", " d", "", "d"], 2, 1, "2><C-v>as"),
         Pressing(["o.", " d", "", "", "d"], 2, 1, "2dvas"),
+        // A visual put with every register empty over a line break, after lines yanked in the case before, deletes alone.
+        Pressing(["one", "", "two", ""], 1, 1, "yj"),
+        Pressing(["one", "", "two", ""], 2, 1, "vjp"),
+        Pressing(["one", "", "two", ""], 1, 2, "vjp"),
+        Pressing(["one", "", "two", ""], 4, 1, "vjp"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -777,7 +782,8 @@ public sealed partial class VimTests
 
     /// <summary>The cases through Vim at once, one Vim for them all: each case's text set, its registers, search and
     /// last find and marks emptied and its last change Passenger's too (<see cref="Before"/>), its keys fed as typed, a
-    /// visual stretch they leave yanked into z, then Escape.</summary>
+    /// visual stretch they leave yanked into z, then Escape. A register is given a character first, as one emptied after
+    /// holding lines would still put as lines, where a fresh Vim's puts nothing.</summary>
     private static async Task<IReadOnlyList<VimEnd>> RunVimAsync(string vim, string folder, IReadOnlyList<VimCase> cases)
     {
         string named = Path.Combine(folder, $"cases-{Guid.NewGuid():N}.json");
@@ -797,6 +803,7 @@ public sealed partial class VimTests
               call cursor(c.line, c.col)
               delmarks!
               for r in s:registers
+                call setreg(r, ['x'], 'c')
                 call setreg(r, [], 'c')
               endfor
               silent! s/\%0l//e
@@ -896,6 +903,7 @@ public sealed partial class VimTests
               call cursor(c.line, c.col)
               delmarks!
               for r in s:registers
+                call setreg(r, ['x'], 'c')
                 call setreg(r, [], 'c')
               endfor
               call setcharsearch({'char': ''})
