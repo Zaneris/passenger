@@ -15,8 +15,18 @@ public class TestNamesTests
             ("A.Worded(1).Long", "Called by name", "Worded(1).Called by name"),
         ], row => InstanceCase(row.Item1, row.Item2, row.Item3))),
         ("a test of a fixture's instance is a row whatever its method takes", () => Cases.Each(
-            [("A.Typed<Int32>.Named", "Named", "Typed<Int32>.Named"), ("A.Worded(1).Long(2)", "A.Worded(1).Long(2)", "Worded(1).Long(2)")],
+            [("A.Typed<Int32>.Named", "Named", "Typed<Int32>.Named"), ("A.Worded(1).Long(2)", "A.Worded(1).Long(2)", "Worded(1).Long(2)"),
+                ("A.Worded(1).Long", "Worded(1).Long(2)", "Worded(1).Long(2)")],
             row => InstanceTest(row.Item1, row.Item2, row.Item3))),
+        ("a fixture's instance NUnit's runner locates by its class alone is named as every runner names it", () => Cases.Each(
+        [
+            ("A.Valued(1).Positive", "A.Valued.Positive", "Valued(1).Positive", "A.Valued(1).Positive", "Positive"),
+            ("A.Two<Int32>(2).Counts", "A.Two.Counts", "Two<Int32>(2).Counts", "A.Two<Int32>(2).Counts", "Counts"),
+            ("A.F(1).Two", "A.F.Sums", "F(1).Two", "A.F(1).Sums", "Two"),
+            ("A.Valued(1).Positive", "A.Valued(1).Positive", "Positive", "A.Valued(1).Positive", "Positive"),
+            ("A.Plain.Sums(1)", "A.Plain.Sums", "Sums(1)", "A.Plain.Sums", "Sums(1)"),
+            ("16f2c8b0-1b88-8247-91d8-2215e1512e46", "A.Valued.Positive", "Positive", "A.Valued.Positive", "Positive"),
+        ], row => Instanced(row.Item1, row.Item2, row.Item3, row.Item4, row.Item5))),
         ("a case of a plain fixture is its display name from either runner", () => Cases.Each(
             [("A.Sums.Each(1,2)", "Each(1,2)", "Each(1,2)"), ("A.Sums.Words", "Words(\"a.b(c\")", "Words(\"a.b(c\")")],
             row => PlainCase(row.Item1, row.Item2, row.Item3))),
@@ -51,6 +61,12 @@ public class TestNamesTests
     private static void InstanceTest(string fullName, string shown, string row)
     {
         Assert.True(TestItem.RowOf(fullName, shown) == row, $"{fullName} shown as {shown} is the row '{TestItem.RowOf(fullName, shown)}', not one of its method");
+    }
+
+    private static void Instanced(string runnerName, string located, string shown, string fullName, string displayName)
+    {
+        Assert.True(TestItem.Instanced(runnerName, located, shown) == (fullName, displayName),
+            $"{runnerName} located at {located} and shown as {shown} is {TestItem.Instanced(runnerName, located, shown)}, so its test leaves its class");
     }
 
     private static void PlainCase(string fullName, string shown, string row)

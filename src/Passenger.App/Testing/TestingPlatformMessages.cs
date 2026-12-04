@@ -485,7 +485,7 @@ internal sealed class TestUpdate
             {
                 return name;
             }
-            string? full = type;
+            string? full = Unarity(type);
             // The platform's type is the namespace's and the type's names together; before 1.9 the namespace came apart.
             if (space is { Length: > 0 } && full is not null && !(full.Length > space.Length && full[space.Length] == '.' && full.StartsWith(space, StringComparison.Ordinal)))
             {
@@ -495,6 +495,31 @@ internal sealed class TestUpdate
             (this.type, this.space, this.method, known) = (type, space, method, true);
             name = full is { Length: > 0 } && named is { Length: > 0 } ? $"{full}.{named}" : null;
             return name;
+        }
+
+        /// <summary>A type's name as C# writes it, without the count of type parameters the runtime's name gives a generic
+        /// type ("Space.Typed`1" as "Space.Typed").</summary>
+        private static string? Unarity(string? type)
+        {
+            if (type is null || !type.Contains('`', StringComparison.Ordinal))
+            {
+                return type;
+            }
+            char[] written = new char[type.Length];
+            int length = 0;
+            for (int at = 0; at < type.Length; at++)
+            {
+                if (type[at] != '`')
+                {
+                    written[length++] = type[at];
+                    continue;
+                }
+                while (at + 1 < type.Length && char.IsAsciiDigit(type[at + 1]))
+                {
+                    at++;
+                }
+            }
+            return new string(written, 0, length);
         }
     }
 }

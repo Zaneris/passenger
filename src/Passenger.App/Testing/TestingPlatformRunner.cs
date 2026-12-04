@@ -352,17 +352,19 @@ public sealed class TestingPlatformRunner : ITestRunner
         catalog.Tell(asked.Select(a => a.Assembly), asked.SelectMany(a => a.Nodes.Where(n => n.IsTest).Select(n => (a.Assembly, n))), node => node.Uid,
             (assembly, node) => Told(catalog, assembly, node), (assembly, node) => new Found(assembly, node.Uid, node.DisplayName));
 
-    /// <summary>A test node as the IDE's test, by the method its location says, a case NUnit's runner names otherwise (its uid
-    /// being its full name) a row of that method, however it is named.</summary>
+    /// <summary>A test node as the IDE's test, by the method its location says (in a fixture's instance, the instance's,
+    /// <see cref="TestItem.Instanced"/>), a case NUnit's runner names otherwise (its uid being its full name) a row of that
+    /// method, however it is named.</summary>
     private static TestItem Told(TestCatalog<Found> catalog, TestAssembly assembly, PlatformNode node)
     {
-        string method = TestItem.MethodOf(node.FullyQualifiedName);
-        (string Name, string Row)? named = TestItem.NamedCase(node.Uid, node.DisplayName, method[(method.LastIndexOf('.') + 1)..]);
-        string name = named?.Name ?? node.FullyQualifiedName;
-        return new TestItem(assembly.Project.Path, name, node.DisplayName)
+        (string full, string shown) = TestItem.Instanced(node.Uid, node.FullyQualifiedName, node.DisplayName);
+        string method = TestItem.MethodOf(full);
+        (string Name, string Row)? named = TestItem.NamedCase(node.Uid, shown, method[(method.LastIndexOf('.') + 1)..]);
+        string name = named?.Name ?? full;
+        return new TestItem(assembly.Project.Path, name, shown)
         {
             Framework = assembly.Framework,
-            Row = named?.Row ?? TestItem.RowOf(name, node.DisplayName),
+            Row = named?.Row ?? TestItem.RowOf(name, shown),
             Path = node.File is { Length: > 0 } file ? catalog.Canonical(file) : null,
             Line = node.Line,
             Traits = node.Traits,
@@ -383,7 +385,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         return state is { } outcome && node.IsTest && !node.Superseded
             ? new TestOutcome(test, outcome, node.Duration)
             {
-                DisplayName = node.DisplayName,
+                DisplayName = TestItem.Instanced(node.Uid, node.FullyQualifiedName, node.DisplayName).DisplayName,
                 Message = node.Message,
                 StackTrace = FailureStacks.Once(node.StackTrace, node.Message),
                 Output = node.Output,

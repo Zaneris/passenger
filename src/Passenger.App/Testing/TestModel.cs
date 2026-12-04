@@ -97,6 +97,23 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
         return dot > 0 && displayName.StartsWith(method[..(dot + 1)], StringComparison.Ordinal) ? displayName[(dot + 1)..] : displayName;
     }
 
+    /// <summary>A test of a fixture's instance as runners name it, its class's instance in its full name and its display name
+    /// its own ("A.B.F(1).Sums" shown "Sums"), where NUnit's runner (from adapter 6.4) gives the class alone in its location
+    /// and the instance before its display name ("A.B.F.Sums" shown "F(1).Sums" of "A.B.F(1).Sums"); any other as given.</summary>
+    public static (string FullName, string DisplayName) Instanced(string runnerName, string fullName, string displayName)
+    {
+        (int type, int dot) = LastDots(runnerName);
+        int named = fullName.LastIndexOf('.');
+        if (dot <= 0 || named <= 0 || runnerName.AsSpan(type + 1, dot - type - 1).IndexOfAny('(', '<') < 0
+            || fullName.AsSpan(0, named).IndexOfAny('(', '<') >= 0 || !SameMethod(runnerName[..dot], fullName[..named]))
+        {
+            return (fullName, displayName);
+        }
+        ReadOnlySpan<char> instance = runnerName.AsSpan(type + 1, dot - type);
+        return (string.Concat(runnerName.AsSpan(0, dot), fullName.AsSpan(named)),
+            displayName.AsSpan().StartsWith(instance, StringComparison.Ordinal) ? displayName[instance.Length..] : displayName);
+    }
+
     /// <summary>A test its framework names in place of its method (NUnit's SetName and TestName) as a row of that method: the
     /// method's full name in the class the runner names ("A.B.Sums" of "A.B.Two.Plus" shown "Two.Plus", of method Sums;
     /// "A.B.F(1).Sums" of "A.B.F(1).Two" shown "Two"), and the row; null for a test named by its method, or by a name that
@@ -116,7 +133,8 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
 
     /// <summary>A test of a fixture's instance, its class named with the arguments or type arguments it was made with, as
     /// its class from its full name and its method from its display name, which alone holds a case's arguments on the
-    /// Testing Platform ("Fixture(1).Method(2)" of "A.B.Fixture(1).Method" shown "Method(2)"); null for any other.</summary>
+    /// Testing Platform ("Fixture(1).Method(2)" of "A.B.Fixture(1).Method" shown "Method(2)", or shown so already); null for
+    /// any other.</summary>
     private static string? Instance(string fullyQualifiedName, string displayName)
     {
         (int type, int method) = LastDots(fullyQualifiedName);
@@ -124,9 +142,10 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
         {
             return null;
         }
+        ReadOnlySpan<char> instance = fullyQualifiedName.AsSpan(type + 1, method - type);
         return displayName.AsSpan().StartsWith(fullyQualifiedName.AsSpan(0, method + 1), StringComparison.Ordinal)
             ? displayName[(type + 1)..]
-            : string.Concat(fullyQualifiedName.AsSpan(type + 1, method - type), displayName);
+            : displayName.AsSpan().StartsWith(instance, StringComparison.Ordinal) ? displayName : string.Concat(instance, displayName);
     }
 
     /// <summary>The last two dots of a name outside its argument lists, those before a type's and a method's names; -1 for one
