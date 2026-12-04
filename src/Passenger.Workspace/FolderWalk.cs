@@ -1,14 +1,16 @@
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Text;
 
 namespace Passenger.Workspace;
 
 /// <summary>The one walk of the open folder's files: Go to File's and Find in Files' index, Local History's look at a
 /// folder made or deleted elsewhere, the projects of a folder with no solution, a project's own files and the XAML a
-/// class is declared in. One rule for what it passes over: <see cref="IgnoredFolders"/>, and where it looks for what a
-/// project builds also hidden folders, which MSBuild's own globs leave out (<c>**/.*/**</c>); the system's own files and
-/// what is there for a moment alone (<see cref="IsMomentary"/>); a link resolved once, never into a folder twice or out of
-/// the walk (<see cref="PathNames.FilesUnder"/>).</summary>
+/// class is declared in; and the files projects hold that it passes over (<see cref="HeldBeside"/>). One rule for what
+/// it passes over: <see cref="IgnoredFolders"/>, and where it looks for what a project builds also hidden folders, which
+/// MSBuild's own globs leave out (<c>**/.*/**</c>); the system's own files and what is there for a moment alone
+/// (<see cref="IsMomentary"/>); a link resolved once, never into a folder twice or out of the walk
+/// (<see cref="PathNames.FilesUnder"/>).</summary>
 public static class FolderWalk
 {
     /// <summary>The files under a folder, nearest first, by their canonical paths. <paramref name="built"/> passes over
@@ -31,6 +33,28 @@ public static class FolderWalk
         }
         return Files(project.Folder, built: true, enters: folder => !ProjectFolders.HoldsProject(folder))
             .Where(file => extension is null || file.EndsWith(extension, PathNames.Comparison));
+    }
+
+    /// <summary>The files projects hold (<see cref="ProjectModel.HeldItems"/>, Folders aside) that the walk from
+    /// <paramref name="root"/> (canonical) passes over, each once by its path as their evaluations give it: outside the folder
+    /// (a linked file, a NuGet package's) or in one of its folders the walk never enters (a package folder in it, and with
+    /// <paramref name="built"/> a hidden one), but the system's own files, and those whose text names a share's, a device's or
+    /// an automounted path outside the folders the IDE works in (<see cref="FoundPaths.Askable(string)"/>).</summary>
+    public static IReadOnlyList<string> HeldBeside(IEnumerable<ProjectModel> projects, string root, bool built = false)
+    {
+        HashSet<string> seen = new(PathNames.Comparer);
+        List<string> beside = [];
+        foreach (EvaluatedItem item in projects.SelectMany(p => p.HeldItems))
+        {
+            string path = item.Path;
+            if (item.Type != MSBuildNames.Folder && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan())) && seen.Add(path)
+                && (!PathNames.IsUnder(path, root) || !Enters(root, PathNames.Below(Path.GetDirectoryName(path.AsSpan()), root), built))
+                && FoundPaths.Askable(path))
+            {
+                beside.Add(path);
+            }
+        }
+        return beside;
     }
 
     /// <summary>The same files folder by folder, for a walk that reads no more than so many folders.</summary>

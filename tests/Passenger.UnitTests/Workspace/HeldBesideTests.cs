@@ -1,0 +1,64 @@
+using Passenger.Core;
+using Passenger.Host;
+using Passenger.Workspace;
+
+namespace Passenger.UnitTests.Workspace;
+
+/// <summary>The files projects hold that the open folder's walk passes over, which the Solution view's filter matches and Find
+/// in Files searches beside the folder's own: one linked in from elsewhere or in a folder the walk never enters, each once,
+/// never a folder, a shared project's or the system's own, nor one on a share, which no question of the disk may reach.</summary>
+public sealed class HeldBesideTests
+{
+    private static readonly string Root = Path.Join(Path.GetTempPath(), "held-beside", "Shop");
+
+    private static readonly string Elsewhere = Path.Join(Path.GetTempPath(), "held-beside", "Ledger");
+
+    [Fact]
+    public void The_files_projects_hold_beside_the_folders_walk_are_those_it_passes_over() => Cases.All(
+        ("a file linked in from outside the folder is beside it and one the walk lists is not", A_file_linked_in_from_outside_the_folder_is_beside_it_and_one_the_walk_lists_is_not),
+        ("a file in a folder the walk passes over is beside it and a hidden ones only past a projects walk", A_file_in_a_folder_the_walk_passes_over_is_beside_it_and_a_hidden_ones_only_past_a_projects_walk),
+        ("a file on a share is never beside it however its project names it", A_file_on_a_share_is_never_beside_it_however_its_project_names_it),
+        ("a folder a shared projects file and the systems own are never beside it and a file two projects hold is there once", A_folder_a_shared_projects_file_and_the_systems_own_are_never_beside_it_and_a_file_two_projects_hold_is_there_once));
+
+    private void A_file_linked_in_from_outside_the_folder_is_beside_it_and_one_the_walk_lists_is_not()
+    {
+        string linked = Path.Join(Elsewhere, "Book.cs");
+        ProjectModel shop = Project("Shop", new EvaluatedItem(MSBuildNames.Compile, Path.Join(Root, "Shop", "Order.cs")),
+            new EvaluatedItem(MSBuildNames.Compile, linked, Link: "Ledger/Book.cs"), new EvaluatedItem(MSBuildNames.None, Path.Join(Root, "docs", "guide.md"), Link: "guide.md"));
+        Assert.Equal([linked], FolderWalk.HeldBeside([shop], Root));
+    }
+
+    private void A_file_in_a_folder_the_walk_passes_over_is_beside_it_and_a_hidden_ones_only_past_a_projects_walk()
+    {
+        string built = Path.Join(Root, "Shop", "obj", "Generated.cs");
+        string hidden = Path.Join(Root, "Shop", ".config", "tools.json");
+        ProjectModel shop = Project("Shop", new EvaluatedItem(MSBuildNames.Compile, built), new EvaluatedItem(MSBuildNames.None, hidden));
+        Assert.Equal([built], FolderWalk.HeldBeside([shop], Root));
+        Assert.Equal([built, hidden], FolderWalk.HeldBeside([shop], shop.Folder, built: true));
+    }
+
+    private void A_file_on_a_share_is_never_beside_it_however_its_project_names_it()
+    {
+        string shared = "//server/share/Common.cs";
+        Assert.False(FoundPaths.Askable(shared), "The share's path is one the disk may be asked of, so the case holds nothing");
+        ProjectModel shop = Project("Shop", new EvaluatedItem(MSBuildNames.Compile, shared, Link: "Common.cs"));
+        Assert.Empty(FolderWalk.HeldBeside([shop], Root));
+    }
+
+    private void A_folder_a_shared_projects_file_and_the_systems_own_are_never_beside_it_and_a_file_two_projects_hold_is_there_once()
+    {
+        string both = Path.Join(Elsewhere, "Rates.cs");
+        ProjectModel shop = Project("Shop", new EvaluatedItem(MSBuildNames.Folder, Path.Join(Elsewhere, "Empty")),
+            new EvaluatedItem(MSBuildNames.Compile, Path.Join(Elsewhere, "Shared", "Tax.cs"), Shared: Path.Join(Elsewhere, "Shared", "Shared.projitems")),
+            new EvaluatedItem(MSBuildNames.None, Path.Join(Elsewhere, ".DS_Store")), new EvaluatedItem(MSBuildNames.Compile, both, Link: "Rates.cs"));
+        ProjectModel till = Project("Till", new EvaluatedItem(MSBuildNames.Compile, both, Link: "Rates.cs"));
+        Assert.Equal([both], FolderWalk.HeldBeside([shop, till], Root));
+    }
+
+    /// <summary>A project in a folder of its own under the open folder, evaluated as holding <paramref name="items"/>.</summary>
+    private static ProjectModel Project(string name, params EvaluatedItem[] items)
+    {
+        string path = Path.Join(Root, name, $"{name}.csproj");
+        return ProjectModel.From(path, new EvaluatedProject { Path = path, OutputType = "Library", TargetFrameworks = ["net11.0"], Items = items });
+    }
+}

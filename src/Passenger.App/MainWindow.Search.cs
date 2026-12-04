@@ -207,7 +207,8 @@ public partial class MainWindow
 
     /// <summary>The files a scope searches: the project's own (a project nested in its folder has its own), a shared
     /// project's its items file names, the directory's, a named scope's, or every file of the folder; a project's and the
-    /// folder's with the files of package folders their projects hold; each passing the mask.</summary>
+    /// folder's with those their projects hold that the walk passes over (<see cref="FolderWalk.HeldBeside"/>: a linked
+    /// file from elsewhere, a package's); each passing the mask.</summary>
     private SearchPlace Place(SearchScope scope)
     {
         FileMask? mask = FileMask.Parse(scope.Mask);
@@ -221,7 +222,7 @@ public partial class MainWindow
                 {
                     return Named([]);
                 }
-                return new SearchPlace(false, [], true, [], FolderWalk.ProjectFiles(project).Concat(Packages.PackageFolders.HeldBy([project])), mask);
+                return new SearchPlace(false, [], true, [], FolderWalk.ProjectFiles(project).Concat(FolderWalk.HeldBeside([project], project.Folder, built: true)), mask);
             case SearchScopeKind.Directory when !string.IsNullOrWhiteSpace(scope.Directory):
                 string directory = PathNames.Canonical(Path.IsPathRooted(scope.Directory) ? scope.Directory : Path.Combine(Folder!, scope.Directory));
                 return new SearchPlace(false, [directory], scope.Recursive, [], [], mask);
@@ -237,7 +238,7 @@ public partial class MainWindow
                     _ => Named([]),
                 };
             default:
-                return SearchPlace.Everything(mask, Packages.PackageFolders.HeldBy(Projects));
+                return SearchPlace.Everything(mask, FolderWalk.HeldBeside(Projects, session.Index.Root ?? Folder!));
         }
     }
 

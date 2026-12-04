@@ -298,9 +298,11 @@ public partial class ExplorerView : UserControl
         if (!Tree.ShowProjectsAgain([project]))
         {
             Refresh();
+            Refilter();
             return;
         }
         Narrow();
+        Refilter();
         if (chosen && Tree.Rows.FirstOrDefault(r => r.Kind == NodeKind.Project && r.Path == project) is { } again)
         {
             Rows.SelectedItem = again;
@@ -312,6 +314,7 @@ public partial class ExplorerView : UserControl
     {
         Take(workspace);
         Refresh();
+        Refilter();
     }
 
     /// <summary>The folder's Node packages as last read, which their folders' rows name.</summary>
@@ -329,6 +332,8 @@ public partial class ExplorerView : UserControl
         Take(workspace);
         Tree.UpdateProjects(updated);
         Narrow();
+        // What the projects hold beside the folder's files is matched anew, as they hold it now.
+        Refilter();
         if (revealing is { } waiting)
         {
             Reveal(waiting);
@@ -398,6 +403,8 @@ public partial class ExplorerView : UserControl
         bool keys = Rows.IsKeyboardFocusWithin;
         Show(solutionView: view == ExplorerViewKind.Solution);
         Narrow();
+        // The Solution view's filter takes what the projects hold beside the folder's files, the Files view's not.
+        Refilter();
         if (keys && !Rows.IsKeyboardFocusWithin)
         {
             FocusRows();
@@ -448,9 +455,10 @@ public partial class ExplorerView : UserControl
         ListKeys.Hold(Rows, chooseFirst: true);
     }
 
-    /// <summary>The folder's indexed files by their paths from its root, as the window's index has them now, which the
-    /// filter reads off the window's thread: the index leaves out build output and what the walks pass over.</summary>
-    public Func<(string Root, IReadOnlyList<string> Files)?>? IndexedFiles { get; set; }
+    /// <summary>The folder's indexed files by their paths from its root, as the window's index has them now, and its projects
+    /// loaded, which the filter reads off the window's thread: the index leaves out build output and what the walks pass
+    /// over, and the Solution view shows beside it what the projects hold there and elsewhere.</summary>
+    public Func<(string Root, IReadOnlyList<string> Files, IReadOnlyList<ProjectModel> Projects)?>? IndexedFiles { get; set; }
 
     /// <summary>The filter's text: the rows narrowed to the files whose names hold it, with their folders.</summary>
     public string FilterText
@@ -496,12 +504,14 @@ public partial class ExplorerView : UserControl
             return;
         }
         ExplorerFilter.Matches found = new([], 0);
-        if (IndexedFiles?.Invoke() is ({ } root, { } files))
+        if (IndexedFiles?.Invoke() is ({ } root, { } files, { } loaded))
         {
+            IReadOnlyList<ProjectModel> holding = Tree.IsSolutionView ? loaded : [];
             found = await BackgroundWork.Run(() =>
             {
-                ExplorerFilter.Matches named = ExplorerFilter.Of(files, text);
-                return named with { Files = [.. named.Files.Select(f => PathNames.Canonical(Path.Combine(root, f)))] };
+                ExplorerFilter.Matches named = ExplorerFilter.Of(files, text, beside: FolderWalk.HeldBeside(holding, root));
+                // The index's by their paths from the folder, made canonical; the projects' as they hold them, as their rows do.
+                return named with { Files = [.. named.Files.Select(f => Path.IsPathRooted(f) ? f : PathNames.Canonical(Path.Combine(root, f)))] };
             });
         }
         if (ask != asked)
