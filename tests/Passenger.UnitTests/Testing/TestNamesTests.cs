@@ -3,7 +3,9 @@ using Passenger.App.Testing;
 namespace Passenger.UnitTests.Testing;
 
 /// <summary>NUnit's tests as each runner names them: VSTest holds a case's arguments in its full name, the Testing Platform
-/// only in its display name, so a row reads the same from either and two cases of a fixture's instance stay two rows.</summary>
+/// only in its display name, so a row reads the same from either and two cases of a fixture's instance stay two rows; NUnit's
+/// own runner locates a test at the class declaring it, so a test stands in the fixture running it, an instance or a class
+/// inheriting it, as on every runner.</summary>
 public class TestNamesTests
 {
     [Fact]
@@ -26,7 +28,25 @@ public class TestNamesTests
             ("A.Valued(1).Positive", "A.Valued(1).Positive", "Positive", "A.Valued(1).Positive", "Positive"),
             ("A.Plain.Sums(1)", "A.Plain.Sums", "Sums(1)", "A.Plain.Sums", "Sums(1)"),
             ("16f2c8b0-1b88-8247-91d8-2215e1512e46", "A.Valued.Positive", "Positive", "A.Valued.Positive", "Positive"),
+            ("A.F(\"a.b\").Two.Is.Two", "A.F.Sums", "F(\"a.b\").Two.Is.Two", "A.F(\"a.b\").Sums", "Two.Is.Two"),
         ], row => Instanced(row.Item1, row.Item2, row.Item3, row.Item4, row.Item5))),
+        ("a test NUnit's runner locates at the class declaring it stands in the fixture inheriting it, a name given it whole", () => Cases.Each(
+        [
+            ("A.Inheriting.Passed_on", "A.Inherited.Held", "Inheriting.Passed_on", "A.Inheriting.Held", "Passed_on"),
+            ("A.Inheriting.Two.Is.Two", "A.Inherited.Held", "Inheriting.Two.Is.Two", "A.Inheriting.Held", "Two.Is.Two"),
+            ("A.Inherited.Two.Is.Two", "A.Inherited.Held", "Two.Is.Two", "A.Inherited.Held", "Two.Is.Two"),
+            ("A.Typed<Int32>.Two.Is.Two", "A.Inherited.Held", "Typed<Int32>.Two.Is.Two", "A.Typed<Int32>.Held", "Two.Is.Two"),
+            ("A.Sub.Derived.Argued(3)", "A.Inherited.Argued", "Sub.Derived.Argued(3)", "A.Sub.Derived.Argued", "Argued(3)"),
+            ("C.Elsewhere.Plain", "A.Inherited.Plain", "C.Elsewhere.Plain", "C.Elsewhere.Plain", "Plain"),
+            ("C.Elsewhere.Passed_on", "A.Inherited.Held", "C.Elsewhere.Passed_on", "C.Elsewhere.Held", "Passed_on"),
+            ("Inheriting.Two.Is.Two", "Inherited.Held", "Inheriting.Two.Is.Two", "Inheriting.Held", "Two.Is.Two"),
+        ], row => Instanced(row.Item1, row.Item2, row.Item3, row.Item4, row.Item5))),
+        ("a case named otherwise stands in the fixture another of its tests leaves no doubt of", () => Cases.Each(
+        [
+            (("A.Sub.Derived.Plain", "A.Inherited.Plain", "Sub.Derived.Plain"), ("A.Sub.Derived.Passed_on", "A.Inherited.Held", "Sub.Derived.Passed_on"), "A.Sub.Derived.Held", "Passed_on"),
+            (("A.Sub.Derived.Own", "A.Sub.Derived.Own", "Own"), ("A.Sub.Derived.Two.Is.Two", "A.Inherited.Held", "Sub.Derived.Two.Is.Two"), "A.Sub.Derived.Held", "Two.Is.Two"),
+            (("C.Elsewhere.Plain", "A.Inherited.Plain", "C.Elsewhere.Plain"), ("C.Elsewhere.Two.Is.Two", "A.Inherited.Held", "C.Elsewhere.Two.Is.Two"), "C.Elsewhere.Held", "Two.Is.Two"),
+        ], row => Placed(row.Item1, row.Item2, row.Item3, row.Item4))),
         ("a case of a plain fixture is its display name from either runner", () => Cases.Each(
             [("A.Sums.Each(1,2)", "Each(1,2)", "Each(1,2)"), ("A.Sums.Words", "Words(\"a.b(c\")", "Words(\"a.b(c\")")],
             row => PlainCase(row.Item1, row.Item2, row.Item3))),
@@ -67,6 +87,12 @@ public class TestNamesTests
     {
         Assert.True(TestItem.Instanced(runnerName, located, shown) == (fullName, displayName),
             $"{runnerName} located at {located} and shown as {shown} is {TestItem.Instanced(runnerName, located, shown)}, so its test leaves its class");
+    }
+
+    private static void Placed((string, string, string) other, (string RunnerName, string Located, string Shown) named, string fullName, string displayName)
+    {
+        (string, string) read = TestItem.Instanced(named.RunnerName, named.Located, named.Shown, TestItem.Fixtures([other, named]));
+        Assert.True(read == (fullName, displayName), $"{named.RunnerName} beside {other.Item1} is {read}, so a case its fixture's other test places stands in a class no code declares");
     }
 
     private static void PlainCase(string fullName, string shown, string row)

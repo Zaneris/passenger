@@ -97,21 +97,97 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
         return dot > 0 && displayName.StartsWith(method[..(dot + 1)], StringComparison.Ordinal) ? displayName[(dot + 1)..] : displayName;
     }
 
-    /// <summary>A test of a fixture's instance as runners name it, its class's instance in its full name and its display name
-    /// its own ("A.B.F(1).Sums" shown "Sums"), where NUnit's runner (from adapter 6.4) gives the class alone in its location
-    /// and the instance before its display name ("A.B.F.Sums" shown "F(1).Sums" of "A.B.F(1).Sums"); any other as given.</summary>
-    public static (string FullName, string DisplayName) Instanced(string runnerName, string fullName, string displayName)
+    /// <summary>A test as runners name it, in the class of the fixture running it and its display name its own ("A.B.F(1).Sums"
+    /// or "A.B.Derived.Sums" shown "Sums"), where NUnit's runner (from adapter 6.4) locates it by the class declaring its
+    /// method and writes the fixture's class before its display name, from the namespace of the class declaring it or whole
+    /// from another ("A.B.F.Sums" shown "F(1).Sums" of "A.B.F(1).Sums", "A.B.Base.Sums" shown "Derived.Sums" of
+    /// "A.B.Derived.Sums"), the fixtures its other tests say (<see cref="Fixtures"/>) placing a case named otherwise.</summary>
+    public static (string FullName, string DisplayName) Instanced(string runnerName, string fullName, string displayName, IReadOnlySet<string>? fixtures = null)
     {
-        (int type, int dot) = LastDots(runnerName);
-        int named = fullName.LastIndexOf('.');
-        if (dot <= 0 || named <= 0 || runnerName.AsSpan(type + 1, dot - type - 1).IndexOfAny('(', '<') < 0
-            || fullName.AsSpan(0, named).IndexOfAny('(', '<') >= 0 || !SameMethod(runnerName[..dot], fullName[..named]))
+        (int type, int named) = LastDots(fullName);
+        int dot = Declared(runnerName, fullName, named) is null ? Fixture(runnerName, fullName, displayName, type, named, fixtures, guess: true) : -1;
+        return dot <= 0 ? (fullName, displayName) : (string.Concat(runnerName.AsSpan(0, dot), fullName.AsSpan(named)), runnerName[(dot + 1)..]);
+    }
+
+    /// <summary>The classes of the fixtures running a runner's tests where a test's names leave no doubt of its fixture: a test
+    /// of the class declaring it, of an instance of that class, or named by its method; by which <see cref="Instanced"/>
+    /// places a case of one of them named otherwise.</summary>
+    public static IReadOnlySet<string> Fixtures(IEnumerable<(string RunnerName, string FullName, string DisplayName)> tests)
+    {
+        HashSet<string> fixtures = new(StringComparer.Ordinal);
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> known = fixtures.GetAlternateLookup<ReadOnlySpan<char>>();
+        foreach ((string runnerName, string fullName, string displayName) in tests)
         {
-            return (fullName, displayName);
+            (int type, int named) = LastDots(fullName);
+            int end = Declared(runnerName, fullName, named) switch
+            {
+                true => named,
+                false => -1,
+                null => Fixture(runnerName, fullName, displayName, type, named, null, guess: false),
+            };
+            if (end > 0 && !known.Contains(runnerName.AsSpan(0, end)))
+            {
+                fixtures.Add(runnerName[..end]);
+            }
         }
-        ReadOnlySpan<char> instance = runnerName.AsSpan(type + 1, dot - type);
-        return (string.Concat(runnerName.AsSpan(0, dot), fullName.AsSpan(named)),
-            displayName.AsSpan().StartsWith(instance, StringComparison.Ordinal) ? displayName[instance.Length..] : displayName);
+        return fixtures;
+    }
+
+    /// <summary>Whether a runner's name is of a test of the class its location names (<paramref name="named"/> the dot
+    /// before the method's name), that class's own; false for a location naming no class alone; null for another's.</summary>
+    private static bool? Declared(string runnerName, string fullName, int named) =>
+        named <= 0 || fullName.AsSpan(0, named).IndexOfAny('(', '<') >= 0 ? false
+            : runnerName.Length > named && runnerName[named] == '.' && runnerName.AsSpan().StartsWith(fullName.AsSpan(0, named), StringComparison.Ordinal) ? true
+            : null;
+
+    /// <summary>The dot ending the class of the fixture running a test of another class's method in a runner's name of it, as
+    /// NUnit's runner names one ("A.B.Derived" of "A.B.Derived.Two.Is.Two"): past an instance of the class declaring the
+    /// method, else before a last name that is the method's, else past one of the <paramref name="fixtures"/>; else, as no
+    /// name says where a case's own begins, a <paramref name="guess"/>: past a class directly in the declaring class's
+    /// namespace where the name is under it, else before its last name; -1 for none.</summary>
+    private static int Fixture(string runnerName, string fullName, string displayName, int type, int named, IReadOnlySet<string>? fixtures, bool guess)
+    {
+        int space = runnerName.AsSpan().StartsWith(fullName.AsSpan(0, type + 1), StringComparison.Ordinal) ? type + 1 : -1;
+        if (!displayName.AsSpan().SequenceEqual(runnerName.AsSpan(Math.Max(space, 0))))
+        {
+            return -1;
+        }
+        if (runnerName.Length > named && runnerName[named] is '(' or '<' && runnerName.AsSpan().StartsWith(fullName.AsSpan(0, named), StringComparison.Ordinal))
+        {
+            return Within(DotAfter(runnerName, named), runnerName);
+        }
+        int last = LastDots(runnerName).Method;
+        ReadOnlySpan<char> method = fullName.AsSpan(named + 1);
+        ReadOnlySpan<char> lastName = runnerName.AsSpan(last + 1);
+        if (last > 0 && lastName.StartsWith(method, StringComparison.Ordinal) && Unargued(lastName, []) == method.Length)
+        {
+            return Within(last, runnerName);
+        }
+        for (int at = fixtures is null ? -1 : DotAfter(runnerName, 0); at > 0; at = DotAfter(runnerName, at + 1))
+        {
+            if (fixtures!.Contains(runnerName[..at]))
+            {
+                return Within(at, runnerName);
+            }
+        }
+        return !guess ? -1 : Within(space < 0 ? last : DotAfter(runnerName, space), runnerName);
+    }
+
+    /// <summary>A dot found in a runner's name where a name follows it; -1 for none.</summary>
+    private static int Within(int dot, string runnerName) => dot > 0 && dot < runnerName.Length - 1 ? dot : -1;
+
+    /// <summary>The first dot of a name outside its argument lists from a place in it on; -1 for none.</summary>
+    private static int DotAfter(ReadOnlySpan<char> name, int from)
+    {
+        (int Depth, char Quote) inside = default;
+        for (int at = from; at < name.Length; at++)
+        {
+            if (Outside(name, ref at, ref inside) && name[at] == '.')
+            {
+                return at;
+            }
+        }
+        return -1;
     }
 
     /// <summary>A test its framework names in place of its method (NUnit's SetName and TestName) as a row of that method: the
