@@ -59,23 +59,29 @@ public static class FoldActions
         }
         if (Level(EditorActions.UnfoldAllToLevels, action) is int deepest)
         {
-            int[] depths = Depths(regions);
-            return [.. depths.Select(depth => depth > deepest)];
+            return ToLevel(regions, deepest);
         }
         return null;
     }
 
+    /// <summary>Which of <paramref name="regions"/> are folded once every region is folded to <paramref name="level"/>:
+    /// those deeper than it, the outermost being level 1, and every other unfolded.</summary>
+    public static bool[] ToLevel(IReadOnlyList<FoldRegion> regions, int level) => [.. Depths(regions).Select(depth => depth > level)];
+
     /// <summary>The regions in <paramref name="text"/>'s lines, in their order: each from the line it shows on to its last,
-    /// and whether it is folded, those of one line or past the text left out.</summary>
-    public static IReadOnlyList<(int First, int Last, bool Closed)> Lines(TextSnapshot text, IReadOnlyList<FoldRegion> regions)
+    /// whether it is folded, and its depth among the regions holding it (the outermost's 1), those of one line or past the
+    /// text left out.</summary>
+    public static IReadOnlyList<(int First, int Last, bool Closed, int Depth)> Lines(TextSnapshot text, IReadOnlyList<FoldRegion> regions)
     {
-        List<(int First, int Last, bool Closed)> all = [];
-        foreach (FoldRegion region in regions)
+        List<(int First, int Last, bool Closed, int Depth)> all = [];
+        int[] depths = Depths(regions);
+        for (int i = 0; i < regions.Count; i++)
         {
+            FoldRegion region = regions[i];
             (int first, int last) = LinesOf(text, region);
             if (region.Start <= region.End && last > first)
             {
-                all.Add((first, last, region.Folded));
+                all.Add((first, last, region.Folded, depths[i]));
             }
         }
         return all;

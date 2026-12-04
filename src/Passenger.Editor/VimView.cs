@@ -62,12 +62,16 @@ public interface IVimView
     void OpenFold(TextSnapshot text, int line);
 
     /// <summary>The fold regions of <paramref name="text"/>, open or closed, in the order they start: each from the line it
-    /// shows on to its last, and whether it is closed.</summary>
-    IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text);
+    /// shows on to its last, whether it is closed, and its depth among the regions holding it, the outermost's 1.</summary>
+    IReadOnlyList<(int First, int Last, bool Closed, int Depth)> Folds(TextSnapshot text);
 
     /// <summary>Runs one of the editor's folding actions (<see cref="FoldActions"/>) as at line <paramref name="line"/> of
     /// <paramref name="text"/>.</summary>
     void RunFolding(TextSnapshot text, int line, string action);
+
+    /// <summary>Folds every region of <paramref name="text"/> deeper than <paramref name="level"/> and unfolds the rest, as
+    /// the editor's Expand All to Level does (<see cref="FoldActions.ToLevel"/>), whatever the level.</summary>
+    void FoldToLevel(TextSnapshot text, int level);
 }
 
 /// <summary>A view of the text with no screen: every line one row, and every line shown but those its closed folds hide
@@ -157,7 +161,7 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     public void OpenFold(TextSnapshot text, int line) =>
         folds = [.. folds.Select(f => f.End <= text.Length && text.GetLineFromOffset(f.Start) <= line && line <= text.GetLineFromOffset(f.End) ? f with { Folded = false } : f)];
 
-    public IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text) => FoldActions.Lines(text, folds);
+    public IReadOnlyList<(int First, int Last, bool Closed, int Depth)> Folds(TextSnapshot text) => FoldActions.Lines(text, folds);
 
     public void RunFolding(TextSnapshot text, int line, string action)
     {
@@ -165,6 +169,12 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         {
             folds = [.. folds.Select((f, i) => f with { Folded = folded[i] })];
         }
+    }
+
+    public void FoldToLevel(TextSnapshot text, int level)
+    {
+        bool[] folded = FoldActions.ToLevel(folds, level);
+        folds = [.. folds.Select((f, i) => f with { Folded = folded[i] })];
     }
 
     /// <summary>The folds and marks carried through edits made to the text (sorted, in the old text's coordinates): the

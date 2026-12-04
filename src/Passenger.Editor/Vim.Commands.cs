@@ -286,7 +286,7 @@ public sealed partial class Vim
                 return EnterVisual(VimMode.VisualBlock, command.Count, text, selections, view, aims);
             case "gv":
                 return Reselect(text, view);
-            case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM":
+            case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM" or "zm" or "zr" or "zx" or "zX":
                 return Folding(command, text, selections, view, aims);
             case "gJ":
                 return Joined(command, Join(text, selections, n, view, spaced: false), text, selections);

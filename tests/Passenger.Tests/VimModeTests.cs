@@ -146,8 +146,9 @@ public sealed class VimModeTests : IDisposable
     }
 
     /// <summary>The editor's closed fold is one line to Vim mode, as VimTests holds it to Vim's: j and k go over it, zo
-    /// and zc open and close it as the editor's own folding does, A on it opens it as insert mode begins, Escape standing
-    /// on its line's last character, o opens a line below what it hides, and dd takes it whole.</summary>
+    /// and zc open and close it as the editor's own folding does, zr and zm fold it to a level as Expand All to Level
+    /// does, A on it opens it as insert mode begins, Escape standing on its line's last character, o opens a line below
+    /// what it hides, and dd takes it whole.</summary>
     private void A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it()
     {
         (MainWindow window, CodeEditor editor) = Open("class A\n{\n    void F()\n    {\n        x();\n    }\n    void G()\n}\n");
@@ -173,6 +174,10 @@ public sealed class VimModeTests : IDisposable
             Stands("zo on it", new TextPosition(2, 0), Class, folded: false);
             Keys(window, "zc");
             Stands("zc on its first line", new TextPosition(2, 0), Class);
+            Keys(window, "zr");
+            Stands("zr from level 0, where the fold stood at the first z", new TextPosition(2, 0), Class, folded: false);
+            Keys(window, "zm");
+            Stands("zm back to level 0", new TextPosition(2, 0), Class);
             Keys(window, "A");
             Assert.False(editor.FoldRegions.Any(r => r.Folded), "A on a closed fold left it closed, so what it types stands beside lines hidden");
             Keys(window, "<Esc>");

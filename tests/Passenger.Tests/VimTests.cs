@@ -90,8 +90,8 @@ public sealed partial class VimTests
     /// <summary>A closed fold is one line to Vim mode as to Vim: j and k, w, b, e, { and } go over it, o, O, p and P put
     /// below or above it, every operator over lines, forward over characters or over an object takes it whole, as an ex
     /// command's lines do, J joins its lines, each visual mode takes it whole, a horizontal move, a paragraph's and a
-    /// search open it, and z opens, closes and moves over folds. Each case runs through Vim's own loop, as typed keys do,
-    /// since a stretch takes its folds whole and a move opens one only there.</summary>
+    /// search open it, and z opens, closes, folds to a level and moves over folds. Each case runs through Vim's own loop,
+    /// as typed keys do, since a stretch takes its folds whole and a move opens one only there.</summary>
     [Fact]
     public async Task Vim_mode_takes_a_closed_fold_as_one_line_as_vim_does()
     {
@@ -117,6 +117,10 @@ public sealed partial class VimTests
 
     /// <summary>A C# class's two methods, as the editor folds them: lines 3 to 6 and 7 to 10.</summary>
     private static readonly string[] Methods = ["class A", "{", "    void F()", "    {", "        x();", "    }", "    void G()", "    {", "        y();", "    }", "}"];
+
+    /// <summary>A class whose method holds a block, folded three deep in <see cref="FoldCases"/>.</summary>
+    private static readonly string[] Nested = ["class A", "{", "    void F()", "    {", "        if (x)", "        {", "            y();", "        }", "    }", "    void G()",
+        "    {", "        z();", "    }", "}"];
 
     /// <summary>Two paragraphs and the empty line between, folded as lines 2 to 5 in <see cref="FoldCases"/>.</summary>
     private static readonly string[] Paragraphs = ["a b", "c", "", "d", "e", "", "f g", "h"];
@@ -206,7 +210,12 @@ public sealed partial class VimTests
             (3, 5, "zo"), (3, 5, "2zo"), (3, 5, "zO"), (3, 5, "zOzc"), (3, 5, "zOjzC"), (3, 5, "zA"), (3, 5, "zozA"), (3, 5, "zOzA"), (3, 5, "zv"), (3, 5, "za"),
             (3, 5, "zOjza"), (3, 5, "zRzM"), (3, 5, "zoggjzO"), (3, 5, "zRggjjj2zc"), (3, 5, "zRgg2zj"), (3, 5, "zRGdzk"), (3, 5, "zRggyzj"), (3, 5, "zRjj[z"),
             (3, 5, "zRjjd]z"), (3, 5, "zRjj2]z"), (3, 5, "zR[z"),
+            // zm, zr, zx and zX fold to a level from the one the folds stood at, zr no deeper than the deepest fold.
+            (3, 5, "zr"), (3, 5, "3zr"), (3, 5, "zRzm"), (3, 5, "zR9zm"), (3, 5, "zozm"), (3, 5, "zozr"), (3, 5, "zRzczr"), (3, 5, "zRzczm"),
+            (3, 5, "zrzx"), (3, 5, "zrzX"), (3, 5, "zOzx"), (1, 1, "zrjjjjzx"), (7, 5, "zrj"),
         }.Select(c => Folding(Methods, [(3, 6), (7, 10), (1, 11)], c.Line, c.Column, c.Keys) with { ComparesFolds = true }),
+        .. new (int Line, int Column, string Keys)[] { (5, 9, "zr"), (5, 9, "zrzr"), (5, 9, "zRzm"), (5, 9, "zRzmzm"), (3, 5, "zrzx") }
+            .Select(c => Folding(Nested, [(5, 8), (3, 9), (10, 13), (1, 14)], c.Line, c.Column, c.Keys) with { ComparesFolds = true }),
         .. new (int Line, int Column, string Keys)[] { (3, 5, "zj"), (3, 5, "zoj"), (3, 5, "zozcj"), (3, 5, "zaza"), (7, 5, "zk"), (7, 5, "zkzj"), (2, 1, "2zj") }
             .Select(c => Folding(Methods, [(3, 6), (7, 10)], c.Line, c.Column, c.Keys) with { ComparesFolds = true }),
         // { and } from a fold go on from its edge, opening one they land in; w and e from one go on from its end.
@@ -807,8 +816,8 @@ public sealed partial class VimTests
     }
 
     /// <summary>The fold cases through one Vim, each case's keys typed through Vim's own loop as a person's are (the next
-    /// case set up by a call its keys end with), its folds made and closed first; else as <see cref="RunVimAsync"/>,
-    /// with the first line of the closed fold the cursor ends in.</summary>
+    /// case set up by a call its keys end with), its folds made and closed first at fold level 0; else as
+    /// <see cref="RunVimAsync"/>, with the first line of the closed fold the cursor ends in.</summary>
     private static async Task<IReadOnlyList<VimEnd>> RunVimFoldsAsync(string vim, string folder, IReadOnlyList<VimCase> cases)
     {
         string named = Path.Combine(folder, $"folds-{Guid.NewGuid():N}.json");
@@ -866,6 +875,7 @@ public sealed partial class VimTests
               execute 'normal! {{Before.Keys}}'
               silent %delete _
               call setline(1, c.lines)
+              set foldlevel=0 foldenable
               normal! zE
               for f in c.folds
                 execute f[0] . ',' . f[1] . 'fold'

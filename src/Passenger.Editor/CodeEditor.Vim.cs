@@ -544,7 +544,7 @@ public sealed partial class CodeEditor
         }
 
         /// <summary>The editor's fold regions in the text it shows; none in any other.</summary>
-        public IReadOnlyList<(int First, int Last, bool Closed)> Folds(TextSnapshot text) =>
+        public IReadOnlyList<(int First, int Last, bool Closed, int Depth)> Folds(TextSnapshot text) =>
             ReferenceEquals(text, editor.document.Snapshot) ? FoldActions.Lines(text, editor.FoldRegions) : [];
 
         public void RunFolding(TextSnapshot text, int line, string action)
@@ -552,6 +552,15 @@ public sealed partial class CodeEditor
             if (ReferenceEquals(text, editor.document.Snapshot))
             {
                 editor.RunFolding(action, line);
+            }
+        }
+
+        public void FoldToLevel(TextSnapshot text, int level)
+        {
+            if (ReferenceEquals(text, editor.document.Snapshot))
+            {
+                bool[] folded = FoldActions.ToLevel(editor.FoldRegions, level);
+                editor.SetFolded(i => folded[i]);
             }
         }
 
