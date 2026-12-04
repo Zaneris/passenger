@@ -738,7 +738,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>find_symbol lists the name itself first though only a source generator declares it (the regex generator's
     /// class Word_0), before the solution's own names that start with it, so no limit cuts it; the solution's own come before
     /// the rest of what generators declare. A class the project's own generator makes whole of a .resx, as Passenger's words
-    /// classes are made (Passenger.Core.Clauses), is found by its name exactly and by a name like it.</summary>
+    /// classes are made (Passenger.Core.Clauses), is found by its name exactly and by a name like it, and so is the class
+    /// MSBuild writes of a .resx it is asked to (StronglyTypedLanguage), which code using it reads with no build.</summary>
     private async Task An_agents_find_symbol_lists_a_generated_symbol_it_names_first_before_the_solutions_own_names_like_it()
     {
         await TakeFolderAsync();
@@ -746,8 +747,13 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Write("Counts.cs", "static class Word_0Count\n{\n    public static int Word_0Total;\n}\n");
         TestProjects.WordsGenerator(Path.Combine(Directory.CreateDirectory(Path.Combine(Folder, "Generators")).FullName, "SaidWords.dll"), "Sum.Said.Clauses");
         Write("Clauses.resx", "<root>\n  <data name=\"Below\" xml:space=\"preserve\">\n    <value>Below</value>\n  </data>\n</root>\n");
+        Write("Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
+            + "  <data name=\"Hello\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
+        Write("Greeting.cs", "static class Greeting\n{\n    public static string Said => Sum.Strings.Hello;\n}\n");
         Write("Sum.csproj", File.ReadAllText(Path.Combine(Folder, "Sum.csproj"))
-            .With("  <ItemGroup>\n    <Analyzer Include=\"Generators/SaidWords.dll\" />\n    <AdditionalFiles Include=\"Clauses.resx\" />\n  </ItemGroup>\n"));
+            .With("  <ItemGroup>\n    <Analyzer Include=\"Generators/SaidWords.dll\" />\n    <AdditionalFiles Include=\"Clauses.resx\" />\n"
+                + "    <EmbeddedResource Update=\"Strings.resx\" StronglyTypedFileName=\"$(IntermediateOutputPath)Strings.Designer.cs\" StronglyTypedLanguage=\"CSharp\" "
+                + "StronglyTypedNamespace=\"Sum\" StronglyTypedClassName=\"Strings\" />\n  </ItemGroup>\n"));
         await using McpClient client = await Start(["--mcp", Folder]);
 
         JsonElement exactly = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Clauses", ["exact"] = true })).EnumerateArray());
@@ -755,6 +761,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(exactly.GetProperty("id").GetString() == "T:Sum.Said.Clauses" && exactly.GetProperty("path").GetString()!.EndsWith("Clauses.g.cs", StringComparison.Ordinal)
             && like.FirstOrDefault().ValueKind == JsonValueKind.Object && like[0].GetProperty("name").GetString() == "Clauses",
             $"find_symbol did not find the class the project's own generator makes, by its name ({exactly.GetRawText()}) or like it ({string.Join(", ", like.Select(s => s.GetRawText()))})");
+        JsonElement[] typed = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Strings", ["exact"] = true })).EnumerateArray()];
+        Assert.True(typed is [{ } strings] && strings.GetProperty("id").GetString() == "T:Sum.Strings"
+            && strings.GetProperty("path").GetString()!.EndsWith("Strings.Designer.cs", StringComparison.Ordinal),
+            $"find_symbol did not find the class MSBuild writes of Strings.resx by its name: {string.Join(", ", typed.Select(s => s.GetRawText()))}");
+        JsonElement read = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" });
+        Assert.True(read.EnumerateArray().All(d => d.GetProperty("severity").GetString() != "error"), $"Greeting.cs, which uses Strings, is marked: {read.GetRawText()}");
 
         JsonElement[] found = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0" })).EnumerateArray()];
         // The generator's class and its constructor, both named Word_0.

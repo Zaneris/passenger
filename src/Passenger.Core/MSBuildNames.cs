@@ -244,6 +244,11 @@ public static class MSBuildNames
     public const string DesignTimeMarkupCompilation = "DesignTimeMarkupCompilation";
     public const string ResolveReferences = "ResolveReferences";
 
+    // The targets that write a .resx's strongly typed class (its item's StronglyTypedLanguage), its file then a Compile item.
+    public const string PrepareResourceNames = "PrepareResourceNames";
+    public const string ResGen = "ResGen";
+    public const string StronglyTypedLanguage = "StronglyTypedLanguage";
+
     /// <summary>"true" has a question's evaluation pass over the restore's assets, which it reads nothing of.</summary>
     public const string SkipResolvePackageAssets = "SkipResolvePackageAssets";
 

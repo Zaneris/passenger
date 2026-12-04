@@ -44,10 +44,10 @@ internal static class DesignTimeBuilds
     /// <summary>One build session at a time: MSBuild's build manager is the process's.</summary>
     private static readonly SemaphoreSlim Session = new(1, 1);
 
-    /// <summary>The design-time builds that generate XAML's output in obj/ and the IDE's own builds holding them off
-    /// (<see cref="HoldAsync"/>) take turns: both write WPF's obj/…/App.g.cs and Avalonia's obj/…/Avalonia/resources,
-    /// which Windows lets one writer open at a time, and would rewrite them under the other's compiler. Other design-time
-    /// builds write nothing a build reads, and never wait.</summary>
+    /// <summary>The design-time builds that generate XAML's output or a .resx's strongly typed class in obj/ and the IDE's
+    /// own builds holding them off (<see cref="HoldAsync"/>) take turns: both write WPF's obj/…/App.g.cs, Avalonia's
+    /// obj/…/Avalonia/resources and the resources' .resources and classes, which Windows lets one writer open at a time, and
+    /// would rewrite them under the other's compiler. Other design-time builds write nothing a build reads, and never wait.</summary>
     private static readonly object Turns = new();
 
     /// <summary>The targets a design-time build runs that write what the project's build then reads: WPF's markup
@@ -227,6 +227,8 @@ internal static class DesignTimeBuilds
             {
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
+                // A .resx whose class the build wrote has it written again as it changes.
+                looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(r.GetMetadataValue(MSBuildNames.FullPath))));
                 RoslynProjectFileInfo info = AsUnityCompiles(AsPostProcessed(Read(language, path, instance, globs), instance), instance, looked);
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
@@ -252,11 +254,11 @@ internal static class DesignTimeBuilds
         }
     }
 
-    /// <summary>Compile and CoreCompile, and XAML's markup compilation where a project has it, with the errors and
-    /// warnings the build logged. WPF's runs where a build runs it, after the references and before Compile's own
-    /// targets (the assembly version, the generated C#), so it reads what a build's read and leaves a build's output up
-    /// to date as it is. One that generates XAML's output (<see cref="Generating"/>) takes its turn with the IDE's own
-    /// builds (<see cref="HoldAsync"/>).</summary>
+    /// <summary>Compile and CoreCompile, XAML's markup compilation where a project has it, and the resources' generation
+    /// where MSBuild writes a .resx's strongly typed class, then one of the documents, with the warnings and errors logged.
+    /// WPF's runs as a build runs it, after the references and before Compile's own targets, so it reads what a build's read
+    /// and leaves a build's output up to date. One that generates XAML's output (<see cref="Generating"/>) or a class takes
+    /// its turn with the IDE's own builds (<see cref="HoldAsync"/>).</summary>
     private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged)> BuildAsync(string path, Project project, DiagnosticLogger diagnostics, CancellationToken cancel)
     {
         ProjectInstance instance = project.CreateProjectInstance();
@@ -264,10 +266,14 @@ internal static class DesignTimeBuilds
         {
             return (instance, []);
         }
-        string[] targets = instance.Targets.ContainsKey(MSBuildNames.DesignTimeMarkupCompilation)
-            ? [MSBuildNames.ResolveReferences, MSBuildNames.DesignTimeMarkupCompilation, MSBuildNames.Compile, MSBuildNames.CoreCompile]
-            : [MSBuildNames.Compile, MSBuildNames.CoreCompile];
-        using IDisposable? turn = Generating.Any(instance.Targets.ContainsKey) ? await TurnAsync(project.FullPath, cancel).ConfigureAwait(false) : null;
+        bool typed = instance.Targets.ContainsKey(MSBuildNames.ResGen) && StronglyTyped(instance).Any();
+        string[] targets =
+        [
+            .. instance.Targets.ContainsKey(MSBuildNames.DesignTimeMarkupCompilation) ? [MSBuildNames.ResolveReferences, MSBuildNames.DesignTimeMarkupCompilation] : (string[])[],
+            .. typed ? [MSBuildNames.PrepareResourceNames, MSBuildNames.ResGen] : (string[])[],
+            MSBuildNames.Compile, MSBuildNames.CoreCompile,
+        ];
+        using IDisposable? turn = typed || Generating.Any(instance.Targets.ContainsKey) ? await TurnAsync(project.FullPath, cancel).ConfigureAwait(false) : null;
         // A program's project, and those of the programs it references, are in this process's memory alone: no other node has them.
         HostServices? inMemory = null;
         if (ProgramFiles.IsProgram(path))
@@ -293,6 +299,10 @@ internal static class DesignTimeBuilds
         BuildResult result = await done.Task.ConfigureAwait(false);
         return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId));
     }
+
+    /// <summary>The .resx files whose strongly typed class MSBuild writes as it makes the resources (StronglyTypedLanguage).</summary>
+    private static IEnumerable<ProjectItemInstance> StronglyTyped(ProjectInstance instance) =>
+        instance.GetItems(MSBuildNames.EmbeddedResource).Where(r => r.GetMetadataValue(MSBuildNames.StronglyTypedLanguage).Length > 0);
 
     /// <summary>A build of a project Unity generated with the compiler's arguments Unity's editor last gave its assembly
     /// (<see cref="UnityArguments"/>), its response file and the folder of the editor's compilations read again as they
