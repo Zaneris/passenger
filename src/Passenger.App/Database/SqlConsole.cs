@@ -151,7 +151,6 @@ public sealed class SqlConsoleView : DockPanel
     private readonly Button commit;
     private readonly Button rollback;
     private readonly Banner marked = new() { Name = "ConsoleMark" };
-    private readonly TextBlock said = MutedText.Of(string.Empty);
     private readonly ToolTabs.Strip<int> tabs = new() { Name = "ConsoleTabs" };
     private readonly TextBox filter = SearchBox.Of(DatabaseWords.FilterRows, DatabaseWords.FilterRows);
     private readonly Button export;
@@ -199,9 +198,6 @@ public sealed class SqlConsoleView : DockPanel
         plan.ItemsSource = planRows;
         ReusedRows.Use(plan, PlanRowControl);
         TreeKeys.Attach<PlanRow>(plan, Toggle);
-        said.Name = "ConsoleSaid";
-        said.VerticalAlignment = VerticalAlignment.Center;
-        said.TextTrimming = TextTrimming.CharacterEllipsis;
         ReusedRows.Use(connections, () =>
         {
             TextBlock text = new();
@@ -239,7 +235,6 @@ public sealed class SqlConsoleView : DockPanel
                 commit,
                 rollback,
                 transaction,
-                said,
             },
         });
         outputPlace = new Panel { Children = { new ScrollViewer { Content = output }, noOutput } };
@@ -430,9 +425,7 @@ public sealed class SqlConsoleView : DockPanel
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(ContainerSecrets.InSaid(source.Name)),
                 _ => null,
             });
-            // Before anything ran, the Output tab says what fills it, and the bar nothing beside it.
-            ShownWords.Set(said, TextBlock.TextProperty, shown?.Running == true ? DatabaseWords.Running
-                : shown?.Said is { } outcome && outcome != DatabaseWords.ConsoleIdle ? outcome : Words.Verbatim(string.Empty));
+            // What a run came to is the status bar's to say; before anything ran, the Output tab says what fills it.
             noOutput.Say(shown?.Running == true ? DatabaseWords.Running : DatabaseWords.ConsoleIdle);
             noOutput.IsVisible = shown is not { Results.Count: > 0 };
             int before = tabs.Choice;

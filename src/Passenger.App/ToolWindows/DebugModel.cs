@@ -488,7 +488,7 @@ public sealed class DebugModel
     /// for in, and its buffer; Rerun and Stop the Debug window's own, never the console's.</summary>
     public OutputView NewConsole()
     {
-        OutputView console = new(runs: false);
+        OutputView console = new();
         if (consoles.Count > 0)
         {
             console.Limit = first.Limit;

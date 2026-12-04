@@ -108,7 +108,7 @@ public sealed class StashesView : DockPanel
             Children =
             {
                 ToolButtons.Of(AppActions.Stash, IconKeys.Add, ActionTitles.Stash, action => ActionRequested?.Invoke(this, action)),
-                ToolButtons.Of(IconKeys.Rerun, ToolWindowWords.Refresh, () => IdeErrors.Observe(LoadAsync())),
+                ToolButtons.Of(AppActions.StashesRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action)),
                 ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, ActionTitles.ShowDiff, _ =>
                 {
                     if (list.SelectedItem is StashNode { File: { } file } node)

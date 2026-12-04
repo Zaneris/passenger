@@ -514,6 +514,8 @@ public partial class MainWindow
         Add(A.RebuildSolution, ActionTitles.RebuildSolution, ActionGroups.Build, _ => Build(BuildKind.Rebuild), Unbuildable, ("Build", 0, 1), works: A.Build);
         Add(A.CleanSolution, ActionTitles.CleanSolution, ActionGroups.Build, _ => Build(BuildKind.Clean), Unbuildable, ("Build", 0, 2), works: A.Build);
         Add(A.CancelBuild, ActionTitles.CancelBuild, ActionGroups.Build, _ => session.Builder.Stop(), _ => session.Builder.IsRunning ? null : Refusals.NoBuildRunning, ("Build", 0, 3));
+        // The Build window's Rerun: what it last built, as it built it.
+        Add(A.RerunBuild, ActionTitles.RerunBuild, ActionGroups.Build, _ => buildRun.Rebuild(), Unbuildable, works: A.Build);
         Add(A.BuildSelected, ActionTitles.BuildSelected, ActionGroups.Build, _ => Build(BuildKind.Build, SelectedProjects()), NoneSelected, ("Build", 1, 0), works: A.Build);
         Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
         Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
@@ -568,6 +570,10 @@ public partial class MainWindow
             }
         }, _ => buildRun.Untrusted() ?? session.Debug.WhyNotRestartToRecord());
         Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 13));
+        // The Run window's own, its console's buttons: the program of the tab it shows, the others running on.
+        Add(A.RunWindowRerun, ActionTitles.RunWindowRerun, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RerunShownAsync()),
+            _ => buildRun.ShownConsole.RerunRefused ?? (buildRun.ShowsPart ? null : Unconfigured("run")));
+        Add(A.RunWindowStop, ActionTitles.RunWindowStop, ActionGroups.Run, _ => buildRun.StopShown(), _ => buildRun.ShownConsole.WhyNotStop);
         // Every program debugged, where Stop ends the one chosen in the Debug window.
         Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 14));
         Add(A.EditBreakpoint, ActionTitles.EditBreakpoint, ActionGroups.Debug, c =>

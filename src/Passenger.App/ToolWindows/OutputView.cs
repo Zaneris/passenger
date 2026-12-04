@@ -39,8 +39,9 @@ public sealed class OutputView : DockPanel, IOwnKeys
     public static void FollowSize(CodeEditor editor) =>
         editor.Bind(CodeEditor.FontSizeProperty, editor.GetResourceObservable(SizeKey, found => found is double size ? size : TypeRamp.Code), Avalonia.Data.BindingPriority.Style);
 
-    private readonly Button rerun;
-    private readonly Button stop;
+    private readonly ConsoleRuns? runs;
+    private readonly Button? rerun;
+    private readonly Button? stop;
     private readonly Button hotReload;
     private readonly ConsoleColours colours = new();
 
@@ -66,25 +67,25 @@ public sealed class OutputView : DockPanel, IOwnKeys
     private CodeEditor? editor;
 
     /// <param name="toolbar">Whether it has the run toolbar: none for a dialog's console, which its own buttons run.</param>
-    /// <param name="runs">Whether that toolbar has Rerun and Stop: none in a window whose own toolbar has them for its
-    /// program (the Debug window's), so one program's are never two of each.</param>
-    public OutputView(bool toolbar = true, bool runs = true)
+    /// <param name="runs">The window's actions that toolbar's Rerun and Stop ask for (<see cref="ActionRequested"/>): none
+    /// in a window whose own toolbar has them for its program (the Debug window's), so one program's are never two of each.</param>
+    public OutputView(bool toolbar = true, ConsoleRuns? runs = null)
     {
         Document = new TextDocument();
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
-        rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
-        stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
-        hotReload = ToolButtons.Waits(ToolButtons.Coloured(IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty)));
+        this.runs = runs;
+        rerun = runs?.Rerun is { } again ? ToolButtons.Of(again, IconKeys.Rerun, ActionTitles.Rerun, Ask) : null;
+        stop = runs is null ? null : ToolButtons.Of(runs.Stop, IconKeys.Stop, ActionTitles.Stop, Ask);
+        hotReload = ToolButtons.Waits(ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, Ask));
         hotReload.IsVisible = false;
         Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
-        ToolButtons.Grey(stop, Refusals.NothingRunning);
-        rerun.IsVisible = stop.IsVisible = runs;
-        empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
-        Border tools = ToolBars.Side(rerun, stop, hotReload, clear, foldFilter, ToolBars.Gap(), Overlays);
+        FollowStop();
+        empty.ActionRequested += (_, action) => Ask(action);
+        Border tools = ToolBars.Side([.. ((Control?[])[rerun, stop]).OfType<Control>(), hotReload, clear, foldFilter, ToolBars.Gap(), Overlays]);
         if (toolbar)
         {
             Children.Add(tools);
@@ -152,23 +153,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// folders are where a relative path is looked for.</summary>
     public ConsoleLinks Links { get; } = new();
 
-    public event EventHandler? RerunClicked;
-    public event EventHandler? StopClicked;
-
     /// <summary>Avalonia's debug overlays in the app the console runs, shown while one with the inspector in it runs.</summary>
     public OverlaysButton Overlays { get; } = new() { MenuPlacement = PlacementMode.RightEdgeAlignedTop };
-
-    /// <summary>Apply Hot Reload Changes pressed: shown while the program runs under dotnet watch.</summary>
-    public event EventHandler? HotReloadClicked;
-
-    /// <summary>Has the toolbar's tips name the keys of the window's actions its buttons do, as every tool button's do
-    /// (<see cref="ActionTips"/>): the Run window's. The Build window's Rerun is Rebuild, no action's keys, so it has none.</summary>
-    public void NameKeys(string rerunAction, string stopAction, string hotReloadAction)
-    {
-        ActionTips.Set(rerun, rerunAction, ActionTitles.Rerun);
-        ActionTips.Set(stop, stopAction, ActionTitles.Stop);
-        ActionTips.Set(hotReload, hotReloadAction, ActionTitles.ApplyHotReloadChanges);
-    }
 
     /// <summary>Has the console say, while it is empty and nothing runs in it, what shows in it and offer the action that
     /// fills it, named with its keys in the keymap in force; a press asks for it (<see cref="ActionRequested"/>).</summary>
@@ -180,8 +166,11 @@ public sealed class OutputView : DockPanel, IOwnKeys
         ShowEmpty();
     }
 
-    /// <summary>The action the empty console offers, asked for by its link.</summary>
+    /// <summary>One of the window's actions asked for: the one the empty console offers, by its link, or what a button of its
+    /// toolbar or a link of its bars runs (Rerun, Stop, Apply Hot Reload Changes).</summary>
     public event EventHandler<string>? ActionRequested;
+
+    private void Ask(string action) => ActionRequested?.Invoke(this, action);
 
     private void ShowEmpty() => empty.IsVisible = saysEmpty && !running && Document.Snapshot.Length == 0;
 
@@ -215,8 +204,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
         if (waiting is null || waitingRerun is null)
         {
             waiting = new Banner();
-            waiting.Link(ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
-            waitingRerun = waiting.Link(ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
+            waiting.Link(ActionTitles.Stop, () => Ask(runs?.Stop ?? AppActions.Stop));
+            waitingRerun = waiting.Link(ActionTitles.Rerun, () => Ask(runs?.Rerun ?? AppActions.Rerun));
             Children.Insert(Children.IndexOf(body), waiting);
         }
         waiting.Say(said);
@@ -773,7 +762,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     public void SetRunning(bool running)
     {
         this.running = running;
-        ToolButtons.Grey(stop, running ? null : Refusals.NothingRunning);
+        FollowStop();
         FollowRerun();
         ShowEmpty();
     }
@@ -795,16 +784,25 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     private void FollowRerun()
     {
-        if (ActionTips.ActionOf(rerun) is null)
+        if (rerun is null)
         {
-            ToolButtons.Grey(rerun, rerunRefused);
+            return;
         }
-        else
-        {
-            // Under the action's name and keys, which the keymap in force says again as it changes.
-            ActionTips.About(rerun, rerunRefused);
-        }
+        // Under the action's name and keys, which the keymap in force says again as it changes.
+        ActionTips.About(rerun, rerunRefused);
         rerun.IsEnabled = rerunRefused is null && (!running || RerunsWhileRunning);
+    }
+
+    /// <summary>Why its Stop cannot end what it runs now, as its button greys: nothing runs in it; null where it can.</summary>
+    public Words? WhyNotStop => running ? null : Refusals.NothingRunning;
+
+    private void FollowStop()
+    {
+        if (stop is not null)
+        {
+            ActionTips.About(stop, WhyNotStop);
+            stop.IsEnabled = WhyNotStop is null;
+        }
     }
 
     /// <summary>Puts text in before the line being typed (at the end when there is none), its error runs coloured, and
@@ -1191,4 +1189,18 @@ public sealed class OutputView : DockPanel, IOwnKeys
         /// <summary>The first stretch reaching past an offset: they are in order and apart.</summary>
         private int First(int offset) => Passenger.Core.Sorted.FirstAfter(spans, static s => s.End, offset);
     }
+}
+
+/// <summary>The window's actions a console's Rerun and Stop ask for: those of the window it stands in, which act on what it
+/// shows, Rerun none where nothing there starts its program again.</summary>
+public sealed record ConsoleRuns(string? Rerun, string Stop)
+{
+    /// <summary>The Run window's, each of its tabs' (a part's, a copy's), on the program it shows.</summary>
+    public static ConsoleRuns RunWindow { get; } = new(AppActions.RunWindowRerun, AppActions.RunWindowStop);
+
+    /// <summary>The Build window's: its last build again, and Cancel Build.</summary>
+    public static ConsoleRuns BuildWindow { get; } = new(AppActions.RerunBuild, AppActions.CancelBuild);
+
+    /// <summary>An AppHost's log in the Aspire window: the AppHost stopped, which a run of it starts again.</summary>
+    public static ConsoleRuns AspireAppHost { get; } = new(null, AppActions.AspireStopAppHost);
 }

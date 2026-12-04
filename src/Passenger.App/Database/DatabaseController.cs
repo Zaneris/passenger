@@ -293,7 +293,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             // Manual commit's transaction is the console's own: its COMMIT and ROLLBACK end it, and its BEGIN has nothing to open.
             if (transaction == SqlTransaction.Begin || !console.InTransaction)
             {
-                console.Ran(console.Results, console.InTransaction ? DatabaseWords.TransactionOpenAlready : Refusals.NoTransaction);
+                Words why = console.InTransaction ? DatabaseWords.TransactionOpenAlready : Refusals.NoTransaction;
+                console.Ran(console.Results, why);
+                refuse(why);
                 return true;
             }
             await EndTransactionAsync(console, transaction == SqlTransaction.Commit);

@@ -474,6 +474,10 @@ public static class AppActions
     public const string Stop = "app.stop";
     public const string StopAll = "app.stopAll";
     public const string Rerun = "app.rerun";
+    // The Run window's own Rerun and Stop, of the program it shows (the part whose tab is chosen, else its console's), as its
+    // console's buttons run them, beside Rerun and Stop of every run: no keys of Rider's.
+    public const string RunWindowRerun = "app.runWindow.rerun";
+    public const string RunWindowStop = "app.runWindow.stop";
     public const string EditConfigurations = "app.editConfigurations";
 
     // Rider's RunAnything (Ctrl tapped twice in every keymap), ChooseRunConfiguration and ChooseDebugConfiguration, bound as
@@ -509,6 +513,8 @@ public static class AppActions
     public const string AspireLogs = "app.aspire.logs";
     public const string AspireTraces = "app.aspire.traces";
     public const string AspireAppHostConsole = "app.aspire.appHostConsole";
+    // The AppHost whose log the Aspire window shows stopped, as its log's Stop does: no key of Rider's.
+    public const string AspireStopAppHost = "app.aspire.stopAppHost";
     public const string AspireOpenLink = "app.aspire.openLink";
     public const string AspireSource = "app.aspire.source";
     public const string AspireContainer = "app.aspire.container";
@@ -736,6 +742,8 @@ public static class AppActions
     public const string RemoveAllBreakpoints = "app.debug.removeAllBreakpoints";
     public const string ExceptionSettings = "app.debug.exceptionSettings";
     public const string CancelBuild = "app.build.cancel";
+    // The Build window's Rerun: its last build, rebuild, clean or publish again, of what it built: no key of Rider's.
+    public const string RerunBuild = "app.build.rerun";
     public const string ShowExecutionPoint = "app.debug.showExecutionPoint";
 
     // Rider's MoveStatementUp and MoveStatementDown, MoveElementLeft and MoveElementRight, Unwrap and AutoIndentLines, bound
@@ -943,6 +951,7 @@ public static class AppActions
     // The Refresh of the windows that read what they show again on asking: no keys of Rider's.
     public const string EndpointsRefresh = "app.endpoints.refresh";
     public const string GitLogRefresh = "app.vcs.refreshLog";
+    public const string StashesRefresh = "app.vcs.refreshStashes";
     public const string IlViewerRefresh = "app.ilViewer.refresh";
 
     // Commit Signing…, the Commit window's and the Git menu's: no keys of Rider's.

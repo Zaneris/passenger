@@ -1242,6 +1242,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Reexecutar</target>
         <note>The title of the action app.rerun, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RunWindowRerun">
+        <source>Rerun Program in Run Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reexecutar Programa da Janela de Execução</target>
+        <note>The title of the action app.runWindow.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunWindowStop">
+        <source>Stop Program in Run Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar Programa da Janela de Execução</target>
+        <note>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="EditConfigurations">
         <source>Edit Configurations…</source>
         <target state="translated" state-qualifier="leveraged-mt">Editar Configurações…</target>
@@ -1366,6 +1376,11 @@
         <source>Show Aspire AppHost Log</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar Log do AppHost do Aspire</target>
         <note>The title of the action app.aspire.appHostConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireStopAppHost">
+        <source>Stop Aspire AppHost</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parar AppHost do Aspire</target>
+        <note>The title of the action app.aspire.stopAppHost, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AspireOpenLink">
         <source>Open Aspire Resource Endpoint</source>
@@ -2007,6 +2022,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cancelar Build</target>
         <note>The title of the action app.build.cancel, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RerunBuild">
+        <source>Rerun Last Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reexecutar Último Build</target>
+        <note>The title of the action app.build.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="ShowExecutionPoint">
         <source>Show Execution Point</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar Ponto de Execução</target>
@@ -2526,6 +2546,11 @@
         <source>Refresh Git Log</source>
         <target state="translated" state-qualifier="leveraged-mt">Atualizar Log do Git</target>
         <note>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StashesRefresh">
+        <source>Refresh Stashes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Atualizar Stashes</target>
+        <note>The title of the action app.vcs.refreshStashes, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IlViewerRefresh">
         <source>Refresh Compiled Code</source>

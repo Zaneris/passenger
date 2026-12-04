@@ -1097,6 +1097,11 @@ public partial class MainWindow
             session.Vcs.Signatures.Forget();
             IdeErrors.Observe(GitWindow.RefreshAsync());
         }) { WhyNot = NeedsRepository });
+        // The Commit window's Stashes read again, with the stash chosen and those open kept.
+        actions.Add(new IdeAction(AppActions.StashesRefresh, ActionTitles.StashesRefresh, ActionGroups.Git, _ => IdeErrors.Observe(CommitView.Stashes.LoadAsync()))
+        {
+            WhyNot = NeedsRepository,
+        });
 
         Words? NeedsRepository(ActionContext context) => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : null);
 

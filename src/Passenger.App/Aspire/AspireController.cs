@@ -492,7 +492,6 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             }
             app.ProcessId = app.Runner.ProcessId;
             app.Console.SetRunning(true);
-            app.Console.StopClicked += (_, _) => BackgroundWork.Track(StopGroupAsync(app.Group));
             Changed?.Invoke(this, EventArgs.Empty);
             if (ConnectInteractions is { } connect)
             {
@@ -1607,7 +1606,7 @@ public sealed class AspireAppRun : ServiceRun
     /// <summary>Whether it and the services it starts serve HTTP for this run where they would serve HTTPS, there being no
     /// trusted development certificate to serve it with (<see cref="HttpsChoice"/>).</summary>
     public bool OverHttp { get; internal init; }
-    public OutputView Console { get; } = new();
+    public OutputView Console { get; } = new(runs: ConsoleRuns.AspireAppHost);
     public ProcessRunner Runner { get; }
     public int? ProcessId { get; internal set; }
     internal Uri? ResourceServiceEndpoint { get; set; }

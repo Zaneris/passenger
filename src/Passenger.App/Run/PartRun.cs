@@ -27,7 +27,7 @@ public enum PartState
 public sealed class PartRun : INamedRun, IDisposable
 {
     public PartRun(string name, string run, int place, RunPart part)
-        : this(name, run, place, part, new OutputView { RerunsWhileRunning = true }, null)
+        : this(name, run, place, part, new OutputView(runs: ConsoleRuns.RunWindow) { RerunsWhileRunning = true }, null)
     {
     }
 

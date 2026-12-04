@@ -287,6 +287,9 @@ public sealed partial class DatabaseTests
                 Assert.Contains("Nope", sql.Results[2].Error?.English, StringComparison.Ordinal);
                 Assert.Contains("Failed after 2 statements", sql.Said.English, StringComparison.Ordinal);
                 SqlConsoleView view = window.EditorArea.ActiveGroup.Console!;
+                // Said once, in the status bar, where the console's run bar said it again.
+                Assert.Equal(sql.Said.Shown, window.Status);
+                Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == sql.Said.Shown);
                 Assert.Equal(["ConsoleResult1", "ConsoleResult2", "ConsoleOutputTab", "ConsoleHistoryTab"], view.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Name?.StartsWith("Console", StringComparison.Ordinal) == true).Select(t => t.Name));
                 Assert.Contains("no such table: Nope", view.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.Name == "ConsoleOutput").Text, StringComparison.Ordinal);
             });

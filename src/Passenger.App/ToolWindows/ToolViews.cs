@@ -12,8 +12,8 @@ public sealed class ToolViews
         RunWindow = new RunPane(Run);
     }
 
-    public OutputView Build { get; } = new();
-    public OutputView Run { get; } = new() { RerunsWhileRunning = true };
+    public OutputView Build { get; } = new(runs: ConsoleRuns.BuildWindow);
+    public OutputView Run { get; } = new(runs: ConsoleRuns.RunWindow) { RerunsWhileRunning = true };
 
     /// <summary>The Run window: its console, with its run's Telemetry beside it while the run collects logs and traces.</summary>
     public RunPane RunWindow { get; }

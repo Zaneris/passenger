@@ -413,9 +413,9 @@ public sealed partial class BuildRunController
     public static string ProjectsStarted(string name, IReadOnlyList<string> debugged, IReadOnlyList<string> ran, IReadOnlyList<bool> inTerminal) =>
         Started(name, debugged, ran, inTerminal).English;
 
-    /// <summary>A part's tab follows its buttons: Rerun restarts its part alone, the others running on, and Stop ends it alone.
-    /// A part over the Run window's own console (a Compose part's) is followed by that console's buttons, the window's
-    /// (<see cref="RerunConsoleAsync"/>, <see cref="StopConsole"/>), which outlive it.</summary>
+    /// <summary>A part's tab greys its Rerun while the folder is not trusted, and its end is heard. Its buttons run the Run
+    /// window's own Rerun and Stop (<see cref="RerunShownAsync"/>, <see cref="StopShown"/>) on the part whose tab is shown. A
+    /// part over the Run window's own console (a Compose part's) is followed by that console's.</summary>
     private void Follow(PartRun tab)
     {
         if (tab.Console == parts.Views.Run)
@@ -423,10 +423,40 @@ public sealed partial class BuildRunController
             return;
         }
         tab.Console.RerunRefused = Untrusted();
-        tab.Console.RerunClicked += (_, _) => IdeErrors.Observe(RestartPartAsync(tab));
-        tab.Console.StopClicked += (_, _) => tab.Stop();
         tab.Runner.Exited += (_, _) => RunningChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The console the Run window shows: its chosen part's tab's, else its own.</summary>
+    public OutputView ShownConsole => ShownOwnPart()?.Console ?? parts.Views.Run;
+
+    /// <summary>Whether the Run window shows a part's tab of a console of its own.</summary>
+    public bool ShowsPart => ShownOwnPart() is not null;
+
+    /// <summary>The Run window's own Rerun: the part whose tab it shows restarted alone, the others running on, else its
+    /// console's (<see cref="RerunConsoleAsync"/>).</summary>
+    public async Task RerunShownAsync()
+    {
+        if (ShownOwnPart() is { } part)
+        {
+            await RestartPartAsync(part);
+            return;
+        }
+        await RerunConsoleAsync();
+    }
+
+    /// <summary>The Run window's own Stop: the part whose tab it shows ended alone, else its console's (<see cref="StopConsole"/>).</summary>
+    public void StopShown()
+    {
+        if (ShownOwnPart() is { } part)
+        {
+            part.Stop();
+            return;
+        }
+        StopConsole();
+    }
+
+    /// <summary>The part whose tab the Run window shows, with a console of its own, or null.</summary>
+    private PartRun? ShownOwnPart() => parts.Views.RunWindow.ShownPart is { } shown && shown.Console != parts.Views.Run && partRuns.Contains(shown) ? shown : null;
 
     /// <summary>The Run console's own Rerun: the part of a run of several parts the Run window shows over the console (a
     /// Compose part's) restarted alone, the others running on, else Rerun.</summary>

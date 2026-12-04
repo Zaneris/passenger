@@ -298,15 +298,10 @@ public partial class MainWindow : IdeWindow
         };
         testGutter = new Testing.TestGutter(Bottom.TestTree);
         Bind(session);
-        Bottom.Build.RerunClicked += (_, _) => buildRun.Rebuild();
-        Bottom.Build.StopClicked += (_, _) => session.Builder.Stop();
-        Bottom.Run.RerunClicked += (_, _) => IdeErrors.Observe(buildRun.RerunConsoleAsync());
-        Bottom.Run.StopClicked += (_, _) => buildRun.StopConsole();
-        Bottom.Run.HotReloadClicked += (_, _) => Request(AppActions.ApplyHotReloadChanges);
-        Bottom.Run.NameKeys(AppActions.Rerun, AppActions.Stop, AppActions.ApplyHotReloadChanges);
         Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
+        Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
         AddLinks();

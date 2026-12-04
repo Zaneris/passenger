@@ -334,16 +334,20 @@ public sealed class AspireView : DockPanel, IDisposable
         if (appHostConsole.Content is OutputView previous)
         {
             previous.LinkClicked -= AppHostLinkClicked;
+            previous.ActionRequested -= AppHostAsked;
         }
         appHostConsole.Content = model.AppHostConsole;
         if (model.AppHostConsole is { } output)
         {
             output.LinkClicked += AppHostLinkClicked;
+            output.ActionRequested += AppHostAsked;
             output.Links.Folders = AppHostFolders;
         }
     }
 
     private void AppHostLinkClicked(object? sender, LinkTarget link) => LinkClicked?.Invoke(this, link);
+
+    private void AppHostAsked(object? sender, string action) => Request(action);
 
     private IReadOnlyList<string> AppHostFolders() => model.SelectedApp is { } app ? [Path.GetDirectoryName(app.AppHostPath)!] : [];
 
@@ -661,6 +665,7 @@ public sealed class AspireView : DockPanel, IDisposable
             if (appHostConsole.Content is OutputView shown)
             {
                 shown.LinkClicked -= AppHostLinkClicked;
+                shown.ActionRequested -= AppHostAsked;
             }
             appHostConsole.Content = null;
             Find.Detach();

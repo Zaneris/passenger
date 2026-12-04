@@ -29,6 +29,14 @@ public partial class MainWindow
             }));
         },
             c => NeedsAspire(c) ?? (Aspire.SelectedApp is null ? AspireWords.NoAppHostSelected : null));
+        // The AppHost whose log the window shows stopped, its services with it, as its log's Stop does.
+        Add(A.AspireStopAppHost, ActionTitles.AspireStopAppHost, ActionGroups.Aspire, _ =>
+        {
+            if (ShownAppHost() is { } app)
+            {
+                BackgroundWork.Track(session.Aspire.StopGroupAsync(app.Group));
+            }
+        }, c => NeedsAspire(c) ?? (ShownAppHost() is null ? Refusals.NothingRunning : null));
         // A resource's Debug, Attach, Run without Debugger and Profile are every run of services' (AddServiceActions).
         Add(A.AspireCommand, ActionTitles.AspireCommand, ActionGroups.Aspire, context =>
         {
@@ -123,6 +131,9 @@ public partial class MainWindow
         }, c => NeedsAspire(c) ?? (Aspire.SelectedContainerId is null ? AspireWords.NoContainerSelected
             : Aspire.SelectContainer is null ? AspireWords.ContainerSelectionUnavailable : null));
     }
+
+    /// <summary>The AppHost whose log the Aspire window shows, while it runs.</summary>
+    private AspireAppRun? ShownAppHost() => session.Aspire.Apps.FirstOrDefault(app => app.Console == Aspire.AppHostConsole && app.Runner.IsRunning);
 
     private Words? NeedsAspireResource(ActionContext context) => NeedsAspire(context) ?? (Aspire.Selection is null ? AspireWords.NoResourceSelected : null);
 

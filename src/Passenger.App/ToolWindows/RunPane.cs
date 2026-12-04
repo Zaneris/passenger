@@ -64,6 +64,7 @@ public sealed class RunPane : DockPanel
             if (part.Console != Console)
             {
                 consoles.Children.Remove(part.Console);
+                part.Console.ActionRequested -= OnPartAsked;
             }
         }
         parts.Clear();
@@ -77,6 +78,7 @@ public sealed class RunPane : DockPanel
             if (part.Console != Console)
             {
                 part.Console.IsVisible = false;
+                part.Console.ActionRequested += OnPartAsked;
                 consoles.Children.Add(part.Console);
             }
         }
@@ -108,6 +110,12 @@ public sealed class RunPane : DockPanel
         }
         Console.IsVisible = part.Console == Console;
     }
+
+    /// <summary>One of the window's actions a part's console asked for (its Rerun, its Stop), as the window's console asks
+    /// for its own.</summary>
+    public event EventHandler<string>? ActionRequested;
+
+    private void OnPartAsked(object? sender, string action) => ActionRequested?.Invoke(this, action);
 
     /// <summary>A part's tab says where it stands now.</summary>
     private void OnStateChanged(object? sender, EventArgs e)

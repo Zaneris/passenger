@@ -1004,6 +1004,14 @@
     <value>Rerun</value>
     <comment>The title of the action app.rerun, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RunWindowRerun" xml:space="preserve">
+    <value>Rerun Program in Run Window</value>
+    <comment>The title of the action app.runWindow.rerun, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RunWindowStop" xml:space="preserve">
+    <value>Stop Program in Run Window</value>
+    <comment>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="EditConfigurations" xml:space="preserve">
     <value>Edit Configurations…</value>
     <comment>The title of the action app.editConfigurations, as the menus, Find Action and its tips show it.</comment>
@@ -1103,6 +1111,10 @@
   <data name="AspireAppHostConsole" xml:space="preserve">
     <value>Show Aspire AppHost Log</value>
     <comment>The title of the action app.aspire.appHostConsole, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="AspireStopAppHost" xml:space="preserve">
+    <value>Stop Aspire AppHost</value>
+    <comment>The title of the action app.aspire.stopAppHost, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="AspireOpenLink" xml:space="preserve">
     <value>Open Aspire Resource Endpoint</value>
@@ -1616,6 +1628,10 @@
     <value>Cancel Build</value>
     <comment>The title of the action app.build.cancel, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RerunBuild" xml:space="preserve">
+    <value>Rerun Last Build</value>
+    <comment>The title of the action app.build.rerun, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="ShowExecutionPoint" xml:space="preserve">
     <value>Show Execution Point</value>
     <comment>The title of the action app.debug.showExecutionPoint, as the menus, Find Action and its tips show it.</comment>
@@ -2031,6 +2047,10 @@
   <data name="GitLogRefresh" xml:space="preserve">
     <value>Refresh Git Log</value>
     <comment>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="StashesRefresh" xml:space="preserve">
+    <value>Refresh Stashes</value>
+    <comment>The title of the action app.vcs.refreshStashes, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="IlViewerRefresh" xml:space="preserve">
     <value>Refresh Compiled Code</value>
