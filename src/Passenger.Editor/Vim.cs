@@ -159,6 +159,18 @@ public sealed partial class Vim(VimRegisters registers)
     /// key knows whether its change made a step of its own.</summary>
     private object? stepBefore;
 
+    /// <summary>Where Vim's undo and redo leave the cursor for each step of the host's undo Vim mode made, by the step
+    /// (<see cref="UndoneCaret"/>).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, UndoCursor> StepCursors = new();
+
+    /// <summary>Where the undo and redo of the change under way leave the cursor, kept by its step once it made one
+    /// (<see cref="KeepUndoLines"/>): what the command says, else where it landed [; null till either.</summary>
+    private UndoCursor? undoCursor;
+
+    /// <summary>The caret's line and column as the command under way began, in the text before it; null where it began
+    /// from several carets, whose undo puts back the host's own.</summary>
+    private UndoCursor? commandCaret;
+
     /// <summary>Set where the command under way ran as a change, which Vim's undo takes a step for whatever it changed
     /// (<see cref="VimResult.TakesStep"/>): an operator but a yank over what its motion took, a ~, r or J done, a shift
     /// of lines; a motion that fails, or an insert that types nothing, takes none.</summary>
@@ -171,6 +183,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// the step the layout makes once the host says which (<see cref="LaidOut(VimRequest, object?)"/>), whatever keys came
     /// before it.</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VimRequest, UndoLines> LayoutLines = new();
+
+    /// <summary>Where the undo and redo of the layout each = asked for leave the cursor, by the request, kept by the step the
+    /// layout makes as <see cref="LayoutLines"/> are.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VimRequest, UndoCursor> LayoutCursors = new();
 
     public Vim()
         : this(new VimRegisters())
@@ -307,6 +323,7 @@ public sealed partial class Vim(VimRegisters registers)
         pending.Clear();
         searchSaid = null;
         stepBefore = view.UndoStep;
+        BeginChange(text, selections);
         // A command Vim mode doesn't know is swallowed whole, so its keys never type into the text.
         SelectionSet? aimedFor = wantedFor;
         (jumpCarried, jumpOwed) = (jumpOwed, false);
@@ -467,6 +484,8 @@ public sealed partial class Vim(VimRegisters registers)
     {
         Mode = VimMode.Insert;
         OpenAtCarets(text, carets, view);
+        // Vim's undo of what insert mode types goes back to where it began typing.
+        undoCursor = commandCaret is null ? null : CursorOf(text, carets.Primary.Caret);
         Begin(command, how, carets, text.Length);
         RememberBlock(text, carets);
         return new VimResult(true, carets);
@@ -867,18 +886,7 @@ public sealed partial class Vim(VimRegisters registers)
             // . presses its keys on texts its edits are still making: they land once it is done.
             return;
         }
-        foreach ((char name, int number, int column) in landing)
-        {
-            if (number > VimMotions.LastLine(text, breakEnds))
-            {
-                // A mark on a line past the text's end, where a delete to the end leaves [, goes nowhere.
-                view.EraseMark(name);
-                continue;
-            }
-            LineSpan line = text.GetLine(number);
-            view.SetMark(name, (int)Math.Min(line.Start + (long)column, line.End), text);
-        }
-        landing.Clear();
+        LandMarks(text, view);
         IReadOnlyList<VimHostChange> heard = view.TakeChanges();
         KeepUndoLines(view, heard);
         if (heard.Count > 0 && ReferenceEquals(heard[^1].After, text))
@@ -902,6 +910,25 @@ public sealed partial class Vim(VimRegisters registers)
         {
             NoteNamedMarks(text, view);
         }
+    }
+
+    /// <summary>The marks the last command sets (<see cref="landing"/>) set on the text its edits made, and where its change's
+    /// undo leaves the cursor taken from its [ where the command said none.</summary>
+    private void LandMarks(TextSnapshot text, IVimView view)
+    {
+        undoCursor ??= Begun();
+        foreach ((char name, int number, int column) in landing)
+        {
+            if (number > VimMotions.LastLine(text, breakEnds))
+            {
+                // A mark on a line past the text's end, where a delete to the end leaves [, goes nowhere.
+                view.EraseMark(name);
+                continue;
+            }
+            LineSpan line = text.GetLine(number);
+            view.SetMark(name, (int)Math.Min(line.Start + (long)column, line.End), text);
+        }
+        landing.Clear();
     }
 
     /// <summary>The lowercase marks Vim's undo keeps with each step of the host's undo Vim mode made, as they stood before
@@ -1089,12 +1116,88 @@ public sealed partial class Vim(VimRegisters registers)
             {
                 StepLines.AddOrUpdate(step, lines);
             }
+            if (undoCursor is { } cursor)
+            {
+                StepCursors.AddOrUpdate(step, cursor);
+            }
             if (!heard.Any(change => change.Reason is ChangeReason.Undo or ChangeReason.Redo) && !StepMarks.TryGetValue(step, out _))
             {
                 StepMarks.AddOrUpdate(step, new KeptMarks([.. namedMarks]));
             }
         }
         undoLines = null;
+    }
+
+    /// <summary>Where Vim's undo and redo of a change leave the cursor: on <see cref="Line"/>, at <see cref="Column"/> (no
+    /// further than the line's last character); at the last line's first non-blank where the text ends above Line.</summary>
+    private sealed record UndoCursor(int Line, int Column);
+
+    /// <summary>A command begins at the carets <paramref name="selections"/>: where its change's undo leaves the cursor is
+    /// told afresh.</summary>
+    private void BeginChange(TextSnapshot text, SelectionSet selections)
+    {
+        undoCursor = null;
+        commandCaret = selections.HasMultiple ? null : CursorOf(text, selections.Primary.Caret);
+    }
+
+    private static UndoCursor CursorOf(TextSnapshot text, int offset)
+    {
+        int line = text.GetLineFromOffset(offset);
+        return new UndoCursor(line, offset - text.GetLineStart(line));
+    }
+
+    /// <summary>Where the command under way landed [, as where its change's undo leaves the cursor; null with none landed
+    /// or several carets.</summary>
+    private UndoCursor? Begun() =>
+        commandCaret is not null && landing.FindIndex(mark => mark.Name == '[') is int at and >= 0 ? new UndoCursor(landing[at].Line, landing[at].Column) : null;
+
+    /// <summary>The host's undo or redo is about to run on <paramref name="text"/> while Vim mode stands in normal mode: the
+    /// marks the last command sets landed, and what Vim's undo keeps of the step its change made (its lines, its marks,
+    /// where its cursor goes) kept by that step, as the next key would.</summary>
+    public void Undoing(TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        breakEnds = view.KeepsFinalLineBreak;
+        LandJump(text, selections, view);
+        if (replaying)
+        {
+            return;
+        }
+        LandMarks(text, view);
+        KeepUndoLines(view, []);
+    }
+
+    /// <summary>Where Vim's undo or redo leaves the cursor once the host's undo or redo made <paramref name="change"/> of
+    /// <paramref name="text"/>: as the step's change began (<see cref="UndoCursor"/>), but at the first non-blank of the
+    /// first line the change put where that line lies apart from those lines (a line or more between); null where Vim
+    /// mode made no such step, the host's own carets standing.</summary>
+    public int? UndoneCaret(VimHostChange change, TextSnapshot text, IVimView view)
+    {
+        if (change.Step is not { } step || !StepCursors.TryGetValue(step, out UndoCursor? cursor))
+        {
+            return null;
+        }
+        bool ends = view.KeepsFinalLineBreak;
+        int last = VimMotions.LastLine(text, ends);
+        (int first, int put) = (cursor.Line, cursor.Line);
+        if (change.Edits.Count > 0)
+        {
+            (first, put) = (int.MaxValue, int.MinValue);
+            foreach ((int from, int to, int _, int _) in EditLines(change, text, belowAnyLine: true))
+            {
+                (first, put) = (Math.Min(first, from), Math.Max(put, to));
+            }
+        }
+        first = Math.Clamp(first, 0, last);
+        if (cursor.Line < first - 1 || cursor.Line > Math.Max(put, first - 1) + 1)
+        {
+            return VimMotions.FirstNonBlank(text, first, ends);
+        }
+        if (cursor.Line > last)
+        {
+            return VimMotions.FirstNonBlank(text, last, ends);
+        }
+        LineSpan line = text.GetLine(cursor.Line);
+        return Settled(text, (int)Math.Min(line.Start + (long)cursor.Column, line.End), ends);
     }
 
     /// <summary>[ ] and . after the last of the host's undos or redos (<paramref name="steps"/>), as Vim's after its own: [ and
@@ -1216,6 +1319,20 @@ public sealed partial class Vim(VimRegisters registers)
         {
             StepLines.AddOrUpdate(step, lines);
             LayoutLines.Remove(request);
+        }
+        if (step is not null && LayoutCursors.TryGetValue(request, out UndoCursor? cursor))
+        {
+            StepCursors.AddOrUpdate(step, cursor);
+            LayoutCursors.Remove(request);
+        }
+    }
+
+    /// <summary>The layout = asked for in <paramref name="result"/> undone to <paramref name="from"/>, where its stretch began.</summary>
+    private void LaysOutFrom(VimResult result, TextSnapshot text, int from)
+    {
+        if (result.Request is { Kind: VimRequestKind.Reformat } layout && commandCaret is not null)
+        {
+            LayoutCursors.AddOrUpdate(layout, CursorOf(text, from));
         }
     }
 

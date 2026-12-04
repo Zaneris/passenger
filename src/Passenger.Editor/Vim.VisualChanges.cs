@@ -96,6 +96,10 @@ public sealed partial class Vim
             if (op is "J" or "gJ")
             {
                 Remember(acting);
+                // A join is undone to the stretch's start: a line's start over lines but where the cursor stands on the first.
+                int began = block ? VimMotions.OffsetAtColumn(text, top, left, tab) : mode != VimMode.VisualLine ? stretch.Low
+                    : stretch.Cursor < stretch.Anchor ? stretch.Cursor : text.GetLineStart(top);
+                undoCursor = commandCaret is null ? null : CursorOf(text, began);
                 int n = Math.Max(2, taken.Max(r => text.GetLineFromOffset(r.High)) - taken.Min(r => text.GetLineFromOffset(r.Low)) + 1);
                 SelectionSet starts = SelectionSet.Create([.. taken.Select(r => Selection.At(r.Low))], 0);
                 if (Join(text, starts, block ? Math.Max(2, bottom - top + 1) : n, view, spaced: op == "J", Options.JoinSpaces) is { } joined)
@@ -204,6 +208,11 @@ public sealed partial class Vim
                 return put;
             }
             VimResult acted = Act(acting, basic, stretches, text, carets, view, block && !lines, (top, bottom, left, right));
+            if (basic == "c" && mode == VimMode.VisualLine && bottom > top && commandCaret is not null)
+            {
+                // A change of lines is undone to its second line, in the column the cursor stood at where it stood above the stretch's start.
+                undoCursor = new UndoCursor(top + 1, stretch.Cursor < stretch.Anchor ? stretch.Cursor - text.GetLineStart(top) : 0);
+            }
             if (basic == "=" && !acted.MessageIsError)
             {
                 // = marks [ and ] at the stretch's ends: over lines from the line it began on, a block's at its top left and bottom right.
@@ -212,6 +221,7 @@ public sealed partial class Vim
                     : lines ? (VimMotions.LineOf(text, over.Anchor).Start, over.Cursor) : (over.Anchor, over.Cursor);
                 LandAt('[', text, Math.Min(from, to));
                 LandAt(']', text, Math.Max(from, to));
+                LaysOutFrom(acted, text, Math.Min(from, to));
             }
             else if (basic != "c")
             {

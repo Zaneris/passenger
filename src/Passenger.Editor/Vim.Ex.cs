@@ -22,6 +22,7 @@ public sealed partial class Vim
             Registers.LastCommand = line;
             return Asked(VimRequestKind.Commands, line);
         }
+        BeginChange(text, selections);
         return OneEx(commands.Count == 1 ? commands[0] : line, text, selections, view);
     }
 
@@ -137,12 +138,15 @@ public sealed partial class Vim
             case "m" or "mo" or "move" or "t" or "co" or "cop" or "copy":
                 return MovedOrCopied(name[0] == 'm', trimmed, first, end, caretLine, text, view);
             case "j" or "join":
+                // Undone to the range's first line in the caret's column.
+                undoCursor ??= new UndoCursor(first, selections.Primary.Caret - text.GetLineStart(caretLine));
                 // Equal ends join nothing, nor the last line: the caret goes to the range's line, in its column, j and k's kept where it stays.
                 return (bothEnds && first == end ? null : Join(text, SelectionSet.Single(text.GetLineStart(first)), Math.Max(2, end - first + 1), view, spaced: !bang, Options.JoinSpaces)) is { } joined
                     ? new VimResult(true, Edits: [OnFirstNonBlank(text, joined, first)])
                     : InColumn(text, first, selections.Primary.Caret) is var stays && stays == selections.Primary.Caret
                         ? new VimResult(true) : new VimResult(true, SelectionSet.Single(stays));
             case ">" or ">>" or ">>>" or "<" or "<<" or "<<<":
+                undoCursor ??= new UndoCursor(first, TextNavigation.IndentEnd(text, text.GetLine(first)) - text.GetLineStart(first));
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
                 VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], name[0] == '>', view, name.Length, caretAtLast: true);
                 TakenMarks(">", [shifted], text, moved, given: 0);
@@ -175,6 +179,7 @@ public sealed partial class Vim
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
         Land(text, selections, view);
+        BeginChange(text, selections);
         VimResult result = OneEx(line, text, selections, view);
         Registers.LastCommand = typed;
         return Stepped(result);
@@ -585,8 +590,9 @@ public sealed partial class Vim
         LandAt('[', only is null ? first : lastChanged, 0);
         LandAt(']', only is null ? rangeEnd : lastChanged, 0);
         LandAt('.', only is null ? firstChanged : lastChanged, 0);
-        // Vim keeps each line's substitute apart: its redo leaves . on the last line it makes again.
+        // Vim keeps each line's substitute apart: its redo leaves . on the last line it makes again, its undo the cursor at the first line's start.
         undoLines = new UndoLines(changedLines.Min(), lastLine) { RedoDot = UndoDot.Last };
+        undoCursor ??= new UndoCursor(changedLines.Min(), 0);
         Words? said = changedLines.Count > 2 ? VimWords.SubstitutionsOnLines(matched, changedLines.Count) : null;
         return new VimResult(true, Edits: [plan]) { Message = said, Highlight = SearchShown() };
     }
@@ -738,6 +744,8 @@ public sealed partial class Vim
         }
         ChangeMade? keep = lastChange;
         int at = op == "y" ? caret : text.GetLineStart(first);
+        // :d is undone to its first line's first non-blank.
+        undoCursor ??= op == "d" ? new UndoCursor(first, TextNavigation.IndentEnd(text, text.GetLine(first)) - text.GetLineStart(first)) : null;
         List<Stretch> taken = [Whole(text, first, end, text.GetLineStart(first))];
         VimResult result = Act(new Command([], 0, register, op, "line", null), op, [taken[0] with { Caret = at, Landing = at }], text, SelectionSet.Single(at), view);
         lastChange = keep;
@@ -775,6 +783,8 @@ public sealed partial class Vim
         }
         int count = end - first + 1;
         int landed = move && below >= end ? below : below + count;
+        // A copy or a move is undone where the caret stood, as a put.
+        undoCursor ??= commandCaret;
         if (move && (below == end || below == first - 1))
         {
             return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));

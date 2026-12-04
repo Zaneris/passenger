@@ -289,6 +289,8 @@ public sealed partial class Vim
             case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM" or "zm" or "zr" or "zx" or "zX":
                 return Folding(command, text, selections, view, aims);
             case "gJ":
+                // Vim's undo of a join, a put or an opened line goes back to the caret it began from.
+                undoCursor = commandCaret;
                 return Joined(command, Join(text, selections, n, view, spaced: false), text, selections);
             case "R":
                 return EnterReplace(command, text, selections, view);
@@ -340,6 +342,7 @@ public sealed partial class Vim
             case "A":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A", view);
             case "o" or "O":
+                undoCursor = commandCaret;
                 // A closed fold is one line: o opens below the last line it hides, O above the line it shows on.
                 SelectionSet opening = selections.With(s => Shown(text.GetLineFromOffset(s.Caret)) is var (first, last) && last > first
                     ? Selection.At(command.Name == "o" ? text.GetLine(last).End : text.GetLineStart(first)) : s);
@@ -355,6 +358,7 @@ public sealed partial class Vim
             case "u":
                 return new VimResult(true, Action: EditorActions.Undo, Repeat: Math.Min(n, MostRepeated));
             case "p" or "P" or "gp" or "gP":
+                undoCursor = commandCaret;
                 return Put(command, text, selections, view);
             case ".":
                 againToEnd = aims is { Length: > 0 } aimed && aimed.All(a => a == int.MaxValue);
@@ -382,8 +386,10 @@ public sealed partial class Vim
                 }
                 return Changed(command, replaced);
             case "J":
+                undoCursor = commandCaret;
                 return Joined(command, Join(text, selections, n, view, spaced: true, Options.JoinSpaces), text, selections);
             case "~":
+                undoCursor = commandCaret;
                 return Changed(command, Toggle(text, selections, n));
         }
         return MoveTo(command, text, selections, view);
@@ -399,7 +405,8 @@ public sealed partial class Vim
 
     /// <summary>J or gJ done. Lines joined are kept for . as a count of that many, fewer than asked where the text ended
     /// first; on the last line, with nothing below to join, a count past two takes each caret to its line's start (but
-    /// for such a J made again by . with no count) and is kept for . without its count, as J alone, and any smaller count fails.</summary>
+    /// for such a J made again by . with no count), a step of undo of nothing, and is kept for . without its count, as J
+    /// alone, and any smaller count fails.</summary>
     private VimResult Joined(Command command, EditPlan? plan, TextSnapshot text, SelectionSet selections)
     {
         int asked = Math.Max(command.Count, 2);
@@ -419,6 +426,8 @@ public sealed partial class Vim
             return VimResult.Held;
         }
         bool stays = replaying && !replayingCounted && lastChange is { JoinedNothing: true };
+        // Joining nothing is a change of nothing, a step of undo all the same.
+        stepTaken = true;
         Remember(command with { Count = 0 });
         lastChange = lastChange is null ? null : lastChange with { JoinedNothing = true };
         return new VimResult(true, stays ? selections : selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).Start)));

@@ -455,6 +455,12 @@ public sealed partial class Vim
         }
         string second = at + 1 < pending.Count ? pending[at + 1] : string.Empty;
         pending.Clear();
+        if (!replaying)
+        {
+            // An operator's change begins from the cursor the stretch ends at.
+            undoCursor = null;
+            commandCaret = regions.Count == 1 ? CursorOf(text, regions[0].Cursor) : null;
+        }
         switch (first)
         {
             case "v" or "V" or VimKeys.CtrlV:

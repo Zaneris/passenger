@@ -69,12 +69,18 @@ public sealed partial class Vim
         {
             TakenMarks(op, stretches, text, acted);
         }
+        if (op is "g~" or "gu" or "gU" && stretches is [{ Lines: true } cased] && commandCaret is not null)
+        {
+            // A change of case over lines is undone to the column it began in, as a delete over them.
+            undoCursor = new UndoCursor(cased.First, Math.Max(0, cased.Landing - text.GetLineStart(cased.First)));
+        }
         if (op == "=" && !acted.MessageIsError && Unforced(command, op, text, selections.Primary.Caret, view) is ({ } from, { } to))
         {
             // = marks [ and ] where its motion, object or doubled operator began and ended, before the force turns it.
             (int low, int high) = (Math.Min(from, to.Offset), Math.Max(from, to.Offset));
             LandAt('[', text, low);
             LandAt(']', text, ForcedExclusiveEnd(command, to.Kind, text, low, high));
+            LaysOutFrom(acted, text, low);
         }
         return acted;
     }
@@ -442,8 +448,9 @@ public sealed partial class Vim
         bool lines = merged.Any(s => s.Lines);
         if (merged is [{ Lines: true } over] && over.Last > over.First && selections.Count == 1)
         {
-            // Vim keeps a change of lines as their delete and the first line's change: undo leaves . on the second, redo ] past what was typed.
+            // Vim keeps a change of lines as their delete and the first line's change: undo leaves . on the second, redo ] past what was typed, and the cursor on the second in the column the stretch began.
             undoLines = new UndoLines(over.First, over.Last) { UndoDot = UndoDot.Next, RedoPast = 1 };
+            undoCursor = new UndoCursor(over.First + 1, Math.Max(0, over.Landing - text.GetLineStart(over.First)));
         }
         else if (merged is [{ Lines: false } across] && UndoBottom(text, merged) > across.First && selections.Count == 1)
         {
@@ -545,6 +552,8 @@ public sealed partial class Vim
     private VimResult Wrap(bool stay, TextSnapshot text, SelectionSet selections, List<Stretch> stretches, IVimView view)
     {
         int width = Options.TextWidth > 0 ? Options.TextWidth : view.LineLength > 0 ? view.LineLength : VimWrapping.DefaultWidth;
+        // Wrapping is undone to where the caret stood as gq or gw was pressed.
+        undoCursor = commandCaret;
         VimWrapping.Wrapped wrapped = VimWrapping.Wrap(text, LinesOf(stretches), width, view.Indent, view.LineEnding, view.LineComment, Options.JoinSpaces);
         IReadOnlyList<TextEdit> edits = wrapped.Edits;
         TextSnapshot after = text.Apply(edits);

@@ -666,6 +666,16 @@ public sealed partial class VimTests
         // A counted u takes each step's marks in turn: ' set by each, a mark on a line any step takes away gone.
         Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "xjxG$2u``"),
         Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "oab<Esc>maoc<Esc>2u`a"),
+        // u and CTRL-R leave the cursor where the change began: dd at its first non-blank, an opened line's redo on the line above, a change of lines on its second, a copy far below at its first non-blank.
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "ddu"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "oab<Esc>u<C-r>"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "2ccX<Esc>u"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, ":1t$<CR>u"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, ":2,3d<CR>u<C-r>"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jvkgqu"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "Gk:t0<CR>u<C-r>"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "oab<Esc>uG$``<C-r>``"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "ddumA<C-r>`A"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1219,7 +1229,7 @@ public sealed partial class VimTests
             for (int done = 0; result.Action is EditorActions.Undo or EditorActions.Redo && done < result.Repeat; done++)
             {
                 // The host's undo and redo, as an editor's, which puts back the carets the step began from.
-                if ((result.Action == EditorActions.Undo ? view.Undo(carets.Primary.Caret) : view.Redo(carets.Primary.Caret)) is not { } undone)
+                if ((result.Action == EditorActions.Undo ? view.Undo(carets.Primary.Caret, vim) : view.Redo(carets.Primary.Caret, vim)) is not { } undone)
                 {
                     break;
                 }

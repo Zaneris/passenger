@@ -137,15 +137,24 @@ public sealed partial class CodeEditor
             case EditorActions.Undo or EditorActions.Redo:
                 bool redo = action == EditorActions.Redo;
                 bool own = followingVim || vim is not { Mode: VimMode.Normal };
+                if (!own)
+                {
+                    vim?.Undoing(document.Snapshot, selections, VimView);
+                }
                 vimView?.Undoing(selections.Primary.Caret);
                 SelectionSet? carets = redo ? document.Redo() : document.Undo();
                 if (carets is not null)
                 {
-                    SetSelectionsQuietly(carets);
                     if (ReferenceEquals(text, document.Snapshot))
                     {
                         vimView?.HeardUnchanged(redo ? ChangeReason.Redo : ChangeReason.Undo, own);
                     }
+                    if (!own && vimView?.Change is { } change && vim?.UndoneCaret(change, document.Snapshot, VimView) is int at)
+                    {
+                        // In normal mode the caret goes where Vim's undo and redo leave the cursor.
+                        carets = SelectionSet.Single(at);
+                    }
+                    SetSelectionsQuietly(carets);
                 }
                 vimView?.Undone(carets?.Primary.Caret);
                 if (!own)

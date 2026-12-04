@@ -27,7 +27,7 @@ public sealed class VimModeTests : IDisposable
     [AvaloniaFact]
     public void Vim_mode_takes_its_keys_in_the_window_and_its_changes_are_the_windows_own() => Cases.All(
         ("normal mode's keys move and delete, only insert mode types, and the status bar says the mode", Vim_mode_takes_normal_modes_keys_types_only_in_insert_mode_and_says_its_mode),
-        ("an insert session is one step of undo, undo leaves the caret on a character, undo and redo mark [ ] as Vim's, and a change of nothing is a step, = that lays out nothing too",
+        ("an insert session is one step of undo, undo and redo leave the caret where Vim's leave the cursor and mark [ ] as Vim's, and a change of nothing is a step, = that lays out nothing too",
             An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
@@ -255,8 +255,9 @@ public sealed class VimModeTests : IDisposable
     }
 
     /// <summary>What insert mode types, Enter and Backspace included, is one step of undo however long it took, from the
-    /// key that began it (o opening its line too) to Escape; the caret undo puts back stands on a character; a change of
-    /// nothing is a step of its own, and u and CTRL-R say what they took back or made again as Vim's do.</summary>
+    /// key that began it (o opening its line too) to Escape; the caret undo puts back stands where Vim's undo leaves the
+    /// cursor, u's and the window's own alike; a change of nothing is a step of its own, and u and CTRL-R say what they took
+    /// back or made again as Vim's do.</summary>
     private void An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character()
     {
         (MainWindow window, CodeEditor editor) = Open("alpha\nomega\n");
@@ -307,6 +308,17 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
             Keys(window, "`a");
             Assert.Equal("E20: Mark not set", StatusWords(window));
+            // u and the window's own undo and redo leave the caret where Vim's leave the cursor: a line's delete at its first non-blank, an opened line's redo on the line above.
+            Keys(window, "gg2|ddu");
+            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Keys(window, "gg2|dd");
+            Ui.Press(window, "meta Z");
+            Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
+            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Keys(window, "gg3|oX<Esc>u");
+            Ui.Press(window, "control R");
+            Ui.WaitFor(() => Text(editor) == "alpha\nX\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
+            Assert.Equal(("NORMAL", "1:3"), Status(window));
             // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
             string xml = Path.Combine(folder, "Two.xml");
             File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");

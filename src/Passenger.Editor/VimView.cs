@@ -189,12 +189,12 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>The host's undo from a caret: the last step of the history taken back, the folds and marks carried through it
     /// as an editor carries them, and the change given to Vim mode at its next key with the marks and caret as it began
-    /// (<see cref="TakeChanges"/>); the text it leaves and the carets it puts back, as an editor's, null where there is
-    /// nothing to undo or no history is held.</summary>
-    public (TextSnapshot Text, SelectionSet Carets)? Undo(int caret) => Took(redo: false, caret);
+    /// (<see cref="TakeChanges"/>); the text it leaves and the carets it puts back, as an editor's (where <paramref name="vim"/>
+    /// stands in normal mode, where it leaves its cursor), null where there is nothing to undo or no history is held.</summary>
+    public (TextSnapshot Text, SelectionSet Carets)? Undo(int caret, Vim? vim = null) => Took(redo: false, caret, vim);
 
     /// <summary>The host's redo, as <see cref="Undo"/> is.</summary>
-    public (TextSnapshot Text, SelectionSet Carets)? Redo(int caret) => Took(redo: true, caret);
+    public (TextSnapshot Text, SelectionSet Carets)? Redo(int caret, Vim? vim = null) => Took(redo: true, caret, vim);
 
     /// <summary>A change the host makes apart from Vim mode's keys (the lines = asked laid out), a step of the history, given
     /// to Vim mode at its next key as an editor's is; the text it makes.</summary>
@@ -214,12 +214,13 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         return held.Text.Snapshot;
     }
 
-    private (TextSnapshot Text, SelectionSet Carets)? Took(bool redo, int caret)
+    private (TextSnapshot Text, SelectionSet Carets)? Took(bool redo, int caret, Vim? vim)
     {
         if (marked is not { } held)
         {
             return null;
         }
+        vim?.Undoing(held.Text.Snapshot, SelectionSet.Single(caret), this);
         (IReadOnlyList<(char Name, int Offset)> Marks, int Caret) began = (held.Marks.All(held.Text.Snapshot), caret);
         SelectionSet? done = null;
         DocumentChangedEventArgs? change = Heard(held.Text, () => done = redo ? held.Text.Redo() : held.Text.Undo());
@@ -240,6 +241,10 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
                 Marks = began.Marks,
                 CaretBefore = began.Caret,
             });
+        }
+        if (vim?.UndoneCaret(hostChanges[^1], held.Text.Snapshot, this) is int at)
+        {
+            done = SelectionSet.Single(at);
         }
         hostChanges[^1] = hostChanges[^1] with { CaretAfter = done.Primary.Caret };
         return (held.Text.Snapshot, done);
