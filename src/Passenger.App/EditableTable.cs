@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -10,7 +11,7 @@ namespace Passenger.App;
 /// one look in every dialog: framed on the list's ground, its column titles over its rows, each row ruled under it
 /// (<see cref="Ruled"/>), and where it has no rows a muted line saying why in their place (<see cref="SayInstead"/>).
 /// <see cref="Changed"/> is raised for each edit a person makes, never for rows the code sets (<see cref="Setting"/>), a
-/// row's text box heard through <see cref="TypedText.Hear"/>.</summary>
+/// row's text box heard through <see cref="TypedText.Hear"/>, and a row taken out by its × (<see cref="Remover"/>).</summary>
 public abstract class EditableTable : Border
 {
     private readonly ColumnTitles titles;
@@ -76,4 +77,14 @@ public abstract class EditableTable : Border
 
     /// <summary>A row of the cells given, in the titles' columns, ruled under it.</summary>
     protected Border Ruled(params Control[] cells) => titles.Ruled(cells);
+
+    /// <summary>A row's × that takes it out, as every table edited in place has one: a glyph's button, its tip and name
+    /// saying what it does, which the keys reach as they reach the row's fields.</summary>
+    protected static Button Remover(Words tip)
+    {
+        Button remove = ToolButtons.Glyph(IconKeys.Close, tip);
+        remove.Focusable = true;
+        remove.VerticalAlignment = VerticalAlignment.Center;
+        return remove;
+    }
 }

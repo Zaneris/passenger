@@ -8,9 +8,10 @@ using Passenger.Editor;
 namespace Passenger.App.Settings;
 
 /// <summary>Appearance's themes: the theme and the code colour scheme, each chosen from every source's (<see
-/// cref="ThemePicker"/>), and the sources themselves: Passenger's themes repository, listed always, and those the person
-/// adds (a folder, a GitHub repository or an address), each read before it is added, one refused saying why and changing
-/// nothing; Remove takes one back, and Refresh reads every source again, taking the newer copy of each theme kept from it.</summary>
+/// cref="ThemePicker"/>), and the sources themselves (<see cref="ListTable"/>): Passenger's themes repository, listed always,
+/// its × greyed, and those the person adds (a folder, a GitHub repository or an address), each read before it is added, one refused saying
+/// why and changing nothing; a row's × takes one back, and Refresh reads every source again, taking the newer copy of each
+/// theme kept from it.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>The theme's drop-down and Add from File.</summary>
@@ -22,8 +23,8 @@ public sealed partial class SettingsDialog
     /// <summary>The explorer of VS Code colour themes from Open VSX.</summary>
     public ThemeExplorer ThemeExplorer { get; private set; } = null!;
 
-    /// <summary>The theme sources listed: Passenger's themes repository, then the person's.</summary>
-    public ListBox ThemeSourceList { get; } = new() { Classes = { StyleClasses.Tree }, Height = 96 };
+    /// <summary>The theme sources listed: Passenger's themes repository, then the person's, each with its ×.</summary>
+    public ListTable ThemeSources { get; } = new(SettingsWords.SourceColumn, SettingsWords.Remove);
 
     /// <summary>Where a source to add is written.</summary>
     public TextBox ThemeSourceBox { get; } = new()
@@ -32,8 +33,6 @@ public sealed partial class SettingsDialog
     };
 
     public Button AddThemeSourceButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Add };
-
-    public Button RemoveThemeSourceButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove };
 
     public Button RefreshThemesButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Refresh };
 
@@ -47,21 +46,11 @@ public sealed partial class SettingsDialog
         ThemeExplorer.Under(ThemePicker.Box, ThemePicker.AddFile);
         Add(Appearance, SettingsWords.VsCodeThemesLabel, ThemeExplorer, SettingsWords.VsCodeThemesWords, SettingsWords.VsCodeThemesNote);
 
-        void List()
+        void List() => ThemeSources.Set([(ThemeSource.Repository.Shown.Shown, Refusals.ThemesRepositoryAlways)], Working.ThemeSources);
+        ThemeSources.Changed += (_, _) =>
         {
-            ThemeSourceList.ItemsSource = (string[])[ThemeSource.Repository.Shown.Shown, .. Working.ThemeSources];
-            GreyRemoveSource();
-        }
-        void GreyRemoveSource() => ToolButtons.Grey(RemoveThemeSourceButton, ThemeSourceList.SelectedIndex > 0 ? null : Refusals.NoRowChosen);
-        ThemeSourceList.SelectionChanged += (_, _) => GreyRemoveSource();
-        RemoveThemeSourceButton.Click += (_, _) =>
-        {
-            if (ThemeSourceList.SelectedIndex > 0 && ThemeSourceList.SelectedItem is string source)
-            {
-                Change(s => s with { ThemeSources = [.. s.ThemeSources.Where(t => t != source)] });
-                List();
-                Sources();
-            }
+            Change(s => s with { ThemeSources = [.. ThemeSources.Names] });
+            Sources();
         };
         AddThemeSourceButton.Click += (_, _) => IdeErrors.Observe(AddSourceAsync());
         ThemeSourceBox.KeyDown += (_, e) =>
@@ -73,7 +62,7 @@ public sealed partial class SettingsDialog
             }
         };
         RefreshThemesButton.Click += (_, _) => IdeErrors.Observe(RefreshThemesAsync());
-        ShownWords.Set(ThemeSourceList, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.ThemeSourcesLabel);
+        ShownWords.Set(ThemeSources, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.ThemeSourcesLabel);
         ShownWords.Set(ThemeSourceBox, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.ThemeSourceToAdd);
         List();
         StackPanel sources = new()
@@ -82,9 +71,9 @@ public sealed partial class SettingsDialog
             MaxWidth = OptionRow.EditorWidth,
             Children =
             {
-                new Border { Classes = { StyleClasses.Framed }, Child = ThemeSourceList },
+                ThemeSources,
                 new NarrowingField(ThemeSourceBox, AddThemeSourceButton),
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { RemoveThemeSourceButton, RefreshThemesButton } },
+                RefreshThemesButton,
                 ThemeSourceWords,
             },
         };

@@ -10,18 +10,15 @@ using Passenger.Editor;
 namespace Passenger.App.Settings;
 
 /// <summary>The Agents page: Enable MCP Server, the folders agents join unasked (each Always for this folder the
-/// window's question kept, each taken back by Remove), and how to set up each agent with this copy of Passenger, its
-/// own path in every command and configuration, each with a Copy button.</summary>
+/// window's question kept, each taken back by its row's ×, <see cref="ListTable"/>), and how to set up each agent with this
+/// copy of Passenger, its own path in every command and configuration, each with a Copy button.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>The agents' setups the page shows, by their headings, in its order.</summary>
     public IReadOnlyList<(string Heading, string Text)> AgentSetups { get; private set; } = [];
 
-    /// <summary>The folders agents join unasked, as the page's list shows them.</summary>
-    public ListBox AgentFolderList { get; } = new() { Classes = { StyleClasses.Tree }, Height = 96 };
-
-    /// <summary>Takes the folder chosen in <see cref="AgentFolderList"/> off it.</summary>
-    public Button RemoveAgentFolderButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Remove };
+    /// <summary>The folders agents join unasked, as the page's table shows them, each with its ×.</summary>
+    public ListTable AgentFolders { get; } = new(SettingsWords.FolderColumn, SettingsWords.Remove, SettingsWords.NoAgentFolders);
 
     /// <summary>Each setup's Copy button, by its heading.</summary>
     public IReadOnlyDictionary<string, CopyButton> CopyButtons => copyButtons;
@@ -35,35 +32,11 @@ public sealed partial class SettingsDialog
     {
         Add(Declared.McpServer);
 
-        EmptyState none = new(SettingsWords.NoAgentFolders);
-        void List()
-        {
-            AgentFolderList.ItemsSource = Working.AgentFolders.ToArray();
-            none.IsVisible = Working.AgentFolders.Count == 0;
-            GreyRemoveFolder();
-        }
-        void GreyRemoveFolder() => ToolButtons.Grey(RemoveAgentFolderButton, AgentFolderList.SelectedItem is null ? Refusals.NoRowChosen : null);
-        AgentFolderList.SelectionChanged += (_, _) => GreyRemoveFolder();
-        RemoveAgentFolderButton.Click += (_, _) =>
-        {
-            if (AgentFolderList.SelectedItem is string folder)
-            {
-                Change(s => s with { AgentFolders = [.. s.AgentFolders.Where(f => f != folder)] });
-                List();
-            }
-        };
-        List();
-        StackPanel folders = new()
-        {
-            Spacing = Gaps.Small,
-            MaxWidth = OptionRow.EditorWidth,
-            Children =
-            {
-                new Border { Classes = { StyleClasses.Framed }, Child = new Panel { Children = { AgentFolderList, none } } },
-                RemoveAgentFolderButton,
-            },
-        };
-        Add(AgentsPage, SettingsWords.AgentFoldersLabel, folders, SettingsWords.AgentFoldersWords(SettingsWords.McpWords), SettingsWords.AgentFoldersNote);
+        AgentFolders.Set([], Working.AgentFolders);
+        AgentFolders.Changed += (_, _) => Change(s => s with { AgentFolders = [.. AgentFolders.Names] });
+        ShownWords.Set(AgentFolders, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.AgentFoldersLabel);
+        Add(AgentsPage, SettingsWords.AgentFoldersLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { AgentFolders } },
+            SettingsWords.AgentFoldersWords(SettingsWords.McpWords), SettingsWords.AgentFoldersNote);
 
         Control heading = Column(new StackPanel
         {

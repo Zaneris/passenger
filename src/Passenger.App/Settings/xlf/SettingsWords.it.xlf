@@ -3075,7 +3075,7 @@
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Rimuovi</target>
-        <note>Settings: a button that takes the chosen item off its list (Agents' folders, theme sources).</note>
+        <note>Settings: the tip and name of a row's × that takes it off its list (Agents' folders, theme sources).</note>
       </trans-unit>
       <trans-unit id="NoAgentFolders">
         <source>None: a window asks before it lets an agent in</source>
@@ -3462,7 +3462,12 @@
       <trans-unit id="FolderColumn">
         <source>Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">Cartella</target>
-        <note>Settings | Trusted Folders: the title of the table's column of folders.</note>
+        <note>Settings | Trusted Folders, and Agents' folders agents join unasked: the title of the table's column of folders.</note>
+      </trans-unit>
+      <trans-unit id="SourceColumn">
+        <source>Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Origine</target>
+        <note>Settings | Appearance | Theme sources: the title of the table's column of sources (a folder, a GitHub repository or an address).</note>
       </trans-unit>
       <trans-unit id="TrustedColumn">
         <source>Trusted</source>

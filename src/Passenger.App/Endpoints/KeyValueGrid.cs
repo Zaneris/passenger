@@ -59,8 +59,7 @@ public sealed class KeyValueGrid : EditableTable
         CheckBox check = new() { IsChecked = on, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
         TextBox keyBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = key };
         TextBox valueBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = value };
-        Button remove = ToolButtons.Glyph(IconKeys.Close, EndpointWords.Remove);
-        remove.VerticalAlignment = VerticalAlignment.Center;
+        Button remove = Remover(EndpointWords.Remove);
         Border view = Ruled(check, keyBox, valueBox, remove);
         Row row = new(check, keyBox, valueBox, remove, view);
         rows.Add(row);

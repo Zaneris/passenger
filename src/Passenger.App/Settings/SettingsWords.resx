@@ -2470,7 +2470,7 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
-    <comment>Settings: a button that takes the chosen item off its list (Agents' folders, theme sources).</comment>
+    <comment>Settings: the tip and name of a row's × that takes it off its list (Agents' folders, theme sources).</comment>
   </data>
   <data name="NoAgentFolders" xml:space="preserve">
     <value>None: a window asks before it lets an agent in</value>
@@ -2779,7 +2779,11 @@
   </data>
   <data name="FolderColumn" xml:space="preserve">
     <value>Folder</value>
-    <comment>Settings | Trusted Folders: the title of the table's column of folders.</comment>
+    <comment>Settings | Trusted Folders, and Agents' folders agents join unasked: the title of the table's column of folders.</comment>
+  </data>
+  <data name="SourceColumn" xml:space="preserve">
+    <value>Source</value>
+    <comment>Settings | Appearance | Theme sources: the title of the table's column of sources (a folder, a GitHub repository or an address).</comment>
   </data>
   <data name="TrustedColumn" xml:space="preserve">
     <value>Trusted</value>

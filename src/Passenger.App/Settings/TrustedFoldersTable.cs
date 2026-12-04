@@ -60,8 +60,7 @@ public sealed class TrustedFoldersTable : EditableTable
         Avalonia.Automation.AutomationProperties.SetLabeledBy(box, name);
         box.HorizontalAlignment = HorizontalAlignment.Center;
         ShownWords.Set(box, ToolTip.TipProperty, SettingsWords.TrustedTip);
-        Button forget = ToolButtons.Glyph(IconKeys.Close, SettingsWords.ForgetTip);
-        forget.VerticalAlignment = VerticalAlignment.Center;
+        Button forget = Remover(SettingsWords.ForgetTip);
         Border view = Ruled(name, box, forget);
         Row row = new(folder, box, forget, view);
         rows.Add(row);

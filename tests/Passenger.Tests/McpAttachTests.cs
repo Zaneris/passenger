@@ -229,11 +229,10 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             SettingsDialog taking = DialogButtonsTests.Check(third.ShowSettings());
             taking.Page = SettingsDialog.AgentsPage;
             Ui.Settle();
-            Assert.Equal([PathNames.Canonical(wanted)], taking.AgentFolderList.Items.OfType<string>());
-            Assert.False(taking.RemoveAgentFolderButton.IsEnabled, "Remove was offered with no folder chosen");
-            taking.AgentFolderList.SelectedIndex = 0;
-            Ui.Click(taking.RemoveAgentFolderButton, settle: false);
-            Assert.Empty(taking.AgentFolderList.Items.OfType<string>());
+            Assert.Equal([PathNames.Canonical(wanted)], taking.AgentFolders.Names);
+            Ui.Click(taking.AgentFolders.Of(PathNames.Canonical(wanted))!.Remove!, settle: false);
+            Assert.True(taking.AgentFolders.Rows.Count == 0 && taking.AgentFolders.Said == SettingsWords.NoAgentFolders.English,
+                $"The folder's × left the table listing {string.Join(", ", taking.AgentFolders.Names)} and saying '{taking.AgentFolders.Said}'");
             taking.Ok();
             Ui.Settle();
             Assert.False(third.AlwaysLetsAgentsIn, "The folder taken back still lets agents in unasked");
@@ -1068,7 +1067,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         {
             dialog.Page = SettingsDialog.AgentsPage;
             Ui.Settle();
-            Assert.Equal([PathNames.Canonical(taken)], dialog.AgentFolderList.Items.OfType<string>());
+            Assert.Equal([PathNames.Canonical(taken)], dialog.AgentFolders.Names);
 
             Task<JsonElement> letIn = Waiting.Apart(() => Call(client, McpTools.Workspace));
             AgentAdmissionDialog asked = Admission(asking, "the other window to ask whether the agent may work there");
@@ -1077,8 +1076,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             Await(letIn, "the call let in always");
             Assert.True(asking.AlwaysLetsAgentsIn, "Always for this folder did not keep the folder");
 
-            dialog.AgentFolderList.SelectedIndex = 0;
-            Ui.Click(dialog.RemoveAgentFolderButton, settle: false);
+            Ui.Click(dialog.AgentFolders.Of(PathNames.Canonical(taken))!.Remove!, settle: false);
             dialog.Ok();
             Ui.Settle();
             Assert.False(settingsWindow.AlwaysLetsAgentsIn, "The folder Settings took back still lets agents in unasked");

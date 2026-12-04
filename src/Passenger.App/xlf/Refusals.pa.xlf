@@ -1142,6 +1142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟੇਬਲ ਦੀ ਦੁਬਾਰਾ ਕਰਨ ਲਈ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ</target>
         <note>A table's Redo with no change of it taken back.</note>
       </trans-unit>
+      <trans-unit id="ThemesRepositoryAlways">
+        <source>Passenger's own themes repository is always a source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੀ ਆਪਣੀ ਥੀਮ ਰਿਪੋਜ਼ਟਰੀ ਹਮੇਸ਼ਾ ਇੱਕ ਸਰੋਤ ਹੈ</target>
+        <note>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਇੱਕ ਕਤਾਰ ਚੁਣੋ</target>

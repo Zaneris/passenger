@@ -114,7 +114,7 @@ public sealed class ThemeSourcesTests : IDisposable
             Ui.Settle();
             string added = PathNames.Canonical(source);
             Assert.True(dialog.Working.ThemeSources.SequenceEqual([added]), $"The folder is not the source added: {dialog.ThemeSourceWords.Text}");
-            Assert.Equal([ThemeSource.RepositoryName, added], dialog.ThemeSourceList.Items.Cast<string>());
+            Assert.Equal([ThemeSource.RepositoryName, added], dialog.ThemeSources.Rows.Select(r => r.Name));
 
             ThemePicker picker = dialog.ThemePicker;
             picker.Box.IsDropDownOpen = true;
@@ -145,6 +145,11 @@ public sealed class ThemeSourcesTests : IDisposable
             Ui.Click(dialog.RefreshThemesButton);
             Ui.WaitFor(() => dialog.ThemeSourceWords.Text == "1 kept theme taken anew from its source", () => $"Refresh to take the newer Phosphor, where it says {dialog.ThemeSourceWords.Text}");
             Assert.Equal(newer, Drawn(window));
+
+            // A source's × takes it off the table as every Settings list is edited, Passenger's own kept, its × greyed.
+            Ui.Click(dialog.ThemeSources.Of(added)!.Remove!);
+            Assert.True(dialog.Working.ThemeSources.Count == 0 && dialog.ThemeSources.Rows is [{ Kept: true, Remove.IsEnabled: false } repository] && repository.Name == ThemeSource.RepositoryName,
+                $"The source's × left {string.Join(", ", dialog.Working.ThemeSources)} kept and the table listing {string.Join(", ", dialog.ThemeSources.Rows.Select(r => r.Name))}");
             dialog.Close();
 
             // Its source gone, the theme draws from the copy kept.

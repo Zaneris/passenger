@@ -923,6 +923,10 @@
     <value>No change of this table to redo</value>
     <comment>A table's Redo with no change of it taken back.</comment>
   </data>
+  <data name="ThemesRepositoryAlways" xml:space="preserve">
+    <value>Passenger's own themes repository is always a source</value>
+    <comment>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</comment>
+  </data>
   <data name="NoRowChosen" xml:space="preserve">
     <value>Choose a row first</value>
     <comment>Delete Rows with no row chosen in a table that may change.</comment>

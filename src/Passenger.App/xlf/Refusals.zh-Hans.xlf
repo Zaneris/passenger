@@ -1142,6 +1142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">此表没有可重做的更改</target>
         <note>A table's Redo with no change of it taken back.</note>
       </trans-unit>
+      <trans-unit id="ThemesRepositoryAlways">
+        <source>Passenger's own themes repository is always a source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自己的主题仓库始终是一个源</target>
+        <note>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">请先选择一行</target>
