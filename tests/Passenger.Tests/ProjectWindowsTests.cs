@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
+using Passenger.App.Explorer;
 using Passenger.App.Navigation;
 using Passenger.App.Run;
 using Passenger.App.Settings;
@@ -66,10 +67,11 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
 
         Assert.Equal([first, second], PassengerApp.Windows);
         Assert.Equal((PathNames.Canonical(alpha), PathNames.Canonical(beta)), (first.Folder, second.Folder));
-        Assert.True(first.ExplorerView.Tree.Rows.Any(r => r.Name == "Alpha.csproj") && !first.ExplorerView.Tree.Rows.Any(r => r.Name == "Beta.csproj"),
-            $"The first window's Explorer does not show its own project alone: [{string.Join(", ", first.ExplorerView.Tree.Rows.Select(r => r.Name))}]");
-        Assert.True(second.ExplorerView.Tree.Rows.Any(r => r.Name == "Beta.csproj") && !second.ExplorerView.Tree.Rows.Any(r => r.Name == "Alpha.csproj"),
-            $"The second window's Explorer does not show its own project alone: [{string.Join(", ", second.ExplorerView.Tree.Rows.Select(r => r.Name))}]");
+        // Each folder of one project alone opens as that project, its row the Explorer's top.
+        Assert.True(first.ExplorerView.Tree.Rows is [{ Kind: NodeKind.Project, Name: "Alpha" }, ..] && !first.ExplorerView.Tree.Rows.Any(r => r.Name.StartsWith("Beta", StringComparison.Ordinal)),
+            $"The first window's Explorer does not show its own project alone: [{string.Join(", ", first.ExplorerView.Tree.Rows.Select(r => $"{r.Kind} {r.Name}"))}]");
+        Assert.True(second.ExplorerView.Tree.Rows is [{ Kind: NodeKind.Project, Name: "Beta" }, ..] && !second.ExplorerView.Tree.Rows.Any(r => r.Name.StartsWith("Alpha", StringComparison.Ordinal)),
+            $"The second window's Explorer does not show its own project alone: [{string.Join(", ", second.ExplorerView.Tree.Rows.Select(r => $"{r.Kind} {r.Name}"))}]");
 
         Lsp.RoslynSession alphaServer = first.CSharpService?.Session ?? throw new InvalidOperationException($"No language server for the first window: {first.CSharpService?.State}");
         Lsp.RoslynSession betaServer = second.CSharpService?.Session ?? throw new InvalidOperationException($"No language server for the second window: {second.CSharpService?.State}");

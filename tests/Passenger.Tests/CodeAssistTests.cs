@@ -2063,15 +2063,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         string messy = project.PathOf("Messy.cs");
         string messyBefore = File.ReadAllText(messy);
-        // A folder of a project and no solution shows its files: the project's file stands for it.
-        Passenger.App.Explorer.ExplorerNode sample = ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.File);
+        // The folder of Sample.csproj alone opens as that project, whose row heads the Explorer's project view.
+        Passenger.App.Explorer.ExplorerNode sample = ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.Project);
         Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
         Ui.WaitFor(() => window.Status?.StartsWith("Code Cleanup changed", StringComparison.Ordinal) == true, () => $"the project's cleanup; the status says '{window.Status}'");
         string cleaned = File.ReadAllText(messy);
         Assert.True(cleaned.StartsWith("using System;\nusing System.Collections.Generic;\n", StringComparison.Ordinal) && !cleaned.Contains("System.Text", StringComparison.Ordinal)
             && cleaned.Contains("\n        return names.Count;\n", StringComparison.Ordinal) && File.ReadAllText(spaced) == SpacedLaid && shown.Text.Snapshot.ToString() == CrookedLaid,
             $"Code Cleanup over Sample ({window.Status}) left Messy.cs as:\n{cleaned}\nSpaced.cs as:\n{File.ReadAllText(spaced)}\nand Crooked.cs as:\n{shown.Text.Snapshot}");
-        Ui.ClickRow(window, ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.File));
+        Ui.ClickRow(window, ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.Project));
         Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
         Assert.StartsWith("Undo Code Cleanup? It changes ", asked.LastOrDefault(), StringComparison.Ordinal);
