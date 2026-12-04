@@ -513,7 +513,6 @@ named here.
 | `@capsizecss/unpack` | Astro's fonts | MIT | Copyright (c) 2021 SEEK |
 | `tiny-inflate` | the fonts' | MIT | Copyright (c) 2015-present Devon Govett |
 | `@oslojs/encoding` | Astro's | MIT | Copyright (c) 2024 pilcrowOnPaper |
-| `deepmerge` | Astro's | MIT | Copyright (c) 2012 James Halliday, Josh Duff, and other contributors |
 
 ## Licence texts
 
