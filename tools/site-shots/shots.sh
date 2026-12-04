@@ -473,8 +473,9 @@ themes() {
 }
 
 # The first start's tiles (src/Passenger.App/Assets/FirstStart): the sample's window in Passenger's own theme and in each
-# theme the app carries, at the tiles' size and lossless, with no window buttons, since a tile is no window of any one
-# system; and the version they are of, which the unit tests hold to the app's.
+# theme the app carries, as wide as a tile draws it at most (FirstStartPictures.Widest) at the largest scale it stays
+# sharp at (Sharpest) and lossless, with no window buttons, since a tile is no window of any one system; and the version
+# they are of, which the unit tests hold to the app's.
 first_start() {
     local theme=$1 look file state out="$repo/src/Passenger.App/Assets/FirstStart" version
     mkdir -p "$work/png/first-start" "$out"
@@ -486,7 +487,7 @@ first_start() {
         mkdir -p "$state"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the theme's own layout round it.
         PASSENGER_SETTINGS="$state" "$passenger" "$folder/Greenhouse.slnx" --theme "$theme" --look "$look" \
-            --size 936x585 --scale 1.5 --file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 \
+            --size 936x585 --scale 3 --file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 \
             --screenshot "$work/png/first-start/$file-$theme.png"
         cwebp -quiet -lossless -z 9 "$work/png/first-start/$file-$theme.png" -o "$out/$file-$theme.webp"
         echo "site-shots: $out/$file-$theme.webp ($(($(wc -c < "$out/$file-$theme.webp") / 1024)) KB)"

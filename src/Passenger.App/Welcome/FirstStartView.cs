@@ -20,11 +20,15 @@ namespace Passenger.App.Welcome;
 /// each, or the system's by a small choice under them; then the keymap, from a tile of each Settings offers showing its own
 /// keys for a few actions, Vim mode over it a small choice under them. A click or Enter chooses, put in force at once through
 /// <c>change</c>, so the page is drawn in it; the arrow keys move between the choices, Back returns to the question before,
-/// and Escape or Keep the Defaults ends it keeping what is in force. Every key is the page's while it shows.</summary>
+/// and Escape or Keep the Defaults ends it keeping what is in force. Every key is the page's while it shows. Both questions
+/// of pictures lay their cards out one way and at one size, as large as the window holds them (<see cref="CardFit"/>).</summary>
 public sealed class FirstStartView : UserControl, IOwnKeys
 {
     /// <summary>The gap between two tiles.</summary>
     private const double Gap = Gaps.Page;
+
+    /// <summary>Dark and Light, the second question's cards.</summary>
+    private const int Variants = 2;
 
 
     private readonly Func<AppSettings> now;
@@ -33,7 +37,8 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private readonly Dictionary<string, Bitmap> pictures = [];
     private readonly TextBlock title = new() { Classes = { StyleClasses.WelcomeTitle } };
     private readonly TextBlock about = new WrappingWords { Classes = { StyleClasses.WelcomeSubtitle } };
-    private readonly Grid tiles = new();
+    private readonly CardRows tiles = new();
+    private readonly StackPanel page;
     private readonly Button system;
     private readonly PathIcon systemChosen = new() { Classes = { StyleClasses.FirstStartCheck } };
     private readonly TextBlock systemWords = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -41,6 +46,12 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private readonly PathIcon vimChosen = new() { Classes = { StyleClasses.FirstStartCheck } };
     private readonly Button back = new() { Classes = { StyleClasses.Link, StyleClasses.FirstStartQuiet }, [ShownWords.ContentProperty] = WelcomeWords.Back };
     private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.FirstStartQuiet }, [ShownWords.ContentProperty] = WelcomeWords.KeepDefaults };
+
+    /// <summary>A theme's card's shape, from the theme's question's cards, kept for the questions after it.</summary>
+    private CardShape? shape;
+
+    /// <summary>The picture cards' fit to the view, every picture question's.</summary>
+    private CardRowsFit fit;
 
     /// <param name="titleOf">An action's title, as the window's actions name it.</param>
     public FirstStartView(Func<AppSettings> now, Action<Func<AppSettings, AppSettings>> change, Func<string, Words> titleOf)
@@ -82,10 +93,10 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         foot.Children.Add(keep);
         foot.Children.Add(back);
 
-        StackPanel page = new() { Classes = { StyleClasses.FirstStartPage }, Children = { hero, tiles, system, vim, foot } };
-        HeldTop middle = new() { Child = page };
+        page = new StackPanel { Classes = { StyleClasses.FirstStartPage }, Children = { hero, tiles, system, vim, foot } };
+        HeldTop middle = new(FitTo) { Child = page };
         ScrollViewer scroller = new() { Content = middle };
-        scroller.SizeChanged += (_, e) => middle.Resize(e.NewSize.Height);
+        scroller.SizeChanged += (_, e) => middle.Resize(e.NewSize);
         Content = scroller;
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) =>
@@ -118,19 +129,22 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         Show(Screen.Theme);
     }
 
-    /// <summary>The page in the middle of the view, as tall as the view at least, its top held where the first question
-    /// shown at the view's height put it, so the heading stands still from one question to the next; a page taller than the
-    /// view starts at its top and scrolls.</summary>
-    private sealed class HeldTop : Decorator
+    /// <summary>The page in the middle of the view, as tall as the view at least, its cards fitted to the view and its top
+    /// held where the first question shown at the view's size put it, so the heading stands still from one question to the
+    /// next; a page taller than the view starts at its top and scrolls.</summary>
+    private sealed class HeldTop(Action<Size> fit) : Decorator
     {
-        private double view;
+        private Size view;
         private double? top;
+        private bool fitted;
 
-        /// <summary>The view's height changed: the page's top is found again from the question shown.</summary>
-        public void Resize(double height)
+        /// <summary>The view's size changed: the cards are fitted again and the page's top found again from the question
+        /// shown.</summary>
+        public void Resize(Size size)
         {
-            view = height;
+            view = size;
             top = null;
+            fitted = false;
             InvalidateMeasure();
         }
 
@@ -140,9 +154,14 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             {
                 return default;
             }
+            if (!fitted && view.Width > 0)
+            {
+                fitted = true;
+                fit(view);
+            }
             page.Measure(availableSize.WithHeight(double.PositiveInfinity));
-            double held = top ??= Math.Max(0, (view - page.DesiredSize.Height) / 2);
-            return new Size(page.DesiredSize.Width, Math.Max(view, held + page.DesiredSize.Height));
+            double held = top ??= Math.Max(0, (view.Height - page.DesiredSize.Height) / 2);
+            return new Size(page.DesiredSize.Width, Math.Max(view.Height, held + page.DesiredSize.Height));
         }
 
         protected override Size ArrangeOverride(Size finalSize)
@@ -260,7 +279,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         AppSettings settings = now();
         bool dark = ActualThemeVariant == ThemeVariant.Dark;
         tiles.Children.Clear();
-        tiles.ColumnDefinitions.Clear();
+        Apply();
         if (Shown == Screen.Theme)
         {
             ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.WelcomeTitle);
@@ -340,15 +359,134 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         return keys;
     }
 
-    private void Add(Button tile)
+    private void Add(Button tile) => tiles.Children.Add(tile);
+
+    /// <summary>The cards fitted to the view: the most across and the widest card that keep the theme's question and dark
+    /// or light's whole in it, the page a full row of them wide on every question, so its heading stands still. Measured
+    /// twice, the words above taking the page's width the first fit gave.</summary>
+    private void FitTo(Size view)
     {
-        if (tiles.ColumnDefinitions.Count > 0)
+        Thickness margin = page.Margin;
+        double roomWidth = Math.Max(0, view.Width - margin.Left - margin.Right);
+        double roomHeight = Math.Max(0, view.Height - margin.Top - margin.Bottom);
+        // The small choice under dark or light's cards takes its place on that question alone.
+        double small = system.MinHeight + system.Margin.Top + system.Margin.Bottom;
+        double width = roomWidth;
+        for (int round = 0; round < 2; round++)
         {
-            tiles.ColumnDefinitions.Add(new ColumnDefinition(Gap, GridUnitType.Pixel));
+            if (Shown == Screen.Theme)
+            {
+                shape = ShapeOf(Math.Min(fit.Across > 0 ? fit.Width : roomWidth / Math.Max(1, Looks.Count), FirstStartPictures.Widest));
+            }
+            if (shape is not { } known)
+            {
+                return;
+            }
+            page.Width = width;
+            page.Measure(new Size(view.Width, double.PositiveInfinity));
+            double others = page.DesiredSize.Height - margin.Top - margin.Bottom - tiles.DesiredSize.Height - (Small?.DesiredSize.Height ?? 0);
+            fit = CardFit.Of([(Looks.Count, others), (Variants, others + small)], roomWidth, roomHeight, Gap, known,
+                FirstStartPictures.Widest + known.Inset, FirstStartPictures.Least + known.Inset);
+            width = fit.RowWidth(Gap);
         }
-        tiles.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
-        Grid.SetColumn(tile, tiles.ColumnDefinitions.Count - 1);
-        tiles.Children.Add(tile);
+        page.Width = width;
+        Apply();
+        // The page measured itself with the cards as they were; their new fit reaches it only through its own measure.
+        page.InvalidateMeasure();
+    }
+
+    /// <summary>A theme's card's shape, the tallest of the theme's question's cards measured at a width.</summary>
+    private CardShape? ShapeOf(double width)
+    {
+        CardShape? found = null;
+        foreach (Button tile in Tiles)
+        {
+            tile.Measure(new Size(width, double.PositiveInfinity));
+            if (tile.GetVisualDescendants().OfType<Image>().FirstOrDefault() is { DesiredSize: { Width: > 0 } drawn })
+            {
+                CardShape one = new(drawn.Height / drawn.Width, width - drawn.Width, tile.DesiredSize.Height - drawn.Height);
+                found = found is { } tallest && tallest.Chrome >= one.Chrome ? tallest : one;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The question's tiles laid as the view's fit says: a picture question's cards at the fit, a keymap's tiles
+    /// across the page's width.</summary>
+    private void Apply() => tiles.Fit = Shown == Screen.Keymap ? default : fit;
+
+    /// <summary>A question's tiles in rows of <see cref="Fit"/>'s across, each as wide as it says, every row centered in a
+    /// full row's width and as tall as its tallest tile, rows a gap apart; with none fitted, every tile in one row across
+    /// the width given.</summary>
+    private sealed class CardRows : Panel
+    {
+        private CardRowsFit fit;
+
+        public CardRowsFit Fit
+        {
+            get => fit;
+            set
+            {
+                fit = value;
+                InvalidateMeasure();
+            }
+        }
+
+        /// <summary>The tile in the row a number of rows from a tile's, nearest it across, or null where there is none.</summary>
+        public Control? Beside(Control tile, int rows)
+        {
+            Control[] shown = [.. Children];
+            int across = In(Bounds.Width).Across;
+            int at = Array.IndexOf(shown, tile);
+            int row = (at / across) + rows;
+            if (at < 0 || row < 0 || row * across >= shown.Length)
+            {
+                return null;
+            }
+            double middle = tile.Bounds.Center.X;
+            return shown.Skip(row * across).Take(across).MinBy(t => Math.Abs(t.Bounds.Center.X - middle));
+        }
+
+        private CardRowsFit In(double width)
+        {
+            int count = Math.Max(1, Children.Count);
+            return fit.Across > 0 ? fit : new CardRowsFit(count, Math.Max(0, (width - ((count - 1) * Gap)) / count));
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            CardRowsFit laid = In(availableSize.Width);
+            double height = -Gap;
+            foreach (Control[] row in Children.Chunk(laid.Across))
+            {
+                double tallest = 0;
+                foreach (Control tile in row)
+                {
+                    tile.Measure(new Size(laid.Width, double.PositiveInfinity));
+                    tallest = Math.Max(tallest, tile.DesiredSize.Height);
+                }
+                height += Gap + tallest;
+            }
+            return new Size(laid.RowWidth(Gap), Math.Max(0, height));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            CardRowsFit laid = In(finalSize.Width);
+            double y = 0;
+            foreach (Control[] row in Children.Chunk(laid.Across))
+            {
+                double tallest = row.Max(t => t.DesiredSize.Height);
+                double x = (finalSize.Width - new CardRowsFit(row.Length, laid.Width).RowWidth(Gap)) / 2;
+                foreach (Control tile in row)
+                {
+                    tile.Arrange(new Rect(x, y, laid.Width, tallest));
+                    x += laid.Width + Gap;
+                }
+                y += tallest + Gap;
+            }
+            return finalSize;
+        }
     }
 
     /// <summary>A choice's tile: its picture (or what stands in it, a keymap's keys), its name and a few words, marked when
@@ -421,8 +559,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>The small choice under the tiles of the question shown: the system's, Vim mode's, or none.</summary>
     private Button? Small => system.IsVisible ? system : vim.IsVisible ? vim : null;
 
-    /// <summary>Left and Right move between the tiles, Down to the small choice under them and Up back; Escape ends the
-    /// page keeping what is in force. Enter and Space are the focused button's own.</summary>
+    /// <summary>Left and Right move between the tiles, Up and Down between their rows, Down from the last row to the small
+    /// choice under them and Up back; Escape ends the page keeping what is in force. Enter and Space are the focused
+    /// button's own.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyModifiers != KeyModifiers.None)
@@ -442,6 +581,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
                 break;
             case Key.Left or Key.Right or Key.Up when at < 0:
                 (shown.FirstOrDefault(t => t.Classes.Contains(StyleClasses.Chosen)) ?? shown[0]).Focus(NavigationMethod.Directional);
+                break;
+            case Key.Up or Key.Down when at >= 0 && tiles.Beside(shown[at], e.Key == Key.Down ? 1 : -1) is { } beside:
+                beside.Focus(NavigationMethod.Directional);
                 break;
             case Key.Down when at >= 0 && Small is { } small:
                 small.Focus(NavigationMethod.Directional);

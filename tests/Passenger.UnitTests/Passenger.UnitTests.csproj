@@ -754,8 +754,9 @@
   </ItemGroup>
 
   <!-- The first start's pictures, the version they show and the themes Passenger carries, compiled in with the names the
-       app gives them, so the pictures are held to this build and to every theme it offers. -->
+       app gives them, so the pictures are held to this build and to every theme it offers; and the layout of its cards. -->
   <ItemGroup>
+    <Compile Include="../../src/Passenger.App/Welcome/CardFit.cs" Link="App/CardFit.cs" />
     <Compile Include="../../src/Passenger.App/Welcome/FirstStartPictures.cs" Link="App/FirstStartPictures.cs" />
     <EmbeddedResource Include="../../src/Passenger.App/Assets/FirstStart/*" LogicalName="first-start/%(Filename)%(Extension)"
                       Link="Theme/FirstStart/%(Filename)%(Extension)" />

@@ -5,8 +5,12 @@ namespace Passenger.App.Welcome;
 /// file beside them naming the version of Passenger they show, which the unit tests hold to the build's.</summary>
 public static class FirstStartPictures
 {
-    /// <summary>The widest a tile draws a picture, in the window's units.</summary>
-    public const double Widest = 468;
+    /// <summary>The widest a tile draws a picture, in the window's units: as wide as the window it shows, so never larger than
+    /// life.</summary>
+    public const double Widest = 936;
+
+    /// <summary>The narrowest a tile draws a picture before the page scrolls rather than draw it narrower.</summary>
+    public const double Least = 160;
 
     /// <summary>The largest screen scale a picture drawn at its widest stays sharp on: it holds this many pixels a unit.</summary>
     public const double Sharpest = 3;

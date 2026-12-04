@@ -1531,11 +1531,9 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Editor.Background}" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
-    <!-- As wide on every question, so its heading stands still between them; a little above the middle, where the eye
-         takes a page's middle to be. -->
+    <!-- As wide on every question as a row of its cards, so its heading stands still between them (FirstStartView). -->
     <Style Selector="StackPanel.firstStartPage">
-        <Setter Property="MaxWidth" Value="960" />
-        <Setter Property="Margin" Value="32,20,32,32" />
+        <Setter Property="Margin" Value="32" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>

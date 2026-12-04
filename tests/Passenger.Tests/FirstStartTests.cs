@@ -39,6 +39,7 @@ public sealed class FirstStartTests : IDisposable
         Flow.StepApart<FirstStartTests>("an update from a version whose state is there asks nothing (\"recentSolutions.json\")", t => t.An_update_from_a_version_whose_state_is_there_asks_nothing("recentSolutions.json"));
         Flow.StepApart<FirstStartTests>("a window nobody sees or that keeps no settings never asks", t => t.A_window_nobody_sees_or_that_keeps_no_settings_never_asks());
         Flow.StepApart<FirstStartTests>("at the windows smallest size every question fits its width and scrolls to its end (3.0)", t => t.At_the_windows_smallest_size_every_question_fits_its_width_and_scrolls_to_its_end(3.0));
+        Flow.StepApart<FirstStartTests>("the cards grow with the window whole in it and dark or light takes the themes size", t => t.The_cards_grow_with_the_window_whole_in_it_and_dark_or_light_takes_the_themes_size());
         Flow.StepApart<FirstStartTests>("in German each theme is described in German, a carried ones by its files German", t => t.In_German_each_theme_is_described_in_German_a_carried_ones_by_its_files_German());
     }
 
@@ -273,6 +274,59 @@ public sealed class FirstStartTests : IDisposable
             window.ApplySettings(new AppSettings());
             window.Close();
         }
+    }
+
+    /// <summary>From the window's smallest size to a large screen's, the theme's pictures grow with the window, all of one
+    /// width and never past the widest a picture holds sharp: within the window's width at the smallest, and above it the
+    /// whole question in the window with nothing to scroll; dark or light's pictures then stand as wide as the theme's.</summary>
+    private void The_cards_grow_with_the_window_whole_in_it_and_dark_or_light_takes_the_themes_size()
+    {
+        MainWindow window = new()
+        {
+            Width = MainWindow.SmallestWidth, Height = MainWindow.SmallestHeight, StateFolder = state, StartsLanguageServer = false, Unseen = false,
+        };
+        window.Show();
+        Ui.Settle();
+        try
+        {
+            FirstStartView page = window.ShowFirstStart();
+            Ui.Settle();
+            ScrollViewer scroller = page.GetVisualDescendants().OfType<ScrollViewer>().First();
+            double smaller = 0;
+            foreach (Size size in (Size[])[new(MainWindow.SmallestWidth, MainWindow.SmallestHeight), new(1200, 800), new(1400, 880), new(2560, 1440)])
+            {
+                window.Width = size.Width;
+                window.Height = size.Height;
+                Ui.Settle();
+                double[] drawn = Pictures(page);
+                Assert.True(drawn.Length == page.Looks.Count && drawn.Max() - drawn.Min() < 0.5,
+                    $"In a window of {size} the theme's pictures are {string.Join(", ", drawn)} wide, where every theme is shown alike");
+                Assert.True(drawn[0] > smaller + 0.5 && drawn[0] <= FirstStartPictures.Widest + 0.5,
+                    $"In a window of {size} the theme's pictures are {drawn[0]} wide, where a smaller window drew them {smaller} wide and the sharpest they draw is {FirstStartPictures.Widest}: a larger window shows the themes no larger");
+                Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5,
+                    $"In a window of {size} the theme's question is {scroller.Extent.Width} wide, past the {scroller.Viewport.Width} it is given");
+                if (size.Width > MainWindow.SmallestWidth)
+                {
+                    Assert.True(scroller.Extent.Height <= scroller.Viewport.Height + 0.5,
+                        $"In a window of {size} the theme's question is {scroller.Extent.Height} tall in the {scroller.Viewport.Height} it shows, so a theme is out of sight until the page scrolls");
+                }
+                smaller = drawn[0];
+            }
+            Ui.Click(page.Tiles[0]);
+            Assert.Equal(FirstStartView.Screen.DarkOrLight, page.Shown);
+            Ui.Settle();
+            double[] variants = Pictures(page);
+            Assert.True(variants.All(width => Math.Abs(width - smaller) < 0.5),
+                $"Dark or light's pictures are {string.Join(", ", variants)} wide where the theme's were {smaller}, so the two questions' cards differ");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+
+        static double[] Pictures(FirstStartView page) =>
+            [.. page.Tiles.Select(tile => tile.GetVisualDescendants().OfType<Image>().Single().Bounds.Width)];
     }
 
     /// <summary>Holds that a question shows nothing past its width (every tile, the small choice, Back and Keep the Defaults
