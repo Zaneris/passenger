@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Godot;
@@ -46,10 +47,36 @@ public sealed class GDScriptScenePropertiesTests
             Assert.Contains(shown.Rows, r => r is { Property.Name: "own", Property.Category: "main.gd", Set: false, Text: "7" });
             Assert.Contains(shown.Rows, r => r is { Property.Name: "speed", Property.Category: "base.gd", Set: true, Text: "5.0" });
             Assert.Contains(shown.Rows, r => r is { Property.Name: "mood", Property.Category: "base.gd", Property.HintString: "LOW:8,MID:9", Set: false, Text: "9" });
+
+            // The one list of the Properties window: filter, Defaults, the row's menu, and F4 to the line setting the value.
+            Passenger.App.LiveTree.PropertyList<GodotSceneProperty> list = shown.List;
+            list.Filter.Text = "oo";
+            Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["mood"]), () => $"the filter to leave mood alone, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
+            Assert.Equal(["Copy Value", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).Last() is { IsEnabled: false } reset && ToolTip.GetTip(reset) is string why && why.Contains("nothing to reset", StringComparison.Ordinal),
+                "Reset of a value the scene does not set is not greyed saying why");
+            list.Filter.Text = string.Empty;
+            list.ShowsDefaults = false;
+            Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["speed"]), () => $"Defaults off to leave what the scene sets, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
+            Assert.Equal(["Copy Value", "Go to Source", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).Last().IsEnabled, "Reset of a value the scene sets is greyed");
+            Passenger.App.ListKeys.Hold(list.List);
+            Ui.Press(window, "F4");
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.Equal(6, editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret));
+            list.ShowsDefaults = true;
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>A row's menu, as it opens on the row chosen.</summary>
+    private static MenuItem[] Menu<T>(Passenger.App.LiveTree.PropertyList<T> list, T row) where T : class
+    {
+        list.List.SelectedItem = row;
+        Ui.Settle();
+        return [.. list.List.ContextMenu?.ItemsSource?.OfType<MenuItem>() ?? []];
     }
 }

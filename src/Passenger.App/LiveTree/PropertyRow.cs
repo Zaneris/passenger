@@ -2,15 +2,18 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.LiveTree;
 
 /// <summary>A property's row as every property list draws it, the Live Visual Tree's, a Godot scene's, a form's and a XAML
 /// element's: its name in the first column (<see cref="Named"/>), its value in the code font in the second (<see cref="Value"/>),
 /// which a box typed in (<see cref="Box"/>) or a cell's own editor takes the place of while it edits, and under both where the
-/// value comes from (<see cref="Source"/>). The columns are its list's (<see cref="Columns"/>): the name's as wide as the
-/// list's names need, a name wider than it can be laid across the row whole, its value on the line under from where the
-/// name's words start; before they are fitted, the name the larger part beside a value's words, the value beside an editor.</summary>
+/// value comes from, said one way in every list (<see cref="ShowSource"/>). The columns are its list's (<see cref="Columns"/>):
+/// the name's as wide as the list's names need, a name wider than it can be laid across the row whole, its value on the line
+/// under from where the name's words start; before they are fitted, the name the larger part beside a value's words, the
+/// value beside an editor.</summary>
 public sealed class PropertyRow : Grid
 {
     private static readonly GridLength NameByWords = new(11, GridUnitType.Star);
@@ -20,7 +23,10 @@ public sealed class PropertyRow : Grid
 
     private readonly List<Control> values = [];
     private readonly List<Control> under = [];
+    private readonly TextBlock apart = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Text = "·", Margin = new Thickness(Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly Button place = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private PropertyColumns? columns;
+    private Action? goTo;
     private bool editor;
 
     public PropertyRow()
@@ -32,7 +38,10 @@ public sealed class PropertyRow : Grid
         Children.Add(Named);
         InValue(Value);
         InValue(Box);
-        Under(Source);
+        place.Click += (_, _) => goTo?.Invoke();
+        DockPanel.SetDock(Source, Dock.Left);
+        DockPanel.SetDock(apart, Dock.Left);
+        Under(new DockPanel { Children = { Source, apart, place } });
     }
 
     /// <summary>What every row stands in from its list's edges and the rows beside it.</summary>
@@ -51,7 +60,25 @@ public sealed class PropertyRow : Grid
     public TextBox Box { get; } = new ValueField { IsVisible = false };
 
     /// <summary>Where the value comes from, muted under the name and value.</summary>
-    public TextBlock Source { get; } = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
+    public TextBlock Source { get; } = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+
+    /// <summary>The link after <see cref="Source"/> to where the value is set, while it shows one.</summary>
+    public Button? Place => place.IsVisible ? place : null;
+
+    /// <summary>Says where the value comes from, one way in every list: its words, muted, and where it is set at a place the IDE
+    /// goes to, that place after them as a link there (<paramref name="at"/>), or the words themselves the link where they
+    /// name the place (<see cref="PropertyPlace.Shown"/> null); null words say nothing.</summary>
+    public void ShowSource(Words? from, PropertyPlace? at = null)
+    {
+        bool named = at is { Shown: null };
+        Source[ShownWords.TextProperty] = named ? null : from;
+        Source.IsVisible = from is not null && !named;
+        goTo = at?.Go;
+        place.IsVisible = from is not null && at is not null;
+        apart.IsVisible = place.IsVisible && !named;
+        place[ShownWords.ContentProperty] = named ? from : at?.Shown is { } shown ? Words.Verbatim(shown) : null;
+        place[ShownWords.TipProperty] = at is null ? null : LiveTreeWords.GoTo(at.Whole);
+    }
 
     /// <summary>The list's columns, which every row of it lays out by, given as the row is made.</summary>
     public PropertyColumns? Columns
@@ -122,4 +149,17 @@ public sealed class PropertyRow : Grid
             SetRow(below, Stacked ? 2 : 1);
         }
     }
+}
+
+/// <summary>Where a property's value is set, as its row links to it: the place shown (a file's name and line; null where the
+/// row's words name it), the place whole (its path), and what goes there.</summary>
+public sealed record PropertyPlace(string? Shown, string Whole, Action Go)
+{
+    /// <summary>A file's line as a row links to it, the line from 1 (none for the file alone).</summary>
+    public static PropertyPlace Of(string file, int line, Action go) => line > 0
+        ? new(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(file)}:{line}"), string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{file}:{line}"), go)
+        : new(System.IO.Path.GetFileName(file), file, go);
+
+    /// <summary>A file's line the row's words already name, the words the link.</summary>
+    public static PropertyPlace Named(string file, int line, Action go) => new(null, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{file}:{line}"), go);
 }

@@ -16,6 +16,12 @@ public sealed record GodotSceneProperty(GodotProperty Property, string Text, Wor
 {
     public string? Base { get; init; }
 
+    /// <summary>The line the scene sets it on, from 1; 0 where the scene sets none.</summary>
+    public int Line { get; init; }
+
+    /// <summary>Whether its value is a scene's it is instanced from, not its default.</summary>
+    public bool Beneath { get; init; }
+
     public int Rank { get; init; } = int.MaxValue;
 }
 
@@ -96,6 +102,16 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
         }
         bool unset = shown.Base is { } beneath && beneath.Trim() == trimmed;
         await WriteAsync(shown, unset ? null : trimmed, null, unset);
+    }
+
+    /// <summary>A property the scene sets put back to what it is unset: its line taken out.</summary>
+    public async Task ResetAsync(string property)
+    {
+        if (properties.FirstOrDefault(p => p.Property.Name == property) is not { } shown)
+        {
+            throw new LiveAppException(GodotWording.HasNoProperty(name, property));
+        }
+        await WriteAsync(shown, null, null, unset: true);
     }
 
     /// <summary>Why text is no value of Godot's variant text for a property of a scene, as Godot's reader reads it, within what
@@ -252,9 +268,9 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
             int rank = ranks.GetValueOrDefault(typed.Name, int.MaxValue);
             return section.Property(typed.Name) is { } entry && text[entry.Value.Start..entry.Value.End] is var written
                 ? new GodotSceneProperty(typed with { Value = GodotVariant.OfScene(typed.Type, written).Value }, written, SetIn(named, text, entry.KeyStart), true)
-                    { Base = unset, Rank = rank }
+                    { Base = unset, Rank = rank, Line = TextLine(text, entry.KeyStart) + 1 }
                 : new GodotSceneProperty(typed with { Value = unset is null ? null : GodotVariant.OfScene(typed.Type, unset).Value }, unset ?? string.Empty,
-                    instanced?.Source ?? d.Source, false) { Base = unset, Rank = rank };
+                    instanced?.Source ?? d.Source, false) { Base = unset, Rank = rank, Beneath = instanced is not null };
         })];
     }
 

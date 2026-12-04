@@ -1,0 +1,251 @@
+using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Passenger.App.ToolWindows;
+using Passenger.Core;
+using Passenger.Editor;
+
+namespace Passenger.App.LiveTree;
+
+/// <summary>What a property's row offers in its menu and by its keys (<see cref="PropertyList{T}"/>): its value's words to
+/// copy, where it is set, its value edited or put back to its default where the list writes it, a breakpoint on its changes
+/// where a running app gives one, and what else the list's rows offer of their own (an event's handler).</summary>
+public sealed record PropertyActs
+{
+    /// <summary>The value's words, which Copy Value copies.</summary>
+    public string Value { get; init; } = string.Empty;
+
+    /// <summary>Goes to where the value is set (Go to Source, F4); null where it is set nowhere to go to.</summary>
+    public Action? GoToSource { get; init; }
+
+    /// <summary>Makes the value a box to type in, or opens its own editor (Enter, F2); null where it is not written here.</summary>
+    public Action? Edit { get; init; }
+
+    /// <summary>Puts the value back to its default (Reset); null where the list writes no value.</summary>
+    public Action? Reset { get; init; }
+
+    /// <summary>Why Reset cannot run (the value at its default, read-only); null where it can.</summary>
+    public Words? WhyNotReset { get; init; }
+
+    /// <summary>Break When Value Changes, where a running app gives it: whether it is on, and its turn.</summary>
+    public PropertyBreak? Break { get; init; }
+
+    /// <summary>What the list's rows offer of their own, after the rest.</summary>
+    public IReadOnlyList<Control> More { get; init; } = [];
+}
+
+/// <summary>A property's breakpoint as its row's menu offers it: on or off, turned by <see cref="Turn"/>, greyed while
+/// <see cref="WhyNot"/> says why.</summary>
+public sealed record PropertyBreak(bool On, Action Turn, Words? WhyNot);
+
+/// <summary>A list of properties as every one shows it, the Live Visual Tree's running element's, a form's component's, a
+/// Godot scene's node's and a XAML element's: its title over a filter by name and, where it holds values at their defaults,
+/// the Defaults toggle; its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
+/// (<see cref="PropertyActs"/>: Copy Value, Go to Source, Reset where the list writes the value, Break When Value Changes
+/// where a running app gives it) and one set of its keys: Enter and F2 edit the value where it is written here, Enter else
+/// going where it is set, as F4 does. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
+public sealed class PropertyList<T> : DockPanel where T : class
+{
+    private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBox filter;
+    private readonly ToggleButton defaults;
+    private readonly EmptyState placeholder = new();
+    private readonly Func<T, string> nameOf;
+    private readonly Func<T, string> shownOf;
+    private readonly Func<T, bool> atDefault;
+    private readonly Func<T, double> before;
+    private readonly Func<T, PropertyActs> acts;
+    private IReadOnlyList<T> all = [];
+    private Func<T, T, bool> alike = (_, _) => false;
+    private Words? said;
+
+    /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts), each
+    /// known by its property's name (<paramref name="nameOf"/>), shown as <paramref name="shownOf"/> says where that differs;
+    /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name (an indent,
+    /// a chevron, a breakpoint's dot), <paramref name="acts"/> what a row offers; <paramref name="titled"/> where the list says
+    /// whose properties it shows.</summary>
+    public PropertyList(ListBox list, Func<T, string> nameOf, Func<T, bool> atDefault, Func<T, double> before, Func<T, PropertyActs> acts, bool titled = true,
+        Func<T, string>? shownOf = null)
+    {
+        List = list;
+        this.nameOf = nameOf;
+        this.shownOf = shownOf ?? nameOf;
+        this.atDefault = atDefault;
+        this.before = before;
+        this.acts = acts;
+        Columns = new PropertyColumns(list);
+        list.Classes.Add(StyleClasses.Tree);
+        list.ItemsSource = Rows;
+        // In a narrow window what follows the title goes under it rather than cut it short.
+        Top = new ToolFlow { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight), Spacing = Gaps.Normal, IsVisible = titled, Children = { title, ToolFlow.Spring() } };
+        Children.Add(Top);
+        filter = SearchBox.Of(LiveTreeWords.FilterProperties);
+        TypedText.Hear(filter, () => Narrow());
+        defaults = Segments.Toggle(LiveTreeWords.Defaults);
+        defaults[ShownWords.TipProperty] = LiveTreeWords.DefaultsTip;
+        defaults.IsVisible = false;
+        defaults.Click += (_, _) => Narrow();
+        ToolFlow filtering = ToolBars.Flow(filter, ToolFlow.Spring(), defaults);
+        filtering[DockProperty] = Dock.Top;
+        Children.Add(filtering);
+        ListFilter.Over(filter, list);
+        Keys = new ListActs
+        {
+            Open = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
+            Source = () => Chosen(a => a.GoToSource?.Invoke()),
+            Edit = () => Chosen(a => a.Edit?.Invoke()),
+        };
+        // A tree's keys are its rows' too, which its owner gives it with these (TreeKeys.Attach).
+        if (list is not TreeList)
+        {
+            ListKeys.Act(list, Keys);
+        }
+        ListMenus.Attach(list, Menu);
+        Body = new Panel { Children = { list, placeholder } };
+        Children.Add(Body);
+        this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));
+    }
+
+    /// <summary>The list the rows show in.</summary>
+    public ListBox List { get; }
+
+    /// <summary>What the chosen row does by the keys and a double click, as every property list's does.</summary>
+    public ListActs Keys { get; }
+
+    /// <summary>Puts what the list says of its rows under them (where the rest of an element's values show).</summary>
+    public void Below(Control under)
+    {
+        SetDock(under, Dock.Bottom);
+        Children.Insert(Children.IndexOf(Body), under);
+    }
+
+    /// <summary>The name column every row lays out by.</summary>
+    public PropertyColumns Columns { get; }
+
+    /// <summary>The rows shown: those the filter and the Defaults toggle leave of the rows handed in.</summary>
+    public ObservableCollection<T> Rows { get; } = [];
+
+    /// <summary>The bar of the title, which takes what the list puts beside it (a form's Properties and Events).</summary>
+    public ToolFlow Top { get; }
+
+    /// <summary>The rows and what the list says in their place.</summary>
+    public Panel Body { get; }
+
+    /// <summary>The box the rows are filtered in by their names.</summary>
+    public TextBox Filter => filter;
+
+    /// <summary>The Defaults toggle, shown where the list holds values at their defaults.</summary>
+    public ToggleButton DefaultsToggle => defaults;
+
+    /// <summary>Whether the values at their defaults are shown too; the list's own until the person turns it.</summary>
+    public bool ShowsDefaults
+    {
+        get => defaults.IsChecked == true;
+        set
+        {
+            defaults.IsChecked = value;
+            Narrow();
+        }
+    }
+
+    /// <summary>What the list says in place of rows; null while it lists some.</summary>
+    public string? Said => placeholder.IsVisible ? placeholder.Text : null;
+
+    /// <summary>The row chosen, or null.</summary>
+    public T? Chosen() => List.SelectedItem as T;
+
+    /// <summary>Whose properties the list shows, over them; null for none.</summary>
+    public void Title(string? whose) => title.Text = whose;
+
+    /// <summary>The rows to show, narrowed by the filter and the Defaults toggle. Where the same properties stay in the same order
+    /// their rows are kept, only a row <paramref name="same"/> finds changed handed its new value, so a read again never takes an
+    /// editor from under a press; the chosen row stays chosen. True where the rows were kept so.</summary>
+    /// <param name="instead">What the list says in place of rows (nothing chosen, why none show), or null.</param>
+    public bool Show(IReadOnlyList<T> rows, Func<T, T, bool> same, Words? instead = null)
+    {
+        all = rows;
+        alike = same;
+        said = instead;
+        defaults.IsVisible = rows.Any(atDefault);
+        return Narrow();
+    }
+
+    /// <summary>The rows handed in, narrowed as the filter and the Defaults toggle say.</summary>
+    private bool Narrow()
+    {
+        string typed = filter.Text?.Trim() ?? string.Empty;
+        bool all = ShowsDefaults;
+        List<T> shown = [.. this.all.Where(row => (all || !atDefault(row)) && (typed.Length == 0 || shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase)))];
+        Columns.Fit(shown.Select(row => (shownOf(row), before(row))));
+        string? chosen = Chosen() is { } was ? nameOf(was) : null;
+        bool kept = shown.Count == Rows.Count && shown.Select(nameOf).SequenceEqual(Rows.Select(nameOf), StringComparer.Ordinal);
+        if (kept)
+        {
+            for (int i = 0; i < shown.Count; i++)
+            {
+                if (!ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
+                {
+                    Rows[i] = shown[i];
+                }
+            }
+        }
+        else
+        {
+            Rows.Clear();
+            foreach (T row in shown)
+            {
+                Rows.Add(row);
+            }
+        }
+        if (chosen is not null && (Chosen() is not { } now || nameOf(now) != chosen) && Rows.FirstOrDefault(r => nameOf(r) == chosen) is { } again)
+        {
+            List.SelectedItem = again;
+        }
+        placeholder.Say(said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
+        placeholder.IsVisible = placeholder.Text is { Length: > 0 };
+        List.IsVisible = !placeholder.IsVisible;
+        return kept;
+    }
+
+    private void Chosen(Action<PropertyActs> run)
+    {
+        if (Chosen() is { } row)
+        {
+            run(acts(row));
+        }
+    }
+
+    /// <summary>The chosen row's menu: Copy Value, Go to Source where the value is set somewhere to go, Reset where the list
+    /// writes it, Break When Value Changes where a running app gives it, and the list's own.</summary>
+    private IReadOnlyList<Control> Menu()
+    {
+        if (Chosen() is not { } row)
+        {
+            return [];
+        }
+        PropertyActs offered = acts(row);
+        List<Control> items = [ListMenus.Item(WinForms.FormWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, offered.Value)))];
+        if (offered.GoToSource is { } go)
+        {
+            items.Add(ListMenus.Source(go));
+        }
+        if (offered.Reset is { } reset)
+        {
+            items.Add(ListMenus.Item(WinForms.FormWords.Reset, reset, offered.WhyNotReset));
+        }
+        if (offered.Break is { } watch)
+        {
+            MenuItem toggle = ListMenus.Toggle(LiveTreeWords.BreakWhenValueChanges, watch.On, _ => watch.Turn(), watch.WhyNot);
+            if (watch.WhyNot is null)
+            {
+                toggle[ShownWords.TipProperty] = LiveTreeWords.BreakWhenValueChangesTip;
+            }
+            items.Add(toggle);
+        }
+        items.AddRange(offered.More);
+        return items;
+    }
+}

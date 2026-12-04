@@ -62,10 +62,9 @@ public sealed class FormProperties : DockPanel
     private const string PropertiesKey = "properties";
     private const string EventsKey = "events";
 
-    private readonly TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly Segments<string> kinds = new();
-    private readonly TreeList list = new() { Classes = { StyleClasses.Tree } };
-    private readonly EmptyState placeholder = new();
+    private readonly TreeList list = new();
+    private readonly PropertyList<FormPropertyRow> properties;
     private readonly PropertyColumns columns;
     private readonly Action<Control, Control> showPopup;
     private readonly Action closePopup;
@@ -85,33 +84,48 @@ public sealed class FormProperties : DockPanel
         kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
+        properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null },
+            r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown)
+        {
+            // A form is designed: every property it can be given shows until the person hides the defaults.
+            ShowsDefaults = true,
+        };
         // In a narrow window the choice goes under the component's name rather than cut it short.
-        ToolFlow top = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight), Spacing = Gaps.Normal, Children = { heading, ToolFlow.Spring(), kinds } };
-        SetDock(top, Avalonia.Controls.Dock.Top);
-        Children.Add(top);
-        columns = new PropertyColumns(list);
-        list.ItemsSource = Rows;
+        properties.Top.Children.Add(kinds);
+        columns = properties.Columns;
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<FormPropertyRow>(list, Toggle, row =>
         {
             Open(row);
             return true;
-        });
-        ListMenus.Attach(list, () => list.SelectedItem is not FormPropertyRow chosen ? [] : chosen.Property is { } property
-            ?
-            [
-                ListMenus.Item(FormWords.Reset, () => ResetRequested?.Invoke(this, property.Name), property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault),
-                ListMenus.Item(FormWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, property.Text))),
-            ]
-            :
+        }, properties.Keys with { Open = null, Source = null });
+        Children.Add(properties);
+        Show(null);
+    }
+
+    /// <summary>What a row offers: a property's value copied, put back to its default, typed or opened to its parts; an event's
+    /// handler gone to, or taken off.</summary>
+    private PropertyActs Acts(FormPropertyRow chosen) => chosen.Property is { } property
+        ? new PropertyActs
+        {
+            Value = property.Text,
+            Edit = () => Open(chosen),
+            Reset = () => ResetRequested?.Invoke(this, property.Name),
+            WhyNotReset = property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault,
+        }
+        : new PropertyActs
+        {
+            Value = chosen.Event!.Handler ?? string.Empty,
+            Edit = () => Open(chosen),
+            More =
             [
                 ListMenus.Item(FormWords.GoToHandler, () => HookRequested?.Invoke(this, (chosen.Event!.Name, null))),
                 ListMenus.Item(FormWords.RemoveHandler, () => UnhookRequested?.Invoke(this, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
-            ]);
-        Children.Add(new Panel { Children = { list, placeholder } });
-        this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));
-        Show(null);
-    }
+            ],
+        };
+
+    /// <summary>The list the rows show in, with its filter and menu.</summary>
+    public PropertyList<FormPropertyRow> List => properties;
 
     /// <summary>A property (its dotted name: a part of one too) given the value its text says.</summary>
     public event EventHandler<(string Property, string Text)>? SetRequested;
@@ -139,7 +153,8 @@ public sealed class FormProperties : DockPanel
     /// <summary>The popup a list of words' items are edited in, while it is open.</summary>
     public ItemsPopup? EditingItems { get; private set; }
 
-    public ObservableCollection<FormPropertyRow> Rows { get; } = [];
+    /// <summary>The rows shown, as the filter and the Defaults toggle leave them.</summary>
+    public ObservableCollection<FormPropertyRow> Rows => properties.Rows;
 
     /// <summary>The design shown, and its component inspected; none for none.</summary>
     public FormDesign? Shown { get; private set; }
@@ -156,7 +171,7 @@ public sealed class FormProperties : DockPanel
     }
 
     /// <summary>What the pane says in place of rows; null while it lists some.</summary>
-    public string? Said => placeholder.IsVisible ? placeholder.Text : null;
+    public string? Said => properties.Said;
 
     /// <summary>The row chosen, or null.</summary>
     public FormPropertyRow? Chosen => list.SelectedItem as FormPropertyRow;
@@ -258,7 +273,7 @@ public sealed class FormProperties : DockPanel
     {
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
-        heading.Text = box is null ? null : $"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}";
+        properties.Title(box is null ? null : $"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
         List<FormPropertyRow> now = [];
         if (design is not null && ShowsEvents)
         {
@@ -268,43 +283,23 @@ public sealed class FormProperties : DockPanel
         {
             Add(design.Properties.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
         }
-        columns.Fit(now.Select(r => (r.Shown, ListRow.Indent(r.Depth).Left + RowExpander.Column)));
-        string? chosen = Chosen?.Name;
-        if (Rows.Count == now.Count && Rows.Select(r => r.Name).SequenceEqual(now.Select(r => r.Name)))
+        // A design whose designer does not run (elsewhere than Windows) says why itself, once, in its own place.
+        Words? instead = design is null ? Refusals.NoComponentChosen
+            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
+            : now.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null;
+        // A row whose value is being typed keeps its box, and what is typed in it, until Enter or Escape.
+        if (properties.Show(now, (shown, made) => shown.Alike(made) || shown.Name == typing, instead))
         {
-            for (int i = 0; i < now.Count; i++)
-            {
-                // A row whose value is being typed keeps its box, and what is typed in it, until Enter or Escape.
-                if (!Rows[i].Alike(now[i]) && Rows[i].Name != typing)
-                {
-                    Rows[i] = now[i];
-                }
-            }
             Refreshed?.Invoke();
         }
         else
         {
             typing = null;
-            Rows.Clear();
-            foreach (FormPropertyRow row in now)
-            {
-                Rows.Add(row);
-            }
         }
-        if (chosen is not null && Chosen?.Name != chosen && Rows.FirstOrDefault(r => r.Name == chosen) is { } again)
-        {
-            list.SelectedItem = again;
-        }
-        // A design whose designer does not run (elsewhere than Windows) says why itself, once, in its own place.
-        placeholder.Say(design is null ? Refusals.NoComponentChosen
-            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
-            : Rows.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null);
-        placeholder.IsVisible = placeholder.Text is not null;
-        list.IsVisible = !placeholder.IsVisible;
 
-        void Add(IEnumerable<DesignProperty> properties, int depth)
+        void Add(IEnumerable<DesignProperty> given, int depth)
         {
-            foreach (DesignProperty property in properties)
+            foreach (DesignProperty property in given)
             {
                 bool expanded = open.Contains(property.Name) && property.Parts is { Count: > 0 };
                 now.Add(new FormPropertyRow(property, null, depth, expanded));

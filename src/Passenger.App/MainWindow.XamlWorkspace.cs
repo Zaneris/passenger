@@ -142,7 +142,7 @@ public partial class MainWindow
         IReadOnlyList<XamlDiagnostic> found = session.Xaml.For(document) is { } xaml && xaml.DiagnosedVersion == document.Text.Version ? xaml.Diagnostics : [];
         if (PreviewPaneOf(document) is not null)
         {
-            ShowXamlValues(live || element is null ? null : Named(element), live || element is null ? [] : ValuesOf(tree, element, found));
+            ShowXamlValues(live || element is null ? null : Named(element), live || element is null ? [] : ValuesOf(text, tree, element, found), document.Path);
         }
         if (live && element is not null)
         {
@@ -150,8 +150,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>What an element sets itself shown in the Properties window, or none there (null).</summary>
-    private void ShowXamlValues(string? element, IReadOnlyList<Xaml.XamlValue> values)
+    /// <summary>What an element of a file sets itself shown in the Properties window, or none there (null).</summary>
+    private void ShowXamlValues(string? element, IReadOnlyList<Xaml.XamlValue> values, string? path = null)
     {
         if (element is null)
         {
@@ -159,10 +159,23 @@ public partial class MainWindow
             LetGoOfProperties(xamlValues);
             return;
         }
-        xamlValues ??= new Xaml.XamlValues();
-        xamlValues.Show(element, values);
+        xamlValues ??= new Xaml.XamlValues(GoToXamlValue);
+        xamlValues.Show(element, values, path);
         // The workspace brings the window beside the preview; a preview alone reaches it by its header.
         ShowProperties(xamlValues, offer: settings.XamlWorkspace);
+    }
+
+    /// <summary>A value's row of the caret's element gone to: the caret put where its file writes it, in the editor it rested in.</summary>
+    private void GoToXamlValue(int offset)
+    {
+        if (caretMoved is not { } editor || offset > editor.Document.Snapshot.Length)
+        {
+            return;
+        }
+        TextSnapshot text = editor.Document.Snapshot;
+        int line = text.GetLineFromOffset(offset);
+        editor.GoTo(new TextPosition(line, offset - text.GetLineStart(line)));
+        editor.Focus();
     }
 
     /// <summary>Another file shown, or the workspace or the previews turned on or off: a XAML file followed has its caret's
@@ -185,7 +198,7 @@ public partial class MainWindow
 
     /// <summary>What an element sets itself, each value's row as the Properties window shows it: where it comes from, a
     /// binding's path and a resource's key said, or, for an attribute naming no property of the element, the check's words for it.</summary>
-    private static List<Xaml.XamlValue> ValuesOf(XmlTree tree, XmlElement element, IReadOnlyList<XamlDiagnostic> found) =>
+    private static List<Xaml.XamlValue> ValuesOf(TextSnapshot text, XmlTree tree, XmlElement element, IReadOnlyList<XamlDiagnostic> found) =>
         [.. XamlSetValues.Of(tree, element).Select(v => new Xaml.XamlValue(v.Property, v.Value, Unresolved(element, v, found) ?? v.Kind switch
         {
             XamlValueKind.Binding => Words.Verbatim(v.Source is { Length: > 0 } path ? $"Binding · {path}" : "Binding"),
@@ -193,7 +206,13 @@ public partial class MainWindow
             XamlValueKind.Extension => v.Source is { } extension ? Words.Verbatim(extension) : Xaml.XamlWords.MarkupExtension,
             XamlValueKind.Element => Xaml.XamlWords.PropertyElement,
             _ => Words.Verbatim(ValueSources.Local),
-        }))];
+        }) is var value && WrittenAt(element, v) is int at && at <= text.Length ? value with { Offset = at, Line = text.GetLineFromOffset(at) + 1 } : value)];
+
+    /// <summary>Where an element's text writes a value it sets: its attribute's name, or its property element's tag; null where
+    /// neither is found.</summary>
+    private static int? WrittenAt(XmlElement element, XamlSetValue value) => value.Kind == XamlValueKind.Element
+        ? element.Children.FirstOrDefault(c => c.LocalName.EndsWith("." + value.Property, StringComparison.Ordinal))?.NameStart
+        : element.Attributes.FirstOrDefault(a => a.Name == value.Property)?.NameRange.Start;
 
     /// <summary>The check's error on the name of the attribute that sets a value ("Cannot resolve property 'Txt' on
     /// TextBlock"); null where it names a property the check found.</summary>

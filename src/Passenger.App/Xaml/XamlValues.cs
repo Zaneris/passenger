@@ -1,79 +1,77 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Passenger.App.LiveTree;
-using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Xaml;
 
-/// <summary>One value a XAML element sets itself: its property, its value as written, and where it comes from.</summary>
-public sealed record XamlValue(string Property, string Value, Words From);
-
-/// <summary>What the XAML element at the caret sets itself, as its XAML says it, in the Properties window: its type and name
-/// over a property row for each value (<see cref="PropertyRow"/>), and under them where the rest of its values show.</summary>
-public sealed class XamlValues : DockPanel
+/// <summary>One value a XAML element sets itself: its property, its value as written, where it comes from, and where its
+/// file writes it (<see cref="Offset"/>, its <see cref="Line"/> from 1; -1 and 0 where it is written nowhere one goes to).</summary>
+public sealed record XamlValue(string Property, string Value, Words From)
 {
-    private readonly TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight) };
-    private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
-    private readonly EmptyState placeholder = new(XamlWords.SetsNothing);
-    private readonly PropertyColumns columns;
+    public int Offset { get; init; } = -1;
 
-    public XamlValues()
+    public int Line { get; init; }
+}
+
+/// <summary>What the XAML element at the caret sets itself, as its XAML says it, in the Properties window: the property list
+/// every list of properties is (<see cref="PropertyList{T}"/>), titled with the element's type and name, each value's row
+/// linking to where the file writes it, and under them where the rest of its values show.</summary>
+public sealed class XamlValues : Panel
+{
+    private readonly PropertyList<XamlValue> list;
+    private string? file;
+
+    /// <param name="goTo">Puts the caret at a place of the file shown, by its offset.</param>
+    public XamlValues(Action<int> goTo)
     {
-        SetDock(heading, Dock.Top);
-        Children.Add(heading);
-        TextBlock elsewhere = new WrappingWords
+        list = new PropertyList<XamlValue>(new ListBox(), v => v.Property, _ => false, _ => 0, value => new PropertyActs
+        {
+            Value = value.Value,
+            GoToSource = value.Offset < 0 ? null : () => goTo(value.Offset),
+        });
+        list.Below(new WrappingWords
         {
             [ShownWords.TextProperty] = XamlWords.FromElsewhere,
-            [DockProperty] = Dock.Bottom,
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             Margin = new Thickness(Gaps.Normal, Gaps.Small),
-        };
-        Children.Add(elsewhere);
-        columns = new PropertyColumns(list);
-        list.ItemsSource = Rows;
-        ReusedRows.Use(list, Row);
-        Children.Add(new Panel { Children = { list, placeholder } });
-        this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));
+        });
+        ReusedRows.Use(list.List, () =>
+        {
+            PropertyRow grid = new() { Columns = list.Columns };
+            return grid.Showing<XamlValue>(value =>
+            {
+                grid.Label.Text = value.Property;
+                grid.Value.Text = value.Value;
+                ToolTip.SetTip(grid.Value, value.Value);
+                grid.ShowSource(value.From, file is null || value.Line <= 0 ? null : PropertyPlace.Of(file, value.Line, () => goTo(value.Offset)));
+                grid.SplitFor(editor: false);
+            });
+        });
+        Children.Add(list);
     }
 
-    public ObservableCollection<XamlValue> Rows { get; } = [];
+    /// <summary>The values shown, as the filter leaves them.</summary>
+    public ObservableCollection<XamlValue> Rows => list.Rows;
+
+    /// <summary>The list the values show in, with its filter and menu.</summary>
+    public PropertyList<XamlValue> List => list;
 
     /// <summary>The element whose values show, and each value as its row shows it; none while none does.</summary>
     public (string? Element, IReadOnlyList<XamlValue> Values) Shown { get; private set; } = (null, []);
 
-    /// <summary>Shows what an element sets itself, or nothing (null).</summary>
-    public void Show(string? element, IReadOnlyList<XamlValue> values)
+    /// <summary>Shows what an element of a file sets itself, or nothing (null).</summary>
+    public void Show(string? element, IReadOnlyList<XamlValue> values, string? path = null)
     {
-        if (Shown.Element == element && Shown.Values.SequenceEqual(values))
+        if (Shown.Element == element && Shown.Values.SequenceEqual(values) && file == path)
         {
             return;
         }
         Shown = (element, values);
-        heading.Text = element;
-        columns.Fit(values.Select(v => (v.Property, 0.0)));
-        Rows.Clear();
-        foreach (XamlValue value in values)
-        {
-            Rows.Add(value);
-        }
-        placeholder.IsVisible = element is not null && values.Count == 0;
-    }
-
-    /// <summary>A value's row: its property, its value's words and where it comes from.</summary>
-    private Control Row()
-    {
-        PropertyRow grid = new() { Columns = columns };
-        return grid.Showing<XamlValue>(value =>
-        {
-            grid.Label.Text = value.Property;
-            grid.Value.Text = value.Value;
-            ToolTip.SetTip(grid.Value, value.Value);
-            grid.Source[ShownWords.TextProperty] = value.From;
-            grid.SplitFor(editor: false);
-        });
+        file = path;
+        list.Title(element);
+        list.Show(values, (_, _) => false, element is not null && values.Count == 0 ? XamlWords.SetsNothing : null);
     }
 }
