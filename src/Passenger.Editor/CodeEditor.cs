@@ -248,6 +248,10 @@ public sealed partial class CodeEditor : Control
     /// folds and rows above lines, which keep the view's place (<see cref="KeepPlace"/>).</summary>
     private void OnDecorationsChanged(object? sender, DecorationKind kind)
     {
+        if (wrapsShortOfFoldLabels && kind is DecorationKind.Folds or DecorationKind.Annotations)
+        {
+            FollowFoldLabelRoom();
+        }
         switch (kind)
         {
             case DecorationKind.RowsAbove:
@@ -799,6 +803,7 @@ public sealed partial class CodeEditor : Control
             {
                 metrics = Metrics.Measure(Typeface, FontSize, LineSpacing);
                 RefreshStyle();
+                foldLabelRoom = wrapsShortOfFoldLabels ? FoldLabelRoom() : 0;
             });
         }
         else if (change.Property == CaretBlinkProperty)

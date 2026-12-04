@@ -339,6 +339,34 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             t.Each_group_says_how_many_tests_under_it_the_filters_and_search_let_through_a_test_under_two_categories_once();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<UnitTestsTests>("a failed test's folded frames are said right beside their chip and whole in its details", () => new UnitTestsTests(restored), t =>
+        {
+            t.A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details();
+            OpenWindows.CloseAll();
+        });
+    }
+
+    /// <summary>A failed test's details wrap its frame short of the chip its runners' folded frames stand behind, so what
+    /// they are ("3 frames of .NET and Xunit") is said a space on from the chip and whole inside the details, where at a
+    /// laptop's width it ran past their edge (#2642).</summary>
+    private void A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details()
+    {
+        MainWindow window = Open();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void Two_and_two_make_fi");
+        Ui.Run(window, AppActions.RunTests);
+        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_five")?.State == TestState.Failed, () => $"the failing test's run: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(180));
+        Tree(window).SelectedItem = Method(window, "Two_and_two_make_five");
+        Ui.Settle();
+        CodeEditor details = Details(window);
+        Ui.WaitFor(() => details.FoldRegions is [{ Folded: true }] && details.Decorations.LineAnnotations is [_], "the runners' frames folded, saying what they are");
+        LineAnnotation said = details.Decorations.LineAnnotations[0];
+        Rect? box = null;
+        Ui.WaitFor(() => (box = details.AnnotationBox(said.Line, said.Text.Shown)) is not null, () => $"'{said.Text.English}' drawn beside the fold's chip");
+        double end = details.PointOf(details.FoldRegions[0].Start).X;
+        Assert.True(box!.Value.Left - end < 2 * details.LineHeight && box.Value.Right <= details.Bounds.Width,
+            $"'{said.Text.English}' stood from {box.Value.Left:0} to {box.Value.Right:0} in details {details.Bounds.Width:0} wide, its frame's code ending at {end:0}: "
+            + "far from its chip, or past the details' edge");
+        window.Close();
     }
 
     /// <summary>Test sessions from the keys (#2311): New Session at the caret makes one of the test there, alone in its tab;

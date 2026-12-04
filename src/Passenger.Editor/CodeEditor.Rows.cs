@@ -386,11 +386,13 @@ public sealed partial class CodeEditor
             return;
         }
         double end = from + view.CodeWidth + HintsWidth(gaps);
+        bool folded = false;
         if (FoldedAt(line) is { } fold)
         {
             Rect chip = DrawPlaceholder(context, fold, end, y);
             slot.Placeholder = (line, chip.Translate(new Vector(0, slot.Row * lineHeight)));
             end = chip.Right;
+            folded = true;
         }
         LineOrdered<LineAnnotation> annotations = decorations.AnnotationsByLine;
         int annotation = annotations.From(line);
@@ -401,7 +403,7 @@ public sealed partial class CodeEditor
         }
         if (after > annotation)
         {
-            DrawAnnotations(context, annotations, annotation, after, end, y, slot);
+            DrawAnnotations(context, annotations, annotation, after, end, y, slot, afterChip: folded);
         }
     }
 

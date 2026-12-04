@@ -242,9 +242,20 @@ public sealed partial class CodeEditor
         ScrollChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The width a row's text may take: the view's, less room for the caret and the wrap's sign at a row's end.</summary>
-    private double WrapWidth => Bounds.Width <= 0 ? 0
-        : Math.Max(metrics.CharWidth, Bounds.Width - GutterWidth - TextPadLeft - vertical.DesiredSize.Width - (2 * metrics.CharWidth));
+    /// <summary>The width a row's text may take: the view's, less room for the caret and the wrap's sign at a row's end, and
+    /// for a fold's chip and its label where the rows keep it (<see cref="WrapsShortOfFoldLabels"/>), at most half of it.</summary>
+    private double WrapWidth
+    {
+        get
+        {
+            if (Bounds.Width <= 0)
+            {
+                return 0;
+            }
+            double width = Bounds.Width - GutterWidth - TextPadLeft - vertical.DesiredSize.Width - (2 * metrics.CharWidth);
+            return Math.Max(metrics.CharWidth, width - Math.Min(foldLabelRoom, width / 2));
+        }
+    }
 
     /// <summary>How many rows the text shows.</summary>
     private int RowCount => Rows.Count;

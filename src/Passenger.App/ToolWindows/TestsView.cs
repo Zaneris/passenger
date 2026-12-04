@@ -292,6 +292,9 @@ public sealed class TestsView : DockPanel
             Highlighter = Links,
             Links = Links.On,
             Margin = new Thickness(Gaps.Small, Gaps.Tight, 0, 0),
+            // A long frame wraps short of its folded run's chip and what the run says, which then show whole beside it.
+            SoftWrap = true,
+            WrapsShortOfFoldLabels = true,
         };
         OutputView.FollowSize(details);
         details.LinkClicked += (_, link) => LinkClicked?.Invoke(this, (LinkTarget)link.Target);
@@ -307,8 +310,8 @@ public sealed class TestsView : DockPanel
     private HashSet<int> openRuns = [];
 
     /// <summary>The details' stack traces as every stack trace is shown (<see cref="ShownStack"/>): the lines of no code of
-    /// the person's dimmed, and each run of others' frames folded away under the line before it, what it stands for beside
-    /// that line's placeholder ("8 frames of .NET"), one the person opened kept open.</summary>
+    /// the person's dimmed, and each run of others' frames folded away under the line before it, what it stands for right
+    /// beside that line's placeholder ("8 frames of .NET"), whole however narrow the details, one opened kept open.</summary>
     private void ShowStack()
     {
         if (details is null)

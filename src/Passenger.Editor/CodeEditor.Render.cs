@@ -345,25 +345,17 @@ public sealed partial class CodeEditor
         }
     }
 
-    /// <summary>A line's annotations after its code, a few spaces on, each in its look.</summary>
-    private void DrawAnnotations(DrawingContext context, LineOrdered<LineAnnotation> annotations, int from, int to, double x, double y, RowSlot slot)
+    /// <summary>A line's annotations after its code, a few spaces on, each in its look; after a fold's chip, a space on, as
+    /// what the fold hides is said beside it (a stack trace's folded frames).</summary>
+    private void DrawAnnotations(DrawingContext context, LineOrdered<LineAnnotation> annotations, int from, int to, double x, double y, RowSlot slot, bool afterChip)
     {
-        x += metrics.CharWidth * 3;
+        x += metrics.CharWidth * (afterChip ? 1 : 3);
         for (int i = from; i < to; i++)
         {
             LineAnnotation annotation = annotations[i];
             bool ground = annotation.Look == LineAnnotationLook.ErrorOnGround;
             bool chip = annotation.Look == LineAnnotationLook.Chip;
-            bool error = ground || annotation.Look == LineAnnotationLook.Error;
-            bool changed = annotation.Look == LineAnnotationLook.Changed;
-            // A chip's label is a folded placeholder's, in its colour upright.
-            int style = chip ? -8 : error ? -4 : changed ? -5 : -3;
-            string said = annotation.Text.Shown;
-            if (!labels.TryGet((said, style), out TextLine? text))
-            {
-                text = labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error
-                    : changed ? annotationRuns.Changed : annotationRuns.Value));
-            }
+            TextLine text = AnnotationLabel(annotation);
             double top = y + (metrics.LineHeight - text.Height) / 2;
             if (ground)
             {
@@ -377,6 +369,21 @@ public sealed partial class CodeEditor
             slot.Annotations.Add((annotation, new Rect(x - metrics.CharWidth / 2, (slot.Row * metrics.LineHeight) + y, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight)));
             x += text.WidthIncludingTrailingWhitespace + metrics.CharWidth * 2;
         }
+    }
+
+    /// <summary>An annotation's words, formatted in its look: a chip's upright in a folded placeholder's colour, an error's
+    /// and a changed value's in their own.</summary>
+    private TextLine AnnotationLabel(LineAnnotation annotation)
+    {
+        bool chip = annotation.Look == LineAnnotationLook.Chip;
+        bool error = annotation.Look is LineAnnotationLook.ErrorOnGround or LineAnnotationLook.Error;
+        bool changed = annotation.Look == LineAnnotationLook.Changed;
+        int style = chip ? -8 : error ? -4 : changed ? -5 : -3;
+        string said = annotation.Text.Shown;
+        return labels.TryGet((said, style), out TextLine? text)
+            ? text
+            : labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error
+                : changed ? annotationRuns.Changed : annotationRuns.Value));
     }
 
     /// <summary>An underline from x1 to x2 in its shape, drawn only where it can be seen: whole repeats of its pattern off

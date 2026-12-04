@@ -108,6 +108,54 @@ public sealed partial class CodeEditor
     private bool StandsAfterFold(TextSnapshot text, Selection selection) =>
         FoldBefore(text, selection.Caret) is int line && (selection.Anchor <= text.GetLine(line).End || selection.Anchor >= selection.Caret);
 
+    /// <summary>Whether rows wrap short of the view's edge by the room the widest fold's chip and the words after it take (a
+    /// stack trace's folded frames and what each run says), so a folded line's label shows whole beside its chip, folded
+    /// or open; off, rows wrap at the edge. It counts only while lines wrap (<see cref="SoftWrap"/>).</summary>
+    public bool WrapsShortOfFoldLabels
+    {
+        get => wrapsShortOfFoldLabels;
+        set
+        {
+            wrapsShortOfFoldLabels = value;
+            FollowFoldLabelRoom();
+        }
+    }
+
+    private bool wrapsShortOfFoldLabels;
+
+    /// <summary>The room rows keep at their end for a fold's chip and its label (<see cref="WrapsShortOfFoldLabels"/>).</summary>
+    private double foldLabelRoom;
+
+    /// <summary>Takes the room the folds' chips and labels need as they now stand, the rows wrapped again where it changed and
+    /// the line at the view's top kept there.</summary>
+    private void FollowFoldLabelRoom()
+    {
+        double room = wrapsShortOfFoldLabels ? FoldLabelRoom() : 0;
+        if (room != foldLabelRoom)
+        {
+            KeepTopLine(() => foldLabelRoom = room);
+        }
+    }
+
+    /// <summary>The widest a fold's chip and its line's annotations after it reach past the line's code, as a row draws them.</summary>
+    private double FoldLabelRoom()
+    {
+        TextSnapshot text = document.Snapshot;
+        LineOrdered<LineAnnotation> annotations = decorations.AnnotationsByLine;
+        double widest = 0;
+        foreach (FoldRegion region in FoldRegions)
+        {
+            int line = text.GetLineFromOffset(Math.Min(region.Start, text.Length));
+            double reach = (2 * metrics.CharWidth) + ChipWidth(region);
+            for (int i = annotations.From(line); i < annotations.Count && annotations.LineOf(i) == line; i++)
+            {
+                reach += AnnotationLabel(annotations[i]).WidthIncludingTrailingWhitespace + (2 * metrics.CharWidth);
+            }
+            widest = Math.Max(widest, reach);
+        }
+        return widest;
+    }
+
     /// <summary>A placeholder's words, formatted as its chip draws them.</summary>
     private TextLine PlaceholderLabel(FoldRegion region) => labels.TryGet((region.Placeholder, -8), out TextLine? label)
         ? label
