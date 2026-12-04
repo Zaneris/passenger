@@ -970,8 +970,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
         LaysTimeline();
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
-        // With nothing to show, the offer to debug stands alone, without an empty thread list and a greyed field around it.
-        framesColumn.IsVisible = !placeholder.IsVisible || model.HasTimeline;
+        // With nothing to show, the tab says why once, across its panes, with no empty Timeline, thread list or greyed field round it.
+        framesColumn.IsVisible = !placeholder.IsVisible;
+        if (placeholder.IsVisible)
+        {
+            placeholder.Say(model.NotLive() ?? Refusals.NothingDebugged);
+        }
     }
 
     /// <summary>The actions of a stop (the steps, Run to Cursor, Evaluate, Resume, Pause, Stop) greyed where they can't act

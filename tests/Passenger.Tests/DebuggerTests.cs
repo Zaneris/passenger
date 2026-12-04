@@ -757,11 +757,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "was given a Pair, returned A times 1.5 and ran past its 5 ms await");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
-        // The Timeline stays over the frames once the program has ended, saying nothing is debugged.
+        // Once the program has ended, its Timeline lists nothing, and Show Timeline brings the Debugger tab saying once that nothing is debugged.
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
-        EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
-        Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
-            () => $"the ended program's Timeline to list nothing and say nothing is debugged, where it lists {debug.Moments.Count} and says {noMoments.Text}");
+        Ui.WaitFor(() => debug.Moments.Count == 0, () => $"the ended program's Timeline to list nothing, where it lists {debug.Moments.Count}");
+        SaysNothingDebuggedOnce(window, "brought by Show Timeline once the program ended");
         window.Close();
 
         void ShownAfter(string action, string said, string what)
@@ -2472,11 +2471,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ShowDebug);
         Passenger.App.ToolWindows.DebugView before = window.DebugWindow;
         Button stepOver = before.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepOver);
-        bool Shown(Control control) => control.GetSelfAndVisualAncestors().TakeWhile(a => a != before).All(a => a.IsVisible);
-        Assert.True(!stepOver.IsEnabled && ToolTip.GetTip(stepOver) is string greyed && greyed.EndsWith(Refusals.NothingDebugged.Shown, StringComparison.Ordinal)
-            && !before.GetVisualDescendants().OfType<ComboBox>().Any(Shown) && !before.GetVisualDescendants().OfType<TextBox>().Any(Shown),
-            $"Before debugging, Step Over is {(stepOver.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(stepOver) ?? "nothing"}, and the window shows "
-            + $"{string.Join(", ", before.GetVisualDescendants().OfType<Control>().Where(c => c is ComboBox or TextBox && Shown(c)).Select(c => c.GetType().Name))} around its offer to debug");
+        Assert.True(!stepOver.IsEnabled && ToolTip.GetTip(stepOver) is string greyed && greyed.EndsWith(Refusals.NothingDebugged.Shown, StringComparison.Ordinal),
+            $"Before debugging, Step Over is {(stepOver.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(stepOver) ?? "nothing"}");
+        SaysNothingDebuggedOnce(window, "before debugging");
 
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the program to stop at the breakpoint");
@@ -2578,7 +2575,32 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.DoesNotContain(editor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint);
         Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint), editor.LineMarks);
         Assert.Empty(editor.LineAnnotations);
+        // Its run recorded, the ended program's Debug window says as much as before it began, at any display scale.
+        SaysNothingDebuggedOnce(window, "once Sum stopped");
+        try
+        {
+            window.ApplySettings(window.Settings with { DisplayScale = 0.75 });
+            SaysNothingDebuggedOnce(window, "once Sum stopped, at a 75% display scale,");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { DisplayScale = 1 });
+        }
         window.Close();
+    }
+
+    /// <summary>Holds the Debugger tab with nothing debugged to saying so once, across its panes, offering Debug: no second
+    /// empty state, Timeline, thread drop-down or greyed Evaluate field round it.</summary>
+    private static void SaysNothingDebuggedOnce(MainWindow window, string when)
+    {
+        Passenger.App.ToolWindows.DebugView view = window.DebugWindow;
+        bool Shown(Control control) => control.GetSelfAndVisualAncestors().TakeWhile(a => a != view).All(a => a.IsVisible);
+        EmptyState[] Said() => [.. view.GetVisualDescendants().OfType<EmptyState>().Where(Shown)];
+        string[] Round() => [.. view.GetVisualDescendants().OfType<Control>().Where(c => c is ComboBox or TextBox && Shown(c)).Select(c => c.GetType().Name)];
+        Ui.WaitFor(() => Said() is [{ } once] && once.Text == Refusals.NothingDebugged.Shown && once.Offered?.StartsWith("Debug", StringComparison.Ordinal) == true
+            && Round().Length == 0 && !view.ShowsTimeline,
+            () => $"the Debug window {when} to say once that nothing is debugged, offering Debug, where it says {string.Join(" and ", Said().Select(s => $"\"{s.Text}\" offering {s.Offered ?? "nothing"}"))}"
+                + $" with {(Round() is { Length: > 0 } round ? string.Join(", ", round) : "nothing")} round it{(view.ShowsTimeline ? " and its Timeline beside" : "")}");
     }
 
     /// <summary>The Debug window floated off into a window of its own still answers the IDE's keys pressed there: Step
