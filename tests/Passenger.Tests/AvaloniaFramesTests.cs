@@ -131,7 +131,7 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         window.ProfilerView.ShowPage(ProfilerPage.Frames);
         Ui.Settle();
         Open(window, frames, frames.Rows[1]);
-        Ui.WaitFor(() => window.LiveTree.Details?.Name == "Slow", "the Live Visual Tree to choose the slow panel");
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Slow", "the Live Visual Tree to choose the slow panel");
         Assert.Equal(Xaml, window.EditorArea.Active?.Path);
 
         Ui.Launched(window, window.AttachProfilerAsync(), "the profiler to attach to the debugged app again");

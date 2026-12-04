@@ -108,7 +108,7 @@ public sealed class DebuggedAppsTests : IClassFixture<RestoredFolders>, IDisposa
     {
         LiveTreeView tree = window.LiveTree;
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == name);
-        Ui.WaitFor(() => tree.Details?.Name == name, $"{name}'s details");
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == name, $"{name}'s details");
     }
 
     /// <summary>A click on a program's tab in the Debug window's header, as a person picks the one shown.</summary>

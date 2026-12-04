@@ -78,8 +78,8 @@ internal static class MauiAndroidTests
             Assert.Equal(2, tree.Rows.Count(r => r.Element.Type == "Label"));
 
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "CounterBtn");
-            Ui.WaitFor(() => tree.Details?.Name == "CounterBtn", () => $"the button's details; the window says: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
-            ElementDetails button = tree.Details!;
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "CounterBtn", () => $"the button's details; the window says: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            ElementDetails button = window.LiveDetails.Details!;
             Assert.Equal("Button", button.Type);
             Assert.True(button.Properties.SingleOrDefault(p => p.Name == "Text") is { Value: "\"Click me\"", Source.Key: ValueSources.Local },
                 $"The button's Text is not its XAML's, set on it: {button.Properties.SingleOrDefault(p => p.Name == "Text")}");

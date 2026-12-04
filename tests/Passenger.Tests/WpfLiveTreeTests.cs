@@ -127,8 +127,8 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.True(greeting.Layout.Bounds.Width > 0 && greeting.Layout.Margin == new Edges(0, 0, 0, 0), $"Greeting's layout: {greeting.Layout}");
 
         Choose(window, "Delete");
-        Assert.NotNull(tree.GoToSource);
-        Ui.Click(tree.GoToSource!);
+        Assert.NotNull(window.LiveDetails.GoToSource);
+        Ui.Click(window.LiveDetails.GoToSource!);
         Assert.Equal(Xaml, window.EditorArea.Active?.Path);
         Assert.Equal(Line(Xaml, "x:Name=\"Delete\"") - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
 
@@ -243,15 +243,15 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Ui.TypeToDebugged(window, $"click {(count.X + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(count.Y + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         try
         {
-            Ui.WaitFor(() => tree.SelectElement.IsChecked == false && tree.Details is { } chosen && chosen.Name != "Greeting" && Under(tree, chosen.Id, "Count"),
+            Ui.WaitFor(() => tree.SelectElement.IsChecked == false && window.LiveDetails.Details is { } chosen && chosen.Name != "Greeting" && Under(tree, chosen.Id, "Count"),
                 "the element clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         }
         catch (TimeoutException waited)
         {
-            throw new TimeoutException($"{waited.Message}, not {tree.Details?.Type} of {tree.Details?.TemplatedParent} (Select Element {tree.SelectElement.IsChecked}; "
+            throw new TimeoutException($"{waited.Message}, not {window.LiveDetails.Details?.Type} of {window.LiveDetails.Details?.TemplatedParent} (Select Element {tree.SelectElement.IsChecked}; "
                 + $"Count at {count}): {Said(window)}", waited);
         }
-        Assert.Equal("Button#Count", tree.Details!.TemplatedParent);
+        Assert.Equal("Button#Count", window.LiveDetails.Details!.TemplatedParent);
         // The click was Select Element's: the app never saw it, and its counter says so.
         Assert.Equal("\"Not clicked yet\"", Choose(window, "Counter").Properties.Single(p => p.Name == "Text").Value);
 
@@ -289,8 +289,8 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.True(font is { Source.Key: ValueSources.Inherited, Detail.English: "From Panel#Bold (its local value)" }, $"Inside's Font came from {font.Source.English} {font.Detail?.English}, not its panel's");
         LiveTreeEnglish.SaysNone(window, name => Choose(window, name), "Inside");
         Choose(window, "Count");
-        Assert.NotNull(tree.GoToSource);
-        Ui.Click(tree.GoToSource!);
+        Assert.NotNull(window.LiveDetails.GoToSource);
+        Ui.Click(window.LiveDetails.GoToSource!);
         Assert.Equal(designer, window.EditorArea.Active?.Path);
         Assert.Equal(Line(designer, "Count = new Button();") - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
 
@@ -298,7 +298,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Box at = count.Layout.InWindow!;
         Ui.Click(tree.SelectElement);
         Ui.TypeToDebugged(window, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"click {at.X + 5},{at.Y + 5}"));
-        Ui.WaitFor(() => tree.SelectElement.IsChecked == false && tree.Details?.Name == "Count", "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
+        Ui.WaitFor(() => tree.SelectElement.IsChecked == false && window.LiveDetails.Details?.Name == "Count", "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         Assert.Equal("\"Not clicked yet\"", Choose(window, "Counter").Properties.Single(p => p.Name == "Text").Value);
         Stop(window);
         window.Close();
@@ -478,8 +478,8 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
     {
         LiveTreeView tree = window.LiveTree;
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == name);
-        Ui.WaitFor(() => tree.Details?.Name == name, $"{name}'s details");
-        return tree.Details!;
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == name, $"{name}'s details");
+        return window.LiveDetails.Details!;
     }
 
     /// <summary>The console's line saying the caption's binding failed, once it has it.</summary>

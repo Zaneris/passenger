@@ -293,7 +293,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
 
         // A compiled binding to one member of the DataContext, which Avalonia 12.2 makes a typed expression of.
         Watch(window, "Caption", "Text");
-        PropertyValue text = window.LiveTree.PropertyRows.First(p => p.Name == "Text");
+        PropertyValue text = window.LiveDetails.PropertyRows.First(p => p.Name == "Text");
         Assert.True(text is { Source.Key: ValueSources.Local, Detail.English: "Caption" }, $"The caption's Text row named no binding: {text.Source.English} {text.Detail?.English}");
         Ui.TypeToDebugged(window, "rename");
         stop = Stopped(window, "the stop where the caption's binding sets its Text");
@@ -317,14 +317,14 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         LiveTreeView tree = window.LiveTree;
         // Chosen afresh, so its properties are as they are now (a value set since lists it as local).
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Panel");
-        Ui.WaitFor(() => tree.Details?.Name == "Panel", "the panel's details");
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Panel", "the panel's details");
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == element);
-        Ui.WaitFor(() => tree.Details?.Name == element, $"{element}'s details");
-        tree.ShowPage(LiveTreePage.Properties);
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == element, $"{element}'s details");
+        window.LiveDetails.ShowPage(LiveTreePage.Properties);
         Ui.Settle();
-        tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == property);
-        Ui.ChooseFromMenu(tree.PropertyList, LiveTreeView.BreakWhenValueChanges.English);
-        return window.Debugger.Breakpoints.FindProperty(window.Debugger.Session!, tree.Details!.Id, property)!;
+        window.LiveDetails.PropertyList.SelectedItem = window.LiveDetails.PropertyRows.First(p => p.Name == property);
+        Ui.ChooseFromMenu(window.LiveDetails.PropertyList, LiveDetailsView.BreakWhenValueChanges.English);
+        return window.Debugger.Breakpoints.FindProperty(window.Debugger.Session!, window.LiveDetails.Details!.Id, property)!;
     }
 
     /// <summary>Waits for the program to stop and the stop to be read, which it returns.</summary>

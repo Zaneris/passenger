@@ -266,7 +266,7 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
             throw new Xunit.Sdk.XunitException($"The Live Visual Tree showed no flooded rows within {LiveApp.AnswerLimit.TotalSeconds} s of the app's hello: \"{tree.StatusLine}\"");
         }
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Flooded1500");
-        if (!Ui.Pumped(() => tree.Details?.Name == "Flooded1500", LiveApp.AnswerLimit))
+        if (!Ui.Pumped(() => window.LiveDetails.Details?.Name == "Flooded1500", LiveApp.AnswerLimit))
         {
             throw new Xunit.Sdk.XunitException($"The Live Visual Tree showed no details of a flooded row within {LiveApp.AnswerLimit.TotalSeconds} s: \"{tree.StatusLine}\"");
         }

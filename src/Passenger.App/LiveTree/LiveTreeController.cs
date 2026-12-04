@@ -15,14 +15,15 @@ namespace Passenger.App.LiveTree;
 /// <summary>What a window lends its Live Visual Tree: the tool windows' frame, the window's actions, the status bar
 /// (its refusals heard at once), going to a place in a file, the editors, whose text the app's XAML places are read in,
 /// a change of files as one command of Undo (a Godot value kept; null once made, else why not), a popup beside a
-/// control of the window's, and the loop Pause Game Loop holds where no game is followed (<see
-/// cref="IUntoldLoop"/>).</summary>
+/// control of the window's, the Properties window, which shows the element chosen and lets it go, and the loop Pause
+/// Game Loop holds where no game is followed (<see cref="IUntoldLoop"/>).</summary>
 public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<Words> Refuse, Action<string, TextPosition> Navigate, EditorArea Editors,
     Func<Words, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<Words?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
-    Action ClosePopup, Func<IUntoldLoop?>? UntoldLoop = null);
+    Action ClosePopup, Action<Control> ShowProperties, Action<Control> LetGoOfProperties, Func<IUntoldLoop?>? UntoldLoop = null);
 
 /// <summary>The window's Live Visual Tree, over the session it has: it follows the Avalonia or WPF app of the Debug tab chosen,
 /// else the Godot game launched last (<see cref="ProjectSession.LiveSource"/>), shows its window as the app's UI comes up,
+/// the element chosen in the Properties window while it follows one (<see cref="LiveDetailsView"/>),
 /// a game's monitors in its status line, and asks the app for its tree
 /// (again whenever its controls come and go), for the chosen control's details, for Select Element and for the outline over
 /// the control chosen. While the app is paused nothing is asked, since its UI thread answers nothing: the window keeps what
@@ -56,14 +57,17 @@ public sealed partial class LiveTreeController
 
     /// <summary>The window's view once it is first shown or asked for, and what it shows, kept until then.</summary>
     private LiveTreeView? view;
+
+    /// <summary>The element chosen as the Properties window shows it, once first shown or asked for.</summary>
+    private LiveDetailsView? detailsView;
     private (Words? Message, Words? Line) status;
     private Words? banner;
     private AppTree? tree;
     private (ElementDetails? Details, Words? Problem) details;
     private bool picking;
 
-    /// <summary>The splits the person dragged, for each kind of source, and where a drag is kept once the window keeps its
-    /// state (<see cref="KeepSplits"/>).</summary>
+    /// <summary>The splits the person dragged between the window and the one sharing its side (the Properties window, by
+    /// default), for each kind of source, and where a drag is kept once the window keeps its state (<see cref="KeepSplits"/>).</summary>
     private LiveTreeState splits = new();
     private Action<LiveTreeState>? keepSplits;
 
@@ -77,6 +81,7 @@ public sealed partial class LiveTreeController
         };
         parts.Dock.Add(window);
         window.PropertyChanged += OnWindowChanged;
+        window.HalfDragged += (_, share) => KeepSplit(share);
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
             WhyNot = _ => WhyNotAsk() ?? (app as ILiveGame)?.EditorHolds,
@@ -112,11 +117,15 @@ public sealed partial class LiveTreeController
         UiThread.Check();
         splits = kept;
         keepSplits = keep;
-        if (view is not null)
-        {
-            view.DraggedSplit = splits.SplitOf(app);
-        }
+        FollowHalf();
     }
+
+    /// <summary>What the window asks of its side's split while a source is followed: the share the person dragged for its
+    /// kind, else, for a short tree, the height its rows need; nothing while none is followed, the split then the person's.</summary>
+    private void FollowHalf() => window.Half = app is null ? null
+        : splits.SplitOf(app) is double share ? new GridLength(share, GridUnitType.Star)
+        : view is { Needs: > 0 } shown ? new GridLength(shown.Needs)
+        : null;
 
     /// <summary>A split the person dragged, kept for the kind of source shown; for none, it stands only until one is.</summary>
     private void KeepSplit(double share)
@@ -127,10 +136,37 @@ public sealed partial class LiveTreeController
         }
         splits = splits.WithSplit(app, share);
         keepSplits?.Invoke(splits);
+        FollowHalf();
     }
 
     /// <summary>The Live Visual Tree's view, built as it is asked for.</summary>
     public LiveTreeView View => view ?? (LiveTreeView)window.Content;
+
+    /// <summary>The element chosen as the Properties window shows it, built as it is first shown or asked for.</summary>
+    public LiveDetailsView DetailsView => detailsView ?? MakeDetails();
+
+    /// <summary>The details' view, wired and showing what the controller kept for it.</summary>
+    private LiveDetailsView MakeDetails()
+    {
+        LiveDetailsView made = detailsView = new LiveDetailsView();
+        made.GoToRequested += (_, place) => GoTo(place);
+        made.BreakRequested += (_, value) => ToggleBreak(value);
+        made.Watched = value => details.Details is { } shown && Debugged() is { } debugged && session!.Debug.Breakpoints.FindProperty(debugged, shown.Id, value.Name) is not null;
+        made.WhyNotBreak = () => app is not LiveApp live ? LiveTreeWords.BreakWatchesApps
+            : live.WhyNotWatched ?? (Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger);
+        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGamesSet;
+        made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
+        made.NotEdited += (_, why) => parts.Refuse(why);
+        made.PropertiesAlone = app is ILiveScene;
+        made.Cells = app is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
+        made.ShowDetails(details.Details, details.Problem);
+        made.ShowFailures(FailuresOf(details.Details));
+        ShowKeepAll();
+        return made;
+    }
+
+    /// <summary>The element chosen shown in the Properties window, which shows itself beside the tree the first time.</summary>
+    private void ShowInProperties() => parts.ShowProperties(DetailsView);
 
     /// <summary>The view, as it is first shown or asked for, wired and showing what the controller kept for it.</summary>
     private LiveTreeView Make()
@@ -146,20 +182,18 @@ public sealed partial class LiveTreeController
             }
         };
         made.GoToRequested += (_, place) => GoTo(place);
-        made.BreakRequested += (_, value) => ToggleBreak(value);
-        made.Watched = value => details.Details is { } shown && Debugged() is { } debugged && session!.Debug.Breakpoints.FindProperty(debugged, shown.Id, value.Name) is not null;
-        made.WhyNotBreak = () => app is not LiveApp live ? LiveTreeWords.BreakWatchesApps
-            : live.WhyNotWatched ?? (Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger);
-        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGamesSet;
-        made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
-        made.NotEdited += (_, why) => parts.Refuse(why);
-        made.PropertiesAlone = app is ILiveScene;
-        made.Cells = app is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
-        made.DraggedSplit = splits.SplitOf(app);
-        made.SplitDragged += (_, share) => KeepSplit(share);
+        made.SourceOf = id => details.Details is { Source: { } source } shown && shown.Id == id ? source : null;
+        made.PropertiesRequested += (_, _) =>
+        {
+            ShowInProperties();
+            if (parts.Actions.Run(AppActions.ShowProperties) is { } why)
+            {
+                parts.Refuse(why);
+            }
+        };
+        made.NeedsChanged += (_, _) => FollowHalf();
         made.ShowAside(unkept);
         made.ShowTree(tree);
-        made.ShowDetails(details.Details, details.Problem);
         if (chosen is long id && tree is not null)
         {
             made.Choose(id);
@@ -232,8 +266,8 @@ public sealed partial class LiveTreeController
     private void ShowDetails(ElementDetails? shown, Words? problem)
     {
         details = (shown, problem);
-        view?.ShowDetails(shown, problem);
-        view?.ShowFailures(FailuresOf(shown));
+        detailsView?.ShowDetails(shown, problem);
+        detailsView?.ShowFailures(FailuresOf(shown));
     }
 
     /// <summary>A binding failed in the app: the control chosen shows it among its own once it is that control's.</summary>
@@ -241,7 +275,7 @@ public sealed partial class LiveTreeController
     {
         if (sender == app && details.Details is { } shown)
         {
-            view?.ShowFailures(FailuresOf(shown));
+            detailsView?.ShowFailures(FailuresOf(shown));
         }
     }
 
@@ -275,7 +309,7 @@ public sealed partial class LiveTreeController
     {
         UiThread.Check();
         reloadProblems = [.. problems.Where(p => p.Path is { } path && CSharp.ServerPlaces.CountedAsXml(path))];
-        view?.ShowFailures(FailuresOf(details.Details));
+        detailsView?.ShowFailures(FailuresOf(details.Details));
     }
 
     /// <summary>The lines (from zero) a control's element's start tag spans in its file's text as the editor has it.</summary>
@@ -414,7 +448,7 @@ public sealed partial class LiveTreeController
         if (now != watchedShown)
         {
             watchedShown = now;
-            view?.RefreshProperties();
+            detailsView?.RefreshProperties();
         }
     }
 
@@ -562,12 +596,16 @@ public sealed partial class LiveTreeController
         }
         app = next;
         pickChosen = false;
-        if (view is not null)
+        view?.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, LoopRuns(next), next is Godot.GodotGame);
+        if (detailsView is not null)
         {
-            view.PropertiesAlone = next is ILiveScene;
-            view.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, LoopRuns(next), next is Godot.GodotGame);
-            view.Cells = next is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
-            view.DraggedSplit = splits.SplitOf(next);
+            detailsView.PropertiesAlone = next is ILiveScene;
+            detailsView.Cells = next is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
+        }
+        FollowHalf();
+        if (next is null && detailsView is not null)
+        {
+            parts.LetGoOfProperties(detailsView);
         }
         ShowMonitors(MonitorsOf(next as Godot.GodotGame));
         FollowCharts();
@@ -625,6 +663,10 @@ public sealed partial class LiveTreeController
             case { State: LiveAppState.Ended }:
                 ShowTree(null);
                 ShowDetails(null, NoneChosen);
+                if (detailsView is not null)
+                {
+                    parts.LetGoOfProperties(detailsView);
+                }
                 ShowBanner(null);
                 ShowMonitors(null);
                 Picking(false);
@@ -882,7 +924,8 @@ public sealed partial class LiveTreeController
         await ShowDetailsAsync(shown.Id);
     }
 
-    /// <summary>Shows the window, a game's beside the Game window it may be drawn in, which stays in view.</summary>
+    /// <summary>Shows the window, a game's beside the Game window it may be drawn in, which stays in view, and the element
+    /// chosen in the Properties window.</summary>
     private void ShowWindow()
     {
         if (app is Godot.GodotGame)
@@ -892,6 +935,10 @@ public sealed partial class LiveTreeController
         else
         {
             parts.Dock.Show(window.Id);
+        }
+        if (app is { State: not LiveAppState.Ended })
+        {
+            ShowInProperties();
         }
     }
 
@@ -1123,6 +1170,10 @@ public sealed partial class LiveTreeController
         UiThread.Check();
         Choose(id);
         await ShowDetailsAsync(id);
+        if (chosen == id)
+        {
+            ShowInProperties();
+        }
         if (byPerson && chosen == id && details.Details is { } shown && shown.Id == id)
         {
             ElementShown?.Invoke(this, shown);
@@ -1175,7 +1226,7 @@ public sealed partial class LiveTreeController
             if (ask == detailAsks && app == live)
             {
                 ShowDetails(AppPlaces.InEditor(details, parts.Editors), null);
-                view?.ShowRead((live as Godot.GodotGame)?.RanByReading(id));
+                detailsView?.ShowRead((live as Godot.GodotGame)?.RanByReading(id));
                 watchedShown = WatchedNow();
                 ShowKeepAll();
             }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
@@ -9,9 +10,10 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>The Live Visual Tree's split for a small Godot game: the tree's half as tall as its rows, the properties taking
-/// the rest, and a split the person dragged kept for Godot games when the window opens again. Godot runs headless, its user
-/// folders the run's; without a Godot 4 .NET build each test skips saying why. Its game runs and is stopped, so run alone.</summary>
+/// <summary>The Live Visual Tree's split with the Properties window under it for a small Godot game: the tree's place as
+/// tall as its rows, the node's properties taking the rest, and a split the person dragged kept for Godot games when the
+/// window opens again. Godot runs headless, its user folders the run's; without a Godot 4 .NET build each test skips saying
+/// why. Its game runs and is stopped, so run alone.</summary>
 [Collection(Alone.Name)]
 public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTests.Game>
 {
@@ -55,8 +57,9 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
 
         """;
 
-    /// <summary>A three-node game's tree takes no more than its rows' height, its properties the rest; a split dragged lower
-    /// stays where it was left, and is the split again once the window opens anew on the same state and runs the game.</summary>
+    /// <summary>A three-node game's tree takes no more of its side than its rows' height, the Properties window under it
+    /// showing the node chosen the rest; a split dragged lower stays where it was left, and is the split again once the window
+    /// opens anew on the same state and runs the game.</summary>
     [AvaloniaFact]
     public void A_short_game_tree_takes_its_rows_height_the_properties_the_rest_and_a_dragged_split_comes_back()
     {
@@ -69,21 +72,22 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
             {
                 LiveTreeView tree = window.LiveTree;
                 double rows = tree.Rows.Count * ListRow.Height;
-                double room = tree.TreeHalf.Bounds.Height + tree.DetailsHalf.Bounds.Height;
-                Assert.True(tree.TreeHalf.Bounds.Height <= rows + 24,
-                    $"The tree of {tree.Rows.Count} rows ({rows:0} px) takes {tree.TreeHalf.Bounds.Height:0} of {room:0} px, leaving the properties cramped under rows of nothing");
-                Assert.True(tree.DetailsHalf.Bounds.Height >= room - rows - 24 && tree.PropertyList.Bounds.Height >= ListRow.Height * 3,
-                    $"The properties take {tree.DetailsHalf.Bounds.Height:0} of {room:0} px, their list {tree.PropertyList.Bounds.Height:0}, where they take what the tree's rows leave");
+                double room = tree.Bounds.Height + window.PropertiesWindow.Bounds.Height;
+                Assert.True(tree.TreePart.Bounds.Height <= rows + 24,
+                    $"The tree of {tree.Rows.Count} rows ({rows:0} px) takes {tree.TreePart.Bounds.Height:0} of {room:0} px, leaving the properties cramped under rows of nothing");
+                Assert.True(Share(window) < 0.45 && window.LiveDetails.PropertyList.Bounds.Height >= ListRow.Height * 3,
+                    $"The Properties window takes {window.PropertiesWindow.Bounds.Height:0} of {room:0} px, its list {window.LiveDetails.PropertyList.Bounds.Height:0}, where it takes what the tree's rows leave");
 
-                Point from = Centre(window, tree.Splitter);
+                double before = tree.Bounds.Height;
+                Point from = Centre(window, Splitter(window));
                 Ui.Drag(window, from, from + new Point(0, 140));
                 Ui.Settle();
-                kept = Share(tree);
-                Assert.True(tree.TreeHalf.Bounds.Height >= rows + 100 && tree.DraggedSplit is double share && Math.Abs(share - kept) < 0.02,
-                    $"The split dragged 140 px lower stands at {tree.TreeHalf.Bounds.Height:0} px ({tree.DraggedSplit}), not where it was left");
+                kept = Share(window);
+                Assert.True(tree.Bounds.Height >= before + 100,
+                    $"The split dragged 140 px lower stands with the tree's window {tree.Bounds.Height:0} px, {before:0} px before, not where it was left");
                 Assert.True(window.Perform(AppActions.LiveTreeRefresh), "Refresh Live Visual Tree was refused with the game running");
                 Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Tag"), () => $"the game's nodes read again ({string.Join(", ", tree.Rows.Select(r => r.Element.Name))})");
-                Assert.True(Math.Abs(Share(tree) - kept) < 0.02, $"The split dragged to {kept:P0} of the room went to {Share(tree):P0} ({tree.TreeHalf.Bounds.Height:0} px) as the tree was read again");
+                Assert.True(Math.Abs(Share(window) - kept) < 0.02, $"The split dragged to {kept:P0} of the side went to {Share(window):P0} ({tree.Bounds.Height:0} px) as the tree was read again");
             }
             finally
             {
@@ -93,9 +97,8 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
             MainWindow again = Started(settings);
             try
             {
-                LiveTreeView tree = again.LiveTree;
-                Assert.True(Math.Abs(Share(tree) - kept) < 0.02,
-                    $"The split dragged to {kept:P0} of the room is {Share(tree):P0} once the window opens again and the game runs ({tree.DraggedSplit})");
+                Assert.True(Math.Abs(Share(again) - kept) < 0.02,
+                    $"The split dragged to {kept:P0} of the side is {Share(again):P0} once the window opens again and the game runs ({again.LiveTree.Bounds.Height:0} px)");
             }
             finally
             {
@@ -109,7 +112,7 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
     }
 
     /// <summary>A window keeping its state in a folder of the test's, the game run, its Main node chosen in the Live Visual Tree
-    /// with its properties shown.</summary>
+    /// with its properties shown in the Properties window.</summary>
     private MainWindow Started(string settings)
     {
         MainWindow window = game.Open(null, languageServer: false, state: settings, keepsLayout: true, godot: game.Homes);
@@ -117,7 +120,7 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
         window.SetConfigurations([generated with { Name = "Spinner on Godot", Generated = false, Arguments = "--headless", Environment = new(game.Homes) }], "Spinner on Godot");
         Ui.Launched(window, window.RunAsync(), "the game's build and start", TimeSpan.FromMinutes(3));
         LiveTreeView tree = window.LiveTree;
-        Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Main") && tree.TreeHalf.IsEffectivelyVisible,
+        Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Main") && tree.TreePart.IsEffectivelyVisible,
             () => $"the Live Visual Tree to show the game's nodes ({window.LiveSource?.State}; {string.Join(", ", tree.Rows.Select(r => r.Element.Name))})", TimeSpan.FromMinutes(1));
         foreach (string name in (string[])["Main", "Player"])
         {
@@ -128,12 +131,17 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
         }
         Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Tag"), () => $"the game's three nodes opened ({string.Join(", ", tree.Rows.Select(r => r.Element.Name))})");
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Main");
-        Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Speed"), () => $"Main's properties ({string.Join(", ", tree.PropertyRows.Select(p => p.Name))})");
+        Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Speed") && window.PropertiesWindow.Shown == window.LiveDetails && window.LiveDetails.IsEffectivelyVisible,
+            () => $"Main's properties in the Properties window ({string.Join(", ", window.LiveDetails.PropertyRows.Select(p => p.Name))}; it lists {window.PropertiesWindow.Shown?.GetType().Name})");
         return window;
     }
 
-    /// <summary>The tree's share of the split as it stands: the game's monitors over it may take another line as they change.</summary>
-    private static double Share(LiveTreeView tree) => tree.TreeHalf.Bounds.Height / (tree.TreeHalf.Bounds.Height + tree.DetailsHalf.Bounds.Height);
+    /// <summary>The tree's window's share of the side it shares with the Properties window, as it stands.</summary>
+    private static double Share(MainWindow window) => window.LiveTree.Bounds.Height / (window.LiveTree.Bounds.Height + window.PropertiesWindow.Bounds.Height);
+
+    /// <summary>The splitter between the tree's window and the Properties window under it.</summary>
+    private static GridSplitter Splitter(MainWindow window) =>
+        window.LiveTree.GetVisualAncestors().OfType<Grid>().First(side => side.IsVisualAncestorOf(window.PropertiesWindow)).Children.OfType<HairlineDivider>().Single().Splitter;
 
     private static Point Centre(MainWindow window, Control control) =>
         control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;

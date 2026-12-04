@@ -240,6 +240,9 @@ internal sealed class ToolPane : DockPanel
         return measured;
     }
 
+    /// <summary>What it takes above and below its window's view (its header, its tabs), as last laid out.</summary>
+    public double Around => body.Content is Control shown && shown.Bounds.Height > 0 ? Math.Max(0, Bounds.Height - shown.Bounds.Height) : 0;
+
     public ToolWindow? Window { get; private set; }
 
     /// <summary>Whether its header offers Close beside Hide: a window closed leaves its stripe until opened again.</summary>

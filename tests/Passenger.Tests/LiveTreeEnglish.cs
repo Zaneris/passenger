@@ -35,18 +35,19 @@ internal static class LiveTreeEnglish
                 }
                 foreach (LiveTreePage page in Enum.GetValues<LiveTreePage>())
                 {
-                    tree.ShowPage(page);
+                    window.LiveDetails.ShowPage(page);
                     Ui.Settle();
-                    english.Read($"{name}'s {page}", tree);
+                    english.Read($"{name}'s {page}", window.LiveDetails);
                 }
             }
+            english.Read("the tree", tree);
             Assert.True(english.Found.Count == 0, $"{english.Found.Count} places of the Live Visual Tree show English in the pseudo-locale, where an "
                 + $"inspector's words read in the window's: key each through InspectorSays:\n{string.Join("\n", english.Found)}");
         }
         finally
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
-            tree.ShowPage(LiveTreePage.Properties);
+            window.LiveDetails.ShowPage(LiveTreePage.Properties);
             Ui.Settle();
         }
     }

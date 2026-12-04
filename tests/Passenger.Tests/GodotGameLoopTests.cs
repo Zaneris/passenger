@@ -60,8 +60,8 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
             Ui.WaitFor(() => running.Picking == GodotPicking.In2D, () => $"the game to pick among its 2D nodes ({running.Picking}; {window.Status})");
             Assert.True(tree.SelectElement.IsChecked, "Select Element did not stay on while the game picks");
             Click(running, 125, 125);
-            Ui.WaitFor(() => tree.Details is { Name: "Box" } box && box.Source is { } script && PathNames.Same(script.File, Path.Combine(game.Folder, "box.gd")),
-                () => $"the tree to choose the Box picked, its script a link ({tree.Details?.Name}: {tree.Details?.Source?.File}; {window.Status})", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => window.LiveDetails.Details is { Name: "Box" } box && box.Source is { } script && PathNames.Same(script.File, Path.Combine(game.Folder, "box.gd")),
+                () => $"the tree to choose the Box picked, its script a link ({window.LiveDetails.Details?.Name}: {window.LiveDetails.Details?.Source?.File}; {window.Status})", TimeSpan.FromMinutes(1));
             Assert.True(tree.SelectElement.IsChecked == false && running.Picking == GodotPicking.Off,
                 $"Select Element stayed on once it picked a node, so the game would take no input of its own ({running.Picking})");
 
@@ -78,8 +78,8 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
                 () => $"the miss to say the point held no collision shape ({window.Status})");
             (double width, double height) = View(running);
             Click(running, width / 2, height / 2);
-            Ui.WaitFor(() => tree.Details is { Name: "Crate" } crate && crate.Source is { } script && PathNames.Same(script.File, Path.Combine(game.Folder, "crate.gd")),
-                () => $"the tree to choose the Crate whose shape is at the middle of the {width}x{height} view, its script a link ({tree.Details?.Name}: {tree.Details?.Source?.File}; "
+            Ui.WaitFor(() => window.LiveDetails.Details is { Name: "Crate" } crate && crate.Source is { } script && PathNames.Same(script.File, Path.Combine(game.Folder, "crate.gd")),
+                () => $"the tree to choose the Crate whose shape is at the middle of the {width}x{height} view, its script a link ({window.LiveDetails.Details?.Name}: {window.LiveDetails.Details?.Source?.File}; "
                     + $"{window.Status})", TimeSpan.FromMinutes(1));
             Stop(window);
         }
