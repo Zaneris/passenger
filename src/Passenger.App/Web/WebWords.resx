@@ -148,6 +148,10 @@
     <value>{install} could not run in {folder}: {why}</value>
     <comment>The status bar where a package manager's install could not start; {install} is the command, {why} the system's message.</comment>
   </data>
+  <data name="InstallStopped" xml:space="preserve">
+    <value>{install} was stopped in {folder}</value>
+    <comment>Install Node Packages ended by Stop: {install} is the command (npm install), {folder} where it ran.</comment>
+  </data>
   <data name="StartingAgain" xml:space="preserve">
     <value>Starting the {name} language server again</value>
     <comment>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</comment>

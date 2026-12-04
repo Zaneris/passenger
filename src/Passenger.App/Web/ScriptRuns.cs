@@ -17,6 +17,20 @@ public static class ScriptRuns
             ? (null, WebWords.ScriptsNeedNode(package.Name, noNode))
             : Of(package, NodeProjects.RunArguments(package.Manager, script, arguments), node);
 
+    /// <summary>A Node package's manifest read as it is now, off the window's thread, the Node.js Settings names
+    /// (<paramref name="configured"/>, else the PATH's) found, and what the package, or its workspace's root
+    /// (<paramref name="root"/>), asks of Node.js that this one is not: what a run's script or Install part and the banners'
+    /// install start from.</summary>
+    public static Task<(NodePackage? Package, NodeRuntime Node, IReadOnlyList<Words> Needs)> ReadAsync(string top, string manifest, string? configured, string? root) =>
+        BackgroundWork.Run(async () =>
+        {
+            NodePackage? read = NodeProjects.Read(top, [manifest]).FirstOrDefault();
+            NodeRuntime found = await NodeRuntime.FindAsync(configured);
+            IReadOnlyList<Words> needs = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
+                root is null ? null : found.TooOldFor(root, WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
+            return (read, found, needs);
+        });
+
     /// <summary>The start of the install of a package's dependencies in its folder by its own package manager, so they are
     /// laid out as it lays them (pnpm's store, Yarn's Plug'n'Play), or why it cannot start, as a script's.</summary>
     public static (ProcessStartInfo? Start, Words? Problem) Install(NodePackage package, NodeRuntime node) =>

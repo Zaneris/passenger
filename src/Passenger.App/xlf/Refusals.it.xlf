@@ -1152,6 +1152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Già in corso</target>
         <note>Why a button is greyed while what it does runs already (Connect while connecting, Refresh while refreshing), after its name in its tip: "Refresh: Already under way".</note>
       </trans-unit>
+      <trans-unit id="NoInstallFor">
+        <source>Nothing {file} needs is missing from its packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">A {file} non manca nulla dei suoi pacchetti</target>
+        <note>Install Node Packages greyed: the file shown lacks no package its tools (ESLint, Prettier, its TypeScript…) need, or an install for it runs already.</note>
+      </trans-unit>
       <trans-unit id="NoTestsRunning">
         <source>No tests are being found or run</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun test viene cercato o eseguito</target>

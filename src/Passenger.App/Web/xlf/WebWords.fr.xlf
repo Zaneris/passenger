@@ -172,6 +172,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{install} n’a pas pu s’exécuter dans {folder} : {why}</target>
         <note>The status bar where a package manager's install could not start; {install} is the command, {why} the system's message.</note>
       </trans-unit>
+      <trans-unit id="InstallStopped">
+        <source>{install} was stopped in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{install} a été arrêté dans {folder}</target>
+        <note>Install Node Packages ended by Stop: {install} is the command (npm install), {folder} where it ran.</note>
+      </trans-unit>
       <trans-unit id="StartingAgain">
         <source>Starting the {name} language server again</source>
         <target state="translated" state-qualifier="leveraged-mt">Redémarrage du serveur de langage {name}</target>

@@ -433,9 +433,8 @@ public sealed class WebLanguages : IAsyncDisposable
                 document.NoticeAction = null;
                 return;
             }
-            string run = $"{NodeProjects.ProgramOf(ManagerOf(at))} install";
-            document.Notice = installing.Contains(at) ? WebWords.RunningInstall(run, Shown(at)) : why;
-            document.NoticeAction = installing.Contains(at) ? null : new NoticeAction(WebWords.RunInstall(run), () => IdeErrors.Observe(InstallAsync(at)));
+            document.Notice = installing.Contains(at) ? WebWords.RunningInstall(InstallOf(at), Shown(at)) : why;
+            document.NoticeAction = installing.Contains(at) ? null : new NoticeAction(WebWords.RunInstall(InstallOf(at)), () => InstallAsked?.Invoke(this, EventArgs.Empty));
             return;
         }
         List<string> tools = [];
@@ -463,7 +462,7 @@ public sealed class WebLanguages : IAsyncDisposable
             return;
         }
         string where = Path.GetDirectoryName(manifest)!;
-        string install = $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
+        string install = InstallOf(where);
         if (installing.Contains(where))
         {
             document.Notice = WebWords.RunningInstall(install, Shown(where));
@@ -474,8 +473,32 @@ public sealed class WebLanguages : IAsyncDisposable
         document.Notice = (tools.Count == 1
             ? WebWords.ToolNotInstalled(tools[0], Shown(manifest), packages[0], holder)
             : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder));
-        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install), () => IdeErrors.Observe(InstallAsync(where)));
+        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install), () => InstallAsked?.Invoke(this, EventArgs.Empty));
     }
+
+    /// <summary>A banner's install asked for: the window's Install Node Packages runs it, as its keys, Find Action and an
+    /// agent's ide_action do.</summary>
+    public event EventHandler? InstallAsked;
+
+    /// <summary>The folder of the package.json whose install brings what an open file's tools lack (its banner offers it),
+    /// null where it lacks nothing an install brings, or one runs there already.</summary>
+    public string? InstallFolderOf(OpenDocument document)
+    {
+        if (!documents.TryGetValue(document, out WebDocument? features) || ServerOf(document) is { Problem: not null })
+        {
+            return null;
+        }
+        if (features.Kind == WebServerKind.TypeScript && trusted && ownTypeScript is { Unserved: not null } own && ServerOf(document)?.Session is not null)
+        {
+            return own.Installs is { } at && !installing.Contains(at) ? at : null;
+        }
+        string? manifest = Tools.EslintMissing(document.Path) ?? Prettier.Missing(document.Path)
+            ?? WebTool.Installed.Select(t => t.Missing(document.Path)).FirstOrDefault(m => m is not null);
+        return manifest is not null && Path.GetDirectoryName(manifest) is { } where && !installing.Contains(where) ? where : null;
+    }
+
+    /// <summary>The install a folder's package manager runs ("npm install"), as its lockfile or packageManager field says.</summary>
+    public string InstallOf(string where) => $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
 
     /// <summary>The package manager that installs a package's folder, as its lockfile or packageManager field says.</summary>
     private NodeManager ManagerOf(string where) => PackageIn(where)?.Manager ?? NodeManager.Npm;
@@ -562,10 +585,11 @@ public sealed class WebLanguages : IAsyncDisposable
         Recheck();
     }
 
-    /// <summary>"Run 'npm install'": the install of the package manager of the folder of the package.json that lists what
-    /// is missing (<see cref="ScriptRuns.Install"/>: npm, pnpm, Yarn or Bun, as its lockfile says), through ChildProcesses;
-    /// the banners say so meanwhile, and once it is done ESLint checks the files it covers and the banners go.</summary>
-    public async Task InstallAsync(string where)
+    /// <summary>Install Node Packages: the install by the package manager of the package.json listing what is missing, read
+    /// and started as a run's Install part is (<see cref="ScriptRuns.ReadAsync"/>, <see cref="ScriptRuns.Install"/>), held by
+    /// the action's work, which says its stage, ends it at Stop and tells what it came to; once it is done ESLint checks the
+    /// files it covers and the banners go.</summary>
+    public async Task InstallAsync(string where, Working work)
     {
         UiThread.Check();
         if (disposed || !installing.Add(where))
@@ -573,35 +597,40 @@ public sealed class WebLanguages : IAsyncDisposable
             return;
         }
         AnnounceAll();
-        string install = $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
-        Message?.Invoke(this, WebWords.RunningInstall(install, Shown(where)));
+        string install = InstallOf(where);
+        work.Say(WebWords.RunningInstall(install, Shown(where)));
+        using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(ending.Token, work.Stopping);
         try
         {
-            string? asked = configured;
-            (NodePackage? package, NodeRuntime node) = await BackgroundWork.Run(async () => (PackageIn(where), await NodeRuntime.FindAsync(asked)));
+            (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await ScriptRuns.ReadAsync(folder, PathNames.Canonical(Path.Combine(where, NodeProjects.ManifestName)), configured, null);
             if (package is null)
             {
-                Message?.Invoke(this, WebWords.InstallUnreadManifest(install, Shown(Path.Combine(where, NodeProjects.ManifestName))));
+                work.Tell(false, WebWords.InstallUnreadManifest(install, Shown(Path.Combine(where, NodeProjects.ManifestName))));
                 return;
             }
             (ProcessStartInfo? start, Words? problem) = ScriptRuns.Install(package, node);
             if (start is null)
             {
-                Message?.Invoke(this, WebWords.InstallCannotRun(install, problem!));
+                work.Tell(false, WebWords.InstallCannotRun(install, problem!));
                 return;
             }
-            ChildResult result = await BackgroundWork.Run(() => ChildProcesses.RunAsync(start, cancel: ending.Token), ending.Token);
+            work.Say(needs.Aggregate(WebWords.RunningInstall(install, Shown(where)), Clauses.Then));
+            ChildResult result = await BackgroundWork.Run(() => ChildProcesses.RunAsync(start, cancel: stopping.Token), stopping.Token);
             if (result.Succeeded)
             {
-                Message?.Invoke(this, WebWords.InstallFinished(install, Shown(where)));
+                work.Tell(true, WebWords.InstallFinished(install, Shown(where)));
             }
             else
             {
                 IdeErrors.Write($"{install} in {where} failed with {ExitCodes.Said(result.ExitCode)}:\n{result.Error}{result.Output}");
                 Words said = (result.Error + "\n" + result.Output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .FirstOrDefault(l => l.Contains("error", StringComparison.OrdinalIgnoreCase)) is { } error ? Words.Verbatim(error) : WebWords.LogHasIt;
-                Message?.Invoke(this, WebWords.InstallFailed(install, Shown(where), ExitCodes.Words(result.ExitCode), said));
+                work.Tell(false, WebWords.InstallFailed(install, Shown(where), ExitCodes.Words(result.ExitCode), said));
             }
+        }
+        catch (OperationCanceledException) when (work.IsStopped)
+        {
+            work.Tell(false, WebWords.InstallStopped(install, Shown(where)));
         }
         catch (OperationCanceledException)
         {
@@ -609,7 +638,7 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            Message?.Invoke(this, WebWords.InstallCouldNotRun(install, Shown(where), RefusedException.Of(error)));
+            work.Tell(false, WebWords.InstallCouldNotRun(install, Shown(where), RefusedException.Of(error)));
         }
         finally
         {

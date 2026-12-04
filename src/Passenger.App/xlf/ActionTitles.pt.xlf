@@ -407,6 +407,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Instalar Cargas de Trabalho…</target>
         <note>The title of the action app.dotnet.installWorkloads, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="InstallNodePackages">
+        <source>Install Node Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instalar pacotes do Node</target>
+        <note>The title of the action app.web.installPackages, as the menus, Find Action and its tips show it: npm install (or pnpm's, Yarn's or Bun's) in the folder of the package.json listing what the file's tools lack.</note>
+      </trans-unit>
       <trans-unit id="InstallAndroidDependencies">
         <source>Install Android SDK and Java…</source>
         <target state="translated" state-qualifier="leveraged-mt">Instalar o SDK do Android e o Java…</target>

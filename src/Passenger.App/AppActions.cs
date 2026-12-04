@@ -210,6 +210,9 @@ public static class AppActions
     public const string InstallWorkloads = "app.dotnet.installWorkloads";
     public const string InstallAndroidDependencies = "app.android.install";
 
+    // A Node package's dependencies installed by its own package manager, what the web languages' tools lack: no key of Rider's.
+    public const string InstallNodePackages = "app.web.installPackages";
+
     // The edits a mobile project's heads need to build here, made to its project and Info.plist: no key of Rider's.
     public const string MakeMobileEdits = "app.mobile.makeEdits";
 

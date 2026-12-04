@@ -406,6 +406,7 @@ public partial class MainWindow
                 Say(lost.Said, LogPlace);
             };
             web.Message += (_, message) => WhileBound(next, () => status.Text = message);
+            web.InstallAsked += (_, _) => WhileBound(next, () => Request(AppActions.InstallNodePackages));
             web.Tools.Browse += (_, page) => WhileBound(next, () => Browse(page));
         }
         FollowGodotEditors(next);

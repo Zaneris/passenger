@@ -336,6 +336,10 @@
     <value>Install Workloads…</value>
     <comment>The title of the action app.dotnet.installWorkloads, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="InstallNodePackages" xml:space="preserve">
+    <value>Install Node Packages</value>
+    <comment>The title of the action app.web.installPackages, as the menus, Find Action and its tips show it: npm install (or pnpm's, Yarn's or Bun's) in the folder of the package.json listing what the file's tools lack.</comment>
+  </data>
   <data name="InstallAndroidDependencies" xml:space="preserve">
     <value>Install Android SDK and Java…</value>
     <comment>The title of the action app.android.install, as the menus, Find Action and its tips show it.</comment>

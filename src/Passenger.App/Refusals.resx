@@ -931,6 +931,10 @@
     <value>Already under way</value>
     <comment>Why a button is greyed while what it does runs already (Connect while connecting, Refresh while refreshing), after its name in its tip: "Refresh: Already under way".</comment>
   </data>
+  <data name="NoInstallFor" xml:space="preserve">
+    <value>Nothing {file} needs is missing from its packages</value>
+    <comment>Install Node Packages greyed: the file shown lacks no package its tools (ESLint, Prettier, its TypeScript…) need, or an install for it runs already.</comment>
+  </data>
   <data name="NoTestsRunning" xml:space="preserve">
     <value>No tests are being found or run</value>
     <comment>Why the Unit Tests window's Stop is greyed.</comment>

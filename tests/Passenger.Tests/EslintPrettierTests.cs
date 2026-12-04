@@ -488,6 +488,13 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
                 started.Add(start);
             }
         }
+        int NpmInstalls()
+        {
+            lock (started)
+            {
+                return started.Count(s => s.Command.Contains("npm-cli.js", StringComparison.Ordinal) && s.Command.EndsWith("install", StringComparison.Ordinal));
+            }
+        }
         MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false };
         window.Show();
         ChildProcesses.Started += Heard;
@@ -511,6 +518,13 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             }
             Assert.Equal(canonical, PathNames.Canonical(npm.Folder));
             Assert.Equal("Run 'npm install'", window.EditorArea.ActiveGroup.BannerLink);
+
+            // The banner's link is Install Node Packages, which the action's own run (an agent's ide_action) starts alike.
+            Assert.Equal("Run 'npm install'", window.Actions[AppActions.InstallNodePackages]!.TitleWhere(window.Actions.Context()).Shown);
+            Assert.True(window.Perform(AppActions.InstallNodePackages), $"Install Node Packages was refused: {window.Status}");
+            Ui.WaitFor(() => NpmInstalls() == 2 && window.Actions.Work.Of(AppActions.InstallNodePackages) is null,
+                () => $"Install Node Packages run as an action to start npm install and end as the banner's link did ({NpmInstalls()} started)");
+            Assert.StartsWith("npm install failed in ", window.Status, StringComparison.Ordinal);
 
             // Manual configuration: the eslint package Settings names checks the files, the project having none of its own.
             File.WriteAllText(Path.Combine(folder, "eslint.config.js"), Project.Config);
