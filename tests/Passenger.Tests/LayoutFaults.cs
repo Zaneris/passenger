@@ -237,13 +237,18 @@ internal static class LayoutFaults
     /// no opacity) is not.</summary>
     private static bool Drawn(Visual control) => control.GetSelfAndVisualAncestors().All(v => v.Opacity > 0);
 
-    /// <summary>What of a control is drawn: its place cut to each ancestor that clips what it holds.</summary>
+    /// <summary>What of a control is drawn: its place cut to each ancestor that clips what it holds, and to the clip it or
+    /// one of them draws within (a tab cut at its row's end).</summary>
     private static Rect Visible(Visual window, Visual control)
     {
         Rect seen = Placed(window, control);
-        for (Visual? up = control.GetVisualParent(); up is not null && up != window; up = up.GetVisualParent())
+        for (Visual? up = control; up is not null && up != window; up = up.GetVisualParent())
         {
-            if (up.ClipToBounds)
+            if (up.Clip is { } clip)
+            {
+                seen = seen.Intersect(clip.Bounds.Translate((Vector)Placed(window, up).Position));
+            }
+            if (up != control && up.ClipToBounds)
             {
                 seen = seen.Intersect(Placed(window, up));
             }

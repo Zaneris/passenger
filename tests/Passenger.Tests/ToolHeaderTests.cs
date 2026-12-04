@@ -350,7 +350,12 @@ public sealed class ToolHeaderTests : IDisposable
             }
             foreach (Control inside in part.GetVisualDescendants().OfType<Control>().Where(c => c is PathIcon or TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0.5 && Drawn(c, part)))
             {
-                Rect drawn = Placed(inside, header);
+                Rect drawn = Clipped(inside, part, header);
+                if (drawn.Width < 0.5)
+                {
+                    // Cut away whole at its row's end, nothing of it is drawn.
+                    continue;
+                }
                 if (drawn.X < place.X - 0.5 || drawn.Right > place.Right + 0.5)
                 {
                     wrong.Add($"{where}: {name}'s {inside.GetType().Name} at {drawn} is cut by {name} at {place}");
@@ -380,6 +385,18 @@ public sealed class ToolHeaderTests : IDisposable
     /// Hidden Tabs, Hidden Tabs while none has).</summary>
     private static bool Drawn(Control inside, Control part) =>
         inside.GetSelfAndVisualAncestors().TakeWhile(v => v != part).All(v => v.Opacity > 0);
+
+    /// <summary>Where a part's words or icon are drawn in the header: as far as a tab cut at its row's end is drawn, against
+    /// Hidden Tabs, where one is.</summary>
+    private static Rect Clipped(Control inside, Control part, Border header)
+    {
+        Rect drawn = Placed(inside, header);
+        foreach (Visual clipping in inside.GetSelfAndVisualAncestors().TakeWhile(v => v != part).Where(v => v.Clip is not null))
+        {
+            drawn = drawn.Intersect(clipping.Clip!.Bounds.Translate((Vector)(clipping.TranslatePoint(default, header) ?? default)));
+        }
+        return drawn;
+    }
 
     /// <summary>The header's parts: the title and its own tools at its start, its buttons at its end, in their order.</summary>
     private static IEnumerable<Control> Parts(Border header) =>

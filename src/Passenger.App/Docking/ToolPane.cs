@@ -355,14 +355,15 @@ internal sealed class ToolPane : DockPanel
     }
 
     /// <summary>Titled tabs along its foot for the windows of its place, in their order, the one shown joined to it, those
-    /// standing among the editors or floating too; none while fewer than two are of it. A tab opens its window as a click
-    /// on its stripe icon does (in the place, or where it stands), and drags it; each takes the keys by Tab, Enter or Space
-    /// opening its window, and is a button of its name to a screen reader.</summary>
-    public void ShowTabs(IReadOnlyList<ToolWindow> docked)
+    /// standing among the editors or floating too, those in sight as its place keeps them (<paramref name="sight"/>); none
+    /// while fewer than two are of it. A tab opens its window as a click on its stripe icon does (in the place, or where it
+    /// stands), and drags it; each takes the keys by Tab, Enter or Space opening its window, and is a button of its name to
+    /// a screen reader.</summary>
+    public void ShowTabs(IReadOnlyList<ToolWindow> docked, TabsInSight sight)
     {
         bool shown = docked.Count > 1;
         tabStrip.IsVisible = shown;
-        tabRow.Hold(shown ? [.. docked.Select(TabOf)] : []);
+        tabRow.Hold(shown ? [.. docked.Select(w => (w, (Control)TabOf(w)))] : [], sight);
         foreach ((ToolWindow window, Border tab) in tabs)
         {
             tab.Classes.Set(StyleClasses.Active, window == Window);
@@ -388,18 +389,7 @@ internal sealed class ToolPane : DockPanel
         [.. tabRow.Tabs.Where(tabRow.IsGone).Select(tab => tabs.First(t => t.Value == tab).Key)];
 
     /// <summary>The menu of the tabs out of sight, each opening its window as its tab would.</summary>
-    private void ShowHiddenTabs()
-    {
-        ContextMenu menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
-        foreach (ToolWindow window in HiddenTabs)
-        {
-            string id = window.Id;
-            menu.Items.Add(ToolWindows.ListMenus.Item(window.Title, () => host.Show(id), icon: window.Icon));
-        }
-        host.HiddenTabsMenu = menu;
-        menu.Closed += (_, _) => host.HiddenTabsMenu = host.HiddenTabsMenu == menu ? null : host.HiddenTabsMenu;
-        menu.Open(hiddenTabs);
-    }
+    private void ShowHiddenTabs() => host.ListHidden(hiddenTabs, HiddenTabs, window => host.Show(window.Id), PlacementMode.TopEdgeAlignedRight);
 
     /// <summary>A window's tab, made the first time.</summary>
     private Border TabOf(ToolWindow window)

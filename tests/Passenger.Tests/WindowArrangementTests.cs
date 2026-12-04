@@ -69,6 +69,7 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Cubicle arranges the window as an enterprise IDE does", t => t.Cubicle_arranges_the_window_as_an_enterprise_IDE_does());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle the pointer resting on an edge tab opens its window over the editors without the keys until it leaves and a click keeps it", t => t.Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
     }
 
     private void Editor_tabs_set_down_a_side_stand_in_a_column_there_where_a_click_a_drag_and_the_next_tabs_keys_go_between_them()
@@ -494,11 +495,13 @@ public sealed class WindowArrangementTests : IDisposable
             dock.Show(ToolWindowIds.Build);
             window.Width = 900;
             Ui.Settle();
-            Border[] cut = [.. FootTabs(window).Where(t => Seen(t) is { } part && part != Placed(window, t))];
-            Assert.Empty(cut);
             Button more = window.DockHost.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is "Hidden Tool Windows" && b.FindAncestorOfType<Border>() is { } strip
                 && strip.Classes.Contains(StyleClasses.ToolTabStrip) && strip.GetVisualDescendants().OfType<Border>().Any(t => Equals(t.Tag, ToolWindowIds.Build)));
-            string[] gone = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && Seen(t) is null).Select(t => dock[(string)t.Tag!].Title.English)];
+            // Short of room the row fills its width: one tab cut at its end against Hidden Tool Windows, the rest whole or gone.
+            Border[] cut = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && Seen(t) is not null && !Whole(t))];
+            Assert.True(cut.Length == 1 && Math.Abs(Placed(window, cut[0]).X + cut[0].Clip!.Bounds.Width - Placed(window, more).X) < 1,
+                $"At 900 wide the bottom's tabs cut are {string.Join(", ", cut.Select(t => $"{t.Tag} at {Placed(window, t)} drawn {t.Clip?.Bounds}"))}, where one is cut at the row's end against Hidden Tool Windows at {Placed(window, more)}");
+            string[] gone = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && !Whole(t)).Select(t => dock[(string)t.Tag!].Title.English)];
             Assert.True(gone.Length > 0 && Seen(more) is not null, $"At 900 wide the bottom's tabs all fit, or no button lists those gone ({string.Join(", ", gone)})");
             Avalonia.Automation.Peers.AutomationPeer morePeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(more);
             Avalonia.Automation.Peers.AutomationPeer tabPeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(FootTab(window, ToolWindowIds.Build)!);
@@ -507,7 +510,7 @@ public sealed class WindowArrangementTests : IDisposable
                 $"The strip's last button takes the keys {more.Focusable}, heard as \"{morePeer.GetName()}\"; Build's tab heard as \"{tabPeer.GetName()}\", a {tabPeer.GetAutomationControlType()}");
             Ui.Click(more);
             string[] listed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
-            Assert.True(listed.SequenceEqual(gone), $"The strip's last button lists {string.Join(", ", listed)}, where {string.Join(", ", gone)} have no room");
+            Assert.True(listed.Order().SequenceEqual(gone.Order()), $"The strip's last button lists {string.Join(", ", listed)}, where {string.Join(", ", gone)} have no room whole");
             dock.HiddenTabsMenu?.Close();
         }
         finally
@@ -675,6 +678,89 @@ public sealed class WindowArrangementTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>Cubicle's right side shows the Explorer with more windows than its foot has room for: the foot fills its
+    /// width, its tabs whole and the next cut at its end against Hidden Tool Windows; choosing each whole tab moves none, and
+    /// one chosen from Hidden Tool Windows comes in, the one chosen before it staying. Auto Hide then names along the right
+    /// edge what the foot had whole and no other, the rest behind the edge's Hidden Tool Windows, and the place docked again
+    /// names at its foot what it did.</summary>
+    private void Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named()
+    {
+        MainWindow window = Open();
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            Ui.Settle();
+            DockHost dock = window.DockHost;
+            string[] place = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: false, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Id)];
+            (string Id, double X)[] whole = WholeAtFoot(window, ToolWindowIds.Explorer);
+            Border strip = FootStrip(window, ToolWindowIds.Explorer);
+            Border cut = Assert.Single(strip.GetVisualDescendants().OfType<Border>(), t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string && Seen(t) is not null && !Whole(t));
+            Button more = strip.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Hidden Tool Windows" && Seen(b) is not null);
+            double reached = Placed(window, cut).X + (cut.Clip?.Bounds.Width ?? Placed(window, cut).Width);
+            Assert.True(whole.Length >= 2 && whole.Length < place.Length && Math.Abs(reached - Placed(window, more).X) < 1,
+                $"Cubicle's right place's foot shows {string.Join(", ", whole.Select(w => w.Id))} whole of {place.Length}, its cut tab {cut.Tag} reaching {reached} where Hidden Tool Windows begins at {Placed(window, more).X}");
+
+            foreach ((string id, _) in whole)
+            {
+                Ui.Click(FootTabOf(window, ToolWindowIds.Explorer, id));
+                (string Id, double X)[] now = WholeAtFoot(window, id);
+                Assert.True(dock.IsShown(id) && now.SequenceEqual(whole),
+                    $"Choosing {id} at the foot showed it {dock.IsShown(id)}, the foot's whole tabs {string.Join(", ", now)} where they stood {string.Join(", ", whole)}");
+            }
+            string last = whole[^1].Id;
+            Ui.Click(more);
+            string[] listed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
+            string[] notWhole = [.. place.Except(whole.Select(w => w.Id)).Select(id => dock[id].Title.English)];
+            Assert.True(listed.Order().SequenceEqual(notWhole.Order()), $"Hidden Tool Windows lists {string.Join(", ", listed)}, where {string.Join(", ", notWhole)} are not whole at the foot");
+            MenuItem chosen = dock.HiddenTabsMenu!.Items.OfType<MenuItem>().Last();
+            string brought = place.Single(id => dock[id].Title.English == (string)chosen.Header!);
+            Ui.Click(chosen);
+            Ui.Settle();
+            string[] after = [.. WholeAtFoot(window, brought).Select(w => w.Id)];
+            Assert.True(dock.IsShown(brought) && after.Contains(brought) && after.Contains(last),
+                $"{brought} chosen from Hidden Tool Windows shown {dock.IsShown(brought)}, the foot's whole tabs {string.Join(", ", after)}, {last}, chosen before it, among them {after.Contains(last)}");
+
+            Ui.Click(HideButton(window, dock[brought].Title.English)!);
+            Ui.Settle();
+            ToolWindow[] edged = [.. EdgeTabs(window).Where(t => Whole(t)).Select(t => dock[(string)t.Tag!]).Where(w => w.Anchor == ToolAnchor.RightTop)];
+            Assert.True(!dock.IsShown(brought) && edged.Select(w => w.Id).SequenceEqual(place.Where(after.Contains)),
+                $"Auto Hide left {brought} shown {dock.IsShown(brought)}, the right edge naming {string.Join(", ", edged.Select(w => w.Id))} where the foot had {string.Join(", ", after)} whole");
+            Button edgeMore = EdgeTabs(window).First(t => Equals(t.Tag, brought)).FindAncestorOfType<Panel>()!.Children.OfType<Button>().Single();
+            Ui.Click(edgeMore);
+            string[] edgeListed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
+            dock.HiddenTabsMenu?.Close();
+            Assert.True(edgeListed.Order().SequenceEqual(place.Except(after).Select(id => dock[id].Title.English).Order()),
+                $"The edge's Hidden Tool Windows lists {string.Join(", ", edgeListed)}, where the rest of the place is {string.Join(", ", place.Except(after))}");
+
+            Ui.Click(EdgeTab(window, brought)!);
+            Ui.Click(dock.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Dock" && b.IsEffectivelyVisible));
+            string[] back = [.. WholeAtFoot(window, brought).Select(w => w.Id)];
+            Assert.True(dock.IsShown(brought) && back.SequenceEqual(after), $"Docked again, the foot has {string.Join(", ", back)} whole, where it had {string.Join(", ", after)}");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>The titled tabs strip at the foot of the place showing a window.</summary>
+    private static Border FootStrip(MainWindow window, string shown) =>
+        window.DockHost[shown].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
+            .GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolTabStrip));
+
+    /// <summary>A window's tab at the foot of the place showing another.</summary>
+    private static Border FootTabOf(MainWindow window, string shown, string id) =>
+        FootStrip(window, shown).GetVisualDescendants().OfType<Border>().Single(t => t.Classes.Contains(StyleClasses.Tab) && Equals(t.Tag, id));
+
+    /// <summary>The tabs whole at the foot of the place showing a window, in their order, each with where it stands.</summary>
+    private static (string Id, double X)[] WholeAtFoot(MainWindow window, string shown) =>
+        [.. FootStrip(window, shown).GetVisualDescendants().OfType<Border>().Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string && Whole(t))
+            .Select(t => ((string)t.Tag!, Placed(window, t).X)).OrderBy(t => t.Item2)];
+
+    /// <summary>Whether a person sees all of a control, nothing clipping it.</summary>
+    private static bool Whole(Control control) => control.Clip is null && Seen(control) is { } part && TopLevel.GetTopLevel(control) is { } top && part == Placed(top, control);
 
     /// <summary>A pane's Hide (Auto Hide under titled tabs) shown in the header naming a window; null for none.</summary>
     private static Button? HideButton(MainWindow window, string title) =>

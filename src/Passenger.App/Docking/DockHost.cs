@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
@@ -28,6 +29,10 @@ public sealed class DockHost : Grid
 
     private readonly List<ToolWindow> windows = [];
     private readonly Dictionary<ToolAnchor, ToolPane> panes = [];
+
+    /// <summary>Which of each place's windows have their titled tabs in sight, at its foot or along the edge alike, so a
+    /// place sent to the edge names there what its foot named.</summary>
+    private readonly Dictionary<ToolAnchor, TabsInSight> sights = Enum.GetValues<ToolAnchor>().ToDictionary(anchor => anchor, _ => new TabsInSight());
     private readonly Stripe leftStripe;
     private readonly Stripe rightStripe;
     private readonly EdgeTabs leftEdge;
@@ -1022,7 +1027,10 @@ public sealed class DockHost : Grid
             return null;
         }
         List<ToolWindow> tabbed = [.. OnStripes.Where(w => w.Anchor == leaving.Anchor && w.Mode == ToolMode.Docked && w != leaving).OrderBy(w => w.Order)];
-        return tabbed.FirstOrDefault(w => w.Order > leaving.Order) ?? tabbed.LastOrDefault();
+        // The tab beside it as the person sees them: among those in sight, where any is.
+        List<ToolWindow> seen = [.. tabbed.Where(sights[leaving.Anchor].Has)];
+        List<ToolWindow> from = seen.Count > 0 ? seen : tabbed;
+        return from.FirstOrDefault(w => w.Order > leaving.Order) ?? from.LastOrDefault();
     }
 
     /// <summary>A window's stripe icon, as its stripe's checklist sets it whatever <see cref="ClosesOffStripe"/> says: taken
@@ -1330,6 +1338,7 @@ public sealed class DockHost : Grid
             there[i].Order = i;
         }
         Renumber();
+        sights[anchor].Bring(window);
         window.IsShown = false;
         if (beside is not null)
         {
@@ -1383,6 +1392,10 @@ public sealed class DockHost : Grid
         hiddenAll = null;
         hiddenSides = null;
         PeekAt(null);
+        foreach (TabsInSight sight in sights.Values)
+        {
+            sight.Forget();
+        }
         others = layout.Windows.Where(w => Find(w.Key) is null).ToDictionary();
         foreach (ToolWindow window in windows)
         {
@@ -1460,9 +1473,12 @@ public sealed class DockHost : Grid
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
             pane.Show(Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked));
-            pane.ShowTabs(titledTabs && pane.Window is not null ? [.. OnStripes.Where(w => w.Anchor == anchor).OrderBy(w => w.Order)] : []);
             pane.Closes = closesOffStripe;
             pane.AutoHides = titledTabs;
+        }
+        foreach ((ToolAnchor anchor, ToolPane pane) in panes)
+        {
+            pane.ShowTabs(titledTabs && pane.Window is not null ? TabbedAt(anchor) : [], sights[anchor]);
         }
         // After the places, so a window docked from over the editors has left them.
         peekPane.Show(peeked);
@@ -1477,19 +1493,35 @@ public sealed class DockHost : Grid
         Fit();
     }
 
-    /// <summary>Under titled tabs, a tab along the frame's edge for each window on it whose place shows none, so no tab at
-    /// its foot names it: one hidden, or open over the editors; none under stripe icons. A window among the editors or
-    /// floating is named at its place's foot as a docked one is, so it takes no edge of its own beside its open
-    /// place.</summary>
+    /// <summary>Under titled tabs, the windows of a place showing none are named along the frame's edge; none under stripe
+    /// icons. Each place names what its foot had in sight, its windows among the editors or floating too, as its foot does,
+    /// the rest behind its Hidden Tool Windows.</summary>
     private void FillEdges()
     {
         List<ToolWindow> edged = titledTabs
-            ? [.. OnStripes.Where(w => (!w.IsShown || w == peeked) && panes[w.Anchor].Window is null)]
+            ? [.. OnStripes.Where(w => panes[w.Anchor].Window is null)]
             : [];
         foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
         {
-            edge.Fill(edged, peeked);
+            edge.Fill(edged, peeked, sights);
         }
+    }
+
+    /// <summary>A place's windows on the stripes, in their order, as its tabs name them.</summary>
+    private List<ToolWindow> TabbedAt(ToolAnchor anchor) => [.. OnStripes.Where(w => w.Anchor == anchor).OrderBy(w => w.Order)];
+
+    /// <summary>Hidden Tool Windows' menu, the one way a place's tabs with no room are reached, at its foot or wherever a
+    /// place showing none is named: each window by its icon and name, opening as its tab would.</summary>
+    internal void ListHidden(Control button, IReadOnlyList<ToolWindow> hidden, Action<ToolWindow> open, PlacementMode placement)
+    {
+        ContextMenu menu = new() { Placement = placement };
+        foreach (ToolWindow window in hidden)
+        {
+            menu.Items.Add(ToolWindows.ListMenus.Item(window.Title, () => open(window), icon: window.Icon));
+        }
+        HiddenTabsMenu = menu;
+        menu.Closed += (_, _) => HiddenTabsMenu = HiddenTabsMenu == menu ? null : HiddenTabsMenu;
+        menu.Open(button);
     }
 
     /// <summary>Under stripe icons, a stripe with no icon (none docked at its places) folds away, leaving its width to the

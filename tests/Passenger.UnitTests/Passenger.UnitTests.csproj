@@ -62,6 +62,8 @@
        Compose's and Docker's files, as text and paths alone, compiled in since their project is the app's, with the words
        they say (src/Words.targets' WordsNamespace). -->
   <ItemGroup>
+    <!-- Which tabs of a row short of room stand whole, as every overflowing row of tabs lays them. -->
+    <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlPlaces.cs" Link="App/SqlPlaces.cs" />
