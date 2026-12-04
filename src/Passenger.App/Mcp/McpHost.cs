@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -127,8 +128,13 @@ public static partial class McpHost
         typeof(PassengerTools).GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null);
 
     /// <summary>How a tool's answer is written as JSON: its text as written, quotes, angle brackets and the rest left as
-    /// they are rather than as \u0022s, so code in an answer reads as code and costs an agent no more than it should.</summary>
-    internal static readonly JsonSerializerOptions AnswerJson = new(McpJsonUtilities.DefaultOptions) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    /// they are rather than as \u0022s, so code in an answer reads as code, and a member with no value left out, so an
+    /// answer costs an agent no more than it should.</summary>
+    internal static readonly JsonSerializerOptions AnswerJson = new(McpJsonUtilities.DefaultOptions)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
 
     /// <summary>How every connection and <c>--mcp-attach</c> create a tool of the build's: its answer as <see cref="AnswerJson"/>
     /// writes it, its schema the same in both.</summary>
