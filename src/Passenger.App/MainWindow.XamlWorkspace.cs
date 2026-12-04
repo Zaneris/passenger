@@ -12,7 +12,7 @@ using Passenger.Xaml.Syntax;
 
 namespace Passenger.App;
 
-/// <summary>The XAML workspace (Settings › Editor): an Avalonia or WPF file shown with it on opens with its preview beside
+/// <summary>The XAML workspace (Settings | Editor): an Avalonia or WPF file shown with it on opens with its preview beside
 /// it and, while an app runs, the Live Visual Tree beside both, one element chosen across the three. The element at the
 /// caret, read in the XAML core's tree of the text as Go to Declaration reads it, is chosen in the tree by where the app's
 /// build recorded it and outlined in the preview; a control the person chooses in the tree puts the caret on its XAML, which

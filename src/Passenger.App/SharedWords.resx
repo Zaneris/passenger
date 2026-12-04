@@ -127,7 +127,7 @@
   </data>
   <data name="Copy" xml:space="preserve">
     <value>Copy</value>
-    <comment>A button that copies words to the clipboard (each agent's setup in Settings › Agents).</comment>
+    <comment>A button that copies words to the clipboard (each agent's setup in Settings | Agents).</comment>
   </data>
   <data name="CopyDone" xml:space="preserve">
     <value>Copied</value>

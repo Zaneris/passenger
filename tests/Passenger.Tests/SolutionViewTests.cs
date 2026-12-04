@@ -806,7 +806,7 @@ public sealed class SolutionViewTests : IDisposable
                 window.KeyTextInput(name);
                 Ui.Press(window, "ENTER");
                 Assert.True(window.IsPopupOpen && popup.Problem == $"{made} could not be made: access denied",
-                    $"{string.Join(" › ", item)} in a folder that refuses it {(window.IsPopupOpen ? $"said '{popup.Problem}'" : "closed its popup")}, not why {made} was not made");
+                    $"{string.Join(" | ", item)} in a folder that refuses it {(window.IsPopupOpen ? $"said '{popup.Problem}'" : "closed its popup")}, not why {made} was not made");
                 Assert.False(Path.Exists(Path.Combine(models, made)), $"{made} was made in a folder that refuses it");
                 Ui.Press(window, "ESCAPE");
             }
@@ -823,7 +823,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True(adds.Take(4).SequenceEqual(["New", "New File…", "New Folder…", "New Item…"]) && !adds.Contains("Class/Interface…"),
             $"A C# project's folder's Add is [{string.Join(", ", adds)}], not New first, then New File, New Folder and New Item");
         Assert.True(kinds.SequenceEqual(["Class", "Interface", "Record", "Struct", "Enum", "—", "Text File"]),
-            $"A C# library's folder's Add › New offers [{string.Join(", ", kinds)}], not its kinds of type, then a text file");
+            $"A C# library's folder's Add | New offers [{string.Join(", ", kinds)}], not its kinds of type, then a text file");
 
         string[] declarations =
         [
@@ -855,7 +855,7 @@ public sealed class SolutionViewTests : IDisposable
             Ui.Press(window, "ENTER");
             Assert.False(window.IsPopupOpen, $"The text file {name} was refused: {popup.Problem}");
             string written = Path.Combine(models, made.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(written) && File.ReadAllText(written).Length == 0, $"Add › New › Text File named {name} did not make an empty {made}");
+            Assert.True(File.Exists(written) && File.ReadAllText(written).Length == 0, $"Add | New | Text File named {name} did not make an empty {made}");
             Assert.Equal(written, window.EditorArea.Active?.Path);
         }
         window.Close();

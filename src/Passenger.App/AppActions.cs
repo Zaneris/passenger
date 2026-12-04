@@ -946,7 +946,7 @@ public static class AppActions
     public const string CommitSigning = "app.vcs.commitSigning";
     public const string CommitRefresh = "app.vcs.refreshChanges";
 
-    // Rider's ChangesView.GroupBy.Directory, the Commit window's Group By › Directory.
+    // Rider's ChangesView.GroupBy.Directory, the Commit window's Group By | Directory.
     public const string GroupByDirectory = "app.vcs.groupByDirectory";
 
     // The Commit window's message history, Rider's Vcs.ShowMessageHistory: Ctrl+M in $default's and Mac OS X 10.5+'s, and

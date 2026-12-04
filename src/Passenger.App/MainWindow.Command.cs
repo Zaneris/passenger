@@ -112,7 +112,7 @@ public partial class MainWindow
             string link = PathNames.Shown(read.Link, null);
             string folder = PathNames.Shown(PassengerCommand.Folder, null);
             Words path = read.OnPath is { } change ? MachineWords.CommandPathThen(change.Change) : MachineWords.CommandPathAlready(folder);
-            Words text = MachineWords.AddCommandSays(link, PassengerCommand.Name, read.Held == CommandHeld.Passengers ? "true" : "false", path);
+            Words text = MachineWords.AddCommandSays(link, PassengerCommand.Name, read.Held == CommandHeld.Passengers ? "true" : "false", path, PassengerCommand.RemovePlace);
             if (await AskedChangeAsync(adding, MachineWords.AddCommandAsked(PassengerCommand.Name), text, MachineWords.AddCommand, MachineWords.CommandNotAdded(PassengerCommand.Name),
                 PassengerCommand.Add, failed => MachineWords.CommandNotAddedWhy(PassengerCommand.Name, failed)))
             {

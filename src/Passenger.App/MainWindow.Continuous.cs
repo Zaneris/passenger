@@ -10,7 +10,7 @@ using A = Passenger.App.AppActions;
 namespace Passenger.App;
 
 /// <summary>Continuous testing in the window: turned on and off for the folder's repository (its first-time question, asked at
-/// the person's first run of tests there, its row in Settings, Tests › Continuous Testing and its toggle on the Unit Tests
+/// the person's first run of tests there, its row in Settings, Tests | Continuous Testing and its toggle on the Unit Tests
 /// window, which says how it stands), paused while the person's build, tests, debugging or profiling needs the machine, its
 /// map kept in the folder's state, and each open file's lines marked with how the tests running them last ended, a press on
 /// a mark, or Tests Running This Line at the caret, listing those tests.</summary>

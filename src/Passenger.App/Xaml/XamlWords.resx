@@ -146,7 +146,7 @@
   </data>
   <data name="SymbolServersOff" xml:space="preserve">
     <value>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</value>
-    <comment>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings › Debugger › Download symbols from symbol servers).</comment>
+    <comment>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings | Debugger | Download symbols from symbol servers).</comment>
   </data>
   <data name="NoSourceLink" xml:space="preserve">
     <value>{assembly}'s PDB has no Source Link for {path}</value>

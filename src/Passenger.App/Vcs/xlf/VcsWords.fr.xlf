@@ -1763,9 +1763,9 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
-        <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupère ses branches maintenant : elles apparaissent sous Distantes | {name} dans les branches de l’historique Git, et rien de vos fichiers ne change.</target>
-        <note>Add Remote's preview, fetching.</note>
+        <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Récupère ses branches maintenant : elles apparaissent sous {place} dans les branches de l’historique Git, et rien de vos fichiers ne change.</target>
+        <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
         <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
@@ -2083,9 +2083,9 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
         <note>New Tag's check box with no key set up.</note>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
-        <source>No key is set up to sign with: Git | {setUp} sets one up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune clé de signature n’est configurée : Git | {setUp} en configure une</target>
-        <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
+        <source>No key is set up to sign with: {place} sets one up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune clé de signature n’est configurée : {place} en configure une</target>
+        <note>Why New Tag's Sign is greyed; {place} is where the action that sets one up is in the menus (Git | Commit Signing).</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">
         <source>Keep it in this repository</source>

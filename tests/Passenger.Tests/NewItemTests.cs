@@ -78,18 +78,18 @@ public sealed class NewItemTests : IDisposable
             menu.Close();
             Ui.Settle();
             Assert.True(kinds.SequenceEqual(["Class", "Interface", "Record", "Struct", "Enum", "—", "Text File", "—", "API Controller", "MVC Controller"]),
-                $"A web project's folder's Add › New offers [{string.Join(", ", kinds)}], not the C# kinds, a text file, then its controllers");
+                $"A web project's folder's Add | New offers [{string.Join(", ", kinds)}], not the C# kinds, a text file, then its controllers");
             Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", "New", "API Controller");
             NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
             window.KeyTextInput("InvoicesController");
             Ui.Press(window, "ENTER");
             string invoices = Path.Combine(controllers, "InvoicesController.cs");
             Ui.WaitFor(() => !window.IsPopupOpen || popup.Problem is not null, "dotnet new to make the API controller from Add's New", TimeSpan.FromMinutes(3));
-            Assert.True(popup.Problem is null, $"Add › New › API Controller refused InvoicesController: {popup.Problem}");
+            Assert.True(popup.Problem is null, $"Add | New | API Controller refused InvoicesController: {popup.Problem}");
             Assert.Null(Ui.Await(window.ItemAdded!, "the API controller to be added"));
             string invoiced = File.ReadAllText(invoices);
             Assert.True(invoiced.Contains("namespace Shop.Api.Controllers", StringComparison.Ordinal) && invoiced.Contains("class InvoicesController", StringComparison.Ordinal),
-                $"Add › New › API Controller did not make the folder's controller:\n{invoiced}");
+                $"Add | New | API Controller did not make the folder's controller:\n{invoiced}");
             Assert.Equal(invoices, window.EditorArea.Active?.Path);
             Undone(window, invoices);
         }

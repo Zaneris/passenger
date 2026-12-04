@@ -28,6 +28,7 @@ public class WordsTests
         ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words),
         ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force),
         ("Passenger's English is spelled as American English spells it", Passengers_English_is_spelled_as_American_English_spells_it),
+        ("a place's path is written by PlacePath alone, in every language", A_places_path_is_written_by_PlacePath_alone),
         ("a moment is said in the person's culture, in English Passenger's own, and said again as it was kept", A_moment_is_said_in_the_persons_culture),
         ("words sort by the person's language's collation and match ignoring accents and case", Words_sort_by_their_languages_collation_and_match_ignoring_accents));
 
@@ -128,6 +129,50 @@ public class WordsTests
             ArgumentPart argument => argument.Cases.SelectMany(c => Texts(c.Parts)),
             _ => [],
         });
+    }
+
+    /// <summary>No words under src/ write a place's path by hand (Settings | Editor, File | Save, another program's menu):
+    /// each takes it as an argument PlacePath makes, so its separator is PlacePath.Then's alone, in the English, in every
+    /// translation, and in each note a translator reads.</summary>
+    private static void A_places_path_is_written_by_PlacePath_alone()
+    {
+        string src = Path.Combine(Root(), "src");
+        System.Xml.Linq.XNamespace xliff = "urn:oasis:names:tc:xliff:document:1.2";
+        List<string> found = [];
+        foreach (string file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            bool english = file.EndsWith(".resx", StringComparison.Ordinal) && Path.GetFileName(file).Count(c => c == '.') == 1;
+            if (!english && !file.EndsWith(".xlf", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Load(file).Root!;
+            IEnumerable<(string Key, string? Said, string? Note)> units = english
+                ? root.Elements("data").Select(d => ((string)d.Attribute("name")!, (string?)d.Element("value"), (string?)d.Element("comment")))
+                : root.Descendants(xliff + "trans-unit").Select(u => ((string)u.Attribute("id")!, (string?)u.Element(xliff + "target"), (string?)null));
+            foreach ((string key, string? said, string? note) in units)
+            {
+                bool own = Path.GetFileName(file).StartsWith("PlacePath.", StringComparison.Ordinal) && key == "Then";
+                if (!own && said is { } words && (words.Contains(" | ", StringComparison.Ordinal) || words.Contains('›')) || note?.Contains('›') == true)
+                {
+                    found.Add($"{Path.GetFileName(file)} {key}: {said}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} words write a place's path by hand, so it reads otherwise than the window names it and in two "
+            + $"separators: take it as {{place}}, made by PlacePath.Of from each step's own words (MainMenu.PlaceOf, SettingsDialog.PlaceOf):\n{string.Join("\n", found)}");
+    }
+
+    /// <summary>The repository's root, above the test's own folder.</summary>
+    private static string Root()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Passenger.slnx")))
+        {
+            root = root.Parent;
+        }
+        Assert.True(root is not null, $"No Passenger.slnx above {AppContext.BaseDirectory} to read the words of");
+        return root.FullName;
     }
 
     /// <summary>Words kept as a state file keeps them (through JSON), said again in French, or as their English where the

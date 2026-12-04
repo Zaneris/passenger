@@ -1418,8 +1418,8 @@ Save changes and mark the conflict resolved anyway?</value>
     <comment>Add Remote's preview.</comment>
   </data>
   <data name="FetchesNow" xml:space="preserve">
-    <value>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</value>
-    <comment>Add Remote's preview, fetching.</comment>
+    <value>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</value>
+    <comment>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</comment>
   </data>
   <data name="FetchesNothingYet" xml:space="preserve">
     <value>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</value>
@@ -1674,8 +1674,8 @@ Save changes and mark the conflict resolved anyway?</value>
     <comment>New Tag's check box with no key set up.</comment>
   </data>
   <data name="NoKeyToSign" xml:space="preserve">
-    <value>No key is set up to sign with: Git | {setUp} sets one up</value>
-    <comment>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</comment>
+    <value>No key is set up to sign with: {place} sets one up</value>
+    <comment>Why New Tag's Sign is greyed; {place} is where the action that sets one up is in the menus (Git | Commit Signing).</comment>
   </data>
   <data name="KeepInRepository" xml:space="preserve">
     <value>Keep it in this repository</value>

@@ -576,7 +576,7 @@ public sealed class SettingsTests : IDisposable
         again.Close();
     }
 
-    /// <summary>The terminal's font chosen in Settings › Terminal shows at once and goes back as Settings closes unapplied;
+    /// <summary>The terminal's font chosen in Settings | Terminal shows at once and goes back as Settings closes unapplied;
     /// JetBrains Mono applied there stays the terminal's while the editor's font changes, and Same as the editor has it
     /// follow the editor's again.</summary>
     private void A_terminal_font_shows_as_chosen_until_settings_closes_unapplied_and_same_as_the_editor_follows_the_editors_font()
@@ -687,7 +687,7 @@ public sealed class SettingsTests : IDisposable
             {
                 dialog.Page = page;
                 Ui.Settle();
-                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings › {page}, at the dialog's least width,"));
+                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings | {page}, at the dialog's least width,"));
             }
         }
         finally
@@ -717,7 +717,7 @@ public sealed class SettingsTests : IDisposable
             {
                 dialog.Page = page;
                 Ui.Settle();
-                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings › {page}, in the pseudo-locale at {MainWindow.SmallestWidth} wide,"));
+                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings | {page}, in the pseudo-locale at {MainWindow.SmallestWidth} wide,"));
                 string whole = SettingsDialog.NameOf(page).Shown;
                 TextBlock name = PageRow(dialog, page).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == whole);
                 if (!TrimmedTip.IsCutShort(name))
@@ -828,7 +828,7 @@ public sealed class SettingsTests : IDisposable
         window.Close();
     }
 
-    /// <summary>The editor's font family chosen in Settings › Editor from the installed monospaced fonts, each row in its
+    /// <summary>The editor's font family chosen in Settings | Editor from the installed monospaced fonts, each row in its
     /// own face, is the code font everywhere: every editor, the terminal, which has none of its own, and code the window
     /// shows elsewhere (the find bar's and Find in Files' regex toggles); a proportional or missing family is refused,
     /// saying why, and the carried font comes back when it is chosen again.</summary>
@@ -1046,7 +1046,7 @@ public sealed class SettingsTests : IDisposable
     }
 
     /// <summary>The browser debugging was given, kept as debugBrowser, is Settings' Browser, the one pages open and are
-    /// debugged in: Settings › Run shows it there, the system's default browser said where it is empty, and a change to it is
+    /// debugged in: Settings | Run shows it there, the system's default browser said where it is empty, and a change to it is
     /// kept under browser alone. The program a row runs when empty is looked for off the window's thread: Settings opens
     /// without a search for Godot there, and shows the Godot found once looked for.</summary>
     private void The_browser_kept_for_debugging_is_the_browser_settings_shows_and_keeps_under_its_name_and_no_program_row_looks_on_the_windows_thread()
@@ -1072,7 +1072,7 @@ public sealed class SettingsTests : IDisposable
             Ui.Settle();
             TextBox browser = Editor<TextBox>(dialog, PageBrowsers.Row.English);
             Assert.True(browser.Text == line && browser.PlaceholderText == PageBrowsers.SystemDefault.English,
-                $"Settings › Run's Browser shows \"{browser.Text}\" over \"{browser.PlaceholderText}\", where the browser kept for debugging is {line}");
+                $"Settings | Run's Browser shows \"{browser.Text}\" over \"{browser.PlaceholderText}\", where the browser kept for debugging is {line}");
             browser.Text = $"{line} --incognito";
             Ui.Settle();
             dialog.Ok();

@@ -1145,7 +1145,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     }
 
     /// <summary>Browser: a web app's page opens once its program listens in the system's default browser, starting no
-    /// program; in the browser program Settings › Run › Browser names, with that line's arguments before the page's address;
+    /// program; in the browser program Settings | Run | Browser names, with that line's arguments before the page's address;
     /// and in the one its run configuration names in Edit Configurations, over Settings'.</summary>
     private void A_web_apps_page_opens_in_the_browser_Settings_names_with_its_arguments_and_in_its_run_configurations_own_over_it()
     {

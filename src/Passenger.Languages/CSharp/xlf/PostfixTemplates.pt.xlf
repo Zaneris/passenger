@@ -5,92 +5,92 @@
       <trans-unit id="ChecksTrue">
         <source>Checks boolean expression to be 'true'</source>
         <target state="translated" state-qualifier="leveraged-mt">Verifica se a expressão booliana é “true”</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</note>
       </trans-unit>
       <trans-unit id="ChecksNull">
         <source>Checks expression to be null</source>
         <target state="translated" state-qualifier="leveraged-mt">Verifica se a expressão é null</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</note>
       </trans-unit>
       <trans-unit id="ChecksNotNull">
         <source>Checks expression to be not-null</source>
         <target state="translated" state-qualifier="leveraged-mt">Verifica se a expressão não é null</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</note>
       </trans-unit>
       <trans-unit id="IntroducesVariable">
         <source>Introduces variable for expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Introduz uma variável para a expressão</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</note>
       </trans-unit>
       <trans-unit id="CreatesInstance">
         <source>Creates an instance</source>
         <target state="translated" state-qualifier="leveraged-mt">Cria uma instância</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</note>
       </trans-unit>
       <trans-unit id="IteratesCollection">
         <source>Iterates over enumerable collection</source>
         <target state="translated" state-qualifier="leveraged-mt">Itera sobre uma coleção enumerável</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</note>
       </trans-unit>
       <trans-unit id="IteratesUpTo">
         <source>Iterates with index up to expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Itera com índice até a expressão</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</note>
       </trans-unit>
       <trans-unit id="IteratesReverse">
         <source>Iterates in reverse with index from expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Itera em ordem inversa com índice a partir da expressão</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</note>
       </trans-unit>
       <trans-unit id="IteratesWhile">
         <source>Iterating while boolean statement is 'true'</source>
         <target state="translated" state-qualifier="leveraged-mt">Itera enquanto a expressão booliana é “true”</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</note>
       </trans-unit>
       <trans-unit id="ReturnsExpression">
         <source>Returns expression from current function</source>
         <target state="translated" state-qualifier="leveraged-mt">Retorna a expressão da função atual</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</note>
       </trans-unit>
       <trans-unit id="ThrowsExpression">
         <source>Throws expression of 'Exception' type</source>
         <target state="translated" state-qualifier="leveraged-mt">Gera a expressão do tipo “Exception”</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</note>
       </trans-unit>
       <trans-unit id="WrapsUsing">
         <source>Wraps resource with using statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Envolve o recurso com uma instrução using</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</note>
       </trans-unit>
       <trans-unit id="SurroundsLock">
         <source>Surrounds expression with lock block</source>
         <target state="translated" state-qualifier="leveraged-mt">Envolve a expressão com um bloco lock</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</note>
       </trans-unit>
       <trans-unit id="ProducesSwitch">
         <source>Produces switch statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Produz uma instrução switch</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</note>
       </trans-unit>
       <trans-unit id="NegatesBoolean">
         <source>Negates boolean expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Nega a expressão booliana</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</note>
       </trans-unit>
       <trans-unit id="Parenthesizes">
         <source>Parenthesizes current expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Coloca a expressão atual entre parênteses</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</note>
       </trans-unit>
       <trans-unit id="AwaitsTask">
         <source>Awaits expressions of 'Task' type</source>
         <target state="translated" state-qualifier="leveraged-mt">Aguarda expressões do tipo “Task”</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</note>
       </trans-unit>
       <trans-unit id="SurroundsInvocation">
         <source>Surrounds expression with invocation</source>
         <target state="translated" state-qualifier="leveraged-mt">Envolve a expressão com uma invocação</target>
-        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</note>
+        <note>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</note>
       </trans-unit>
       <trans-unit id="SelectExpression">
         <source>Select expression</source>

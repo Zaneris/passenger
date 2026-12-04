@@ -368,9 +368,9 @@
         <note>A service action where no service of the run is chosen.</note>
       </trans-unit>
       <trans-unit id="ServiceOfNoProject">
-        <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run | Edit Configurations)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} non è un servizio .NET di {run}: non è noto alcun progetto della soluzione che lo esegua; sceglierne il progetto in una copia di {run} (Esegui | Modifica configurazioni)</target>
-        <note>A service action on a compose service no project of the solution is known to run; Run &gt; Edit Configurations is the menu's path.</note>
+        <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{service} non è un servizio .NET di {run}: non è noto alcun progetto della soluzione che lo esegua; sceglierne il progetto in una copia di {run} ({place})</target>
+        <note>A service action on a compose service no project of the solution is known to run; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="NotDotnetService">
         <source>{service} is not a .NET service of {run}</source>
@@ -1083,9 +1083,9 @@
         <note>A container run whose compose file is gone.</note>
       </trans-unit>
       <trans-unit id="StartsNothing">
-        <source>{name} starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non avvia nulla: tutti i servizi che avvierebbe sono contrassegnati come Non avviare (Esegui | Modifica configurazioni)</target>
-        <note>A container run every service of which is marked Don't start.</note>
+        <source>{name} starts nothing: every service it would start is marked Don't start ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non avvia nulla: tutti i servizi che avvierebbe sono contrassegnati come Non avviare ({place})</target>
+        <note>A container run every service of which is marked Don't start; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="DashboardNameTaken">
         <source>{name} cannot collect logs and traces: a service of its own is named {service}, Passenger's dashboard's name</source>
@@ -1173,19 +1173,19 @@
         <note>A run's note on one of its services.</note>
       </trans-unit>
       <trans-unit id="FastModeOneRuntime">
-        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime, e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in Esegui | Modifica configurazioni</target>
-        <note>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project.</note>
+        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime, e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in {place}</target>
+        <note>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="FastModeOneRuntimeOf">
-        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime ({runtime}), e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in Esegui | Modifica configurazioni</target>
-        <note>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project.</note>
+        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime ({runtime}), e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in {place}</target>
+        <note>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="FastModeNoRuntimeStage">
-        <source>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run | Edit Configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: il suo Dockerfile non ha alcuna fase di runtime in cui eseguire la build di Passenger (una fase denominata base, o quella da cui parte la sua fase finale); scegliere Compila immagini, come in distribuzione in Esegui | Modifica configurazioni</target>
-        <note>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into.</note>
+        <source>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: il suo Dockerfile non ha alcuna fase di runtime in cui eseguire la build di Passenger (una fase denominata base, o quella da cui parte la sua fase finale); scegliere Compila immagini, come in distribuzione in {place}</target>
+        <note>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="ContainerServiceStarts">
         <source>its Start, Run, Debug or Profile starts it</source>
@@ -1518,9 +1518,9 @@
         <note>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</note>
       </trans-unit>
       <trans-unit id="NoMainScene">
-        <source>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings | Application | Run | Main Scene), or give one in the configuration's arguments (res://main.tscn)</source>
-        <target state="translated" state-qualifier="leveraged-mt">il suo {file} non indica alcuna scena principale in cui avviare il gioco: sceglierne una nell’editor Godot (Project Settings | Application | Run | Main Scene), oppure indicarne una negli argomenti della configurazione (res://main.tscn)</target>
-        <note>Why a Godot game cannot run: project.godot ({file}) names no main scene.</note>
+        <source>its {file} names no main scene for the game to start in: choose one in Godot's editor ({place}), or give one in the configuration's arguments (res://main.tscn)</source>
+        <target state="translated" state-qualifier="leveraged-mt">il suo {file} non indica alcuna scena principale in cui avviare il gioco: sceglierne una nell’editor Godot ({place}), oppure indicarne una negli argomenti della configurazione (res://main.tscn)</target>
+        <note>Why a Godot game cannot run: project.godot ({file}) names no main scene; {place} is where Godot's editor sets it (Project Settings | Application | Run | Main Scene).</note>
       </trans-unit>
       <trans-unit id="PublishButton">
         <source>Publish</source>
@@ -1673,9 +1673,9 @@
         <note>The Godot export dialog: the templates the preset takes that Godot lacks, and where it looked.</note>
       </trans-unit>
       <trans-unit id="NoExportPresets">
-        <source>The project has no {file}: make an export preset in Godot's editor (Project | Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il progetto non ha {file}: creare un preset di esportazione nell’editor di Godot (Project | Export)</target>
-        <note>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg).</note>
+        <source>The project has no {file}: make an export preset in Godot's editor ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il progetto non ha {file}: creare un preset di esportazione nell’editor di Godot ({place})</target>
+        <note>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg); {place} is where Godot's editor makes one (Project | Export).</note>
       </trans-unit>
       <trans-unit id="GiveExportFile">
         <source>Give the file to export to</source>
@@ -2380,7 +2380,7 @@
       <trans-unit id="BrowserLineTip">
         <source>The browser the URL opens in, a program with any arguments to give it before the address, in place of {place}; Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does</source>
         <target state="translated" state-qualifier="leveraged-mt">Il browser in cui si apre l’URL, un programma con gli argomenti da passargli prima dell’indirizzo, al posto di {place}; Esegui il debug lo pilota per eseguire il debug dei componenti WebAssembly di un’app Blazor, cosa che fa solo un browser Chromium</target>
-        <note>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings › … › Browser).</note>
+        <note>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings | … | Browser).</note>
       </trans-unit>
       <trans-unit id="BrowserPlaceholder">
         <source>{browser}, from {place}</source>
@@ -3127,11 +3127,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Il browser predefinito del sistema</target>
         <note>What a Browser row left empty says, in Settings and Edit Configurations: the system's own browser opens the page.</note>
       </trans-unit>
-      <trans-unit id="ConfigurationPlace">
-        <source>Run | Edit Configurations | {configuration} | {row}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui | Modifica configurazioni | {configuration} | {row}</target>
-        <note>Where a run configuration names its own browser, as a message sends a person there: the Run menu's Edit Configurations, the configuration, its Browser row.</note>
-      </trans-unit>
       <trans-unit id="BrowserNamesNoProgram">
         <source>{where} names no program to start</source>
         <target state="translated" state-qualifier="leveraged-mt">{where} non indica alcun programma da avviare</target>
@@ -3163,9 +3158,9 @@
         <note>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</note>
       </trans-unit>
       <trans-unit id="PackagesNeedDeveloperMode">
-        <source>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings | System | For developers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows registra un’app in pacchetto dalla sua build solo con la Modalità sviluppatore attiva: attivarla in Impostazioni | Sistema | Per sviluppatori</target>
-        <note>Why a packaged Windows app cannot run from its build; Settings › System › For developers is Windows' own page, named as Windows names it in the language.</note>
+        <source>Windows registers a packaged app from its build only with Developer Mode on: turn it on in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows registra un’app in pacchetto dalla sua build solo con la Modalità sviluppatore attiva: attivarla in {place}</target>
+        <note>Why a packaged Windows app cannot run from its build; {place} is Windows' own page that turns it on (Settings | System | For developers).</note>
       </trans-unit>
       <trans-unit id="NoPackageLayout">
         <source>its build wrote no package layout ({file})</source>
@@ -3193,9 +3188,9 @@
         <note>Why a packaged Windows app cannot run, after "{name} cannot run:".</note>
       </trans-unit>
       <trans-unit id="PackageInstalledOtherwise">
-        <source>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings | Apps first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{installed} è installato su questo computer in modo diverso da una build, e registrare la build ne prenderebbe il posto: rimuoverlo prima in Impostazioni | App</target>
-        <note>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; Settings › Apps is Windows' own page.</note>
+        <source>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in {place} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{installed} è installato su questo computer in modo diverso da una build, e registrare la build ne prenderebbe il posto: rimuoverlo prima in {place}</target>
+        <note>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; {place} is Windows' own page of apps (Settings | Apps).</note>
       </trans-unit>
       <trans-unit id="PackageDependencyLacking">
         <source>its package depends on {package} {version} or newer, which is not installed for this user: install the Windows App Runtime of that version from Microsoft's Windows App SDK downloads</source>
@@ -3218,9 +3213,29 @@
         <note>How Windows PowerShell ended as it registered a package, saying nothing; {code} is its exit code.</note>
       </trans-unit>
       <trans-unit id="PackageRegistered">
-        <source>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings | Apps removes it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{package} registrato come pacchetto di sviluppo per questo utente, che resta registrato come lo lascia una distribuzione: Impostazioni | App lo rimuove</target>
-        <note>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</note>
+        <source>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: {place} removes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} registrato come pacchetto di sviluppo per questo utente, che resta registrato come lo lascia una distribuzione: {place} lo rimuove</target>
+        <note>A run's note: a packaged Windows app was registered from its build; {place} is Windows' own page of apps (Settings | Apps).</note>
+      </trans-unit>
+      <trans-unit id="WindowsSettings">
+        <source>Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impostazioni</target>
+        <note>Windows' Settings app, as Windows names it in the language, a step of a place in it (Settings | Apps).</note>
+      </trans-unit>
+      <trans-unit id="WindowsSystem">
+        <source>System</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sistema</target>
+        <note>Windows' Settings | System, as Windows names it in the language, a step of a place in it.</note>
+      </trans-unit>
+      <trans-unit id="WindowsForDevelopers">
+        <source>For developers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Per sviluppatori</target>
+        <note>Windows' Settings | System | For developers, as Windows names it in the language, a step of a place in it.</note>
+      </trans-unit>
+      <trans-unit id="WindowsApps">
+        <source>Apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">App</target>
+        <note>Windows' Settings | Apps, as Windows names it in the language, a step of a place in it.</note>
       </trans-unit>
       <trans-unit id="TheRunConfiguration">
         <source>the run configuration {name}</source>

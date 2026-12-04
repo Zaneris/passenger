@@ -117,7 +117,7 @@ public static class GodotLaunch
         }
         if (!configuration.GodotEditor && starts is null && string.IsNullOrEmpty(game.MainScene) && !NamesScene(own))
         {
-            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoMainScene(GodotProject.FileName)));
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoMainScene(GodotProject.FileName, Godot.GodotEditorPlaces.MainScene)));
         }
         if (!configuration.GodotEditor && await Godot.GodotScripts.ImportIfNeededAsync(found.Executable, Chosen(setting)?.Arguments ?? [], folder, environment, cancel) is { } unimported)
         {

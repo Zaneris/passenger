@@ -563,7 +563,7 @@ public partial class MainWindow
 
     private void SayNotInstalled(string installing, Words? why)
     {
-        Say(why is null ? UpdatesWords.DidNotInstallSeeLog(installing, FileManager.Name) : UpdatesWords.DidNotInstall(installing, why), LogPlace);
+        Say(why is null ? UpdatesWords.DidNotInstallSeeLog(installing, MainMenu.PlaceOf("Help", ActionTitles.ShowLog(FileManager.Name))) : UpdatesWords.DidNotInstall(installing, why), LogPlace);
         IdeErrors.Write($"Updates: Passenger {installing} was to install as the last session ended, but this is {Product.Version}{(why is null ? string.Empty : $": {why.English}")}");
     }
 

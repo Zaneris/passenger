@@ -43,9 +43,9 @@
         <note>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</note>
       </trans-unit>
       <trans-unit id="LacksSimulators">
-        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode | Settings | Components, or {commands})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runtimes} ਸਿਮੂਲੇਟਰ {count, plural, one {ਰਨਟਾਈਮ} other {ਰਨਟਾਈਮ}}, ਜਿਨ੍ਹਾਂ ਨੂੰ Xcode ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ (Xcode | Settings | Components, ਜਾਂ {commands})</target>
-        <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</note>
+        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs ({place}, or {commands})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runtimes} ਸਿਮੂਲੇਟਰ {count, plural, one {ਰਨਟਾਈਮ} other {ਰਨਟਾਈਮ}}, ਜਿਨ੍ਹਾਂ ਨੂੰ Xcode ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ ({place}, ਜਾਂ {commands})</target>
+        <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), where Xcode installs them ({place}, Xcode | Settings | Components, Xcode's own words) and the commands that download them.</note>
       </trans-unit>
       <trans-unit id="Needs">
         <source>{projects} {count, plural, one {needs} other {need}} {lacks}</source>

@@ -24,7 +24,7 @@ public sealed record WindowsPackage(string FullName, string FamilyName, string A
 
 /// <summary>A packaged Windows app run from its build, as a deploy runs one: its layout made from its build's recipe
 /// (<see cref="WindowsPackageLayouts"/>) and registered as the person's development package, which Passenger leaves
-/// registered as a deploy does (Settings › Apps removes it), then started by Windows through its application's id with the
+/// registered as a deploy does (Settings | Apps removes it), then started by Windows through its application's id with the
 /// run's variables (<see cref="Starter"/>). Windows, not Passenger, starts its process, so a starter of Passenger's own asks
 /// for it, holds it to end with the starter, and lasts as long as it does: Stop and Passenger's end end it through the
 /// starter.</summary>
@@ -44,7 +44,7 @@ public static partial class WindowsPackages
 
     /// <summary>Why this machine registers no package from a build, null where it does.</summary>
     public static Words? WhyNotRegistered() =>
-        Microsoft.Win32.Registry.GetValue(DeveloperMode, "AllowDevelopmentWithoutDevLicense", 0) is 1 ? null : LaunchWords.PackagesNeedDeveloperMode;
+        Microsoft.Win32.Registry.GetValue(DeveloperMode, "AllowDevelopmentWithoutDevLicense", 0) is 1 ? null : LaunchWords.PackagesNeedDeveloperMode(PlacePath.Of(LaunchWords.WindowsSettings, LaunchWords.WindowsSystem, LaunchWords.WindowsForDevelopers));
 
     /// <summary>The build's package laid out and registered for the person: its files copied into its layout where they
     /// changed, then the layout's manifest registered (any running instance of it ended first), each step said. The package,
@@ -93,7 +93,7 @@ public static partial class WindowsPackages
         string answer = ChildResult.FirstLineOf(result.Output);
         if (result.Succeeded && answer.Split('|', 2) is ["installed", { } installed])
         {
-            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageInstalledOtherwise(installed)));
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageInstalledOtherwise(installed, PlacePath.Of(LaunchWords.WindowsSettings, LaunchWords.WindowsApps))));
         }
         if (result.Succeeded && answer.Split('|') is ["lacking", { } package, { } version])
         {
@@ -108,7 +108,7 @@ public static partial class WindowsPackages
             Words why = answer.Length > 0 ? answer : LaunchWords.PowerShellEnded(result.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return (null, LaunchWords.CannotRun(name, LaunchWords.PackageNotRegistered(why)));
         }
-        say(LaunchWords.PackageRegistered(identity.Name));
+        say(LaunchWords.PackageRegistered(identity.Name, PlacePath.Of(LaunchWords.WindowsSettings, LaunchWords.WindowsApps)));
         return (new WindowsPackage(full, family, application, layout.Folder), null);
     }
 

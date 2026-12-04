@@ -620,32 +620,32 @@
       <trans-unit id="ResumeVerb">
         <source>resume</source>
         <target state="translated" state-qualifier="leveraged-mt">Fortsetzen</target>
-        <note>Run › Resume, as 'Could not {action}' says it.</note>
+        <note>Run | Resume, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepOverVerb">
         <source>step over</source>
         <target state="translated" state-qualifier="leveraged-mt">Prozedurschritt</target>
-        <note>Run › Step Over, as 'Could not {action}' says it.</note>
+        <note>Run | Step Over, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepIntoVerb">
         <source>step into</source>
         <target state="translated" state-qualifier="leveraged-mt">Einzelschritt</target>
-        <note>Run › Step Into, as 'Could not {action}' says it.</note>
+        <note>Run | Step Into, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepOutVerb">
         <source>step out</source>
         <target state="translated" state-qualifier="leveraged-mt">Ausführen bis Rücksprung</target>
-        <note>Run › Step Out, as 'Could not {action}' says it.</note>
+        <note>Run | Step Out, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="RunToCursorVerb">
         <source>run to the cursor</source>
         <target state="translated" state-qualifier="leveraged-mt">Ausführen bis Cursor</target>
-        <note>Run › Run to Cursor, as 'Could not {action}' says it.</note>
+        <note>Run | Run to Cursor, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="SmartStepIntoVerb">
         <source>smart step into</source>
         <target state="translated" state-qualifier="leveraged-mt">Intelligenter Einzelschritt</target>
-        <note>Run › Smart Step Into, as 'Could not {action}' says it.</note>
+        <note>Run | Smart Step Into, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="GoingOnFromLiveStop">
         <source>Going on from the live stop at {place}, not from the past stop shown</source>
@@ -935,7 +935,7 @@
       <trans-unit id="BreakpointMuted">
         <source>{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind}, stummgeschaltet: „Haltepunkte stummschalten“ ist aktiviert, daher hält kein Haltepunkt das Programm an{does, select, captures { oder erfasst seine Treffer} other {}}</target>
-        <note>A breakpoint's hover: Run › Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
+        <note>A breakpoint's hover: Run | Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
       </trans-unit>
       <trans-unit id="BreakpointSet">
         <source>{kind}: it binds as the program is debugged</source>
@@ -1200,17 +1200,17 @@
       <trans-unit id="AllProcesses">
         <source>All Processes</source>
         <target state="translated" state-qualifier="leveraged-mt">Alle Prozesse</target>
-        <note>Attach to Process › Show Processes Running…: every place.</note>
+        <note>Attach to Process | Show Processes Running…: every place.</note>
       </trans-unit>
       <trans-unit id="ThisMachineChoice">
         <source>This Machine</source>
         <target state="translated" state-qualifier="leveraged-mt">Dieser Computer</target>
-        <note>Attach to Process › Show Processes Running…: this machine alone.</note>
+        <note>Attach to Process | Show Processes Running…: this machine alone.</note>
       </trans-unit>
       <trans-unit id="AllContainers">
         <source>All Containers</source>
         <target state="translated" state-qualifier="leveraged-mt">Alle Container</target>
-        <note>Attach to Process › Show Processes Running…: every container.</note>
+        <note>Attach to Process | Show Processes Running…: every container.</note>
       </trans-unit>
       <trans-unit id="OpenInEditor">
         <source>Open in Editor</source>

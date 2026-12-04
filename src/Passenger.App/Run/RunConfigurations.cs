@@ -12,6 +12,9 @@ namespace Passenger.App.Run;
 /// Debug and Profile launch. A UI-thread object of its <see cref="ProjectSession"/>.</summary>
 public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? workspace = null)
 {
+    /// <summary>Where Edit Configurations is in the menus, as a message sends a person to a configuration.</summary>
+    public static Words Place => MainMenu.PlaceOf("Run", ActionTitles.EditConfigurations);
+
     private List<RunConfiguration> own = [];
     private StateDocument<RunConfigurationsState>? kept;
 

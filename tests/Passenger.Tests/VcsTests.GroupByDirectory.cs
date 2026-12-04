@@ -9,7 +9,7 @@ namespace Passenger.Tests;
 
 public sealed partial class VcsTests
 {
-    /// <summary>Group By › Directory lists the Commit window's changes under their folders, a folder holding one folder alone
+    /// <summary>Group By | Directory lists the Commit window's changes under their folders, a folder holding one folder alone
     /// as one row with it; a folder's box, at any depth, takes every file under it out of the commit or puts it in, a
     /// folder holding some chosen files partly ticked; a folder closed hides its files and keeps them chosen; Group By
     /// again lists them flat, and the folder keeps the grouping once it is opened again; a folder of new files left holding
@@ -105,7 +105,7 @@ public sealed partial class VcsTests
         };
     }
 
-    /// <summary>The Commit window's Group By › Directory, chosen as a person chooses it.</summary>
+    /// <summary>The Commit window's Group By | Directory, chosen as a person chooses it.</summary>
     private static void GroupBy(CommitView commit)
     {
         Ui.Click(commit.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Group By"));

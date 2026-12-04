@@ -45,8 +45,8 @@
     <comment>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</comment>
   </data>
   <data name="LacksSimulators" xml:space="preserve">
-    <value>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode | Settings | Components, or {commands})</value>
-    <comment>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</comment>
+    <value>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs ({place}, or {commands})</value>
+    <comment>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), where Xcode installs them ({place}, Xcode | Settings | Components, Xcode's own words) and the commands that download them.</comment>
   </data>
   <data name="Needs" xml:space="preserve">
     <value>{projects} {count, plural, one {needs} other {need}} {lacks}</value>

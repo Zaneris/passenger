@@ -14,7 +14,7 @@
   </resheader>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
-    <comment>Settings › General: the label of the row choosing the language Passenger's words are in.</comment>
+    <comment>Settings | General: the label of the row choosing the language Passenger's words are in.</comment>
   </data>
   <data name="LanguageWords" xml:space="preserve">
     <value>language languages translation translated locale localization localisation english system words menus</value>
@@ -22,23 +22,23 @@
   </data>
   <data name="LanguageNote" xml:space="preserve">
     <value>The language of Passenger's words: menus, tool windows, dialogs, Settings and what the window says. System follows your system's preferred languages to the first Passenger has, else English. The languages besides English were translated by machine: CONTRIBUTING.md says how to make them better. Words already written in a console or a log keep the language they were written in.{os, select, mac { macOS's own words in Passenger's windows, its Open and Save panels and the items it adds to menus, take a language chosen here at Passenger's next start.} other {}}</value>
-    <comment>Settings › General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</comment>
+    <comment>Settings | General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</comment>
   </data>
   <data name="LanguageSystem" xml:space="preserve">
     <value>System ({language})</value>
-    <comment>Settings › General › Language: the choice that follows the system, naming the language it comes to in that language's own name.</comment>
+    <comment>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</comment>
   </data>
   <data name="LanguageName" xml:space="preserve">
     <value>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} pa {Punjabi} pt {Brazilian Portuguese} zh_Hans {Simplified Chinese} other {}}</value>
-    <comment>Settings › General › Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
+    <comment>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
   </data>
   <data name="LanguageNamedInBoth" xml:space="preserve">
     <value>{own} — {yours}</value>
-    <comment>Settings › General › Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</comment>
+    <comment>Settings | General | Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</comment>
   </data>
   <data name="LanguageNoFont" xml:space="preserve">
     <value>No installed font draws {language}: {install}, then start Passenger again</value>
-    <comment>Settings › General › Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</comment>
+    <comment>Settings | General | Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</comment>
   </data>
   <data name="LanguageFellBack" xml:space="preserve">
     <value>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</value>
@@ -58,7 +58,7 @@
   </data>
   <data name="ChooseLanguageIn" xml:space="preserve">
     <value>choose a language in {place}</value>
-    <comment>The status bar: what a click on words about the language Passenger is read in does, {place} Settings › General › Language.</comment>
+    <comment>The status bar: what a click on words about the language Passenger is read in does, {place} Settings | General | Language.</comment>
   </data>
   <data name="NoteThenOver" xml:space="preserve">
     <value>{note} {over}</value>
@@ -121,8 +121,8 @@
     <comment>Settings row label: ClosedToolWindows.</comment>
   </data>
   <data name="ClosedToolWindowsNote" xml:space="preserve">
-    <value>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from View | Tool Windows, Find Action or its keys. Hide always keeps it.</value>
-    <comment>Settings row note: ClosedToolWindows.</comment>
+    <value>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from {place}, Find Action or its keys. Hide always keeps it.</value>
+    <comment>Settings row note: ClosedToolWindows; {place} is the menu that opens a tool window (View | Tool Windows).</comment>
   </data>
   <data name="WideLayoutLabel" xml:space="preserve">
     <value>Wide layout</value>
@@ -233,8 +233,8 @@
     <comment>Settings row label: EditorFontSize.</comment>
   </data>
   <data name="EditorFontSizeNote" xml:space="preserve">
-    <value>The code's size in points. Until you set one, the theme's size, else 13; View | Active Editor | Reset Font Size goes back to it.</value>
-    <comment>Settings row note: EditorFontSize.</comment>
+    <value>The code's size in points. Until you set one, the theme's size, else 13; {place} goes back to it.</value>
+    <comment>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</comment>
   </data>
   <data name="EditorLineSpacingLabel" xml:space="preserve">
     <value>Line spacing</value>
@@ -393,8 +393,8 @@
     <comment>Settings row label: OptimizeImportsOnSave.</comment>
   </data>
   <data name="OptimizeImportsOnSaveNote" xml:space="preserve">
-    <value>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</value>
-    <comment>Settings row note: OptimizeImportsOnSave.</comment>
+    <value>{save} and {saveAll} first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</value>
+    <comment>Settings row note: OptimizeImportsOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</comment>
   </data>
   <data name="CSharpFormatterLabel" xml:space="preserve">
     <value>C# formatter</value>
@@ -565,8 +565,8 @@
     <comment>Settings row label: GDScriptFormatOnSave.</comment>
   </data>
   <data name="GDScriptFormatOnSaveNote" xml:space="preserve">
-    <value>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</value>
-    <comment>Settings row note: GDScriptFormatOnSave.</comment>
+    <value>{save} and {saveAll} reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</value>
+    <comment>Settings row note: GDScriptFormatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</comment>
   </data>
   <data name="SqlKeywordsLabel" xml:space="preserve">
     <value>Keyword case</value>
@@ -697,8 +697,8 @@
     <comment>Settings row label: EslintFixOnSave.</comment>
   </data>
   <data name="EslintFixOnSaveNote" xml:space="preserve">
-    <value>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</value>
-    <comment>Settings row note: EslintFixOnSave.</comment>
+    <value>{save} and {saveAll} fix what ESLint can fix in each file it checks first.</value>
+    <comment>Settings row note: EslintFixOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</comment>
   </data>
   <data name="PrettierOnReformatLabel" xml:space="preserve">
     <value>Run on 'Reformat Code' action</value>
@@ -709,8 +709,8 @@
     <comment>Settings row label: PrettierOnSave.</comment>
   </data>
   <data name="PrettierOnSaveNote" xml:space="preserve">
-    <value>File | Save and File | Save All format each file the glob covers with Prettier first.</value>
-    <comment>Settings row note: PrettierOnSave.</comment>
+    <value>{save} and {saveAll} format each file the glob covers with Prettier first.</value>
+    <comment>Settings row note: PrettierOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</comment>
   </data>
   <data name="DownloadJsonSchemasLabel" xml:space="preserve">
     <value>Allow downloading JSON Schemas from remote sources</value>
@@ -845,8 +845,8 @@
     <comment>Settings row label: TraceProtocols.</comment>
   </data>
   <data name="TraceProtocolsNote" xml:space="preserve">
-    <value>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</value>
-    <comment>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</comment>
+    <value>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder ({place}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</value>
+    <comment>Settings row note: TraceProtocols; {place} is where the action that shows the logs is in the menus (Help | Show Log in Finder).</comment>
   </data>
   <data name="LogEveryProgramLabel" xml:space="preserve">
     <value>Log every program started</value>
@@ -913,8 +913,8 @@
     <comment>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</comment>
   </data>
   <data name="ConfirmBeforeClosingNote" xml:space="preserve">
-    <value>Whether Passenger asks you before it quits ({os, select, mac {Quit Passenger} other {File | Exit}} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</value>
-    <comment>Settings row note: ConfirmBeforeClosing; the menu item that quits on macOS, or on Windows and Linux.</comment>
+    <value>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</value>
+    <comment>Settings row note: ConfirmBeforeClosing; {quit} is the menu item that quits (Quit Passenger on macOS) or where it is (File | Exit elsewhere).</comment>
   </data>
   <data name="OpenFilesWithSingleClickNote" xml:space="preserve">
     <value>A plain click on a file's row opens it, the keys staying in the Explorer. Off, a double-click or {key} opens it. Its options menu turns this on and off too.</value>
@@ -941,8 +941,8 @@
     <comment>The mouse wheel, as a gesture's words name it beside the keys held with it.</comment>
   </data>
   <data name="ReformatOnSaveNote" xml:space="preserve">
-    <value>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</value>
-    <comment>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</comment>
+    <value>{save} and {saveAll} reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</value>
+    <comment>Settings row note: ReformatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All), {page} is GDScript's code style page.</comment>
   </data>
   <data name="AttributeOrderLabel" xml:space="preserve">
     <value>Attribute ordering rule groups</value>
@@ -1014,23 +1014,23 @@
   </data>
   <data name="VimSide" xml:space="preserve">
     <value>Vim mode: {does}</value>
-    <comment>Settings › Typing › Vim mode's Ctrl keys: the choice that leaves a key to Vim mode, saying what Vim mode does with it.</comment>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: the choice that leaves a key to Vim mode, saying what Vim mode does with it.</comment>
   </data>
   <data name="KeymapSide" xml:space="preserve">
     <value>Keymap: {does}</value>
-    <comment>Settings › Typing › Vim mode's Ctrl keys: the choice that gives a key to the keymap, saying what the keymap does with it.</comment>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, saying what the keymap does with it.</comment>
   </data>
   <data name="KeymapSideAlone" xml:space="preserve">
     <value>Keymap</value>
-    <comment>Settings › Typing › Vim mode's Ctrl keys: the choice that gives a key to the keymap, where what the keymap does is not said.</comment>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, where what the keymap does is not said.</comment>
   </data>
   <data name="KeymapChordsItBegins" xml:space="preserve">
     <value>the chords it begins</value>
-    <comment>Settings › Typing › Vim mode's Ctrl keys: what the keymap does with a key that begins chords, after 'Keymap: '.</comment>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key that begins chords, after 'Keymap: '.</comment>
   </data>
   <data name="KeymapNothing" xml:space="preserve">
     <value>nothing</value>
-    <comment>Settings › Typing › Vim mode's Ctrl keys: what the keymap does with a key it binds to nothing, after 'Keymap: '.</comment>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key it binds to nothing, after 'Keymap: '.</comment>
   </data>
   <data name="ProgramNamesNone" xml:space="preserve">
     <value>This names no program to start: the program's path comes first, its arguments after it</value>
@@ -1054,7 +1054,7 @@
   </data>
   <data name="NotFound" xml:space="preserve">
     <value>Not found</value>
-    <comment>Settings › Godot › Godot executable: what the empty box shows where no Godot is found.</comment>
+    <comment>Settings | Godot | Godot executable: what the empty box shows where no Godot is found.</comment>
   </data>
   <data name="FollowSystemContrastWords" xml:space="preserve">
     <value>high contrast accessibility increase contrast contrast themes low vision aaa colour color blind windows macos gnome</value>
@@ -1622,179 +1622,179 @@
   </data>
   <data name="ThemeSystemChoice" xml:space="preserve">
     <value>System</value>
-    <comment>Settings › Dark or light: the name of the choice System.</comment>
+    <comment>Settings | Dark or light: the name of the choice System.</comment>
   </data>
   <data name="ThemeDarkChoice" xml:space="preserve">
     <value>Dark</value>
-    <comment>Settings › Dark or light: the name of the choice Dark.</comment>
+    <comment>Settings | Dark or light: the name of the choice Dark.</comment>
   </data>
   <data name="ThemeLightChoice" xml:space="preserve">
     <value>Light</value>
-    <comment>Settings › Dark or light: the name of the choice Light.</comment>
+    <comment>Settings | Dark or light: the name of the choice Light.</comment>
   </data>
   <data name="EditorTabsTopChoice" xml:space="preserve">
     <value>Top</value>
-    <comment>Settings › Editor tabs: the name of the choice Top.</comment>
+    <comment>Settings | Editor tabs: the name of the choice Top.</comment>
   </data>
   <data name="EditorTabsLeftChoice" xml:space="preserve">
     <value>Left</value>
-    <comment>Settings › Editor tabs: the name of the choice Left.</comment>
+    <comment>Settings | Editor tabs: the name of the choice Left.</comment>
   </data>
   <data name="EditorTabsRightChoice" xml:space="preserve">
     <value>Right</value>
-    <comment>Settings › Editor tabs: the name of the choice Right.</comment>
+    <comment>Settings | Editor tabs: the name of the choice Right.</comment>
   </data>
   <data name="ToolWindowLookStripeIconsChoice" xml:space="preserve">
     <value>Stripe icons</value>
-    <comment>Settings › Tool windows: the name of the choice StripeIcons.</comment>
+    <comment>Settings | Tool windows: the name of the choice StripeIcons.</comment>
   </data>
   <data name="ToolWindowLookTitledTabsChoice" xml:space="preserve">
     <value>Titled tabs</value>
-    <comment>Settings › Tool windows: the name of the choice TitledTabs.</comment>
+    <comment>Settings | Tool windows: the name of the choice TitledTabs.</comment>
   </data>
   <data name="ClosedToolWindowsKeepIconsChoice" xml:space="preserve">
     <value>Keep their icons or tabs</value>
-    <comment>Settings › Closed tool windows: the name of the choice KeepIcons.</comment>
+    <comment>Settings | Closed tool windows: the name of the choice KeepIcons.</comment>
   </data>
   <data name="ClosedToolWindowsLeaveStripeChoice" xml:space="preserve">
     <value>Leave until opened again</value>
-    <comment>Settings › Closed tool windows: the name of the choice LeaveStripe.</comment>
+    <comment>Settings | Closed tool windows: the name of the choice LeaveStripe.</comment>
   </data>
   <data name="WideLayoutOnceWideChoice" xml:space="preserve">
     <value>Once the window is wide</value>
-    <comment>Settings › Wide layout: the name of the choice OnceWide.</comment>
+    <comment>Settings | Wide layout: the name of the choice OnceWide.</comment>
   </data>
   <data name="WideLayoutAlwaysChoice" xml:space="preserve">
     <value>Always</value>
-    <comment>Settings › Wide layout: the name of the choice Always.</comment>
+    <comment>Settings | Wide layout: the name of the choice Always.</comment>
   </data>
   <data name="WideLayoutNeverChoice" xml:space="preserve">
     <value>Never</value>
-    <comment>Settings › Wide layout: the name of the choice Never.</comment>
+    <comment>Settings | Wide layout: the name of the choice Never.</comment>
   </data>
   <data name="FindResultsPopupChoice" xml:space="preserve">
     <value>In its popup</value>
-    <comment>Settings › Find in Files results: the name of the choice Popup.</comment>
+    <comment>Settings | Find in Files results: the name of the choice Popup.</comment>
   </data>
   <data name="FindResultsFindWindowChoice" xml:space="preserve">
     <value>Kept in the Find window</value>
-    <comment>Settings › Find in Files results: the name of the choice FindWindow.</comment>
+    <comment>Settings | Find in Files results: the name of the choice FindWindow.</comment>
   </data>
   <data name="StatePaletteThemeChoice" xml:space="preserve">
     <value>The theme's own</value>
-    <comment>Settings › Colours of states: the name of the choice Theme.</comment>
+    <comment>Settings | Colours of states: the name of the choice Theme.</comment>
   </data>
   <data name="StatePaletteColourBlindSafeChoice" xml:space="preserve">
     <value>Color-blind safe</value>
-    <comment>Settings › Colours of states: the name of the choice ColourBlindSafe.</comment>
+    <comment>Settings | Colours of states: the name of the choice ColourBlindSafe.</comment>
   </data>
   <data name="SoundCuesWithScreenReaderChoice" xml:space="preserve">
     <value>While a screen reader runs</value>
-    <comment>Settings › Play sound cues: the name of the choice WithScreenReader.</comment>
+    <comment>Settings | Play sound cues: the name of the choice WithScreenReader.</comment>
   </data>
   <data name="SoundCuesAlwaysChoice" xml:space="preserve">
     <value>Always</value>
-    <comment>Settings › Play sound cues: the name of the choice Always.</comment>
+    <comment>Settings | Play sound cues: the name of the choice Always.</comment>
   </data>
   <data name="SoundCuesNeverChoice" xml:space="preserve">
     <value>Never</value>
-    <comment>Settings › Play sound cues: the name of the choice Never.</comment>
+    <comment>Settings | Play sound cues: the name of the choice Never.</comment>
   </data>
   <data name="ConfirmBeforeClosingNeverChoice" xml:space="preserve">
     <value>Never</value>
-    <comment>Settings › Confirm before closing: the name of the choice Never.</comment>
+    <comment>Settings | Confirm before closing: the name of the choice Never.</comment>
   </data>
   <data name="ConfirmBeforeClosingWhenQuittingChoice" xml:space="preserve">
     <value>When quitting</value>
-    <comment>Settings › Confirm before closing: the name of the choice WhenQuitting.</comment>
+    <comment>Settings | Confirm before closing: the name of the choice WhenQuitting.</comment>
   </data>
   <data name="ConfirmBeforeClosingEveryWindowChoice" xml:space="preserve">
     <value>Every window</value>
-    <comment>Settings › Confirm before closing: the name of the choice EveryWindow.</comment>
+    <comment>Settings | Confirm before closing: the name of the choice EveryWindow.</comment>
   </data>
   <data name="CSharpFormatterPassengerChoice" xml:space="preserve">
     <value>Passenger's own</value>
-    <comment>Settings › C# formatter: the name of the choice Passenger.</comment>
+    <comment>Settings | C# formatter: the name of the choice Passenger.</comment>
   </data>
   <data name="CSharpFormatterDotnetFormatChoice" xml:space="preserve">
     <value>dotnet format</value>
-    <comment>Settings › C# formatter: the name of the choice DotnetFormat.</comment>
+    <comment>Settings | C# formatter: the name of the choice DotnetFormat.</comment>
   </data>
   <data name="WhenDebuggerStopsComeForwardChoice" xml:space="preserve">
     <value>Bring Passenger to the front</value>
-    <comment>Settings › When the debugger stops: the name of the choice ComeForward.</comment>
+    <comment>Settings | When the debugger stops: the name of the choice ComeForward.</comment>
   </data>
   <data name="WhenDebuggerStopsAskForAttentionChoice" xml:space="preserve">
     <value>Ask for attention</value>
-    <comment>Settings › When the debugger stops: the name of the choice AskForAttention.</comment>
+    <comment>Settings | When the debugger stops: the name of the choice AskForAttention.</comment>
   </data>
   <data name="WhenDebuggerStopsNothingChoice" xml:space="preserve">
     <value>Nothing</value>
-    <comment>Settings › When the debugger stops: the name of the choice Nothing.</comment>
+    <comment>Settings | When the debugger stops: the name of the choice Nothing.</comment>
   </data>
   <data name="WebRuntimeFromLockfileChoice" xml:space="preserve">
     <value>As the folder's lockfile says</value>
-    <comment>Settings › Runtime: the name of the choice FromLockfile.</comment>
+    <comment>Settings | Runtime: the name of the choice FromLockfile.</comment>
   </data>
   <data name="WebRuntimeNodeChoice" xml:space="preserve">
     <value>Node.js</value>
-    <comment>Settings › Runtime: the name of the choice Node.</comment>
+    <comment>Settings | Runtime: the name of the choice Node.</comment>
   </data>
   <data name="WebRuntimeBunChoice" xml:space="preserve">
     <value>Bun</value>
-    <comment>Settings › Runtime: the name of the choice Bun.</comment>
+    <comment>Settings | Runtime: the name of the choice Bun.</comment>
   </data>
   <data name="WebRuntimeDenoChoice" xml:space="preserve">
     <value>Deno</value>
-    <comment>Settings › Runtime: the name of the choice Deno.</comment>
+    <comment>Settings | Runtime: the name of the choice Deno.</comment>
   </data>
   <data name="ContainerEngineAutomaticChoice" xml:space="preserve">
     <value>Docker's CLI, else WSL Containers</value>
-    <comment>Settings › Container engine: the name of the choice Automatic.</comment>
+    <comment>Settings | Container engine: the name of the choice Automatic.</comment>
   </data>
   <data name="ContainerEngineDockerChoice" xml:space="preserve">
     <value>Docker's CLI (docker)</value>
-    <comment>Settings › Container engine: the name of the choice Docker.</comment>
+    <comment>Settings | Container engine: the name of the choice Docker.</comment>
   </data>
   <data name="ContainerEngineWslcChoice" xml:space="preserve">
     <value>WSL Containers (wslc)</value>
-    <comment>Settings › Container engine: the name of the choice Wslc.</comment>
+    <comment>Settings | Container engine: the name of the choice Wslc.</comment>
   </data>
   <data name="TerminalCursorStyleBlockChoice" xml:space="preserve">
     <value>Block</value>
-    <comment>Settings › Cursor style: the name of the choice Block.</comment>
+    <comment>Settings | Cursor style: the name of the choice Block.</comment>
   </data>
   <data name="TerminalCursorStyleBarChoice" xml:space="preserve">
     <value>Line</value>
-    <comment>Settings › Cursor style: the name of the choice Bar.</comment>
+    <comment>Settings | Cursor style: the name of the choice Bar.</comment>
   </data>
   <data name="TerminalCursorStyleUnderlineChoice" xml:space="preserve">
     <value>Underline</value>
-    <comment>Settings › Cursor style: the name of the choice Underline.</comment>
+    <comment>Settings | Cursor style: the name of the choice Underline.</comment>
   </data>
   <data name="OpenDiffsInTabChoice" xml:space="preserve">
     <value>An editor tab</value>
-    <comment>Settings › Open diffs in: the name of the choice Tab.</comment>
+    <comment>Settings | Open diffs in: the name of the choice Tab.</comment>
   </data>
   <data name="OpenDiffsInWindowChoice" xml:space="preserve">
     <value>A separate window</value>
-    <comment>Settings › Open diffs in: the name of the choice Window.</comment>
+    <comment>Settings | Open diffs in: the name of the choice Window.</comment>
   </data>
   <data name="ChangesAtCheckoutAskChoice" xml:space="preserve">
     <value>Ask</value>
-    <comment>Settings › Uncommitted changes at a checkout: the name of the choice Ask.</comment>
+    <comment>Settings | Uncommitted changes at a checkout: the name of the choice Ask.</comment>
   </data>
   <data name="ChangesAtCheckoutBringChoice" xml:space="preserve">
     <value>Bring them along</value>
-    <comment>Settings › Uncommitted changes at a checkout: the name of the choice Bring.</comment>
+    <comment>Settings | Uncommitted changes at a checkout: the name of the choice Bring.</comment>
   </data>
   <data name="ChangesAtCheckoutStashAndReturnChoice" xml:space="preserve">
     <value>Stash them, unstashed on return</value>
-    <comment>Settings › Uncommitted changes at a checkout: the name of the choice StashAndReturn.</comment>
+    <comment>Settings | Uncommitted changes at a checkout: the name of the choice StashAndReturn.</comment>
   </data>
   <data name="ChangesAtCheckoutStashChoice" xml:space="preserve">
     <value>Stash them</value>
-    <comment>Settings › Uncommitted changes at a checkout: the name of the choice Stash.</comment>
+    <comment>Settings | Uncommitted changes at a checkout: the name of the choice Stash.</comment>
   </data>
   <data name="UnitSeconds" xml:space="preserve">
     <value>seconds</value>
@@ -1834,31 +1834,31 @@
   </data>
   <data name="FoldingWords" xml:space="preserve">
     <value>fold by default folding collapse collapsed open opening region</value>
-    <comment>Settings' search: the words that find every row of Settings › Editor › Code Folding, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | Editor | Code Folding, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="XamlWords" xml:space="preserve">
     <value>xaml axaml xml code style formatting reformat format layout wpf avalonia</value>
-    <comment>Settings' search: the words that find every row of Settings › Editor › Code Style › XAML, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | Editor | Code Style | XAML, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="GDScriptWords" xml:space="preserve">
     <value>gdscript gd godot code style formatting reformat format layout style guide</value>
-    <comment>Settings' search: the words that find every row of Settings › Editor › Code Style › GDScript, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | Editor | Code Style | GDScript, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="EslintWords" xml:space="preserve">
     <value>eslint lint linter linting javascript typescript code quality tools problems inspections</value>
-    <comment>Settings' search: the words that find every row of Settings › Languages and Frameworks › Web › ESLint, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | ESLint, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="PrettierWords" xml:space="preserve">
     <value>prettier format formatter formatting reformat code style javascript typescript css json</value>
-    <comment>Settings' search: the words that find every row of Settings › Languages and Frameworks › Web › Prettier, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="McpWords" xml:space="preserve">
     <value>mcp model context protocol agents ai claude codex opencode attach socket</value>
-    <comment>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings › Agents, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="BrowserLabel" xml:space="preserve">
     <value>Browser</value>
-    <comment>Settings row label: Browser (Settings › Build, Run and Debug › Run, and Edit Configurations' row of the same).</comment>
+    <comment>Settings row label: Browser (Settings | Build, Run and Debug | Run, and Edit Configurations' row of the same).</comment>
   </data>
   <data name="BrowserWords" xml:space="preserve">
     <value>browser browsers chrome edge firefox safari chromium brave open page url launch web app blazor webassembly wasm debug debugger</value>
@@ -1952,14 +1952,6 @@
     <value>Search settings</value>
     <comment>Settings: the search field over the pages, its accessible name and placeholder.</comment>
   </data>
-  <data name="PlaceAtTop" xml:space="preserve">
-    <value>Settings | {page}</value>
-    <comment>A Settings page as a message names it, at the top of Settings' tree: Settings | Editor.</comment>
-  </data>
-  <data name="PlaceUnder" xml:space="preserve">
-    <value>{place} | {page}</value>
-    <comment>A Settings page as a message names it, under the page above it: Settings | Editor | Saving, {place} being the page above's place.</comment>
-  </data>
   <data name="ThenAnother" xml:space="preserve">
     <value>{before}, {next}</value>
     <comment>Settings: a list of the rows a page holds, under its link on the page above it: one row's name, a comma, then the next.</comment>
@@ -1998,19 +1990,19 @@
   </data>
   <data name="OpenProjectInNewWindowChoice" xml:space="preserve">
     <value>New window</value>
-    <comment>Settings › Open project in: the name of the choice NewWindow.</comment>
+    <comment>Settings | Open project in: the name of the choice NewWindow.</comment>
   </data>
   <data name="OpenProjectInCurrentWindowChoice" xml:space="preserve">
     <value>Current window</value>
-    <comment>Settings › Open project in: the name of the choice CurrentWindow.</comment>
+    <comment>Settings | Open project in: the name of the choice CurrentWindow.</comment>
   </data>
   <data name="OpenProjectInAskChoice" xml:space="preserve">
     <value>Ask</value>
-    <comment>Settings › Open project in: the name of the choice Ask.</comment>
+    <comment>Settings | Open project in: the name of the choice Ask.</comment>
   </data>
   <data name="DiscordWords" xml:space="preserve">
     <value>discord rich presence activity status playing</value>
-    <comment>Settings' search: the words that find every row of Settings › General › Discord, apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every row of Settings | General | Discord, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ShowInDiscordLabel" xml:space="preserve">
     <value>Show activity in Discord</value>
@@ -2038,15 +2030,15 @@
   </data>
   <data name="DiscordShowsPassengerOnlyChoice" xml:space="preserve">
     <value>Passenger only</value>
-    <comment>Settings › Discord's Show: the name of the choice PassengerOnly.</comment>
+    <comment>Settings | Discord's Show: the name of the choice PassengerOnly.</comment>
   </data>
   <data name="DiscordShowsSolutionChoice" xml:space="preserve">
     <value>The solution</value>
-    <comment>Settings › Discord's Show: the name of the choice Solution.</comment>
+    <comment>Settings | Discord's Show: the name of the choice Solution.</comment>
   </data>
   <data name="DiscordShowsSolutionAndFileChoice" xml:space="preserve">
     <value>The solution and the file</value>
-    <comment>Settings › Discord's Show: the name of the choice SolutionAndFile.</comment>
+    <comment>Settings | Discord's Show: the name of the choice SolutionAndFile.</comment>
   </data>
   <data name="DiscordIdleLabel" xml:space="preserve">
     <value>Only Passenger when idle for</value>
@@ -2066,15 +2058,15 @@
   </data>
   <data name="NoFiles" xml:space="preserve">
     <value>No files</value>
-    <comment>Settings › Soft-wrap these files: what the empty box of file patterns shows.</comment>
+    <comment>Settings | Soft-wrap these files: what the empty box of file patterns shows.</comment>
   </data>
   <data name="MasksTip" xml:space="preserve">
     <value>Use * and ? as wildcards and ; to separate patterns</value>
-    <comment>Settings › Soft-wrap these files: the tip of the box of file patterns.</comment>
+    <comment>Settings | Soft-wrap these files: the tip of the box of file patterns.</comment>
   </data>
   <data name="SaveWhenIdleLabel" xml:space="preserve">
     <value>Save when idle for</value>
-    <comment>Settings row label: Save when idle for, a number of seconds after it (Editor › Saving).</comment>
+    <comment>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</comment>
   </data>
   <data name="SaveWhenIdleWords" xml:space="preserve">
     <value>autosave files idle inactive seconds</value>
@@ -2090,7 +2082,7 @@
   </data>
   <data name="OpenBuildWindowOnBuildLabel" xml:space="preserve">
     <value>Open the Build window as a build starts</value>
-    <comment>Settings row label: Open the Build window as a build starts (Build, Run and Debug › Build).</comment>
+    <comment>Settings row label: Open the Build window as a build starts (Build, Run and Debug | Build).</comment>
   </data>
   <data name="OpenBuildWindowOnBuildWords" xml:space="preserve">
     <value>build tool window open progress view start explicitly invoked solution rebuild clean toolset presentation</value>
@@ -2098,7 +2090,7 @@
   </data>
   <data name="OpenBuildWindowOnImplicitBuildLabel" xml:space="preserve">
     <value>Open it too for the build before Run, Debug or Profile</value>
-    <comment>Settings row label: Open it too for the build before Run, Debug or Profile (Build, Run and Debug › Build).</comment>
+    <comment>Settings row label: Open it too for the build before Run, Debug or Profile (Build, Run and Debug | Build).</comment>
   </data>
   <data name="OpenBuildWindowOnImplicitBuildWords" xml:space="preserve">
     <value>build tool window open progress view start implicitly run debug profile before launch toolset presentation</value>
@@ -2106,7 +2098,7 @@
   </data>
   <data name="NodeInterpreterLabel" xml:space="preserve">
     <value>Node interpreter</value>
-    <comment>Settings row label: Node interpreter (Languages and Frameworks › Web).</comment>
+    <comment>Settings row label: Node interpreter (Languages and Frameworks | Web).</comment>
   </data>
   <data name="NodeInterpreterWords" xml:space="preserve">
     <value>node nodejs interpreter javascript typescript html css json language server npm path</value>
@@ -2118,79 +2110,79 @@
   </data>
   <data name="NotOnPath" xml:space="preserve">
     <value>Not found on the PATH</value>
-    <comment>Settings › Node interpreter: what the empty box shows where no Node.js is on the PATH.</comment>
+    <comment>Settings | Node interpreter: what the empty box shows where no Node.js is on the PATH.</comment>
   </data>
   <data name="ShowBuildResultsAlwaysChoice" xml:space="preserve">
     <value>Always</value>
-    <comment>Settings › Show the Build window's results: the name of the choice Always.</comment>
+    <comment>Settings | Show the Build window's results: the name of the choice Always.</comment>
   </data>
   <data name="ShowBuildResultsForWarningsOrErrorsChoice" xml:space="preserve">
     <value>Only with errors or warnings</value>
-    <comment>Settings › Show the Build window's results: the name of the choice ForWarningsOrErrors.</comment>
+    <comment>Settings | Show the Build window's results: the name of the choice ForWarningsOrErrors.</comment>
   </data>
   <data name="ShowBuildResultsForErrorsChoice" xml:space="preserve">
     <value>Only with errors</value>
-    <comment>Settings › Show the Build window's results: the name of the choice ForErrors.</comment>
+    <comment>Settings | Show the Build window's results: the name of the choice ForErrors.</comment>
   </data>
   <data name="ShowBuildResultsNeverChoice" xml:space="preserve">
     <value>Never</value>
-    <comment>Settings › Show the Build window's results: the name of the choice Never.</comment>
+    <comment>Settings | Show the Build window's results: the name of the choice Never.</comment>
   </data>
   <data name="SqlKeywordsUpperChoice" xml:space="preserve">
     <value>Upper case</value>
-    <comment>Settings › SQL's keywords: the name of the choice Upper.</comment>
+    <comment>Settings | SQL's keywords: the name of the choice Upper.</comment>
   </data>
   <data name="SqlKeywordsLowerChoice" xml:space="preserve">
     <value>Lower case</value>
-    <comment>Settings › SQL's keywords: the name of the choice Lower.</comment>
+    <comment>Settings | SQL's keywords: the name of the choice Lower.</comment>
   </data>
   <data name="SqlKeywordsAsWrittenChoice" xml:space="preserve">
     <value>As written</value>
-    <comment>Settings › SQL's keywords: the name of the choice AsWritten.</comment>
+    <comment>Settings | SQL's keywords: the name of the choice AsWritten.</comment>
   </data>
   <data name="AttributeStyleOnSingleLineChoice" xml:space="preserve">
     <value>On single line</value>
-    <comment>Settings › XAML › Attributes format: the name of the choice OnSingleLine.</comment>
+    <comment>Settings | XAML | Attributes format: the name of the choice OnSingleLine.</comment>
   </data>
   <data name="AttributeStyleFirstAttributeOnSingleLineChoice" xml:space="preserve">
     <value>First attribute on single line</value>
-    <comment>Settings › XAML › Attributes format: the name of the choice FirstAttributeOnSingleLine.</comment>
+    <comment>Settings | XAML | Attributes format: the name of the choice FirstAttributeOnSingleLine.</comment>
   </data>
   <data name="AttributeStyleOnDifferentLinesChoice" xml:space="preserve">
     <value>Each attribute on separate lines</value>
-    <comment>Settings › XAML › Attributes format: the name of the choice OnDifferentLines.</comment>
+    <comment>Settings | XAML | Attributes format: the name of the choice OnDifferentLines.</comment>
   </data>
   <data name="AttributeStyleDoNotTouchChoice" xml:space="preserve">
     <value>Do not touch</value>
-    <comment>Settings › XAML › Attributes format: the name of the choice DoNotTouch.</comment>
+    <comment>Settings | XAML | Attributes format: the name of the choice DoNotTouch.</comment>
   </data>
   <data name="AttributeIndentSingleIndentChoice" xml:space="preserve">
     <value>Single indent</value>
-    <comment>Settings › XAML › Attributes indenting: the name of the choice SingleIndent.</comment>
+    <comment>Settings | XAML | Attributes indenting: the name of the choice SingleIndent.</comment>
   </data>
   <data name="AttributeIndentDoubleIndentChoice" xml:space="preserve">
     <value>Double indent</value>
-    <comment>Settings › XAML › Attributes indenting: the name of the choice DoubleIndent.</comment>
+    <comment>Settings | XAML | Attributes indenting: the name of the choice DoubleIndent.</comment>
   </data>
   <data name="AttributeIndentAlignByFirstAttributeChoice" xml:space="preserve">
     <value>Align by first attribute</value>
-    <comment>Settings › XAML › Attributes indenting: the name of the choice AlignByFirstAttribute.</comment>
+    <comment>Settings | XAML | Attributes indenting: the name of the choice AlignByFirstAttribute.</comment>
   </data>
   <data name="ContentIndentDoNotTouchChoice" xml:space="preserve">
     <value>Do not change indenting</value>
-    <comment>Settings › XAML › Indent inside element: the name of the choice DoNotTouch.</comment>
+    <comment>Settings | XAML | Indent inside element: the name of the choice DoNotTouch.</comment>
   </data>
   <data name="ContentIndentOneIndentChoice" xml:space="preserve">
     <value>One indent from parent element</value>
-    <comment>Settings › XAML › Indent inside element: the name of the choice OneIndent.</comment>
+    <comment>Settings | XAML | Indent inside element: the name of the choice OneIndent.</comment>
   </data>
   <data name="ContentIndentZeroIndentChoice" xml:space="preserve">
     <value>No indent from parent element</value>
-    <comment>Settings › XAML › Indent inside element: the name of the choice ZeroIndent.</comment>
+    <comment>Settings | XAML | Indent inside element: the name of the choice ZeroIndent.</comment>
   </data>
   <data name="ContentIndentRemoveIndentChoice" xml:space="preserve">
     <value>No indent at all</value>
-    <comment>Settings › XAML › Indent inside element: the name of the choice RemoveIndent.</comment>
+    <comment>Settings | XAML | Indent inside element: the name of the choice RemoveIndent.</comment>
   </data>
   <data name="AppearancePage" xml:space="preserve">
     <value>Appearance</value>
@@ -2198,7 +2190,7 @@
   </data>
   <data name="LayoutPage" xml:space="preserve">
     <value>Layout</value>
-    <comment>Settings: the name of the page Appearance › Layout in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="AccessibilityPage" xml:space="preserve">
     <value>Accessibility</value>
@@ -2210,15 +2202,15 @@
   </data>
   <data name="TrustPage" xml:space="preserve">
     <value>Trusted Folders</value>
-    <comment>Settings: the name of the page General › Trusted Folders in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="DiscordPage" xml:space="preserve">
     <value>Discord</value>
-    <comment>Settings: the name of the page General › Discord in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="DiagnosticsPage" xml:space="preserve">
     <value>Diagnostics</value>
-    <comment>Settings: the name of the page General › Diagnostics in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="KeymapPage" xml:space="preserve">
     <value>Keymap</value>
@@ -2230,63 +2222,63 @@
   </data>
   <data name="TypingPage" xml:space="preserve">
     <value>Typing</value>
-    <comment>Settings: the name of the page Editor › Typing in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="AnalysisPage" xml:space="preserve">
     <value>Analysis and Hints</value>
-    <comment>Settings: the name of the page Editor › Analysis and Hints in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="CodeFoldingPage" xml:space="preserve">
     <value>Code Folding</value>
-    <comment>Settings: the name of the page Editor › Code Folding in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Folding in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="SavingPage" xml:space="preserve">
     <value>Saving</value>
-    <comment>Settings: the name of the page Editor › Saving in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="CodeStylePage" xml:space="preserve">
     <value>Code Style</value>
-    <comment>Settings: the name of the page Editor › Code Style in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Style in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="CSharpCodeStylePage" xml:space="preserve">
     <value>C#</value>
-    <comment>Settings: the name of the page Editor › Code Style › C# in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Style | C# in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="CSharpCodeStylePageAbout" xml:space="preserve">
     <value>Which formatter lays C# out, and laying a statement or block out as you type it</value>
-    <comment>Settings: what the page Editor › Code Style › C# is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Editor | Code Style | C# is for, under its link on the page above it.</comment>
   </data>
   <data name="XamlCodeStylePage" xml:space="preserve">
     <value>XAML</value>
-    <comment>Settings: the name of the page Editor › Code Style › XAML in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Style | XAML in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="XamlCodeStylePageAbout" xml:space="preserve">
     <value>How Reformat Code lays out .axaml and .xaml files</value>
-    <comment>Settings: what the page Editor › Code Style › XAML is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Editor | Code Style | XAML is for, under its link on the page above it.</comment>
   </data>
   <data name="GDScriptCodeStylePage" xml:space="preserve">
     <value>GDScript</value>
-    <comment>Settings: the name of the page Editor › Code Style › GDScript in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Style | GDScript in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="GDScriptCodeStylePageAbout" xml:space="preserve">
     <value>How Reformat Code lays out scripts, by Godot's style guide</value>
-    <comment>Settings: what the page Editor › Code Style › GDScript is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Editor | Code Style | GDScript is for, under its link on the page above it.</comment>
   </data>
   <data name="SqlCodeStylePage" xml:space="preserve">
     <value>SQL</value>
-    <comment>Settings: the name of the page Editor › Code Style › SQL in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Code Style | SQL in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="SqlCodeStylePageAbout" xml:space="preserve">
     <value>How Reformat Code writes SQL's keywords</value>
-    <comment>Settings: what the page Editor › Code Style › SQL is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Editor | Code Style | SQL is for, under its link on the page above it.</comment>
   </data>
   <data name="LiveTemplatesPage" xml:space="preserve">
     <value>Live Templates</value>
-    <comment>Settings: the name of the page Editor › Live Templates in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="PostfixPage" xml:space="preserve">
     <value>Postfix Completion</value>
-    <comment>Settings: the name of the page Editor › Postfix Completion in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="ExplorerPage" xml:space="preserve">
     <value>Explorer</value>
@@ -2306,43 +2298,43 @@
   </data>
   <data name="BuildPage" xml:space="preserve">
     <value>Build</value>
-    <comment>Settings: the name of the page Build, Run and Debug › Build in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Build, Run and Debug | Build in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="BuildPageAbout" xml:space="preserve">
     <value>When the Build window opens, and when a build's end brings it forward</value>
-    <comment>Settings: what the page Build, Run and Debug › Build is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Build, Run and Debug | Build is for, under its link on the page above it.</comment>
   </data>
   <data name="RunPage" xml:space="preserve">
     <value>Run</value>
-    <comment>Settings: the name of the page Build, Run and Debug › Run in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Build, Run and Debug | Run in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="RunPageAbout" xml:space="preserve">
     <value>Starting a configuration again, the browser a web app opens in, and the consoles</value>
-    <comment>Settings: what the page Build, Run and Debug › Run is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Build, Run and Debug | Run is for, under its link on the page above it.</comment>
   </data>
   <data name="DebuggerPage" xml:space="preserve">
     <value>Debugger</value>
-    <comment>Settings: the name of the page Build, Run and Debug › Debugger in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Build, Run and Debug | Debugger in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="DebuggerPageAbout" xml:space="preserve">
     <value>What a stop does: coming to the front, its timing, the code it won't run</value>
-    <comment>Settings: what the page Build, Run and Debug › Debugger is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Build, Run and Debug | Debugger is for, under its link on the page above it.</comment>
   </data>
   <data name="HotReloadPage" xml:space="preserve">
     <value>Hot Reload</value>
-    <comment>Settings: the name of the page Build, Run and Debug › Hot Reload in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Build, Run and Debug | Hot Reload in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="HotReloadPageAbout" xml:space="preserve">
     <value>Changes applied to a running program as you save, debugged or not</value>
-    <comment>Settings: what the page Build, Run and Debug › Hot Reload is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Build, Run and Debug | Hot Reload is for, under its link on the page above it.</comment>
   </data>
   <data name="TestsPage" xml:space="preserve">
     <value>Unit Tests</value>
-    <comment>Settings: the name of the page Build, Run and Debug › Unit Tests in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Build, Run and Debug | Unit Tests in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="TestsPageAbout" xml:space="preserve">
     <value>Running again, as you save, the tests that run what you changed</value>
-    <comment>Settings: what the page Build, Run and Debug › Unit Tests is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Build, Run and Debug | Unit Tests is for, under its link on the page above it.</comment>
   </data>
   <data name="LanguagesPage" xml:space="preserve">
     <value>Languages and Frameworks</value>
@@ -2350,35 +2342,35 @@
   </data>
   <data name="DockerPage" xml:space="preserve">
     <value>Docker</value>
-    <comment>Settings: the name of the page Languages and Frameworks › Docker in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Languages and Frameworks | Docker in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="DockerPageAbout" xml:space="preserve">
     <value>Dockerfiles' image tags and checks, and on Windows the container engine</value>
-    <comment>Settings: what the page Languages and Frameworks › Docker is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Languages and Frameworks | Docker is for, under its link on the page above it.</comment>
   </data>
   <data name="GodotPage" xml:space="preserve">
     <value>Godot</value>
-    <comment>Settings: the name of the page Languages and Frameworks › Godot in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Languages and Frameworks | Godot in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="GodotPageAbout" xml:space="preserve">
     <value>The Godot games run on, a running game's values, its tests, and Godot's editor</value>
-    <comment>Settings: what the page Languages and Frameworks › Godot is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Languages and Frameworks | Godot is for, under its link on the page above it.</comment>
   </data>
   <data name="WebPage" xml:space="preserve">
     <value>Web</value>
-    <comment>Settings: the name of the page Languages and Frameworks › Web in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Languages and Frameworks | Web in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="WebPageAbout" xml:space="preserve">
     <value>What the web's language servers, ESLint and Prettier run on, and what may be downloaded</value>
-    <comment>Settings: what the page Languages and Frameworks › Web is for, under its link on the page above it.</comment>
+    <comment>Settings: what the page Languages and Frameworks | Web is for, under its link on the page above it.</comment>
   </data>
   <data name="EslintPage" xml:space="preserve">
     <value>ESLint</value>
-    <comment>Settings: the name of the page Languages and Frameworks › Web › ESLint in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="PrettierPage" xml:space="preserve">
     <value>Prettier</value>
-    <comment>Settings: the name of the page Languages and Frameworks › Web › Prettier in its tree, its heading and wherever a message names it.</comment>
+    <comment>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</comment>
   </data>
   <data name="AgentsPage" xml:space="preserve">
     <value>Agents</value>
@@ -2386,15 +2378,15 @@
   </data>
   <data name="ToolDisabledChoice" xml:space="preserve">
     <value>Disabled {tool} configuration</value>
-    <comment>Settings › ESLint or Prettier › Configuration: the choice that turns the tool ({tool}) off.</comment>
+    <comment>Settings | ESLint or Prettier | Configuration: the choice that turns the tool ({tool}) off.</comment>
   </data>
   <data name="ToolAutomaticChoice" xml:space="preserve">
     <value>Automatic {tool} configuration</value>
-    <comment>Settings › ESLint or Prettier › Configuration: the choice that finds the tool ({tool}) in each project.</comment>
+    <comment>Settings | ESLint or Prettier | Configuration: the choice that finds the tool ({tool}) in each project.</comment>
   </data>
   <data name="ToolManualChoice" xml:space="preserve">
     <value>Manual {tool} configuration</value>
-    <comment>Settings › ESLint or Prettier › Configuration: the choice that takes the tool's ({tool}) package named below.</comment>
+    <comment>Settings | ESLint or Prettier | Configuration: the choice that takes the tool's ({tool}) package named below.</comment>
   </data>
   <data name="ToolConfigurationLabel" xml:space="preserve">
     <value>Configuration</value>
@@ -2442,7 +2434,7 @@
   </data>
   <data name="NoAgentFolders" xml:space="preserve">
     <value>None: a window asks before it lets an agent in</value>
-    <comment>Settings › Agents › Folders agents join unasked: what the empty list says.</comment>
+    <comment>Settings | Agents | Folders agents join unasked: what the empty list says.</comment>
   </data>
   <data name="AgentFoldersLabel" xml:space="preserve">
     <value>Folders agents join unasked</value>
@@ -2458,27 +2450,27 @@
   </data>
   <data name="SetUpAnAgent" xml:space="preserve">
     <value>Set up an agent</value>
-    <comment>Settings › Agents: the heading over each agent's setup.</comment>
+    <comment>Settings | Agents: the heading over each agent's setup.</comment>
   </data>
   <data name="SetUpAnAgentSays" xml:space="preserve">
     <value>Each runs this copy of Passenger, by its own path, with --mcp-attach. An agent has Passenger's tools from its start; its first call joins the window open on the folder it works in, or opens that folder in Passenger, starting it if need be, in a window you see. That window asks you before it lets the agent in and before the agent first makes each kind of change, saving, stopping and stepping aside, and a call waits 2 minutes at most for each answer, telling the agent so.</value>
-    <comment>Settings › Agents › Set up an agent: the first paragraph under the heading.</comment>
+    <comment>Settings | Agents | Set up an agent: the first paragraph under the heading.</comment>
   </data>
   <data name="SetUpAnAgentAlone" xml:space="preserve">
     <value>For an agent working on its own, put --mcp and the folder in place of --mcp-attach: a Passenger of the agent's own, with no window, which asks nothing.</value>
-    <comment>Settings › Agents › Set up an agent: the second paragraph under the heading.</comment>
+    <comment>Settings | Agents | Set up an agent: the second paragraph under the heading.</comment>
   </data>
   <data name="SetupWords" xml:space="preserve">
     <value>{pageWords} setup set up install configure command config json toml claude code desktop codex opencode copy path</value>
-    <comment>Settings' search: the words that find every agent's setup on Settings › Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
+    <comment>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RunInTerminal" xml:space="preserve">
     <value>a terminal</value>
-    <comment>Settings › Agents: where an agent's setup command runs, for sh and the shells that quote as it does, after 'Run it in'.</comment>
+    <comment>Settings | Agents: where an agent's setup command runs, for sh and the shells that quote as it does, after 'Run it in'.</comment>
   </data>
   <data name="ClaudeCodeNote" xml:space="preserve">
     <value>Run it in {shell} in your project's folder (with --scope user after add, for every project).</value>
-    <comment>Settings › Agents › Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</comment>
+    <comment>Settings | Agents | Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</comment>
   </data>
   <data name="ClaudeCodeWords" xml:space="preserve">
     <value>terminal cli</value>
@@ -2486,11 +2478,11 @@
   </data>
   <data name="McpJsonTitle" xml:space="preserve">
     <value>A repository's .mcp.json</value>
-    <comment>Settings › Agents: the heading of the setup for a repository's .mcp.json.</comment>
+    <comment>Settings | Agents: the heading of the setup for a repository's .mcp.json.</comment>
   </data>
   <data name="McpJsonNote" xml:space="preserve">
     <value>For everyone who works in the repository with Claude Code, in .mcp.json at its root.</value>
-    <comment>Settings › Agents › A repository's .mcp.json: the note over its text.</comment>
+    <comment>Settings | Agents | A repository's .mcp.json: the note over its text.</comment>
   </data>
   <data name="McpJsonWords" xml:space="preserve">
     <value>repository project team shared</value>
@@ -2498,7 +2490,7 @@
   </data>
   <data name="CodexNote" xml:space="preserve">
     <value>Run it in {shell}. The Codex app shares the CLI's settings.</value>
-    <comment>Settings › Agents › Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
+    <comment>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
   </data>
   <data name="CodexWords" xml:space="preserve">
     <value>terminal cli openai</value>
@@ -2506,11 +2498,11 @@
   </data>
   <data name="CodexTomlTitle" xml:space="preserve">
     <value>Codex's config.toml</value>
-    <comment>Settings › Agents: the heading of the setup for Codex's config.toml.</comment>
+    <comment>Settings | Agents: the heading of the setup for Codex's config.toml.</comment>
   </data>
   <data name="CodexTomlNote" xml:space="preserve">
     <value>Or in ~/.codex/config.toml.</value>
-    <comment>Settings › Agents › Codex's config.toml: the note over its text.</comment>
+    <comment>Settings | Agents | Codex's config.toml: the note over its text.</comment>
   </data>
   <data name="CodexTomlWords" xml:space="preserve">
     <value>toml file openai</value>
@@ -2518,11 +2510,11 @@
   </data>
   <data name="ClaudeDesktopNoteNoFolder" xml:space="preserve">
     <value>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</value>
-    <comment>Settings › Agents › Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</comment>
+    <comment>Settings | Agents | Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</comment>
   </data>
   <data name="ClaudeDesktopNote" xml:space="preserve">
     <value>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so the folder to work in follows --mcp-attach: this window's.</value>
-    <comment>Settings › Agents › Claude Desktop: the note over its configuration where the window has a folder.</comment>
+    <comment>Settings | Agents | Claude Desktop: the note over its configuration where the window has a folder.</comment>
   </data>
   <data name="ClaudeDesktopWords" xml:space="preserve">
     <value>desktop app config claude_desktop_config.json folder</value>
@@ -2530,7 +2522,7 @@
   </data>
   <data name="OpenCodeNote" xml:space="preserve">
     <value>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</value>
-    <comment>Settings › Agents › OpenCode: the note over its configuration.</comment>
+    <comment>Settings | Agents | OpenCode: the note over its configuration.</comment>
   </data>
   <data name="OpenCodeWords" xml:space="preserve">
     <value>opencode.json sst anomaly</value>
@@ -2538,7 +2530,7 @@
   </data>
   <data name="OpenCode2Note" xml:space="preserve">
     <value>OpenCode 2 lists servers under mcp.servers, in opencode.jsonc or opencode.json. With Code Mode off it calls Passenger's tools itself, as Code Mode's permission prompts can leave a call waiting, and a call that never came back would end after 30 minutes rather than 12 hours: OpenCode 2 counts a call's whole time, its progress or not, so a long build or test run needs the room.</value>
-    <comment>Settings › Agents › OpenCode 2: the note over its configuration.</comment>
+    <comment>Settings | Agents | OpenCode 2: the note over its configuration.</comment>
   </data>
   <data name="OpenCode2Words" xml:space="preserve">
     <value>opencode.jsonc codemode code mode execution timeout</value>
@@ -2546,7 +2538,7 @@
   </data>
   <data name="SecondStroke" xml:space="preserve">
     <value>Second stroke</value>
-    <comment>Settings › Keymap › Find Shortcut: the check box that makes the shortcut a chord of two keystrokes.</comment>
+    <comment>Settings | Keymap | Find Shortcut: the check box that makes the shortcut a chord of two keystrokes.</comment>
   </data>
   <data name="SecondStrokeColon" xml:space="preserve">
     <value>Second stroke:</value>
@@ -2554,15 +2546,15 @@
   </data>
   <data name="ClearFiltering" xml:space="preserve">
     <value>Clear Filtering</value>
-    <comment>Settings › Keymap: the × on the shortcut the page is narrowed to, its tip and name.</comment>
+    <comment>Settings | Keymap: the × on the shortcut the page is narrowed to, its tip and name.</comment>
   </data>
   <data name="FindActionsByShortcut" xml:space="preserve">
     <value>Find Actions by Shortcut</value>
-    <comment>Settings › Keymap: the button at the page's top whose popup narrows the page to a shortcut pressed.</comment>
+    <comment>Settings | Keymap: the button at the page's top whose popup narrows the page to a shortcut pressed.</comment>
   </data>
   <data name="FindShortcut" xml:space="preserve">
     <value>Find Shortcut</value>
-    <comment>Settings › Keymap: the title of Find Actions by Shortcut's popup.</comment>
+    <comment>Settings | Keymap: the title of Find Actions by Shortcut's popup.</comment>
   </data>
   <data name="KeymapWords" xml:space="preserve">
     <value>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</value>
@@ -2574,67 +2566,67 @@
   </data>
   <data name="Warning" xml:space="preserve">
     <value>Warning</value>
-    <comment>Settings › Keymap: the title of the question asked where a shortcut given is already another action's.</comment>
+    <comment>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</comment>
   </data>
   <data name="ShortcutConflict" xml:space="preserve">
     <value>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</value>
-    <comment>Settings › Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</comment>
+    <comment>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</comment>
   </data>
   <data name="EditShortcuts" xml:space="preserve">
     <value>Edit Shortcuts</value>
-    <comment>Settings › Keymap: the tip of an action's … button, which opens its menu of shortcuts.</comment>
+    <comment>Settings | Keymap: the tip of an action's … button, which opens its menu of shortcuts.</comment>
   </data>
   <data name="AddKeyboardShortcut" xml:space="preserve">
     <value>Add Keyboard Shortcut</value>
-    <comment>Settings › Keymap: an action's menu item opening the Keyboard Shortcut dialog.</comment>
+    <comment>Settings | Keymap: an action's menu item opening the Keyboard Shortcut dialog.</comment>
   </data>
   <data name="AddMouseShortcut" xml:space="preserve">
     <value>Add Mouse Shortcut</value>
-    <comment>Settings › Keymap: an action's menu item opening the Mouse Shortcut dialog.</comment>
+    <comment>Settings | Keymap: an action's menu item opening the Mouse Shortcut dialog.</comment>
   </data>
   <data name="RemoveShortcut" xml:space="preserve">
     <value>Remove {shortcut}</value>
-    <comment>Settings › Keymap: an action's menu item taking one of its shortcuts off it, {shortcut} as shown (⌘K, ⌘C).</comment>
+    <comment>Settings | Keymap: an action's menu item taking one of its shortcuts off it, {shortcut} as shown (⌘K, ⌘C).</comment>
   </data>
   <data name="RemoveAllShortcuts" xml:space="preserve">
     <value>Remove All Shortcuts</value>
-    <comment>Settings › Keymap: an action's menu item taking every shortcut off it.</comment>
+    <comment>Settings | Keymap: an action's menu item taking every shortcut off it.</comment>
   </data>
   <data name="ResetShortcuts" xml:space="preserve">
     <value>Reset Shortcuts</value>
-    <comment>Settings › Keymap: an action's menu item giving back the keymap's own shortcuts for it.</comment>
+    <comment>Settings | Keymap: an action's menu item giving back the keymap's own shortcuts for it.</comment>
   </data>
   <data name="ShortcutWasOthers" xml:space="preserve">
     <value>{shortcut} was {action}'s</value>
-    <comment>Settings › Keymap: under the keymap's choice, a shortcut a change took from another action, {action} its title.</comment>
+    <comment>Settings | Keymap: under the keymap's choice, a shortcut a change took from another action, {action} its title.</comment>
   </data>
   <data name="TakenThen" xml:space="preserve">
     <value>{before}; {next}</value>
-    <comment>Settings › Keymap: the shortcuts a change took from other actions, one after another (ShortcutWasOthers).</comment>
+    <comment>Settings | Keymap: the shortcuts a change took from other actions, one after another (ShortcutWasOthers).</comment>
   </data>
   <data name="ShortcutsTaken" xml:space="preserve">
     <value>{taken}.</value>
-    <comment>Settings › Keymap: the sentence under the keymap's choice saying which shortcuts a change took from other actions (TakenThen).</comment>
+    <comment>Settings | Keymap: the sentence under the keymap's choice saying which shortcuts a change took from other actions (TakenThen).</comment>
   </data>
-  <data name="InMainMenu" xml:space="preserve">
-    <value>Main Menu | {path}</value>
-    <comment>Settings › Keymap's shortcut dialogs: where an action is, in the main menu, {path} its menus as Code | Comment.</comment>
+  <data name="MainMenu" xml:space="preserve">
+    <value>Main Menu</value>
+    <comment>Settings | Keymap's shortcut dialogs: the first step of where an action is in the main menu (Main Menu | Code | Comment).</comment>
   </data>
   <data name="EditorActions" xml:space="preserve">
     <value>Editor Actions</value>
-    <comment>Settings › Keymap's shortcut dialogs: where an editor's own action is.</comment>
+    <comment>Settings | Keymap's shortcut dialogs: where an editor's own action is.</comment>
   </data>
   <data name="OtherActions" xml:space="preserve">
     <value>Other</value>
-    <comment>Settings › Keymap's shortcut dialogs: where an action in no menu and not the editor's is.</comment>
+    <comment>Settings | Keymap's shortcut dialogs: where an action in no menu and not the editor's is.</comment>
   </data>
   <data name="KeyboardShortcutTitle" xml:space="preserve">
     <value>Keyboard Shortcut</value>
-    <comment>The Keyboard Shortcut dialog's title (Settings › Keymap's Add Keyboard Shortcut).</comment>
+    <comment>The Keyboard Shortcut dialog's title (Settings | Keymap's Add Keyboard Shortcut).</comment>
   </data>
   <data name="MouseShortcutTitle" xml:space="preserve">
     <value>Mouse Shortcut</value>
-    <comment>The Mouse Shortcut dialog's title (Settings › Keymap's Add Mouse Shortcut).</comment>
+    <comment>The Mouse Shortcut dialog's title (Settings | Keymap's Add Mouse Shortcut).</comment>
   </data>
   <data name="ClickHere" xml:space="preserve">
     <value>Click or double-click here with the modifiers held</value>
@@ -2650,11 +2642,11 @@
   </data>
   <data name="SetSpecialKeys" xml:space="preserve">
     <value>Set shortcuts with {keys} keys</value>
-    <comment>Settings › Keymap's shortcut fields: the tip of the + that sets a key the field passes on (Enter, Escape, Tab), {keys} those keys as shown, apart by commas.</comment>
+    <comment>Settings | Keymap's shortcut fields: the tip of the + that sets a key the field passes on (Enter, Escape, Tab), {keys} those keys as shown, apart by commas.</comment>
   </data>
   <data name="SetKey" xml:space="preserve">
     <value>Set {key}</value>
-    <comment>Settings › Keymap's shortcut fields: a menu item of the + that sets that key, {key} as shown.</comment>
+    <comment>Settings | Keymap's shortcut fields: a menu item of the + that sets that key, {key} as shown.</comment>
   </data>
   <data name="Add" xml:space="preserve">
     <value>Add</value>
@@ -2662,11 +2654,11 @@
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
-    <comment>Settings › Appearance › Theme sources: the button that reads every source again.</comment>
+    <comment>Settings | Appearance | Theme sources: the button that reads every source again.</comment>
   </data>
   <data name="ThemeSourcePlaceholder" xml:space="preserve">
     <value>A folder, owner/repository or https:// address</value>
-    <comment>Settings › Appearance › Theme sources: what the empty box for a source to add shows.</comment>
+    <comment>Settings | Appearance | Theme sources: what the empty box for a source to add shows.</comment>
   </data>
   <data name="VsCodeThemesLabel" xml:space="preserve">
     <value>VS Code themes</value>
@@ -2686,7 +2678,7 @@
   </data>
   <data name="ThemeSourceToAdd" xml:space="preserve">
     <value>Theme source to add</value>
-    <comment>Settings › Appearance › Theme sources: the accessible name of the box a source to add is written in.</comment>
+    <comment>Settings | Appearance | Theme sources: the accessible name of the box a source to add is written in.</comment>
   </data>
   <data name="ThemeSourcesWords" xml:space="preserve">
     <value>theme themes colour color scheme source sources repository github folder address url add remove refresh passenger-themes</value>
@@ -2698,40 +2690,40 @@
   </data>
   <data name="SourceNotAdded" xml:space="preserve">
     <value>This source is not added: {why}</value>
-    <comment>Settings › Appearance › Theme sources: why the words written name no source, {why} the reason as read.</comment>
+    <comment>Settings | Appearance | Theme sources: why the words written name no source, {why} the reason as read.</comment>
   </data>
   <data name="SourceIsPassengers" xml:space="preserve">
     <value>{source} names Passenger's own themes, listed always</value>
-    <comment>Settings › Appearance › Theme sources: why a source written is not added, it being Passenger's own.</comment>
+    <comment>Settings | Appearance | Theme sources: why a source written is not added, it being Passenger's own.</comment>
   </data>
   <data name="SourceListedAlready" xml:space="preserve">
     <value>{source} is listed already</value>
-    <comment>Settings › Appearance › Theme sources: why a source written is not added again.</comment>
+    <comment>Settings | Appearance | Theme sources: why a source written is not added again.</comment>
   </data>
   <data name="NamedSourceNotAdded" xml:space="preserve">
     <value>{source} is not added: {why}</value>
-    <comment>Settings › Appearance › Theme sources: why a source could not be added, {why} what reading it came to.</comment>
+    <comment>Settings | Appearance | Theme sources: why a source could not be added, {why} what reading it came to.</comment>
   </data>
   <data name="SourceUnread" xml:space="preserve">
     <value>{source} could not be read: {why}</value>
-    <comment>Settings › Appearance › Theme sources: a source Refresh could not read, {why} what reading it came to.</comment>
+    <comment>Settings | Appearance | Theme sources: a source Refresh could not read, {why} what reading it came to.</comment>
   </data>
   <data name="LineThenLine" xml:space="preserve">
     <value>{before}
 {next}</value>
-    <comment>Settings › Appearance › Theme sources: the sources Refresh could not read, one to a line.</comment>
+    <comment>Settings | Appearance | Theme sources: the sources Refresh could not read, one to a line.</comment>
   </data>
   <data name="EveryThemeKept" xml:space="preserve">
     <value>Every kept theme is as its source has it</value>
-    <comment>Settings › Appearance › Theme sources: what Refresh came to where no kept theme had changed.</comment>
+    <comment>Settings | Appearance | Theme sources: what Refresh came to where no kept theme had changed.</comment>
   </data>
   <data name="ThemesTakenAnew" xml:space="preserve">
     <value>{count, plural, one {# kept theme taken anew from its source} other {# kept themes taken anew from their sources}}</value>
-    <comment>Settings › Appearance › Theme sources: what Refresh came to, how many kept themes it took again.</comment>
+    <comment>Settings | Appearance | Theme sources: what Refresh came to, how many kept themes it took again.</comment>
   </data>
   <data name="TrustedFoldersLabel" xml:space="preserve">
     <value>Folders answered for</value>
-    <comment>Settings row label: Folders answered for (General › Trusted Folders).</comment>
+    <comment>Settings row label: Folders answered for (General | Trusted Folders).</comment>
   </data>
   <data name="TrustedFoldersWords" xml:space="preserve">
     <value>workspace trust trusted untrusted restricted safe mode folders forget stop trusting code runs security</value>
@@ -2743,299 +2735,299 @@
   </data>
   <data name="NoneAnswered" xml:space="preserve">
     <value>None yet: a folder is asked of as it first opens, and your answer is kept here</value>
-    <comment>Settings › Trusted Folders: what the empty table of folders says.</comment>
+    <comment>Settings | Trusted Folders: what the empty table of folders says.</comment>
   </data>
   <data name="FolderColumn" xml:space="preserve">
     <value>Folder</value>
-    <comment>Settings › Trusted Folders: the title of the table's column of folders.</comment>
+    <comment>Settings | Trusted Folders: the title of the table's column of folders.</comment>
   </data>
   <data name="TrustedColumn" xml:space="preserve">
     <value>Trusted</value>
-    <comment>Settings › Trusted Folders: the title of the table's column of Trusted boxes.</comment>
+    <comment>Settings | Trusted Folders: the title of the table's column of Trusted boxes.</comment>
   </data>
   <data name="TrustedTip" xml:space="preserve">
     <value>Checked, Passenger runs the folder's code; cleared, it runs none of it, and the folder opens without asking</value>
-    <comment>Settings › Trusted Folders: the tip of a folder's Trusted box.</comment>
+    <comment>Settings | Trusted Folders: the tip of a folder's Trusted box.</comment>
   </data>
   <data name="ForgetTip" xml:space="preserve">
     <value>Forget: the folder is asked of again the next time it opens</value>
-    <comment>Settings › Trusted Folders: the tip and name of a folder's × button.</comment>
+    <comment>Settings | Trusted Folders: the tip and name of a folder's × button.</comment>
   </data>
   <data name="AvailabilityTitle" xml:space="preserve">
     <value>Availability configuration</value>
-    <comment>The title of the dialog choosing where a live template is offered (Settings › Live Templates).</comment>
+    <comment>The title of the dialog choosing where a live template is offered (Settings | Live Templates).</comment>
   </data>
   <data name="OrderPopular" xml:space="preserve">
     <value>Popular</value>
-    <comment>Settings › VS Code themes: the order of most downloaded first.</comment>
+    <comment>Settings | VS Code themes: the order of most downloaded first.</comment>
   </data>
   <data name="OrderTopRated" xml:space="preserve">
     <value>Top rated</value>
-    <comment>Settings › VS Code themes: the order of best rated first.</comment>
+    <comment>Settings | VS Code themes: the order of best rated first.</comment>
   </data>
   <data name="OrderNewest" xml:space="preserve">
     <value>Newest</value>
-    <comment>Settings › VS Code themes: the order of newest first.</comment>
+    <comment>Settings | VS Code themes: the order of newest first.</comment>
   </data>
   <data name="OrderName" xml:space="preserve">
     <value>Name</value>
-    <comment>Settings › VS Code themes: the order by name.</comment>
+    <comment>Settings | VS Code themes: the order by name.</comment>
   </data>
   <data name="VsCodeThemesOrder" xml:space="preserve">
     <value>Order of VS Code themes</value>
-    <comment>Settings › VS Code themes: the accessible name of the order's drop-down.</comment>
+    <comment>Settings | VS Code themes: the accessible name of the order's drop-down.</comment>
   </data>
   <data name="ExplorerRowTip" xml:space="preserve">
     <value>{theme}: {about}</value>
-    <comment>Settings › VS Code themes: the tip of a theme's row, its name then what the row says of it.</comment>
+    <comment>Settings | VS Code themes: the tip of a theme's row, its name then what the row says of it.</comment>
   </data>
   <data name="BrowseVsCodeThemes" xml:space="preserve">
     <value>Browse VS Code Themes</value>
-    <comment>Settings › VS Code themes: the button opening the explorer of Open VSX's themes.</comment>
+    <comment>Settings | VS Code themes: the button opening the explorer of Open VSX's themes.</comment>
   </data>
   <data name="SearchVsCodeThemes" xml:space="preserve">
     <value>Search VS Code themes</value>
-    <comment>Settings › VS Code themes: the accessible name of the search field.</comment>
+    <comment>Settings | VS Code themes: the accessible name of the search field.</comment>
   </data>
   <data name="SearchVsCodeThemesPlaceholder" xml:space="preserve">
     <value>Search by name, publisher or words</value>
-    <comment>Settings › VS Code themes: what the empty search field shows.</comment>
+    <comment>Settings | VS Code themes: what the empty search field shows.</comment>
   </data>
   <data name="ShowMore" xml:space="preserve">
     <value>Show More</value>
-    <comment>Settings › VS Code themes: the button listing the next themes Open VSX has.</comment>
+    <comment>Settings | VS Code themes: the button listing the next themes Open VSX has.</comment>
   </data>
   <data name="SearchingOpenVsx" xml:space="preserve">
     <value>Searching Open VSX…</value>
-    <comment>Settings › VS Code themes: while a search runs.</comment>
+    <comment>Settings | VS Code themes: while a search runs.</comment>
   </data>
   <data name="OpenVsxUnsearched" xml:space="preserve">
     <value>Open VSX could not be searched: {why}</value>
-    <comment>Settings › VS Code themes: a search that failed, {why} as Open VSX's answer said.</comment>
+    <comment>Settings | VS Code themes: a search that failed, {why} as Open VSX's answer said.</comment>
   </data>
   <data name="OpenVsxNone" xml:space="preserve">
     <value>Open VSX lists no color theme for these words</value>
-    <comment>Settings › VS Code themes: a search that found nothing.</comment>
+    <comment>Settings | VS Code themes: a search that found nothing.</comment>
   </data>
   <data name="OpenVsxFound" xml:space="preserve">
     <value>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</value>
-    <comment>Settings › VS Code themes: what a search found.</comment>
+    <comment>Settings | VS Code themes: what a search found.</comment>
   </data>
   <data name="FetchingTheme" xml:space="preserve">
     <value>Fetching {theme} from Open VSX…</value>
-    <comment>Settings › VS Code themes: while a chosen theme is downloaded.</comment>
+    <comment>Settings | VS Code themes: while a chosen theme is downloaded.</comment>
   </data>
   <data name="ThemeDark" xml:space="preserve">
     <value>Dark</value>
-    <comment>Settings › VS Code themes: a theme's row, a dark theme.</comment>
+    <comment>Settings | VS Code themes: a theme's row, a dark theme.</comment>
   </data>
   <data name="ThemeLight" xml:space="preserve">
     <value>Light</value>
-    <comment>Settings › VS Code themes: a theme's row, a light theme.</comment>
+    <comment>Settings | VS Code themes: a theme's row, a light theme.</comment>
   </data>
   <data name="ExtensionBy" xml:space="preserve">
     <value>{extension} by {publisher}</value>
-    <comment>Settings › VS Code themes: a theme's row, the extension holding it and its publisher.</comment>
+    <comment>Settings | VS Code themes: a theme's row, the extension holding it and its publisher.</comment>
   </data>
   <data name="Downloads" xml:space="preserve">
     <value>{count} downloads</value>
-    <comment>Settings › VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</comment>
+    <comment>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</comment>
   </data>
   <data name="Rated" xml:space="preserve">
     <value>rated {rating}</value>
-    <comment>Settings › VS Code themes: a theme's row, its extension's rating out of 5.</comment>
+    <comment>Settings | VS Code themes: a theme's row, its extension's rating out of 5.</comment>
   </data>
   <data name="AboutThen" xml:space="preserve">
     <value>{before} · {next}</value>
-    <comment>Settings › VS Code themes: a theme's row, what it says of the theme one after another.</comment>
+    <comment>Settings | VS Code themes: a theme's row, what it says of the theme one after another.</comment>
   </data>
   <data name="AddFromFile" xml:space="preserve">
     <value>Add from File…</value>
-    <comment>Settings › Appearance: the button adding a theme from a file.</comment>
+    <comment>Settings | Appearance: the button adding a theme from a file.</comment>
   </data>
   <data name="SameAsTheme" xml:space="preserve">
     <value>Same as theme</value>
-    <comment>Settings › Appearance › Colour scheme: the choice of the theme's own code colours.</comment>
+    <comment>Settings | Appearance | Colour scheme: the choice of the theme's own code colours.</comment>
   </data>
   <data name="ReadingSources" xml:space="preserve">
     <value>Reading {sources}…</value>
-    <comment>Settings › Appearance: while theme sources are read, naming them.</comment>
+    <comment>Settings | Appearance: while theme sources are read, naming them.</comment>
   </data>
   <data name="AddCodeColourScheme" xml:space="preserve">
     <value>Add Code Color Scheme</value>
-    <comment>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</comment>
+    <comment>Settings | Appearance | Add from File…: the file picker's title for a code colour scheme.</comment>
   </data>
   <data name="AddTheme" xml:space="preserve">
     <value>Add Theme</value>
-    <comment>Settings › Appearance › Add from File…: the file picker's title for a theme.</comment>
+    <comment>Settings | Appearance | Add from File…: the file picker's title for a theme.</comment>
   </data>
   <data name="ThemeFileTypes" xml:space="preserve">
     <value>Passenger and VS Code themes</value>
-    <comment>Settings › Appearance › Add from File…: the file picker's kind of file (*.json, *.vsix).</comment>
+    <comment>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</comment>
   </data>
   <data name="NotKeptYet" xml:space="preserve">
     <value>{source}, not kept yet</value>
-    <comment>Settings › Appearance: under a theme chosen whose source is not yet read, naming the source.</comment>
+    <comment>Settings | Appearance: under a theme chosen whose source is not yet read, naming the source.</comment>
   </data>
   <data name="PlaceStatements" xml:space="preserve">
     <value>C# statements</value>
-    <comment>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
   </data>
   <data name="PlaceStatementsLong" xml:space="preserve">
     <value>In C# where statement is allowed</value>
-    <comment>Settings › Live Templates › Availability configuration: a place a template is offered.</comment>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
   </data>
   <data name="PlaceTypeMembers" xml:space="preserve">
     <value>C# type members</value>
-    <comment>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
   </data>
   <data name="PlaceTypeMembersLong" xml:space="preserve">
     <value>In C# where type member declaration is allowed</value>
-    <comment>Settings › Live Templates › Availability configuration: a place a template is offered.</comment>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
   </data>
   <data name="PlaceTypesAndNamespaces" xml:space="preserve">
     <value>C# types and namespaces</value>
-    <comment>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
   </data>
   <data name="PlaceTypesAndNamespacesLong" xml:space="preserve">
     <value>In C# where namespace declaration is allowed</value>
-    <comment>Settings › Live Templates › Availability configuration: a place a template is offered.</comment>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
   </data>
   <data name="PlaceExpressions" xml:space="preserve">
     <value>C# expressions</value>
-    <comment>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</comment>
   </data>
   <data name="PlaceExpressionsLong" xml:space="preserve">
     <value>In C# where expression is allowed</value>
-    <comment>Settings › Live Templates › Availability configuration: a place a template is offered.</comment>
+    <comment>Settings | Live Templates | Availability configuration: a place a template is offered.</comment>
   </data>
   <data name="PlaceLineStart" xml:space="preserve">
     <value>At line start</value>
-    <comment>Settings › Live Templates: a place a template is offered, at a line's start.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, at a line's start.</comment>
   </data>
   <data name="PlaceEverywhere" xml:space="preserve">
     <value>Everywhere</value>
-    <comment>Settings › Live Templates: a place a template is offered, everywhere.</comment>
+    <comment>Settings | Live Templates: a place a template is offered, everywhere.</comment>
   </data>
   <data name="Nowhere" xml:space="preserve">
     <value>nowhere</value>
-    <comment>Settings › Live Templates: a template's Availability where it is offered nowhere.</comment>
+    <comment>Settings | Live Templates: a template's Availability where it is offered nowhere.</comment>
   </data>
   <data name="PlacesAndMore" xml:space="preserve">
     <value>{first}, {second}, and {more, plural, other {# more…}}</value>
-    <comment>Settings › Live Templates: a template's Availability where it is offered in more than three places, the first two named.</comment>
+    <comment>Settings | Live Templates: a template's Availability where it is offered in more than three places, the first two named.</comment>
   </data>
   <data name="NoTemplateChosen" xml:space="preserve">
     <value>No template is chosen</value>
-    <comment>Settings › Live Templates: the template editor's words while no template is chosen.</comment>
+    <comment>Settings | Live Templates: the template editor's words while no template is chosen.</comment>
   </data>
   <data name="NewTemplate" xml:space="preserve">
     <value>New Template</value>
-    <comment>Settings › Live Templates: the + button's tip.</comment>
+    <comment>Settings | Live Templates: the + button's tip.</comment>
   </data>
   <data name="CloneTemplate" xml:space="preserve">
     <value>Clone And Edit Template</value>
-    <comment>Settings › Live Templates: the copy button's tip.</comment>
+    <comment>Settings | Live Templates: the copy button's tip.</comment>
   </data>
   <data name="DeleteTemplate" xml:space="preserve">
     <value>Delete Template</value>
-    <comment>Settings › Live Templates: the − button's tip.</comment>
+    <comment>Settings | Live Templates: the − button's tip.</comment>
   </data>
   <data name="RestoreDefault" xml:space="preserve">
     <value>Restore Default</value>
-    <comment>Settings › Live Templates: the button giving a built-in template its shipped form back.</comment>
+    <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
   </data>
   <data name="Reformat" xml:space="preserve">
     <value>Reformat</value>
-    <comment>Settings › Live Templates: the Options check box that lays a template's lines out as the code it goes in.</comment>
+    <comment>Settings | Live Templates: the Options check box that lays a template's lines out as the code it goes in.</comment>
   </data>
   <data name="ReformatTip" xml:space="preserve">
     <value>Its lines indented as the code it goes in, a tab in its text the file's indentation; otherwise it goes in as written</value>
-    <comment>Settings › Live Templates: the tip of the Reformat check box.</comment>
+    <comment>Settings | Live Templates: the tip of the Reformat check box.</comment>
   </data>
   <data name="UseGeneration" xml:space="preserve">
     <value>Generation</value>
-    <comment>Settings › Live Templates › Use in: a template typed by its shortcut.</comment>
+    <comment>Settings | Live Templates | Use in: a template typed by its shortcut.</comment>
   </data>
   <data name="UseSurround" xml:space="preserve">
     <value>Surround</value>
-    <comment>Settings › Live Templates › Use in: a template surrounding a selection (Surround With).</comment>
+    <comment>Settings | Live Templates | Use in: a template surrounding a selection (Surround With).</comment>
   </data>
   <data name="UseBoth" xml:space="preserve">
     <value>Both</value>
-    <comment>Settings › Live Templates › Use in: both.</comment>
+    <comment>Settings | Live Templates | Use in: both.</comment>
   </data>
   <data name="Mnemonic" xml:space="preserve">
     <value>Mnemonic</value>
-    <comment>Settings › Live Templates: the label and name of the box of a Surround With template's digit.</comment>
+    <comment>Settings | Live Templates: the label and name of the box of a Surround With template's digit.</comment>
   </data>
   <data name="MnemonicOneDigit" xml:space="preserve">
     <value>Mnemonic could be single digit only</value>
-    <comment>Settings › Live Templates: what the Mnemonic box says of more than one digit.</comment>
+    <comment>Settings | Live Templates: what the Mnemonic box says of more than one digit.</comment>
   </data>
   <data name="EditVariables" xml:space="preserve">
     <value>Edit variables</value>
-    <comment>Settings › Live Templates: the button opening its variables' dialog, and that dialog's title.</comment>
+    <comment>Settings | Live Templates: the button opening its variables' dialog, and that dialog's title.</comment>
   </data>
   <data name="TemplateText" xml:space="preserve">
     <value>Template text</value>
-    <comment>Settings › Live Templates: the accessible name of the template's text box.</comment>
+    <comment>Settings | Live Templates: the accessible name of the template's text box.</comment>
   </data>
   <data name="TemplateShortcut" xml:space="preserve">
     <value>Shortcut</value>
-    <comment>Settings › Live Templates: the label of the template's shortcut (abbreviation) box.</comment>
+    <comment>Settings | Live Templates: the label of the template's shortcut (abbreviation) box.</comment>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Description</value>
-    <comment>Settings › Live Templates and Postfix Completion: the label of a template's description.</comment>
+    <comment>Settings | Live Templates and Postfix Completion: the label of a template's description.</comment>
   </data>
   <data name="TemplateOptions" xml:space="preserve">
     <value>Options</value>
-    <comment>Settings › Live Templates: the label of the template's options (Reformat).</comment>
+    <comment>Settings | Live Templates: the label of the template's options (Reformat).</comment>
   </data>
   <data name="Availability" xml:space="preserve">
     <value>Availability</value>
-    <comment>Settings › Live Templates: the label of where a template is offered.</comment>
+    <comment>Settings | Live Templates: the label of where a template is offered.</comment>
   </data>
   <data name="UseIn" xml:space="preserve">
     <value>Use in</value>
-    <comment>Settings › Live Templates: the label of how a template is used (Generation, Surround, Both).</comment>
+    <comment>Settings | Live Templates: the label of how a template is used (Generation, Surround, Both).</comment>
   </data>
   <data name="NoVariables" xml:space="preserve">
     <value>No variables</value>
-    <comment>Settings › Live Templates: what a template with no variables says beside Edit variables.</comment>
+    <comment>Settings | Live Templates: what a template with no variables says beside Edit variables.</comment>
   </data>
   <data name="BuiltInTurnedOff" xml:space="preserve">
     <value>A built-in template is turned off by its check box, so it can be turned on again</value>
-    <comment>Settings › Live Templates: why Delete Template is greyed for a built-in template.</comment>
+    <comment>Settings | Live Templates: why Delete Template is greyed for a built-in template.</comment>
   </data>
   <data name="TemplateOnTip" xml:space="preserve">
     <value>On: turn it off</value>
-    <comment>Settings › Live Templates: the tip of a template's box while it is on.</comment>
+    <comment>Settings | Live Templates: the tip of a template's box while it is on.</comment>
   </data>
   <data name="TemplateOffTip" xml:space="preserve">
     <value>Off: turn it on</value>
-    <comment>Settings › Live Templates: the tip of a template's box while it is off.</comment>
+    <comment>Settings | Live Templates: the tip of a template's box while it is off.</comment>
   </data>
   <data name="EnablePostfix" xml:space="preserve">
     <value>Enable postfix completion</value>
-    <comment>Settings › Postfix Completion: the check box turning postfix templates on.</comment>
+    <comment>Settings | Postfix Completion: the check box turning postfix templates on.</comment>
   </data>
   <data name="PostfixInAutopopup" xml:space="preserve">
     <value>Show postfix templates in completion autopopup</value>
-    <comment>Settings › Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</comment>
+    <comment>Settings | Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</comment>
   </data>
   <data name="PostfixBefore" xml:space="preserve">
     <value>Before</value>
-    <comment>Settings › Postfix Completion: the label of what a template is typed after.</comment>
+    <comment>Settings | Postfix Completion: the label of what a template is typed after.</comment>
   </data>
   <data name="PostfixAfter" xml:space="preserve">
     <value>After</value>
-    <comment>Settings › Postfix Completion: the label of what a template makes of it.</comment>
+    <comment>Settings | Postfix Completion: the label of what a template makes of it.</comment>
   </data>
   <data name="PostfixDescription" xml:space="preserve">
     <value>{description}{kind, select, statement {, where the expression is a whole statement.} other {.}}</value>
-    <comment>Settings › Postfix Completion: a template's description as a sentence, saying where its expression must be a whole statement.</comment>
+    <comment>Settings | Postfix Completion: a template's description as a sentence, saying where its expression must be a whole statement.</comment>
   </data>
   <data name="MoveUp" xml:space="preserve">
     <value>Up</value>
@@ -3071,11 +3063,11 @@
   </data>
   <data name="ThemeNotUsed" xml:space="preserve">
     <value>{theme} from {extension} is not used: {why}</value>
-    <comment>Settings › VS Code themes: a chosen theme that could not be used, {why} what reading it came to.</comment>
+    <comment>Settings | VS Code themes: a chosen theme that could not be used, {why} what reading it came to.</comment>
   </data>
   <data name="ThemeShown" xml:space="preserve">
     <value>{theme} from {extension} {version} is shown; Apply keeps it as your theme</value>
-    <comment>Settings › VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</comment>
+    <comment>Settings | VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</comment>
   </data>
   <data name="ChooseThemeIn" xml:space="preserve">
     <value>choose a theme in {place}</value>

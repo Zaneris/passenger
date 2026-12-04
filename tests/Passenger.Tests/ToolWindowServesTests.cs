@@ -10,7 +10,7 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>A tool window serving one kind of project shows only while the open folder holds one: a plain console solution
-/// shows none of them, on a stripe or in a place a layout opens them in, each greyed in View › Tool Windows saying why, as
+/// shows none of them, on a stripe or in a place a layout opens them in, each greyed in View | Tool Windows saying why, as
 /// the actions working in it are, its place in the layout kept; a Godot project come brings the Game window and gone takes it away; and every tool window
 /// declares what it serves.</summary>
 public sealed class ToolWindowServesTests
@@ -134,13 +134,13 @@ public sealed class ToolWindowServesTests
                 Assert.False(dock.IsShown(id), $"{shown.Title} shows in a plain console solution");
                 Assert.False(shown.IsBuilt && dock.GetVisualDescendants().Contains(shown.Content), $"{shown.Title}'s view is in its place in a plain console solution");
                 NativeMenuItem item = tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == shown.Title.English);
-                Assert.False(item.IsEnabled, $"View › Tool Windows offers {shown.Title} in a plain console solution");
+                Assert.False(item.IsEnabled, $"View | Tool Windows offers {shown.Title} in a plain console solution");
                 Assert.Equal(why, item.ToolTip);
                 Assert.Equal(why, window.Actions.WhyNot(shown.Action!, window.Actions.Context())?.Shown);
                 Assert.True(!opened.Contains(id) || dock.Capture().Windows[id].Shown, $"{shown.Title}'s place, open in the layout, was not kept for when it serves");
             }
             Assert.All(dock.Windows.Where(w => !OfAKind.Any(k => k.Id == w.Id)), w =>
-                Assert.True(tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == w.Title.English).IsEnabled, $"View › Tool Windows greys {w.Title} in a plain console solution"));
+                Assert.True(tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == w.Title.English).IsEnabled, $"View | Tool Windows greys {w.Title} in a plain console solution"));
             // What works in such a window greys as the window does, saying the same: Find Action and an agent's ide_actions read it.
             IdeAction[] within = [.. window.Actions.All.Where(a => a.Group.English == "Aspire" || a.Id == AppActions.EndpointsRefresh)];
             Assert.True(within.Length > 10, $"Only {within.Length} actions work in the Aspire and Endpoints windows");
@@ -177,7 +177,7 @@ public sealed class ToolWindowServesTests
             project = Path.Combine(game, Path.GetFileName(project));
             Came(window, "its folder moved in whole");
             NativeMenu tools = Ui.Submenu(Ui.Submenu(window.MenuBar, "View"), MainMenu.ToolWindows);
-            Assert.True(tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Game").IsEnabled, "View › Tool Windows greys Game with a Godot project in the folder");
+            Assert.True(tools.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Game").IsEnabled, "View | Tool Windows greys Game with a Godot project in the folder");
             dock.Show(ToolWindowIds.Game);
             Ui.Settle();
             Assert.True(dock.IsShown(ToolWindowIds.Game), "The Game window did not show with a Godot project in the folder");

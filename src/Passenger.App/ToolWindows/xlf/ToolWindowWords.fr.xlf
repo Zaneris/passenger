@@ -145,7 +145,7 @@
       <trans-unit id="ShellPathNamesNone">
         <source>the Shell path in {place} names no program to start</source>
         <target state="translated" state-qualifier="leveraged-mt">le chemin du shell dans {place} ne désigne aucun programme à démarrer</target>
-        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings › Tools › Terminal).</note>
+        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings | Tools | Terminal).</note>
       </trans-unit>
       <trans-unit id="NoSyntaxSource">
         <source>Open a C# file to see its syntax tree.</source>

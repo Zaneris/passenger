@@ -3147,152 +3147,152 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
       <trans-unit id="TemplateFor">
         <source>Simple "for" loop</source>
         <target state="translated" state-qualifier="leveraged-mt">Loop “for” simples</target>
-        <note>What the built-in live template for is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template for is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateForr">
         <source>Reverse 'for' loop</source>
         <target state="translated" state-qualifier="leveraged-mt">Loop “for” reverso</target>
-        <note>What the built-in live template forr is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template forr is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateForeach">
         <source>foreach block</source>
         <target state="translated" state-qualifier="leveraged-mt">Bloco foreach</target>
-        <note>What the built-in live template foreach is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template foreach is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateIf">
         <source>if statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Instrução if</target>
-        <note>What the built-in live template if is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template if is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateElse">
         <source>else statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Instrução else</target>
-        <note>What the built-in live template else is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template else is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateWhile">
         <source>while loop</source>
         <target state="translated" state-qualifier="leveraged-mt">Loop while</target>
-        <note>What the built-in live template while is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template while is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateDo">
         <source>do...while loop</source>
         <target state="translated" state-qualifier="leveraged-mt">Loop do...while</target>
-        <note>What the built-in live template do is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template do is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateSwitch">
         <source>switch statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Instrução switch</target>
-        <note>What the built-in live template switch is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template switch is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateTry">
         <source>try catch</source>
         <target state="translated" state-qualifier="leveraged-mt">try catch</target>
-        <note>What the built-in live template try is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template try is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateTryf">
         <source>try finally</source>
         <target state="translated" state-qualifier="leveraged-mt">try finally</target>
-        <note>What the built-in live template tryf is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template tryf is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateUsing">
         <source>using statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Instrução using</target>
-        <note>What the built-in live template using is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template using is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateLock">
         <source>lock statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Instrução lock</target>
-        <note>What the built-in live template lock is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template lock is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateCw">
         <source>Console.WriteLine</source>
         <target state="translated" state-qualifier="leveraged-mt">Console.WriteLine</target>
-        <note>What the built-in live template cw is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template cw is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateThr">
         <source>throw new</source>
         <target state="translated" state-qualifier="leveraged-mt">throw new</target>
-        <note>What the built-in live template thr is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template thr is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateProp">
         <source>Property</source>
         <target state="translated" state-qualifier="leveraged-mt">Propriedade</target>
-        <note>What the built-in live template prop is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template prop is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplatePropg">
         <source>Property with a 'get' accessor</source>
         <target state="translated" state-qualifier="leveraged-mt">Propriedade com um acessador “get”</target>
-        <note>What the built-in live template propg is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template propg is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateCtor">
         <source>Constructor</source>
         <target state="translated" state-qualifier="leveraged-mt">Construtor</target>
-        <note>What the built-in live template ctor is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template ctor is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateSvm">
         <source>'void Main' method</source>
         <target state="translated" state-qualifier="leveraged-mt">Método “void Main”</target>
-        <note>What the built-in live template svm is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template svm is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateSim">
         <source>'int Main' method</source>
         <target state="translated" state-qualifier="leveraged-mt">Método “int Main”</target>
-        <note>What the built-in live template sim is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template sim is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateClass">
         <source>Class</source>
         <target state="translated" state-qualifier="leveraged-mt">Classe</target>
-        <note>What the built-in live template class is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template class is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateRecord">
         <source>Record</source>
         <target state="translated" state-qualifier="leveraged-mt">Registro</target>
-        <note>What the built-in live template record is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template record is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateInterface">
         <source>Interface</source>
         <target state="translated" state-qualifier="leveraged-mt">Interface</target>
-        <note>What the built-in live template interface is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template interface is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateStruct">
         <source>Struct</source>
         <target state="translated" state-qualifier="leveraged-mt">Struct</target>
-        <note>What the built-in live template struct is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template struct is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateEnum">
         <source>Enum</source>
         <target state="translated" state-qualifier="leveraged-mt">Enumeração</target>
-        <note>What the built-in live template enum is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template enum is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateCast">
         <source>cast</source>
         <target state="translated" state-qualifier="leveraged-mt">conversão</target>
-        <note>What the built-in live template cast is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template cast is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateParentheses">
         <source>parentheses</source>
         <target state="translated" state-qualifier="leveraged-mt">parênteses</target>
-        <note>What the built-in live template () is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template () is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateBraces">
         <source>braces</source>
         <target state="translated" state-qualifier="leveraged-mt">chaves</target>
-        <note>What the built-in live template {} is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template {} is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateIfDirective">
         <source>#if directive</source>
         <target state="translated" state-qualifier="leveraged-mt">Diretiva #if</target>
-        <note>What the built-in live template #if is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template #if is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateRegion">
         <source>#region directive</source>
         <target state="translated" state-qualifier="leveraged-mt">Diretiva #region</target>
-        <note>What the built-in live template #region is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template #region is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateNamespace">
         <source>namespace declaration</source>
         <target state="translated" state-qualifier="leveraged-mt">Declaração de namespace</target>
-        <note>What the built-in live template namespace is, as Settings › Live Templates and completion say it.</note>
+        <note>What the built-in live template namespace is, as Settings | Live Templates and completion say it.</note>
       </trans-unit>
       <trans-unit id="TemplateTag">
         <source>tag</source>

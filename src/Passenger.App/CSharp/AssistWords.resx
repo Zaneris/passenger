@@ -2521,123 +2521,123 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="TemplateFor" xml:space="preserve">
     <value>Simple "for" loop</value>
-    <comment>What the built-in live template for is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template for is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateForr" xml:space="preserve">
     <value>Reverse 'for' loop</value>
-    <comment>What the built-in live template forr is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template forr is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateForeach" xml:space="preserve">
     <value>foreach block</value>
-    <comment>What the built-in live template foreach is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template foreach is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateIf" xml:space="preserve">
     <value>if statement</value>
-    <comment>What the built-in live template if is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template if is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateElse" xml:space="preserve">
     <value>else statement</value>
-    <comment>What the built-in live template else is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template else is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateWhile" xml:space="preserve">
     <value>while loop</value>
-    <comment>What the built-in live template while is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template while is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateDo" xml:space="preserve">
     <value>do...while loop</value>
-    <comment>What the built-in live template do is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template do is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateSwitch" xml:space="preserve">
     <value>switch statement</value>
-    <comment>What the built-in live template switch is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template switch is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateTry" xml:space="preserve">
     <value>try catch</value>
-    <comment>What the built-in live template try is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template try is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateTryf" xml:space="preserve">
     <value>try finally</value>
-    <comment>What the built-in live template tryf is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template tryf is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateUsing" xml:space="preserve">
     <value>using statement</value>
-    <comment>What the built-in live template using is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template using is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateLock" xml:space="preserve">
     <value>lock statement</value>
-    <comment>What the built-in live template lock is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template lock is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateCw" xml:space="preserve">
     <value>Console.WriteLine</value>
-    <comment>What the built-in live template cw is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template cw is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateThr" xml:space="preserve">
     <value>throw new</value>
-    <comment>What the built-in live template thr is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template thr is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateProp" xml:space="preserve">
     <value>Property</value>
-    <comment>What the built-in live template prop is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template prop is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplatePropg" xml:space="preserve">
     <value>Property with a 'get' accessor</value>
-    <comment>What the built-in live template propg is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template propg is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateCtor" xml:space="preserve">
     <value>Constructor</value>
-    <comment>What the built-in live template ctor is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template ctor is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateSvm" xml:space="preserve">
     <value>'void Main' method</value>
-    <comment>What the built-in live template svm is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template svm is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateSim" xml:space="preserve">
     <value>'int Main' method</value>
-    <comment>What the built-in live template sim is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template sim is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateClass" xml:space="preserve">
     <value>Class</value>
-    <comment>What the built-in live template class is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template class is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateRecord" xml:space="preserve">
     <value>Record</value>
-    <comment>What the built-in live template record is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template record is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateInterface" xml:space="preserve">
     <value>Interface</value>
-    <comment>What the built-in live template interface is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template interface is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateStruct" xml:space="preserve">
     <value>Struct</value>
-    <comment>What the built-in live template struct is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template struct is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateEnum" xml:space="preserve">
     <value>Enum</value>
-    <comment>What the built-in live template enum is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template enum is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateCast" xml:space="preserve">
     <value>cast</value>
-    <comment>What the built-in live template cast is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template cast is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateParentheses" xml:space="preserve">
     <value>parentheses</value>
-    <comment>What the built-in live template () is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template () is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateBraces" xml:space="preserve">
     <value>braces</value>
-    <comment>What the built-in live template {} is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template {} is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateIfDirective" xml:space="preserve">
     <value>#if directive</value>
-    <comment>What the built-in live template #if is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template #if is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateRegion" xml:space="preserve">
     <value>#region directive</value>
-    <comment>What the built-in live template #region is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template #region is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateNamespace" xml:space="preserve">
     <value>namespace declaration</value>
-    <comment>What the built-in live template namespace is, as Settings › Live Templates and completion say it.</comment>
+    <comment>What the built-in live template namespace is, as Settings | Live Templates and completion say it.</comment>
   </data>
   <data name="TemplateTag" xml:space="preserve">
     <value>tag</value>

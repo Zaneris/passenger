@@ -337,8 +337,8 @@
     <comment>The status bar at the start after an update was installed; {version} is the version now running.</comment>
   </data>
   <data name="DidNotInstallSeeLog" xml:space="preserve">
-    <value>Passenger {version} did not install: the log says why (Help | Show Log in {fileManager})</value>
-    <comment>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why; Help | Show Log in {fileManager} is the menu path to the action that shows it, {fileManager} the system's file manager: Finder, Explorer, File Manager.</comment>
+    <value>Passenger {version} did not install: the log says why ({place})</value>
+    <comment>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why; {place} is where the action that shows the log is in the menus (Help | Show Log in Finder).</comment>
   </data>
   <data name="DidNotInstall" xml:space="preserve">
     <value>Passenger {version} did not install: {why}</value>

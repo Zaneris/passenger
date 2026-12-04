@@ -14,7 +14,7 @@ using Passenger.Vcs;
 
 namespace Passenger.Tests;
 
-/// <summary>The window's typeface: the Inter Passenger carries, its hinted faces, until Settings › Appearance chooses
+/// <summary>The window's typeface: the Inter Passenger carries, its hinted faces, until Settings | Appearance chooses
 /// another, which then draws every window's and popup's words, the Git log's commits and the Explorer's rows among them.</summary>
 [AboutMacOS]
 public sealed partial class WindowFontTests : IDisposable
@@ -24,7 +24,7 @@ public sealed partial class WindowFontTests : IDisposable
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>The Git log's commits and the Explorer's rows are drawn in the carried Inter, whose faces carry their
-    /// TrueType hints; the system's own UI font chosen in Settings › Appearance and applied draws them, the dialog's own
+    /// TrueType hints; the system's own UI font chosen in Settings | Appearance and applied draws them, the dialog's own
     /// words and Find Action's rows in it too, Settings shows it chosen when it opens again, and Inter chosen there draws
     /// them in Inter again.</summary>
     [AvaloniaFact]

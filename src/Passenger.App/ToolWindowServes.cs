@@ -39,7 +39,7 @@ public enum FolderHolds
 
 /// <summary>What a tool window serves, declared as each is made (<see cref="Docking.ToolWindow.Serves"/>): every folder, or
 /// kinds of project the open folder must hold one of. Such a window shows (its stripe icon, its tab, its place in a layout)
-/// only while the folder holds one, and View › Tool Windows and its action grey it saying why (<see cref="WhyNot"/>); its
+/// only while the folder holds one, and View | Tool Windows and its action grey it saying why (<see cref="WhyNot"/>); its
 /// place in a kept or a theme's layout stays meanwhile, so it comes back where it stood.</summary>
 public sealed class ToolWindowServes
 {

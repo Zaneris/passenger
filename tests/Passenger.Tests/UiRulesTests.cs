@@ -1685,7 +1685,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 settings.Page = page;
                 Ui.Settle();
-                Check($"Settings › {page}", settings);
+                Check($"Settings | {page}", settings);
             }
             Assert.True(seen.Count >= 20, $"Only {seen.Count} fields were found in the window, its tool windows and Settings");
             Assert.True(faults.Count == 0, $"{faults.Count} fields are nameless or stand at a height of their own: give each a name (its label through "
@@ -1755,7 +1755,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 settings.Page = page;
                 Ui.Settle();
-                english.Read($"Settings › {page}", settings);
+                english.Read($"Settings | {page}", settings);
             }
             settings.Close();
             settings = null;

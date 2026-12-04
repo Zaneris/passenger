@@ -262,10 +262,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{branch} ਅੱਪਡੇਟ ਕਰਨ ਲਈ ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਬ੍ਰਾਂਚ ਨੂੰ ਟ੍ਰੈਕ ਨਹੀਂ ਕਰਦੀ</target>
         <note>A local branch to update that tracks no remote's branch to bring it up to.</note>
       </trans-unit>
-      <trans-unit id="FetchedNotUpdated">
-        <source>{branch} is a remote's branch, which Git | Fetch brings up to date</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਬ੍ਰਾਂਚ ਹੈ, ਜਿਸ ਨੂੰ Git | ਫੈੱਚ ਕਰੋ ਅੱਪ ਟੂ ਡੇਟ ਲਿਆਉਂਦਾ ਹੈ</target>
-        <note>A remote's branch, which a fetch brings up to date where Update brings a local branch.</note>
+      <trans-unit id="FetchedNotUpdatedBy">
+        <source>{branch} is a remote's branch, which {fetch} brings up to date</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਬ੍ਰਾਂਚ ਹੈ, ਜਿਸ ਨੂੰ {fetch} ਅੱਪ ਟੂ ਡੇਟ ਲਿਆਉਂਦਾ ਹੈ</target>
+        <note>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</note>
       </trans-unit>
       <trans-unit id="CheckedOut">
         <source>{branch} is checked out</source>
@@ -473,9 +473,9 @@
         <note>A C# file nested past what Passenger reads, which the C# language server is never given.</note>
       </trans-unit>
       <trans-unit id="NoGameInWindow">
-        <source>A Godot game whose run configuration starts it in Passenger's Game window draws here (Run | Edit Configurations | Starts). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਿਸ Godot ਗੇਮ ਦੀ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨ ਉਸ ਨੂੰ Passenger ਦੀ ਗੇਮ ਵਿੰਡੋ ਵਿੱਚ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਉਹ ਇੱਥੇ ਡਰਾਅ ਹੁੰਦੀ ਹੈ (ਰਨ | ਕੌਨਫਿਗਰੇਸ਼ਨ ਸੋਧੋ | ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ)। ਜਦੋਂ ਗੇਮ ਫੋਕਸ ਵਿੱਚ ਹੋਵੇ, ਤਾਂ {keys} ਜਾਂ Passenger ਵਿੱਚ ਕਿਤੇ ਵੀ ਇੱਕ ਕਲਿੱਕ ਫੋਕਸ ਵਾਪਸ ਲੈਂਦਾ ਹੈ</target>
-        <note>What the Game window shows while it holds no game: which game draws there, and the keys that take the keys back from a game that has them.</note>
+        <source>A Godot game whose run configuration starts it in Passenger's Game window draws here ({place}). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿਸ Godot ਗੇਮ ਦੀ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨ ਉਸ ਨੂੰ Passenger ਦੀ ਗੇਮ ਵਿੰਡੋ ਵਿੱਚ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਉਹ ਇੱਥੇ ਡਰਾਅ ਹੁੰਦੀ ਹੈ ({place})। ਜਦੋਂ ਗੇਮ ਫੋਕਸ ਵਿੱਚ ਹੋਵੇ, ਤਾਂ {keys} ਜਾਂ Passenger ਵਿੱਚ ਕਿਤੇ ਵੀ ਇੱਕ ਕਲਿੱਕ ਫੋਕਸ ਵਾਪਸ ਲੈਂਦਾ ਹੈ</target>
+        <note>What the Game window shows while it holds no game: which game draws there, where its configuration says so ({place}: Run | Edit Configurations | Starts), and the keys that take the keys back from a game that has them.</note>
       </trans-unit>
       <trans-unit id="NoGameInPane">
         <source>No Godot game draws in the Game window: run one whose configuration starts it there</source>
@@ -512,20 +512,20 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ: ਫ਼ਾਈਲਾਂ ਖੁੱਲ੍ਹਦੀਆਂ ਅਤੇ ਸੋਧੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਅਤੇ Git ਅਤੇ ਟਰਮੀਨਲ ਕੰਮ ਕਰਦੇ ਹਨ, ਪਰ ਪ੍ਰੋਜੈਕਟਾਂ ਨੂੰ ਲੋਡ, ਬਿਲਡ, ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਨ ਲਈ .NET SDK ਚਾਹੀਦਾ ਹੈ</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
-      <trans-unit id="AgentInstalls">
-        <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or Tools | Install .NET SDK…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਏਜੰਟ ਦਾ ਆਪਣਾ Passenger, ਜਿਸ 'ਤੇ ਕੋਈ ਨਹੀਂ ਬੈਠਾ, ਕਦੇ ਸਾਫ਼ਟਵੇਅਰ ਇੰਸਟਾਲ ਨਹੀਂ ਕਰਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ Passenger ਦੀ ਵਿੰਡੋ ਦੇ ਉੱਪਰ ਬੈਨਰ ਨਾਲ ਕਰਦਾ ਹੈ, ਜਾਂ ਟੂਲ | .NET SDK ਇੰਸਟਾਲ ਕਰੋ…</target>
-        <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with.</note>
+      <trans-unit id="AgentInstallsAt">
+        <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਏਜੰਟ ਦਾ ਆਪਣਾ Passenger, ਜਿਸ 'ਤੇ ਕੋਈ ਨਹੀਂ ਬੈਠਾ, ਕਦੇ ਸਾਫ਼ਟਵੇਅਰ ਇੰਸਟਾਲ ਨਹੀਂ ਕਰਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ Passenger ਦੀ ਵਿੰਡੋ ਦੇ ਉੱਪਰ ਬੈਨਰ ਨਾਲ ਕਰਦਾ ਹੈ, ਜਾਂ {place}</target>
+        <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</note>
       </trans-unit>
       <trans-unit id="InstallIsThePersons">
         <source>Only the person installs the .NET SDK by Passenger's window, never an agent's input: an agent's ide_action of Install .NET SDK… asks the person at their window</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ Passenger ਦੀ ਵਿੰਡੋ ਤੋਂ .NET SDK ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਇਨਪੁੱਟ ਕਦੇ ਨਹੀਂ: ਕਿਸੇ ਏਜੰਟ ਦਾ .NET SDK ਇੰਸਟਾਲ ਕਰੋ… ਵਾਲਾ ide_action ਵਿਅਕਤੀ ਨੂੰ ਉਨ੍ਹਾਂ ਦੀ ਵਿੰਡੋ 'ਤੇ ਪੁੱਛਦਾ ਹੈ</target>
         <note>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</note>
       </trans-unit>
-      <trans-unit id="AgentChangesPath">
-        <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or Tools | Add .NET to the Shell's PATH…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਏਜੰਟ ਕਦੇ ਵਿਅਕਤੀ ਦੇ ਸ਼ੈੱਲ ਦਾ PATH ਨਹੀਂ ਬਦਲਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ Passenger ਦੀ ਵਿੰਡੋ ਦੇ ਉੱਪਰ ਬੈਨਰ ਨਾਲ ਕਰਦਾ ਹੈ, ਜਾਂ ਟੂਲ | .NET ਨੂੰ ਸ਼ੈੱਲ ਦੇ PATH ਵਿੱਚ ਜੋੜੋ…</target>
-        <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change.</note>
+      <trans-unit id="AgentChangesPathAt">
+        <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਏਜੰਟ ਕਦੇ ਵਿਅਕਤੀ ਦੇ ਸ਼ੈੱਲ ਦਾ PATH ਨਹੀਂ ਬਦਲਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ Passenger ਦੀ ਵਿੰਡੋ ਦੇ ਉੱਪਰ ਬੈਨਰ ਨਾਲ ਕਰਦਾ ਹੈ, ਜਾਂ {place}</target>
+        <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</note>
       </trans-unit>
       <trans-unit id="LooseWithoutSdk">
         <source>{file} is a C# file of no project, which knows no framework types until a .NET SDK is installed: Roslyn reads a loose file's framework only from a project the SDK's MSBuild builds</source>
@@ -1900,12 +1900,12 @@
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ ਦੇ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਰਿਕਾਰਡ ਹੁੰਦੀਆਂ ਹਨ, ਅਤੇ ਇਸਨੂੰ ਸਿਰਫ਼ ਉਹੀ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਸਨੇ ਇਸਨੂੰ ਸ਼ੁਰੂ ਕੀਤਾ ਸੀ: ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਚਾਲੂ ਕਰਕੇ ਡੀਬੱਗਰ ਵਿੱਚ ਟੈਸਟ ਮੁੜ ਚਲਾਓ ਜਾਂ ਗੇਮ ਮੁੜ ਖੇਡੋ</target>
-        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger › Record calls turns recording on.</note>
+        <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger | Record calls turns recording on.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
         <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਨ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਬੰਦ ਹੁੰਦਿਆਂ ਸ਼ੁਰੂ ਹੋਇਆ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
-        <note>Why a run records nothing where Settings (Debugger › Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+        <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
@@ -2033,9 +2033,9 @@
         <note>Zoom Out where the window's scale is the smallest Settings' Display scale takes.</note>
       </trans-unit>
       <trans-unit id="ClosedKeepIconsAt">
-        <source>Closed tool windows keep their icons or tabs: Hide closes them ({page} | Closed tool windows)</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬੰਦ ਟੂਲ ਵਿੰਡੋਆਂ ਆਪਣੇ ਆਈਕਨ ਜਾਂ ਟੈਬ ਰੱਖਦੀਆਂ ਹਨ: ਲੁਕਾਓ ਉਨ੍ਹਾਂ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ ({page} | ਬੰਦ ਟੂਲ ਵਿੰਡੋਆਂ)</target>
-        <note>Close on a tool window while closed tool windows keep their stripe icons or tabs; {page} is the Settings page that holds that setting.</note>
+        <source>Closed tool windows keep their icons or tabs: Hide closes them ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੰਦ ਟੂਲ ਵਿੰਡੋਆਂ ਆਪਣੇ ਆਈਕਨ ਜਾਂ ਟੈਬ ਰੱਖਦੀਆਂ ਹਨ: ਲੁਕਾਓ ਉਨ੍ਹਾਂ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ ({place})</target>
+        <note>Close on a tool window while closed tool windows keep their stripe icons or tabs; {place} is the Settings row that sets it (Settings | Layout | Closed tool windows).</note>
       </trans-unit>
       <trans-unit id="UntrustedFeedsOf">
         <source>The folder is not trusted: an agent's {tool} asks none of the feeds its nuget.config names until the person trusts it</source>
@@ -2238,9 +2238,9 @@
         <note>The .NET Passenger uses is not on the shell's PATH.</note>
       </trans-unit>
       <trans-unit id="CommandIsThePersonsOf">
-        <source>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools | Add the {command} Command… or Remove the {command} Command…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਏਜੰਟ ਕਦੇ ਵਿਅਕਤੀ ਦੀ {command} ਕਮਾਂਡ ਨਹੀਂ ਜੋੜਦਾ ਜਾਂ ਹਟਾਉਂਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ ਕਰਦਾ ਹੈ, ਟੂਲ | {command} ਕਮਾਂਡ ਜੋੜੋ… ਜਾਂ {command} ਕਮਾਂਡ ਹਟਾਓ…</target>
-        <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</note>
+        <source>An agent never adds or removes the person's {command} command: ask the person, who does it with {add} or {remove}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਏਜੰਟ ਕਦੇ ਵਿਅਕਤੀ ਦੀ {command} ਕਮਾਂਡ ਨਹੀਂ ਜੋੜਦਾ ਜਾਂ ਹਟਾਉਂਦਾ: ਵਿਅਕਤੀ ਨੂੰ ਕਹੋ, ਜੋ ਇਹ ਕਰਦਾ ਹੈ, {add} ਜਾਂ {remove}</target>
+        <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change; {add} and {remove} are where Add the Command and Remove the Command are (Tools | Add the passenger-ide Command on macOS, else the actions' titles).</note>
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
@@ -2757,10 +2757,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਚੱਲ ਰਿਹਾ</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
-      <trans-unit id="ContinuousTestingOff">
-        <source>Continuous testing is off: Tests | Continuous Testing turns it on</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਬੰਦ ਹੈ: ਟੈਸਟ | ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਇਸ ਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ</target>
-        <note>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off.</note>
+      <trans-unit id="ContinuousTestingOffAt">
+        <source>Continuous testing is off: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਬੰਦ ਹੈ: {place} ਇਸ ਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ</target>
+        <note>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off; {place} is where Continuous Testing is in the menus (Tests | Continuous Testing).</note>
       </trans-unit>
       <trans-unit id="NoTestMappedToLine">
         <source>Continuous testing has mapped no test to line {line}</source>

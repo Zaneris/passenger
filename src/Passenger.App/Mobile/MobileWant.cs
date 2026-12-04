@@ -10,6 +10,10 @@ namespace Passenger.App.Mobile;
 /// none of (<see cref="AndroidHosts"/>). Said once, in the banner over the window.</summary>
 public sealed record MobileWant
 {
+    /// <summary>Where Xcode installs simulator runtimes, as a message sends a person there: Xcode | Settings | Components.</summary>
+    [VerbatimWords("Xcode's own menu and pane, which Xcode names in English in every language")]
+    private static Words XcodeComponents => PlacePath.Of(Words.Verbatim("Xcode"), Words.Verbatim("Settings"), Words.Verbatim("Components"));
+
     public static MobileWant Nothing { get; } = new();
 
     /// <summary>The projects needing what is lacking, by name, in the folder's order.</summary>
@@ -258,8 +262,8 @@ public sealed record MobileWant
             }
             if (Simulators.Count > 0)
             {
-                lacks.Add(MobileWords.LacksSimulators(Plural.Listed(Words.Names(Simulators)), Simulators.Count,
-                    Plural.Listed(Words.Names(Simulators.Select(r => r.Split(' ')[0]).Distinct().Select(p => $"xcodebuild -downloadPlatform {p}")))));
+                lacks.Add(MobileWords.LacksSimulators(runtimes: Plural.Listed(Words.Names(Simulators)), count: Simulators.Count, place: XcodeComponents,
+                    commands: Plural.Listed(Words.Names(Simulators.Select(r => r.Split(' ')[0]).Distinct().Select(p => $"xcodebuild -downloadPlatform {p}")))));
             }
             List<string> needing = [.. Projects.Where(p => !OnMono.Any(m => m.Project == p) && !EditsAlone.Contains(p) && !AppleOffMac.Contains(p)
                 && !AndroidElsewhere.Contains(p))];

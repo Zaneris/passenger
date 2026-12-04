@@ -15,6 +15,14 @@ public static class PassengerCommand
     /// <summary>The command's name, never <c>passenger</c>: Phusion Passenger's is.</summary>
     public const string Name = "passenger-ide";
 
+    /// <summary>Where Add the Command is, as a message sends a person to it: the Tools menu on macOS, else Find Action, by its title.</summary>
+    public static Words AddPlace => PlaceOf(ActionTitles.AddCommand(Name));
+
+    /// <summary>Where Remove the Command is, as a message sends a person to it.</summary>
+    public static Words RemovePlace => PlaceOf(ActionTitles.RemoveCommand(Name));
+
+    private static Words PlaceOf(Words title) => OperatingSystem.IsMacOS() ? MainMenu.PlaceOf("Tools", title) : title;
+
     /// <summary>A test's app bundle in place of the one this Passenger runs from.</summary>
     public static string? BundleStandIn { get; set; }
 

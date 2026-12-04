@@ -161,7 +161,7 @@ public sealed class RemoteDialog : IdeWindow
         if (start.Editing is not { } editing)
         {
             yield return VcsWords.AddsRemote(Words.Verbatim(plan.Name), shown);
-            yield return plan.Fetch ? VcsWords.FetchesNow(Words.Verbatim(plan.Name)) : VcsWords.FetchesNothingYet;
+            yield return plan.Fetch ? VcsWords.FetchesNow(PlacePath.Of(ToolWindows.ToolWindowWords.RemoteGroup, Words.Verbatim(plan.Name))) : VcsWords.FetchesNothingYet;
             yield break;
         }
         if (plan.Name != editing.Name)

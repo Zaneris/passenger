@@ -25,13 +25,13 @@ public sealed record GodotExportPlan(string Program, IReadOnlyList<string> Argum
         IReadOnlyList<GodotPreset> presets = GodotExports.ReadIn(request.Folder);
         if (presets.FirstOrDefault(p => p.Name == request.Preset) is not { } preset)
         {
-            return (null, presets.Count == 0 ? BuildWords.NoPresets(PathNames.Shown(request.Folder, null), GodotExports.FileName)
+            return (null, presets.Count == 0 ? BuildWords.NoPresets(PathNames.Shown(request.Folder, null), GodotExports.FileName, Godot.GodotEditorPlaces.Export)
                 : BuildWords.NoPreset(GodotExports.FileName, request.Preset, Plural.Listed(Words.Names(presets.Select(p => p.Name)))));
         }
         string? path = request.Path ?? preset.ExportPath;
         if (string.IsNullOrWhiteSpace(path))
         {
-            return (null, BuildWords.PresetNamesNoFile(preset.Name));
+            return (null, BuildWords.PresetNamesNoFile(preset.Name, Godot.GodotEditorPlaces.Export));
         }
         if (GodotLaunch.Found(setting) is not { } found)
         {

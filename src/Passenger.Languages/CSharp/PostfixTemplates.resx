@@ -14,75 +14,75 @@
   </resheader>
   <data name="ChecksTrue" xml:space="preserve">
     <value>Checks boolean expression to be 'true'</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</comment>
   </data>
   <data name="ChecksNull" xml:space="preserve">
     <value>Checks expression to be null</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</comment>
   </data>
   <data name="ChecksNotNull" xml:space="preserve">
     <value>Checks expression to be not-null</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</comment>
   </data>
   <data name="IntroducesVariable" xml:space="preserve">
     <value>Introduces variable for expression</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</comment>
   </data>
   <data name="CreatesInstance" xml:space="preserve">
     <value>Creates an instance</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</comment>
   </data>
   <data name="IteratesCollection" xml:space="preserve">
     <value>Iterates over enumerable collection</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</comment>
   </data>
   <data name="IteratesUpTo" xml:space="preserve">
     <value>Iterates with index up to expression</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</comment>
   </data>
   <data name="IteratesReverse" xml:space="preserve">
     <value>Iterates in reverse with index from expression</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</comment>
   </data>
   <data name="IteratesWhile" xml:space="preserve">
     <value>Iterating while boolean statement is 'true'</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</comment>
   </data>
   <data name="ReturnsExpression" xml:space="preserve">
     <value>Returns expression from current function</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</comment>
   </data>
   <data name="ThrowsExpression" xml:space="preserve">
     <value>Throws expression of 'Exception' type</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</comment>
   </data>
   <data name="WrapsUsing" xml:space="preserve">
     <value>Wraps resource with using statement</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</comment>
   </data>
   <data name="SurroundsLock" xml:space="preserve">
     <value>Surrounds expression with lock block</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</comment>
   </data>
   <data name="ProducesSwitch" xml:space="preserve">
     <value>Produces switch statement</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</comment>
   </data>
   <data name="NegatesBoolean" xml:space="preserve">
     <value>Negates boolean expression</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</comment>
   </data>
   <data name="Parenthesizes" xml:space="preserve">
     <value>Parenthesizes current expression</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</comment>
   </data>
   <data name="AwaitsTask" xml:space="preserve">
     <value>Awaits expressions of 'Task' type</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</comment>
   </data>
   <data name="SurroundsInvocation" xml:space="preserve">
     <value>Surrounds expression with invocation</value>
-    <comment>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</comment>
+    <comment>What a C# postfix template does, as Settings | Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</comment>
   </data>
   <data name="SelectExpression" xml:space="preserve">
     <value>Select expression</value>

@@ -183,9 +183,9 @@
         <note>The title of Add the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="AddCommandSays">
-        <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; Tools, Remove the {command} Command… takes it away.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {link} को अपने साथ आने वाली {command} स्क्रिप्ट से लिंक करता है{replacing, select, true {, वहाँ किसी अन्य Passenger के लिंक की जगह} other {}}, ताकि टर्मिनल में {command} किसी फ़ोल्डर, सॉल्यूशन या फ़ाइल को Passenger में खोले, जहाँ Passenger चल रहा हो वहाँ वही उसे ले। {path} किसी एडमिनिस्ट्रेटर से नहीं पूछा जाता; टूल, {command} कमांड निकालें… इसे हटाता है।</target>
-        <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), and how its folder is on the shell's PATH ({path}).</note>
+        <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; {remove} takes it away.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {link} को अपने साथ आने वाली {command} स्क्रिप्ट से लिंक करता है{replacing, select, true {, वहाँ किसी अन्य Passenger के लिंक की जगह} other {}}, ताकि टर्मिनल में {command} किसी फ़ोल्डर, सॉल्यूशन या फ़ाइल को Passenger में खोले, जहाँ Passenger चल रहा हो वहाँ वही उसे ले। {path} किसी एडमिनिस्ट्रेटर से नहीं पूछा जाता; {remove} इसे हटाता है।</target>
+        <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), how its folder is on the shell's PATH ({path}), and where Remove the Command is ({remove}: Tools | Remove the passenger-ide Command on macOS).</note>
       </trans-unit>
       <trans-unit id="CommandPathThen">
         <source>It then {change}: a terminal open now finds the command once it reads that file again.</source>

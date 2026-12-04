@@ -305,8 +305,8 @@
     <comment>A service action where no service of the run is chosen.</comment>
   </data>
   <data name="ServiceOfNoProject" xml:space="preserve">
-    <value>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run | Edit Configurations)</value>
-    <comment>A service action on a compose service no project of the solution is known to run; Run &gt; Edit Configurations is the menu's path.</comment>
+    <value>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} ({place})</value>
+    <comment>A service action on a compose service no project of the solution is known to run; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</comment>
   </data>
   <data name="NotDotnetService" xml:space="preserve">
     <value>{service} is not a .NET service of {run}</value>
@@ -877,8 +877,8 @@
     <comment>A container run whose compose file is gone.</comment>
   </data>
   <data name="StartsNothing" xml:space="preserve">
-    <value>{name} starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)</value>
-    <comment>A container run every service of which is marked Don't start.</comment>
+    <value>{name} starts nothing: every service it would start is marked Don't start ({place})</value>
+    <comment>A container run every service of which is marked Don't start; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</comment>
   </data>
   <data name="DashboardNameTaken" xml:space="preserve">
     <value>{name} cannot collect logs and traces: a service of its own is named {service}, Passenger's dashboard's name</value>
@@ -949,16 +949,16 @@
     <comment>A run's note on one of its services.</comment>
   </data>
   <data name="FastModeOneRuntime" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</value>
-    <comment>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project.</comment>
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</value>
+    <comment>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</comment>
   </data>
   <data name="FastModeOneRuntimeOf" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</value>
-    <comment>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project.</comment>
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</value>
+    <comment>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</comment>
   </data>
   <data name="FastModeNoRuntimeStage" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run | Edit Configurations</value>
-    <comment>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into.</comment>
+    <value>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in {place}</value>
+    <comment>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</comment>
   </data>
   <data name="ContainerServiceStarts" xml:space="preserve">
     <value>its Start, Run, Debug or Profile starts it</value>
@@ -1225,8 +1225,8 @@
     <comment>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</comment>
   </data>
   <data name="NoMainScene" xml:space="preserve">
-    <value>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings | Application | Run | Main Scene), or give one in the configuration's arguments (res://main.tscn)</value>
-    <comment>Why a Godot game cannot run: project.godot ({file}) names no main scene.</comment>
+    <value>its {file} names no main scene for the game to start in: choose one in Godot's editor ({place}), or give one in the configuration's arguments (res://main.tscn)</value>
+    <comment>Why a Godot game cannot run: project.godot ({file}) names no main scene; {place} is where Godot's editor sets it (Project Settings | Application | Run | Main Scene).</comment>
   </data>
   <data name="PublishButton" xml:space="preserve">
     <value>Publish</value>
@@ -1349,8 +1349,8 @@
     <comment>The Godot export dialog: the templates the preset takes that Godot lacks, and where it looked.</comment>
   </data>
   <data name="NoExportPresets" xml:space="preserve">
-    <value>The project has no {file}: make an export preset in Godot's editor (Project | Export)</value>
-    <comment>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg).</comment>
+    <value>The project has no {file}: make an export preset in Godot's editor ({place})</value>
+    <comment>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg); {place} is where Godot's editor makes one (Project | Export).</comment>
   </data>
   <data name="GiveExportFile" xml:space="preserve">
     <value>Give the file to export to</value>
@@ -1914,7 +1914,7 @@
   </data>
   <data name="BrowserLineTip" xml:space="preserve">
     <value>The browser the URL opens in, a program with any arguments to give it before the address, in place of {place}; Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does</value>
-    <comment>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings › … › Browser).</comment>
+    <comment>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings | … | Browser).</comment>
   </data>
   <data name="BrowserPlaceholder" xml:space="preserve">
     <value>{browser}, from {place}</value>
@@ -2512,10 +2512,6 @@
     <value>The system's default browser</value>
     <comment>What a Browser row left empty says, in Settings and Edit Configurations: the system's own browser opens the page.</comment>
   </data>
-  <data name="ConfigurationPlace" xml:space="preserve">
-    <value>Run | Edit Configurations | {configuration} | {row}</value>
-    <comment>Where a run configuration names its own browser, as a message sends a person there: the Run menu's Edit Configurations, the configuration, its Browser row.</comment>
-  </data>
   <data name="BrowserNamesNoProgram" xml:space="preserve">
     <value>{where} names no program to start</value>
     <comment>Why a page could not open in the browser a setting or a run configuration names; where is that place (Settings | … | Browser).</comment>
@@ -2541,8 +2537,8 @@
     <comment>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</comment>
   </data>
   <data name="PackagesNeedDeveloperMode" xml:space="preserve">
-    <value>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings | System | For developers</value>
-    <comment>Why a packaged Windows app cannot run from its build; Settings › System › For developers is Windows' own page, named as Windows names it in the language.</comment>
+    <value>Windows registers a packaged app from its build only with Developer Mode on: turn it on in {place}</value>
+    <comment>Why a packaged Windows app cannot run from its build; {place} is Windows' own page that turns it on (Settings | System | For developers).</comment>
   </data>
   <data name="NoPackageLayout" xml:space="preserve">
     <value>its build wrote no package layout ({file})</value>
@@ -2565,8 +2561,8 @@
     <comment>Why a packaged Windows app cannot run, after "{name} cannot run:".</comment>
   </data>
   <data name="PackageInstalledOtherwise" xml:space="preserve">
-    <value>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings | Apps first</value>
-    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; Settings › Apps is Windows' own page.</comment>
+    <value>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in {place} first</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; {place} is Windows' own page of apps (Settings | Apps).</comment>
   </data>
   <data name="PackageDependencyLacking" xml:space="preserve">
     <value>its package depends on {package} {version} or newer, which is not installed for this user: install the Windows App Runtime of that version from Microsoft's Windows App SDK downloads</value>
@@ -2585,8 +2581,24 @@
     <comment>How Windows PowerShell ended as it registered a package, saying nothing; {code} is its exit code.</comment>
   </data>
   <data name="PackageRegistered" xml:space="preserve">
-    <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings | Apps removes it</value>
-    <comment>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</comment>
+    <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: {place} removes it</value>
+    <comment>A run's note: a packaged Windows app was registered from its build; {place} is Windows' own page of apps (Settings | Apps).</comment>
+  </data>
+  <data name="WindowsSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Windows' Settings app, as Windows names it in the language, a step of a place in it (Settings | Apps).</comment>
+  </data>
+  <data name="WindowsSystem" xml:space="preserve">
+    <value>System</value>
+    <comment>Windows' Settings | System, as Windows names it in the language, a step of a place in it.</comment>
+  </data>
+  <data name="WindowsForDevelopers" xml:space="preserve">
+    <value>For developers</value>
+    <comment>Windows' Settings | System | For developers, as Windows names it in the language, a step of a place in it.</comment>
+  </data>
+  <data name="WindowsApps" xml:space="preserve">
+    <value>Apps</value>
+    <comment>Windows' Settings | Apps, as Windows names it in the language, a step of a place in it.</comment>
   </data>
   <data name="TheRunConfiguration" xml:space="preserve">
     <value>the run configuration {name}</value>

@@ -182,7 +182,7 @@ public partial class MainWindow
             object other => GodotEditorSettings.Written(other),
         }}"));
         work.Say(GodotWording.ShowingValues);
-        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why), GodotWording.CopyValues, Copyable(paste));
+        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why, GodotEditorPlaces.EditorSettings), GodotWording.CopyValues, Copyable(paste));
         if (copy)
         {
             await ClipboardText.CopyAsync(this, paste);

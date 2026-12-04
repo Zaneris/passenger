@@ -219,9 +219,9 @@
     <value>{branch} tracks no remote's branch to update from</value>
     <comment>A local branch to update that tracks no remote's branch to bring it up to.</comment>
   </data>
-  <data name="FetchedNotUpdated" xml:space="preserve">
-    <value>{branch} is a remote's branch, which Git | Fetch brings up to date</value>
-    <comment>A remote's branch, which a fetch brings up to date where Update brings a local branch.</comment>
+  <data name="FetchedNotUpdatedBy" xml:space="preserve">
+    <value>{branch} is a remote's branch, which {fetch} brings up to date</value>
+    <comment>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</comment>
   </data>
   <data name="CheckedOut" xml:space="preserve">
     <value>{branch} is checked out</value>
@@ -388,8 +388,8 @@
     <comment>A C# file nested past what Passenger reads, which the C# language server is never given.</comment>
   </data>
   <data name="NoGameInWindow" xml:space="preserve">
-    <value>A Godot game whose run configuration starts it in Passenger's Game window draws here (Run | Edit Configurations | Starts). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</value>
-    <comment>What the Game window shows while it holds no game: which game draws there, and the keys that take the keys back from a game that has them.</comment>
+    <value>A Godot game whose run configuration starts it in Passenger's Game window draws here ({place}). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</value>
+    <comment>What the Game window shows while it holds no game: which game draws there, where its configuration says so ({place}: Run | Edit Configurations | Starts), and the keys that take the keys back from a game that has them.</comment>
   </data>
   <data name="NoGameInPane" xml:space="preserve">
     <value>No Godot game draws in the Game window: run one whose configuration starts it there</value>
@@ -419,17 +419,17 @@
     <value>No .NET is installed: files open and edit, and Git and the terminal work, but projects need the .NET SDK to load, build, run and test</value>
     <comment>No dotnet at all, runtime or SDK, was found.</comment>
   </data>
-  <data name="AgentInstalls" xml:space="preserve">
-    <value>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or Tools | Install .NET SDK…</value>
-    <comment>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with.</comment>
+  <data name="AgentInstallsAt" xml:space="preserve">
+    <value>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</value>
+    <comment>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</comment>
   </data>
   <data name="InstallIsThePersons" xml:space="preserve">
     <value>Only the person installs the .NET SDK by Passenger's window, never an agent's input: an agent's ide_action of Install .NET SDK… asks the person at their window</value>
     <comment>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</comment>
   </data>
-  <data name="AgentChangesPath" xml:space="preserve">
-    <value>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or Tools | Add .NET to the Shell's PATH…</value>
-    <comment>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change.</comment>
+  <data name="AgentChangesPathAt" xml:space="preserve">
+    <value>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</value>
+    <comment>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</comment>
   </data>
   <data name="LooseWithoutSdk" xml:space="preserve">
     <value>{file} is a C# file of no project, which knows no framework types until a .NET SDK is installed: Roslyn reads a loose file's framework only from a project the SDK's MSBuild builds</value>
@@ -1529,11 +1529,11 @@
   </data>
   <data name="RecordsFromItsStart" xml:space="preserve">
     <value>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</value>
-    <comment>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger › Record calls turns recording on.</comment>
+    <comment>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger | Record calls turns recording on.</comment>
   </data>
   <data name="StartedUnrecorded" xml:space="preserve">
     <value>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</value>
-    <comment>Why a run records nothing where Settings (Debugger › Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</comment>
+    <comment>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</comment>
   </data>
   <data name="RecordsAlready" xml:space="preserve">
     <value>This run records its calls already</value>
@@ -1636,8 +1636,8 @@
     <comment>Zoom Out where the window's scale is the smallest Settings' Display scale takes.</comment>
   </data>
   <data name="ClosedKeepIconsAt" xml:space="preserve">
-    <value>Closed tool windows keep their icons or tabs: Hide closes them ({page} | Closed tool windows)</value>
-    <comment>Close on a tool window while closed tool windows keep their stripe icons or tabs; {page} is the Settings page that holds that setting.</comment>
+    <value>Closed tool windows keep their icons or tabs: Hide closes them ({place})</value>
+    <comment>Close on a tool window while closed tool windows keep their stripe icons or tabs; {place} is the Settings row that sets it (Settings | Layout | Closed tool windows).</comment>
   </data>
   <data name="UntrustedFeedsOf" xml:space="preserve">
     <value>The folder is not trusted: an agent's {tool} asks none of the feeds its nuget.config names until the person trusts it</value>
@@ -1800,8 +1800,8 @@
     <comment>The .NET Passenger uses is not on the shell's PATH.</comment>
   </data>
   <data name="CommandIsThePersonsOf" xml:space="preserve">
-    <value>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools | Add the {command} Command… or Remove the {command} Command…</value>
-    <comment>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</comment>
+    <value>An agent never adds or removes the person's {command} command: ask the person, who does it with {add} or {remove}</value>
+    <comment>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change; {add} and {remove} are where Add the Command and Remove the Command are (Tools | Add the passenger-ide Command on macOS, else the actions' titles).</comment>
   </data>
   <data name="McpServerIsThePersons" xml:space="preserve">
     <value>Enable MCP server is the person's to change in Settings, never an agent's</value>
@@ -2215,9 +2215,9 @@
     <value>Nothing is running</value>
     <comment>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</comment>
   </data>
-  <data name="ContinuousTestingOff" xml:space="preserve">
-    <value>Continuous testing is off: Tests | Continuous Testing turns it on</value>
-    <comment>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off.</comment>
+  <data name="ContinuousTestingOffAt" xml:space="preserve">
+    <value>Continuous testing is off: {place} turns it on</value>
+    <comment>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off; {place} is where Continuous Testing is in the menus (Tests | Continuous Testing).</comment>
   </data>
   <data name="NoTestMappedToLine" xml:space="preserve">
     <value>Continuous testing has mapped no test to line {line}</value>

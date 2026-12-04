@@ -271,12 +271,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <comment>One more in a list of things a banner or a refusal says, after those before it.</comment>
   </data>
   <data name="NotesShownAgain" xml:space="preserve">
-    <value>Help | What's New shows these notes again.</value>
-    <comment>Under the title of the release notes shown after an update.</comment>
+    <value>{place} shows these notes again.</value>
+    <comment>Under the title of the release notes shown after an update; {place} is where What's New is in the menus (Help | What's New).</comment>
   </data>
   <data name="NotesFollow" xml:space="preserve">
-    <value>{versions} notes follow. Help | What's New shows these notes again.</value>
-    <comment>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</comment>
+    <value>{versions} notes follow. {place} shows these notes again.</value>
+    <comment>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's), {place} is where What's New is in the menus (Help | What's New).</comment>
   </data>
   <data name="VersionsOwn" xml:space="preserve">
     <value>{version}'s</value>

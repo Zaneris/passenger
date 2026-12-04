@@ -1763,9 +1763,9 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
-        <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਹੁਣੇ ਫੈੱਚ ਕਰਦਾ ਹੈ: ਉਹ Git ਲੌਗ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਵਿੱਚ ਰਿਮੋਟ | {name} ਹੇਠ ਆਉਂਦੀਆਂ ਹਨ, ਅਤੇ ਤੁਹਾਡਾ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ।</target>
-        <note>Add Remote's preview, fetching.</note>
+        <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਹੁਣੇ ਫੈੱਚ ਕਰਦਾ ਹੈ: ਉਹ Git ਲੌਗ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਵਿੱਚ {place} ਹੇਠ ਆਉਂਦੀਆਂ ਹਨ, ਅਤੇ ਤੁਹਾਡਾ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ।</target>
+        <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
         <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
@@ -2083,9 +2083,9 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>New Tag's check box with no key set up.</note>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
-        <source>No key is set up to sign with: Git | {setUp} sets one up</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨ ਕਰਨ ਲਈ ਕੋਈ ਕੁੰਜੀ ਸੈੱਟ ਨਹੀਂ ਹੈ: Git | {setUp} ਇੱਕ ਸੈੱਟ ਕਰਦਾ ਹੈ</target>
-        <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
+        <source>No key is set up to sign with: {place} sets one up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨ ਕਰਨ ਲਈ ਕੋਈ ਕੁੰਜੀ ਸੈੱਟ ਨਹੀਂ ਹੈ: {place} ਇੱਕ ਸੈੱਟ ਕਰਦਾ ਹੈ</target>
+        <note>Why New Tag's Sign is greyed; {place} is where the action that sets one up is in the menus (Git | Commit Signing).</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">
         <source>Keep it in this repository</source>

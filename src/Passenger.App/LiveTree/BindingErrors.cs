@@ -52,7 +52,8 @@ public static partial class BindingErrors
     }
 
     /// <summary>A console's line as an app first counts failures past the bindings it lists, which it no longer writes there.</summary>
-    public static Words UntoldLine(LiveApp app) => LiveTreeWords.BindingErrorsUntold(app.Bindings.Count);
+    public static Words UntoldLine(LiveApp app) => LiveTreeWords.BindingErrorsUntold(app.Bindings.Count,
+        PlacePath.Of(ToolWindowTitles.Problems, ToolWindows.ProblemsModel.TitleOf(ToolWindows.ProblemsTab.Bindings)));
 
     /// <summary>The framework's message, and the nearest members when the path named one its source's type does not have.</summary>
     public static Words Message(BindingFailure failure) => failure.Nearest.Count == 0

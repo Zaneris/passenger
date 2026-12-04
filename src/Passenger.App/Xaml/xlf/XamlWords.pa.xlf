@@ -170,7 +170,7 @@
       <trans-unit id="SymbolServersOff">
         <source>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</source>
         <target state="translated" state-qualifier="leveraged-mt">{assembly} ਦੇ ਸੋਰਸ ਉਸ ਦੇ ਸਿੰਬਲਾਂ ਰਾਹੀਂ ਆਉਂਦੇ ਹਨ, ਜੋ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਡਾਊਨਲੋਡ ਹੁੰਦੇ ਹਨ ਜਦੋਂ {setting} ਚਾਲੂ ਹੋਵੇ</target>
-        <note>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings › Debugger › Download symbols from symbol servers).</note>
+        <note>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings | Debugger | Download symbols from symbol servers).</note>
       </trans-unit>
       <trans-unit id="NoSourceLink">
         <source>{assembly}'s PDB has no Source Link for {path}</source>

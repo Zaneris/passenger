@@ -21,7 +21,8 @@ public partial class MainWindow
 
     private Godot.GamePane MakeGamePane()
     {
-        Godot.GamePane pane = new(Refusals.NoGameInWindow(Actions.Shortcut(AppActions.GameKeys) is { } keys ? Words.Verbatim(keys) : ActionTitles.GameKeys).Shown);
+        Godot.GamePane pane = new(Refusals.NoGameInWindow(place: PlacePath.Of(Passenger.App.Run.RunConfigurations.Place, LaunchWords.StartsLabel),
+            keys: Actions.Shortcut(AppActions.GameKeys) is { } keys ? Words.Verbatim(keys) : ActionTitles.GameKeys).Shown);
         pane.KeysAsked += (_, _) => TakeKeysFromGame();
         // A layered game hears every key but those that take its keys back.
         pane.Keeps = e => AppActions.Keymap().ShortcutsFor(AppActions.KeysIn(AppActions.GameKeys))

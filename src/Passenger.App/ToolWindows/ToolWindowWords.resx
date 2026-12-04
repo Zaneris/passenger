@@ -126,7 +126,7 @@
   </data>
   <data name="ShellPathNamesNone" xml:space="preserve">
     <value>the Shell path in {place} names no program to start</value>
-    <comment>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings › Tools › Terminal).</comment>
+    <comment>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings | Tools | Terminal).</comment>
   </data>
   <data name="NoSyntaxSource" xml:space="preserve">
     <value>Open a C# file to see its syntax tree.</value>

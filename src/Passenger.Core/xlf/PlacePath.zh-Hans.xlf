@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../PlacePath.resx">
+    <body>
+      <trans-unit id="Then">
+        <source>{place} | {step}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} | {step}</target>
+        <note>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep ' | ' as it stands, as the window shows it in every language.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

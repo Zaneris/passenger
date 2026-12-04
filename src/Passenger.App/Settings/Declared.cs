@@ -13,6 +13,11 @@ namespace Passenger.App.Settings;
 /// dialog makes each row from here.</summary>
 public static class Declared
 {
+    /// <summary>Where Save and Save All are in the menus, which a Saving row's note names.</summary>
+    private static Words Saves => MainMenu.PlaceOf("File", ActionTitles.Save);
+
+    private static Words SavesAll => MainMenu.PlaceOf("File", ActionTitles.SaveAll);
+
     /// <summary>Every declaration, each adding itself as it is made, so this comes before them.</summary>
     internal static readonly List<Setting> All = [];
 
@@ -62,7 +67,7 @@ public static class Declared
         (s, v) => s with { ClosedToolWindows = v },
         [(Passenger.App.ClosedToolWindows.KeepIcons, SettingsWords.ClosedToolWindowsKeepIconsChoice), (Passenger.App.ClosedToolWindows.LeaveStripe, SettingsWords.ClosedToolWindowsLeaveStripeChoice)],
         new(D.LayoutPage, SettingsWords.ClosedToolWindowsLabel, SettingsWords.ClosedToolWindowsWords,
-            SettingsWords.ClosedToolWindowsNote));
+            SettingsWords.ClosedToolWindowsNote(MainMenu.PlaceOf("View", MainMenu.TitleOf(MainMenu.ToolWindows)))));
 
     public static readonly ChoiceSetting<WideLayout> WideLayout = new(s => s.WideLayout, (s, v) => s with { WideLayout = v },
         [(Passenger.App.WideLayout.OnceWide, SettingsWords.WideLayoutOnceWideChoice), (Passenger.App.WideLayout.Always, SettingsWords.WideLayoutAlwaysChoice), (Passenger.App.WideLayout.Never, SettingsWords.WideLayoutNeverChoice)],
@@ -136,7 +141,7 @@ public static class Declared
     public static readonly ChoiceSetting<ConfirmClosing> ConfirmBeforeClosing = new(s => s.ConfirmBeforeClosing, (s, v) => s with { ConfirmBeforeClosing = v },
         [(ConfirmClosing.Never, SettingsWords.ConfirmBeforeClosingNeverChoice), (ConfirmClosing.WhenQuitting, SettingsWords.ConfirmBeforeClosingWhenQuittingChoice), (ConfirmClosing.EveryWindow, SettingsWords.ConfirmBeforeClosingEveryWindowChoice)],
         new(D.GeneralPage, SettingsWords.ConfirmBeforeClosingLabel, SettingsWords.ConfirmBeforeClosingWords,
-            SettingsWords.ConfirmBeforeClosingNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
+            SettingsWords.ConfirmBeforeClosingNote(OperatingSystem.IsMacOS() ? ActionTitles.QuitPassenger : MainMenu.PlaceOf("File", ActionTitles.Exit))));
 
     public static readonly ToggleSetting CheckForUpdates = new(s => s.CheckForUpdates, (s, v) => s with { CheckForUpdates = v },
         new(D.GeneralPage, SettingsWords.CheckForUpdatesLabel, SettingsWords.CheckForUpdatesWords,
@@ -150,7 +155,7 @@ public static class Declared
     public static readonly ToggleSetting TraceProtocols = new(s => s.TraceProtocols, (s, v) => s with { TraceProtocols = v },
         new(D.DiagnosticsPage, SettingsWords.TraceProtocolsLabel,
             SettingsWords.TraceProtocolsWords,
-            SettingsWords.TraceProtocolsNote(FileManager.Name)));
+            SettingsWords.TraceProtocolsNote(MainMenu.PlaceOf("Help", ActionTitles.ShowLog(FileManager.Name)))));
 
     public static readonly ToggleSetting LogEveryProgram = new(s => s.LogEveryProgram, (s, v) => s with { LogEveryProgram = v },
         new(D.DiagnosticsPage, SettingsWords.LogEveryProgramLabel, SettingsWords.LogEveryProgramWords,
@@ -162,7 +167,7 @@ public static class Declared
 
     public static readonly NumberSetting EditorFontSize = new(s => s.CodeSize(), (s, v) => s with { EditorFontSize = v },
         AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.EditorPage, SettingsWords.EditorFontSizeLabel, SettingsWords.EditorFontSizeWords,
-            SettingsWords.EditorFontSizeNote),
+            SettingsWords.EditorFontSizeNote(MainMenu.PlaceOf("View/Active Editor", ActionTitles.ResetFontSize))),
         given: s => s.EditorFontSize is not null);
 
     public static readonly NumberSetting EditorLineSpacing = new(s => s.EditorLineSpacing, (s, v) => s with { EditorLineSpacing = v }, 0.8, 3, 0.1,
@@ -300,11 +305,11 @@ public static class Declared
 
     public static readonly ToggleSetting ReformatOnSave = new(s => s.ReformatOnSave, (s, v) => s with { ReformatOnSave = v },
         new(D.SavingPage, SettingsWords.ReformatOnSaveLabel, SettingsWords.ReformatOnSaveWords,
-            SettingsWords.ReformatOnSaveNote(SettingsDialog.PlaceOf(SettingsDialog.GDScriptCodeStylePage))));
+            SettingsWords.ReformatOnSaveNote(Saves, SavesAll, SettingsDialog.PlaceOf(SettingsDialog.GDScriptCodeStylePage))));
 
     public static readonly ToggleSetting OptimizeImportsOnSave = new(s => s.OptimizeImportsOnSave, (s, v) => s with { OptimizeImportsOnSave = v },
         new(D.SavingPage, SettingsWords.OptimizeImportsOnSaveLabel, SettingsWords.OptimizeImportsOnSaveWords,
-            SettingsWords.OptimizeImportsOnSaveNote));
+            SettingsWords.OptimizeImportsOnSaveNote(Saves, SavesAll)));
 
     public static readonly ToggleSetting EnsureFinalLineBreak = new(s => s.EnsureFinalLineBreak, (s, v) => s with { EnsureFinalLineBreak = v },
         new(D.SavingPage, SettingsWords.EnsureFinalLineBreakLabel, SettingsWords.EnsureFinalLineBreakWords,
@@ -467,7 +472,7 @@ public static class Declared
 
     public static readonly ToggleSetting GDScriptFormatOnSave = new(s => s.GDScriptFormatOnSave, (s, v) => s with { GDScriptFormatOnSave = v },
         new(D.GDScriptCodeStylePage, SettingsWords.GDScriptFormatOnSaveLabel, SettingsWords.GDScriptFormatOnSaveWords(SettingsWords.GDScriptWords),
-            SettingsWords.GDScriptFormatOnSaveNote));
+            SettingsWords.GDScriptFormatOnSaveNote(Saves, SavesAll)));
 
     public static readonly ChoiceSetting<Database.SqlKeywordCase> SqlKeywords = new(s => s.SqlKeywords, (s, v) => s with { SqlKeywords = v },
         Named<Database.SqlKeywordCase>(D.SqlKeywordCases),
@@ -685,7 +690,7 @@ public static class Declared
 
     public static readonly ToggleSetting EslintFixOnSave = new(s => s.EslintFixOnSave, (s, v) => s with { EslintFixOnSave = v },
         new(D.EslintPage, SettingsWords.EslintFixOnSaveLabel, SettingsWords.EslintFixOnSaveWords(SettingsWords.EslintWords),
-            SettingsWords.EslintFixOnSaveNote));
+            SettingsWords.EslintFixOnSaveNote(Saves, SavesAll)));
 
     public static readonly ChoiceSetting<ToolConfiguration> Prettier = new(s => s.Prettier, (s, v) => s with { Prettier = v });
 
@@ -694,7 +699,7 @@ public static class Declared
 
     public static readonly ToggleSetting PrettierOnSave = new(s => s.PrettierOnSave, (s, v) => s with { PrettierOnSave = v },
         new(D.PrettierPage, SettingsWords.PrettierOnSaveLabel, SettingsWords.PrettierOnSaveWords(SettingsWords.PrettierWords),
-            SettingsWords.PrettierOnSaveNote));
+            SettingsWords.PrettierOnSaveNote(Saves, SavesAll)));
 
     public static readonly ToggleSetting McpServer = new(s => s.McpServer, (s, v) => s with { McpServer = v },
         new(D.AgentsPage, SettingsWords.McpServerLabel, SettingsWords.McpWords,

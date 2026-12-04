@@ -243,12 +243,12 @@ public static class ContainerPlans
             {
                 if (its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } || string.Equals(its.GetValueOrDefault(MSBuildNames.SelfContained), "true", StringComparison.OrdinalIgnoreCase))
                 {
-                    unfit = its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? LaunchWords.FastModeOneRuntimeOf(configuration.Name, service.Name, project.Name, r)
-                        : LaunchWords.FastModeOneRuntime(configuration.Name, service.Name, project.Name);
+                    unfit = its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? LaunchWords.FastModeOneRuntimeOf(configuration.Name, service.Name, project.Name, r, RunConfigurations.Place)
+                        : LaunchWords.FastModeOneRuntime(configuration.Name, service.Name, project.Name, RunConfigurations.Place);
                 }
                 else if (stages is not null && (stage = stages.FastStage(its.GetValueOrDefault(CarriedProperties.DockerfileFastModeStage))?.Name) is null)
                 {
-                    unfit = LaunchWords.FastModeNoRuntimeStage(configuration.Name, service.Name);
+                    unfit = LaunchWords.FastModeNoRuntimeStage(configuration.Name, service.Name, RunConfigurations.Place);
                 }
                 // One marked Don't start is refused only when a start of it is asked, later in the run.
                 if (unfit is not null && action != ServiceStart.DontStart)
@@ -271,7 +271,7 @@ public static class ContainerPlans
         // up given no service would start them all, those marked Don't start among them.
         if (start.Count == 0 && (configuration.Services.Count > 0 || dontStarts))
         {
-            throw new LaunchException(LaunchWords.StartsNothing(configuration.Name));
+            throw new LaunchException(LaunchWords.StartsNothing(configuration.Name, RunConfigurations.Place));
         }
         List<string> touched = start.Count == 0 ? [.. model.Services.Select(s => s.Name)] : Needed(model, start);
         List<string> backing = [.. model.Services.Select(s => s.Name).Where(s => !dotnetNames.Contains(s))];

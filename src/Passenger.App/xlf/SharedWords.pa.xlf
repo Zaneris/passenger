@@ -147,7 +147,7 @@
       <trans-unit id="Copy">
         <source>Copy</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ ਕਰੋ</target>
-        <note>A button that copies words to the clipboard (each agent's setup in Settings › Agents).</note>
+        <note>A button that copies words to the clipboard (each agent's setup in Settings | Agents).</note>
       </trans-unit>
       <trans-unit id="CopyDone">
         <source>Copied</source>

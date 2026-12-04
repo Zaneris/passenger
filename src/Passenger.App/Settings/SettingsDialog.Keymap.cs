@@ -460,7 +460,7 @@ public sealed partial class SettingsDialog
     /// else Other.</summary>
     private Words Where(string id) => actions[id] switch
     {
-        { Menus.Count: > 0 } placed => SettingsWords.InMainMenu(placed.Menus[0].Path.Replace("/", " | ", StringComparison.Ordinal)),
+        { Menus.Count: > 0 } placed => PlacePath.Of(SettingsWords.MainMenu, [.. placed.Menus[0].Path.Split('/').Select(MainMenu.TitleOf)]),
         { InEditor: true } => SettingsWords.EditorActions,
         null when EditorActions.Gestures.Any(g => g.Id == id) => SettingsWords.EditorActions,
         _ => SettingsWords.OtherActions,

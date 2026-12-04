@@ -327,14 +327,14 @@ Suit le fichier choisi dans la fenêtre Commit ; épinglez l’onglet ou modifi
         <note>One more in a list of things a banner or a refusal says, after those before it.</note>
       </trans-unit>
       <trans-unit id="NotesShownAgain">
-        <source>Help | What's New shows these notes again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aide | Nouveautés affiche de nouveau ces notes.</target>
-        <note>Under the title of the release notes shown after an update.</note>
+        <source>{place} shows these notes again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} affiche de nouveau ces notes.</target>
+        <note>Under the title of the release notes shown after an update; {place} is where What's New is in the menus (Help | What's New).</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
-        <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les notes de {versions} suivent. Aide | Nouveautés affiche de nouveau ces notes.</target>
-        <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
+        <source>{versions} notes follow. {place} shows these notes again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les notes de {versions} suivent. {place} affiche de nouveau ces notes.</target>
+        <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's), {place} is where What's New is in the menus (Help | What's New).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">
         <source>{version}'s</source>

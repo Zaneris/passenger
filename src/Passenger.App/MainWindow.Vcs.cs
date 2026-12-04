@@ -1080,7 +1080,7 @@ public partial class MainWindow
         {
             WhyNot = context => NeedsFolder(context) ?? WhyNoCommitMessages(),
         });
-        // The Commit window's Group By › Directory: its files under their folders, else listed flat.
+        // The Commit window's Group By | Directory: its files under their folders, else listed flat.
         actions.Add(new IdeAction(AppActions.GroupByDirectory, ActionTitles.GroupByDirectory, ActionGroups.Git, _ => session.Vcs.GroupsByDirectory = !session.Vcs.GroupsByDirectory)
         {
             WhyNot = NeedsRepository,

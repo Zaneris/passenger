@@ -18,7 +18,7 @@ public static partial class Refusals
     public static Words ZoomedAsFarAsItGoes(bool up) => up ? WindowAsLargeAsItGoes : WindowAsSmallAsItGoes;
 
     /// <summary>Closed tool windows keep their stripe icons or tabs, so Close is Hide.</summary>
-    public static Words ClosedKeepIcons => ClosedKeepIconsAt(SettingsDialog.PlaceOf(SettingsDialog.LayoutPage));
+    public static Words ClosedKeepIcons => ClosedKeepIconsAt(SettingsDialog.PlaceOf(SettingsDialog.LayoutPage, SettingsWords.ClosedToolWindowsLabel));
 
     /// <summary>A regex stopped at its time limit, wherever that cuts an answer short (<see cref="TextSearch.RegexStopped"/>).</summary>
     public static Words RegexStopped => TextSearch.RegexStopped;
@@ -164,7 +164,19 @@ public static partial class Refusals
 
     /// <summary>An agent's Add or Remove the passenger-ide Command, or its input answering the person's question of it: the
     /// person's shell is theirs to change.</summary>
-    public static Words CommandIsThePersons => CommandIsThePersonsOf(PassengerCommand.Name);
+    public static Words CommandIsThePersons => CommandIsThePersonsOf(PassengerCommand.Name, PassengerCommand.AddPlace, PassengerCommand.RemovePlace);
+
+    /// <summary>An agent's own Passenger installs nothing: Install .NET SDK is the person's, in the banner or the Tools menu.</summary>
+    public static Words AgentInstalls => AgentInstallsAt(MainMenu.PlaceOf("Tools", ActionTitles.InstallDotnetSdk));
+
+    /// <summary>The person's shell PATH is theirs: Add .NET to the Shell's PATH is the person's, in the banner or the Tools menu.</summary>
+    public static Words AgentChangesPath => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.AddDotnetToPath));
+
+    /// <summary>A remote's branch, which Git's Fetch brings up to date where Update brings a local branch.</summary>
+    public static Words FetchedNotUpdated(string branch) => FetchedNotUpdatedBy(branch, MainMenu.PlaceOf("Git", ActionTitles.Fetch));
+
+    /// <summary>Continuous testing is off, which the Tests menu's Continuous Testing turns on.</summary>
+    public static Words ContinuousTestingOff => ContinuousTestingOffAt(MainMenu.PlaceOf("Tests", ActionTitles.ContinuousTesting));
 
     /// <summary>Add or Remove the passenger-ide Command where Passenger's installer makes the command (Windows) or
     /// install.sh does (Linux); null on macOS, where the person does.</summary>

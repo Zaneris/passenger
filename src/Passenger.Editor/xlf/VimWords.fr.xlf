@@ -48,9 +48,9 @@
         <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
       </trans-unit>
       <trans-unit id="OptionIsSetting">
-        <source>{option} is Passenger's {setting} (Settings | Editor)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{option} est le paramètre « {setting} » de Passenger (Paramètres | Éditeur)</target>
-        <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</note>
+        <source>{option} is Passenger's {setting} ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{option} est le paramètre « {setting} » de Passenger ({place})</target>
+        <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label, {place} its page (Settings | Editor).</note>
       </trans-unit>
       <trans-unit id="HighlightedBeforeStop">
         <source>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</source>
@@ -135,37 +135,47 @@
       <trans-unit id="RowLineNumbers">
         <source>Show line numbers</source>
         <target state="translated" state-qualifier="leveraged-mt">Afficher les numéros de ligne</target>
-        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
       </trans-unit>
       <trans-unit id="RowSoftWrap">
         <source>Soft-wrap these files</source>
         <target state="translated" state-qualifier="leveraged-mt">Retour automatique à la ligne pour ces fichiers</target>
-        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
       </trans-unit>
       <trans-unit id="RowWhitespaces">
         <source>Show whitespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">Afficher les espaces blancs</target>
-        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
+      </trans-unit>
+      <trans-unit id="SettingsWindow">
+        <source>Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paramètres</target>
+        <note>Settings' own title, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="EditorPage">
+        <source>Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Éditeur</target>
+        <note>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
       </trans-unit>
       <trans-unit id="CtrlRDoes">
         <source>Redo</source>
         <target state="translated" state-qualifier="leveraged-mt">Rétablir</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlVDoes">
         <source>Visual block mode</source>
         <target state="translated" state-qualifier="leveraged-mt">Mode bloc visuel</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlODoes">
         <source>Back to the place before</source>
         <target state="translated" state-qualifier="leveraged-mt">Retour à l’emplacement précédent</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
       </trans-unit>
       <trans-unit id="CtrlIDoes">
         <source>On to the place after</source>
         <target state="translated" state-qualifier="leveraged-mt">Aller à l’emplacement suivant</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
       </trans-unit>
       <trans-unit id="NoPreviousCommandLine">
         <source>E30: No previous command line</source>

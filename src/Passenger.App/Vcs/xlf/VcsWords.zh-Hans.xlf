@@ -1763,9 +1763,9 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
-        <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">立即提取其分支：它们会显示在 Git 日志分支中的“远程 | {name}”下，你的内容不会有任何更改。</target>
-        <note>Add Remote's preview, fetching.</note>
+        <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">立即提取其分支：它们会显示在 Git 日志分支中的“{place}”下，你的内容不会有任何更改。</target>
+        <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
         <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
@@ -2083,9 +2083,9 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>New Tag's check box with no key set up.</note>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
-        <source>No key is set up to sign with: Git | {setUp} sets one up</source>
-        <target state="translated" state-qualifier="leveraged-mt">未设置用于签名的密钥：“Git | {setUp}”可设置一个</target>
-        <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
+        <source>No key is set up to sign with: {place} sets one up</source>
+        <target state="translated" state-qualifier="leveraged-mt">未设置用于签名的密钥：“{place}”可设置一个</target>
+        <note>Why New Tag's Sign is greyed; {place} is where the action that sets one up is in the menus (Git | Commit Signing).</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">
         <source>Keep it in this repository</source>

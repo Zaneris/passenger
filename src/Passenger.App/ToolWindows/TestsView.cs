@@ -242,7 +242,7 @@ public sealed class TestsView : DockPanel
     /// <summary>Continuous Testing's toggle, which turns it on and off.</summary>
     public ToggleButton ContinuousToggle => continuous;
 
-    /// <summary>The toggle asks to turn continuous testing on or off, as Tests › Continuous Testing does.</summary>
+    /// <summary>The toggle asks to turn continuous testing on or off, as Tests | Continuous Testing does.</summary>
     public event EventHandler? ContinuousRequested;
 
     /// <summary>Shows how continuous testing stands on its toggle: pressed while it is on, a ring turning round it while a

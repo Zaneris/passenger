@@ -166,7 +166,7 @@ public sealed class GodotPageViewer
         Section(GodotWording.InputMapSection, [.. facts.Actions.Count == 0 ? [Empty(GodotWording.NoInputActions)] : facts.Actions.SelectMany(a => Action(facts.Folder, project, a)),
             .. ActionMaking(facts)]);
 
-        Section(GodotWording.ExportPresetsSection, facts.Presets.Count == 0 ? [Empty(GodotWording.NoExportPresets(GodotExports.FileName))]
+        Section(GodotWording.ExportPresetsSection, facts.Presets.Count == 0 ? [Empty(GodotWording.NoExportPresets(GodotExports.FileName, GodotEditorPlaces.Export))]
             : [.. facts.Presets.Select(p => Row(Link(p.Preset.Name, () => pages.GoTo(presets, p.Preset.Line)),
                 Muted(p.Preset.ExportPath is { } path ? GodotWording.PresetAt(p.Preset.Platform, path, Templates(p)) : GodotWording.Preset(p.Preset.Platform, Templates(p))),
                 Link(ExportWords, () => pages.Export(facts.Folder, p.Preset.Name))))]);

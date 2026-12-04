@@ -763,9 +763,9 @@
         <note>A Run or Debug console's line for an app's failed binding: {place} its XAML place as a compiler's message begins (empty where it has none), {binding} the control's property, {path} the binding's path, {message} the framework's own message, and how many times it failed when more than once.</note>
       </trans-unit>
       <trans-unit id="BindingErrorsUntold">
-        <source>binding errors past the first {count, number} failed bindings are counted, not listed: Problems' Bindings says how many</source>
-        <target state="translated" state-qualifier="leveraged-mt">os erros de associação após as primeiras {count, number} associações com falha são contados, não listados: a guia Associações de Problemas informa quantos são</target>
-        <note>A Run or Debug console's line once an app counts failed bindings past those it lists.</note>
+        <source>binding errors past the first {count, number} failed bindings are counted, not listed: {place} says how many</source>
+        <target state="translated" state-qualifier="leveraged-mt">os erros de associação após as primeiras {count, number} associações com falha são contados, não listados: {place} informa quantos são</target>
+        <note>A Run or Debug console's line once an app counts failed bindings past those it lists; {place} is the Problems window's Bindings tab (Problems | Bindings).</note>
       </trans-unit>
       <trans-unit id="BindingStopLine">
         <source>{place}paused on a binding error: {why}</source>

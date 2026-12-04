@@ -21,7 +21,7 @@ public static class PageBrowsers
     public static Words SettingPlace => SettingsDialog.PlaceOf(SettingsDialog.RunPage, Row);
 
     /// <summary>Where a run configuration names its own, in words.</summary>
-    public static Words ConfigurationPlace(string configuration) => LaunchWords.ConfigurationPlace(configuration, Row);
+    public static Words ConfigurationPlace(string configuration) => PlacePath.Of(RunConfigurations.Place, Words.Verbatim(configuration), Row);
 
     /// <summary>What a browser row left empty says: the system's own opens the page.</summary>
     public static Words SystemDefault => LaunchWords.SystemDefaultBrowser;

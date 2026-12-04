@@ -118,6 +118,12 @@ public static class MainMenu
 
     private static string Name(string path) => path[(path.LastIndexOf('/') + 1)..];
 
+    /// <summary>An item of the main menu as a message sends a person to it, by its menu's path as the actions' places name
+    /// it ("View/Active Editor") and its own title, without the "…" that says it asks more: View | Active Editor | Reset
+    /// Font Size, Run | Edit Configurations.</summary>
+    public static Words PlaceOf(string path, Words item) =>
+        PlacePath.Of(TitleOf(path.Split('/')[0]), [.. path.Split('/').Skip(1).Select(TitleOf), item.TrimmedEnd('…')]);
+
     /// <summary>A menu's or submenu's name, as <see cref="MenuEntry.Title"/> and the actions' places name it, in the words
     /// the person reads (MenuTitles); a name of none of the menus as written.</summary>
     public static Words TitleOf(string name) => name switch

@@ -166,7 +166,7 @@ public sealed class CommitFolder(string key, string name, int depth, IReadOnlyLi
 /// for whether it goes in (changes are in and new files out until chosen), and files in conflict above them under Merge
 /// Conflicts, with its Resolve link and no box; Amend, Sign-off (kept for the folder) and whether this commit is signed
 /// and with which key (git's config, turned on or off for one commit; Commit Signing… sets it up) and the message history,
-/// then the message (a merge's own message while one is under way); Commit and Commit and Push. Group By › Directory lists each group's files
+/// then the message (a merge's own message while one is under way); Commit and Commit and Push. Group By | Directory lists each group's files
 /// under their folders, each folder with a box for every file under it. Double-click opens a file's diff, or a
 /// conflicted file's merge; Rollback puts the chosen ones back. In a folder of no repository it shows its empty state
 /// alone.</summary>

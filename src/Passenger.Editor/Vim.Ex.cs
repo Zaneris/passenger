@@ -873,7 +873,7 @@ public sealed partial class Vim
                 return Said(name is "sw" or "shiftwidth" or "ts" or "tabstop" or "et" or "expandtab" or "sts" or "softtabstop" or "ai" or "autoindent"
                     ? VimWords.OptionIsIndent(name)
                     : SettingOf(name) is { } setting
-                        ? VimWords.OptionIsSetting(name, setting)
+                        ? VimWords.OptionIsSetting(name, setting, PlacePath.Of(VimWords.SettingsWindow, VimWords.EditorPage))
                         : VimWords.UnknownOption(name));
             }
             bool now = option.Get(Options);

@@ -506,27 +506,27 @@
   </data>
   <data name="ResumeVerb" xml:space="preserve">
     <value>resume</value>
-    <comment>Run › Resume, as 'Could not {action}' says it.</comment>
+    <comment>Run | Resume, as 'Could not {action}' says it.</comment>
   </data>
   <data name="StepOverVerb" xml:space="preserve">
     <value>step over</value>
-    <comment>Run › Step Over, as 'Could not {action}' says it.</comment>
+    <comment>Run | Step Over, as 'Could not {action}' says it.</comment>
   </data>
   <data name="StepIntoVerb" xml:space="preserve">
     <value>step into</value>
-    <comment>Run › Step Into, as 'Could not {action}' says it.</comment>
+    <comment>Run | Step Into, as 'Could not {action}' says it.</comment>
   </data>
   <data name="StepOutVerb" xml:space="preserve">
     <value>step out</value>
-    <comment>Run › Step Out, as 'Could not {action}' says it.</comment>
+    <comment>Run | Step Out, as 'Could not {action}' says it.</comment>
   </data>
   <data name="RunToCursorVerb" xml:space="preserve">
     <value>run to the cursor</value>
-    <comment>Run › Run to Cursor, as 'Could not {action}' says it.</comment>
+    <comment>Run | Run to Cursor, as 'Could not {action}' says it.</comment>
   </data>
   <data name="SmartStepIntoVerb" xml:space="preserve">
     <value>smart step into</value>
-    <comment>Run › Smart Step Into, as 'Could not {action}' says it.</comment>
+    <comment>Run | Smart Step Into, as 'Could not {action}' says it.</comment>
   </data>
   <data name="GoingOnFromLiveStop" xml:space="preserve">
     <value>Going on from the live stop at {place}, not from the past stop shown</value>
@@ -758,7 +758,7 @@
   </data>
   <data name="BreakpointMuted" xml:space="preserve">
     <value>{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</value>
-    <comment>A breakpoint's hover: Run › Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</comment>
+    <comment>A breakpoint's hover: Run | Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</comment>
   </data>
   <data name="BreakpointSet" xml:space="preserve">
     <value>{kind}: it binds as the program is debugged</value>
@@ -970,15 +970,15 @@
   </data>
   <data name="AllProcesses" xml:space="preserve">
     <value>All Processes</value>
-    <comment>Attach to Process › Show Processes Running…: every place.</comment>
+    <comment>Attach to Process | Show Processes Running…: every place.</comment>
   </data>
   <data name="ThisMachineChoice" xml:space="preserve">
     <value>This Machine</value>
-    <comment>Attach to Process › Show Processes Running…: this machine alone.</comment>
+    <comment>Attach to Process | Show Processes Running…: this machine alone.</comment>
   </data>
   <data name="AllContainers" xml:space="preserve">
     <value>All Containers</value>
-    <comment>Attach to Process › Show Processes Running…: every container.</comment>
+    <comment>Attach to Process | Show Processes Running…: every container.</comment>
   </data>
   <data name="OpenInEditor" xml:space="preserve">
     <value>Open in Editor</value>

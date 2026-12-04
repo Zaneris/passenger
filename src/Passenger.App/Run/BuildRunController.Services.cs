@@ -305,7 +305,7 @@ public sealed partial class BuildRunController
         {
             return (null, name is null ? LaunchWords.NoServiceChosen(run.Name)
                 // One of its compose files whose project nothing named: the person names it, as a copy of the configuration keeps.
-                : run is ContainerRun { Plan.Backing: var backing } && backing.Contains(name) ? LaunchWords.ServiceOfNoProject(name, run.Name)
+                : run is ContainerRun { Plan.Backing: var backing } && backing.Contains(name) ? LaunchWords.ServiceOfNoProject(name, run.Name, RunConfigurations.Place)
                 : LaunchWords.NotDotnetService(name, run.Name));
         }
         // One it left unstarted is acted on too: its Debug, Run and Profile start it later.

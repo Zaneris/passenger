@@ -5,7 +5,7 @@
       <trans-unit id="Language">
         <source>Language</source>
         <target state="translated" state-qualifier="leveraged-mt">语言</target>
-        <note>Settings › General: the label of the row choosing the language Passenger's words are in.</note>
+        <note>Settings | General: the label of the row choosing the language Passenger's words are in.</note>
       </trans-unit>
       <trans-unit id="LanguageWords">
         <source>language languages translation translated locale localization localisation english system words menus</source>
@@ -15,27 +15,27 @@
       <trans-unit id="LanguageNote">
         <source>The language of Passenger's words: menus, tool windows, dialogs, Settings and what the window says. System follows your system's preferred languages to the first Passenger has, else English. The languages besides English were translated by machine: CONTRIBUTING.md says how to make them better. Words already written in a console or a log keep the language they were written in.{os, select, mac { macOS's own words in Passenger's windows, its Open and Save panels and the items it adds to menus, take a language chosen here at Passenger's next start.} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 界面文字的语言：菜单、工具窗口、对话框、设置以及窗口显示的内容。“系统”按系统首选语言的顺序，选用 Passenger 具备的第一种，否则使用英语。英语以外的语言均由机器翻译：CONTRIBUTING.md 说明了如何改进它们。已写入控制台或日志的文字保留写入时的语言。{os, select, mac {Passenger 窗口中 macOS 自身的文字（其“打开”和“存储”面板以及它添加到菜单中的项目）将在 Passenger 下次启动时采用此处选择的语言。} other {}}</target>
-        <note>Settings › General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</note>
+        <note>Settings | General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</note>
       </trans-unit>
       <trans-unit id="LanguageSystem">
         <source>System ({language})</source>
         <target state="translated" state-qualifier="leveraged-mt">系统（{language}）</target>
-        <note>Settings › General › Language: the choice that follows the system, naming the language it comes to in that language's own name.</note>
+        <note>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</note>
       </trans-unit>
       <trans-unit id="LanguageName">
         <source>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} pa {Punjabi} pt {Brazilian Portuguese} zh_Hans {Simplified Chinese} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{language, select, en {英语} de {德语} es {西班牙语} fr {法语} hi {印地语} it {意大利语} pa {旁遮普语} pt {巴西葡萄牙语} zh_Hans {简体中文} other {}}</target>
-        <note>Settings › General › Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
+        <note>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
       </trans-unit>
       <trans-unit id="LanguageNamedInBoth">
         <source>{own} — {yours}</source>
         <target state="translated" state-qualifier="leveraged-mt">{own} — {yours}</target>
-        <note>Settings › General › Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
+        <note>Settings | General | Language: a choice of language named in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
       </trans-unit>
       <trans-unit id="LanguageNoFont">
         <source>No installed font draws {language}: {install}, then start Passenger again</source>
         <target state="translated" state-qualifier="leveraged-mt">没有已安装的字体能显示{language}：{install}，然后重新启动 Passenger</target>
-        <note>Settings › General › Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
+        <note>Settings | General | Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="LanguageFellBack">
         <source>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</source>
@@ -60,7 +60,7 @@
       <trans-unit id="ChooseLanguageIn">
         <source>choose a language in {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">在 {place} 中选择语言</target>
-        <note>The status bar: what a click on words about the language Passenger is read in does, {place} Settings › General › Language.</note>
+        <note>The status bar: what a click on words about the language Passenger is read in does, {place} Settings | General | Language.</note>
       </trans-unit>
       <trans-unit id="NoteThenOver">
         <source>{note} {over}</source>
@@ -138,9 +138,9 @@
         <note>Settings row label: ClosedToolWindows.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsNote">
-        <source>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from View | Tool Windows, Find Action or its keys. Hide always keeps it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">通过 × 关闭的工具窗口是在侧边栏上保留其图标（使用“带标题的选项卡”时保留其选项卡），还是移除，直到通过“视图 | 工具窗口”、“查找操作”或其快捷键再次打开。“隐藏”始终会保留它。</target>
-        <note>Settings row note: ClosedToolWindows.</note>
+        <source>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from {place}, Find Action or its keys. Hide always keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">通过 × 关闭的工具窗口是在侧边栏上保留其图标（使用“带标题的选项卡”时保留其选项卡），还是移除，直到通过“{place}”、“查找操作”或其快捷键再次打开。“隐藏”始终会保留它。</target>
+        <note>Settings row note: ClosedToolWindows; {place} is the menu that opens a tool window (View | Tool Windows).</note>
       </trans-unit>
       <trans-unit id="WideLayoutLabel">
         <source>Wide layout</source>
@@ -278,9 +278,9 @@
         <note>Settings row label: EditorFontSize.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeNote">
-        <source>The code's size in points. Until you set one, the theme's size, else 13; View | Active Editor | Reset Font Size goes back to it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">代码的字号（磅）。在你设置之前使用主题的字号，否则为 13；“视图 | 活动编辑器 | 重置字号”会恢复为该字号。</target>
-        <note>Settings row note: EditorFontSize.</note>
+        <source>The code's size in points. Until you set one, the theme's size, else 13; {place} goes back to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码的字号（磅）。在你设置之前使用主题的字号，否则为 13；“{place}”会恢复为该字号。</target>
+        <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
@@ -478,9 +478,9 @@
         <note>Settings row label: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveNote">
-        <source>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先移除已更改 C# 文件中未使用的 using 并对其余的排序（与“优化导入”相同），然后再执行“保存时重新格式化”；自动保存从不这样做。</target>
-        <note>Settings row note: OptimizeImportsOnSave.</note>
+        <source>{save} and {saveAll} first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先移除已更改 C# 文件中未使用的 using 并对其余的排序（与“优化导入”相同），然后再执行“保存时重新格式化”；自动保存从不这样做。</target>
+        <note>Settings row note: OptimizeImportsOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
         <source>C# formatter</source>
@@ -693,9 +693,9 @@
         <note>Settings row label: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveNote">
-        <source>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先重新格式化每个已更改的脚本（与“重新格式化代码”相同），作为一次可撤消的编辑。自动保存从不这样做。</target>
-        <note>Settings row note: GDScriptFormatOnSave.</note>
+        <source>{save} and {saveAll} reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先重新格式化每个已更改的脚本（与“重新格式化代码”相同），作为一次可撤消的编辑。自动保存从不这样做。</target>
+        <note>Settings row note: GDScriptFormatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLabel">
         <source>Keyword case</source>
@@ -858,9 +858,9 @@
         <note>Settings row label: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="EslintFixOnSaveNote">
-        <source>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先修复 ESLint 能在其检查的每个文件中修复的问题。</target>
-        <note>Settings row note: EslintFixOnSave.</note>
+        <source>{save} and {saveAll} fix what ESLint can fix in each file it checks first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先修复 ESLint 能在其检查的每个文件中修复的问题。</target>
+        <note>Settings row note: EslintFixOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatLabel">
         <source>Run on 'Reformat Code' action</source>
@@ -873,9 +873,9 @@
         <note>Settings row label: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnSaveNote">
-        <source>File | Save and File | Save All format each file the glob covers with Prettier first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先用 Prettier 格式化 glob 匹配的每个文件。</target>
-        <note>Settings row note: PrettierOnSave.</note>
+        <source>{save} and {saveAll} format each file the glob covers with Prettier first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先用 Prettier 格式化 glob 匹配的每个文件。</target>
+        <note>Settings row note: PrettierOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasLabel">
         <source>Allow downloading JSON Schemas from remote sources</source>
@@ -1043,9 +1043,9 @@
         <note>Settings row label: TraceProtocols.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
-        <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="translated" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“帮助 | 在 {fileManager} 中显示日志”）中的 lsp.log、dap.log 和 vstest.log，每个代理的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
-        <note>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
+        <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder ({place}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
+        <target state="translated" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“{place}”）中的 lsp.log、dap.log 和 vstest.log，每个代理的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
+        <note>Settings row note: TraceProtocols; {place} is where the action that shows the logs is in the menus (Help | Show Log in Finder).</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
         <source>Log every program started</source>
@@ -1128,9 +1128,9 @@
         <note>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNote">
-        <source>Whether Passenger asks you before it quits ({os, select, mac {Quit Passenger} other {File | Exit}} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 是在退出（{os, select, mac {“退出 Passenger”} other {“文件 | 退出”}}或关闭其最后一个窗口）前询问你，还是在关闭其任一窗口前询问。问题中的“不再询问”会将此项改回“从不”。</target>
-        <note>Settings row note: ConfirmBeforeClosing; the menu item that quits on macOS, or on Windows and Linux.</note>
+        <source>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 是在退出（{quit}或关闭其最后一个窗口）前询问你，还是在关闭其任一窗口前询问。问题中的“不再询问”会将此项改回“从不”。</target>
+        <note>Settings row note: ConfirmBeforeClosing; {quit} is the menu item that quits (Quit Passenger on macOS) or where it is (File | Exit elsewhere).</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickNote">
         <source>A plain click on a file's row opens it, the keys staying in the Explorer. Off, a double-click or {key} opens it. Its options menu turns this on and off too.</source>
@@ -1163,9 +1163,9 @@
         <note>The mouse wheel, as a gesture's words name it beside the keys held with it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
-        <source>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先重新格式化每个已更改的文件（与“重新格式化代码”相同），作为一次可撤消的编辑；自动保存从不这样做。文件夹指定了 Oxfmt 或 Biome 的 Web 文件由其排版；否则，Prettier 的“保存时运行”所涵盖的文件只由 Prettier 排版；GDScript 自己的“保存时重新格式化”（{page}）只对脚本开启此功能。</target>
-        <note>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</note>
+        <source>{save} and {saveAll} reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先重新格式化每个已更改的文件（与“重新格式化代码”相同），作为一次可撤消的编辑；自动保存从不这样做。文件夹指定了 Oxfmt 或 Biome 的 Web 文件由其排版；否则，Prettier 的“保存时运行”所涵盖的文件只由 Prettier 排版；GDScript 自己的“保存时重新格式化”（{page}）只对脚本开启此功能。</target>
+        <note>Settings row note: ReformatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All), {page} is GDScript's code style page.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
         <source>Attribute ordering rule groups</source>
@@ -1255,27 +1255,27 @@
       <trans-unit id="VimSide">
         <source>Vim mode: {does}</source>
         <target state="translated" state-qualifier="leveraged-mt">Vim 模式：{does}</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: the choice that leaves a key to Vim mode, saying what Vim mode does with it.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: the choice that leaves a key to Vim mode, saying what Vim mode does with it.</note>
       </trans-unit>
       <trans-unit id="KeymapSide">
         <source>Keymap: {does}</source>
         <target state="translated" state-qualifier="leveraged-mt">键盘映射：{does}</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: the choice that gives a key to the keymap, saying what the keymap does with it.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, saying what the keymap does with it.</note>
       </trans-unit>
       <trans-unit id="KeymapSideAlone">
         <source>Keymap</source>
         <target state="translated" state-qualifier="leveraged-mt">键盘映射</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: the choice that gives a key to the keymap, where what the keymap does is not said.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, where what the keymap does is not said.</note>
       </trans-unit>
       <trans-unit id="KeymapChordsItBegins">
         <source>the chords it begins</source>
         <target state="translated" state-qualifier="leveraged-mt">以它开头的组合键</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what the keymap does with a key that begins chords, after 'Keymap: '.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key that begins chords, after 'Keymap: '.</note>
       </trans-unit>
       <trans-unit id="KeymapNothing">
         <source>nothing</source>
         <target state="translated" state-qualifier="leveraged-mt">无</target>
-        <note>Settings › Typing › Vim mode's Ctrl keys: what the keymap does with a key it binds to nothing, after 'Keymap: '.</note>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key it binds to nothing, after 'Keymap: '.</note>
       </trans-unit>
       <trans-unit id="ProgramNamesNone">
         <source>This names no program to start: the program's path comes first, its arguments after it</source>
@@ -1305,7 +1305,7 @@
       <trans-unit id="NotFound">
         <source>Not found</source>
         <target state="translated" state-qualifier="leveraged-mt">未找到</target>
-        <note>Settings › Godot › Godot executable: what the empty box shows where no Godot is found.</note>
+        <note>Settings | Godot | Godot executable: what the empty box shows where no Godot is found.</note>
       </trans-unit>
       <trans-unit id="FollowSystemContrastWords">
         <source>high contrast accessibility increase contrast contrast themes low vision aaa colour color blind windows macos gnome</source>
@@ -2015,222 +2015,222 @@
       <trans-unit id="ThemeSystemChoice">
         <source>System</source>
         <target state="translated" state-qualifier="leveraged-mt">系统</target>
-        <note>Settings › Dark or light: the name of the choice System.</note>
+        <note>Settings | Dark or light: the name of the choice System.</note>
       </trans-unit>
       <trans-unit id="ThemeDarkChoice">
         <source>Dark</source>
         <target state="translated" state-qualifier="leveraged-mt">深色</target>
-        <note>Settings › Dark or light: the name of the choice Dark.</note>
+        <note>Settings | Dark or light: the name of the choice Dark.</note>
       </trans-unit>
       <trans-unit id="ThemeLightChoice">
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">浅色</target>
-        <note>Settings › Dark or light: the name of the choice Light.</note>
+        <note>Settings | Dark or light: the name of the choice Light.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>
         <target state="translated" state-qualifier="leveraged-mt">顶部</target>
-        <note>Settings › Editor tabs: the name of the choice Top.</note>
+        <note>Settings | Editor tabs: the name of the choice Top.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLeftChoice">
         <source>Left</source>
         <target state="translated" state-qualifier="leveraged-mt">左侧</target>
-        <note>Settings › Editor tabs: the name of the choice Left.</note>
+        <note>Settings | Editor tabs: the name of the choice Left.</note>
       </trans-unit>
       <trans-unit id="EditorTabsRightChoice">
         <source>Right</source>
         <target state="translated" state-qualifier="leveraged-mt">右侧</target>
-        <note>Settings › Editor tabs: the name of the choice Right.</note>
+        <note>Settings | Editor tabs: the name of the choice Right.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookStripeIconsChoice">
         <source>Stripe icons</source>
         <target state="translated" state-qualifier="leveraged-mt">侧边栏图标</target>
-        <note>Settings › Tool windows: the name of the choice StripeIcons.</note>
+        <note>Settings | Tool windows: the name of the choice StripeIcons.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookTitledTabsChoice">
         <source>Titled tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">带标题的选项卡</target>
-        <note>Settings › Tool windows: the name of the choice TitledTabs.</note>
+        <note>Settings | Tool windows: the name of the choice TitledTabs.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsKeepIconsChoice">
         <source>Keep their icons or tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">保留其图标或选项卡</target>
-        <note>Settings › Closed tool windows: the name of the choice KeepIcons.</note>
+        <note>Settings | Closed tool windows: the name of the choice KeepIcons.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsLeaveStripeChoice">
         <source>Leave until opened again</source>
         <target state="translated" state-qualifier="leveraged-mt">移除，直到再次打开</target>
-        <note>Settings › Closed tool windows: the name of the choice LeaveStripe.</note>
+        <note>Settings | Closed tool windows: the name of the choice LeaveStripe.</note>
       </trans-unit>
       <trans-unit id="WideLayoutOnceWideChoice">
         <source>Once the window is wide</source>
         <target state="translated" state-qualifier="leveraged-mt">窗口较宽时</target>
-        <note>Settings › Wide layout: the name of the choice OnceWide.</note>
+        <note>Settings | Wide layout: the name of the choice OnceWide.</note>
       </trans-unit>
       <trans-unit id="WideLayoutAlwaysChoice">
         <source>Always</source>
         <target state="translated" state-qualifier="leveraged-mt">始终</target>
-        <note>Settings › Wide layout: the name of the choice Always.</note>
+        <note>Settings | Wide layout: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNeverChoice">
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">从不</target>
-        <note>Settings › Wide layout: the name of the choice Never.</note>
+        <note>Settings | Wide layout: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="FindResultsPopupChoice">
         <source>In its popup</source>
         <target state="translated" state-qualifier="leveraged-mt">在其弹出窗口中</target>
-        <note>Settings › Find in Files results: the name of the choice Popup.</note>
+        <note>Settings | Find in Files results: the name of the choice Popup.</note>
       </trans-unit>
       <trans-unit id="FindResultsFindWindowChoice">
         <source>Kept in the Find window</source>
         <target state="translated" state-qualifier="leveraged-mt">保留在“查找”窗口中</target>
-        <note>Settings › Find in Files results: the name of the choice FindWindow.</note>
+        <note>Settings | Find in Files results: the name of the choice FindWindow.</note>
       </trans-unit>
       <trans-unit id="StatePaletteThemeChoice">
         <source>The theme's own</source>
         <target state="translated" state-qualifier="leveraged-mt">主题自带</target>
-        <note>Settings › Colours of states: the name of the choice Theme.</note>
+        <note>Settings | Colours of states: the name of the choice Theme.</note>
       </trans-unit>
       <trans-unit id="StatePaletteColourBlindSafeChoice">
         <source>Color-blind safe</source>
         <target state="translated" state-qualifier="leveraged-mt">色盲友好</target>
-        <note>Settings › Colours of states: the name of the choice ColourBlindSafe.</note>
+        <note>Settings | Colours of states: the name of the choice ColourBlindSafe.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWithScreenReaderChoice">
         <source>While a screen reader runs</source>
         <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器运行时</target>
-        <note>Settings › Play sound cues: the name of the choice WithScreenReader.</note>
+        <note>Settings | Play sound cues: the name of the choice WithScreenReader.</note>
       </trans-unit>
       <trans-unit id="SoundCuesAlwaysChoice">
         <source>Always</source>
         <target state="translated" state-qualifier="leveraged-mt">始终</target>
-        <note>Settings › Play sound cues: the name of the choice Always.</note>
+        <note>Settings | Play sound cues: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNeverChoice">
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">从不</target>
-        <note>Settings › Play sound cues: the name of the choice Never.</note>
+        <note>Settings | Play sound cues: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">从不</target>
-        <note>Settings › Confirm before closing: the name of the choice Never.</note>
+        <note>Settings | Confirm before closing: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWhenQuittingChoice">
         <source>When quitting</source>
         <target state="translated" state-qualifier="leveraged-mt">退出时</target>
-        <note>Settings › Confirm before closing: the name of the choice WhenQuitting.</note>
+        <note>Settings | Confirm before closing: the name of the choice WhenQuitting.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingEveryWindowChoice">
         <source>Every window</source>
         <target state="translated" state-qualifier="leveraged-mt">每个窗口</target>
-        <note>Settings › Confirm before closing: the name of the choice EveryWindow.</note>
+        <note>Settings | Confirm before closing: the name of the choice EveryWindow.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterPassengerChoice">
         <source>Passenger's own</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 自带</target>
-        <note>Settings › C# formatter: the name of the choice Passenger.</note>
+        <note>Settings | C# formatter: the name of the choice Passenger.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterDotnetFormatChoice">
         <source>dotnet format</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet format</target>
-        <note>Settings › C# formatter: the name of the choice DotnetFormat.</note>
+        <note>Settings | C# formatter: the name of the choice DotnetFormat.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsComeForwardChoice">
         <source>Bring Passenger to the front</source>
         <target state="translated" state-qualifier="leveraged-mt">将 Passenger 置于前台</target>
-        <note>Settings › When the debugger stops: the name of the choice ComeForward.</note>
+        <note>Settings | When the debugger stops: the name of the choice ComeForward.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsAskForAttentionChoice">
         <source>Ask for attention</source>
         <target state="translated" state-qualifier="leveraged-mt">请求注意</target>
-        <note>Settings › When the debugger stops: the name of the choice AskForAttention.</note>
+        <note>Settings | When the debugger stops: the name of the choice AskForAttention.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNothingChoice">
         <source>Nothing</source>
         <target state="translated" state-qualifier="leveraged-mt">无操作</target>
-        <note>Settings › When the debugger stops: the name of the choice Nothing.</note>
+        <note>Settings | When the debugger stops: the name of the choice Nothing.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeFromLockfileChoice">
         <source>As the folder's lockfile says</source>
         <target state="translated" state-qualifier="leveraged-mt">按文件夹的锁文件</target>
-        <note>Settings › Runtime: the name of the choice FromLockfile.</note>
+        <note>Settings | Runtime: the name of the choice FromLockfile.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeNodeChoice">
         <source>Node.js</source>
         <target state="translated" state-qualifier="leveraged-mt">Node.js</target>
-        <note>Settings › Runtime: the name of the choice Node.</note>
+        <note>Settings | Runtime: the name of the choice Node.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeBunChoice">
         <source>Bun</source>
         <target state="translated" state-qualifier="leveraged-mt">Bun</target>
-        <note>Settings › Runtime: the name of the choice Bun.</note>
+        <note>Settings | Runtime: the name of the choice Bun.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeDenoChoice">
         <source>Deno</source>
         <target state="translated" state-qualifier="leveraged-mt">Deno</target>
-        <note>Settings › Runtime: the name of the choice Deno.</note>
+        <note>Settings | Runtime: the name of the choice Deno.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineAutomaticChoice">
         <source>Docker's CLI, else WSL Containers</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker 的 CLI，否则 WSL Containers</target>
-        <note>Settings › Container engine: the name of the choice Automatic.</note>
+        <note>Settings | Container engine: the name of the choice Automatic.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineDockerChoice">
         <source>Docker's CLI (docker)</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker 的 CLI（docker）</target>
-        <note>Settings › Container engine: the name of the choice Docker.</note>
+        <note>Settings | Container engine: the name of the choice Docker.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineWslcChoice">
         <source>WSL Containers (wslc)</source>
         <target state="translated" state-qualifier="leveraged-mt">WSL Containers（wslc）</target>
-        <note>Settings › Container engine: the name of the choice Wslc.</note>
+        <note>Settings | Container engine: the name of the choice Wslc.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleBlockChoice">
         <source>Block</source>
         <target state="translated" state-qualifier="leveraged-mt">块</target>
-        <note>Settings › Cursor style: the name of the choice Block.</note>
+        <note>Settings | Cursor style: the name of the choice Block.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleBarChoice">
         <source>Line</source>
         <target state="translated" state-qualifier="leveraged-mt">竖线</target>
-        <note>Settings › Cursor style: the name of the choice Bar.</note>
+        <note>Settings | Cursor style: the name of the choice Bar.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleUnderlineChoice">
         <source>Underline</source>
         <target state="translated" state-qualifier="leveraged-mt">下划线</target>
-        <note>Settings › Cursor style: the name of the choice Underline.</note>
+        <note>Settings | Cursor style: the name of the choice Underline.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInTabChoice">
         <source>An editor tab</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑器选项卡</target>
-        <note>Settings › Open diffs in: the name of the choice Tab.</note>
+        <note>Settings | Open diffs in: the name of the choice Tab.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInWindowChoice">
         <source>A separate window</source>
         <target state="translated" state-qualifier="leveraged-mt">单独的窗口</target>
-        <note>Settings › Open diffs in: the name of the choice Window.</note>
+        <note>Settings | Open diffs in: the name of the choice Window.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutAskChoice">
         <source>Ask</source>
         <target state="translated" state-qualifier="leveraged-mt">询问</target>
-        <note>Settings › Uncommitted changes at a checkout: the name of the choice Ask.</note>
+        <note>Settings | Uncommitted changes at a checkout: the name of the choice Ask.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutBringChoice">
         <source>Bring them along</source>
         <target state="translated" state-qualifier="leveraged-mt">带上它们</target>
-        <note>Settings › Uncommitted changes at a checkout: the name of the choice Bring.</note>
+        <note>Settings | Uncommitted changes at a checkout: the name of the choice Bring.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutStashAndReturnChoice">
         <source>Stash them, unstashed on return</source>
         <target state="translated" state-qualifier="leveraged-mt">储藏，返回时应用储藏</target>
-        <note>Settings › Uncommitted changes at a checkout: the name of the choice StashAndReturn.</note>
+        <note>Settings | Uncommitted changes at a checkout: the name of the choice StashAndReturn.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutStashChoice">
         <source>Stash them</source>
         <target state="translated" state-qualifier="leveraged-mt">储藏</target>
-        <note>Settings › Uncommitted changes at a checkout: the name of the choice Stash.</note>
+        <note>Settings | Uncommitted changes at a checkout: the name of the choice Stash.</note>
       </trans-unit>
       <trans-unit id="UnitSeconds">
         <source>seconds</source>
@@ -2280,37 +2280,37 @@
       <trans-unit id="FoldingWords">
         <source>fold by default folding collapse collapsed open opening region</source>
         <target state="translated" state-qualifier="leveraged-mt">默认折叠 折叠 收起 已折叠 打开 区域</target>
-        <note>Settings' search: the words that find every row of Settings › Editor › Code Folding, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | Editor | Code Folding, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="XamlWords">
         <source>xaml axaml xml code style formatting reformat format layout wpf avalonia</source>
         <target state="translated" state-qualifier="leveraged-mt">代码样式 格式化 重新格式化 排版 布局</target>
-        <note>Settings' search: the words that find every row of Settings › Editor › Code Style › XAML, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | Editor | Code Style | XAML, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptWords">
         <source>gdscript gd godot code style formatting reformat format layout style guide</source>
         <target state="translated" state-qualifier="leveraged-mt">代码样式 格式化 重新格式化 排版 布局 风格指南</target>
-        <note>Settings' search: the words that find every row of Settings › Editor › Code Style › GDScript, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | Editor | Code Style | GDScript, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintWords">
         <source>eslint lint linter linting javascript typescript code quality tools problems inspections</source>
         <target state="translated" state-qualifier="leveraged-mt">代码检查 lint 代码质量 工具 问题 检查</target>
-        <note>Settings' search: the words that find every row of Settings › Languages and Frameworks › Web › ESLint, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | ESLint, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PrettierWords">
         <source>prettier format formatter formatting reformat code style javascript typescript css json</source>
         <target state="translated" state-qualifier="leveraged-mt">格式化 格式化程序 重新格式化 代码样式</target>
-        <note>Settings' search: the words that find every row of Settings › Languages and Frameworks › Web › Prettier, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="McpWords">
         <source>mcp model context protocol agents ai claude codex opencode attach socket</source>
         <target state="translated" state-qualifier="leveraged-mt">模型上下文协议 代理 智能体 人工智能 附加 套接字</target>
-        <note>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings › Agents, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BrowserLabel">
         <source>Browser</source>
         <target state="translated" state-qualifier="leveraged-mt">浏览器</target>
-        <note>Settings row label: Browser (Settings › Build, Run and Debug › Run, and Edit Configurations' row of the same).</note>
+        <note>Settings row label: Browser (Settings | Build, Run and Debug | Run, and Edit Configurations' row of the same).</note>
       </trans-unit>
       <trans-unit id="BrowserWords">
         <source>browser browsers chrome edge firefox safari chromium brave open page url launch web app blazor webassembly wasm debug debugger</source>
@@ -2427,16 +2427,6 @@
         <target state="translated" state-qualifier="leveraged-mt">搜索设置</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
       </trans-unit>
-      <trans-unit id="PlaceAtTop">
-        <source>Settings | {page}</source>
-        <target state="translated" state-qualifier="leveraged-mt">设置 | {page}</target>
-        <note>A Settings page as a message names it, at the top of Settings' tree: Settings | Editor.</note>
-      </trans-unit>
-      <trans-unit id="PlaceUnder">
-        <source>{place} | {page}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} | {page}</target>
-        <note>A Settings page as a message names it, under the page above it: Settings | Editor | Saving, {place} being the page above's place.</note>
-      </trans-unit>
       <trans-unit id="ThenAnother">
         <source>{before}, {next}</source>
         <target state="translated" state-qualifier="leveraged-mt">{before}、{next}</target>
@@ -2485,22 +2475,22 @@
       <trans-unit id="OpenProjectInNewWindowChoice">
         <source>New window</source>
         <target state="translated" state-qualifier="leveraged-mt">新窗口</target>
-        <note>Settings › Open project in: the name of the choice NewWindow.</note>
+        <note>Settings | Open project in: the name of the choice NewWindow.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInCurrentWindowChoice">
         <source>Current window</source>
         <target state="translated" state-qualifier="leveraged-mt">当前窗口</target>
-        <note>Settings › Open project in: the name of the choice CurrentWindow.</note>
+        <note>Settings | Open project in: the name of the choice CurrentWindow.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInAskChoice">
         <source>Ask</source>
         <target state="translated" state-qualifier="leveraged-mt">询问</target>
-        <note>Settings › Open project in: the name of the choice Ask.</note>
+        <note>Settings | Open project in: the name of the choice Ask.</note>
       </trans-unit>
       <trans-unit id="DiscordWords">
         <source>discord rich presence activity status playing</source>
         <target state="translated" state-qualifier="leveraged-mt">动态 状态 活动 正在玩 游戏状态</target>
-        <note>Settings' search: the words that find every row of Settings › General › Discord, apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every row of Settings | General | Discord, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowInDiscordLabel">
         <source>Show activity in Discord</source>
@@ -2535,17 +2525,17 @@
       <trans-unit id="DiscordShowsPassengerOnlyChoice">
         <source>Passenger only</source>
         <target state="translated" state-qualifier="leveraged-mt">仅 Passenger</target>
-        <note>Settings › Discord's Show: the name of the choice PassengerOnly.</note>
+        <note>Settings | Discord's Show: the name of the choice PassengerOnly.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsSolutionChoice">
         <source>The solution</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案</target>
-        <note>Settings › Discord's Show: the name of the choice Solution.</note>
+        <note>Settings | Discord's Show: the name of the choice Solution.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsSolutionAndFileChoice">
         <source>The solution and the file</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案和文件</target>
-        <note>Settings › Discord's Show: the name of the choice SolutionAndFile.</note>
+        <note>Settings | Discord's Show: the name of the choice SolutionAndFile.</note>
       </trans-unit>
       <trans-unit id="DiscordIdleLabel">
         <source>Only Passenger when idle for</source>
@@ -2570,17 +2560,17 @@
       <trans-unit id="NoFiles">
         <source>No files</source>
         <target state="translated" state-qualifier="leveraged-mt">无文件</target>
-        <note>Settings › Soft-wrap these files: what the empty box of file patterns shows.</note>
+        <note>Settings | Soft-wrap these files: what the empty box of file patterns shows.</note>
       </trans-unit>
       <trans-unit id="MasksTip">
         <source>Use * and ? as wildcards and ; to separate patterns</source>
         <target state="translated" state-qualifier="leveraged-mt">使用 * 和 ? 作为通配符，使用 ; 分隔模式</target>
-        <note>Settings › Soft-wrap these files: the tip of the box of file patterns.</note>
+        <note>Settings | Soft-wrap these files: the tip of the box of file patterns.</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleLabel">
         <source>Save when idle for</source>
         <target state="translated" state-qualifier="leveraged-mt">空闲达到以下时长时保存</target>
-        <note>Settings row label: Save when idle for, a number of seconds after it (Editor › Saving).</note>
+        <note>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleWords">
         <source>autosave files idle inactive seconds</source>
@@ -2600,7 +2590,7 @@
       <trans-unit id="OpenBuildWindowOnBuildLabel">
         <source>Open the Build window as a build starts</source>
         <target state="translated" state-qualifier="leveraged-mt">生成开始时打开“生成”窗口</target>
-        <note>Settings row label: Open the Build window as a build starts (Build, Run and Debug › Build).</note>
+        <note>Settings row label: Open the Build window as a build starts (Build, Run and Debug | Build).</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildWords">
         <source>build tool window open progress view start explicitly invoked solution rebuild clean toolset presentation</source>
@@ -2610,7 +2600,7 @@
       <trans-unit id="OpenBuildWindowOnImplicitBuildLabel">
         <source>Open it too for the build before Run, Debug or Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">在“运行”“调试”或“探查”之前的生成中也打开</target>
-        <note>Settings row label: Open it too for the build before Run, Debug or Profile (Build, Run and Debug › Build).</note>
+        <note>Settings row label: Open it too for the build before Run, Debug or Profile (Build, Run and Debug | Build).</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnImplicitBuildWords">
         <source>build tool window open progress view start implicitly run debug profile before launch toolset presentation</source>
@@ -2620,7 +2610,7 @@
       <trans-unit id="NodeInterpreterLabel">
         <source>Node interpreter</source>
         <target state="translated" state-qualifier="leveraged-mt">Node 解释器</target>
-        <note>Settings row label: Node interpreter (Languages and Frameworks › Web).</note>
+        <note>Settings row label: Node interpreter (Languages and Frameworks | Web).</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterWords">
         <source>node nodejs interpreter javascript typescript html css json language server npm path</source>
@@ -2635,97 +2625,97 @@
       <trans-unit id="NotOnPath">
         <source>Not found on the PATH</source>
         <target state="translated" state-qualifier="leveraged-mt">在 PATH 中未找到</target>
-        <note>Settings › Node interpreter: what the empty box shows where no Node.js is on the PATH.</note>
+        <note>Settings | Node interpreter: what the empty box shows where no Node.js is on the PATH.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsAlwaysChoice">
         <source>Always</source>
         <target state="translated" state-qualifier="leveraged-mt">始终</target>
-        <note>Settings › Show the Build window's results: the name of the choice Always.</note>
+        <note>Settings | Show the Build window's results: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsForWarningsOrErrorsChoice">
         <source>Only with errors or warnings</source>
         <target state="translated" state-qualifier="leveraged-mt">仅在有错误或警告时</target>
-        <note>Settings › Show the Build window's results: the name of the choice ForWarningsOrErrors.</note>
+        <note>Settings | Show the Build window's results: the name of the choice ForWarningsOrErrors.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsForErrorsChoice">
         <source>Only with errors</source>
         <target state="translated" state-qualifier="leveraged-mt">仅在有错误时</target>
-        <note>Settings › Show the Build window's results: the name of the choice ForErrors.</note>
+        <note>Settings | Show the Build window's results: the name of the choice ForErrors.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsNeverChoice">
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">从不</target>
-        <note>Settings › Show the Build window's results: the name of the choice Never.</note>
+        <note>Settings | Show the Build window's results: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsUpperChoice">
         <source>Upper case</source>
         <target state="translated" state-qualifier="leveraged-mt">大写</target>
-        <note>Settings › SQL's keywords: the name of the choice Upper.</note>
+        <note>Settings | SQL's keywords: the name of the choice Upper.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLowerChoice">
         <source>Lower case</source>
         <target state="translated" state-qualifier="leveraged-mt">小写</target>
-        <note>Settings › SQL's keywords: the name of the choice Lower.</note>
+        <note>Settings | SQL's keywords: the name of the choice Lower.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsAsWrittenChoice">
         <source>As written</source>
         <target state="translated" state-qualifier="leveraged-mt">保持原样</target>
-        <note>Settings › SQL's keywords: the name of the choice AsWritten.</note>
+        <note>Settings | SQL's keywords: the name of the choice AsWritten.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleOnSingleLineChoice">
         <source>On single line</source>
         <target state="translated" state-qualifier="leveraged-mt">单行</target>
-        <note>Settings › XAML › Attributes format: the name of the choice OnSingleLine.</note>
+        <note>Settings | XAML | Attributes format: the name of the choice OnSingleLine.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleFirstAttributeOnSingleLineChoice">
         <source>First attribute on single line</source>
         <target state="translated" state-qualifier="leveraged-mt">首个属性在同一行</target>
-        <note>Settings › XAML › Attributes format: the name of the choice FirstAttributeOnSingleLine.</note>
+        <note>Settings | XAML | Attributes format: the name of the choice FirstAttributeOnSingleLine.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleOnDifferentLinesChoice">
         <source>Each attribute on separate lines</source>
         <target state="translated" state-qualifier="leveraged-mt">每个属性单独一行</target>
-        <note>Settings › XAML › Attributes format: the name of the choice OnDifferentLines.</note>
+        <note>Settings | XAML | Attributes format: the name of the choice OnDifferentLines.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleDoNotTouchChoice">
         <source>Do not touch</source>
         <target state="translated" state-qualifier="leveraged-mt">不更改</target>
-        <note>Settings › XAML › Attributes format: the name of the choice DoNotTouch.</note>
+        <note>Settings | XAML | Attributes format: the name of the choice DoNotTouch.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentSingleIndentChoice">
         <source>Single indent</source>
         <target state="translated" state-qualifier="leveraged-mt">单倍缩进</target>
-        <note>Settings › XAML › Attributes indenting: the name of the choice SingleIndent.</note>
+        <note>Settings | XAML | Attributes indenting: the name of the choice SingleIndent.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentDoubleIndentChoice">
         <source>Double indent</source>
         <target state="translated" state-qualifier="leveraged-mt">双倍缩进</target>
-        <note>Settings › XAML › Attributes indenting: the name of the choice DoubleIndent.</note>
+        <note>Settings | XAML | Attributes indenting: the name of the choice DoubleIndent.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentAlignByFirstAttributeChoice">
         <source>Align by first attribute</source>
         <target state="translated" state-qualifier="leveraged-mt">按首个属性对齐</target>
-        <note>Settings › XAML › Attributes indenting: the name of the choice AlignByFirstAttribute.</note>
+        <note>Settings | XAML | Attributes indenting: the name of the choice AlignByFirstAttribute.</note>
       </trans-unit>
       <trans-unit id="ContentIndentDoNotTouchChoice">
         <source>Do not change indenting</source>
         <target state="translated" state-qualifier="leveraged-mt">不更改缩进</target>
-        <note>Settings › XAML › Indent inside element: the name of the choice DoNotTouch.</note>
+        <note>Settings | XAML | Indent inside element: the name of the choice DoNotTouch.</note>
       </trans-unit>
       <trans-unit id="ContentIndentOneIndentChoice">
         <source>One indent from parent element</source>
         <target state="translated" state-qualifier="leveraged-mt">相对父元素缩进一级</target>
-        <note>Settings › XAML › Indent inside element: the name of the choice OneIndent.</note>
+        <note>Settings | XAML | Indent inside element: the name of the choice OneIndent.</note>
       </trans-unit>
       <trans-unit id="ContentIndentZeroIndentChoice">
         <source>No indent from parent element</source>
         <target state="translated" state-qualifier="leveraged-mt">相对父元素不缩进</target>
-        <note>Settings › XAML › Indent inside element: the name of the choice ZeroIndent.</note>
+        <note>Settings | XAML | Indent inside element: the name of the choice ZeroIndent.</note>
       </trans-unit>
       <trans-unit id="ContentIndentRemoveIndentChoice">
         <source>No indent at all</source>
         <target state="translated" state-qualifier="leveraged-mt">完全不缩进</target>
-        <note>Settings › XAML › Indent inside element: the name of the choice RemoveIndent.</note>
+        <note>Settings | XAML | Indent inside element: the name of the choice RemoveIndent.</note>
       </trans-unit>
       <trans-unit id="AppearancePage">
         <source>Appearance</source>
@@ -2735,7 +2725,7 @@
       <trans-unit id="LayoutPage">
         <source>Layout</source>
         <target state="translated" state-qualifier="leveraged-mt">布局</target>
-        <note>Settings: the name of the page Appearance › Layout in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AccessibilityPage">
         <source>Accessibility</source>
@@ -2750,17 +2740,17 @@
       <trans-unit id="TrustPage">
         <source>Trusted Folders</source>
         <target state="translated" state-qualifier="leveraged-mt">受信任的文件夹</target>
-        <note>Settings: the name of the page General › Trusted Folders in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DiscordPage">
         <source>Discord</source>
         <target state="translated" state-qualifier="leveraged-mt">Discord</target>
-        <note>Settings: the name of the page General › Discord in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DiagnosticsPage">
         <source>Diagnostics</source>
         <target state="translated" state-qualifier="leveraged-mt">诊断</target>
-        <note>Settings: the name of the page General › Diagnostics in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="KeymapPage">
         <source>Keymap</source>
@@ -2775,77 +2765,77 @@
       <trans-unit id="TypingPage">
         <source>Typing</source>
         <target state="translated" state-qualifier="leveraged-mt">键入</target>
-        <note>Settings: the name of the page Editor › Typing in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AnalysisPage">
         <source>Analysis and Hints</source>
         <target state="translated" state-qualifier="leveraged-mt">分析和提示</target>
-        <note>Settings: the name of the page Editor › Analysis and Hints in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CodeFoldingPage">
         <source>Code Folding</source>
         <target state="translated" state-qualifier="leveraged-mt">代码折叠</target>
-        <note>Settings: the name of the page Editor › Code Folding in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Folding in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="SavingPage">
         <source>Saving</source>
         <target state="translated" state-qualifier="leveraged-mt">保存</target>
-        <note>Settings: the name of the page Editor › Saving in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CodeStylePage">
         <source>Code Style</source>
         <target state="translated" state-qualifier="leveraged-mt">代码样式</target>
-        <note>Settings: the name of the page Editor › Code Style in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Style in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CSharpCodeStylePage">
         <source>C#</source>
         <target state="translated" state-qualifier="leveraged-mt">C#</target>
-        <note>Settings: the name of the page Editor › Code Style › C# in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Style | C# in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CSharpCodeStylePageAbout">
         <source>Which formatter lays C# out, and laying a statement or block out as you type it</source>
         <target state="translated" state-qualifier="leveraged-mt">排版 C# 所用的格式化程序，以及在键入时排版语句或代码块</target>
-        <note>Settings: what the page Editor › Code Style › C# is for, under its link on the page above it.</note>
+        <note>Settings: what the page Editor | Code Style | C# is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="XamlCodeStylePage">
         <source>XAML</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML</target>
-        <note>Settings: the name of the page Editor › Code Style › XAML in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Style | XAML in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="XamlCodeStylePageAbout">
         <source>How Reformat Code lays out .axaml and .xaml files</source>
         <target state="translated" state-qualifier="leveraged-mt">“重新格式化代码”如何排版 .axaml 和 .xaml 文件</target>
-        <note>Settings: what the page Editor › Code Style › XAML is for, under its link on the page above it.</note>
+        <note>Settings: what the page Editor | Code Style | XAML is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="GDScriptCodeStylePage">
         <source>GDScript</source>
         <target state="translated" state-qualifier="leveraged-mt">GDScript</target>
-        <note>Settings: the name of the page Editor › Code Style › GDScript in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Style | GDScript in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="GDScriptCodeStylePageAbout">
         <source>How Reformat Code lays out scripts, by Godot's style guide</source>
         <target state="translated" state-qualifier="leveraged-mt">“重新格式化代码”如何按 Godot 的风格指南排版脚本</target>
-        <note>Settings: what the page Editor › Code Style › GDScript is for, under its link on the page above it.</note>
+        <note>Settings: what the page Editor | Code Style | GDScript is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="SqlCodeStylePage">
         <source>SQL</source>
         <target state="translated" state-qualifier="leveraged-mt">SQL</target>
-        <note>Settings: the name of the page Editor › Code Style › SQL in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Code Style | SQL in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="SqlCodeStylePageAbout">
         <source>How Reformat Code writes SQL's keywords</source>
         <target state="translated" state-qualifier="leveraged-mt">“重新格式化代码”如何书写 SQL 关键字</target>
-        <note>Settings: what the page Editor › Code Style › SQL is for, under its link on the page above it.</note>
+        <note>Settings: what the page Editor | Code Style | SQL is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesPage">
         <source>Live Templates</source>
         <target state="translated" state-qualifier="leveraged-mt">实时模板</target>
-        <note>Settings: the name of the page Editor › Live Templates in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="PostfixPage">
         <source>Postfix Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">后缀补全</target>
-        <note>Settings: the name of the page Editor › Postfix Completion in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="ExplorerPage">
         <source>Explorer</source>
@@ -2870,52 +2860,52 @@
       <trans-unit id="BuildPage">
         <source>Build</source>
         <target state="translated" state-qualifier="leveraged-mt">生成</target>
-        <note>Settings: the name of the page Build, Run and Debug › Build in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Build, Run and Debug | Build in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPageAbout">
         <source>When the Build window opens, and when a build's end brings it forward</source>
         <target state="translated" state-qualifier="leveraged-mt">“生成”窗口何时打开，以及生成结束时何时将其显示在前面</target>
-        <note>Settings: what the page Build, Run and Debug › Build is for, under its link on the page above it.</note>
+        <note>Settings: what the page Build, Run and Debug | Build is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="RunPage">
         <source>Run</source>
         <target state="translated" state-qualifier="leveraged-mt">运行</target>
-        <note>Settings: the name of the page Build, Run and Debug › Run in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Build, Run and Debug | Run in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="RunPageAbout">
         <source>Starting a configuration again, the browser a web app opens in, and the consoles</source>
         <target state="translated" state-qualifier="leveraged-mt">重新启动配置、Web 应用打开所用的浏览器，以及控制台</target>
-        <note>Settings: what the page Build, Run and Debug › Run is for, under its link on the page above it.</note>
+        <note>Settings: what the page Build, Run and Debug | Run is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="DebuggerPage">
         <source>Debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">调试器</target>
-        <note>Settings: the name of the page Build, Run and Debug › Debugger in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Build, Run and Debug | Debugger in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DebuggerPageAbout">
         <source>What a stop does: coming to the front, its timing, the code it won't run</source>
         <target state="translated" state-qualifier="leveraged-mt">停止时的行为：来到前台、计时，以及不会运行的代码</target>
-        <note>Settings: what the page Build, Run and Debug › Debugger is for, under its link on the page above it.</note>
+        <note>Settings: what the page Build, Run and Debug | Debugger is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="HotReloadPage">
         <source>Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">热重载</target>
-        <note>Settings: the name of the page Build, Run and Debug › Hot Reload in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Build, Run and Debug | Hot Reload in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="HotReloadPageAbout">
         <source>Changes applied to a running program as you save, debugged or not</source>
         <target state="translated" state-qualifier="leveraged-mt">保存时将更改应用到正在运行的程序，无论是否在调试</target>
-        <note>Settings: what the page Build, Run and Debug › Hot Reload is for, under its link on the page above it.</note>
+        <note>Settings: what the page Build, Run and Debug | Hot Reload is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="TestsPage">
         <source>Unit Tests</source>
         <target state="translated" state-qualifier="leveraged-mt">单元测试</target>
-        <note>Settings: the name of the page Build, Run and Debug › Unit Tests in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Build, Run and Debug | Unit Tests in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="TestsPageAbout">
         <source>Running again, as you save, the tests that run what you changed</source>
         <target state="translated" state-qualifier="leveraged-mt">保存时重新运行覆盖你所做更改的测试</target>
-        <note>Settings: what the page Build, Run and Debug › Unit Tests is for, under its link on the page above it.</note>
+        <note>Settings: what the page Build, Run and Debug | Unit Tests is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="LanguagesPage">
         <source>Languages and Frameworks</source>
@@ -2925,42 +2915,42 @@
       <trans-unit id="DockerPage">
         <source>Docker</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker</target>
-        <note>Settings: the name of the page Languages and Frameworks › Docker in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Languages and Frameworks | Docker in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DockerPageAbout">
         <source>Dockerfiles' image tags and checks, and on Windows the container engine</source>
         <target state="translated" state-qualifier="leveraged-mt">Dockerfile 的镜像标签和检查，以及 Windows 上的容器引擎</target>
-        <note>Settings: what the page Languages and Frameworks › Docker is for, under its link on the page above it.</note>
+        <note>Settings: what the page Languages and Frameworks | Docker is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="GodotPage">
         <source>Godot</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot</target>
-        <note>Settings: the name of the page Languages and Frameworks › Godot in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Languages and Frameworks | Godot in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="GodotPageAbout">
         <source>The Godot games run on, a running game's values, its tests, and Godot's editor</source>
         <target state="translated" state-qualifier="leveraged-mt">游戏运行所用的 Godot、正在运行的游戏的值、其测试，以及 Godot 编辑器</target>
-        <note>Settings: what the page Languages and Frameworks › Godot is for, under its link on the page above it.</note>
+        <note>Settings: what the page Languages and Frameworks | Godot is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="WebPage">
         <source>Web</source>
         <target state="translated" state-qualifier="leveraged-mt">Web</target>
-        <note>Settings: the name of the page Languages and Frameworks › Web in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Languages and Frameworks | Web in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="WebPageAbout">
         <source>What the web's language servers, ESLint and Prettier run on, and what may be downloaded</source>
         <target state="translated" state-qualifier="leveraged-mt">Web 语言服务器、ESLint 和 Prettier 的运行环境，以及允许下载的内容</target>
-        <note>Settings: what the page Languages and Frameworks › Web is for, under its link on the page above it.</note>
+        <note>Settings: what the page Languages and Frameworks | Web is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="EslintPage">
         <source>ESLint</source>
         <target state="translated" state-qualifier="leveraged-mt">ESLint</target>
-        <note>Settings: the name of the page Languages and Frameworks › Web › ESLint in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="PrettierPage">
         <source>Prettier</source>
         <target state="translated" state-qualifier="leveraged-mt">Prettier</target>
-        <note>Settings: the name of the page Languages and Frameworks › Web › Prettier in its tree, its heading and wherever a message names it.</note>
+        <note>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AgentsPage">
         <source>Agents</source>
@@ -2970,17 +2960,17 @@
       <trans-unit id="ToolDisabledChoice">
         <source>Disabled {tool} configuration</source>
         <target state="translated" state-qualifier="leveraged-mt">已禁用 {tool} 配置</target>
-        <note>Settings › ESLint or Prettier › Configuration: the choice that turns the tool ({tool}) off.</note>
+        <note>Settings | ESLint or Prettier | Configuration: the choice that turns the tool ({tool}) off.</note>
       </trans-unit>
       <trans-unit id="ToolAutomaticChoice">
         <source>Automatic {tool} configuration</source>
         <target state="translated" state-qualifier="leveraged-mt">自动 {tool} 配置</target>
-        <note>Settings › ESLint or Prettier › Configuration: the choice that finds the tool ({tool}) in each project.</note>
+        <note>Settings | ESLint or Prettier | Configuration: the choice that finds the tool ({tool}) in each project.</note>
       </trans-unit>
       <trans-unit id="ToolManualChoice">
         <source>Manual {tool} configuration</source>
         <target state="translated" state-qualifier="leveraged-mt">手动 {tool} 配置</target>
-        <note>Settings › ESLint or Prettier › Configuration: the choice that takes the tool's ({tool}) package named below.</note>
+        <note>Settings | ESLint or Prettier | Configuration: the choice that takes the tool's ({tool}) package named below.</note>
       </trans-unit>
       <trans-unit id="ToolConfigurationLabel">
         <source>Configuration</source>
@@ -3040,7 +3030,7 @@
       <trans-unit id="NoAgentFolders">
         <source>None: a window asks before it lets an agent in</source>
         <target state="translated" state-qualifier="leveraged-mt">无：窗口会在允许代理接入前询问</target>
-        <note>Settings › Agents › Folders agents join unasked: what the empty list says.</note>
+        <note>Settings | Agents | Folders agents join unasked: what the empty list says.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersLabel">
         <source>Folders agents join unasked</source>
@@ -3060,32 +3050,32 @@
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">设置代理</target>
-        <note>Settings › Agents: the heading over each agent's setup.</note>
+        <note>Settings | Agents: the heading over each agent's setup.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentSays">
         <source>Each runs this copy of Passenger, by its own path, with --mcp-attach. An agent has Passenger's tools from its start; its first call joins the window open on the folder it works in, or opens that folder in Passenger, starting it if need be, in a window you see. That window asks you before it lets the agent in and before the agent first makes each kind of change, saving, stopping and stepping aside, and a call waits 2 minutes at most for each answer, telling the agent so.</source>
         <target state="translated" state-qualifier="leveraged-mt">每项设置都按此 Passenger 副本自身的路径并带 --mcp-attach 运行它。代理从启动起就拥有 Passenger 的工具；其首次调用会接入在其工作文件夹上打开的窗口，或在 Passenger 中打开该文件夹（必要时启动 Passenger），窗口对你可见。该窗口会在允许代理接入之前，以及代理首次进行每种更改（保存、停止和单步执行除外）之前询问你，每次调用最多等待 2 分钟答复，并将此告知代理。</target>
-        <note>Settings › Agents › Set up an agent: the first paragraph under the heading.</note>
+        <note>Settings | Agents | Set up an agent: the first paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentAlone">
         <source>For an agent working on its own, put --mcp and the folder in place of --mcp-attach: a Passenger of the agent's own, with no window, which asks nothing.</source>
         <target state="translated" state-qualifier="leveraged-mt">对于独立工作的代理，请用 --mcp 和文件夹代替 --mcp-attach：这样代理会有一个专属的、没有窗口的 Passenger，它不会询问任何问题。</target>
-        <note>Settings › Agents › Set up an agent: the second paragraph under the heading.</note>
+        <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
         <source>{pageWords} setup set up install configure command config json toml claude code desktop codex opencode copy path</source>
         <target state="translated" state-qualifier="leveraged-mt">{pageWords} 设置 配置 安装 命令 config json toml claude code desktop codex opencode 复制 路径</target>
-        <note>Settings' search: the words that find every agent's setup on Settings › Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+        <note>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RunInTerminal">
         <source>a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">终端</target>
-        <note>Settings › Agents: where an agent's setup command runs, for sh and the shells that quote as it does, after 'Run it in'.</note>
+        <note>Settings | Agents: where an agent's setup command runs, for sh and the shells that quote as it does, after 'Run it in'.</note>
       </trans-unit>
       <trans-unit id="ClaudeCodeNote">
         <source>Run it in {shell} in your project's folder (with --scope user after add, for every project).</source>
         <target state="translated" state-qualifier="leveraged-mt">在项目文件夹中的 {shell} 里运行它（若要用于所有项目，在 add 后加上 --scope user）。</target>
-        <note>Settings › Agents › Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</note>
+        <note>Settings | Agents | Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="ClaudeCodeWords">
         <source>terminal cli</source>
@@ -3095,12 +3085,12 @@
       <trans-unit id="McpJsonTitle">
         <source>A repository's .mcp.json</source>
         <target state="translated" state-qualifier="leveraged-mt">存储库的 .mcp.json</target>
-        <note>Settings › Agents: the heading of the setup for a repository's .mcp.json.</note>
+        <note>Settings | Agents: the heading of the setup for a repository's .mcp.json.</note>
       </trans-unit>
       <trans-unit id="McpJsonNote">
         <source>For everyone who works in the repository with Claude Code, in .mcp.json at its root.</source>
         <target state="translated" state-qualifier="leveraged-mt">供所有使用 Claude Code 在该存储库中工作的人使用，写入其根目录的 .mcp.json。</target>
-        <note>Settings › Agents › A repository's .mcp.json: the note over its text.</note>
+        <note>Settings | Agents | A repository's .mcp.json: the note over its text.</note>
       </trans-unit>
       <trans-unit id="McpJsonWords">
         <source>repository project team shared</source>
@@ -3110,7 +3100,7 @@
       <trans-unit id="CodexNote">
         <source>Run it in {shell}. The Codex app shares the CLI's settings.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 {shell} 里运行它。Codex 应用与 CLI 共用设置。</target>
-        <note>Settings › Agents › Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
+        <note>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CodexWords">
         <source>terminal cli openai</source>
@@ -3120,12 +3110,12 @@
       <trans-unit id="CodexTomlTitle">
         <source>Codex's config.toml</source>
         <target state="translated" state-qualifier="leveraged-mt">Codex 的 config.toml</target>
-        <note>Settings › Agents: the heading of the setup for Codex's config.toml.</note>
+        <note>Settings | Agents: the heading of the setup for Codex's config.toml.</note>
       </trans-unit>
       <trans-unit id="CodexTomlNote">
         <source>Or in ~/.codex/config.toml.</source>
         <target state="translated" state-qualifier="leveraged-mt">或写入 ~/.codex/config.toml。</target>
-        <note>Settings › Agents › Codex's config.toml: the note over its text.</note>
+        <note>Settings | Agents | Codex's config.toml: the note over its text.</note>
       </trans-unit>
       <trans-unit id="CodexTomlWords">
         <source>toml file openai</source>
@@ -3135,12 +3125,12 @@
       <trans-unit id="ClaudeDesktopNoteNoFolder">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 Claude 中依次打开 Settings、Developer、Edit Config，然后重新启动 Claude。它不在你的任何文件夹中启动服务器，因此请把要工作的文件夹填在 {placeholder} 处。</target>
-        <note>Settings › Agents › Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</note>
+        <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopNote">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so the folder to work in follows --mcp-attach: this window's.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 Claude 中依次打开 Settings、Developer、Edit Config，然后重新启动 Claude。它不在你的任何文件夹中启动服务器，因此要工作的文件夹跟在 --mcp-attach 之后：即此窗口的文件夹。</target>
-        <note>Settings › Agents › Claude Desktop: the note over its configuration where the window has a folder.</note>
+        <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has a folder.</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopWords">
         <source>desktop app config claude_desktop_config.json folder</source>
@@ -3150,7 +3140,7 @@
       <trans-unit id="OpenCodeNote">
         <source>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 1：写入项目根目录的 opencode.json，或写入 ~/.config/opencode/opencode.json 以用于所有项目。timeout 给每次调用 10 分钟，其间 Passenger 会向 OpenCode 报告调用的进度。</target>
-        <note>Settings › Agents › OpenCode: the note over its configuration.</note>
+        <note>Settings | Agents | OpenCode: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="OpenCodeWords">
         <source>opencode.json sst anomaly</source>
@@ -3160,7 +3150,7 @@
       <trans-unit id="OpenCode2Note">
         <source>OpenCode 2 lists servers under mcp.servers, in opencode.jsonc or opencode.json. With Code Mode off it calls Passenger's tools itself, as Code Mode's permission prompts can leave a call waiting, and a call that never came back would end after 30 minutes rather than 12 hours: OpenCode 2 counts a call's whole time, its progress or not, so a long build or test run needs the room.</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 在 opencode.jsonc 或 opencode.json 的 mcp.servers 下列出服务器。关闭 Code Mode 后，它会直接调用 Passenger 的工具，因为 Code Mode 的权限提示可能让调用一直等待；而一次始终未返回的调用会在 30 分钟而不是 12 小时后结束：OpenCode 2 计算一次调用的全部时间，无论是否有进度，因此较长的生成或测试运行需要这些余量。</target>
-        <note>Settings › Agents › OpenCode 2: the note over its configuration.</note>
+        <note>Settings | Agents | OpenCode 2: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="OpenCode2Words">
         <source>opencode.jsonc codemode code mode execution timeout</source>
@@ -3170,7 +3160,7 @@
       <trans-unit id="SecondStroke">
         <source>Second stroke</source>
         <target state="translated" state-qualifier="leveraged-mt">第二次击键</target>
-        <note>Settings › Keymap › Find Shortcut: the check box that makes the shortcut a chord of two keystrokes.</note>
+        <note>Settings | Keymap | Find Shortcut: the check box that makes the shortcut a chord of two keystrokes.</note>
       </trans-unit>
       <trans-unit id="SecondStrokeColon">
         <source>Second stroke:</source>
@@ -3180,17 +3170,17 @@
       <trans-unit id="ClearFiltering">
         <source>Clear Filtering</source>
         <target state="translated" state-qualifier="leveraged-mt">清除筛选</target>
-        <note>Settings › Keymap: the × on the shortcut the page is narrowed to, its tip and name.</note>
+        <note>Settings | Keymap: the × on the shortcut the page is narrowed to, its tip and name.</note>
       </trans-unit>
       <trans-unit id="FindActionsByShortcut">
         <source>Find Actions by Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">按快捷键查找操作</target>
-        <note>Settings › Keymap: the button at the page's top whose popup narrows the page to a shortcut pressed.</note>
+        <note>Settings | Keymap: the button at the page's top whose popup narrows the page to a shortcut pressed.</note>
       </trans-unit>
       <trans-unit id="FindShortcut">
         <source>Find Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">查找快捷键</target>
-        <note>Settings › Keymap: the title of Find Actions by Shortcut's popup.</note>
+        <note>Settings | Keymap: the title of Find Actions by Shortcut's popup.</note>
       </trans-unit>
       <trans-unit id="KeymapWords">
         <source>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</source>
@@ -3205,82 +3195,82 @@
       <trans-unit id="Warning">
         <source>Warning</source>
         <target state="translated" state-qualifier="leveraged-mt">警告</target>
-        <note>Settings › Keymap: the title of the question asked where a shortcut given is already another action's.</note>
+        <note>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</note>
       </trans-unit>
       <trans-unit id="ShortcutConflict">
         <source>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</source>
         <target state="translated" state-qualifier="leveraged-mt">此快捷键已分配给其他操作。是否要移除其他分配？</target>
-        <note>Settings › Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
+        <note>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
       </trans-unit>
       <trans-unit id="EditShortcuts">
         <source>Edit Shortcuts</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑快捷键</target>
-        <note>Settings › Keymap: the tip of an action's … button, which opens its menu of shortcuts.</note>
+        <note>Settings | Keymap: the tip of an action's … button, which opens its menu of shortcuts.</note>
       </trans-unit>
       <trans-unit id="AddKeyboardShortcut">
         <source>Add Keyboard Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">添加键盘快捷键</target>
-        <note>Settings › Keymap: an action's menu item opening the Keyboard Shortcut dialog.</note>
+        <note>Settings | Keymap: an action's menu item opening the Keyboard Shortcut dialog.</note>
       </trans-unit>
       <trans-unit id="AddMouseShortcut">
         <source>Add Mouse Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">添加鼠标快捷键</target>
-        <note>Settings › Keymap: an action's menu item opening the Mouse Shortcut dialog.</note>
+        <note>Settings | Keymap: an action's menu item opening the Mouse Shortcut dialog.</note>
       </trans-unit>
       <trans-unit id="RemoveShortcut">
         <source>Remove {shortcut}</source>
         <target state="translated" state-qualifier="leveraged-mt">移除 {shortcut}</target>
-        <note>Settings › Keymap: an action's menu item taking one of its shortcuts off it, {shortcut} as shown (⌘K, ⌘C).</note>
+        <note>Settings | Keymap: an action's menu item taking one of its shortcuts off it, {shortcut} as shown (⌘K, ⌘C).</note>
       </trans-unit>
       <trans-unit id="RemoveAllShortcuts">
         <source>Remove All Shortcuts</source>
         <target state="translated" state-qualifier="leveraged-mt">移除所有快捷键</target>
-        <note>Settings › Keymap: an action's menu item taking every shortcut off it.</note>
+        <note>Settings | Keymap: an action's menu item taking every shortcut off it.</note>
       </trans-unit>
       <trans-unit id="ResetShortcuts">
         <source>Reset Shortcuts</source>
         <target state="translated" state-qualifier="leveraged-mt">重置快捷键</target>
-        <note>Settings › Keymap: an action's menu item giving back the keymap's own shortcuts for it.</note>
+        <note>Settings | Keymap: an action's menu item giving back the keymap's own shortcuts for it.</note>
       </trans-unit>
       <trans-unit id="ShortcutWasOthers">
         <source>{shortcut} was {action}'s</source>
         <target state="translated" state-qualifier="leveraged-mt">{shortcut} 原属于 {action}</target>
-        <note>Settings › Keymap: under the keymap's choice, a shortcut a change took from another action, {action} its title.</note>
+        <note>Settings | Keymap: under the keymap's choice, a shortcut a change took from another action, {action} its title.</note>
       </trans-unit>
       <trans-unit id="TakenThen">
         <source>{before}; {next}</source>
         <target state="translated" state-qualifier="leveraged-mt">{before}；{next}</target>
-        <note>Settings › Keymap: the shortcuts a change took from other actions, one after another (ShortcutWasOthers).</note>
+        <note>Settings | Keymap: the shortcuts a change took from other actions, one after another (ShortcutWasOthers).</note>
       </trans-unit>
       <trans-unit id="ShortcutsTaken">
         <source>{taken}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{taken}。</target>
-        <note>Settings › Keymap: the sentence under the keymap's choice saying which shortcuts a change took from other actions (TakenThen).</note>
+        <note>Settings | Keymap: the sentence under the keymap's choice saying which shortcuts a change took from other actions (TakenThen).</note>
       </trans-unit>
-      <trans-unit id="InMainMenu">
-        <source>Main Menu | {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">主菜单 | {path}</target>
-        <note>Settings › Keymap's shortcut dialogs: where an action is, in the main menu, {path} its menus as Code | Comment.</note>
+      <trans-unit id="MainMenu">
+        <source>Main Menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单</target>
+        <note>Settings | Keymap's shortcut dialogs: the first step of where an action is in the main menu (Main Menu | Code | Comment).</note>
       </trans-unit>
       <trans-unit id="EditorActions">
         <source>Editor Actions</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑器操作</target>
-        <note>Settings › Keymap's shortcut dialogs: where an editor's own action is.</note>
+        <note>Settings | Keymap's shortcut dialogs: where an editor's own action is.</note>
       </trans-unit>
       <trans-unit id="OtherActions">
         <source>Other</source>
         <target state="translated" state-qualifier="leveraged-mt">其他</target>
-        <note>Settings › Keymap's shortcut dialogs: where an action in no menu and not the editor's is.</note>
+        <note>Settings | Keymap's shortcut dialogs: where an action in no menu and not the editor's is.</note>
       </trans-unit>
       <trans-unit id="KeyboardShortcutTitle">
         <source>Keyboard Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">键盘快捷键</target>
-        <note>The Keyboard Shortcut dialog's title (Settings › Keymap's Add Keyboard Shortcut).</note>
+        <note>The Keyboard Shortcut dialog's title (Settings | Keymap's Add Keyboard Shortcut).</note>
       </trans-unit>
       <trans-unit id="MouseShortcutTitle">
         <source>Mouse Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">鼠标快捷键</target>
-        <note>The Mouse Shortcut dialog's title (Settings › Keymap's Add Mouse Shortcut).</note>
+        <note>The Mouse Shortcut dialog's title (Settings | Keymap's Add Mouse Shortcut).</note>
       </trans-unit>
       <trans-unit id="ClickHere">
         <source>Click or double-click here with the modifiers held</source>
@@ -3300,12 +3290,12 @@
       <trans-unit id="SetSpecialKeys">
         <source>Set shortcuts with {keys} keys</source>
         <target state="translated" state-qualifier="leveraged-mt">设置含 {keys} 键的快捷键</target>
-        <note>Settings › Keymap's shortcut fields: the tip of the + that sets a key the field passes on (Enter, Escape, Tab), {keys} those keys as shown, apart by commas.</note>
+        <note>Settings | Keymap's shortcut fields: the tip of the + that sets a key the field passes on (Enter, Escape, Tab), {keys} those keys as shown, apart by commas.</note>
       </trans-unit>
       <trans-unit id="SetKey">
         <source>Set {key}</source>
         <target state="translated" state-qualifier="leveraged-mt">设置 {key}</target>
-        <note>Settings › Keymap's shortcut fields: a menu item of the + that sets that key, {key} as shown.</note>
+        <note>Settings | Keymap's shortcut fields: a menu item of the + that sets that key, {key} as shown.</note>
       </trans-unit>
       <trans-unit id="Add">
         <source>Add</source>
@@ -3315,12 +3305,12 @@
       <trans-unit id="Refresh">
         <source>Refresh</source>
         <target state="translated" state-qualifier="leveraged-mt">刷新</target>
-        <note>Settings › Appearance › Theme sources: the button that reads every source again.</note>
+        <note>Settings | Appearance | Theme sources: the button that reads every source again.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcePlaceholder">
         <source>A folder, owner/repository or https:// address</source>
         <target state="translated" state-qualifier="leveraged-mt">文件夹、所有者/存储库或 https:// 地址</target>
-        <note>Settings › Appearance › Theme sources: what the empty box for a source to add shows.</note>
+        <note>Settings | Appearance | Theme sources: what the empty box for a source to add shows.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesLabel">
         <source>VS Code themes</source>
@@ -3345,7 +3335,7 @@
       <trans-unit id="ThemeSourceToAdd">
         <source>Theme source to add</source>
         <target state="translated" state-qualifier="leveraged-mt">要添加的主题源</target>
-        <note>Settings › Appearance › Theme sources: the accessible name of the box a source to add is written in.</note>
+        <note>Settings | Appearance | Theme sources: the accessible name of the box a source to add is written in.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesWords">
         <source>theme themes colour color scheme source sources repository github folder address url add remove refresh passenger-themes</source>
@@ -3360,49 +3350,49 @@
       <trans-unit id="SourceNotAdded">
         <source>This source is not added: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">未添加此源：{why}</target>
-        <note>Settings › Appearance › Theme sources: why the words written name no source, {why} the reason as read.</note>
+        <note>Settings | Appearance | Theme sources: why the words written name no source, {why} the reason as read.</note>
       </trans-unit>
       <trans-unit id="SourceIsPassengers">
         <source>{source} names Passenger's own themes, listed always</source>
         <target state="translated" state-qualifier="leveraged-mt">{source} 指的是 Passenger 自带的主题，始终会列出</target>
-        <note>Settings › Appearance › Theme sources: why a source written is not added, it being Passenger's own.</note>
+        <note>Settings | Appearance | Theme sources: why a source written is not added, it being Passenger's own.</note>
       </trans-unit>
       <trans-unit id="SourceListedAlready">
         <source>{source} is listed already</source>
         <target state="translated" state-qualifier="leveraged-mt">{source} 已列出</target>
-        <note>Settings › Appearance › Theme sources: why a source written is not added again.</note>
+        <note>Settings | Appearance | Theme sources: why a source written is not added again.</note>
       </trans-unit>
       <trans-unit id="NamedSourceNotAdded">
         <source>{source} is not added: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">未添加 {source}：{why}</target>
-        <note>Settings › Appearance › Theme sources: why a source could not be added, {why} what reading it came to.</note>
+        <note>Settings | Appearance | Theme sources: why a source could not be added, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="SourceUnread">
         <source>{source} could not be read: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法读取 {source}：{why}</target>
-        <note>Settings › Appearance › Theme sources: a source Refresh could not read, {why} what reading it came to.</note>
+        <note>Settings | Appearance | Theme sources: a source Refresh could not read, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="LineThenLine">
         <source>{before}
 {next}</source>
         <target state="translated" state-qualifier="leveraged-mt">{before}
 {next}</target>
-        <note>Settings › Appearance › Theme sources: the sources Refresh could not read, one to a line.</note>
+        <note>Settings | Appearance | Theme sources: the sources Refresh could not read, one to a line.</note>
       </trans-unit>
       <trans-unit id="EveryThemeKept">
         <source>Every kept theme is as its source has it</source>
         <target state="translated" state-qualifier="leveraged-mt">所有已保存的主题都与其源一致</target>
-        <note>Settings › Appearance › Theme sources: what Refresh came to where no kept theme had changed.</note>
+        <note>Settings | Appearance | Theme sources: what Refresh came to where no kept theme had changed.</note>
       </trans-unit>
       <trans-unit id="ThemesTakenAnew">
         <source>{count, plural, one {# kept theme taken anew from its source} other {# kept themes taken anew from their sources}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {已从源重新获取 # 个已保存的主题}}</target>
-        <note>Settings › Appearance › Theme sources: what Refresh came to, how many kept themes it took again.</note>
+        <note>Settings | Appearance | Theme sources: what Refresh came to, how many kept themes it took again.</note>
       </trans-unit>
       <trans-unit id="TrustedFoldersLabel">
         <source>Folders answered for</source>
         <target state="translated" state-qualifier="leveraged-mt">已答复的文件夹</target>
-        <note>Settings row label: Folders answered for (General › Trusted Folders).</note>
+        <note>Settings row label: Folders answered for (General | Trusted Folders).</note>
       </trans-unit>
       <trans-unit id="TrustedFoldersWords">
         <source>workspace trust trusted untrusted restricted safe mode folders forget stop trusting code runs security</source>
@@ -3417,372 +3407,372 @@
       <trans-unit id="NoneAnswered">
         <source>None yet: a folder is asked of as it first opens, and your answer is kept here</source>
         <target state="translated" state-qualifier="leveraged-mt">暂无：文件夹首次打开时会询问，你的答复会保存在这里</target>
-        <note>Settings › Trusted Folders: what the empty table of folders says.</note>
+        <note>Settings | Trusted Folders: what the empty table of folders says.</note>
       </trans-unit>
       <trans-unit id="FolderColumn">
         <source>Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">文件夹</target>
-        <note>Settings › Trusted Folders: the title of the table's column of folders.</note>
+        <note>Settings | Trusted Folders: the title of the table's column of folders.</note>
       </trans-unit>
       <trans-unit id="TrustedColumn">
         <source>Trusted</source>
         <target state="translated" state-qualifier="leveraged-mt">受信任</target>
-        <note>Settings › Trusted Folders: the title of the table's column of Trusted boxes.</note>
+        <note>Settings | Trusted Folders: the title of the table's column of Trusted boxes.</note>
       </trans-unit>
       <trans-unit id="TrustedTip">
         <source>Checked, Passenger runs the folder's code; cleared, it runs none of it, and the folder opens without asking</source>
         <target state="translated" state-qualifier="leveraged-mt">选中时，Passenger 运行该文件夹的代码；清除时，不运行其中任何代码，且打开该文件夹时不再询问</target>
-        <note>Settings › Trusted Folders: the tip of a folder's Trusted box.</note>
+        <note>Settings | Trusted Folders: the tip of a folder's Trusted box.</note>
       </trans-unit>
       <trans-unit id="ForgetTip">
         <source>Forget: the folder is asked of again the next time it opens</source>
         <target state="translated" state-qualifier="leveraged-mt">忘记：下次打开该文件夹时再次询问</target>
-        <note>Settings › Trusted Folders: the tip and name of a folder's × button.</note>
+        <note>Settings | Trusted Folders: the tip and name of a folder's × button.</note>
       </trans-unit>
       <trans-unit id="AvailabilityTitle">
         <source>Availability configuration</source>
         <target state="translated" state-qualifier="leveraged-mt">可用性配置</target>
-        <note>The title of the dialog choosing where a live template is offered (Settings › Live Templates).</note>
+        <note>The title of the dialog choosing where a live template is offered (Settings | Live Templates).</note>
       </trans-unit>
       <trans-unit id="OrderPopular">
         <source>Popular</source>
         <target state="translated" state-qualifier="leveraged-mt">热门</target>
-        <note>Settings › VS Code themes: the order of most downloaded first.</note>
+        <note>Settings | VS Code themes: the order of most downloaded first.</note>
       </trans-unit>
       <trans-unit id="OrderTopRated">
         <source>Top rated</source>
         <target state="translated" state-qualifier="leveraged-mt">评分最高</target>
-        <note>Settings › VS Code themes: the order of best rated first.</note>
+        <note>Settings | VS Code themes: the order of best rated first.</note>
       </trans-unit>
       <trans-unit id="OrderNewest">
         <source>Newest</source>
         <target state="translated" state-qualifier="leveraged-mt">最新</target>
-        <note>Settings › VS Code themes: the order of newest first.</note>
+        <note>Settings | VS Code themes: the order of newest first.</note>
       </trans-unit>
       <trans-unit id="OrderName">
         <source>Name</source>
         <target state="translated" state-qualifier="leveraged-mt">名称</target>
-        <note>Settings › VS Code themes: the order by name.</note>
+        <note>Settings | VS Code themes: the order by name.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesOrder">
         <source>Order of VS Code themes</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code 主题的排序</target>
-        <note>Settings › VS Code themes: the accessible name of the order's drop-down.</note>
+        <note>Settings | VS Code themes: the accessible name of the order's drop-down.</note>
       </trans-unit>
       <trans-unit id="ExplorerRowTip">
         <source>{theme}: {about}</source>
         <target state="translated" state-qualifier="leveraged-mt">{theme}：{about}</target>
-        <note>Settings › VS Code themes: the tip of a theme's row, its name then what the row says of it.</note>
+        <note>Settings | VS Code themes: the tip of a theme's row, its name then what the row says of it.</note>
       </trans-unit>
       <trans-unit id="BrowseVsCodeThemes">
         <source>Browse VS Code Themes</source>
         <target state="translated" state-qualifier="leveraged-mt">浏览 VS Code 主题</target>
-        <note>Settings › VS Code themes: the button opening the explorer of Open VSX's themes.</note>
+        <note>Settings | VS Code themes: the button opening the explorer of Open VSX's themes.</note>
       </trans-unit>
       <trans-unit id="SearchVsCodeThemes">
         <source>Search VS Code themes</source>
         <target state="translated" state-qualifier="leveraged-mt">搜索 VS Code 主题</target>
-        <note>Settings › VS Code themes: the accessible name of the search field.</note>
+        <note>Settings | VS Code themes: the accessible name of the search field.</note>
       </trans-unit>
       <trans-unit id="SearchVsCodeThemesPlaceholder">
         <source>Search by name, publisher or words</source>
         <target state="translated" state-qualifier="leveraged-mt">按名称、发布者或关键字搜索</target>
-        <note>Settings › VS Code themes: what the empty search field shows.</note>
+        <note>Settings | VS Code themes: what the empty search field shows.</note>
       </trans-unit>
       <trans-unit id="ShowMore">
         <source>Show More</source>
         <target state="translated" state-qualifier="leveraged-mt">显示更多</target>
-        <note>Settings › VS Code themes: the button listing the next themes Open VSX has.</note>
+        <note>Settings | VS Code themes: the button listing the next themes Open VSX has.</note>
       </trans-unit>
       <trans-unit id="SearchingOpenVsx">
         <source>Searching Open VSX…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在搜索 Open VSX…</target>
-        <note>Settings › VS Code themes: while a search runs.</note>
+        <note>Settings | VS Code themes: while a search runs.</note>
       </trans-unit>
       <trans-unit id="OpenVsxUnsearched">
         <source>Open VSX could not be searched: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法搜索 Open VSX：{why}</target>
-        <note>Settings › VS Code themes: a search that failed, {why} as Open VSX's answer said.</note>
+        <note>Settings | VS Code themes: a search that failed, {why} as Open VSX's answer said.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNone">
         <source>Open VSX lists no color theme for these words</source>
         <target state="translated" state-qualifier="leveraged-mt">Open VSX 中没有与这些关键字匹配的颜色主题</target>
-        <note>Settings › VS Code themes: a search that found nothing.</note>
+        <note>Settings | VS Code themes: a search that found nothing.</note>
       </trans-unit>
       <trans-unit id="OpenVsxFound">
         <source>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
         <target state="translated" state-qualifier="leveraged-mt">Open VSX 上 {extensions, plural, other {# 个扩展}}中的 {themes, plural, other {# 个颜色主题}}</target>
-        <note>Settings › VS Code themes: what a search found.</note>
+        <note>Settings | VS Code themes: what a search found.</note>
       </trans-unit>
       <trans-unit id="FetchingTheme">
         <source>Fetching {theme} from Open VSX…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在从 Open VSX 获取 {theme}…</target>
-        <note>Settings › VS Code themes: while a chosen theme is downloaded.</note>
+        <note>Settings | VS Code themes: while a chosen theme is downloaded.</note>
       </trans-unit>
       <trans-unit id="ThemeDark">
         <source>Dark</source>
         <target state="translated" state-qualifier="leveraged-mt">深色</target>
-        <note>Settings › VS Code themes: a theme's row, a dark theme.</note>
+        <note>Settings | VS Code themes: a theme's row, a dark theme.</note>
       </trans-unit>
       <trans-unit id="ThemeLight">
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">浅色</target>
-        <note>Settings › VS Code themes: a theme's row, a light theme.</note>
+        <note>Settings | VS Code themes: a theme's row, a light theme.</note>
       </trans-unit>
       <trans-unit id="ExtensionBy">
         <source>{extension} by {publisher}</source>
         <target state="translated" state-qualifier="leveraged-mt">{publisher} 的 {extension}</target>
-        <note>Settings › VS Code themes: a theme's row, the extension holding it and its publisher.</note>
+        <note>Settings | VS Code themes: a theme's row, the extension holding it and its publisher.</note>
       </trans-unit>
       <trans-unit id="Downloads">
         <source>{count} downloads</source>
         <target state="translated" state-qualifier="leveraged-mt">{count} 次下载</target>
-        <note>Settings › VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</note>
+        <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</note>
       </trans-unit>
       <trans-unit id="Rated">
         <source>rated {rating}</source>
         <target state="translated" state-qualifier="leveraged-mt">评分 {rating}</target>
-        <note>Settings › VS Code themes: a theme's row, its extension's rating out of 5.</note>
+        <note>Settings | VS Code themes: a theme's row, its extension's rating out of 5.</note>
       </trans-unit>
       <trans-unit id="AboutThen">
         <source>{before} · {next}</source>
         <target state="translated" state-qualifier="leveraged-mt">{before} · {next}</target>
-        <note>Settings › VS Code themes: a theme's row, what it says of the theme one after another.</note>
+        <note>Settings | VS Code themes: a theme's row, what it says of the theme one after another.</note>
       </trans-unit>
       <trans-unit id="AddFromFile">
         <source>Add from File…</source>
         <target state="translated" state-qualifier="leveraged-mt">从文件添加…</target>
-        <note>Settings › Appearance: the button adding a theme from a file.</note>
+        <note>Settings | Appearance: the button adding a theme from a file.</note>
       </trans-unit>
       <trans-unit id="SameAsTheme">
         <source>Same as theme</source>
         <target state="translated" state-qualifier="leveraged-mt">与主题相同</target>
-        <note>Settings › Appearance › Colour scheme: the choice of the theme's own code colours.</note>
+        <note>Settings | Appearance | Colour scheme: the choice of the theme's own code colours.</note>
       </trans-unit>
       <trans-unit id="ReadingSources">
         <source>Reading {sources}…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在读取 {sources}…</target>
-        <note>Settings › Appearance: while theme sources are read, naming them.</note>
+        <note>Settings | Appearance: while theme sources are read, naming them.</note>
       </trans-unit>
       <trans-unit id="AddCodeColourScheme">
         <source>Add Code Color Scheme</source>
         <target state="translated" state-qualifier="leveraged-mt">添加代码配色方案</target>
-        <note>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</note>
+        <note>Settings | Appearance | Add from File…: the file picker's title for a code colour scheme.</note>
       </trans-unit>
       <trans-unit id="AddTheme">
         <source>Add Theme</source>
         <target state="translated" state-qualifier="leveraged-mt">添加主题</target>
-        <note>Settings › Appearance › Add from File…: the file picker's title for a theme.</note>
+        <note>Settings | Appearance | Add from File…: the file picker's title for a theme.</note>
       </trans-unit>
       <trans-unit id="ThemeFileTypes">
         <source>Passenger and VS Code themes</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 和 VS Code 主题</target>
-        <note>Settings › Appearance › Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
+        <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
       </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
         <target state="translated" state-qualifier="leveraged-mt">{source}，尚未保存</target>
-        <note>Settings › Appearance: under a theme chosen whose source is not yet read, naming the source.</note>
+        <note>Settings | Appearance: under a theme chosen whose source is not yet read, naming the source.</note>
       </trans-unit>
       <trans-unit id="PlaceStatements">
         <source>C# statements</source>
         <target state="translated" state-qualifier="leveraged-mt">C# 语句</target>
-        <note>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</note>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceStatementsLong">
         <source>In C# where statement is allowed</source>
         <target state="translated" state-qualifier="leveraged-mt">在 C# 中允许语句的位置</target>
-        <note>Settings › Live Templates › Availability configuration: a place a template is offered.</note>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceTypeMembers">
         <source>C# type members</source>
         <target state="translated" state-qualifier="leveraged-mt">C# 类型成员</target>
-        <note>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</note>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceTypeMembersLong">
         <source>In C# where type member declaration is allowed</source>
         <target state="translated" state-qualifier="leveraged-mt">在 C# 中允许类型成员声明的位置</target>
-        <note>Settings › Live Templates › Availability configuration: a place a template is offered.</note>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceTypesAndNamespaces">
         <source>C# types and namespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">C# 类型和命名空间</target>
-        <note>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</note>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceTypesAndNamespacesLong">
         <source>In C# where namespace declaration is allowed</source>
         <target state="translated" state-qualifier="leveraged-mt">在 C# 中允许命名空间声明的位置</target>
-        <note>Settings › Live Templates › Availability configuration: a place a template is offered.</note>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceExpressions">
         <source>C# expressions</source>
         <target state="translated" state-qualifier="leveraged-mt">C# 表达式</target>
-        <note>Settings › Live Templates: a place a template is offered, short, as its Availability says it.</note>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceExpressionsLong">
         <source>In C# where expression is allowed</source>
         <target state="translated" state-qualifier="leveraged-mt">在 C# 中允许表达式的位置</target>
-        <note>Settings › Live Templates › Availability configuration: a place a template is offered.</note>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceLineStart">
         <source>At line start</source>
         <target state="translated" state-qualifier="leveraged-mt">在行首</target>
-        <note>Settings › Live Templates: a place a template is offered, at a line's start.</note>
+        <note>Settings | Live Templates: a place a template is offered, at a line's start.</note>
       </trans-unit>
       <trans-unit id="PlaceEverywhere">
         <source>Everywhere</source>
         <target state="translated" state-qualifier="leveraged-mt">任何位置</target>
-        <note>Settings › Live Templates: a place a template is offered, everywhere.</note>
+        <note>Settings | Live Templates: a place a template is offered, everywhere.</note>
       </trans-unit>
       <trans-unit id="Nowhere">
         <source>nowhere</source>
         <target state="translated" state-qualifier="leveraged-mt">无</target>
-        <note>Settings › Live Templates: a template's Availability where it is offered nowhere.</note>
+        <note>Settings | Live Templates: a template's Availability where it is offered nowhere.</note>
       </trans-unit>
       <trans-unit id="PlacesAndMore">
         <source>{first}, {second}, and {more, plural, other {# more…}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}、{second} 以及 {more, plural, other {另外 # 处…}}</target>
-        <note>Settings › Live Templates: a template's Availability where it is offered in more than three places, the first two named.</note>
+        <note>Settings | Live Templates: a template's Availability where it is offered in more than three places, the first two named.</note>
       </trans-unit>
       <trans-unit id="NoTemplateChosen">
         <source>No template is chosen</source>
         <target state="translated" state-qualifier="leveraged-mt">未选择模板</target>
-        <note>Settings › Live Templates: the template editor's words while no template is chosen.</note>
+        <note>Settings | Live Templates: the template editor's words while no template is chosen.</note>
       </trans-unit>
       <trans-unit id="NewTemplate">
         <source>New Template</source>
         <target state="translated" state-qualifier="leveraged-mt">新建模板</target>
-        <note>Settings › Live Templates: the + button's tip.</note>
+        <note>Settings | Live Templates: the + button's tip.</note>
       </trans-unit>
       <trans-unit id="CloneTemplate">
         <source>Clone And Edit Template</source>
         <target state="translated" state-qualifier="leveraged-mt">克隆并编辑模板</target>
-        <note>Settings › Live Templates: the copy button's tip.</note>
+        <note>Settings | Live Templates: the copy button's tip.</note>
       </trans-unit>
       <trans-unit id="DeleteTemplate">
         <source>Delete Template</source>
         <target state="translated" state-qualifier="leveraged-mt">删除模板</target>
-        <note>Settings › Live Templates: the − button's tip.</note>
+        <note>Settings | Live Templates: the − button's tip.</note>
       </trans-unit>
       <trans-unit id="RestoreDefault">
         <source>Restore Default</source>
         <target state="translated" state-qualifier="leveraged-mt">还原默认值</target>
-        <note>Settings › Live Templates: the button giving a built-in template its shipped form back.</note>
+        <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
         <target state="translated" state-qualifier="leveraged-mt">重新格式化</target>
-        <note>Settings › Live Templates: the Options check box that lays a template's lines out as the code it goes in.</note>
+        <note>Settings | Live Templates: the Options check box that lays a template's lines out as the code it goes in.</note>
       </trans-unit>
       <trans-unit id="ReformatTip">
         <source>Its lines indented as the code it goes in, a tab in its text the file's indentation; otherwise it goes in as written</source>
         <target state="translated" state-qualifier="leveraged-mt">其各行按所插入代码的缩进排列，文本中的制表符采用文件的缩进方式；否则按原样插入</target>
-        <note>Settings › Live Templates: the tip of the Reformat check box.</note>
+        <note>Settings | Live Templates: the tip of the Reformat check box.</note>
       </trans-unit>
       <trans-unit id="UseGeneration">
         <source>Generation</source>
         <target state="translated" state-qualifier="leveraged-mt">生成代码</target>
-        <note>Settings › Live Templates › Use in: a template typed by its shortcut.</note>
+        <note>Settings | Live Templates | Use in: a template typed by its shortcut.</note>
       </trans-unit>
       <trans-unit id="UseSurround">
         <source>Surround</source>
         <target state="translated" state-qualifier="leveraged-mt">外侧代码</target>
-        <note>Settings › Live Templates › Use in: a template surrounding a selection (Surround With).</note>
+        <note>Settings | Live Templates | Use in: a template surrounding a selection (Surround With).</note>
       </trans-unit>
       <trans-unit id="UseBoth">
         <source>Both</source>
         <target state="translated" state-qualifier="leveraged-mt">两者</target>
-        <note>Settings › Live Templates › Use in: both.</note>
+        <note>Settings | Live Templates | Use in: both.</note>
       </trans-unit>
       <trans-unit id="Mnemonic">
         <source>Mnemonic</source>
         <target state="translated" state-qualifier="leveraged-mt">助记符</target>
-        <note>Settings › Live Templates: the label and name of the box of a Surround With template's digit.</note>
+        <note>Settings | Live Templates: the label and name of the box of a Surround With template's digit.</note>
       </trans-unit>
       <trans-unit id="MnemonicOneDigit">
         <source>Mnemonic could be single digit only</source>
         <target state="translated" state-qualifier="leveraged-mt">助记符只能是一位数字</target>
-        <note>Settings › Live Templates: what the Mnemonic box says of more than one digit.</note>
+        <note>Settings | Live Templates: what the Mnemonic box says of more than one digit.</note>
       </trans-unit>
       <trans-unit id="EditVariables">
         <source>Edit variables</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑变量</target>
-        <note>Settings › Live Templates: the button opening its variables' dialog, and that dialog's title.</note>
+        <note>Settings | Live Templates: the button opening its variables' dialog, and that dialog's title.</note>
       </trans-unit>
       <trans-unit id="TemplateText">
         <source>Template text</source>
         <target state="translated" state-qualifier="leveraged-mt">模板文本</target>
-        <note>Settings › Live Templates: the accessible name of the template's text box.</note>
+        <note>Settings | Live Templates: the accessible name of the template's text box.</note>
       </trans-unit>
       <trans-unit id="TemplateShortcut">
         <source>Shortcut</source>
         <target state="translated" state-qualifier="leveraged-mt">缩写</target>
-        <note>Settings › Live Templates: the label of the template's shortcut (abbreviation) box.</note>
+        <note>Settings | Live Templates: the label of the template's shortcut (abbreviation) box.</note>
       </trans-unit>
       <trans-unit id="Description">
         <source>Description</source>
         <target state="translated" state-qualifier="leveraged-mt">说明</target>
-        <note>Settings › Live Templates and Postfix Completion: the label of a template's description.</note>
+        <note>Settings | Live Templates and Postfix Completion: the label of a template's description.</note>
       </trans-unit>
       <trans-unit id="TemplateOptions">
         <source>Options</source>
         <target state="translated" state-qualifier="leveraged-mt">选项</target>
-        <note>Settings › Live Templates: the label of the template's options (Reformat).</note>
+        <note>Settings | Live Templates: the label of the template's options (Reformat).</note>
       </trans-unit>
       <trans-unit id="Availability">
         <source>Availability</source>
         <target state="translated" state-qualifier="leveraged-mt">可用性</target>
-        <note>Settings › Live Templates: the label of where a template is offered.</note>
+        <note>Settings | Live Templates: the label of where a template is offered.</note>
       </trans-unit>
       <trans-unit id="UseIn">
         <source>Use in</source>
         <target state="translated" state-qualifier="leveraged-mt">用于</target>
-        <note>Settings › Live Templates: the label of how a template is used (Generation, Surround, Both).</note>
+        <note>Settings | Live Templates: the label of how a template is used (Generation, Surround, Both).</note>
       </trans-unit>
       <trans-unit id="NoVariables">
         <source>No variables</source>
         <target state="translated" state-qualifier="leveraged-mt">无变量</target>
-        <note>Settings › Live Templates: what a template with no variables says beside Edit variables.</note>
+        <note>Settings | Live Templates: what a template with no variables says beside Edit variables.</note>
       </trans-unit>
       <trans-unit id="BuiltInTurnedOff">
         <source>A built-in template is turned off by its check box, so it can be turned on again</source>
         <target state="translated" state-qualifier="leveraged-mt">内置模板通过其复选框关闭，以便可以再次开启</target>
-        <note>Settings › Live Templates: why Delete Template is greyed for a built-in template.</note>
+        <note>Settings | Live Templates: why Delete Template is greyed for a built-in template.</note>
       </trans-unit>
       <trans-unit id="TemplateOnTip">
         <source>On: turn it off</source>
         <target state="translated" state-qualifier="leveraged-mt">已开启：关闭它</target>
-        <note>Settings › Live Templates: the tip of a template's box while it is on.</note>
+        <note>Settings | Live Templates: the tip of a template's box while it is on.</note>
       </trans-unit>
       <trans-unit id="TemplateOffTip">
         <source>Off: turn it on</source>
         <target state="translated" state-qualifier="leveraged-mt">已关闭：开启它</target>
-        <note>Settings › Live Templates: the tip of a template's box while it is off.</note>
+        <note>Settings | Live Templates: the tip of a template's box while it is off.</note>
       </trans-unit>
       <trans-unit id="EnablePostfix">
         <source>Enable postfix completion</source>
         <target state="translated" state-qualifier="leveraged-mt">启用后缀补全</target>
-        <note>Settings › Postfix Completion: the check box turning postfix templates on.</note>
+        <note>Settings | Postfix Completion: the check box turning postfix templates on.</note>
       </trans-unit>
       <trans-unit id="PostfixInAutopopup">
         <source>Show postfix templates in completion autopopup</source>
         <target state="translated" state-qualifier="leveraged-mt">在自动弹出的代码补全列表中显示后缀模板</target>
-        <note>Settings › Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</note>
+        <note>Settings | Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</note>
       </trans-unit>
       <trans-unit id="PostfixBefore">
         <source>Before</source>
         <target state="translated" state-qualifier="leveraged-mt">之前</target>
-        <note>Settings › Postfix Completion: the label of what a template is typed after.</note>
+        <note>Settings | Postfix Completion: the label of what a template is typed after.</note>
       </trans-unit>
       <trans-unit id="PostfixAfter">
         <source>After</source>
         <target state="translated" state-qualifier="leveraged-mt">之后</target>
-        <note>Settings › Postfix Completion: the label of what a template makes of it.</note>
+        <note>Settings | Postfix Completion: the label of what a template makes of it.</note>
       </trans-unit>
       <trans-unit id="PostfixDescription">
         <source>{description}{kind, select, statement {, where the expression is a whole statement.} other {.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{description}{kind, select, statement {，适用于表达式为完整语句的情况。} other {。}}</target>
-        <note>Settings › Postfix Completion: a template's description as a sentence, saying where its expression must be a whole statement.</note>
+        <note>Settings | Postfix Completion: a template's description as a sentence, saying where its expression must be a whole statement.</note>
       </trans-unit>
       <trans-unit id="MoveUp">
         <source>Up</source>
@@ -3827,12 +3817,12 @@
       <trans-unit id="ThemeNotUsed">
         <source>{theme} from {extension} is not used: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">未使用 {extension} 中的 {theme}：{why}</target>
-        <note>Settings › VS Code themes: a chosen theme that could not be used, {why} what reading it came to.</note>
+        <note>Settings | VS Code themes: a chosen theme that could not be used, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="ThemeShown">
         <source>{theme} from {extension} {version} is shown; Apply keeps it as your theme</source>
         <target state="translated" state-qualifier="leveraged-mt">正在显示 {extension} {version} 中的 {theme}；“应用”会将其保留为你的主题</target>
-        <note>Settings › VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</note>
+        <note>Settings | VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</note>
       </trans-unit>
       <trans-unit id="ChooseThemeIn">
         <source>choose a theme in {place}</source>

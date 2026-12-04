@@ -26,8 +26,8 @@ public sealed record GDScriptFormatted(IReadOnlyList<TextEdit> Edits, string Tex
     public string? Attempted { get; init; }
 }
 
-/// <summary>Lays a GDScript out as Godot's GDScript style guide does (docs.godotengine.org, Getting started › Scripting ›
-/// GDScript › GDScript style guide), changing only the whitespace between its tokens and adding the trailing comma of a
+/// <summary>Lays a GDScript out as Godot's GDScript style guide does (docs.godotengine.org, Getting started | Scripting |
+/// GDScript | GDScript style guide), changing only the whitespace between its tokens and adding the trailing comma of a
 /// multi-line array, dictionary or enum: indentation (Indentation), blank lines (Blank lines), spaces around operators and
 /// after commas, none inside brackets or before a call's (Whitespace), trailing commas (Trailing comma), and a line past
 /// the length asked wrapped inside its brackets (Line length). Comments and every token are kept as written; the result

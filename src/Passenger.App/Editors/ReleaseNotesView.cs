@@ -52,8 +52,8 @@ public sealed class ReleaseNotesView : ScrollViewer
                 new WrappingWords
                 {
                     Classes = { StyleClasses.NotesSubtitle },
-                    [ShownWords.TextProperty] = versions.Count == 1 ? EditorWords.NotesShownAgain
-                        : EditorWords.NotesFollow(Plural.Listed([.. versions.Skip(1).Select(v => EditorWords.VersionsOwn(v))])),
+                    [ShownWords.TextProperty] = versions.Count == 1 ? EditorWords.NotesShownAgain(MainMenu.PlaceOf("Help", ActionTitles.WhatsNew))
+                        : EditorWords.NotesFollow(Plural.Listed([.. versions.Skip(1).Select(v => EditorWords.VersionsOwn(v))]), MainMenu.PlaceOf("Help", ActionTitles.WhatsNew)),
                 },
             },
         });

@@ -238,9 +238,9 @@
         <note>A publish copying the app to its folder.</note>
       </trans-unit>
       <trans-unit id="NoPresets">
-        <source>{folder} has no {file}: make an export preset in Godot's editor (Project | Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有 {file}：请在 Godot 编辑器中创建导出预设（项目 | 导出）</target>
-        <note>A Godot export refused: the game's folder has no export_presets.cfg.</note>
+        <source>{folder} has no {file}: make an export preset in Godot's editor ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有 {file}：请在 Godot 编辑器中创建导出预设（{place}）</target>
+        <note>A Godot export refused: the game's folder has no export_presets.cfg; {place} is where Godot's editor makes one (Project | Export).</note>
       </trans-unit>
       <trans-unit id="NoPreset">
         <source>{file} has no preset {preset}: it has {presets}</source>
@@ -248,9 +248,9 @@
         <note>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</note>
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
-        <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project | Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">预设 {preset} 未指定要导出到的文件（其 export_path）：请指定一个，或在 Godot 编辑器中设置（项目 | 导出）</target>
-        <note>A Godot export refused: its preset names no file to export to.</note>
+        <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">预设 {preset} 未指定要导出到的文件（其 export_path）：请指定一个，或在 Godot 编辑器中设置（{place}）</target>
+        <note>A Godot export refused: its preset names no file to export to; {place} is where Godot's editor sets it (Project | Export).</note>
       </trans-unit>
       <trans-unit id="CannotExport">
         <source>{preset} cannot be exported: {why}</source>

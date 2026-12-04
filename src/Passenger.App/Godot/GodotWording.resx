@@ -617,8 +617,8 @@
     <comment>A Godot project's page over its project.godot: a section's heading: the project's export presets.</comment>
   </data>
   <data name="NoExportPresets" xml:space="preserve">
-    <value>No {file}: Godot's editor makes it (Project | Export)</value>
-    <comment>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project | Export is Godot's menu.</comment>
+    <value>No {file}: Godot's editor makes it ({place})</value>
+    <comment>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; {place} is where Godot's editor makes one (Project | Export).</comment>
   </data>
   <data name="Preset" xml:space="preserve">
     <value>{platform} · {templates}</value>
@@ -857,8 +857,40 @@
     <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the title of the question showing the values to set by hand.</comment>
   </data>
   <data name="ByHandQuestion" xml:space="preserve">
-    <value>{why}. In Godot's editor, open Editor | Editor Settings, turn on Advanced Settings, and set these:</value>
-    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</comment>
+    <value>{why}. In Godot's editor, open {place}, turn on Advanced Settings, and set these:</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; {place} is Godot's Editor | Editor Settings; Advanced Settings is Godot's.</comment>
+  </data>
+  <data name="ProjectMenu" xml:space="preserve">
+    <value>Project</value>
+    <comment>Godot's editor's Project menu, as Godot names it, a step of a place in its editor (Project | Export).</comment>
+  </data>
+  <data name="ExportItem" xml:space="preserve">
+    <value>Export</value>
+    <comment>Godot's editor's Project | Export, as Godot names it, a step of a place in its editor.</comment>
+  </data>
+  <data name="EditorMenu" xml:space="preserve">
+    <value>Editor</value>
+    <comment>Godot's editor's Editor menu, as Godot names it, a step of a place in its editor (Editor | Editor Settings).</comment>
+  </data>
+  <data name="EditorSettingsItem" xml:space="preserve">
+    <value>Editor Settings</value>
+    <comment>Godot's editor's Editor | Editor Settings, as Godot names it, a step of a place in its editor.</comment>
+  </data>
+  <data name="ProjectSettingsItem" xml:space="preserve">
+    <value>Project Settings</value>
+    <comment>Godot's editor's Project Settings, as Godot names it, a step of a place in its editor (Project Settings | Application | Run | Main Scene).</comment>
+  </data>
+  <data name="ApplicationSection" xml:space="preserve">
+    <value>Application</value>
+    <comment>Godot's Project Settings' Application section, as Godot names it, a step of a place in its editor.</comment>
+  </data>
+  <data name="RunSection" xml:space="preserve">
+    <value>Run</value>
+    <comment>Godot's Project Settings' Application | Run section, as Godot names it, a step of a place in its editor.</comment>
+  </data>
+  <data name="MainSceneSetting" xml:space="preserve">
+    <value>Main Scene</value>
+    <comment>Godot's Project Settings' Application | Run | Main Scene, as Godot names it, a step of a place in its editor.</comment>
   </data>
   <data name="CopyValues" xml:space="preserve">
     <value>Copy Values</value>

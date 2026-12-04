@@ -174,7 +174,7 @@ public sealed class GodotExportDialog : IdeWindow
             : LaunchWords.TemplatesMissing(godot.Version ?? string.Empty, Plural.Listed(Words.Names(missing))));
         installButton.IsEnabled = !installing && godot is { Problem: null, Templates: not null };
         download.IsVisible = godot is { Problem: null } && missing.Count > 0;
-        ShownWords.Set(problem, TextBlock.TextProperty, presets.Count == 0 ? LaunchWords.NoExportPresets(GodotExports.FileName)
+        ShownWords.Set(problem, TextBlock.TextProperty, presets.Count == 0 ? LaunchWords.NoExportPresets(GodotExports.FileName, Godot.GodotEditorPlaces.Export)
             : path.Length == 0 ? LaunchWords.GiveExportFile
             : godot is { Problem: { } cannot } ? cannot
             : godot is { Unbuilt: { } unbuilt } && preset is not null ? BuildWords.CannotExport(preset.Name, unbuilt)

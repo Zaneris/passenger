@@ -26,7 +26,7 @@ it, `xlf/Name.<language>.xlf` (`src/Passenger.App/xlf/Refusals.de.xlf`): one `<t
 order, with the English as `<source>`, the translation as `<target>` and the comment as `<note>`.
 
 As Passenger builds, each XLIFF file becomes a satellite resource of its language, taking the target of every unit not
-marked `new`. Passenger then shows a key in the language a person chose in Settings › General › Language (or by
+marked `new`. Passenger then shows a key in the language a person chose in Settings | General | Language (or by
 `--language`), or in English where that language has no translation of it. A region's language reaches its language by
 .NET's chain (fr-CA reaches fr, pt-PT and pt-BR reach pt, zh-CN and zh-SG reach zh-Hans), never across a change of
 script (zh-TW reaches no zh-Hans).
@@ -82,8 +82,10 @@ message) and what each `{argument}` will be: read it first, every time, as it de
 - **A title** (a menu, an action, a button, a tab, a tool window, a dialog) takes the title style of the glossary's
   conventions; **a sentence** takes the sentence style. A title that asks more before it acts ends in the one character
   `…` (U+2026), never `...`.
-- **A menu path in a sentence** (`View | Active Editor | Reset Font Size`) names each step by its translation in
-  `MenuTitles` and `ActionTitles`, with ` | ` between.
+- **A place a sentence sends a person to** (`View | Active Editor | Reset Font Size`, `Settings | Editor`, Godot's
+  `Project | Export`) is an argument (`{place}`, `{save}`), which Passenger makes from each step's own translation
+  (`MenuTitles`, `ActionTitles`, Settings' page names, the steps of another program's menu): keep the argument, and never
+  write a path in a sentence by hand. Its separator, ` | `, is `PlacePath.resx`'s alone, kept as it stands.
 - **Settings' search words** (the keys of `SettingsWords.resx` ending in `Words`) are a list, not a sentence: the words
   a person of your language would type to find that row, in lower case, apart by spaces, synonyms welcome. The English
   is always searched too, so it need not be repeated; keep any `{pageWords}` as it stands.

@@ -114,15 +114,14 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>A page as a message sends a person to it, by its path in the tree: "Settings | Languages and Frameworks |
     /// Web | Node.js".</summary>
-    public static Words PlaceOf(string page) =>
-        ParentOf(page) is { } above ? SettingsWords.PlaceUnder(PlaceOf(above), NameOf(page)) : SettingsWords.PlaceAtTop(NameOf(page));
+    public static Words PlaceOf(string page) => PlacePath.Of(SettingsWords.SettingsTitle, [.. PathOf(page).Select(NameOf)]);
 
     /// <summary>A page's place in English (<see cref="PlaceOf"/>), as an agent's answer and a log name it.</summary>
     public static string PlaceOfPage(string page) => PlaceOf(page).English;
 
     /// <summary>An option's row as a message sends a person to it: its page's place (<see cref="PlaceOf(string)"/>), then its
     /// label: Settings | Build, Run and Debug | Run | Browser.</summary>
-    public static Words PlaceOf(string page, Words row) => SettingsWords.PlaceUnder(PlaceOf(page), row);
+    public static Words PlaceOf(string page, Words row) => PlacePath.Of(PlaceOf(page), row);
 
     /// <summary>The names of <see cref="BuildResultsMode"/>'s choices, in its order.</summary>
     public static readonly Words[] BuildResultsChoices =
