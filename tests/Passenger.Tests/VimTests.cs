@@ -493,6 +493,14 @@ public sealed partial class VimTests
         Pressing(["one", "two", "three", "four"], 2, 2, "m'jkdd``"),
         // Seed 101063: gi after lines put above the line insert mode stopped on.
         Pressing([""], 1, 1, "<C-v>ipiwC<Esc>gPgi   b<Esc>"),
+        // Seeds 101045, 101063, 101075, 101094, 101100: sentences forced over empty lines, changes forced on an emptied text, a ]] block.
+        Pressing(["", ""], 1, 1, "d<C-v>as"),
+        Pressing(["", ""], 1, 1, "cvasa<Esc>"),
+        Pressing(["", "", ""], 1, 1, "yVis"),
+        Pressing([" e"], 1, 1, "\"adascvasba<Esc>"),
+        Pressing(["", "o"], 1, 1, ":g/o/d<CR>cv)X<Esc>"),
+        Pressing(["", "}x"], 2, 2, "g~<C-v>]]"),
+        Pressing(["", "}x"], 2, 1, "g~<C-v>]]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

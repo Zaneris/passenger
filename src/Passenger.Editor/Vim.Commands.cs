@@ -557,7 +557,7 @@ public sealed partial class Vim
                 return VimMotions.Paragraph(text, caret, n, command.Name == "}", breakEnds, folded);
             case "[[" or "]]" or "[]" or "][":
                 return VimMotions.Section(text, caret, n, forward: command.Name[0] == ']', closing: command.Name is "[]" or "][", operating,
-                    casing: command.Operator is "g~" or "gu" or "gU", breakEnds);
+                    casing: command.Operator is "g~" or "gu" or "gU" && command.Forced is null, breakEnds);
             case "zj" or "zk":
                 // To a fold's first line's start or the last line's of the one before, a closed fold's first line there.
                 return FoldStep(text, caret, n, down: command.Name == "zj", view) is { } stepped
@@ -772,6 +772,11 @@ public sealed partial class Vim
                 // An inner block over lines whose closing bracket opens its line ends where the line after its last line of text starts.
                 return (found.Start, new VimTarget(last.EndIncludingBreak, VimMotionKind.Exclusive));
             }
+            if (found.Linewise && command.Argument == "s")
+            {
+                // A sentence over whole lines (empty lines to the text's end) ends where the line after its last starts, exclusive.
+                return (found.Start, new VimTarget(text.GetLine(text.GetLineFromOffset(found.End)).EndIncludingBreak, VimMotionKind.Exclusive));
+            }
             if (found.Linewise)
             {
                 return (found.Start, new VimTarget(found.End, VimMotionKind.Linewise));
@@ -781,6 +786,11 @@ public sealed partial class Vim
             {
                 // A sentence ending the text ends on its last character.
                 return (found.Start, new VimTarget(VimMotions.StepBack(text, lastLine.End), VimMotionKind.Inclusive));
+            }
+            if (command.Argument == "s" && found.End == found.Start && VimMotions.LastLine(text, breakEnds) == 0 && text.GetLine(0).Length == 0)
+            {
+                // A sentence on the text's one line, empty, takes its place as an inclusive end does, which the force turns.
+                return (found.Start, new VimTarget(found.Start, VimMotionKind.Inclusive));
             }
             bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start;
             return exclusive ? (found.Start, new VimTarget(found.End, VimMotionKind.Exclusive))
@@ -858,7 +868,7 @@ public sealed partial class Vim
             }
             stop = text.GetLine(stopLine - 1).End;
         }
-        // ( and ) are exclusive, though stretched to take the text's last character.
-        return (new VimSpan(start, stop, false), start, target.Kind == VimMotionKind.Inclusive && command.Name is not ("(" or ")"));
+        // ( and ) are exclusive, though stretched to take the text's last character, but forced characterwise they are inclusive.
+        return (new VimSpan(start, stop, false), start, target.Kind == VimMotionKind.Inclusive && (command.Name is not ("(" or ")") || command.Forced == "v"));
     }
 }

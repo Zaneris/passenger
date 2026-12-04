@@ -154,7 +154,7 @@ public sealed partial class Vim
         // Nothing taken leaves them, but changing an empty line's place (or one empty line's sentence) empties one; blocks take pieces.
         bool empty = !takesNothing && (emptied || !(block && (op == "c" || (lines is { } over && over.Bottom > over.Top)))
             && stretches.All(t => !t.Lines && t.End == t.Start && !(op == "c" && VimMotions.LineOf(text, t.Start).Length == 0
-                && (t.Inclusive || (command.Name is "i" or "a" && command.Argument == "s" && VimMotions.LastLine(text, breakEnds) == 0)))));
+                && (t.Inclusive || (command.Name is "i" or "a" && command.Argument == "s" && command.Forced is null && VimMotions.LastLine(text, breakEnds) == 0)))));
         if (op is "d" or "c" && !empty)
         {
             Registers.Delete(command.Register, taken, IsJump(command) || jumpCarried);
