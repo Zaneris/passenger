@@ -744,9 +744,9 @@ public sealed partial class Vim
 
     /// <summary>Where a forced operator's motion, object or doubled operator begins and ends before the force turns it: the
     /// doubled operator as _ (to its last line's first non-blank, a yank's in the caret's column), an object from its start
-    /// to its last character (to its end for a sentence or a quote, its last line's start for paragraphs, as walked for
-    /// words), cw to its word's end, and a motion's end at a line's end from that line (w's last word, l from the last
-    /// character) on its last character, inclusive; null where it fails.</summary>
+    /// to its last character (to its end for a sentence or a quote short of its line's end, its last line's start for
+    /// paragraphs, as walked for words), cw to its word's end, and a motion's end at a line's end from that line (w's last
+    /// word, l from the last character) on its last character, inclusive; null where it fails.</summary>
     private (int From, VimTarget To)? Unforced(Command command, string op, TextSnapshot text, int caret, IVimView view)
     {
         int n = Math.Max(command.Count, 1);
@@ -801,6 +801,11 @@ public sealed partial class Vim
             {
                 // A sentence on the text's one line, empty, takes its place as an inclusive end does, which the force turns.
                 return (found.Start, new VimTarget(found.Start, VimMotionKind.Inclusive));
+            }
+            if (command.Argument is "\"" or "'" or "`" && found.End > found.Start && found.End == VimMotions.LineOf(text, found.End).End)
+            {
+                // A quote taking all to its line's end ends on that line's last character, inclusive.
+                return (found.Start, new VimTarget(VimMotions.StepBack(text, found.End), VimMotionKind.Inclusive));
             }
             bool exclusive = command.Argument is "s" or "\"" or "'" or "`" || found.End <= found.Start;
             return exclusive ? (found.Start, new VimTarget(found.End, VimMotionKind.Exclusive))
