@@ -69,7 +69,7 @@ public sealed partial class DebugController
     /// the person chose), said while each lasts and why where it could not be; else as it is.</summary>
     private async Task<DapStackFrame> LibraryFrameAsync(DebugSession session, DapStackFrame chosen, bool resolve)
     {
-        if (chosen.Source is { SourceLink: not null, Path: { } document } source && !(FoundPaths.Askable(document) && File.Exists(document)))
+        if (chosen.Source is { SourceLink: not null, Path: { } document } source && await FoundPaths.FileAsync(document) is null)
         {
             string file = Path.GetFileName(document);
             (string? path, Words? why) = await Busy(DebuggingWords.DownloadingLibraryFile(file), () => LibraryCode.FromSourceLinkAsync(source, CancellationToken.None));

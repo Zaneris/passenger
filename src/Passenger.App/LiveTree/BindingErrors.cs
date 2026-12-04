@@ -76,18 +76,27 @@ public static partial class BindingErrors
     public static string? Where(BindingProblem problem) =>
         problem.Problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(file)}:{problem.Problem.Position.Line + 1}") : null;
 
-    /// <summary>A XAML file's text as the editor has it, else as it is on disk, else none.</summary>
-    public static TextSnapshot? TextOf(string file, IEnumerable<OpenDocument> documents)
+    /// <summary>A failure's XAML file as it was found: its path as the disk names it, else as the app named it where it may
+    /// not be asked or is not there, and its text as the editor has it, else as it is on disk, none where it is not there.</summary>
+    public sealed record FailureFile(string Path, TextSnapshot? Text);
+
+    /// <summary>Finds the XAML file a failure names, asking the disk only where it may be and off the window's thread
+    /// (<see cref="FoundPaths.FileAsync"/>), its text the open editor's where it is open, else read off that thread too.</summary>
+    public static async Task<FailureFile> FileAsync(string file, IEnumerable<OpenDocument> documents)
     {
-        if (!FoundPaths.Askable(file) || !File.Exists(file))
+        if (await FoundPaths.FileAsync(file) is not { } path)
         {
-            return null;
+            return new FailureFile(file, null);
         }
-        string path = PathNames.Canonical(file);
         if (documents.FirstOrDefault(d => PathNames.Same(d.Path, path)) is { } open)
         {
-            return open.Text.Snapshot;
+            return new FailureFile(path, open.Text.Snapshot);
         }
+        return new FailureFile(path, await BackgroundWork.Run(() => Read(path)));
+    }
+
+    private static TextSnapshot? Read(string path)
+    {
         try
         {
             return FileText.Load(path) is { } read ? TextSnapshot.From(read.Text) : null;
@@ -98,15 +107,13 @@ public static partial class BindingErrors
         }
     }
 
-    /// <summary>A XAML file's path as the editor knows it, when it is there; a share's or a device's as the app named it,
-    /// never asked.</summary>
-    private static string Canonical(string file) => FoundPaths.Askable(file) && File.Exists(file) ? PathNames.Canonical(file) : file;
-
-    /// <summary>The problem a failure is in Problems: at its misspelt member in <paramref name="text"/> (its file's text,
-    /// when there is one to read), else at its control's element, in the editor's lines (<see cref="AppPlaces"/>).</summary>
-    public static BindingProblem Problem(BindingFailure failure, TextSnapshot? text)
+    /// <summary>The problem a failure is in Problems, in the file it names as found (<see cref="FileAsync"/>): at its misspelt
+    /// member in the file's text, when there is one to read, else at its control's element, in the editor's lines
+    /// (<see cref="AppPlaces"/>).</summary>
+    public static BindingProblem Problem(BindingFailure failure, FailureFile? file)
     {
-        string? path = failure.Place is { } at ? Canonical(at.File) : null;
+        TextSnapshot? text = file?.Text;
+        string? path = failure.Place is { } at ? file?.Path ?? at.File : null;
         TextPosition position = failure.Place is { } place ? AppPlaces.PositionOf(place.File, place.Line, place.Column, text) : default;
         if (text is not null && MemberIn(text, failure) is { } member)
         {
@@ -173,15 +180,15 @@ public static partial class BindingErrors
         return null;
     }
 
-    /// <summary>The fixes for the failed bindings at an offset of an open XAML file: each nearest member in place of the
-    /// misspelt one, for a failure whose member the offset is on.</summary>
-    public static IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset, IEnumerable<BindingFailure> failures)
+    /// <summary>The fixes for the failed bindings at an offset of an open XAML file, each placed in the file it names as found
+    /// (<see cref="Problem"/>): each nearest member in place of the misspelt one, for a failure whose member the offset is on.</summary>
+    public static IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset, IEnumerable<BindingProblem> placed)
     {
         List<EditorFix> fixes = [];
         TextSnapshot? text = null;
-        foreach (BindingFailure failure in failures)
+        foreach ((BindingFailure failure, Problem problem) in placed)
         {
-            if (failure is not { Place: { } place, Member: { } member, Nearest.Count: > 0 } || !PathNames.Same(Canonical(place.File), document.Path))
+            if (failure is not { Place: not null, Member: { } member, Nearest.Count: > 0 } || problem.Path is not { } file || !PathNames.Same(file, document.Path))
             {
                 continue;
             }

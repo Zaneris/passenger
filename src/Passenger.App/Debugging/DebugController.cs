@@ -3444,9 +3444,9 @@ public sealed partial class DebugController : IDisposable
         {
             return null;
         }
-        TextSnapshot? text = failure.Place is { } at ? BindingErrors.TextOf(at.File, editors.Documents) : null;
-        SourcePlace? element = failure.Place is { } place ? AppPlaces.InEditor(place, _ => text) : null;
-        return new BindingStop(BindingErrors.Problem(failure, text), error.Result, error.Type, error.VariablesReference)
+        BindingErrors.FailureFile? file = failure.Place is { } at ? await BindingErrors.FileAsync(at.File, editors.Documents) : null;
+        SourcePlace? element = failure.Place is { } place ? AppPlaces.InEditor(place, _ => file?.Text) : null;
+        return new BindingStop(BindingErrors.Problem(failure, file), error.Result, error.Type, error.VariablesReference)
         {
             Xaml = element is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(element.File)}:{element.Line}:{element.Column}"),
         };
@@ -3546,10 +3546,10 @@ public sealed partial class DebugController : IDisposable
         UpdateAllMarks();
         // The frame is gone to before its first wait, for its values.
         Task values = top is not null ? ChooseFrame(top, navigate: shows) : Task.CompletedTask;
-        if (thread == session.StoppedThread && !shows && bindingStop?.Problem.Problem is { Path: { } xaml } failedAt && FoundPaths.Askable(xaml) && File.Exists(xaml))
+        if (thread == session.StoppedThread && !shows && bindingStop?.Problem.Problem is { Path: { } xaml } failedAt && await FoundPaths.FileAsync(xaml) is { } found && stop == shown)
         {
             // No code of the app's made the binding fail (a template's, a style's): its XAML is where to look.
-            Navigate?.Invoke(this, (xaml, failedAt.Position));
+            Navigate?.Invoke(this, (found, failedAt.Position));
         }
         placed?.Dispose();
         await values;

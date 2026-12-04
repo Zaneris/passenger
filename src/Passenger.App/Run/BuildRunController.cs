@@ -183,10 +183,8 @@ public sealed partial class BuildRunController
     /// <summary>Where each failed binding of an app goes in Problems, found once, when it first fails.</summary>
     private readonly Dictionary<(LiveApp App, int Id), Problem> placed = [];
 
-    /// <summary>The XAML texts the failures heard in one turn of the window's thread are placed in, each file read once
-    /// a turn: an app's window tells up to a thousand failures of one file as it opens, each of which read it from the disk
-    /// again. Let go at the next turn, so a failure told later reads the file as it is then.</summary>
-    private Dictionary<string, TextSnapshot?>? failureTexts;
+    /// <summary>Whether the failures Problems lists unplaced are being placed (<see cref="PlaceListed"/>).</summary>
+    private bool placing;
 
     public BuildRunController(ProjectSession session, BuildRunParts parts)
     {
@@ -3323,19 +3321,22 @@ public sealed partial class BuildRunController
 
     /// <summary>An app's failed bindings as they come: each a line of its console linked to its XAML (none for a program in
     /// the terminal, whose text is its own), and Problems' Bindings, with what the app could not tell. Those told at once
-    /// (thousands, as a window opens) are written and listed once, after the last of them.</summary>
+    /// (thousands, as a window opens) are written and listed once, after the last of them is placed, each file they name
+    /// found once off the window's thread; each such batch is said after the one before.</summary>
     private void WatchBindings(LiveApp? app, OutputView? console)
     {
         if (app is null)
         {
             return;
         }
-        List<Words> said = [];
+        // What the app told, in its order: a failure to place, or the line saying what it could not tell.
+        List<(BindingFailure? Failure, Words? Line)> heard = [];
+        Task saying = Task.CompletedTask;
         bool due = false;
         bool untoldSaid = false;
         app.BindingFailed += (_, failed) =>
         {
-            said.Add(BindingErrors.Line(Placed(app, failed.Failure), session.Folder));
+            heard.Add((failed.Failure, null));
             Show();
         };
         app.UntoldChanged += (_, _) =>
@@ -3343,7 +3344,7 @@ public sealed partial class BuildRunController
             if (app.Untold.Bindings > 0 && !untoldSaid)
             {
                 untoldSaid = true;
-                said.Add(BindingErrors.UntoldLine(app));
+                heard.Add((null, BindingErrors.UntoldLine(app)));
             }
             Show();
         };
@@ -3358,21 +3359,40 @@ public sealed partial class BuildRunController
             UiThread.Post(() =>
             {
                 due = false;
-                if (session.IsEnded)
-                {
-                    return;
-                }
-                if (said.Count > 0)
-                {
-                    console?.Say(said, error: true);
-                    said.Clear();
-                }
-                ShowBindings();
+                (BindingFailure? Failure, Words? Line)[] told = [.. heard];
+                heard.Clear();
+                saying = SayAsync(saying, told);
+                IdeErrors.Observe(saying);
             });
+        }
+
+        async Task SayAsync(Task before, (BindingFailure? Failure, Words? Line)[] told)
+        {
+            await before.Ended();
+            if (session.IsEnded)
+            {
+                return;
+            }
+            Dictionary<string, Task<BindingErrors.FailureFile>> files = new(StringComparer.Ordinal);
+            List<Words> said = [];
+            foreach ((BindingFailure? failure, Words? line) in told)
+            {
+                said.Add(failure is not null ? BindingErrors.Line(await PlacedAsync(app, failure, files), session.Folder) : line!);
+            }
+            if (session.IsEnded)
+            {
+                return;
+            }
+            if (said.Count > 0)
+            {
+                console?.Say(said, error: true);
+            }
+            ShowBindings();
         }
     }
 
-    /// <summary>The failed bindings of the apps Run and Debug launched last, in Problems' Bindings.</summary>
+    /// <summary>The failed bindings of the apps Run and Debug launched last, in Problems' Bindings: those placed, the rest once
+    /// they are (<see cref="PlaceListed"/>).</summary>
     public void ShowBindings()
     {
         List<(LiveApp App, BindingFailure Failure)> bindings = [.. session.FailedBindings];
@@ -3381,33 +3401,78 @@ public sealed partial class BuildRunController
         {
             placed.Remove(key);
         }
-        parts.Views.Problems.ShowBindings([.. bindings.Select(binding => Placed(binding.App, binding.Failure))],
-            [.. session.InspectedApps.SelectMany(BindingErrors.Untold)]);
+        parts.Views.Problems.ShowBindings([.. PlacedOf(bindings)], [.. session.InspectedApps.SelectMany(BindingErrors.Untold)]);
+        if (bindings.Any(binding => !placed.ContainsKey((binding.App, binding.Failure.Id))))
+        {
+            PlaceListed();
+        }
+    }
+
+    /// <summary>The failed bindings of the apps Problems lists that are placed, as Problems shows them and their fixes are
+    /// offered (<see cref="BindingErrors.Fixes"/>).</summary>
+    public IEnumerable<BindingProblem> PlacedBindings => PlacedOf(session.FailedBindings);
+
+    private IEnumerable<BindingProblem> PlacedOf(IEnumerable<(LiveApp App, BindingFailure Failure)> bindings) =>
+        bindings.Select(binding => placed.TryGetValue((binding.App, binding.Failure.Id), out Problem? problem) ? new BindingProblem(binding.Failure, problem) : null).OfType<BindingProblem>();
+
+    /// <summary>Places the failures Problems would list that are not yet placed (an AppHost's services' own, which no console
+    /// says), then lists them; one placing at a time, which takes in those told while it runs.</summary>
+    private void PlaceListed()
+    {
+        if (placing)
+        {
+            return;
+        }
+        placing = true;
+        IdeErrors.Observe(PlaceListedAsync());
+
+        async Task PlaceListedAsync()
+        {
+            try
+            {
+                Dictionary<string, Task<BindingErrors.FailureFile>> files = new(StringComparer.Ordinal);
+                while (!session.IsEnded && session.FailedBindings.Where(b => !placed.ContainsKey((b.App, b.Failure.Id))).ToArray() is { Length: > 0 } unplaced)
+                {
+                    foreach ((LiveApp app, BindingFailure failure) in unplaced)
+                    {
+                        await PlacedAsync(app, failure, files);
+                    }
+                }
+            }
+            finally
+            {
+                placing = false;
+            }
+            if (!session.IsEnded)
+            {
+                ShowBindings();
+            }
+        }
     }
 
     /// <summary>A failure with its problem, which is placed once, when it first fails: at its misspelt member where its XAML
-    /// has it, else at its control's element.</summary>
-    public BindingProblem Placed(LiveApp app, BindingFailure failure)
+    /// has it, else at its control's element, in its file as found off the window's thread (<see cref="BindingErrors.FileAsync"/>),
+    /// each file once for the failures placed together (<paramref name="files"/>).</summary>
+    public async Task<BindingProblem> PlacedAsync(LiveApp app, BindingFailure failure, Dictionary<string, Task<BindingErrors.FailureFile>> files)
     {
         if (!placed.TryGetValue((app, failure.Id), out Problem? problem))
         {
-            problem = placed[(app, failure.Id)] = BindingErrors.Problem(failure, failure.Place is { } at ? FailureText(at.File) : null).Problem;
+            BindingErrors.FailureFile? file = null;
+            if (failure.Place is { } at)
+            {
+                if (!files.TryGetValue(at.File, out Task<BindingErrors.FailureFile>? finding))
+                {
+                    files[at.File] = finding = BindingErrors.FileAsync(at.File, parts.Editors.Documents);
+                }
+                file = await finding;
+            }
+            // Another placing may have placed it while its file was found.
+            if (!placed.TryGetValue((app, failure.Id), out problem))
+            {
+                problem = placed[(app, failure.Id)] = BindingErrors.Problem(failure, file).Problem;
+            }
         }
         return new BindingProblem(failure, problem);
-    }
-
-    private TextSnapshot? FailureText(string file)
-    {
-        if (failureTexts is null)
-        {
-            failureTexts = new(StringComparer.Ordinal);
-            Dispatcher.UIThread.Post(() => failureTexts = null);
-        }
-        if (!failureTexts.TryGetValue(file, out TextSnapshot? text))
-        {
-            failureTexts[file] = text = BindingErrors.TextOf(file, parts.Editors.Documents);
-        }
-        return text;
     }
 
     /// <summary>The end of a session; done already when there is none.</summary>

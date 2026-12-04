@@ -374,7 +374,7 @@ public sealed partial class PassengerTools
         "The failed bindings of the apps Run and Debug started last and an AppHost's services (or app's), each once: control, property, path, the " +
         "framework's message (with the nearest members when the source lacks the one named), XAML place and count. An ended " +
         "app's stay until the next of its kind starts; past an app's first 1000, a last entry of level Untold counts the rest.")]
-    public Task<IReadOnlyList<AppBindingError>> AppBindingErrors(string? app = null, CancellationToken cancel = default) => OnApp(cancel, () =>
+    public Task<IReadOnlyList<AppBindingError>> AppBindingErrors(string? app = null, CancellationToken cancel = default) => OnApp<IReadOnlyList<AppBindingError>>(cancel, async () =>
     {
         IEnumerable<LiveApp> apps = app switch
         {
@@ -390,19 +390,21 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException(Session.Game is { } game ? $"{game.Name} is a Godot game, which has no bindings: app_tree and app_details read its nodes"
                 : "No Avalonia, WPF, WinUI, Windows Forms or MAUI app has been run or debugged in this folder; run or debug_start one");
         }
-        return Task.FromResult<IReadOnlyList<AppBindingError>>([.. chosen.SelectMany(live =>
+        Dictionary<string, Task<BindingErrors.FailureFile>> files = new(StringComparer.Ordinal);
+        List<AppBindingError> errors = [];
+        foreach (LiveApp live in chosen)
         {
             string which = Session.Inspecting.FirstOrDefault(a => a.App == live) is { } inspected ? AppName(inspected) : OwnWindows;
-            IEnumerable<AppBindingError> listed = live.Bindings.Select(failure =>
+            foreach (BindingFailure failure in live.Bindings)
             {
-                BindingProblem placed = Builds.Placed(live, failure);
-                Passenger.App.Run.Problem problem = placed.Problem;
-                return new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure).English,
-                    problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}") : null, failure.Count, failure.Nearest);
-            });
-            return live.Untold.Bindings == 0 ? listed : listed.Concat(BindingErrors.Untold(live).Take(1).Select(untold =>
+                Passenger.App.Run.Problem problem = (await Builds.PlacedAsync(live, failure, files)).Problem;
+                errors.Add(new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure).English,
+                    problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}") : null, failure.Count, failure.Nearest));
+            }
+            errors.AddRange(live.Untold.Bindings == 0 ? [] : BindingErrors.Untold(live).Take(1).Select(untold =>
                 new AppBindingError(which, "Untold", string.Empty, string.Empty, string.Empty, $"{untold.Said.English}: {untold.Why.English}", null, live.Untold.Bindings, [])));
-        })]);
+        }
+        return errors;
     });
 
     /// <summary>The app a tool acts on, once its UI is up: the one named, or the one running of those the folder inspects
