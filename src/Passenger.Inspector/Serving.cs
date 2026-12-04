@@ -695,18 +695,18 @@ internal static class Words
         }
     }
 
-    /// <summary>What a property breakpoint says set a value, after its change: ", by an animation", ", its local value";
-    /// nothing where its source says nothing of what set it.</summary>
-    public static string ChangedBy(string source) => source switch
+    /// <summary>What a property breakpoint says of a change and what set its value: "…, by an animation", "…, its local
+    /// value"; the change alone where its source says nothing of what set it.</summary>
+    public static InspectorSaid ChangedBy(InspectorSaid change, string source) => source switch
     {
-        ValueSources.Local => $", {InspectorSays.Giver(source).English}",
-        ValueSources.Inherited => ", inherited",
-        ValueSources.Current or ValueSources.Animation or ValueSources.Style or ValueSources.Theme or ValueSources.Template => $", by {InspectorSays.Giver(source).English}",
-        _ => string.Empty,
+        ValueSources.Local => InspectorSays.ChangedAs(change, InspectorSays.Giver(source)),
+        ValueSources.Inherited => InspectorSays.ChangedAs(change, InspectorSays.ByInheritance),
+        ValueSources.Current or ValueSources.Animation or ValueSources.Style or ValueSources.Theme or ValueSources.Template => InspectorSays.ChangedBy(change, InspectorSays.Giver(source)),
+        _ => change,
     };
 
     /// <summary>What a property breakpoint says of a change a binding made, the binding as its XAML writes it.</summary>
-    public static string ChangedByBinding(string? binding) => $", by its binding {binding}";
+    public static InspectorSaid ChangedByBinding(InspectorSaid change, string? binding) => InspectorSays.ChangedBy(change, InspectorSays.ItsBinding(binding ?? string.Empty));
 
     /// <summary>What a scroll viewer shows: its offset in its extent, and its viewport.</summary>
     public static string Scrolled(string viewer, double x, double y, double width, double height, double viewportWidth, double viewportHeight) =>

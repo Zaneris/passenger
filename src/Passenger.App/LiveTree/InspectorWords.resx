@@ -424,4 +424,32 @@
     <value>a later setter</value>
     <comment>The Live Visual Tree window: what overrides a style's setter, after "overridden by".</comment>
   </data>
+  <data name="ValueChanged" xml:space="preserve">
+    <value>Previous Value: {before}, New Value: {after}</value>
+    <comment>The status bar: a property breakpoint's stop, the value it watches before and after the change, {before} and {after} the app's values as written.</comment>
+  </data>
+  <data name="ChangedBy" xml:space="preserve">
+    <value>{change}, by {by}</value>
+    <comment>The status bar: a property breakpoint's stop, {change} the value before and after, {by} what set the new one (an animation, a style, its binding Text…).</comment>
+  </data>
+  <data name="ChangedAs" xml:space="preserve">
+    <value>{change}, {how}</value>
+    <comment>The status bar: a property breakpoint's stop, {change} the value before and after, {how} how the new one came (its local value, inherited).</comment>
+  </data>
+  <data name="ByInheritance" xml:space="preserve">
+    <value>inherited</value>
+    <comment>The status bar: how a property breakpoint's watched value came, inherited from an ancestor, after the value before and after the change.</comment>
+  </data>
+  <data name="ItsBinding" xml:space="preserve">
+    <value>its binding {binding}</value>
+    <comment>The status bar: what set a property breakpoint's watched value, after "by": the control's binding, {binding} as its XAML writes it.</comment>
+  </data>
+  <data name="ThemeStyleCalled" xml:space="preserve">
+    <value>theme {style}</value>
+    <comment>The status bar: what set a property breakpoint's watched value, after "by": a theme's style, {style} its selector and where it comes from.</comment>
+  </data>
+  <data name="StyleCalled" xml:space="preserve">
+    <value>style {style}</value>
+    <comment>The status bar: what set a property breakpoint's watched value, after "by": a style, {style} its selector and where it comes from.</comment>
+  </data>
 </root>

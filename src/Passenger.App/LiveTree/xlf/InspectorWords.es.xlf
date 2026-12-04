@@ -517,6 +517,41 @@
         <target state="translated" state-qualifier="leveraged-mt">un setter posterior</target>
         <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by".</note>
       </trans-unit>
+      <trans-unit id="ValueChanged">
+        <source>Previous Value: {before}, New Value: {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valor anterior: {before}, Valor nuevo: {after}</target>
+        <note>The status bar: a property breakpoint's stop, the value it watches before and after the change, {before} and {after} the app's values as written.</note>
+      </trans-unit>
+      <trans-unit id="ChangedBy">
+        <source>{change}, by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change}, por {by}</target>
+        <note>The status bar: a property breakpoint's stop, {change} the value before and after, {by} what set the new one (an animation, a style, its binding Text…).</note>
+      </trans-unit>
+      <trans-unit id="ChangedAs">
+        <source>{change}, {how}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change}, {how}</target>
+        <note>The status bar: a property breakpoint's stop, {change} the value before and after, {how} how the new one came (its local value, inherited).</note>
+      </trans-unit>
+      <trans-unit id="ByInheritance">
+        <source>inherited</source>
+        <target state="translated" state-qualifier="leveraged-mt">heredado</target>
+        <note>The status bar: how a property breakpoint's watched value came, inherited from an ancestor, after the value before and after the change.</note>
+      </trans-unit>
+      <trans-unit id="ItsBinding">
+        <source>its binding {binding}</source>
+        <target state="translated" state-qualifier="leveraged-mt">su enlace {binding}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": the control's binding, {binding} as its XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="ThemeStyleCalled">
+        <source>theme {style}</source>
+        <target state="translated" state-qualifier="leveraged-mt">el estilo del tema {style}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": a theme's style, {style} its selector and where it comes from.</note>
+      </trans-unit>
+      <trans-unit id="StyleCalled">
+        <source>style {style}</source>
+        <target state="translated" state-qualifier="leveraged-mt">el estilo {style}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": a style, {style} its selector and where it comes from.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

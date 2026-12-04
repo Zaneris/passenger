@@ -8,6 +8,7 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.LiveTree;
+using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
@@ -240,6 +241,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         DebugStop stop = Stopped(window, "the stop where paint sets Save's Background");
         AssertAt(stop, CodeBehind, Line(CodeBehind, "Save.Background = Brushes.Green;"));
         Says(window, "Property Breakpoint Hit: Background on Button#Save is changed (Previous Value: Orange, New Value: Green, its local value)");
+        SaysNoEnglish(window, "Button#Save", "Background", "Orange", "Green");
         Resume(window);
         stop = Stopped(window, "the stop where paint sets Save's Background again");
         AssertAt(stop, CodeBehind, Line(CodeBehind, "Save.Background = Brushes.Blue;"));
@@ -370,6 +372,30 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
     /// <summary>The status bar says something of the stop, once the stop's words are read.</summary>
     private static void Says(MainWindow window, string text) =>
         Ui.WaitFor(() => window.Status?.Contains(text, StringComparison.Ordinal) == true, $"the status bar to say \"{text}\", not \"{window.Status}\"", TimeSpan.FromSeconds(20));
+
+    /// <summary>Holds what the status bar says of the stop to reading in the pseudo-locale, the app's names and values given
+    /// (<paramref name="names"/>) as written.</summary>
+    private static void SaysNoEnglish(MainWindow window, params string[] names)
+    {
+        PseudoEnglish english = new();
+        foreach (string name in names)
+        {
+            english.Name(name);
+        }
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Settle();
+            string said = window.Status ?? string.Empty;
+            Assert.True(names.All(n => said.Contains(n, StringComparison.Ordinal)) && english.English(said).Length == 0,
+                $"The status bar says the stop in English in the pseudo-locale, where an inspector's words read in the window's: \"{said}\" ({english.English(said)})");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
+        }
+    }
 
     private static ListBoxItem Row(BreakpointsWindow breakpoints, string location) =>
         breakpoints.GetVisualDescendants().OfType<ListBoxItem>().First(i => (i.Tag as Breakpoint)?.Location == location);

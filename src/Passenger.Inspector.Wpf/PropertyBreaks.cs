@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Windows;
 using Passenger.Dap;
 
@@ -66,13 +67,13 @@ internal sealed class PropertyBreaks
             {
                 return;
             }
-            string change = $"Previous Value: {Details.Format(before)}, New Value: {Details.Format(now)}{By()}";
-            Breaks.Changed(breakpoint, Element, property, before, now, change, null);
+            InspectorSaid said = By(InspectorSays.ValueChanged(Details.Format(before), Details.Format(now)));
+            Breaks.Changed(breakpoint, Element, property, before, now, said.English, JsonSerializer.Serialize(said, WireJson.Default.InspectorSaid), null);
         }
 
-        /// <summary>What set the value, from where WPF says it now comes: its Style's setters or triggers as the property's
-        /// row names them, the rest in the inspector's shared words.</summary>
-        private string By()
+        /// <summary>The change with what set the value, from where WPF says it now comes: its Style's setters or triggers as
+        /// the property's row names them, the rest in the inspector's shared words.</summary>
+        private InspectorSaid By(InspectorSaid change)
         {
             try
             {
@@ -80,15 +81,15 @@ internal sealed class PropertyBreaks
                 string from = Details.SourceOf(source);
                 return (from, source.BaseValueSource) switch
                 {
-                    (ValueSources.Local, _) when source.IsExpression => Words.ChangedByBinding(Details.Bound(Element, property)),
-                    (ValueSources.Style, BaseValueSource.StyleTrigger) => $", by {Details.Said(Element, BaseValueSource.StyleTrigger).English}",
-                    (ValueSources.Style, _) => $", by {Details.Said(Element, BaseValueSource.Style).English}",
-                    _ => Words.ChangedBy(from),
+                    (ValueSources.Local, _) when source.IsExpression => Words.ChangedByBinding(change, Details.Bound(Element, property)),
+                    (ValueSources.Style, BaseValueSource.StyleTrigger) => InspectorSays.ChangedBy(change, Details.Said(Element, BaseValueSource.StyleTrigger)),
+                    (ValueSources.Style, _) => InspectorSays.ChangedBy(change, Details.Said(Element, BaseValueSource.Style)),
+                    _ => Words.ChangedBy(change, from),
                 };
             }
             catch (Exception error) when (error is InvalidOperationException or ArgumentException)
             {
-                return string.Empty;
+                return change;
             }
         }
     }

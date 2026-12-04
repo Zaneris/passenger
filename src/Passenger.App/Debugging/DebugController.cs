@@ -3351,9 +3351,9 @@ public sealed partial class DebugController : IDisposable
             {
                 // The inspector's call says the values and what set the new one, its place at the editor's line.
                 if ((await session.StackTraceAsync(thread)).FirstOrDefault() is { } changed
-                    && StringValue((await session.EvaluateAsync("change", changed.Id, EvaluateContexts.Watch)).Result) is { } words)
+                    && ChangeSaid(await session.EvaluateAsync("said", changed.Id, EvaluateContexts.Watch)) is { } said)
                 {
-                    propertyChange = AppPlaces.At(Words.Verbatim(words), SetAt(await session.EvaluateAsync("setAt", changed.Id, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
+                    propertyChange = AppPlaces.At(said.Said, SetAt(await session.EvaluateAsync("setAt", changed.Id, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
                 }
             }
             catch (DapException)
@@ -3460,6 +3460,20 @@ public sealed partial class DebugController : IDisposable
         return bindingStop is { Xaml: { } xaml } failed && failed.Reference == reference && session == Session
             ? [.. members.Select(m => m.Name == "Xaml" && m.Value.StartsWith('"') ? m with { Value = SymbolDisplay.FormatLiteral(xaml, quote: true) } : m)]
             : members;
+    }
+
+    /// <summary>What a property breakpoint's stop says of the change, as the inspector's call gives it (words as the protocol
+    /// writes them); null when it says none.</summary>
+    private static InspectorSaid? ChangeSaid(EvaluateResponse evaluated)
+    {
+        try
+        {
+            return StringValue(evaluated.Result) is { } said ? JsonSerializer.Deserialize(said, WireJson.Default.InspectorSaid) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Where the style that set a watched property is written, as the inspector's call gives it (a place as the

@@ -14,11 +14,12 @@ namespace Passenger.Inspector;
 public static class Breaks
 {
     /// <summary>A watched property changed: <c>newValue</c>, <c>oldValue</c>, <c>control</c>, <c>property</c>, and
-    /// <c>change</c>, what the IDE says of the stop, with <c>setAt</c>, where the style that set it is written (a
+    /// <c>change</c>, what the IDE says of the stop in English, <c>said</c> the same as the window says it (an
+    /// <see cref="InspectorSaid"/> as the protocol writes one), with <c>setAt</c>, where the style that set it is written (a
     /// <see cref="SourcePlace"/> as the protocol writes one; null in a WPF app, whose value source names no style's place).</summary>
     [DebuggerNonUserCode]
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void Changed(int breakpoint, InspectedObject control, InspectedProperty property, object? oldValue, object? newValue, string change, string? setAt)
+    public static void Changed(int breakpoint, InspectedObject control, InspectedProperty property, object? oldValue, object? newValue, string change, string said, string? setAt)
     {
         // Held for the debugger, which reads them where the program stops.
         GC.KeepAlive(control);
@@ -26,6 +27,7 @@ public static class Breaks
         GC.KeepAlive(oldValue);
         GC.KeepAlive(newValue);
         GC.KeepAlive(change);
+        GC.KeepAlive(said);
         GC.KeepAlive(setAt);
         _ = breakpoint;
     }

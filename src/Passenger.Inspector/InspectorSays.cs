@@ -261,6 +261,23 @@ public static class InspectorSays
 
     public static InspectorSaid ALaterSetter => Of("a later setter", nameof(ALaterSetter));
 
+    // What a property breakpoint's stop says of the change it stopped at.
+
+    public static InspectorSaid ValueChanged(string before, string after) =>
+        Of($"Previous Value: {before}, New Value: {after}", nameof(ValueChanged), Text("before", before), Text("after", after));
+
+    public static InspectorSaid ChangedBy(InspectorSaid change, InspectorSaid by) => Of($"{change.English}, by {by.English}", nameof(ChangedBy), Said("change", change), Said("by", by));
+
+    public static InspectorSaid ChangedAs(InspectorSaid change, InspectorSaid how) => Of($"{change.English}, {how.English}", nameof(ChangedAs), Said("change", change), Said("how", how));
+
+    public static InspectorSaid ByInheritance => Of("inherited", nameof(ByInheritance));
+
+    public static InspectorSaid ItsBinding(string binding) => Of($"its binding {binding}", nameof(ItsBinding), Text("binding", binding));
+
+    public static InspectorSaid ThemeStyleCalled(InspectorSaid style) => Of($"theme {style.English}", nameof(ThemeStyleCalled), Said("style", style));
+
+    public static InspectorSaid StyleCalled(InspectorSaid style) => Of($"style {style.English}", nameof(StyleCalled), Said("style", style));
+
     private static InspectorSaid Of(string english, string key, params InspectorSaidArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 
     private static InspectorSaidArgument Text(string name, string text) => new(name, Text: text);
