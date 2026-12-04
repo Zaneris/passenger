@@ -11,7 +11,8 @@ namespace Passenger.Tests;
 
 /// <summary>Every tool window's header, as a person narrows its place: its title, its own tools (the Explorer's view
 /// switch, the Terminal's tabs) and its buttons stay apart and whole, the buttons one pitch apart, what has no room going
-/// whole, down to the least its place may be; and its Options open their menu on every click that finds it closed.</summary>
+/// whole, down to the least its place may be, its title giving way before its tools in a longer language; and its Options
+/// open their menu on every click that finds it closed.</summary>
 public sealed class ToolHeaderTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("tool-headers-"));
@@ -33,6 +34,7 @@ public sealed class ToolHeaderTests : IDisposable
     {
         Flow.StepApart<ToolHeaderTests>("every tool windows header keeps its parts apart and whole from a wide place down to its least", t => t.Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least());
         Flow.StepApart<ToolHeaderTests>("each tool windows options open their menu on every click that finds it closed", t => t.Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed());
+        Flow.StepApart<ToolHeaderTests>("in a longer language a tool windows title gives way before its own tools at its places default width", t => t.In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_at_its_places_default_width());
     }
 
     /// <summary>Each window, docked on the left as Move to puts it, its side dragged narrower step by step to as far as it
@@ -132,6 +134,55 @@ public sealed class ToolHeaderTests : IDisposable
         }
         finally
         {
+            window.Close();
+        }
+    }
+
+    /// <summary>Under the pseudo-locale, whose words run longer than English's, the Explorer's view switch and the Terminal's
+    /// tabs and New Session (and the Debug window's sessions, where it has one), each window docked on the left at the side's
+    /// default width: its title is cut where the room is short, and none of its tools has gone.</summary>
+    private void In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_at_its_places_default_width()
+    {
+        MainWindow window = Open();
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            DockHost dock = window.DockHost;
+            double side = dock.ColumnDefinitions[1].ActualWidth;
+            List<string> wrong = [];
+            List<string> held = [];
+            foreach (ToolWindow tool in dock.Windows.Where(w => w.Id is ToolWindowIds.Explorer or ToolWindowIds.Terminal or ToolWindowIds.Debug).ToList())
+            {
+                if (tool.Anchor != ToolAnchor.LeftTop)
+                {
+                    dock.Move(tool, ToolAnchor.LeftTop);
+                }
+                dock.Show(tool.Id);
+                Ui.Settle();
+                if (tool.Id == ToolWindowIds.Terminal)
+                {
+                    Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
+                }
+                // What follows the title in the header's start, where the window puts tools there and they hold something.
+                ShrinkingRow start = ((ToolbarRow)HeaderOf(tool).Child!).Children.OfType<ShrinkingRow>().First(r => DockPanel.GetDock(r) != Dock.Right);
+                if (start.Children.OfType<ContentControl>().FirstOrDefault() is not { Content: Control { IsVisible: true } own } tools || own is ItemsControl { ItemCount: 0 })
+                {
+                    continue;
+                }
+                held.Add(tool.Id);
+                if (ShrinkingRow.HasGone(tools))
+                {
+                    TextBlock title = Parts(HeaderOf(tool)).OfType<TextBlock>().First();
+                    wrong.Add($"{tool.Id}'s tools went while its title '{title.Text}' stood {title.Bounds.Width:0} wide");
+                }
+            }
+            Assert.True(held.Contains(ToolWindowIds.Explorer) && held.Contains(ToolWindowIds.Terminal),
+                $"The Explorer's switch and the Terminal's tabs were not among the headers' own tools held: {string.Join(", ", held)}");
+            Assert.True(wrong.Count == 0, $"Under the pseudo-locale, docked on the left at its default {side:0} wide, a header lost its own tools to its title: {string.Join("; ", wrong)}");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
             window.Close();
         }
     }

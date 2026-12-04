@@ -13,17 +13,17 @@ using Passenger.Editor;
 namespace Passenger.App.Docking;
 
 /// <summary>One place's window: its header (title, its own action's button, a tree's Expand All and Collapse All, Move
-/// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, what
-/// follows the title gives way, then goes whole, then the title gives way down to a few letters, then the buttons go
-/// whole, Close and Hide first (Options holds both), then the window's own: nothing is cut or drawn over another
+/// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, the
+/// title gives way down to a few letters, then what follows it gives way, then goes whole, then the buttons go whole,
+/// Close and Hide first (Options holds both), then the window's own: nothing is cut or drawn over another
 /// (<see cref="ToolbarRow"/>), and the place is never narrower than that (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
     private readonly TextBlock title = new() { Classes = { StyleClasses.ToolTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl body = new();
-    // What the window puts after its title (its tabs, the Explorer's view switch) narrows before the title does, down to
-    // its own least, then goes whole.
+    // What the window puts after its title (its tabs, the Explorer's view switch) narrows once the title has, down to its
+    // own least, then goes whole.
     private readonly ContentControl tools = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), [ShrinkingRow.GoesWholeProperty] = true };
     private readonly Border header;
     private readonly ToolbarRow headerRow;
@@ -130,9 +130,9 @@ internal sealed class ToolPane : DockPanel
         {
             ShrinkingRow.SetGoesWhole(going, true);
         }
-        // Whole while what follows it can go, then down to a few letters and its ellipsis before a button goes.
+        // Down to a few letters and its ellipsis before what follows it narrows, so a longer language keeps every tool.
         title[ShrinkingRow.LeastProperty] = 32;
-        ShrinkingRow.SetGivesWayLast(title, true);
+        ShrinkingRow.SetGivesWayFirst(title, true);
         buttons = new ShrinkingRow
         {
             [DockProperty] = Dock.Right,

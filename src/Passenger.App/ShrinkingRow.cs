@@ -56,7 +56,7 @@ public sealed class ShrinkingRow : Panel
             if (Children[i].IsVisible)
             {
                 double its = LeastOf(Children[i], i);
-                least += GetGivesWayLast(Children[i]) ? widths[i] : its;
+                least += its;
                 shown++;
                 if (!GetGoesWhole(Children[i]))
                 {
@@ -93,9 +93,9 @@ public sealed class ShrinkingRow : Panel
         double before = double.IsInfinity(room) ? 0 : total - Math.Max(0, room - free);
         for (int i = Children.Count - 1; i >= 0 && before > 0; i--)
         {
-            if (Children[i] is IGivesWayFirst first)
+            if (FirstGivesWayTo(Children[i], i) is double first)
             {
-                double give = Math.Min(before, Math.Max(0, widths[i] - (first.LeastWidth + Children[i].Margin.Left + Children[i].Margin.Right)));
+                double give = Math.Min(before, Math.Max(0, widths[i] - first));
                 widths[i] -= give;
                 before -= give;
                 excess -= give;
@@ -103,7 +103,7 @@ public sealed class ShrinkingRow : Panel
         }
         for (int i = Children.Count - 1; i >= 0 && excess > 0; i--)
         {
-            if (Children[i] is IGivesWayFirst)
+            if (FirstGivesWayTo(Children[i], i) is not null)
             {
                 continue;
             }
@@ -124,6 +124,14 @@ public sealed class ShrinkingRow : Panel
         }
         return new Size(widths.Sum() + gaps, height);
     }
+
+    /// <summary>The least a child that gives way first gives way to, its margin in it; null for one that does not.</summary>
+    private double? FirstGivesWayTo(Control child, int i) => child switch
+    {
+        IGivesWayFirst first => first.LeastWidth + child.Margin.Left + child.Margin.Right,
+        _ when GetGivesWayFirst(child) => Least(child, i),
+        _ => null,
+    };
 
     /// <summary>The least a child shown takes in the row, at most what it wants.</summary>
     private double LeastOf(Control child, int i) => child is IGivesWayFirst first
@@ -189,13 +197,13 @@ public sealed class ShrinkingRow : Panel
 
     public static void SetGoesWhole(Control child, bool value) => child.SetValue(GoesWholeProperty, value);
 
-    /// <summary>A child that gives way only once every child that goes whole has gone: a tool window's title, kept whole
-    /// while what follows it can go.</summary>
-    public static readonly AttachedProperty<bool> GivesWayLastProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("GivesWayLast");
+    /// <summary>A child that gives way before any other gives a pixel, down to its least, as an <see cref="IGivesWayFirst"/>
+    /// does: a tool window's title, cut to a few letters before what follows it narrows or goes.</summary>
+    public static readonly AttachedProperty<bool> GivesWayFirstProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("GivesWayFirst");
 
-    public static bool GetGivesWayLast(Control child) => child.GetValue(GivesWayLastProperty);
+    public static bool GetGivesWayFirst(Control child) => child.GetValue(GivesWayFirstProperty);
 
-    public static void SetGivesWayLast(Control child, bool value) => child.SetValue(GivesWayLastProperty, value);
+    public static void SetGivesWayFirst(Control child, bool value) => child.SetValue(GivesWayFirstProperty, value);
 
     /// <summary>Whether a child has gone whole as its row was last measured, so what it shows is shown elsewhere.</summary>
     public static bool HasGone(Control child) => child.Parent is ShrinkingRow row && row.Gone(row.Children.IndexOf(child));
