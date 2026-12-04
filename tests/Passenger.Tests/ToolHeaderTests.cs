@@ -12,8 +12,9 @@ namespace Passenger.Tests;
 
 /// <summary>Every tool window's header, as a person narrows its place: its title, its own tools (the Explorer's view
 /// switch, the Terminal's tabs) and its buttons stay apart and whole, the buttons one pitch apart, what has no room going
-/// whole, down to the least its place may be, its title giving way before its tools in a longer language and its tabs
-/// with no room reached through Hidden Tabs; and its Options open their menu on every click that finds it closed.</summary>
+/// whole, down to the least its place may be, giving way as it is read, its tools narrowing before its title and its title
+/// before its tools go, its tabs with no room reached through Hidden Tabs; and its Options open their menu on every click
+/// that finds it closed.</summary>
 public sealed class ToolHeaderTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("tool-headers-"));
@@ -37,6 +38,8 @@ public sealed class ToolHeaderTests : IDisposable
         Flow.StepApart<ToolHeaderTests>("each tool windows options open their menu on every click that finds it closed", t => t.Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed());
         Flow.StepApart<ToolHeaderTests>("in a longer language a tool windows title gives way before its own tools and its tabs stay within reach at its places default width",
             t => t.In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width());
+        Flow.StepApart<ToolHeaderTests>("at Cubicles first start width the Explorers title stands whole beside its narrowed switch and in a longer language the switch stays",
+            t => t.At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays());
     }
 
     /// <summary>Each window, docked on the left as Move to puts it, its side dragged narrower step by step to as far as it
@@ -193,6 +196,50 @@ public sealed class ToolHeaderTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>Under Cubicle, the window as wide as the first start's pictures show it (936 by 585, tools/site-shots), the
+    /// Explorer at the right as Cubicle docks it: in English its view switch narrows and its title stands whole, as a
+    /// person reads the header; under the pseudo-locale its switch stays drawn, its title giving way first.</summary>
+    private void At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays()
+    {
+        MainWindow window = Open();
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            (window.Width, window.Height) = (936, 585);
+            Ui.Settle();
+            ToolWindow explorer = window.DockHost[ToolWindowIds.Explorer];
+            Assert.True(explorer is { Anchor: ToolAnchor.RightTop, IsShown: true, Mode: ToolMode.Docked }, $"Cubicle shows the Explorer in {explorer.Anchor}, {explorer.Mode}, shown {explorer.IsShown}, not docked open at the right");
+            TextBlock title = Parts(HeaderOf(explorer)).OfType<TextBlock>().First();
+            Button viewSwitch = window.ExplorerView.ViewSwitchButton;
+            Assert.True(Whole(title) && Reachable(viewSwitch) && viewSwitch.Bounds.Width < viewSwitch.DesiredSize.Width + 0.5,
+                $"At Cubicle's first start width in English the Explorer's header ({HeaderOf(explorer).Bounds.Width:0} wide) shows its title '{title.Text}' {(Whole(title) ? "whole" : "cut")} "
+                + $"in {title.Bounds.Width:0.#} of {title.TextLayout.WidthIncludingTrailingWhitespace:0.#}, its switch '{viewSwitch.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text}' {(Reachable(viewSwitch) ? "drawn" : "gone")} "
+                + $"{viewSwitch.Bounds.Width:0.#} wide, its least {viewSwitch.MinWidth:0}, its buttons {Buttons(explorer)}");
+
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+            Ui.Settle();
+            Assert.True(Reachable(viewSwitch),
+                $"Under the pseudo-locale at Cubicle's first start width the Explorer's switch is gone, its title '{title.Text}' {(Whole(title) ? "whole" : "cut")} "
+                + $"in {title.Bounds.Width:0.#} of {title.TextLayout.WidthIncludingTrailingWhitespace:0.#}, where the title gives way before the switch goes");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>Whether a header's title is drawn whole, no word of it cut.</summary>
+    private static bool Whole(TextBlock title) => title.IsEffectivelyVisible && title.TextLayout.TextLines.All(l => !l.HasCollapsed) && title.Bounds.Width >= title.TextLayout.Width - 0.5;
+
+    /// <summary>Whether a header's part is drawn where a pointer finds it: shown, not gone whole, not see-through.</summary>
+    private static bool Reachable(Control part) => part.IsEffectivelyVisible && part.Bounds.Width > 0.5 && part.IsHitTestVisible
+        && part.GetSelfAndVisualAncestors().TakeWhile(v => v is not ToolbarRow).All(v => v.Opacity > 0 && (v is not Control c || c.IsHitTestVisible));
+
+    /// <summary>A header's buttons drawn, by their tips, with their widths.</summary>
+    private static string Buttons(ToolWindow tool) => string.Join(", ", Parts(HeaderOf(tool)).OfType<Button>().Where(Reachable).Select(b => $"{Name(b)} {b.Bounds.Width:0}"));
 
     /// <summary>What of a header's tabs a pointer cannot reach: a tab neither drawn nor listed by Hidden Tabs, Hidden Tabs drawn
     /// with no tab gone or hidden with one, or a tab gone that its menu does not open; each window whose tabs went behind
