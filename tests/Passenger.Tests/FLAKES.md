@@ -28,6 +28,29 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-03
+
+- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
+  recording's timeline reads what it shows and a step back costs what a short one's does", 2 of 7 runs on the lead's Mac
+  at a load of 15 to 25 and 4 of 8 rounds on the Ubuntu VM under load: "A step back among 5,601 moments allocated 1135 KB
+  on the window's thread, where one among a few allocated 855 KB". **The IDE**: what the Timeline reads at a stop (a
+  method's calls, the overview's counts, a plotted column, its window of moments) was not held as the window's work, so a
+  settle came back before it showed; the first step back takes the caret into Tick, whose calls the Timeline then reads
+  (about 350 KB to show), and under load they landed 21 ms into the second step back's measure, which then cost what the
+  third, a return's, does. Each read is now held from its ask until it is shown or let go (54e3b4731, #2556).
+- The same step, 1 of 6 rounds on the Ubuntu VM under load: "Waited 180 s for the Timeline at its live stop". **The
+  IDE**: on Linux a continue may answer once the program has run to its next event; where that event was not yet heard,
+  the program was seen neither running nor stopped again, its hold never ended, and Main's and Tick's calls made before
+  the first stop were read as the debugger's own, so the Timeline read no moment. Such a continue now ends its hold where
+  it was asked once the next event is heard (`ProgramHolds.Unseen`, ce223c3eb, #2556).
+- The same flow's step "a conditional breakpoint in a recorded method leaves its calls' times …", once on the lead's Mac
+  at a load of 20 and in 1 of 3 rounds on the Ubuntu VM under load: "Price's call … taking 6.4 ms of its own with 4.7 ms
+  held left out". **The test measured more than it meant**: a held call keeps of its own the runtime's trap at the
+  breakpoint until the debugger hears it and the continue until the program runs again, which no hold can time (2.5 and
+  3.5 ms in the VM's failing call, against a 3.5 ms hold whose evaluation took 0.9 ms), so the bound weighed the moment's
+  scheduling against a quick condition's evaluation. The step's condition now takes 50 ms, its bound unchanged
+  (0369c8a43, #2600).
+
 ## 2026-11-27
 
 - `CommandLineTests`' `A_screenshot_wears_its_look_types_its_keys_on_the_settings_kept_and_writes_only_what_it_saves`,
