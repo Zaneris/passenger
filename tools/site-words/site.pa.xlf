@@ -237,9 +237,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅੱਗੇ ਦਾ ਕੋਡ, ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ</target>
         <note>index: h3 2 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="f42967a6e784">
-        <source>At every stop the editor grays the code the current values say won't run, and shows the values its locals will take, worked out without running any of yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰ ਦਿੰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਲੋਕਲ ਵੇਰੀਏਬਲ ਕਿਹੜੀਆਂ ਵੈਲਿਊ ਲੈਣਗੇ, ਇਹ ਸਭ ਤੁਹਾਡਾ ਕੋਈ ਵੀ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ ਕੱਢਿਆ ਜਾਂਦਾ ਹੈ।</target>
+      <trans-unit id="4f3a6d1d977e">
+        <source>At every stop the editor grays the code the current values say won't run, and shows the values its locals will take, in async methods too, worked out without running any of yours.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰ ਦਿੰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਲੋਕਲ ਵੇਰੀਏਬਲ ਕਿਹੜੀਆਂ ਵੈਲਿਊ ਲੈਣਗੇ, async ਮੈਥਡਾਂ ਵਿੱਚ ਵੀ, ਇਹ ਸਭ ਤੁਹਾਡਾ ਕੋਈ ਵੀ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ ਕੱਢਿਆ ਜਾਂਦਾ ਹੈ।</target>
         <note>index: p 7</note>
       </trans-unit>
       <trans-unit id="184128ddc73c">
@@ -2827,9 +2827,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ ਏਜੰਟ, ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="b4dd23dd55e1">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ।</target>
+      <trans-unit id="63df7d306644">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ, ਅਤੇ ਉਹ ਕਨੈਕਸ਼ਨ ਵੀ ਜੋ ਕਿਸੇ ਏਜੰਟ ਨੇ ਤੁਹਾਡੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੋਵੇ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਸਨੂੰ ਖ਼ੁਦ ਕਨੈਕਟ ਨਾ ਕਰ ਲਓ।</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">
@@ -2837,9 +2837,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਐਪ ਦੇ ਡਾਟਾਬੇਸ, ਲੱਭੇ ਹੋਏ</target>
         <note>databases: h2 3</note>
       </trans-unit>
-      <trans-unit id="6f0833072a4f">
-        <source>DB Deck lists the connection strings your projects read, from &lt;code&gt;appsettings.json&lt;/code&gt;, user secrets and your run configurations, and every database a Compose or Aspire run starts, while it runs, at the port it was given.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DB ਡੈੱਕ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਜੋ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗਾਂ ਪੜ੍ਹਦੇ ਹਨ ਉਹਨਾਂ ਦੀ ਸੂਚੀ ਦਿੰਦਾ ਹੈ, &lt;code&gt;appsettings.json&lt;/code&gt;, ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟਾਂ ਅਤੇ ਤੁਹਾਡੀਆਂ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ ਤੋਂ, ਅਤੇ Compose ਜਾਂ Aspire ਰਨ ਦੇ ਸ਼ੁਰੂ ਕੀਤੇ ਹਰ ਡਾਟਾਬੇਸ ਦੀ, ਉਸਦੇ ਚੱਲਦੇ ਸਮੇਂ, ਉਸਨੂੰ ਦਿੱਤੀ ਪੋਰਟ 'ਤੇ।</target>
+      <trans-unit id="5bdaa0295fe9">
+        <source>DB Deck lists the connection strings your projects read, from &lt;code&gt;appsettings.json&lt;/code&gt;, user secrets and your run configurations, and every database a Compose or Aspire run starts, while it runs, at the port it was given, and finds them again as those files change.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DB ਡੈੱਕ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਜੋ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗਾਂ ਪੜ੍ਹਦੇ ਹਨ ਉਹਨਾਂ ਦੀ ਸੂਚੀ ਦਿੰਦਾ ਹੈ, &lt;code&gt;appsettings.json&lt;/code&gt;, ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟਾਂ ਅਤੇ ਤੁਹਾਡੀਆਂ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ ਤੋਂ, ਅਤੇ Compose ਜਾਂ Aspire ਰਨ ਦੇ ਸ਼ੁਰੂ ਕੀਤੇ ਹਰ ਡਾਟਾਬੇਸ ਦੀ, ਉਸਦੇ ਚੱਲਦੇ ਸਮੇਂ, ਉਸਨੂੰ ਦਿੱਤੀ ਪੋਰਟ 'ਤੇ, ਅਤੇ ਉਹਨਾਂ ਫਾਈਲਾਂ ਦੇ ਬਦਲਣ 'ਤੇ ਉਹਨਾਂ ਨੂੰ ਮੁੜ ਲੱਭ ਲੈਂਦਾ ਹੈ।</target>
         <note>databases: p 16</note>
       </trans-unit>
       <trans-unit id="1c4bbc8dabdb">
@@ -2852,10 +2852,15 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;DuckDB ਦਾ ਇੰਜਣ&lt;/strong&gt; ਪਹਿਲੀ ਵਾਰ DuckDB ਡਾਟਾਬੇਸ ਖੋਲ੍ਹਣ 'ਤੇ Passenger ਦੀ ਆਪਣੀ ਰਿਲੀਜ਼ ਤੋਂ ਇੱਕ ਵਾਰ ਡਾਊਨਲੋਡ ਹੁੰਦਾ ਹੈ, ਰਿਲੀਜ਼ ਦੇ ਚੈੱਕਸਮਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ।</target>
         <note>databases: li 1</note>
       </trans-unit>
+      <trans-unit id="9cf6121300fb">
+        <source>&lt;strong&gt;SQLite and DuckDB&lt;/strong&gt; run inside Passenger, so they're held to your open folder: no file outside it, none before you trust it, no network and no extension.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;SQLite ਅਤੇ DuckDB&lt;/strong&gt; Passenger ਦੇ ਅੰਦਰ ਚੱਲਦੇ ਹਨ, ਇਸ ਲਈ ਉਹ ਤੁਹਾਡੇ ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਤੱਕ ਸੀਮਤ ਰਹਿੰਦੇ ਹਨ: ਉਸ ਤੋਂ ਬਾਹਰ ਕੋਈ ਫਾਈਲ ਨਹੀਂ, ਤੁਹਾਡੇ ਉਸ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕੋਈ ਵੀ ਨਹੀਂ, ਕੋਈ ਨੈੱਟਵਰਕ ਨਹੀਂ ਅਤੇ ਕੋਈ ਐਕਸਟੈਂਸ਼ਨ ਨਹੀਂ।</target>
+        <note>databases: li 2</note>
+      </trans-unit>
       <trans-unit id="068f70203f04">
         <source>&lt;strong&gt;Cloud sign-in&lt;/strong&gt; uses Azure's and AWS's own sign-in flows and your AWS profiles; Passenger runs no cloud command line.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਕਲਾਊਡ ਸਾਈਨ-ਇਨ&lt;/strong&gt; Azure ਅਤੇ AWS ਦੇ ਆਪਣੇ ਸਾਈਨ-ਇਨ ਤਰੀਕੇ ਅਤੇ ਤੁਹਾਡੀਆਂ AWS ਪ੍ਰੋਫਾਈਲਾਂ ਵਰਤਦਾ ਹੈ; Passenger ਕੋਈ ਕਲਾਊਡ ਕਮਾਂਡ ਲਾਈਨ ਨਹੀਂ ਚਲਾਉਂਦਾ।</target>
-        <note>databases: li 2</note>
+        <note>databases: li 3</note>
       </trans-unit>
       <trans-unit id="d1d4b7c5e1b2">
         <source>Passenger: step back debugging for .NET, free</source>
@@ -2907,9 +2912,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਜੋ ਚੱਲਿਆ, ਉਸ ਵਿੱਚ ਅੱਗੇ-ਪਿੱਛੇ</target>
         <note>debugging: h3 1</note>
       </trans-unit>
-      <trans-unit id="4c9df88ada82">
-        <source>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made with its arguments and the value it returned, with the frames below it and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਸਟਾਪ 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਰਿਕਾਰਡ ਕੀਤੇ ਪਲਾਂ ਵਿੱਚੋਂ ਪਿਛਲੇ ਸਟਾਪਾਂ ਵਾਂਗ ਲੰਘਦੇ ਹਨ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਵਾਪਸ ਕੀਤੀ ਵੈਲਿਊ ਨਾਲ, ਹੇਠਲੇ ਫਰੇਮ ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਸਨ। ਟਾਈਮਲਾਈਨ ਉਸ ਮੈਥਡ ਦੀ ਹਰ ਕਾਲ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਸੀਂ ਹੋ, ਹਰ ਆਰਗੂਮੈਂਟ ਆਪਣੇ ਕਾਲਮ ਵਿੱਚ, ਪੂਰੇ ਰਨ ਦੇ ਓਵਰਵਿਊ ਉੱਤੇ, ਅਤੇ ਕਿਸੇ ਵੀ ਸੰਖਿਆ ਨੂੰ ਕਾਲਾਂ ਦੇ ਪਾਰ ਪਲਾਟ ਕਰਦੀ ਹੈ।</target>
+      <trans-unit id="e6bd9e6bd252">
+        <source>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made with its arguments and the value it returned, with the frames below it and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls. Each call's time is your program's own, the time the debugger held it left out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਸਟਾਪ 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਰਿਕਾਰਡ ਕੀਤੇ ਪਲਾਂ ਵਿੱਚੋਂ ਪਿਛਲੇ ਸਟਾਪਾਂ ਵਾਂਗ ਲੰਘਦੇ ਹਨ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਵਾਪਸ ਕੀਤੀ ਵੈਲਿਊ ਨਾਲ, ਹੇਠਲੇ ਫਰੇਮ ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਸਨ। ਟਾਈਮਲਾਈਨ ਉਸ ਮੈਥਡ ਦੀ ਹਰ ਕਾਲ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਸੀਂ ਹੋ, ਹਰ ਆਰਗੂਮੈਂਟ ਆਪਣੇ ਕਾਲਮ ਵਿੱਚ, ਪੂਰੇ ਰਨ ਦੇ ਓਵਰਵਿਊ ਉੱਤੇ, ਅਤੇ ਕਿਸੇ ਵੀ ਸੰਖਿਆ ਨੂੰ ਕਾਲਾਂ ਦੇ ਪਾਰ ਪਲਾਟ ਕਰਦੀ ਹੈ। ਹਰ ਕਾਲ ਦਾ ਸਮਾਂ ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਆਪਣਾ ਹੈ, ਡੀਬੱਗਰ ਨੇ ਜਿੰਨੀ ਦੇਰ ਉਸਨੂੰ ਰੋਕ ਕੇ ਰੱਖਿਆ ਉਹ ਸਮਾਂ ਉਸ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ।</target>
         <note>debugging: p 4</note>
       </trans-unit>
       <trans-unit id="5ce0b32b33d2">
@@ -2962,9 +2967,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਰਿਕਾਰਡਿੰਗ 10,000 ਪਲ ਅਤੇ 64&amp;nbsp;MB ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਜੋ ਮੈਥਡ ਮੁਤਾਬਕ ਵੰਡੇ ਜਾਂਦੇ ਹਨ: ਇਸ ਤੋਂ ਅੱਗੇ, ਸਭ ਤੋਂ ਵੱਧ ਪਲ ਰੱਖਣ ਵਾਲਾ ਮੈਥਡ ਪਹਿਲਾਂ ਆਪਣੇ ਸਭ ਤੋਂ ਪੁਰਾਣੇ ਪਲ ਛੱਡਦਾ ਹੈ, ਤਾਂ ਜੋ ਰੁੱਝੇ ਲੂਪ ਦੇ ਬਾਵਜੂਦ ਤੁਹਾਡੀਆਂ ਘੱਟ ਹੋਣ ਵਾਲੀਆਂ ਕਾਲਾਂ ਪਹੁੰਚ ਵਿੱਚ ਰਹਿਣ। ਸਕਿੰਟ ਵਿੱਚ 10,000 ਤੋਂ ਵੱਧ ਵਾਰ ਕਾਲ ਹੋਣ ਵਾਲਾ ਮੈਥਡ ਅਗਲੇ ਸਕਿੰਟ ਤੱਕ ਹੋਰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਇੱਕ ਰਿਕਾਰਡਿੰਗ 2,62,144 ਮੈਥਡਾਂ ਤੱਕ ਫ਼ਾਲੋ ਕਰਦੀ ਹੈ, ਅਤੇ ਦੱਸਦੀ ਹੈ ਜਦੋਂ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਇਸ ਤੋਂ ਵੱਧ ਹੋਣ।</target>
         <note>debugging: p 9</note>
       </trans-unit>
-      <trans-unit id="ebbc2d60296c">
-        <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਰੁਕੇ ਮੈਥਡ ਦੇ ਅੱਗੇ ਦੇ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ: &lt;code&gt;if&lt;/code&gt; ਦੀ ਦੂਜੀ ਬ੍ਰਾਂਚ, &lt;code&gt;switch&lt;/code&gt; ਦੇ ਦੂਜੇ ਕੇਸ, ਉਹ ਲੂਪ ਜੋ ਨਹੀਂ ਘੁੰਮੇਗਾ, ਅਤੇ ਜਲਦੀ &lt;code&gt;return&lt;/code&gt; ਜੋ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਅੱਗੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਵੈਲਿਊ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਦੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਲੈਣਗੇ, ਜਿਵੇਂ ਪਿੱਛੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਨੇ ਲਈਆਂ।</target>
+      <trans-unit id="879c7c277368">
+        <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took: numbers, strings, enums and nullables, in async methods too, and on the stop's own line after an arrow.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਰੁਕੇ ਮੈਥਡ ਦੇ ਅੱਗੇ ਦੇ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ: &lt;code&gt;if&lt;/code&gt; ਦੀ ਦੂਜੀ ਬ੍ਰਾਂਚ, &lt;code&gt;switch&lt;/code&gt; ਦੇ ਦੂਜੇ ਕੇਸ, ਉਹ ਲੂਪ ਜੋ ਨਹੀਂ ਘੁੰਮੇਗਾ, ਅਤੇ ਜਲਦੀ &lt;code&gt;return&lt;/code&gt; ਜੋ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਅੱਗੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਵੈਲਿਊ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਦੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਲੈਣਗੇ, ਜਿਵੇਂ ਪਿੱਛੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਨੇ ਲਈਆਂ: ਸੰਖਿਆਵਾਂ, ਸਟ੍ਰਿੰਗਾਂ, ਇਨਮ ਅਤੇ nullable, async ਮੈਥਡਾਂ ਵਿੱਚ ਵੀ, ਅਤੇ ਸਟਾਪ ਦੀ ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਇੱਕ ਤੀਰ ਤੋਂ ਬਾਅਦ।</target>
         <note>debugging: p 10</note>
       </trans-unit>
       <trans-unit id="957839c31aa3">
@@ -3362,9 +3367,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਉਸਦੇ ਐਲੀਮੈਂਟ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਉਸ XAML ਲਾਈਨ ਨਾਲ ਜਿੱਥੋਂ ਹਰ ਇੱਕ ਆਇਆ, ਅਤੇ ਉਸਦੀਆਂ ਫੇਲ੍ਹ ਬਾਈਂਡਿੰਗਾਂ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ, WinUI ਦੇ ਆਪਣੇ XAML ਡਾਇਗਨੌਸਟਿਕਸ ਰਾਹੀਂ।</target>
         <note>designers: p 18</note>
       </trans-unit>
-      <trans-unit id="f7b5d4d5db75">
-        <source>Run or debug an Avalonia, WPF, WinUI, Windows Forms or .NET MAUI app and the Live Visual Tree shows its controls as they are, with their properties.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avalonia, WPF, WinUI, Windows Forms ਜਾਂ .NET MAUI ਐਪ ਚਲਾਓ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਅਤੇ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਉਸਦੇ ਕੰਟਰੋਲ ਉਵੇਂ ਹੀ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਵੇਂ ਉਹ ਹਨ, ਉਹਨਾਂ ਦੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਨਾਲ।</target>
+      <trans-unit id="2d43bb16d3e9">
+        <source>Run or debug an Avalonia, WPF, WinUI, Windows Forms or .NET MAUI app and the Live Visual Tree shows its controls as they are, and the Properties window the one you choose, as it shows a design's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia, WPF, WinUI, Windows Forms ਜਾਂ .NET MAUI ਐਪ ਚਲਾਓ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਅਤੇ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਉਸਦੇ ਕੰਟਰੋਲ ਉਵੇਂ ਹੀ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਵੇਂ ਉਹ ਹਨ, ਅਤੇ ਪ੍ਰਾਪਰਟੀਆਂ ਵਿੰਡੋ ਉਹ ਜੋ ਤੁਸੀਂ ਚੁਣੋ, ਜਿਵੇਂ ਉਹ ਕਿਸੇ ਡਿਜ਼ਾਈਨ ਦਾ ਦਿਖਾਉਂਦੀ ਹੈ।</target>
         <note>designers: p 19</note>
       </trans-unit>
       <trans-unit id="1a105f3366a4">

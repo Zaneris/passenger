@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.";
-    export const modified = "2026-12-03";
+    export const modified = "2026-12-04";
     export const nav = {
         label: "Sections",
         links: [
@@ -115,7 +115,7 @@
                         straight to where it was thrown.</p>
                     <h3>The code ahead, before it runs</h3>
                     <p>At every stop the editor grays the code the current values say won't run, and shows the values its
-                        locals will take, worked out without running any of yours.</p>
+                        locals will take, in async methods too, worked out without running any of yours.</p>
                     <a class="more" href="/debugging">Debugging in depth</a>
                 </div>
                 <Shot name="step-back" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values" />

@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>Seu agente, somente leitura</h3>
-                    <p>Pelo <a href="/pt/agents">servidor MCP</a> do Passenger, um agente de programação lista as conexões, lê um esquema e executa uma consulta, e qualquer instrução que alteraria dados é recusada a ele.</p>
+                    <p>Pelo <a href="/pt/agents">servidor MCP</a> do Passenger, um agente de programação lista as conexões, lê um esquema e executa uma consulta, e qualquer instrução que alteraria dados é recusada a ele, assim como qualquer conexão que um agente escreveu nos seus arquivos até você mesmo conectá-la.</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>Os bancos do seu aplicativo, encontrados</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>O Convés BD lista as cadeias de conexão que seus projetos leem, do <code>appsettings.json</code>, dos segredos do usuário e das suas configurações de execução, e cada banco de dados que uma execução do Compose ou do Aspire inicia, enquanto ela roda, na porta que ele recebeu.</p>
+                    <p>O Convés BD lista as cadeias de conexão que seus projetos leem, do <code>appsettings.json</code>, dos segredos do usuário e das suas configurações de execução, e cada banco de dados que uma execução do Compose ou do Aspire inicia, enquanto ela roda, na porta que ele recebeu, e as encontra de novo conforme esses arquivos mudam.</p>
                     <p>O banco de dados de uma migração abre pela janela Migrações, e o SQL de uma solicitação na janela Solicitações abre em um console da conexão dela: o que seu aplicativo executou está a um clique de você mesmo executar.</p>
                     <a class="more" href="/pt/#web">Solicitações, SQL e migrações</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>Bom saber</h2>
             <ul class="limits">
                 <li><strong>O mecanismo do DuckDB</strong> é baixado uma vez da própria versão do Passenger, na primeira vez que você abre um banco DuckDB, verificado em relação às somas de verificação da versão.</li>
+                <li><strong>SQLite e DuckDB</strong> rodam dentro do Passenger, então ficam restritos à sua pasta aberta: nenhum arquivo fora dela, nenhum antes de você confiar nela, sem rede e sem extensões.</li>
                 <li><strong>O login na nuvem</strong> usa os próprios fluxos de login do Azure e da AWS e seus perfis da AWS; o Passenger não executa nenhuma linha de comando de nuvem.</li>
             </ul>
         </section>

@@ -137,7 +137,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>En arrière et en avant dans ce qui s’est exécuté</h3>
-                    <p>À un arrêt, Pas en arrière et Pas en avant parcourent les moments enregistrés comme des arrêts passés : chaque appel de votre code avec ses arguments et la valeur qu’il a renvoyée, avec les frames en dessous et les valeurs à côté du code telles qu’elles étaient. La Chronologie liste chaque appel de la méthode où vous êtes, chaque argument dans sa propre colonne, au-dessus d’une vue d’ensemble de toute l’exécution, et trace n’importe quel nombre d’un appel à l’autre.</p>
+                    <p>À un arrêt, Pas en arrière et Pas en avant parcourent les moments enregistrés comme des arrêts passés : chaque appel de votre code avec ses arguments et la valeur qu’il a renvoyée, avec les frames en dessous et les valeurs à côté du code telles qu’elles étaient. La Chronologie liste chaque appel de la méthode où vous êtes, chaque argument dans sa propre colonne, au-dessus d’une vue d’ensemble de toute l’exécution, et trace n’importe quel nombre d’un appel à l’autre. Le temps de chaque appel est celui de votre programme, sans le temps pendant lequel le débogueur l’a retenu.</p>
                     <h3>Les moments qui comptent</h3>
                     <p>Les méthodes async sont suivies d’un thread à l’autre, si bien que revenir en arrière depuis un arrêt après un <code>await</code> repasse par tout ce qui y a mené. Les exceptions levées et interceptées, et les points d’arrêt franchis sans s’arrêter, sont aussi des moments, tout comme les éléments d’un itérateur async et ce qu’une lambda a renvoyé à LINQ.</p>
                     <h3>D’une exception à sa cause</h3>
@@ -170,7 +170,7 @@
             <h2>Le code à venir, avant qu’il ne s’exécute</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un <code>if</code>, les autres cas d’un <code>switch</code>, une boucle qui ne tournera pas, et ce que saute un <code>return</code> anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises.</p>
+                    <p>À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un <code>if</code>, les autres cas d’un <code>switch</code>, une boucle qui ne tournera pas, et ce que saute un <code>return</code> anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises : nombres, chaînes, énumérations et types nullables, dans les méthodes async aussi, et sur la ligne même de l’arrêt après une flèche.</p>
                     <p>Le débogueur le déduit du code compilé de la méthode et des valeurs de la frame, sans exécuter votre code. Quand une condition appelle une méthode qu’il ne peut pas lire, il s’arrête là et laisse le reste tel quel, plutôt que de deviner. C’est activé par défaut, et les Paramètres le désactivent.</p>
                 </div>
                 <figure class="shot">

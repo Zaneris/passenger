@@ -137,7 +137,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Vor und zurück durch das, was lief</h3>
-                    <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Zeitachse listet jeden Aufruf der Methode, in der Sie sich befinden, jedes Argument in einer eigenen Spalte, über einer Übersicht des ganzen Laufs, und zeichnet jede Zahl über die Aufrufe hinweg.</p>
+                    <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Zeitachse listet jeden Aufruf der Methode, in der Sie sich befinden, jedes Argument in einer eigenen Spalte, über einer Übersicht des ganzen Laufs, und zeichnet jede Zahl über die Aufrufe hinweg. Die Zeit jedes Aufrufs ist die Ihres Programms, ohne die Zeit, in der der Debugger es angehalten hat.</p>
                     <h3>Die Momente, die zählen</h3>
                     <p>Async-Methoden werden über die Threads hinweg verfolgt, auf denen sie laufen, sodass ein Schritt zurück von einem Halt nach einem <code>await</code> durch alles führt, was dorthin geführt hat. Ausgelöste und abgefangene Ausnahmen und Haltepunkte, an denen das Programm ohne Halt vorbeigekommen ist, sind ebenfalls Momente, genau wie die Elemente eines async-Iterators und das, was ein Lambda an LINQ zurückgegeben hat.</p>
                     <h3>Von der Ausnahme zu ihrer Ursache</h3>
@@ -170,7 +170,7 @@
             <h2>Der kommende Code, bevor er läuft</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Bei jedem Halt graut der Editor den kommenden Code der angehaltenen Methode aus, den die aktuellen Werte nicht erreichen: den anderen Zweig eines <code>if</code>, die anderen Fälle eines <code>switch</code>, eine Schleife, die nicht durchlaufen wird, und was ein vorzeitiges <code>return</code> überspringt. Die kommenden Zeilen zeigen die Werte, die ihre lokalen Variablen annehmen werden, so wie die zurückliegenden die Werte zeigen, die sie hatten.</p>
+                    <p>Bei jedem Halt graut der Editor den kommenden Code der angehaltenen Methode aus, den die aktuellen Werte nicht erreichen: den anderen Zweig eines <code>if</code>, die anderen Fälle eines <code>switch</code>, eine Schleife, die nicht durchlaufen wird, und was ein vorzeitiges <code>return</code> überspringt. Die kommenden Zeilen zeigen die Werte, die ihre lokalen Variablen annehmen werden, so wie die zurückliegenden die Werte zeigen, die sie hatten: Zahlen, Zeichenfolgen, Enumerationen und Nullable-Typen, auch in async-Methoden, und in der Zeile des Halts selbst nach einem Pfeil.</p>
                     <p>Der Debugger ermittelt das aus dem kompilierten Code der Methode und den Werten des Frames, ohne Ihren Code auszuführen. Wo eine Bedingung eine Methode aufruft, die er nicht lesen kann, hört er dort auf und lässt den Rest, wie er ist, statt zu raten. Es ist standardmäßig eingeschaltet, und die Einstellungen schalten es aus.</p>
                 </div>
                 <figure class="shot">

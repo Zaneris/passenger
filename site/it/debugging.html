@@ -137,7 +137,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Indietro e avanti in ciò che è stato eseguito</h3>
-                    <p>A una sosta, Passo indietro e Passo avanti percorrono i momenti registrati come soste passate: ogni chiamata del codice con i suoi argomenti e il valore restituito, con i frame sottostanti e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ci si trova, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate.</p>
+                    <p>A una sosta, Passo indietro e Passo avanti percorrono i momenti registrati come soste passate: ogni chiamata del codice con i suoi argomenti e il valore restituito, con i frame sottostanti e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ci si trova, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate. Il tempo di ogni chiamata è quello del programma, senza il tempo in cui il debugger l’ha trattenuto.</p>
                     <h3>I momenti che contano</h3>
                     <p>I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un <code>await</code> ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</p>
                     <h3>Da un’eccezione alla sua causa</h3>
@@ -170,7 +170,7 @@
             <h2>Il codice successivo, prima che venga eseguito</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>A ogni sosta l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un <code>if</code>, gli altri casi di uno <code>switch</code>, un ciclo che non girerà e ciò che un <code>return</code> anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti.</p>
+                    <p>A ogni sosta l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un <code>if</code>, gli altri casi di uno <code>switch</code>, un ciclo che non girerà e ciò che un <code>return</code> anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti: numeri, stringhe, enumerazioni e tipi nullable, anche nei metodi async, e sulla riga stessa della sosta dopo una freccia.</p>
                     <p>Il debugger lo ricava dal codice compilato del metodo e dai valori del frame, senza eseguire nulla del tuo. Dove una condizione chiama un metodo che non può leggere, si ferma lì e lascia il resto com’è, invece di tirare a indovinare. È attivo per impostazione predefinita, e le Impostazioni lo disattivano.</p>
                 </div>
                 <figure class="shot">

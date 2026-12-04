@@ -137,7 +137,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Para trás e para a frente no que rodou</h3>
-                    <p>Em uma parada, Passo Atrás e Passo à Frente percorrem os momentos gravados como paradas anteriores: cada chamada que seu código fez com seus argumentos e o valor retornado, com os quadros abaixo e os valores ao lado do código como eram. A Linha do Tempo lista cada chamada do método em que você está, cada argumento em uma coluna própria, sobre uma visão geral de toda a execução, e traça qualquer número ao longo das chamadas.</p>
+                    <p>Em uma parada, Passo Atrás e Passo à Frente percorrem os momentos gravados como paradas anteriores: cada chamada que seu código fez com seus argumentos e o valor retornado, com os quadros abaixo e os valores ao lado do código como eram. A Linha do Tempo lista cada chamada do método em que você está, cada argumento em uma coluna própria, sobre uma visão geral de toda a execução, e traça qualquer número ao longo das chamadas. O tempo de cada chamada é o do seu programa, sem o tempo em que o depurador o reteve.</p>
                     <h3>Os momentos que importam</h3>
                     <p>Métodos async são acompanhados pelas threads em que rodam, então voltar de uma parada depois de um <code>await</code> passa por tudo que levou até ela. Exceções lançadas e capturadas, e pontos de interrupção pelos quais o programa passou sem parar, também são momentos, assim como os itens de um iterador async e o que uma lambda retornou ao LINQ.</p>
                     <h3>De uma exceção à sua causa</h3>
@@ -170,7 +170,7 @@
             <h2>O código que vem, antes de rodar</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Em cada parada, o editor esmaece o código que vem no método parado e que os valores atuais não vão executar: o outro ramo de um <code>if</code>, os outros casos de um <code>switch</code>, um loop que não vai girar e o que um <code>return</code> antecipado pula. As próximas linhas mostram os valores que as variáveis locais vão assumir, como as anteriores mostram os que elas assumiram.</p>
+                    <p>Em cada parada, o editor esmaece o código que vem no método parado e que os valores atuais não vão executar: o outro ramo de um <code>if</code>, os outros casos de um <code>switch</code>, um loop que não vai girar e o que um <code>return</code> antecipado pula. As próximas linhas mostram os valores que as variáveis locais vão assumir, como as anteriores mostram os que elas assumiram: números, cadeias de caracteres, enumerações e tipos anuláveis, também em métodos async, e na própria linha da parada depois de uma seta.</p>
                     <p>O depurador calcula isso a partir do código compilado do método e dos valores do quadro, sem executar nada do seu código. Quando uma condição chama um método que ele não consegue ler, ele para ali e deixa o resto como está, em vez de chutar. Fica ativado por padrão, e as Configurações o desativam.</p>
                 </div>
                 <figure class="shot">

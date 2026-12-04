@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>Votre agent, en lecture seule</h3>
-                    <p>Via le <a href="/fr/agents">serveur MCP</a> de Passenger, un agent de codage liste les connexions, lit un schéma et exécute une requête, et toute instruction qui modifierait des données lui est refusée.</p>
+                    <p>Via le <a href="/fr/agents">serveur MCP</a> de Passenger, un agent de codage liste les connexions, lit un schéma et exécute une requête, et toute instruction qui modifierait des données lui est refusée, comme toute connexion qu’un agent a écrite dans vos fichiers tant que vous ne l’avez pas connectée vous-même.</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>Les bases de votre application, trouvées</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Le Pont BDD liste les chaînes de connexion que lisent vos projets, depuis <code>appsettings.json</code>, les secrets utilisateur et vos configurations d’exécution, ainsi que chaque base de données qu’une exécution Compose ou Aspire démarre, tant qu’elle tourne, au port qui lui a été attribué.</p>
+                    <p>Le Pont BDD liste les chaînes de connexion que lisent vos projets, depuis <code>appsettings.json</code>, les secrets utilisateur et vos configurations d’exécution, ainsi que chaque base de données qu’une exécution Compose ou Aspire démarre, tant qu’elle tourne, au port qui lui a été attribué, et les retrouve à mesure que ces fichiers changent.</p>
                     <p>La base de données d’une migration s’ouvre depuis la fenêtre Migrations, et le SQL d’une requête dans la fenêtre Requêtes s’ouvre dans une console de sa connexion : ce que votre application a exécuté est à un clic de l’exécuter vous-même.</p>
                     <a class="more" href="/fr/#web">Requêtes, SQL et migrations</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>Bon à savoir</h2>
             <ul class="limits">
                 <li><strong>Le moteur de DuckDB</strong> se télécharge une fois depuis la version de Passenger, la première fois que vous ouvrez une base DuckDB, vérifié par rapport aux sommes de contrôle de la version.</li>
+                <li><strong>SQLite et DuckDB</strong> s’exécutent dans Passenger lui-même et restent donc limités à votre dossier ouvert : aucun fichier hors de celui-ci, aucun avant que vous l’approuviez, aucun réseau et aucune extension.</li>
                 <li><strong>La connexion au cloud</strong> utilise les procédures de connexion propres à Azure et AWS et vos profils AWS ; Passenger n’exécute aucune ligne de commande cloud.</li>
             </ul>
         </section>

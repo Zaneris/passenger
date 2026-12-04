@@ -1,7 +1,7 @@
 <script module>
     export const title = "DB Deck: free database tools in Passenger, the C# IDE";
     export const description = "Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-04";
     export const nav = {
         label: "Pages",
         links: [
@@ -96,7 +96,8 @@
                 </Card>
                 <Card title="Your agent, read-only">
                     <p>Through Passenger's <a href="/agents">MCP server</a>, a coding agent lists the connections, reads a
-                        schema and runs a query, and is refused any statement that would change data.</p>
+                        schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files
+                        until you've connected it yourself.</p>
                 </Card>
             </div>
         </section>
@@ -107,7 +108,7 @@
                 <div class="text">
                     <p>DB Deck lists the connection strings your projects read, from <code>appsettings.json</code>, user
                         secrets and your run configurations, and every database a Compose or Aspire run starts, while it
-                        runs, at the port it was given.</p>
+                        runs, at the port it was given, and finds them again as those files change.</p>
                     <p>A migration's database opens from the Migrations window, and a request's SQL in the Requests window
                         opens in a console of its connection, so what your app ran is a click from running it yourself.</p>
                     <a class="more" href="/#web">Requests, SQL and migrations</a>
@@ -121,6 +122,8 @@
             <ul class="limits">
                 <li><strong>DuckDB's engine</strong> downloads once from Passenger's own release, the first time you open a
                     DuckDB database, checked against the release's checksums.</li>
+                <li><strong>SQLite and DuckDB</strong> run inside Passenger, so they're held to your open folder: no
+                    file outside it, none before you trust it, no network and no extension.</li>
                 <li><strong>Cloud sign-in</strong> uses Azure's and AWS's own sign-in flows and your AWS profiles; Passenger
                     runs no cloud command line.</li>
             </ul>

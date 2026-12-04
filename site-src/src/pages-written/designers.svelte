@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: Windows Forms designer and XAML previews, free";
     export const description = "A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.";
-    export const modified = "2026-12-01";
+    export const modified = "2026-12-04";
     export const nav = {
         label: "Pages",
         links: [
@@ -131,7 +131,7 @@
             <div class="feature flip">
                 <div class="text">
                     <p>Run or debug an Avalonia, WPF, WinUI, Windows Forms or .NET MAUI app and the Live Visual Tree shows
-                        its controls as they are, with their properties.</p>
+                        its controls as they are, and the Properties window the one you choose, as it shows a design's.</p>
                     <p>A breakpoint on a line or an attribute of a MAUI or WPF page's XAML stops where that element is made or
                         that property set, and an Avalonia, WPF or WinUI binding that fails is a row in Problems. Your coding agent sees
                         and uses the app as a person testing it would, through Passenger's <a href="/agents">MCP

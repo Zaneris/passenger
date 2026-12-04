@@ -137,7 +137,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Atrás y adelante por lo que se ejecutó</h3>
-                    <p>En una detención, Paso atrás y Paso adelante recorren los momentos grabados como detenciones pasadas: cada llamada que hizo su código con sus argumentos y el valor que devolvió, con los marcos de debajo y los valores junto al código tal como eran. La Escala de tiempo enumera cada llamada del método en el que está, cada argumento en su propia columna, sobre una vista general de toda la ejecución, y traza cualquier número a lo largo de las llamadas.</p>
+                    <p>En una detención, Paso atrás y Paso adelante recorren los momentos grabados como detenciones pasadas: cada llamada que hizo su código con sus argumentos y el valor que devolvió, con los marcos de debajo y los valores junto al código tal como eran. La Escala de tiempo enumera cada llamada del método en el que está, cada argumento en su propia columna, sobre una vista general de toda la ejecución, y traza cualquier número a lo largo de las llamadas. El tiempo de cada llamada es el de su programa, sin el tiempo en que el depurador lo retuvo.</p>
                     <h3>Los momentos que importan</h3>
                     <p>Los métodos async se siguen por los subprocesos en los que se ejecutan, así que retroceder desde una detención tras un <code>await</code> pasa por todo lo que llevó hasta ella. Las excepciones lanzadas y capturadas, y los puntos de interrupción que se pasaron sin detenerse, también son momentos, igual que los elementos de un iterador async y lo que una lambda devolvió a LINQ.</p>
                     <h3>De una excepción a su causa</h3>
@@ -170,7 +170,7 @@
             <h2>El código que viene, antes de ejecutarse</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>En cada detención, el editor atenúa el código que viene en el método detenido y que los valores actuales no ejecutarán: la otra rama de un <code>if</code>, los otros casos de un <code>switch</code>, un bucle que no dará vueltas y lo que salta un <code>return</code> anticipado. Las líneas que vienen muestran los valores que tomarán sus variables locales, igual que las anteriores muestran los que tomaron.</p>
+                    <p>En cada detención, el editor atenúa el código que viene en el método detenido y que los valores actuales no ejecutarán: la otra rama de un <code>if</code>, los otros casos de un <code>switch</code>, un bucle que no dará vueltas y lo que salta un <code>return</code> anticipado. Las líneas que vienen muestran los valores que tomarán sus variables locales, igual que las anteriores muestran los que tomaron: números, cadenas, enumeraciones y tipos que aceptan NULL, también en los métodos async, y en la propia línea de la detención tras una flecha.</p>
                     <p>El depurador lo calcula a partir del código compilado del método y los valores del marco, sin ejecutar nada del suyo. Donde una condición llama a un método que no puede leer, se detiene ahí y deja el resto como está, en lugar de adivinar. Está activado de forma predeterminada, y Configuración lo desactiva.</p>
                 </div>
                 <figure class="shot">

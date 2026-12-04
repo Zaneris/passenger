@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>你的代理，只读访问</h3>
-                    <p>通过 Passenger 的 <a href="/zh-Hans/agents">MCP 服务器</a>，编码代理可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝。</p>
+                    <p>通过 Passenger 的 <a href="/zh-Hans/agents">MCP 服务器</a>，编码代理可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝；代理写入你文件中的连接，在你亲自连接之前，它也无法连接。</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>自动找到应用的数据库</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>数据库甲板会列出你的项目从 <code>appsettings.json</code>、用户机密和运行配置中读取的连接字符串，以及 Compose 或 Aspire 运行期间启动的每个数据库（位于分配给它的端口上）。</p>
+                    <p>数据库甲板会列出你的项目从 <code>appsettings.json</code>、用户机密和运行配置中读取的连接字符串，以及 Compose 或 Aspire 运行期间启动的每个数据库（位于分配给它的端口上），并在这些文件变化时重新找到它们。</p>
                     <p>迁移所用的数据库可从“迁移”窗口打开，“请求”窗口中某个请求的 SQL 可在其连接的控制台中打开，应用运行过的语句，你点一下就能自己运行。</p>
                     <a class="more" href="/zh-Hans/#web">请求、SQL 和迁移</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>须知</h2>
             <ul class="limits">
                 <li><strong>DuckDB 引擎</strong>会在你首次打开 DuckDB 数据库时，从 Passenger 自己的版本中下载一次，并对照该版本的校验和进行检查。</li>
+                <li><strong>SQLite 和 DuckDB</strong> 在 Passenger 内部运行，因此被限制在你打开的文件夹中：不访问其外的任何文件，在你信任该文件夹之前不访问任何文件，不联网，也不加载扩展。</li>
                 <li><strong>云登录</strong>使用 Azure 和 AWS 自己的登录流程以及你的 AWS 配置文件；Passenger 不运行任何云命令行工具。</li>
             </ul>
         </section>

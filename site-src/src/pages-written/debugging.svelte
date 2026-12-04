@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: step back debugging for .NET, free";
     export const description = "Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.";
-    export const modified = "2026-12-03";
+    export const modified = "2026-12-04";
     export const nav = {
         label: "Pages",
         links: [
@@ -49,7 +49,8 @@
                     <p>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made
                         with its arguments and the value it returned, with the frames below it and the values beside the code
                         as they were. The Timeline lists every call of the method you're in, each argument in a column of
-                        its own, over an overview of the whole run, and plots any number across the calls.</p>
+                        its own, over an overview of the whole run, and plots any number across the calls. Each call's
+                        time is your program's own, the time the debugger held it left out.</p>
                     <h3>The moments that matter</h3>
                     <p>Async methods are followed across the threads they run on, so stepping back from a stop after an
                         <code>await</code> goes through everything that led to it. Exceptions thrown and caught, and the
@@ -90,7 +91,8 @@
                     <p>At every stop, the editor grays the code ahead in the stopped method that the current values say won't
                         run: an <code>if</code>'s other branch, a <code>switch</code>'s other cases, a loop that won't turn,
                         and what an early <code>return</code> skips. The lines ahead show the values their locals will take,
-                        as the lines behind show the values they took.</p>
+                        as the lines behind show the values they took: numbers, strings, enums and nullables, in async
+                        methods too, and on the stop's own line after an arrow.</p>
                     <p>The debugger works this out from the method's compiled code and the frame's values, running none of
                         yours. Where a condition calls a method it can't read, it stops there and leaves the rest as it is,
                         rather than guess. It's on by default, and Settings turns it off.</p>

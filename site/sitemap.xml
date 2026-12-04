@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
         <loc>https://passenger-ide.net/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -58,7 +58,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -72,7 +72,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -86,7 +86,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -142,7 +142,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -198,7 +198,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -212,7 +212,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -226,7 +226,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/de/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -282,7 +282,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -338,7 +338,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -352,7 +352,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -366,7 +366,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -422,7 +422,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -478,7 +478,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -492,7 +492,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -506,7 +506,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/es/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -562,7 +562,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -618,7 +618,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -632,7 +632,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -646,7 +646,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/it/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -702,7 +702,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -758,7 +758,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -772,7 +772,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -786,7 +786,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pt/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -842,7 +842,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -898,7 +898,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -912,7 +912,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -926,7 +926,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/zh-Hans/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -982,7 +982,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -1038,7 +1038,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -1052,7 +1052,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -1066,7 +1066,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/hi/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
@@ -1122,7 +1122,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
@@ -1178,7 +1178,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/databases</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
@@ -1192,7 +1192,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/debugging</loc>
-        <lastmod>2026-12-03</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
@@ -1206,7 +1206,7 @@
     </url>
     <url>
         <loc>https://passenger-ide.net/pa/designers</loc>
-        <lastmod>2026-12-01</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>

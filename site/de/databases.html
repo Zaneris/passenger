@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>Ihr Agent, schreibgeschützt</h3>
-                    <p>Über den <a href="/de/agents">MCP-Server</a> von Passenger listet ein Coding-Agent die Verbindungen auf, liest ein Schema und führt eine Abfrage aus – und jede Anweisung, die Daten ändern würde, wird ihm verweigert.</p>
+                    <p>Über den <a href="/de/agents">MCP-Server</a> von Passenger listet ein Coding-Agent die Verbindungen auf, liest ein Schema und führt eine Abfrage aus – und jede Anweisung, die Daten ändern würde, wird ihm verweigert, ebenso jede Verbindung, die ein Agent in Ihre Dateien geschrieben hat, bis Sie sie selbst verbunden haben.</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>Die Datenbanken Ihrer App, gefunden</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>DB-Deck listet die Verbindungszeichenfolgen, die Ihre Projekte lesen, aus <code>appsettings.json</code>, Benutzergeheimnissen und Ihren Ausführungskonfigurationen, und jede Datenbank, die ein Compose- oder Aspire-Lauf startet, solange er läuft, an dem Port, den sie bekommen hat.</p>
+                    <p>DB-Deck listet die Verbindungszeichenfolgen, die Ihre Projekte lesen, aus <code>appsettings.json</code>, Benutzergeheimnissen und Ihren Ausführungskonfigurationen, und jede Datenbank, die ein Compose- oder Aspire-Lauf startet, solange er läuft, an dem Port, den sie bekommen hat, und findet sie erneut, wenn sich diese Dateien ändern.</p>
                     <p>Die Datenbank einer Migration öffnet sich aus dem Fenster „Migrationen“, und das SQL einer Anforderung im Fenster „Anforderungen“ öffnet sich in einer Konsole ihrer Verbindung – was Ihre App ausgeführt hat, ist einen Klick davon entfernt, es selbst auszuführen.</p>
                     <a class="more" href="/de/#web">Anforderungen, SQL und Migrationen</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>Gut zu wissen</h2>
             <ul class="limits">
                 <li><strong>Die Engine von DuckDB</strong> wird einmalig aus dem eigenen Release von Passenger heruntergeladen, wenn Sie zum ersten Mal eine DuckDB-Datenbank öffnen, und gegen die Prüfsummen des Releases geprüft.</li>
+                <li><strong>SQLite und DuckDB</strong> laufen in Passenger selbst und bleiben daher auf Ihren geöffneten Ordner beschränkt: keine Datei außerhalb davon, keine, bevor Sie ihm vertrauen, kein Netzwerk und keine Erweiterung.</li>
                 <li><strong>Die Cloud-Anmeldung</strong> nutzt die eigenen Anmeldeabläufe von Azure und AWS und Ihre AWS-Profile; Passenger führt keine Cloud-Befehlszeile aus.</li>
             </ul>
         </section>

@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>Il tuo agente, in sola lettura</h3>
-                    <p>Tramite il <a href="/it/agents">server MCP</a> di Passenger, un agente di programmazione elenca le connessioni, legge uno schema ed esegue una query, e gli viene rifiutata ogni istruzione che modificherebbe i dati.</p>
+                    <p>Tramite il <a href="/it/agents">server MCP</a> di Passenger, un agente di programmazione elenca le connessioni, legge uno schema ed esegue una query, e gli viene rifiutata ogni istruzione che modificherebbe i dati, e ogni connessione che un agente ha scritto nei tuoi file finché non l’hai connessa tu stesso.</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>I database della tua app, trovati</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Il Ponte DB elenca le stringhe di connessione lette dai progetti, da <code>appsettings.json</code>, dai segreti utente e dalle configurazioni di esecuzione, e ogni database avviato da un’esecuzione Compose o Aspire, finché gira, sulla porta che gli è stata assegnata.</p>
+                    <p>Il Ponte DB elenca le stringhe di connessione lette dai progetti, da <code>appsettings.json</code>, dai segreti utente e dalle configurazioni di esecuzione, e ogni database avviato da un’esecuzione Compose o Aspire, finché gira, sulla porta che gli è stata assegnata, e le ritrova man mano che quei file cambiano.</p>
                     <p>Il database di una migrazione si apre dalla finestra Migrazioni, e l’SQL di una richiesta nella finestra Richieste si apre in una console della sua connessione: ciò che l’app ha eseguito è a un clic dall’eseguirlo di persona.</p>
                     <a class="more" href="/it/#web">Richieste, SQL e migrazioni</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>Buono a sapersi</h2>
             <ul class="limits">
                 <li><strong>Il motore di DuckDB</strong> si scarica una volta dalla versione di Passenger stessa, la prima volta che si apre un database DuckDB, verificato rispetto ai checksum della versione.</li>
+                <li><strong>SQLite e DuckDB</strong> girano dentro Passenger, quindi restano limitati alla cartella aperta: nessun file al di fuori, nessuno prima che la cartella sia considerata attendibile, nessuna rete e nessuna estensione.</li>
                 <li><strong>L’accesso al cloud</strong> usa i flussi di accesso propri di Azure e AWS e i tuoi profili AWS; Passenger non esegue alcuna riga di comando del cloud.</li>
             </ul>
         </section>

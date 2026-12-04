@@ -208,7 +208,7 @@
 
                 <div class="card">
     <h3>Su agente, de solo lectura</h3>
-                    <p>A través del <a href="/es/agents">servidor MCP</a> de Passenger, un agente de programación enumera las conexiones, lee un esquema y ejecuta una consulta, y se le rechaza cualquier instrucción que cambiaría datos.</p>
+                    <p>A través del <a href="/es/agents">servidor MCP</a> de Passenger, un agente de programación enumera las conexiones, lee un esquema y ejecuta una consulta, y se le rechaza cualquier instrucción que cambiaría datos, y cualquier conexión que un agente escribió en sus archivos hasta que usted mismo la haya conectado.</p>
                 
 </div>
 
@@ -219,7 +219,7 @@
             <h2>Las bases de datos de su aplicación, encontradas</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Cubierta BD enumera las cadenas de conexión que leen sus proyectos, desde <code>appsettings.json</code>, los secretos de usuario y sus configuraciones de ejecución, y cada base de datos que inicia una ejecución de Compose o Aspire, mientras se ejecuta, en el puerto que se le asignó.</p>
+                    <p>Cubierta BD enumera las cadenas de conexión que leen sus proyectos, desde <code>appsettings.json</code>, los secretos de usuario y sus configuraciones de ejecución, y cada base de datos que inicia una ejecución de Compose o Aspire, mientras se ejecuta, en el puerto que se le asignó, y las vuelve a encontrar a medida que esos archivos cambian.</p>
                     <p>La base de datos de una migración se abre desde la ventana Migraciones, y el SQL de una solicitud en la ventana Solicitudes se abre en una consola de su conexión, así que lo que ejecutó su aplicación está a un clic de ejecutarlo usted mismo.</p>
                     <a class="more" href="/es/#web">Solicitudes, SQL y migraciones</a>
                 </div>
@@ -237,6 +237,7 @@
             <h2>Conviene saber</h2>
             <ul class="limits">
                 <li><strong>El motor de DuckDB</strong> se descarga una vez desde la propia versión de Passenger, la primera vez que abre una base de datos DuckDB, comprobado frente a las sumas de comprobación de la versión.</li>
+                <li><strong>SQLite y DuckDB</strong> se ejecutan dentro de Passenger, así que se limitan a su carpeta abierta: ningún archivo fuera de ella, ninguno antes de que confíe en ella, sin red y sin extensiones.</li>
                 <li><strong>El inicio de sesión en la nube</strong> usa los propios flujos de inicio de sesión de Azure y AWS y sus perfiles de AWS; Passenger no ejecuta ninguna línea de comandos de la nube.</li>
             </ul>
         </section>
