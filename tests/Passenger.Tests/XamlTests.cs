@@ -2114,17 +2114,29 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);
         values.List.Filter.Text = string.Empty;
 
-        // At the window's least size an attached property's name longer than the frame holds beside the Explorer and the
-        // editors leaves the window whole: the Properties window within it, its header and the stripe beside it, the name cut.
-        const string Attached = "ScrollViewer.HorizontalScrollBarVisibilityOfTheContent";
-        Typing.Replace(window, "<Button Name=\"Go\"", $"<Button Name=\"Go\" {Attached}=\"Auto\"");
-        Ui.WaitFor(() => values.Shown.Values.Any(v => v.Property == Attached), () => $"the button's {Attached} in the Properties window, not {string.Join(", ", values.Shown.Values.Select(v => v.Property))}");
+        // At the window's least size an attached property's name the frame has room for stands whole, the Properties window
+        // as wide as that name with all that stands around it in its row.
+        const string Fits = "ScrollViewer.HorizontalScrollBarVisibility";
+        Typing.Replace(window, "<Button Name=\"Go\"", $"<Button Name=\"Go\" {Fits}=\"Auto\"");
+        Ui.WaitFor(() => values.Shown.Values.Any(v => v.Property == Fits), () => $"the button's {Fits} in the Properties window, not {string.Join(", ", values.Shown.Values.Select(v => v.Property))}");
         (double width, double height) = (window.Width, window.Height);
         window.Width = MainWindow.SmallestWidth;
         window.Height = MainWindow.SmallestHeight;
         Ui.Settle();
         Passenger.App.Docking.DockHost dock = window.DockHost;
         Passenger.App.ToolWindows.PropertiesView properties = window.PropertiesWindow;
+        Avalonia.Controls.TextBlock whole = values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Single(r => r.IsEffectivelyVisible && r.Label.Text == Fits).Label;
+        Assert.True(Math.Abs(properties.Bounds.Width - properties.WidthWanted) <= 0.5 && !whole.TextLayout.TextLines.Any(l => l.HasCollapsed),
+            $"At the window's least size the Properties window is {properties.Bounds.Width:0.#} px of the {properties.WidthWanted:0.#} it wants for {Fits} whole, the name "
+                + $"{(whole.TextLayout.TextLines.Any(l => l.HasCollapsed) ? "cut" : "whole")} in {whole.Bounds.Width:0.#} px, the frame's columns "
+                + string.Join(", ", dock.ColumnDefinitions.Select(c => $"{c.ActualWidth:0.##} (least {c.MinWidth:0.##})")));
+
+        // An attached property's name longer than the frame holds beside the Explorer and the editors leaves the window whole:
+        // the Properties window within it, its header and the stripe beside it, the name cut.
+        const string Attached = "ScrollViewer.HorizontalScrollBarVisibilityOfTheContent";
+        Typing.Replace(window, $"<Button Name=\"Go\" {Fits}=\"Auto\"", $"<Button Name=\"Go\" {Attached}=\"Auto\"");
+        Ui.WaitFor(() => values.Shown.Values.Any(v => v.Property == Attached), () => $"the button's {Attached} in the Properties window, not {string.Join(", ", values.Shown.Values.Select(v => v.Property))}");
+        Ui.Settle();
         double edge = (properties.TranslatePoint(new Avalonia.Point(properties.Bounds.Width, 0), dock)?.X ?? double.PositiveInfinity) + dock.ColumnDefinitions[6].ActualWidth;
         Avalonia.Controls.TextBlock longest = values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Single(r => r.IsEffectivelyVisible && r.Label.Text == Attached).Label;
         Assert.True(edge <= dock.Bounds.Width + 0.5 && properties.Bounds.Width < properties.WidthWanted && longest.TextLayout.TextLines.Any(l => l.HasCollapsed),

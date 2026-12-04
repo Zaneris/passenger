@@ -16,6 +16,10 @@ public static class ListRow
     /// tight step, and its rows', a small one): what stands over or under a list in line with its words starts here.</summary>
     public const double TextStart = Gaps.Tight + Gaps.Small;
 
+    /// <summary>A tree's row's own room at its sides, inside the list's padding (Shell.axaml's <c>ListBox.tree ListBoxItem</c>
+    /// takes it): what a row's content is narrower than its list by, beside that padding.</summary>
+    public static readonly Thickness TreePadding = new(Gaps.Small, 0);
+
     /// <summary>A row's own room at its sides, where it lays itself out (a popup's rows, a list's laid by hand).</summary>
     public static readonly Thickness Inset = new(Gaps.Tight, 0);
 

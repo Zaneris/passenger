@@ -1019,7 +1019,7 @@
         <Setter Property="Padding" Value="4,0" />
     </Style>
     <Style Selector="ListBox.tree ListBoxItem">
-        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="Padding" Value="{x:Static app:ListRow.TreePadding}" />
         <Setter Property="MinHeight" Value="{x:Static app:ListRow.Height}" />
         <!-- A row's words midway down its band, where Fluent would leave a line shorter than the row at its top. -->
         <Setter Property="VerticalContentAlignment" Value="Center" />

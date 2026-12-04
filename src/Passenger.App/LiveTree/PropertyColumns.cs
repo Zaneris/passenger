@@ -53,9 +53,13 @@ public sealed class PropertyColumns
     /// <summary>The name column's or the source column's width changed: each row lays itself out again.</summary>
     public event Action? Changed;
 
-    /// <summary>The least the list may be across with every name whole, its value under it: the widest name with its row's
-    /// edges and the list's own; 0 until the names were measured.</summary>
-    public double Least => widest <= 0 ? 0 : widest + PropertyRow.Edges.Left + PropertyRow.Edges.Right + list.Margin.Left + list.Margin.Right
+    /// <summary>The least the list may be across with every name whole, its value under it: the widest name with what stands
+    /// across it in the list (<see cref="Around"/>) and the list's margin; 0 until the names were measured.</summary>
+    public double Least => widest <= 0 ? 0 : widest + Around + list.Margin.Left + list.Margin.Right;
+
+    /// <summary>What a row's grid is narrower than the list by: the row's edges, its container's padding (a property list's
+    /// rows are a tree's, <see cref="ListRow.TreePadding"/>), and the list's own padding and border.</summary>
+    private double Around => PropertyRow.Edges.Left + PropertyRow.Edges.Right + ListRow.TreePadding.Left + ListRow.TreePadding.Right
         + (list is TemplatedControl edged ? edged.Padding.Left + edged.Padding.Right + edged.BorderThickness.Left + edged.BorderThickness.Right : 0);
 
     /// <summary>The widest name changed, and with it <see cref="Least"/>.</summary>
@@ -137,7 +141,7 @@ public sealed class PropertyColumns
 
     private void Follow()
     {
-        double across = list.Bounds.Width - PropertyRow.Edges.Left - PropertyRow.Edges.Right;
+        double across = list.Bounds.Width - Around;
         double column = widest <= 0 || across <= 0 ? 0 : Math.Min(widest, Math.Max(across - ValueLeast, across * 0.4));
         double source = column > 0 && (across - column) * SourceShare >= SourceLeast ? (across - column) * SourceShare : 0;
         if (column != NameColumn || source != SourceColumn)
