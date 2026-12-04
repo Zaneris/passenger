@@ -140,7 +140,7 @@ public sealed class FileIconsTests : IDisposable
             Task.FromResult<(byte[]?, Words?)>(beside.TryGetValue(path, out string? text) ? (System.Text.Encoding.UTF8.GetBytes(text), null) : (null, Words.Verbatim($"no {path}")))), "the icon theme read beside its theme");
         Assert.True(unread is null, unread?.English);
         Assert.Null(KeptThemes.Keep(ThemeSource.Added, false, name, json, files));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = OpenFiles();
         try
         {
             window.OpenFile(Path.Combine(folder, "Program.cs"));
@@ -176,7 +176,7 @@ public sealed class FileIconsTests : IDisposable
     /// the plain folder's icon comes back.</summary>
     private void A_plain_folder_shows_its_chevron_alone_while_Settings_says_so()
     {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = OpenFiles();
         try
         {
             Assert.True(Inked(window, "src") > 0 && Inked(window, ".github") > 0, "A folder's row draws no icon with Settings' plain folders' icons on");
@@ -267,6 +267,8 @@ public sealed class FileIconsTests : IDisposable
         }
     }
 
+    /// <summary>The folder of Shop.csproj alone opens as the project Shop, its files under it each drawn in its own icon; the
+    /// Files view draws them the same, and the project file and .github, which the project's view leaves out, in theirs.</summary>
     private void Each_kind_of_file_is_drawn_in_a_shape_and_colour_of_its_own_in_the_Explorer_the_tabs_and_the_Commit_window()
     {
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
@@ -274,6 +276,8 @@ public sealed class FileIconsTests : IDisposable
         {
             window.OpenFile(Path.Combine(folder, "Program.cs"));
             Ui.Settle();
+            Assert.True(window.ExplorerView.Tree is { IsSolutionView: true, Root: { Kind: NodeKind.Project, Name: "Shop" } },
+                $"The folder of Shop.csproj alone opened in the {window.ExplorerView.ViewShown} view under {window.ExplorerView.Tree.Root?.Name}, not as the project Shop");
             (string Name, string Shape, string? Colour)[] expected =
             [
                 ("Program.cs", "CSharp", "Blue"),
@@ -296,14 +300,24 @@ public sealed class FileIconsTests : IDisposable
                 ("notes.unknown", "File", null),
                 (".github", "GitHub", null),
             ];
-            foreach ((string name, string shape, string? colour) in expected)
+            foreach (ExplorerViewKind view in (ExplorerViewKind[])[ExplorerViewKind.Solution, ExplorerViewKind.Files])
             {
-                (Geometry? Data, IBrush? Foreground) icon = Drawn(window, name);
-                Assert.True(ReferenceEquals(Resource($"FileIcon.{shape}"), icon.Data), $"The Explorer does not draw {name} as its {shape}");
-                Assert.True(ReferenceEquals(Resource(colour is null ? TokenKeys.File_Plain : $"Passenger.FileIcon.{colour}"), icon.Foreground),
-                    $"The Explorer does not draw {name} in the {colour ?? "plain"} file colour");
+                window.ExplorerView.ShowView(view);
+                Ui.Settle();
+                foreach ((string file, string shape, string? colour) in expected)
+                {
+                    // The project's view shows its file as the project's row, drawn as what it builds, and leaves out .github, as its items do.
+                    if (view == ExplorerViewKind.Solution && file is "Shop.csproj" or ".github")
+                    {
+                        continue;
+                    }
+                    (Geometry? Data, IBrush? Foreground) icon = Drawn(window, file);
+                    Assert.True(ReferenceEquals(Resource($"FileIcon.{shape}"), icon.Data), $"The Explorer's {view} view does not draw {file} as its {shape}");
+                    Assert.True(ReferenceEquals(Resource(colour is null ? TokenKeys.File_Plain : $"Passenger.FileIcon.{colour}"), icon.Foreground),
+                        $"The Explorer's {view} view does not draw {file} in the {colour ?? "plain"} file colour");
+                }
+                Assert.True(ReferenceEquals(Resource(IconKeys.Explorer), Drawn(window, "src").Data), $"A plain folder lost the folder icon in the Explorer's {view} view");
             }
-            Assert.True(ReferenceEquals(Resource(IconKeys.Explorer), Drawn(window, "src").Data), "A plain folder lost the folder icon");
             Assert.True(Icons(window.EditorArea).Any(i => i.DataKey == FileIcons.FileKey(Path.Combine(folder, "Program.cs")) && ReferenceEquals(Resource(i.DataKey), Resource("FileIcon.CSharp"))
                 && i.ForegroundKey == TokenKeys.FileIcon_Blue), "The open C# file's tab is not drawn with the C# icon");
             window.OpenFile(Path.Combine(folder, "order.proto"));
@@ -567,6 +581,16 @@ public sealed class FileIconsTests : IDisposable
     {
         Application app = Application.Current!;
         return app.TryFindResource(key, app.ActualThemeVariant, out object? value) && value is not null ? value : throw new InvalidOperationException($"The theme has no {key}");
+    }
+
+    /// <summary>The folder open in the Files view, which shows .github, a folder Passenger draws apart that the project's
+    /// view leaves out.</summary>
+    private MainWindow OpenFiles()
+    {
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.ExplorerView.ShowView(ExplorerViewKind.Files);
+        Ui.Settle();
+        return window;
     }
 
     private void Write(string relative, string text) => TestFolders.Write(folder, relative, text);
