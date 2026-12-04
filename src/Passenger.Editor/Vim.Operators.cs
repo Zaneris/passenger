@@ -64,7 +64,66 @@ public sealed partial class Vim
             return left.SameAs(selections) ? VimResult.Held : new VimResult(true, left);
         }
         JumpedOver(command, text, selections.Primary.Caret, view);
-        return Act(command, op, stretches, text, selections, view);
+        VimResult acted = Act(command, op, stretches, text, selections, view);
+        if (!acted.MessageIsError)
+        {
+            TakenMarks(op, stretches, text, acted);
+        }
+        return acted;
+    }
+
+    /// <summary>[ and ] about what an operator took and . where it changed the text, in the text its edits make: a yank's and a
+    /// change of case's from its first place to its last (over lines, from the first line's start to the last's end); a
+    /// delete's where the text went, . after one across lines on the line after its first; a shift's or a delete's over lines
+    /// from the column its caret took on the first line. A change's come from its typing (<see cref="TypedMarks"/>).</summary>
+    private void TakenMarks(string op, List<Stretch> sorted, TextSnapshot text, VimResult result)
+    {
+        if (op is not ("y" or "d" or ">" or "<" or "g~" or "gu" or "gU") || (op == "d" && sorted.All(s => !s.Lines && s.End == s.Start)))
+        {
+            return;
+        }
+        Stretch first = sorted[0];
+        (int top, int bottom, int end) = (sorted.Min(s => s.First), sorted.Max(s => s.Last), sorted.Max(s => s.End));
+        TextSnapshot after = (result.Edits ?? []).Aggregate(text, (made, plan) => made.Apply(plan.Edits));
+        bool lines = first.Lines || op is ">" or "<";
+        // Over lines, a delete and a shift begin in the column the caret took on the first line, a change of case at its start.
+        int column = lines && op is "d" or ">" or "<" ? Math.Max(0, first.Landing - text.GetLineStart(first.First)) : 0;
+        if (op == "y")
+        {
+            LandAt('[', text, first.Lines ? text.GetLineStart(top) : first.Start);
+            if (first.Lines)
+            {
+                LandAt(']', bottom, int.MaxValue);
+            }
+            else
+            {
+                LandAt(']', text, end > first.Start ? VimMotions.StepBack(text, end) : first.Start);
+            }
+            return;
+        }
+        if (lines)
+        {
+            LandAt('[', top, column);
+            if (op == "d")
+            {
+                LandAt(']', top, column);
+            }
+            else
+            {
+                LandAt(']', after, LastCharacter(after, bottom));
+            }
+        }
+        else
+        {
+            LandAt('[', after, first.Start);
+            LandAt(']', after, op == "d" || end <= first.Start ? first.Start : VimMotions.StepBack(after, end));
+        }
+        if (result.Edits is { Count: > 0 })
+        {
+            // A delete across lines marks the start of the line after its first.
+            (int line, int at) = lines ? (top, 0) : op == "d" && first.Last > first.First ? (first.First + 1, 0) : (first.First, first.Start - text.GetLineStart(first.First));
+            LandAt('.', line, at);
+        }
     }
 
     /// <summary>An operator forced blockwise (CTRL-V after it): over the block whose corners are where its motion, object or
@@ -608,6 +667,12 @@ public sealed partial class Vim
             shift += put.Length;
         }
         TextSnapshot after = text.Apply(edits);
+        // [ and . at the start of what was put, ] at its last character, over lines the last line's.
+        int putFrom = edits[0].Start + (value.Linewise ? puts[0].Caret : 0);
+        int putTo = edits[^1].Start + edits.Sum(edit => edit.Text.Length);
+        LandAt('[', after, putFrom);
+        LandAt(']', after, value.Linewise ? LastCharacter(after, after.GetLineFromOffset(putTo - 1)) : VimMotions.StepBack(after, putTo));
+        LandAt('.', after, putFrom);
         List<Selection> carets = [.. landed.Select(p => Selection.At(!value.Linewise ? Settled(after, p, breakEnds)
             : cursorAfter ? after.GetLineStart(Math.Min(after.GetLineFromOffset(p), VimMotions.LastLine(after, breakEnds)))
             : VimMotions.FirstNonBlank(after, after.GetLineFromOffset(p), breakEnds)))];

@@ -534,6 +534,14 @@ public sealed partial class VimTests
         Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jjjm'kkky}``"),
         Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jjjm'kdgg``"),
         Pressing(["one two", "three", "", "four x five", "six"], 1, 1, "jm'jjj2|cGZ<Esc>``"),
+        // [ ] and . about what a yank, put, insert, shift, delete or change of case took.
+        Pressing(["one two three", "  four five"], 1, 2, "yiwj`]"),
+        Pressing(["one two three", "  four five", "six"], 1, 2, "yyjp`]"),
+        Pressing(["one two three", "  four five", "six"], 2, 4, "iZ<CR>Y<Esc>gg`."),
+        Pressing(["one two three", "  four five", "six"], 1, 7, "2>>G'["),
+        Pressing(["one two three", "  four five", "six"], 2, 8, "ddgg`["),
+        Pressing(["one two three", "  four five", "six"], 1, 7, "dwG`."),
+        Pressing(["one two three", "  four five", "six"], 1, 7, "gUiw`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -960,7 +968,12 @@ public sealed partial class VimTests
     {
         Vim vim = new();
         VimTextView view = new(new IndentOptions()) { KeepsFinalLineBreak = true };
-        vim.Press(Before.Keys, TextSnapshot.From(Before.Text + "\n"), SelectionSet.Single(0), view);
+        TextSnapshot before = TextSnapshot.From(Before.Text + "\n");
+        VimResult made = vim.Press(Before.Keys, before, SelectionSet.Single(0), view);
+        // The marks that change sets land on its own text, gone with it as Vim's go with the text the case replaces.
+        (before, SelectionSet left) = Applied(made, before, SelectionSet.Single(0), view);
+        vim.Press(VimKeys.Escape, before, left, view);
+        view = new VimTextView(new IndentOptions()) { KeepsFinalLineBreak = true };
         vim.Registers = new VimRegisters();
         TextSnapshot text = TextSnapshot.From(vimCase.Text);
         foreach ((int first, int last) in vimCase.Folds)

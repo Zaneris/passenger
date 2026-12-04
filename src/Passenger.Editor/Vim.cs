@@ -128,9 +128,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// types nothing.</summary>
     private bool typingIntoEmptied;
 
-    /// <summary>Where insert or replace mode last stopped: its line and column in the text the edits that ended it made,
-    /// which the next key sets as the mark ^ once those edits are the text's (<see cref="Land"/>).</summary>
-    private (int Line, int Column)? insertStopped;
+    /// <summary>The marks the last command sets, each at its line and column in the text its edits make, which the next key
+    /// sets once those edits are the text's (<see cref="Land"/>): ^ where insert or replace mode stopped, and [ ] and . about
+    /// what a change or yank took (<see cref="TakenMarks"/>, <see cref="TypedMarks"/>).</summary>
+    private readonly List<(char Name, int Line, int Column)> landing = [];
 
     /// <summary>Whether a delete took the mark ' away with its line since it was last set, so '' and `` go nowhere.</summary>
     private bool jumpMarkGone;
@@ -571,6 +572,9 @@ public sealed partial class Vim(VimRegisters registers)
             typed = text.GetText(trimmed.Top, top - trimmed.Top).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
         List<(int At, string Indent)>? breaks = session is { Carets: 1 } one && typed is not null ? BreaksIn(text, one.First, typed) : null;
+        // Where one caret's typing began, an opened line's start for o and O, for [ (TypedMarks).
+        (int Line, int Column)? typingFrom = session is { Carets: 1 } single && single.First <= text.Length && text.GetLineFromOffset(single.First) is int began
+            ? (began, single.How is "o" or "O" ? 0 : single.First - text.GetLineStart(began)) : null;
         List<EditPlan> plans = [];
         if (blockStart is { } start && text.LineCount > start.Text.LineCount)
         {
@@ -686,6 +690,10 @@ public sealed partial class Vim(VimRegisters registers)
         }
         changeExtent = null;
         Stopped(text, selections);
+        if (session is { } typing && typingFrom is { } startedAt)
+        {
+            TypedMarks(typing.How, typed, startedAt, text, selections);
+        }
         SelectionSet stepped = selections.With(c =>
         {
             // A caret after a closed fold (the end of the last line it hides) steps back from the end of the line it shows on.
@@ -715,25 +723,67 @@ public sealed partial class Vim(VimRegisters registers)
     }
 
     /// <summary>Where insert or replace mode stops: its first caret, in the text the edits that end it make.</summary>
-    private void Stopped(TextSnapshot text, SelectionSet carets)
+    private void Stopped(TextSnapshot text, SelectionSet carets) => LandAt('^', text, carets.Items.Min(c => c.Caret));
+
+    /// <summary>[ and ] about what an insert session wrote, from where it began to where it stopped, and . at the start of what
+    /// it typed after its last line break and the indent there (at that break where it typed nothing more), at its beginning
+    /// where it typed nothing but changed the text (c, o and O, their kin too).</summary>
+    private void TypedMarks(string how, string? typed, (int Line, int Column) begun, TextSnapshot text, SelectionSet carets)
     {
-        int at = carets.Items.Min(c => c.Caret);
-        int line = text.GetLineFromOffset(at);
-        insertStopped = (line, at - text.GetLineStart(line));
+        int stop = carets.Items.Min(c => c.Caret);
+        LandAt('[', begun.Line, begun.Column);
+        LandAt(']', text, stop);
+        if (typed is null || (typed.Length == 0 && how is "c" or "cc" or "o" or "O"))
+        {
+            LandAt('.', begun.Line, begun.Column);
+            return;
+        }
+        int lastBreak = typed.LastIndexOf('\n');
+        int last = lastBreak < 0 ? typed.Length : typed.AsSpan(lastBreak + 1).TrimStart(" \t").Length;
+        if (lastBreak >= 0 && last == 0)
+        {
+            LandAt('.', text, text.GetLine(Math.Max(0, text.GetLineFromOffset(stop) - 1)).End);
+        }
+        else if (last > 0)
+        {
+            LandAt('.', text, stop - last);
+        }
     }
 
-    /// <summary>The marks the last command's edits move, now that they are the text's: ^ where insert or replace mode last
-    /// stopped, and ' after an operator over a jump (<see cref="LandJump"/>).</summary>
+    /// <summary>The mark <paramref name="name"/> to set at <paramref name="offset"/> of <paramref name="after"/>, the text the
+    /// command's edits make, once they are the text's.</summary>
+    private void LandAt(char name, TextSnapshot after, int offset)
+    {
+        int at = Math.Clamp(offset, 0, after.Length);
+        int line = after.GetLineFromOffset(at);
+        LandAt(name, line, at - after.GetLineStart(line));
+    }
+
+    /// <summary>The mark <paramref name="name"/> to set at a line and column of the text the command's edits make, the column
+    /// past the line's end standing at that end.</summary>
+    private void LandAt(char name, int line, int column)
+    {
+        landing.RemoveAll(mark => mark.Name == name);
+        landing.Add((name, line, column));
+    }
+
+    /// <summary>The marks the last command's edits move, now that they are the text's (<see cref="landing"/>), and ' after an
+    /// operator over a jump (<see cref="LandJump"/>).</summary>
     private void Land(TextSnapshot text, SelectionSet selections, IVimView view)
     {
         LandJump(text, selections, view);
-        if (insertStopped is not { } stop)
+        foreach ((char name, int number, int column) in landing)
         {
-            return;
+            if (number > VimMotions.LastLine(text, breakEnds))
+            {
+                // A mark on a line past the text's end, where a delete to the end leaves [, goes nowhere.
+                view.EraseMark(name);
+                continue;
+            }
+            LineSpan line = text.GetLine(number);
+            view.SetMark(name, (int)Math.Min(line.Start + (long)column, line.End), text);
         }
-        insertStopped = null;
-        LineSpan line = text.GetLine(Math.Min(stop.Line, text.LineCount - 1));
-        view.SetMark('^', Math.Min(line.Start + stop.Column, line.End), text);
+        landing.Clear();
     }
 
     /// <summary>The blanks of each line a caret ends on at its end, where the line holds nothing else; null with none.</summary>
