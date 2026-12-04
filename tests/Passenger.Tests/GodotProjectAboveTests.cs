@@ -64,6 +64,9 @@ public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTest
         {
             Ui.WaitFor(() => GodotSceneTests.Marked(window).Count > 0, "the scene's checks to be read");
             CodeEditor code = window.EditorArea.CodeEditor;
+            // The folder opens as Spinner, its lone project, whose view lists the game's C# alone: its scenes are the Files view's.
+            window.ExplorerView.ShowView(Passenger.App.Explorer.ExplorerViewKind.Files);
+            Ui.Settle();
             GodotSceneTests.Choose(window, game.PathOf(Path.Combine("game", "player.tscn")));
             Ui.Run(window, EditorActions.Cut);
             GodotSceneTests.Choose(window, game.PathOf(Path.Combine("game", "actors")));
