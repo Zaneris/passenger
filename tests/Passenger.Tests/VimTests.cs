@@ -520,6 +520,9 @@ public sealed partial class VimTests
         // Seed 131024: a quote taking all to its line's end ends on its last character, which the force leaves.
         Pressing(["'e'"], 1, 2, "dva'"),
         Pressing(["'e'  "], 1, 2, "dva'"),
+        // Seed 131051: sentences forced from a blank opening a line, their end keeping an empty line, go on to the line after it.
+        Pressing(["o.", " d", "", "d"], 2, 1, "2><C-v>as"),
+        Pressing(["o.", " d", "", "", "d"], 2, 1, "2dvas"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

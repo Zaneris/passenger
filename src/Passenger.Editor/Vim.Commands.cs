@@ -791,6 +791,11 @@ public sealed partial class Vim
             {
                 return (found.Start, new VimTarget(found.End, VimMotionKind.Linewise));
             }
+            if (command.Argument == "s" && found.EndKept && found.End > found.Start && VimMotions.LineOf(text, found.End) is var kept && kept.Start == found.End)
+            {
+                // Sentences whose end keeps the empty line it opens end where the line after it starts, exclusive.
+                return (found.Start, new VimTarget(kept.EndIncludingBreak, VimMotionKind.Exclusive));
+            }
             LineSpan lastLine = text.GetLine(VimMotions.LastLine(text, breakEnds));
             if (command.Argument == "s" && found.End >= lastLine.End && lastLine.Length > 0 && found.End > found.Start)
             {
