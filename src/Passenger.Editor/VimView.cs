@@ -57,9 +57,10 @@ public interface IVimView
     /// object while it is that step; null with none.</summary>
     object? UndoStep { get; }
 
-    /// <summary>The host's last change of the text apart from Vim mode's own (an undo, a redo, the lines = asked laid out)
-    /// made while Vim mode stood in normal mode, where nothing changed the text since: given once, then null till the next.</summary>
-    VimHostChange? TakeChange();
+    /// <summary>The host's changes of the text apart from Vim mode's own (undos, redos, the lines = asked laid out) made in
+    /// turn while Vim mode stood in normal mode, the last where nothing changed the text since: given once, then none till
+    /// the next.</summary>
+    IReadOnlyList<VimHostChange> TakeChanges();
 
     /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
     /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
@@ -94,8 +95,8 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// carried through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
     private List<FoldRegion> folds = [];
 
-    /// <summary>The host's last change apart from Vim mode's keys, till Vim mode takes it (<see cref="TakeChange"/>).</summary>
-    private VimHostChange? hostChange;
+    /// <summary>The host's changes apart from Vim mode's keys, till Vim mode takes them (<see cref="TakeChanges"/>).</summary>
+    private readonly List<VimHostChange> hostChanges = [];
 
     public string? LineComment { get; init; }
 
@@ -147,10 +148,10 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     public object? UndoStep => marked?.Text.NextUndo;
 
-    public VimHostChange? TakeChange()
+    public IReadOnlyList<VimHostChange> TakeChanges()
     {
-        VimHostChange? taken = hostChange;
-        hostChange = null;
+        VimHostChange[] taken = [.. hostChanges];
+        hostChanges.Clear();
         return taken;
     }
 
@@ -161,7 +162,7 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     {
         TextDocument document = new(text.ToString());
         marked = (document, new VimMarks(document));
-        hostChange = null;
+        hostChanges.Clear();
     }
 
     /// <summary>Stops the next change joining the step of undo before it, as an editor's does where Vim's mode changes or a
@@ -176,23 +177,24 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     public void JoinUndoSince(long place) => marked?.Text.JoinUndoSince(place);
 
     /// <summary>A step of undo of nothing in the history held, as an editor takes one for a change that changed nothing
-    /// (<see cref="VimResult.TakesStep"/>).</summary>
-    public void Unchanged(EditKind kind)
+    /// (<see cref="VimResult.TakesStep"/>), between the carets before and after it.</summary>
+    public void Unchanged(EditKind kind, SelectionSet before, SelectionSet after)
     {
         if (marked is { } held)
         {
-            hostChange = null;
-            held.Text.Unchanged(SelectionSet.Single(0), SelectionSet.Single(0), kind);
+            hostChanges.Clear();
+            held.Text.Unchanged(before, after, kind);
         }
     }
 
-    /// <summary>The host's undo: the last step of the history taken back, the folds and marks carried through it as an
-    /// editor carries them, and the change given to Vim mode at its next key (<see cref="TakeChange"/>); the text it leaves,
-    /// null where there is nothing to undo or no history is held.</summary>
-    public TextSnapshot? Undo() => Took(redo: false);
+    /// <summary>The host's undo from a caret: the last step of the history taken back, the folds and marks carried through it
+    /// as an editor carries them, and the change given to Vim mode at its next key with the marks and caret as it began
+    /// (<see cref="TakeChanges"/>); the text it leaves and the carets it puts back, as an editor's, null where there is
+    /// nothing to undo or no history is held.</summary>
+    public (TextSnapshot Text, SelectionSet Carets)? Undo(int caret) => Took(redo: false, caret);
 
     /// <summary>The host's redo, as <see cref="Undo"/> is.</summary>
-    public TextSnapshot? Redo() => Took(redo: true);
+    public (TextSnapshot Text, SelectionSet Carets)? Redo(int caret) => Took(redo: true, caret);
 
     /// <summary>A change the host makes apart from Vim mode's keys (the lines = asked laid out), a step of the history, given
     /// to Vim mode at its next key as an editor's is; the text it makes.</summary>
@@ -207,17 +209,18 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         DocumentChangedEventArgs? change = Heard(held.Text, () => held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0)));
         if (change is not null)
         {
-            Heard(held, change);
+            Heard(held, change, null);
         }
         return held.Text.Snapshot;
     }
 
-    private TextSnapshot? Took(bool redo)
+    private (TextSnapshot Text, SelectionSet Carets)? Took(bool redo, int caret)
     {
         if (marked is not { } held)
         {
             return null;
         }
+        (IReadOnlyList<(char Name, int Offset)> Marks, int Caret) began = (held.Marks.All(held.Text.Snapshot), caret);
         SelectionSet? done = null;
         DocumentChangedEventArgs? change = Heard(held.Text, () => done = redo ? held.Text.Redo() : held.Text.Undo());
         if (done is null)
@@ -226,24 +229,42 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         }
         if (change is not null)
         {
-            Heard(held, change);
+            Heard(held, change, began);
         }
         else
         {
             // A step of nothing taken back or made again raises no change: Vim mode is given one of no edits.
             TextSnapshot now = held.Text.Snapshot;
-            hostChange = new VimHostChange(now, [], now, redo ? ChangeReason.Redo : ChangeReason.Undo, redo ? held.Text.NextUndo : held.Text.NextRedo);
+            Add(new VimHostChange(now, [], now, redo ? ChangeReason.Redo : ChangeReason.Undo, redo ? held.Text.NextUndo : held.Text.NextRedo)
+            {
+                Marks = began.Marks,
+                CaretBefore = began.Caret,
+            });
         }
-        return held.Text.Snapshot;
+        hostChanges[^1] = hostChanges[^1] with { CaretAfter = done.Primary.Caret };
+        return (held.Text.Snapshot, done);
     }
 
     /// <summary>A change of the held text apart from Vim mode's keys, which the folds and marks are carried through and
-    /// Vim mode is given at its next key.</summary>
-    private void Heard((TextDocument Text, VimMarks Marks) held, DocumentChangedEventArgs change)
+    /// Vim mode is given at its next key, with the marks and caret as an undo or redo began (<paramref name="began"/>).</summary>
+    private void Heard((TextDocument Text, VimMarks Marks) held, DocumentChangedEventArgs change, (IReadOnlyList<(char Name, int Offset)> Marks, int Caret)? began)
     {
         FollowFolds(change.Edits, change.After);
         held.Marks.Rebase(change.After, KeepsFinalLineBreak);
-        hostChange = new VimHostChange(change.Before, change.Edits, change.After, change.Reason, change.Reason == ChangeReason.Undo ? held.Text.NextRedo : held.Text.NextUndo);
+        Add(new VimHostChange(change.Before, change.Edits, change.After, change.Reason, change.Reason == ChangeReason.Undo ? held.Text.NextRedo : held.Text.NextUndo)
+        {
+            Marks = began?.Marks,
+            CaretBefore = began?.Caret ?? 0,
+        });
+    }
+
+    private void Add(VimHostChange change)
+    {
+        if (hostChanges.Count >= VimHostChange.MostKept)
+        {
+            hostChanges.RemoveAt(0);
+        }
+        hostChanges.Add(change);
     }
 
     /// <summary>The change <paramref name="act"/> made of <paramref name="document"/>, null where it made none.</summary>
@@ -308,14 +329,15 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>The folds and marks carried through edits made to the text (sorted, in the old text's coordinates): the
     /// marks by the anchors an editor carries them by, then each on a line joined to the one above carried along
-    /// (<see cref="VimMarks.Rebase"/>); <paramref name="after"/> is the text the edits made.</summary>
-    public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after, EditKind kind = EditKind.Other)
+    /// (<see cref="VimMarks.Rebase"/>); <paramref name="after"/> is the text the edits made, from the carets
+    /// <paramref name="before"/> to <paramref name="carets"/>, which the host's undo puts back as an editor's does.</summary>
+    public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after, EditKind kind = EditKind.Other, SelectionSet? before = null, SelectionSet? carets = null)
     {
         FollowFolds(edits, after);
         if (marked is { } held && edits.Count > 0)
         {
-            hostChange = null;
-            held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0), kind);
+            hostChanges.Clear();
+            held.Text.Edit(edits, before ?? SelectionSet.Single(0), carets ?? SelectionSet.Single(0), kind);
             held.Marks.Rebase(held.Text.Snapshot, KeepsFinalLineBreak);
         }
     }
@@ -329,10 +351,10 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>The folds and marks carried through a plan, the marks on lines it moves (<see cref="EditPlan.Moved"/>)
     /// going with them.</summary>
-    public void Follow(EditPlan plan, TextSnapshot after, EditKind? kind = null)
+    public void Follow(EditPlan plan, TextSnapshot after, EditKind? kind = null, SelectionSet? before = null)
     {
         IReadOnlyList<(char Name, int LineStart, int Column)> moved = plan.Moved.Count > 0 ? marked?.Marks.MovedBy(plan.Moved) ?? [] : [];
-        Follow(plan.Edits, after, kind ?? plan.Kind);
+        Follow(plan.Edits, after, kind ?? plan.Kind, before, plan.Selections);
         marked?.Marks.SetMoved(moved);
     }
 }
@@ -364,6 +386,10 @@ internal sealed class VimMarks(TextDocument document)
         int lineStart = VimMotions.LineOf(text, Math.Clamp(offset, 0, text.Length)).Start;
         Put(name, lineStart, Math.Max(0, offset - lineStart));
     }
+
+    /// <summary>Every mark set, each where it stands in <paramref name="text"/>, the document's text.</summary>
+    public IReadOnlyList<(char Name, int Offset)> All(TextSnapshot text) =>
+        [.. marks.Keys.Select(name => (name, Place(name, text))).Where(mark => mark.Item2 is not null).Select(mark => (mark.name, mark.Item2!.Value))];
 
     /// <summary>Takes the mark <paramref name="name"/> away; nothing where it is not set.</summary>
     public void Erase(char name)
@@ -439,8 +465,21 @@ internal sealed class VimMarks(TextDocument document)
 
 /// <summary>A change the host made to the text Vim mode edits apart from Vim mode's own: its edits, in the text before it,
 /// the text it made, whether an undo, a redo or another edit made it, and the step of the host's undo it went into, took
-/// back or made again.</summary>
-public sealed record VimHostChange(TextSnapshot Before, IReadOnlyList<TextEdit> Edits, TextSnapshot After, ChangeReason Reason, object? Step);
+/// back or made again; for an undo or redo the host ran, the marks and caret as it began and the caret it left.</summary>
+public sealed record VimHostChange(TextSnapshot Before, IReadOnlyList<TextEdit> Edits, TextSnapshot After, ChangeReason Reason, object? Step)
+{
+    /// <summary>How many changes a host keeps for Vim mode's next key, as many as a count repeats an undo.</summary>
+    public const int MostKept = 1000;
+
+    /// <summary>Every mark at its offset in <see cref="Before"/> as the host's undo or redo began; null where the host noted none.</summary>
+    public IReadOnlyList<(char Name, int Offset)>? Marks { get; init; }
+
+    /// <summary>The caret's offset in <see cref="Before"/> as the host's undo or redo began.</summary>
+    public int CaretBefore { get; init; }
+
+    /// <summary>The caret's offset in <see cref="After"/> where the host's undo or redo put it; null where it said none.</summary>
+    public int? CaretAfter { get; init; }
+}
 
 /// <summary>Words Vim mode has for the status bar, and whether they tell of a failure.</summary>
 public sealed record VimMessage(Words Text, bool Error);

@@ -555,8 +555,11 @@ public sealed partial class CodeEditor
             return target == row ? offset : editor.OffsetAtRow(text, target, x, out _);
         }
 
-        /// <summary>The host's last change apart from Vim mode's keys, till Vim mode takes it (<see cref="TakeChange"/>).</summary>
-        private VimHostChange? hostChange;
+        /// <summary>The host's changes apart from Vim mode's keys, till Vim mode takes them (<see cref="TakeChanges"/>).</summary>
+        private readonly List<VimHostChange> hostChanges = [];
+
+        /// <summary>The marks and caret as the editor's undo or redo under way began, for the change it makes.</summary>
+        private (IReadOnlyList<(char Name, int Offset)> Marks, int Caret)? undoing;
 
         public int? Mark(char name, TextSnapshot text) => Marks.Place(name, text);
 
@@ -566,28 +569,57 @@ public sealed partial class CodeEditor
 
         public object? UndoStep => editor.document.NextUndo;
 
-        /// <summary>The host's last change apart from Vim mode's keys, not yet taken (<see cref="TakeChange"/>).</summary>
-        public VimHostChange? Change => hostChange;
+        /// <summary>The host's last change apart from Vim mode's keys, not yet taken (<see cref="TakeChanges"/>).</summary>
+        public VimHostChange? Change => hostChanges.Count > 0 ? hostChanges[^1] : null;
 
-        public VimHostChange? TakeChange()
+        public IReadOnlyList<VimHostChange> TakeChanges()
         {
-            VimHostChange? taken = hostChange;
-            hostChange = null;
+            VimHostChange[] taken = [.. hostChanges];
+            hostChanges.Clear();
             return taken;
         }
 
+        /// <summary>The editor's undo or redo begins from <paramref name="caret"/>: the marks noted where they stand, for the
+        /// change it makes.</summary>
+        public void Undoing(int caret) => undoing = (Marks.All(editor.document.Snapshot), caret);
+
+        /// <summary>The editor's undo or redo put the caret at <paramref name="caret"/>, null where it did nothing.</summary>
+        public void Undone(int? caret)
+        {
+            if (caret is { } at && undoing is not null && hostChanges.Count > 0 && hostChanges[^1].Reason != ChangeReason.Edit)
+            {
+                hostChanges[^1] = hostChanges[^1] with { CaretAfter = at };
+            }
+            undoing = null;
+        }
+
         /// <summary>A change of the document heard: kept for Vim mode where the host made it apart from Vim mode's keys
-        /// (<paramref name="own"/> false) while it stood in normal mode, any kept before forgotten.</summary>
+        /// (<paramref name="own"/> false) while it stood in normal mode, after those before it; with Vim mode's own, all
+        /// kept forgotten.</summary>
         public void Heard(DocumentChangedEventArgs change, bool own) =>
-            hostChange = own ? null : new VimHostChange(change.Before, change.Edits, change.After, change.Reason,
-                change.Reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo);
+            Hear(own ? null : new VimHostChange(change.Before, change.Edits, change.After, change.Reason,
+                change.Reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo));
 
         /// <summary>An undo or redo of a step that changed nothing, which raises no change: kept for Vim mode as one of no
         /// edits, as <see cref="Heard"/> keeps a change.</summary>
         public void HeardUnchanged(ChangeReason reason, bool own)
         {
             TextSnapshot text = editor.document.Snapshot;
-            hostChange = own ? null : new VimHostChange(text, [], text, reason, reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo);
+            Hear(own ? null : new VimHostChange(text, [], text, reason, reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo));
+        }
+
+        private void Hear(VimHostChange? change)
+        {
+            if (change is null)
+            {
+                hostChanges.Clear();
+                return;
+            }
+            if (hostChanges.Count >= VimHostChange.MostKept)
+            {
+                hostChanges.RemoveAt(0);
+            }
+            hostChanges.Add(undoing is { } began && change.Reason != ChangeReason.Edit ? change with { Marks = began.Marks, CaretBefore = began.Caret } : change);
         }
 
         /// <summary>The lines the editor's folds hide in the text it shows; none in any other.</summary>

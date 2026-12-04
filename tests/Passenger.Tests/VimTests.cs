@@ -653,6 +653,19 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "yiw2Vpu<C-r>gg`]"),
         // = keeps its lines for its undo however late its layout comes.
         Pressing(["a;", "b;", "  c;", "d;", "e;"], 2, 2, "=2jjugg`[") with { LaysOutLate = true },
+        // u and CTRL-R set ' where the caret stood, but where it stands there again while ' is set, or where its line went, ' with it unless set.
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "xG$u``"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "xG$``u``"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "ddG$``u``"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "yyPu``"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "xG$uG<C-r>``"),
+        // An uppercase mark on a line an undo takes away keeps that line's number, while the text reaches it.
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "jyy2PjmAu`A"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "oX<Esc>mAu'A"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "GoX<Esc>mAu'A"),
+        // A counted u takes each step's marks in turn: ' set by each, a mark on a line any step takes away gone.
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "xjxG$2u``"),
+        Pressing(["one two", "three four", "five six", "seven", "eight"], 2, 4, "oab<Esc>maoc<Esc>2u`a"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1196,20 +1209,21 @@ public sealed partial class VimTests
                 };
                 if (typed is not null)
                 {
+                    SelectionSet typedFrom = carets;
                     (text, carets) = (text.Apply(typed.Edits), typed.Selections);
-                    view.Follow(typed.Edits, text, EditKind.Joined);
+                    view.Follow(typed.Edits, text, EditKind.Joined, typedFrom, carets);
                 }
                 continue;
             }
             (text, carets) = Applied(result, text, carets, view, was, vim.Mode);
             for (int done = 0; result.Action is EditorActions.Undo or EditorActions.Redo && done < result.Repeat; done++)
             {
-                // The host's undo and redo, as an editor's, which leaves the caret where the change began.
-                if ((result.Action == EditorActions.Undo ? view.Undo() : view.Redo()) is not { } undone)
+                // The host's undo and redo, as an editor's, which puts back the carets the step began from.
+                if ((result.Action == EditorActions.Undo ? view.Undo(carets.Primary.Caret) : view.Redo(carets.Primary.Caret)) is not { } undone)
                 {
                     break;
                 }
-                (text, carets) = (undone, SelectionSet.Single(Math.Min(carets.Primary.Caret, undone.Length)));
+                (text, carets) = (undone.Text, undone.Carets);
             }
             if (result.Request is { Kind: VimRequestKind.Reformat } layout)
             {
@@ -1300,10 +1314,14 @@ public sealed partial class VimTests
         {
             view.BreakUndo();
         }
+        // Undo puts back carets at a visual stretch's start, as the editor's does.
+        SelectionSet from = Vim.IsVisual(was) && result.Edits is { Count: > 0 } ? carets.With(c => Selection.At(c.Start)) : carets;
+        SelectionSet began = from;
         foreach (EditPlan edit in result.Edits ?? [])
         {
             (text, carets) = (text.Apply(edit.Edits), edit.Selections);
-            view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind);
+            view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind, from);
+            from = carets;
         }
         if (oneStep)
         {
@@ -1311,7 +1329,7 @@ public sealed partial class VimTests
         }
         if (result.TakesStep && result.ChangesNothing)
         {
-            view.Unchanged(now == VimMode.Insert ? EditKind.Joined : EditKind.Other);
+            view.Unchanged(now == VimMode.Insert ? EditKind.Joined : EditKind.Other, began, carets);
         }
         if (oneStep || (!entering && now != was))
         {
@@ -1347,7 +1365,7 @@ public sealed partial class VimTests
         }
         if (flush.Count == 0)
         {
-            view.Unchanged(EditKind.Other);
+            view.Unchanged(EditKind.Other, carets, carets);
             return (text, carets);
         }
         TextSnapshot after = view.Change(text, flush);

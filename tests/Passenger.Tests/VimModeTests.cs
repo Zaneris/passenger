@@ -301,6 +301,12 @@ public sealed class VimModeTests : IDisposable
             Ui.Press(window, "control R");
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
             Assert.Matches(@"^1 more line; after #\d+  \d+ seconds? ago$", StatusWords(window));
+            // The window's own undo takes marks as u does: one on a line it takes away goes with it.
+            Keys(window, "ggoX<Esc>ma");
+            Ui.Press(window, "meta Z");
+            Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
+            Keys(window, "`a");
+            Assert.Equal("E20: Mark not set", StatusWords(window));
             // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
             string xml = Path.Combine(folder, "Two.xml");
             File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");

@@ -137,6 +137,7 @@ public sealed partial class CodeEditor
             case EditorActions.Undo or EditorActions.Redo:
                 bool redo = action == EditorActions.Redo;
                 bool own = followingVim || vim is not { Mode: VimMode.Normal };
+                vimView?.Undoing(selections.Primary.Caret);
                 SelectionSet? carets = redo ? document.Redo() : document.Undo();
                 if (carets is not null)
                 {
@@ -146,6 +147,7 @@ public sealed partial class CodeEditor
                         vimView?.HeardUnchanged(redo ? ChangeReason.Redo : ChangeReason.Undo, own);
                     }
                 }
+                vimView?.Undone(carets?.Primary.Caret);
                 if (!own)
                 {
                     SayVimUndid(redo, done: carets is not null);
