@@ -28,6 +28,28 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-04
+
+- `GodotSceneTests`' `Renames_and_moves_follow_through_every_godot_file`, step 4, and `GodotProjectAboveTests`'
+  `A_project_above_its_godot_folder_follows_a_moved_scene`, CI 47411511400 (Linux report lane, in gate shard 1's job), at
+  cc795b991: "Waited 180 s for the Explorer to show player.tscn: …/Spinner.csproj, , …/actors, …/Hud.cs, …/Main.cs".
+  **The IDE**: since a folder of one top .csproj opens as that project (1eedf17f7, #2555), a Godot game's folder opened in
+  its project's view, which lists none of its scenes, as Godot.NET.Sdk takes no None items; a Godot game's folder opens as
+  the folder again (94d204e3d), and the project above its Godot folder, which still opens as its project, switches to the
+  Files view to choose its scene. Both pass on the Mac and the Ubuntu VM with Godot 4.8 RC 2.
+- `GDScriptParameterInfoTests`' `A_calls_signature_shows_its_parameter_at_the_caret`, CI 47411511400 (Linux report shard
+  2), at cc795b991: "The IDE was not quiet within 180 s. Still busy: background work begun at NodeServer.cs:107". **The
+  test**: its screen reader's listening, new in d1fd20487 (#2548), settles the window, which it began after Godot's server
+  was held at its start, so no settle could end while a Godot was found; it listens as the window opens, before the hold
+  (1c920e9f1), and passes on the Mac and the Ubuntu VM with Godot 4.8 RC 2.
+- `GdUnit4Tests`' `A_GdUnit4_test_is_found_from_code_runs_on_the_Godot_found_fails_at_its_line_and_stops_at_a_breakpoint_in_Godot`,
+  CI 47411511400 (Linux report lane, in gate shard 2's job), at cc795b991: "Waited 120 s for the stop at the failed
+  assertion (Ended, …)". **The IDE**: the runtime gives a catch found in optimized code at the IL nearest its handler's
+  start, here 82 of the reflection invoker's filtered catch beginning at 81, through which GdUnit4 runs a test, and since
+  0a5f42717 (#2542) a catch was placed only in a frame whose handler begins exactly there, so the failed assertion's
+  user-unhandled stop was placed in no frame and stopped nothing; a catch's frame is now one whose handler holds the
+  offset (77dca7352), and the flow passes on the Mac and the Ubuntu VM with Godot 4.8 RC 2.
+
 ## 2026-12-03
 
 - `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
