@@ -103,10 +103,10 @@
     <MSTestOnVSTestVersion>3.11.1</MSTestOnVSTestVersion>
     <MSTestOnVSTestPlatformVersion>1.9.1</MSTestOnVSTestPlatformVersion>
     <NUnitVersion>5.0.0</NUnitVersion>
-    <NUnitAdapterVersion>6.3.1</NUnitAdapterVersion>
-    <NUnitPlatformVersion>2.4.1</NUnitPlatformVersion>
-    <NUnitAdapterUtilitiesVersion>18.10.1</NUnitAdapterUtilitiesVersion>
-    <NUnitRunnerObjectModelVersion>18.9.0</NUnitRunnerObjectModelVersion>
+    <NUnitAdapterVersion>6.4.0</NUnitAdapterVersion>
+    <NUnitPlatformVersion>2.5.3</NUnitPlatformVersion>
+    <NUnitAdapterUtilitiesVersion>18.12.0</NUnitAdapterUtilitiesVersion>
+    <NUnitRunnerObjectModelVersion>18.10.2</NUnitRunnerObjectModelVersion>
     <NUnitDependencyModelVersion>8.0.2</NUnitDependencyModelVersion>
     <NUnitFourVersion>4.4.0</NUnitFourVersion>
     <NUnitFourAdapterVersion>5.2.0</NUnitFourAdapterVersion>
