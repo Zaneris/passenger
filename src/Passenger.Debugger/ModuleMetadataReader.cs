@@ -882,31 +882,54 @@ public partial class ModuleMetadataReader : IDisposable
     /// of a type it cannot name (generic), or a filter, which only running it would tell. The compiler's catches
     /// (<see cref="IsCompilersCatch"/>) and the one at <paramref name="besides"/> pass what they take on, so take nothing.
     /// True where the body is not read (an update's, or a module's with no image).</summary>
-    internal bool MayCatchAt(int methodToken, int ilOffset, int besides, IReadOnlySet<string> thrown, int? version = null)
+    internal bool MayCatchAt(int methodToken, int ilOffset, int besides, IReadOnlySet<string> thrown, int? version = null) =>
+        Body(methodToken, version) is not { } body
+        || PersonsCatches(body, methodToken, ilOffset, besides, version).Any(each => each.Region.Kind is ExceptionRegionKind.Filter || each.Caught is null || thrown.Contains(each.Caught));
+
+    /// <summary>The handler's IL offset of the catch the person wrote in a method that takes an exception thrown at an IL
+    /// offset inside its try, of <paramref name="thrown"/>'s types, where it surely does: the first that may take it
+    /// (<see cref="MayCatchAt"/>), a catch of one of them, no filter or type it cannot name. Null where none surely does,
+    /// or the body is not read.</summary>
+    internal int? SurelyCaughtAt(int methodToken, int ilOffset, int besides, IReadOnlySet<string> thrown, int? version = null)
     {
         if (Body(methodToken, version) is not { } body)
         {
-            return true;
+            return null;
         }
+        foreach ((ExceptionRegion region, string? caught) in PersonsCatches(body, methodToken, ilOffset, besides, version))
+        {
+            if (region.Kind is ExceptionRegionKind.Filter || caught is null)
+            {
+                return null;
+            }
+            if (thrown.Contains(caught))
+            {
+                return region.HandlerOffset;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The catches and filters of a method's body whose try holds an IL offset, in the order the runtime tries them
+    /// (nested ones innermost first), each with the full name of the type a catch takes (null for a filter's, or a type it
+    /// cannot name), leaving out the compiler's catches and the one at <paramref name="besides"/>.</summary>
+    private IEnumerable<(ExceptionRegion Region, string? Caught)> PersonsCatches(MethodBodyBlock body, int methodToken, int ilOffset, int besides, int? version)
+    {
         foreach (ExceptionRegion region in body.ExceptionRegions)
         {
-            if (region.HandlerOffset == besides || ilOffset < region.TryOffset || ilOffset >= region.TryOffset + region.TryLength
+            if (region.Kind is not (ExceptionRegionKind.Catch or ExceptionRegionKind.Filter) || region.HandlerOffset == besides
+                || ilOffset < region.TryOffset || ilOffset >= region.TryOffset + region.TryLength
                 || region.Kind is ExceptionRegionKind.Catch && BeginsHidden(methodToken, region.HandlerOffset, version))
             {
                 continue;
             }
-            string? caught = region.CatchType.Kind switch
+            yield return (region, region.Kind is ExceptionRegionKind.Filter ? null : region.CatchType.Kind switch
             {
                 HandleKind.TypeReference => MetadataTypeNames.Of(_imageMetadataReader, (TypeReferenceHandle)region.CatchType),
                 HandleKind.TypeDefinition => MetadataTypeNames.Of(_imageMetadataReader, (TypeDefinitionHandle)region.CatchType),
                 _ => null,
-            };
-            if (region.Kind is ExceptionRegionKind.Filter || region.Kind is ExceptionRegionKind.Catch && (caught is null || thrown.Contains(caught)))
-            {
-                return true;
-            }
+            });
         }
-        return false;
     }
 
     /// <summary>A method's async stepping information: its awaits' yield and resume offsets, and the last IL offset of

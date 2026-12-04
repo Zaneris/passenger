@@ -1175,11 +1175,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
-    /// <summary>An exception breakpoint asked to stop where the user's code catches its type stops at each catch while the
-    /// program's threads throw and catch beside it: one on a thread-pool thread, one past an await. Debugged unrecorded, then
-    /// recorded under the test's hold, which gives every catch as the runtime gives some under load (in no frame, the
-    /// thread's exception held by no object), each stop still says where it is caught, and the exception and $exception
-    /// give its type and say why they show no more.</summary>
+    /// <summary>An exception breakpoint asked to stop where the user's code catches its type stops once at each it catches,
+    /// where it was thrown, while the program's threads throw and catch beside it: one on a thread-pool thread, one past an
+    /// await, not where the await throws it again. Debugged unrecorded, then recorded under the test's hold, which gives every
+    /// catch as the runtime gives some under load (in no frame, the thread's exception held by no object), each stop still
+    /// says where it is caught, and the exception and $exception give its type and say why they show no more.</summary>
     private void A_stop_asked_where_an_exception_is_caught_comes_at_its_catch_while_threads_throw_beside_it_recorded_and_not()
     {
         Write("Program.cs", "Task load = Task.Run(() => Parallel.For(0, 32, i =>\n{\n    for (int round = 0; round < 25; round++)\n    {\n"
@@ -1214,9 +1214,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                         $"$exception showed {Row(window, DapRows.Exception)?.Value} of {Row(window, DapRows.Exception)?.Type}, where it gives the type its event read and says why it shows no value");
                 }
                 Ui.Run(window, AppActions.Resume);
-                WaitDebugging(window, () => Thrown(editor) is (9, _) || window.Debugger.Session?.State == DebugState.Ended, $"the stop where the program catches past its await, {run}");
-                Assert.True(Caught(window, recorded ? unread : "past an await"),
-                    $"The second stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, where the program's catch takes what Later threw past its await at line 10");
+                WaitDebugging(window, () => Caught(window, recorded ? unread : "past an await") || window.Debugger.Session?.State == DebugState.Ended,
+                    $"the stop where Asked threw what the program catches past Later's await, {run}");
+                Assert.True(Thrown(editor) is (16, _) && Caught(window, recorded ? unread : "past an await"),
+                    $"The second stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, where Asked threw at line 17 what the program's catch "
+                    + "takes past Later's await at line 10, not where the await throws it again");
                 Ui.Run(window, AppActions.Resume);
                 WaitDebugging(window, () => !window.Debugger.IsDebugging, $"the program to run to its end, {run}");
                 string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
@@ -3880,7 +3882,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     private void An_exception_breakpoints_handler_options_stop_it_where_the_users_code_leaves_the_exception_or_where_it_handles_it()
     {
-        // Handled where thrown; List.Sort's own, from the comparer's; then where awaited, past the compiler's catches of an await using.
+        // Handled where thrown; List.Sort's own, from the comparer's; then where awaited, thrown inside an await using.
         Write("Program.cs", "try\n{\n    throw new InvalidOperationException(\"caught by the program\");\n}\ncatch (InvalidOperationException)\n{\n}\n"
             + "List<int> numbers = [3, 1, 2];\ntry\n{\n    numbers.Sort((_, _) => throw new InvalidOperationException(\"left to List.Sort\"));\n}\n"
             + "catch (InvalidOperationException)\n{\n}\ntry\n{\n    await Use();\n}\ncatch (InvalidOperationException)\n{\n}\nConsole.WriteLine(\"done\");\n"
@@ -3934,10 +3936,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(Thrown(editor) is (10, _) && Caught(window, "Failed to compare two elements in the array."),
             $"The second stop was not at List.Sort's own exception but {Thrown(editor)}, the session {window.Debugger.Session?.State}");
         Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => Thrown(editor) is (int line, _) && line != 10 || window.Debugger.Session?.State == DebugState.Ended, "the stop where the program catches what Use threw");
-        Assert.True(Thrown(editor) is (17, _) && Caught(window, "through await using"),
-            $"The third stop was at {Thrown(editor)?.ToString() ?? "none"}, the session {window.Debugger.Session?.State}, where it is once, where the program's own catch takes what Use "
-            + "threw, the catch the compiler wrote for Use's await using no handler of the program's");
+        WaitDebugging(window, () => Thrown(editor) is (int line, _) && line != 10 || window.Debugger.Session?.State == DebugState.Ended, "the stop where Use threw what the program catches");
+        Assert.True(Thrown(editor) is (27, _) && Caught(window, "through await using"),
+            $"The third stop was at {Thrown(editor)?.ToString() ?? "none"}, the session {window.Debugger.Session?.State}, where it is once, where Use threw what the program's own "
+            + "catch takes past its await, the catch the compiler wrote for Use's await using no handler of the program's");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();

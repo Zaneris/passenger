@@ -60,20 +60,38 @@ public partial class ManagedDebugger
     {
         try
         {
-            if (handler is not ICorDebugILFrame frame || FindModule(frame.Function.Module) is not { } module)
-            {
-                return null;
-            }
-            int token = frame.Function.Token;
-            (string method, Words? words) = GetMethodNamed(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, frame.TypeParameters, inSentence: true);
-            (string Path, int Line, int, int, int)? place = module.MetadataReader.HasSymbols
-                ? module.MetadataReader.GetSourceLocationForOffset(token, (int)offset, module.MetadataReader.VersionOf(frame)) : null;
-            return new ExceptionCatch(method, place?.Path, place?.Line) { MethodWords = words };
+            return handler is ICorDebugILFrame frame && FindModule(frame.Function.Module) is { } module
+                ? CaughtIn(module, frame.Function.Token, frame.TypeParameters, (int)offset, module.MetadataReader.VersionOf(frame))
+                : null;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             _logger?.Invoke($"Where the exception is caught is unknown: {error.Message}");
             return null;
         }
+    }
+
+    /// <summary>Where an exception is caught by the person's catch it was known to reach past its awaits, as
+    /// <see cref="CaughtAt(ICorDebugFrame?, uint)"/> says it.</summary>
+    private ExceptionCatch? CaughtAt(CatchAhead ahead)
+    {
+        try
+        {
+            return CaughtIn(ahead.Module, ahead.MoveNext, ahead.TypeArguments, ahead.HandlerOffset, version: null);
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke($"Where the exception is caught is unknown: {error.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The catch at an IL offset of a module's method run with the type arguments given, named by its async method
+    /// where the method is a state machine's.</summary>
+    private static ExceptionCatch CaughtIn(ModuleInfo module, int token, IReadOnlyList<ICorDebugType> typeArguments, int offset, int? version)
+    {
+        (string method, Words? words) = GetMethodNamed(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, typeArguments, inSentence: true);
+        (string Path, int Line, int, int, int)? place = module.MetadataReader.HasSymbols ? module.MetadataReader.GetSourceLocationForOffset(token, offset, version) : null;
+        return new ExceptionCatch(method, place?.Path, place?.Line) { MethodWords = words };
     }
 }

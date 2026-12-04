@@ -997,15 +997,39 @@ public partial class ManagedDebugger
                     bool handlerIsUserCode = IsUserCodeFrame(placed);
                     _asyncStepper?.CaughtOn(corThread, placed);
                     bool seen = _exceptionStates.TryGetValue(threadId, out ExceptionPropagationState? state);
-                    if (UnhandledThroughAwaits(corThread, placed, exceptionEventArgs.NOffset) is { } goesOn)
+                    if (KnownAhead(corThread) is { } ahead)
                     {
-                        // Caught only to fault a task nothing awaiting it catches: told once, where it was thrown, its frames still there.
+                        bool passing = IsCompilersCatch(placed, exceptionEventArgs.NOffset);
+                        if (passing || IsCatchAhead(placed, exceptionEventArgs.NOffset, ahead))
+                        {
+                            // Tried at its throw, the person's catch ahead known: neither the compiler's catches on the way nor that one tells it again.
+                            _exceptionStates.Remove(threadId);
+                            if (!passing)
+                            {
+                                TakenOn(corThread);
+                            }
+                            break;
+                        }
+                    }
+                    if (SettledThroughAwaits(corThread, placed, exceptionEventArgs.NOffset) is { } settled)
+                    {
                         _exceptionStates.Remove(threadId);
+                        bool thrownInUserCode = !seen || state!.ThrownInUserCode;
+                        if (settled.Catch is { } person)
+                        {
+                            // Taken past its awaits by the person's catch: tried once, here, where it was thrown, its frames still there.
+                            PassesOn(corThread, thrownInUserCode, person);
+                            rules = MatchingRules(exceptionType, thrownInUserCode, settled.Scenario);
+                            breakMode = ExceptionBreakMode.Always;
+                            caught = rules.Count > 0 ? CaughtAt(person) : null;
+                            break;
+                        }
+                        // Caught only to fault a task nothing awaiting it catches: told once, where it was thrown, its frames still there.
                         bool told = EndsUnhandledAlready(corThread);
                         EndsUnhandled(corThread);
-                        bool unhandled = goesOn is Passenger.Dap.ExceptionScenarios.Unhandled;
+                        bool unhandled = settled.Scenario is Passenger.Dap.ExceptionScenarios.Unhandled;
                         shouldStop = !told && (unhandled ? _exceptionRules is null : _justMyCode && MatchesExceptionBreakpoint(ExceptionBreakpointFilter.UserUnhandled, exceptionType));
-                        rules = told ? [] : MatchingRules(exceptionType, !seen || state!.ThrownInUserCode, goesOn);
+                        rules = told ? [] : MatchingRules(exceptionType, thrownInUserCode, settled.Scenario);
                         breakMode = unhandled ? ExceptionBreakMode.Unhandled : ExceptionBreakMode.UserUnhandled;
                         break;
                     }
