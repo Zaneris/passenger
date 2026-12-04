@@ -27,6 +27,7 @@ public sealed partial class Vim
         VimMode mode = Mode;
         bool block = mode == VimMode.VisualBlock;
         changeExtent = Extent(text, view);
+        lastOperated = Operated(op, changeExtent.Value, text, view);
         RememberVisual(text, view);
         int tab = view.Indent.TabWidth;
         (int left, int right) = block ? BlockSpan(text, regions[0], view) : (0, 0);
@@ -296,6 +297,20 @@ public sealed partial class Vim
         }
         return result.Edits is { } edits ? result with { Edits = [split, .. edits] }
             : result with { Edits = [split with { Selections = result.Selections ?? split.Selections }], Selections = null };
+    }
+
+    /// <summary>What a visual operator takes as a count before v, V or CTRL-V takes it again (<see cref="lastOperated"/>): in
+    /// the mode it acts in, over lines to the last cell its last character takes, a tab's too.</summary>
+    private VisualExtent Operated(string op, VisualExtent taken, TextSnapshot text, IVimView view)
+    {
+        Region r = regions[Math.Clamp(visualPrimary, 0, regions.Count - 1)];
+        int tab = view.Indent.TabWidth;
+        return taken with
+        {
+            Mode = op is "S" or "R" || (Mode != VimMode.VisualBlock && op is "D" or "X" or "Y" or "C") || (Mode == VimMode.Visual && op is "I" or "A") ? VimMode.VisualLine : Mode,
+            Columns = Mode == VimMode.Visual && taken.Lines > 0 ? TextNavigation.VisualColumn(text, r.High, tab) + CellsOf(text, r.High, tab) - 1 : taken.Columns,
+            ToEnd = taken.ToEnd || (Mode == VimMode.VisualBlock && op is "D" or "C"),
+        };
     }
 
     /// <summary>How much the primary stretch takes, for . to take again.</summary>

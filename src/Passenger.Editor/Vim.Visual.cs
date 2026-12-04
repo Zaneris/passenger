@@ -94,6 +94,10 @@ public sealed partial class Vim
     /// <summary>The visual extent of the change under way, kept with it for . to take again.</summary>
     private VisualExtent? changeExtent;
 
+    /// <summary>What the last visual operation took, in the mode it acted in (a delete of lines' lines, a block's to its
+    /// lines' ends a block to their ends), which a count before v, V or CTRL-V takes again; null before any.</summary>
+    private VisualExtent? lastOperated;
+
     /// <summary>The display columns the last stretch a visual operator took began and ended at, which A over characters or
     /// lines and . after it place themselves by: a block's edges; after $ those before kept; over lines the left one kept,
     /// to the first column where I, A or lines went back up, else the cursor's for I or A by characters, else the end's;
@@ -162,9 +166,12 @@ public sealed partial class Vim
     }
 
     /// <summary>Visual mode begun at each caret (a block's at the primary one), j and k aiming for the columns normal
-    /// mode's <paramref name="aims"/> for them, a block after $ reaching each line's end.</summary>
+    /// mode's <paramref name="aims"/> for them, a block after $ reaching each line's end; with a count after a visual
+    /// operation, its stretch again from each caret in its mode, as many times over (<see cref="lastOperated"/>).</summary>
     private VimResult EnterVisual(VimMode mode, int count, TextSnapshot text, SelectionSet carets, IVimView view, int[]? aims = null)
     {
+        VisualExtent? again = count > 0 ? lastOperated : null;
+        mode = again?.Mode ?? mode;
         Mode = mode;
         IReadOnlyList<Selection> from = mode == VimMode.VisualBlock ? [carets.Primary] : carets.Items;
         regions = [.. from.Select(s => new Region(s.Caret, s.Caret))];
@@ -180,17 +187,24 @@ public sealed partial class Vim
             // j and k aim for the column normal mode's cursor stood in, a tab's last, until the block's cursor moves along its line.
             visualAims[0] = visualAims[0] >= 0 ? visualAims[0] : AimFrom(text, regions[0].Cursor, tab);
         }
-        if (count > 1)
+        if (again is { } last)
         {
-            // A count takes that many characters or lines from the caret.
+            for (int i = 0; i < regions.Count; i++)
+            {
+                regions[i] = Reselected(text, regions[i].Cursor, last, count, i, view);
+            }
+        }
+        else if (count > 1)
+        {
+            // A count takes that many characters (a block's on its line) or lines from the caret.
             for (int i = 0; i < regions.Count; i++)
             {
                 int cursor = regions[i].Cursor;
                 regions[i] = regions[i] with
                 {
-                    Cursor = mode == VimMode.Visual
+                    Cursor = mode != VimMode.VisualLine
                         ? VimMotions.Right(text, cursor, count - 1, crossing: false, operating: true, breakEnds)?.Offset ?? cursor
-                        : VimMotions.LinesAway(text, cursor, count - 1, breakEnds, folded) is { } line ? VimMotions.OffsetAtColumn(text, line, TextNavigation.VisualColumn(text, cursor, tab), tab) : cursor,
+                        : VimMotions.LinesAway(text, cursor, count - 1, breakEnds, folded) is { } line ? AtColumn(text, line, visualAims[i] >= 0 ? visualAims[i] : TextNavigation.VisualColumn(text, cursor, tab), tab) : cursor,
                 };
             }
             if (mode == VimMode.VisualBlock)
@@ -199,6 +213,42 @@ public sealed partial class Vim
             }
         }
         return ShowVisual(text, view);
+    }
+
+    /// <summary>The stretch a count before v, V or CTRL-V takes from a caret after a visual operation (<paramref name="last"/>):
+    /// its lines times the count down from the caret's line; whole lines; a block as many times as wide; on one line as many
+    /// times as many cells, over lines to the column it ended at; to each line's end where $ took it there. The region
+    /// <paramref name="at"/>'s j and k aim at what its cursor reaches.</summary>
+    private Region Reselected(TextSnapshot text, int caret, VisualExtent last, int count, int at, IVimView view)
+    {
+        int tab = view.Indent.TabWidth;
+        // A stretch of characters on one line stays on the caret's.
+        long down = last.Mode == VimMode.Visual && last.Lines == 0 ? 0 : (last.Lines + 1L) * count - 1;
+        int line = (int)Math.Min(text.GetLineFromOffset(caret) + down, VimMotions.LastLine(text, breakEnds));
+        int column = TextNavigation.VisualColumn(text, caret, tab);
+        if (last.Mode == VimMode.VisualLine)
+        {
+            return new Region(caret, AtColumn(text, line, visualAims[at] >= 0 ? visualAims[at] : column, tab));
+        }
+        if (last.Mode == VimMode.VisualBlock)
+        {
+            int corner = AtColumn(text, line, last.ToEnd ? int.MaxValue : (int)Math.Min(column + (last.Columns + 1L) * count - 1, int.MaxValue - 1), tab);
+            blockColumns = (column, TextNavigation.VisualColumn(text, corner, tab), last.ToEnd);
+            visualAims[at] = last.ToEnd ? int.MaxValue : blockColumns.Cursor;
+            return new Region(caret, corner);
+        }
+        visualAims[at] = last.ToEnd ? int.MaxValue : -1;
+        // On one line as many cells on from the caret's first, else to the column the stretch ended at.
+        long reach = last.ToEnd ? int.MaxValue : last.Lines > 0 ? last.Columns : column + (last.Columns + 1L) * count - 1;
+        return new Region(caret, Math.Max(caret, AtColumn(text, line, (int)Math.Min(reach, int.MaxValue), tab)));
+    }
+
+    /// <summary>Where visual mode's cursor stands on a line at a column: on the character taking it in, past the line's
+    /// last one where the line is shorter.</summary>
+    private static int AtColumn(TextSnapshot text, int line, int column, int tab)
+    {
+        LineSpan span = text.GetLine(line);
+        return TextNavigation.VisualColumn(text, span.End, tab) <= column ? span.End : VimMotions.OffsetAtColumn(text, line, column, tab);
     }
 
     /// <summary>The regions as the editor's selections: a character stretch with its last character, whole lines, or a

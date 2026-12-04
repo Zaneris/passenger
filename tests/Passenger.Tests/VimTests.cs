@@ -635,6 +635,13 @@ public sealed partial class VimTests
         Pressing([""], 1, 1, "dd.giXba<Esc>v}p"),
         // Seed 161014: is from an end mark right after a form feed opening its line takes the sentence before, as Kept says.
         Sentences(["", "\f."], 2, 2, "gUvis"),
+        // A count before v, V or CTRL-V takes the last visual operation's stretch again, in its mode, times the count; with none before, a block's takes characters.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "vly0j2vd"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "Vjyjj1vd"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "<C-v>jlygg2<C-v>d"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "vlDgg2vd"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "vjjhygg1vd"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten", "eleven"], 2, 9, "2<C-v>d"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
