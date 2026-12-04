@@ -772,6 +772,11 @@ public sealed partial class Vim(VimRegisters registers)
     private void Land(TextSnapshot text, SelectionSet selections, IVimView view)
     {
         LandJump(text, selections, view);
+        if (replaying)
+        {
+            // . presses its keys on texts its edits are still making: they land once it is done.
+            return;
+        }
         foreach ((char name, int number, int column) in landing)
         {
             if (number > VimMotions.LastLine(text, breakEnds))

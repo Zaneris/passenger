@@ -548,6 +548,10 @@ public sealed partial class VimTests
         Pressing(["  x y", "z"], 1, 5, "r<CR>gg`."),
         Pressing(["one", "  two", "    three", "four"], 1, 2, "3J0`["),
         Pressing(["one", "  two", "    three", "four"], 1, 2, "3Jgg'."),
+        // R's [ where it began, . where it last typed or put back, a break's past it where an indent went with nothing after it.
+        Pressing(["one two three"], 1, 5, "Rab<BS><Esc>0`."),
+        Pressing(["one two three", "four"], 1, 5, "Rabcdefghijk<Esc>0`["),
+        Pressing(["  x y", "z"], 1, 5, "Ra<CR><Esc>gg`."),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
