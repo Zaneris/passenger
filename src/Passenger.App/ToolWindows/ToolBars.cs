@@ -37,6 +37,15 @@ public static class ToolBars
         return flow;
     }
 
+    /// <summary>A bar's parts as <see cref="Flow(Control[])"/> lays them, <paramref name="spacing"/> apart and as far
+    /// between their rows: a line of words with what follows them (a list's title and its filter, a page's tabs).</summary>
+    public static ToolFlow Flow(double spacing, params Control[] parts)
+    {
+        ToolFlow flow = new() { Margin = Inset, Spacing = spacing };
+        flow.Children.AddRange(parts);
+        return flow;
+    }
+
     /// <summary>A top bar holding a list's filter alone (<see cref="ListFilter"/>), at its start and held to its room in a
     /// bar as it is beside other parts, however wide the window.</summary>
     public static Border Filter(TextBox filter) => Top(Flow(filter, ToolFlow.Spring()));

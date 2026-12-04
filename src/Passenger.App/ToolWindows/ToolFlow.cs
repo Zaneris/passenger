@@ -6,22 +6,29 @@ namespace Passenger.App.ToolWindows;
 /// <summary>The parts of a tool window's top bar (<see cref="ToolBars.Top"/>): one row of them, and in a window too narrow
 /// for that as many rows as they need, the bar growing with them, so none is drawn over another or cut off. A part given
 /// <see cref="FillsProperty"/> asks the least it can work in and takes what its row leaves, the whole row where it stands
-/// alone, a row whose parts give way (<see cref="ShrinkingRow"/>) the least they give way to. A part that grows lays the
-/// bar out again (<see cref="RoomGiven"/>).</summary>
+/// alone, a row whose parts give way (<see cref="ShrinkingRow"/>) the least they give way to; a part given
+/// <see cref="BreaksUnderProperty"/> begins a row in a bar narrower than that. A part that grows lays the bar out again
+/// (<see cref="RoomGiven"/>).</summary>
 public sealed class ToolFlow : Panel
 {
     /// <summary>How a part fills its row, if it does.</summary>
     public static readonly AttachedProperty<ToolLayout.Fills?> FillsProperty = AvaloniaProperty.RegisterAttached<ToolFlow, Control, ToolLayout.Fills?>("Fills");
 
+    /// <summary>The bar's width under which a part begins a row, so what stands before it keeps its row whatever its width
+    /// (a filter under a title in a narrow window); 0 for none.</summary>
+    public static readonly AttachedProperty<double> BreaksUnderProperty = AvaloniaProperty.RegisterAttached<ToolFlow, Control, double>("BreaksUnder");
+
     private readonly List<(Control[] Parts, ToolLayout.Piece[] Pieces)> rows = [];
 
     // Words coming to a part that fills may move it to a row of its own, which its measure, held to its row, never tells.
-    static ToolFlow() => AffectsParentMeasure<ToolFlow>(FillsProperty, TextBlock.TextProperty);
+    static ToolFlow() => AffectsParentMeasure<ToolFlow>(FillsProperty, BreaksUnderProperty, TextBlock.TextProperty);
 
     /// <summary>The space between parts, and between rows.</summary>
     public double Spacing { get; init; } = 2;
 
     public static void SetFills(Control part, ToolLayout.Fills fills) => part.SetValue(FillsProperty, fills);
+
+    public static void SetBreaksUnder(Control part, double width) => part.SetValue(BreaksUnderProperty, width);
 
     /// <summary>A part that only takes what its row leaves, so those after it stand at the row's end.</summary>
     public static Control Spring()
@@ -39,7 +46,7 @@ public sealed class ToolFlow : Panel
         {
             parts[i].Measure(new Size(double.PositiveInfinity, availableSize.Height));
             ToolLayout.Fills? fills = parts[i].GetValue(FillsProperty);
-            pieces[i] = new ToolLayout.Piece(fills is null ? parts[i].DesiredSize.Width : LeastOf(parts[i], fills), fills);
+            pieces[i] = new ToolLayout.Piece(fills is null ? parts[i].DesiredSize.Width : LeastOf(parts[i], fills), fills, parts[i].GetValue(BreaksUnderProperty));
         }
         double room = double.IsInfinity(availableSize.Width) ? pieces.Sum(p => p.Width + Spacing) : availableSize.Width;
         IReadOnlyList<int> starts = ToolLayout.RowStarts(pieces, room, Spacing);

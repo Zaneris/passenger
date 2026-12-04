@@ -9,11 +9,11 @@ namespace Passenger.App.LiveTree;
 
 /// <summary>A property's row as every property list draws it, the Live Visual Tree's, a Godot scene's, a form's and a XAML
 /// element's: its name in the first column (<see cref="Named"/>), its value in the code font in the second (<see cref="Value"/>),
-/// which a box typed in (<see cref="Box"/>) or a cell's own editor takes the place of while it edits, and under both where the
-/// value comes from, said one way in every list (<see cref="ShowSource"/>). The columns are its list's (<see cref="Columns"/>):
-/// the name's as wide as the list's names need, a name wider than it can be laid across the row whole, its value on the line
-/// under from where the name's words start; before they are fitted, the name the larger part beside a value's words, the
-/// value beside an editor.</summary>
+/// which a box typed in (<see cref="Box"/>) or a cell's own editor takes the place of while it edits, and where the value
+/// comes from, said one way in every list (<see cref="ShowSource"/>), under both or, in a list wide enough, in a third column
+/// beside them. The columns are its list's (<see cref="Columns"/>): the name's as wide as the list's names need, a name wider
+/// than it can be laid across the row whole, its value on the line under from where the name's words start; before they are
+/// fitted, the name the larger part beside a value's words, the value beside an editor.</summary>
 public sealed class PropertyRow : Grid
 {
     private static readonly GridLength NameByWords = new(11, GridUnitType.Star);
@@ -25,13 +25,14 @@ public sealed class PropertyRow : Grid
     private readonly List<Control> under = [];
     private readonly TextBlock apart = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Text = "·", Margin = new Thickness(Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private readonly Button place = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly DockPanel sourceLine;
     private PropertyColumns? columns;
     private Action? goTo;
     private bool editor;
 
     public PropertyRow()
     {
-        ColumnDefinitions = [new ColumnDefinition(NameByWords), new ColumnDefinition(ByWords)];
+        ColumnDefinitions = [new ColumnDefinition(NameByWords), new ColumnDefinition(ByWords), new ColumnDefinition(0, GridUnitType.Pixel)];
         RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
         Margin = Edges;
         Named.Children.Add(Label);
@@ -39,9 +40,11 @@ public sealed class PropertyRow : Grid
         InValue(Value);
         InValue(Box);
         place.Click += (_, _) => goTo?.Invoke();
-        DockPanel.SetDock(Source, Dock.Left);
-        DockPanel.SetDock(apart, Dock.Left);
-        Under(new DockPanel { Children = { Source, apart, place } });
+        DockPanel.SetDock(place, Dock.Right);
+        DockPanel.SetDock(apart, Dock.Right);
+        // As wide as what it says, the link after the words; in a column too narrow the words give way, the link staying whole.
+        sourceLine = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { place, apart, Source } };
+        Under(sourceLine);
     }
 
     /// <summary>What every row stands in from its list's edges and the rows beside it.</summary>
@@ -67,15 +70,16 @@ public sealed class PropertyRow : Grid
 
     /// <summary>Says where the value comes from, one way in every list: its words, muted, and where it is set at a place the IDE
     /// goes to, that place after them as a link there (<paramref name="at"/>), or the words themselves the link where they
-    /// name the place (<see cref="PropertyPlace.Shown"/> null); null words say nothing.</summary>
+    /// name the place (<see cref="PropertyPlace.Shown"/> null); null words say nothing, and empty words take no line.</summary>
     public void ShowSource(Words? from, PropertyPlace? at = null)
     {
         bool named = at is { Shown: null };
+        bool said = from is { IsEmpty: false };
         Source[ShownWords.TextProperty] = named ? null : from;
-        Source.IsVisible = from is not null && !named;
+        Source.IsVisible = said && !named;
         goTo = at?.Go;
-        place.IsVisible = from is not null && at is not null;
-        apart.IsVisible = place.IsVisible && !named;
+        place.IsVisible = from is not null && at is not null && (said || !named);
+        apart.IsVisible = place.IsVisible && Source.IsVisible;
         place[ShownWords.ContentProperty] = named ? from : at?.Shown is { } shown ? Words.Verbatim(shown) : null;
         place[ShownWords.TipProperty] = at is null ? null : LiveTreeWords.GoTo(at.Whole);
     }
@@ -120,10 +124,9 @@ public sealed class PropertyRow : Grid
     /// <summary>Puts a control under the name and value, across both (a link to where the value is set, a note).</summary>
     public void Under(Control control)
     {
-        SetRow(control, Stacked ? 2 : 1);
-        SetColumnSpan(control, 2);
         under.Add(control);
         Children.Add(control);
+        LayBelow(control);
     }
 
     private void Lay()
@@ -139,15 +142,30 @@ public sealed class PropertyRow : Grid
         ColumnDefinitions[1].Width = column > 0 ? new GridLength(1, GridUnitType.Star) : editor ? ByEditor : ByWords;
         // Under its name, a value of no words takes no line.
         Value.MaxHeight = Stacked && string.IsNullOrEmpty(Value.Text) ? 0 : double.PositiveInfinity;
-        SetColumnSpan(Named, Stacked ? 2 : 1);
+        ColumnDefinitions[2].Width = new GridLength(columns?.SourceColumn ?? 0);
+        sourceLine.Margin = Beside ? new Thickness(Gaps.Normal, 0, 0, 0) : default;
+        SetColumnSpan(Named, Stacked ? 3 : 1);
         foreach (Control value in values)
         {
             SetRow(value, Stacked ? 1 : 0);
         }
         foreach (Control below in under)
         {
-            SetRow(below, Stacked ? 2 : 1);
+            LayBelow(below);
         }
+    }
+
+    /// <summary>Whether where the value comes from stands beside it, its list wide enough (<see cref="PropertyColumns.SourceColumn"/>).</summary>
+    public bool Beside => columns is { SourceColumn: > 0 };
+
+    /// <summary>Lays what goes under the name and value in its place: where the value comes from beside the value where the
+    /// row has the room, else under both, as a note always is.</summary>
+    private void LayBelow(Control below)
+    {
+        bool aside = below == sourceLine && Beside;
+        SetRow(below, (Stacked ? 1 : 0) + (aside ? 0 : 1));
+        SetColumn(below, aside ? 2 : 0);
+        SetColumnSpan(below, aside ? 1 : 3);
     }
 }
 

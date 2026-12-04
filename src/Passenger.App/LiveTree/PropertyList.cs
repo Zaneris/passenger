@@ -49,8 +49,9 @@ public interface IPropertyList
 }
 
 /// <summary>A list of properties as every one shows it, the Live Visual Tree's running element's, a form's component's, a
-/// Godot scene's node's and a XAML element's: its title over a filter by name and, where it holds values at their defaults,
-/// the Defaults toggle; its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
+/// Godot scene's node's and a XAML element's: its title, then a filter by name and, where it holds values at their defaults,
+/// the Defaults toggle, on the title's line where the window is wide and on a line of their own where it is narrow
+/// (<see cref="FilterIn"/>); its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
 /// (<see cref="PropertyActs"/>: Copy Value, Go to Source, Reset where the list writes the value, Break When Value Changes
 /// where a running app gives it) and one set of its keys: Enter and F2 edit the value where it is written here, Enter else
 /// going where it is set, as F4 does. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
@@ -69,6 +70,12 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     private Func<T, T, bool> alike = (_, _) => false;
     private Words? said;
 
+    /// <summary>Whether the list says whose properties it shows, over them.</summary>
+    private readonly bool titled;
+
+    /// <summary>The filter, what leaves the rest of its line to the Defaults toggle, and the toggle.</summary>
+    private readonly Control[] filtering;
+
     /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts), each
     /// known by its property's name (<paramref name="nameOf"/>), shown as <paramref name="shownOf"/> says where that differs;
     /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name (an indent,
@@ -86,18 +93,24 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         Columns = new PropertyColumns(list);
         list.Classes.Add(StyleClasses.Tree);
         list.ItemsSource = Rows;
+        this.titled = titled;
+        title.IsVisible = titled;
         // In a narrow window what follows the title goes under it rather than cut it short.
-        Top = new ToolFlow { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Tight), Spacing = Gaps.Normal, IsVisible = titled, Children = { title, ToolFlow.Spring() } };
+        Top = ToolBars.Flow(Gaps.Small, title, ToolFlow.Spring());
+        Top[DockProperty] = Dock.Top;
+        // A title's line, set a step under the window's header.
+        Top.Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Hair);
         Children.Add(Top);
         filter = SearchBox.Of(LiveTreeWords.FilterProperties);
+        // Under the title in a narrow window however short the title, so the rows stand still from one element to the next.
+        ToolFlow.SetBreaksUnder(filter, ToolLayout.Narrow);
         TypedText.Hear(filter, () => Narrow());
         defaults = Segments.Toggle(LiveTreeWords.Defaults);
         defaults[ShownWords.TipProperty] = LiveTreeWords.DefaultsTip;
         defaults.IsVisible = false;
         defaults.Click += (_, _) => Narrow();
-        ToolFlow filtering = ToolBars.Flow(filter, ToolFlow.Spring(), defaults);
-        filtering[DockProperty] = Dock.Top;
-        Children.Add(filtering);
+        filtering = [filter, ToolFlow.Spring(), defaults];
+        FilterIn(Top);
         ListFilter.Over(filter, list);
         Keys = new ListActs
         {
@@ -135,8 +148,40 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// <summary>The rows shown: those the filter and the Defaults toggle leave of the rows handed in.</summary>
     public ObservableCollection<T> Rows { get; } = [];
 
-    /// <summary>The bar of the title, which takes what the list puts beside it (a form's Properties and Events).</summary>
+    /// <summary>The line of the title, which takes what the list puts beside it (<see cref="BesideTitle"/>) and, unless its
+    /// owner puts them elsewhere, the filter and the Defaults toggle.</summary>
     public ToolFlow Top { get; }
+
+    /// <summary>Puts a part on the title's line, after the title and ahead of the filter (a form's Properties and Events).</summary>
+    public void BesideTitle(Control part)
+    {
+        int at = Top.Children.IndexOf(filter);
+        Top.Children.Insert(at < 0 ? Top.Children.Count : at, part);
+    }
+
+    /// <summary>Puts the filter and the Defaults toggle at the end of <paramref name="line"/>, a <see cref="ToolFlow"/> of
+    /// the list's owner, which heads the rows (a running element's heading, its pages' tabs), or back on the title's own.</summary>
+    public void FilterIn(Panel line)
+    {
+        foreach (Control part in filtering)
+        {
+            (part.Parent as Panel)?.Children.Remove(part);
+            line.Children.Add(part);
+        }
+        Top.IsVisible = titled || line == Top;
+    }
+
+    /// <summary>Whether the filter and the Defaults toggle show, where the owner's line heads more than the rows (a page of
+    /// styles).</summary>
+    public bool Filtering
+    {
+        get => filter.IsVisible;
+        set
+        {
+            filter.IsVisible = value;
+            defaults.IsVisible = value && all.Any(atDefault);
+        }
+    }
 
     /// <summary>The rows and what the list says in their place.</summary>
     public Panel Body { get; }
@@ -176,7 +221,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         all = rows;
         alike = same;
         said = instead;
-        defaults.IsVisible = rows.Any(atDefault);
+        defaults.IsVisible = Filtering && rows.Any(atDefault);
         return Narrow();
     }
 

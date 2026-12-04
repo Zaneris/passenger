@@ -26,14 +26,26 @@ public enum LiveTreePage
 }
 
 /// <summary>The element chosen in the Live Visual Tree, as the Properties window shows it while a running app or game is
-/// followed: its type, #name and .classes, its XAML (a link to it, or why there is none), its binding failures, then its
-/// properties with each value's source, the styles that apply and those that do not with why, and its layout's boxes; a
-/// game's node its properties alone, each value edited in place. The view only shows; <see cref="LiveTreeController"/>
-/// asks the app.</summary>
+/// followed: its type, #name and its XAML (a link to it) on one line, then its .classes, why it has no XAML and its binding
+/// failures, then its properties with each value's source, the styles that apply and those that do not with why, and its
+/// layout's boxes; a game's node its properties alone, each value edited in place. The properties' filter stands beside the
+/// pages' tabs, or, where there are no pages to choose, on the heading's first line, so the rows take the room. The view
+/// only shows; <see cref="LiveTreeController"/> asks the app.</summary>
 public sealed class LiveDetailsView : DockPanel
 {
     private readonly StackPanel heading;
-    private readonly ToolTabs.Strip<LiveTreePage> tabs = new() { [DockPanel.DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Small, Gaps.Hair, Gaps.Small, Gaps.Tight) };
+
+    /// <summary>The heading's first line: the element's type, #name and link to its XAML, then what ends the line (the
+    /// filter, with no pages to choose).</summary>
+    private readonly ToolFlow titleLine = ToolBars.Flow(Gaps.Small);
+
+    /// <summary>What leaves the rest of the heading's first line to the filter.</summary>
+    private readonly Control titleEnd = ToolFlow.Spring();
+
+    private readonly ToolTabs.Strip<LiveTreePage> tabs = new();
+
+    /// <summary>The pages' tabs and, while they show, the filter at the end of their line.</summary>
+    private readonly ToolFlow pagesLine;
     private readonly ListBox properties = new();
     private readonly PropertyList<PropertyValue> listed;
     private readonly PropertyColumns columns;
@@ -52,6 +64,11 @@ public sealed class LiveDetailsView : DockPanel
             tabs.Add(page, TitleOf(page));
         }
         tabs.Chosen += (_, page) => ShowPage(page);
+        titleLine.Margin = default;
+        titleLine.Children.Add(titleEnd);
+        pagesLine = ToolBars.Flow(Gaps.Small, tabs, ToolFlow.Spring());
+        pagesLine[DockProperty] = Dock.Top;
+        pagesLine.Margin = new Thickness(Gaps.Small, Gaps.Hair, Gaps.Normal, Gaps.Tight);
         // A breakpoint's dot may stand before any name, so each is fitted with its room.
         listed = new PropertyList<PropertyValue>(properties, value => value.Name, value => value.Source.Key == ValueSources.Default, _ => Dot + Gaps.Small, value => new PropertyActs
         {
@@ -74,10 +91,25 @@ public sealed class LiveDetailsView : DockPanel
             },
         };
         Children.Add(heading);
-        Children.Add(tabs);
+        Children.Add(pagesLine);
         Children.Add(pages);
+        tabs.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+            {
+                PlaceFilter();
+            }
+        };
+        PlaceFilter();
         ShowPage(LiveTreePage.Properties);
         ShowDetails(null, null);
+    }
+
+    /// <summary>The filter beside the pages' tabs while they offer a choice, else on the heading's first line.</summary>
+    private void PlaceFilter()
+    {
+        listed.FilterIn(tabs.IsVisible ? pagesLine : titleLine);
+        pagesLine.IsVisible = tabs.IsVisible;
     }
 
     /// <summary>The property whose value is being typed, by its name, or null.</summary>
@@ -241,7 +273,11 @@ public sealed class LiveDetailsView : DockPanel
             return;
         }
         Details = details;
-        heading.Children.Clear();
+        // The first line stays while an element is shown, so the filter on it keeps the keys as the element is read again.
+        foreach (Control line in heading.Children.Where(c => c != titleLine || details is null).ToList())
+        {
+            heading.Children.Remove(line);
+        }
         styles.Children.Clear();
         layout.Children.Clear();
         if (details is null)
@@ -265,13 +301,28 @@ public sealed class LiveDetailsView : DockPanel
         {
             tabs[page].IsVisible = !PropertiesAlone || page == LiveTreePage.Properties;
         }
-        StackPanel title = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small };
-        title.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = details.Type });
+        foreach (Control said in titleLine.Children.TakeWhile(c => c != titleEnd).ToList())
+        {
+            titleLine.Children.Remove(said);
+        }
+        List<Control> title = [new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = details.Type, VerticalAlignment = VerticalAlignment.Center }];
         if (details.Name is { Length: > 0 } name)
         {
-            title.Children.Add(Colored(new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = $"#{name}" }, TokenKeys.Syntax_Field));
+            title.Add(Colored(new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = $"#{name}", VerticalAlignment = VerticalAlignment.Center }, TokenKeys.Syntax_Field));
         }
-        heading.Children.Add(title);
+        GoToSource = details.Source is { } source ? Link(Placed(source), source) : null;
+        if (GoToSource is { } link)
+        {
+            // Set apart from the #name before it, whose colour is near a link's.
+            link.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+            link.VerticalAlignment = VerticalAlignment.Center;
+            title.Add(link);
+        }
+        titleLine.Children.InsertRange(0, title);
+        if (heading.Children.Count == 0)
+        {
+            heading.Children.Add(titleLine);
+        }
         string classes = string.Join(" ", details.Classes.Select(c => "." + c).Concat(details.PseudoClasses));
         if (classes.Length > 0)
         {
@@ -281,19 +332,13 @@ public sealed class LiveDetailsView : DockPanel
         {
             heading.Children.Add(new TextBlock { [ShownWords.TextProperty] = LiveTreeWords.TemplatePart(parent), Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
-        if (details.Source is { } source)
+        if (details.Source is null && details.NoSource is { } why)
         {
-            GoToSource = Link(Placed(source), source);
-            heading.Children.Add(GoToSource);
+            heading.Children.Add(new WrappingWords { [ShownWords.TextProperty] = why.Said, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
-        else
+        if (headingLink is { } keep)
         {
-            GoToSource = null;
-            heading.Children.Add(new WrappingWords { [ShownWords.TextProperty] = details.NoSource?.Said, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
-        }
-        if (headingLink is { } link)
-        {
-            heading.Children.Add(link);
+            heading.Children.Add(keep);
         }
         heading.Children.Add(failures);
         heading.Children.Add(read);
@@ -352,6 +397,7 @@ public sealed class LiveDetailsView : DockPanel
     {
         Page = page;
         tabs.Choice = page;
+        listed.Filtering = page == LiveTreePage.Properties;
         foreach (Control content in pages.Children)
         {
             content.IsVisible = Equals(content.Tag, page);

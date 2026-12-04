@@ -10,21 +10,23 @@ public static class ToolLayout
     /// <summary>The width a part that fills needs to stay in a row with others, and the most it takes beside them.</summary>
     public sealed record Fills(double Least, double Most = double.PositiveInfinity);
 
-    /// <summary>A part's own width, or the least it fills from, and how it fills.</summary>
-    public readonly record struct Piece(double Width, Fills? Fills = null);
+    /// <summary>A part's own width, or the least it fills from, and how it fills; where the rows are narrower than
+    /// <paramref name="BreaksUnder"/> it begins a row, whatever room the row before it has left.</summary>
+    public readonly record struct Piece(double Width, Fills? Fills = null, double BreaksUnder = 0);
 
     /// <summary>Whether two panes stand one over the other: a short window is left side by side, however narrow, as one over
     /// the other would leave neither any height.</summary>
     public static bool Stacks(double width, double height) => width < Narrow && height > width;
 
-    /// <summary>Where each row starts among the pieces: a row holds what fits, and at least one.</summary>
+    /// <summary>Where each row starts among the pieces: a row holds what fits, and at least one; a piece that breaks in rows
+    /// this narrow (<see cref="Piece.BreaksUnder"/>) starts the next.</summary>
     public static IReadOnlyList<int> RowStarts(IReadOnlyList<Piece> pieces, double width, double spacing)
     {
         List<int> starts = [];
         double used = 0;
         for (int i = 0; i < pieces.Count; i++)
         {
-            bool fits = starts.Count > 0 && used + spacing + pieces[i].Width <= width;
+            bool fits = starts.Count > 0 && width >= pieces[i].BreaksUnder && used + spacing + pieces[i].Width <= width;
             used = fits ? used + spacing + pieces[i].Width : pieces[i].Width;
             if (!fits)
             {

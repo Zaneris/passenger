@@ -91,7 +91,7 @@ public sealed class FormProperties : DockPanel
             ShowsDefaults = true,
         };
         // In a narrow window the choice goes under the component's name rather than cut it short.
-        properties.Top.Children.Add(kinds);
+        properties.BesideTitle(kinds);
         columns = properties.Columns;
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<FormPropertyRow>(list, Toggle, row =>

@@ -124,9 +124,9 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
     }
 
     /// <summary>With the Game window open at the right, as a game drawn there opens it, the game's tree comes under it and the
-    /// Properties window, whose place that is, comes in the bottom area's half beside them with the node chosen; hidden, the
-    /// tree's Properties button brings it back there. Moved under the Game window and open there as the game starts again, it
-    /// stays, and the tree comes beside it instead.</summary>
+    /// Properties window, whose place that is, comes in the bottom area's half beside them with the node chosen, its rows
+    /// given the room; hidden, the tree's Properties button brings it back there. Moved under the Game window and open there
+    /// as the game starts again, it stays, and the tree comes beside it instead.</summary>
     private void With_the_game_window_open_the_tree_comes_under_it_and_the_properties_beside_them_hiding_neither()
     {
         MainWindow window = game.Open(null, languageServer: false, godot: game.Homes);
@@ -137,6 +137,7 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
             dock.ShowBehind(ToolWindowIds.Game);
             Run(window);
             InView(window, ToolAnchor.RightBottom, ToolAnchor.BottomRight, "as the game started with the Game window open");
+            RowsTakeTheRoom(window);
 
             dock.Hide(ToolWindowIds.Properties);
             Ui.Click(window.LiveTree.GetLogicalDescendants().OfType<Button>().Single(b => ActionTips.ActionOf(b) == AppActions.ShowProperties));
@@ -168,6 +169,28 @@ public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTe
             $"The game's tree is not in view at {tree} {when}, beside the Game window: {Standing()} shown");
         Assert.True(window.LiveDetails.IsEffectivelyVisible && dock[ToolWindowIds.Properties].Anchor == properties,
             $"Main's properties are not in view at {properties} {when}, where a person choosing its node looks for them: {Standing()} shown");
+    }
+
+    /// <summary>Holds the Properties window, low in the bottom area, to giving Main's rows its room: its one page shows no tab,
+    /// the filter stands on the node's heading line, and each property takes one line, at least six showing whole, twice
+    /// the three a heading of two lines, a strip of one tab and a filter line of its own left them.</summary>
+    private static void RowsTakeTheRoom(MainWindow window)
+    {
+        LiveDetailsView details = window.LiveDetails;
+        ListBox list = details.PropertyList;
+        Ui.WaitFor(() => Whole(list) >= 6,
+            () => $"Main's properties to show six rows whole in the Properties window {window.PropertiesWindow.Bounds.Height:0} px tall, its list {list.Bounds.Height:0} px "
+                + $"from {list.TranslatePoint(default, window.PropertiesWindow)?.Y:0}, where {Whole(list)} show whole: the room goes to its heading, not the properties a person came for");
+        Assert.False(details.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Any(t => t.Classes.Contains(StyleClasses.PanelTab) && t.IsEffectivelyVisible),
+            "A Godot node's one page, Properties, shows its tab, which offers nothing to choose and takes a line from its rows");
+        TextBox filter = details.PropertyFilter;
+        TextBlock type = details.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == details.Details?.Type && t.IsEffectivelyVisible);
+        double middle = type.TranslatePoint(new Point(0, type.Bounds.Height / 2), filter)!.Value.Y;
+        Assert.True(middle > 0 && middle < filter.Bounds.Height,
+            $"The properties' filter stands on a line of its own, {-middle:0} px under the middle of Main's heading, where the window is wide enough to give it the heading's line");
+
+        static int Whole(ListBox list) => list.GetRealizedContainers().Count(row => row.IsEffectivelyVisible && row.TranslatePoint(default, list) is { } at
+            && at.Y >= -0.5 && at.Y + row.Bounds.Height <= list.Bounds.Height + 0.5);
     }
 
     /// <summary>A window keeping its state in a folder of the test's, the game run, its Main node chosen in the Live Visual Tree
