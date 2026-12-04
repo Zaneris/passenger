@@ -1565,10 +1565,26 @@ public sealed class DockHost : Grid
         SetColumn(rightSeam, right);
     }
 
+    /// <summary>The width what the editors show needs whole (a form's design, drawn at its size): on a frame too narrow for it
+    /// beside the sides, the sides give way to it down to their least widths; 0 for none.</summary>
+    public double EditorsNeed
+    {
+        get;
+        set
+        {
+            if (Math.Abs(field - value) > 0.5)
+            {
+                field = value;
+                Fit();
+            }
+        }
+    }
+
     /// <summary>Gives the open areas their sizes, fitted to the frame as it is: on one smaller than they were kept on (a
-    /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, where a
-    /// splitter stops too, and, wide, the room the bottom area's headers take at their least. Maximised, a window may take
-    /// all of the frame but its edge.</summary>
+    /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, or what it
+    /// shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least; a splitter
+    /// stops there too, and, wide, at the room the bottom area's headers take at their least. Maximised, a window may take all
+    /// of the frame but its edge.</summary>
     private void Fit()
     {
         bool leftOpen = panes[ToolAnchor.LeftTop].Window is not null || panes[ToolAnchor.LeftBottom].Window is not null;
@@ -1582,10 +1598,25 @@ public sealed class DockHost : Grid
         double right = rightOpen ? rightWidth : 0;
         double bottom = bottomOpen ? bottomHeight : 0;
         double between = Math.Max(across * share, wide && bottomOpen ? Least(ToolAnchor.BottomLeft) + Least(ToolAnchor.BottomRight) + 1 : 0);
+        double leastLeft = leftOpen ? Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom)) : 0;
+        double leastRight = rightOpen ? Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom)) : 0;
+        if (maximized is null && EditorsNeed > between)
+        {
+            between = Math.Max(between, Math.Min(EditorsNeed, across - leastLeft - leastRight));
+        }
         if (across > 0 && left + right > across - between)
         {
             double scale = Math.Max(0, across - between) / (left + right);
             (left, right) = (left * scale, right * scale);
+            // Neither side below its least: the other gives what it lacks.
+            if (left < leastLeft)
+            {
+                (left, right) = (leastLeft, Math.Max(leastRight, right - (leastLeft - left)));
+            }
+            else if (right < leastRight)
+            {
+                (left, right) = (Math.Max(leastLeft, left - (leastRight - right)), leastRight);
+            }
         }
         if (down > 0)
         {

@@ -207,6 +207,13 @@ public partial class MainWindow
             ShowDesignMenu(pane);
         };
         pane.DefaultEventRequested += (_, box) => IdeErrors.Observe(HookAsync(shown, box.Field, box.DefaultEvent!, null));
+        pane.NeedsChanged += (_, _) =>
+        {
+            if (Editors.ActiveGroup.Side == pane)
+            {
+                Dock.EditorsNeed = pane.Needs;
+            }
+        };
         design.ToolboxChanged += (_, _) => FollowToolbox();
         design.Changed += (_, _) =>
         {
@@ -251,11 +258,13 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>The design the active group shows has its chosen component's properties in the Properties window, and the
-    /// first time one shows, its Toolbox and Properties beside it (<see cref="Docking.DockHost.Offer"/>); with none shown,
-    /// the Properties window lets a design's go.</summary>
+    /// <summary>The design the active group shows has its chosen component's properties in the Properties window, the first
+    /// time one shows, its Toolbox and Properties beside it (<see cref="Docking.DockHost.Offer"/>), and the room it needs to
+    /// show the form whole, which the side windows give it down to their least (<see cref="Docking.DockHost.EditorsNeed"/>);
+    /// with none shown, the Properties window lets a design's go.</summary>
     private void FollowDesignWindows()
     {
+        Dock.EditorsNeed = Editors.ActiveGroup.Side is FormDesignPane designed ? designed.Needs : 0;
         if (Editors.ActiveGroup.Side is FormDesignPane pane && designs.Values.FirstOrDefault(d => d.Pane == pane) is { } shown)
         {
             Dock.Offer(ToolWindowIds.Toolbox);

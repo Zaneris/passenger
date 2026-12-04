@@ -219,8 +219,9 @@ internal sealed class ToolPane : DockPanel
     public Window? Floating { get; init; }
 
     /// <summary>The least its place may be, where its header holds Options and its title's few letters, every other part
-    /// gone whole: known once it has been laid out.</summary>
-    public double LeastWidth => headerRow.LeastWidth + header.Padding.Left + header.Padding.Right;
+    /// gone whole, and its view its own least (its MinWidth: the Properties window's widest name): known once it has been
+    /// laid out.</summary>
+    public double LeastWidth => Math.Max(headerRow.LeastWidth + header.Padding.Left + header.Padding.Right, body.Content is Control { MinWidth: > 0 and < double.PositiveInfinity } view ? view.MinWidth : 0);
 
     /// <summary>Its <see cref="LeastWidth"/> as it was last told.</summary>
     private double toldLeast;

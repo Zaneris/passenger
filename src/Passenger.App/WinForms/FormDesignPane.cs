@@ -49,6 +49,9 @@ public sealed class FormDesignPane : DockPanel
     /// <summary>A press on the frame: what it took (a component, or one of its handles), where, and whether it has become a drag.</summary>
     private (DesignedBox Box, int Handle, Point Start, bool Dragging)? pressed;
 
+    /// <summary>What the pane last said it needs.</summary>
+    private double needed;
+
     /// <param name="request">Asks for one of the window's actions: the header's Toolbox and Properties.</param>
     public FormDesignPane(FormDesign design, Action<string> request)
     {
@@ -115,6 +118,12 @@ public sealed class FormDesignPane : DockPanel
 
     /// <summary>The frame shown.</summary>
     public Image Frame => image;
+
+    /// <summary>The width the pane needs to show the form whole, drawn at its size with its edge round it; 0 with no drawing.</summary>
+    public double Needs => design.Frame is null ? 0 : image.Width + (2 * (edge.Margin.Left + edge.BorderThickness.Left));
+
+    /// <summary>What the pane needs to show the form whole changed (<see cref="Needs"/>).</summary>
+    public event EventHandler? NeedsChanged;
 
     /// <summary>The field of the component to choose, whether the frame draws it yet or not.</summary>
     private string? wanted;
@@ -474,5 +483,10 @@ public sealed class FormDesignPane : DockPanel
             : design.Notes.Aggregate(Clauses.Below));
         ShowTray();
         Choose(wanted);
+        if (Math.Abs(Needs - needed) > 0.5)
+        {
+            needed = Needs;
+            NeedsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

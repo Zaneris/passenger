@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Passenger.App.LiveTree;
 using Passenger.Core;
 
 namespace Passenger.App.ToolWindows;
@@ -26,13 +28,29 @@ public sealed class PropertiesView : Panel
     /// <summary>What the window says in place of a list; null while one shows.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
 
+    /// <summary>The name column of the list shown, whose widest name the window is never narrower than.</summary>
+    private PropertyColumns? columns;
+
     /// <summary>Shows a design's list of properties, or none.</summary>
     public void Show(Control? list)
     {
         shown.Content = list;
         shown.IsVisible = list is not null;
         placeholder.IsVisible = list is null;
+        if (columns is not null)
+        {
+            columns.LeastChanged -= FollowLeast;
+        }
+        columns = list is null ? null : (list as IPropertyList ?? list.GetLogicalDescendants().OfType<IPropertyList>().FirstOrDefault())?.Columns;
+        if (columns is not null)
+        {
+            columns.LeastChanged += FollowLeast;
+        }
+        FollowLeast();
     }
+
+    /// <summary>The window as narrow as the list shown lets it be, every name whole (<see cref="PropertyColumns.Least"/>).</summary>
+    private void FollowLeast() => MinWidth = columns?.Least ?? 0;
 
     /// <summary>A design's list let go of as what it lists is no longer the person's: none shows where it showed.</summary>
     public void LetGo(Control list)

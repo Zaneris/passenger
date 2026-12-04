@@ -653,10 +653,15 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         // The Toolbox, behind Structure in its place, is brought back from the design's own header.
         Ui.Click(pane.GetLogicalDescendants().OfType<Button>().Single(b => ActionTips.ActionOf(b) == AppActions.ShowToolbox));
         Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && pane.Chosen?.Field == "Count", $"The design's Toolbox button showed it {(dock.IsShown(ToolWindowIds.Toolbox) ? "" : "not ")}and left {pane.Chosen?.Field ?? "nothing"} chosen");
-        // At the window's least size every name the Properties window shows stands whole.
+        // At the window's least size the design keeps what room the sides give down to their least; every property name stands whole.
         window.Width = MainWindow.SmallestWidth;
         window.Height = MainWindow.SmallestHeight;
         Ui.Settle();
+        ColumnDefinition left = dock.ColumnDefinitions[1];
+        ColumnDefinition right = dock.ColumnDefinitions[5];
+        Assert.True(pane.Needs > 0 && (pane.Bounds.Width >= pane.Needs - 1 || (left.ActualWidth <= left.MinWidth + 1 && right.ActualWidth <= right.MinWidth + 1)),
+            $"At the window's least size the design is {pane.Bounds.Width:0} px across, where its form needs {pane.Needs:0}, the side windows {left.ActualWidth:0} and "
+                + $"{right.ActualWidth:0} px across where they could give way to {left.MinWidth:0} and {right.MinWidth:0}");
         ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
         TextBlock[] names = [.. rows.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Where(r => r.IsEffectivelyVisible).Select(r => r.Label)];
         Assert.True(names.Length > 4, $"The Properties window shows {names.Length} rows at the window's least size");
