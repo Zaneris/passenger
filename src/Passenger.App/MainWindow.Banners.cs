@@ -1,0 +1,37 @@
+using Avalonia.Controls;
+using Passenger.App.State;
+using Passenger.Core;
+
+namespace Passenger.App;
+
+/// <summary>The banners over the window's middle (the folder's trust, .NET, the mobile projects' needs), one way: their words
+/// wrap, read whole, and a banner that may be hidden has one Hide, which hides what it says now in this window and, for
+/// the window a person uses, in every window from now on (the store's banners.json), until it says something else.</summary>
+public partial class MainWindow
+{
+    /// <summary>What this window hid, each by its banner and what it said (<see cref="HiddenBanner.Key"/>).</summary>
+    private readonly HashSet<string> bannersHidden = new(StringComparer.Ordinal);
+
+    /// <summary>A banner's Hide, hiding what <paramref name="key"/> names it saying now (null while it says nothing it hides),
+    /// then showing it again as it now stands (<paramref name="shown"/>).</summary>
+    private Button HideLink(Banner banner, Func<string?> key, Action shown) => banner.Link(WindowWords.HideBanner, () =>
+    {
+        if (key() is { } hidden)
+        {
+            HideBanner(hidden);
+        }
+        shown();
+    });
+
+    /// <summary>Whether the person hid a banner saying what <paramref name="key"/> names, here or, kept, in any window.</summary>
+    private bool BannerHidden(string key) => bannersHidden.Contains(key) || (keepsWorkspace && state?.Banners.Value.Hides(key) == true);
+
+    private void HideBanner(string key)
+    {
+        bannersHidden.Add(key);
+        if (keepsWorkspace && state is not null && !state.Banners.Value.Hides(key))
+        {
+            state.Banners.Set(state.Banners.Value with { Hidden = [.. state.Banners.Value.Hidden, key] });
+        }
+    }
+}

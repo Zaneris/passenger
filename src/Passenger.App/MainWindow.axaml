@@ -135,12 +135,14 @@
         </Border>
 
         <DockPanel Grid.Row="1">
-            <!-- The open folder is not trusted, so none of its code runs, with Trust Folder (MainWindow.Trust.cs). -->
-            <app:Banner Name="TrustBanner" />
+            <!-- The banners over the window's middle, their words wrapping to be read whole, a Hide kept for every window
+                 where one may be hidden (MainWindow.Banners.cs). The open folder is not trusted, so none of its code runs,
+                 with Trust Folder (MainWindow.Trust.cs). -->
+            <app:Banner Name="TrustBanner" Wraps="True" />
             <!-- What .NET the machine or the folder lacks, with its fix (MainWindow.Dotnet.cs). -->
-            <app:Banner Name="DotnetBanner" />
+            <app:Banner Name="DotnetBanner" Wraps="True" />
             <!-- What the folder's mobile projects need that the machine lacks, with how to get it (MainWindow.Mobile.cs). -->
-            <app:Banner Name="MobileBanner" />
+            <app:Banner Name="MobileBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->
             <docking:DockHost Name="Dock">
                 <docking:DockHost.Center>

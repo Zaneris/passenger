@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Passenger.App.CSharp;
 using Passenger.App.Mobile;
 using Passenger.App.Run.Devices;
+using Passenger.App.State;
 using Passenger.App.Templates;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -36,9 +37,6 @@ public partial class MainWindow
     /// <summary>The ask under way, for a test to wait on.</summary>
     private Task mobileAsking = Task.CompletedTask;
 
-    /// <summary>The words the person hid, until the want changes.</summary>
-    private Words? mobileHidden;
-
     /// <summary>A load problem the want may explain, held from the status bar until the ask under way lands.</summary>
     private ServerSaid? mobileHeld;
 
@@ -46,6 +44,10 @@ public partial class MainWindow
     private Button? androidLink;
     private Button? xcodeLink;
     private Button? headsLink;
+    private Button? mobileHide;
+
+    /// <summary>The mobile banner's Hide.</summary>
+    public Button MobileHide => mobileHide!;
 
     /// <summary>The project whose run said its Mac Catalyst Debug build trims .NET's own assemblies, which Keep .NET's
     /// Assemblies Whole in Debug edits first.</summary>
@@ -93,11 +95,7 @@ public partial class MainWindow
         workloadsLink = MobileBanner.Link(actions[AppActions.InstallWorkloads]!.Title, () => Request(AppActions.InstallWorkloads));
         androidLink = MobileBanner.Link(actions[AppActions.InstallAndroidDependencies]!.Title, () => Request(AppActions.InstallAndroidDependencies));
         xcodeLink = MobileBanner.Link(MobileWords.GetXcode, () => Browse(XcodePage));
-        MobileBanner.Link(MobileWords.HideBanner, () =>
-        {
-            mobileHidden = MobileWant.Said;
-            ShowMobile();
-        });
+        mobileHide = HideLink(MobileBanner, () => MobileWant.Said is { } said ? MobileKey(said) : null, ShowMobile);
         // What the person installed outside Passenger is seen as they come back to it.
         Activated += (_, _) =>
         {
@@ -234,13 +232,16 @@ public partial class MainWindow
         await run(waiting);
     }
 
+    /// <summary>What the mobile banner's words are hidden by: those words, as Hide on them hides them until they change.</summary>
+    private static string MobileKey(Words said) => HiddenBanner.Key(HiddenBanner.Mobile, said.English);
+
     /// <summary>The banner says what the projects lack, with the links that get it, unless the person hid those words;
     /// a load problem held from the status bar is said in its words, or in its own where it is not one of them.</summary>
     private void ShowMobile()
     {
         UiThread.Check();
         Words? said = MobileWant.Said;
-        MobileBanner.Say(said is not null && said != mobileHidden ? said : null);
+        MobileBanner.Say(said is not null && !BannerHidden(MobileKey(said)) ? said : null);
         workloadsLink!.IsVisible = MobileWant.Workloads.Count > 0;
         androidLink!.IsVisible = MobileWant.AndroidLacks;
         xcodeLink!.IsVisible = MobileWant is { Xcode: not null, UnchosenXcode: null };

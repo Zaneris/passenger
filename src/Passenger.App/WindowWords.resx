@@ -2109,4 +2109,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{count, number}+</value>
     <comment>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</comment>
   </data>
+  <data name="HideBanner" xml:space="preserve">
+    <value>Hide</value>
+    <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
+  </data>
 </root>

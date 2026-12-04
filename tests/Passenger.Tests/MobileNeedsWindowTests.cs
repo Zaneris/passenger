@@ -84,8 +84,8 @@ public sealed class MobileNeedsWindowTests : IDisposable
     {
         Flow.StepApart<MobileNeedsWindowTests>("an iOS project whose Xcode the workload refuses says why, and Get Xcode opens where Xcode comes from", t => t.An_iOS_project_whose_Xcode_the_workload_refuses_says_why_and_Get_Xcode_opens_where_Xcode_comes_from());
         Flow.StepApart<MobileNeedsWindowTests>("an iOS project whose Xcode has no simulator runtime of its SDK says so, with how Xcode installs one", t => t.An_iOS_project_whose_Xcode_has_no_simulator_runtime_of_its_SDK_says_so_with_how_Xcode_installs_one());
-        Flow.StepApart<MobileNeedsWindowTests>("what an iOS project needs is asked with nothing of the window waiting, Install Workloads waiting for it saying so, and a second window on it asks MSBuild nothing",
-            t => t.What_an_iOS_project_needs_is_asked_with_nothing_of_the_window_waiting_Install_Workloads_waiting_for_it_saying_so_and_a_second_window_on_it_asks_MSBuild_nothing());
+        Flow.StepApart<MobileNeedsWindowTests>("what an iOS project needs is asked with nothing of the window waiting, Install Workloads waiting for it saying so, and a second window on it asks MSBuild nothing, the banner hidden in the first hidden there",
+            t => t.What_an_iOS_project_needs_is_asked_with_nothing_of_the_window_waiting_Install_Workloads_waiting_for_it_saying_so_and_a_second_window_on_it_asks_MSBuild_nothing_the_banner_hidden_in_the_first_hidden_there());
     }
 
     private void A_project_whose_workload_is_missing_says_so_and_Install_Workloads_asks_installs_and_loads_it_again()
@@ -584,7 +584,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
     /// <summary>The window settles while MSBuild is still asked (held by the stand-in's target until the test lets it
     /// answer), as MSBuild's questions take minutes on a loaded machine; an action needing the answer waits for it, saying
     /// so; and a second window on the project takes what the first was answered, asking MSBuild nothing.</summary>
-    private void What_an_iOS_project_needs_is_asked_with_nothing_of_the_window_waiting_Install_Workloads_waiting_for_it_saying_so_and_a_second_window_on_it_asks_MSBuild_nothing()
+    private void What_an_iOS_project_needs_is_asked_with_nothing_of_the_window_waiting_Install_Workloads_waiting_for_it_saying_so_and_a_second_window_on_it_asks_MSBuild_nothing_the_banner_hidden_in_the_first_hidden_there()
     {
         if (!OperatingSystem.IsMacOS())
         {
@@ -594,7 +594,18 @@ public sealed class MobileNeedsWindowTests : IDisposable
         StandInSimctl(developer, """{ "runtimes" : [ { "platform" : "iOS", "version" : "18.0", "isAvailable" : true, "name" : "iOS 18.0" } ] }""");
         string answer = Path.Combine(folder, "answer");
         File.WriteAllText(Path.Combine(folder, "Ios.csproj"), StandInIos(developer, error: null, heldUntil: answer));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        // Each a person's window, keeping what they hide, on a store of the test's own.
+        string kept = TestFolders.Create("mobile-state-");
+        MainWindow Kept()
+        {
+            MainWindow opened = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = kept };
+            opened.Show();
+            opened.KeepLayout();
+            opened.OpenFolder(folder);
+            Ui.Settle();
+            return opened;
+        }
+        MainWindow window = Kept();
         Ui.WaitFor(() => window.Projects.Any(p => p.IsEvaluated), "the project to evaluate", Slow);
         Assert.True(window.MobileAsking, "The window was quiet only once MSBuild answered what the project needs, which takes minutes on a loaded machine");
         Assert.True(window.Perform(AppActions.InstallWorkloads), $"Install Workloads was refused while the project was still asked of: {window.Status}");
@@ -605,16 +616,20 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Assert.Equal(Refusals.NoWorkloadLacking.Shown, window.Status);
         string? said = window.MobileSaid;
         Assert.StartsWith("Ios needs the iOS 27.0 simulator runtime", said, StringComparison.Ordinal);
+        Ui.Click(window.MobileHide);
+        Assert.True(window.MobileSaid is null, $"Hide left the mobile banner saying: {window.MobileSaid}");
         window.Close();
 
         int asked = MSBuildQuestions.Asked;
-        MainWindow again = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow again = Kept();
         Ui.WaitFor(() => again.Projects.Any(p => p.IsEvaluated), "the project to evaluate", Slow);
         Ui.Await(again.MobileAsked(), "what the project needs to be asked", Slow);
-        Assert.Equal(said, again.MobileSaid);
+        Assert.Equal(said, again.MobileWant.Said?.English);
+        Assert.True(again.MobileSaid is null, $"The mobile banner hidden in the first window says again in the second, as if never hidden: {again.MobileSaid}");
         Assert.True(MSBuildQuestions.Asked == asked,
             $"A second window on the project asked MSBuild {MSBuildQuestions.Asked - asked} questions the first was answered, each minutes long on a loaded machine");
         again.Close();
+        TestFolders.Delete(kept);
     }
 
     /// <summary>A stand-in Xcode's developer folder in the test's folder, which DEVELOPER_DIR chooses as the system's: the

@@ -15,7 +15,7 @@ namespace Passenger.App;
 /// by hand.</summary>
 public sealed class Banner : Border
 {
-    private readonly TextBlock words;
+    private TextBlock words;
     private readonly Line line;
 
     public Banner()
@@ -25,10 +25,7 @@ public sealed class Banner : Border
 
     private Banner(bool wraps)
     {
-        words = wraps ? new WrappingWords() : new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
-        words.Classes.Add(StyleClasses.Caption);
-        words.VerticalAlignment = VerticalAlignment.Center;
-        words.Margin = new Thickness(Gaps.Wide, 0);
+        words = Words(wraps);
         DockPanel.SetDock(this, Dock.Top);
         // A banner grows from a control's height as its links go under its words or its words wrap, a small step in from its edges.
         this.Bind(MinHeightProperty, this.GetResourceObservable(TokenKeys.ControlHeight));
@@ -40,6 +37,34 @@ public sealed class Banner : Border
         IsVisible = false;
         Child = line;
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Banner));
+    }
+
+    /// <summary>Its words, wrapping or ended in an ellipsis.</summary>
+    private static TextBlock Words(bool wraps)
+    {
+        TextBlock made = wraps ? new WrappingWords() : new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+        made.Classes.Add(StyleClasses.Caption);
+        made.VerticalAlignment = VerticalAlignment.Center;
+        made.Margin = new Thickness(Gaps.Wide, 0);
+        return made;
+    }
+
+    /// <summary>Whether its words wrap to lines of their own, read whole, as <see cref="Wrapping"/> makes it: set where XAML
+    /// declares one, before it says anything (every banner over the window's middle).</summary>
+    public bool Wraps
+    {
+        get => words is WrappingWords;
+        set
+        {
+            if (value == Wraps)
+            {
+                return;
+            }
+            TextBlock made = Words(value);
+            line.Swap(made, value ? 0 : Gaps.Small);
+            words = made;
+            Padding = value ? new Thickness(0, Gaps.Small) : default;
+        }
     }
 
     /// <summary>A banner whose words wrap to lines of their own, in the error's colour where they say a failure.</summary>
@@ -125,8 +150,8 @@ public sealed class Banner : Border
     /// one, before the words' first line, in their margin.</summary>
     private sealed class Line : Panel
     {
-        private readonly TextBlock words;
-        private readonly double inset;
+        private TextBlock words;
+        private double inset;
         private Control? mark;
 
         // New words may stand whole beside the links where the old did not, which their measure in the room they had never tells.
@@ -140,6 +165,14 @@ public sealed class Banner : Border
         }
 
         public bool Under { get; private set; }
+
+        /// <summary>Its words in place of those it had, <paramref name="within"/> in from the banner's top and bottom.</summary>
+        public void Swap(TextBlock next, double within)
+        {
+            Children[Children.IndexOf(words)] = next;
+            words = next;
+            inset = within;
+        }
 
         /// <summary>The mark before the words, in the margin they leave it.</summary>
         public Control? Mark

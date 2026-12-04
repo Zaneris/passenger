@@ -207,11 +207,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Obtener Xcode</target>
         <note>The mobile banner's link to Xcode's page, where an Apple project needs it.</note>
       </trans-unit>
-      <trans-unit id="HideBanner">
-        <source>Hide</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ocultar</target>
-        <note>The mobile banner's link hiding what it says until it says something else.</note>
-      </trans-unit>
       <trans-unit id="MakingMobileEdits">
         <source>Making the mobile edits</source>
         <target state="translated" state-qualifier="leveraged-mt">Haciendo los cambios para móviles</target>

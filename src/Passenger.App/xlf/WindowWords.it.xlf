@@ -2636,6 +2636,11 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
         <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
       </trans-unit>
+      <trans-unit id="HideBanner">
+        <source>Hide</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nascondi</target>
+        <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

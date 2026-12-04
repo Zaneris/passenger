@@ -53,7 +53,7 @@ public sealed class StateStore
         Refactorings = documents.Of<RenameSettings>("refactorings.json");
         Previews = documents.Of<PreviewsState>("previews.json");
         LiveTree = documents.Of<Passenger.App.LiveTree.LiveTreeState>("liveTree.json");
-        Dotnet = documents.Of<DotnetState>("dotnet.json");
+        Banners = documents.Of<BannersState>("banners.json", formerly: Path.Combine(root, "dotnet.json"));
         Trust = documents.Of<TrustState>("trust.json");
         Templates = documents.Of<Passenger.App.Templates.RecentTemplatesState>(TemplatesFile);
         NewSolution = documents.Of<Passenger.App.Templates.RepositoryChoices>(NewSolutionFile);
@@ -203,8 +203,8 @@ public sealed class StateStore
     /// <summary>The Live Visual Tree's split for each kind of source, as the person dragged it.</summary>
     public StateDocument<Passenger.App.LiveTree.LiveTreeState> LiveTree { get; }
 
-    /// <summary>What the person said of the machine's .NET: the installations whose off-PATH word they hid.</summary>
-    public StateDocument<DotnetState> Dotnet { get; }
+    /// <summary>What the person hid of the banners over the window's middle, each by what it said.</summary>
+    public StateDocument<BannersState> Banners { get; }
 
     /// <summary>The folders the person trusted, and those they opened without trusting.</summary>
     public StateDocument<TrustState> Trust { get; }

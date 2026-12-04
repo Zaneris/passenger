@@ -176,10 +176,6 @@
     <value>Get Xcode</value>
     <comment>The mobile banner's link to Xcode's page, where an Apple project needs it.</comment>
   </data>
-  <data name="HideBanner" xml:space="preserve">
-    <value>Hide</value>
-    <comment>The mobile banner's link hiding what it says until it says something else.</comment>
-  </data>
   <data name="MakingMobileEdits" xml:space="preserve">
     <value>Making the mobile edits</value>
     <comment>What Make the Mobile Edits is doing.</comment>

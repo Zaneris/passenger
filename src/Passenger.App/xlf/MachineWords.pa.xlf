@@ -22,11 +22,6 @@
         <target state="translated" state-qualifier="leveraged-mt">global.json ਖੋਲ੍ਹੋ</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
-      <trans-unit id="Hide">
-        <source>Hide</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਲੁਕਾਓ</target>
-        <note>A link of the banner over the window saying the .NET SDK found is on no shell's PATH: hides that word for that installation.</note>
-      </trans-unit>
       <trans-unit id="AskingWhichSdk">
         <source>Asking Microsoft which .NET SDK to install</source>
         <target state="translated" state-qualifier="leveraged-mt">Microsoft ਤੋਂ ਪੁੱਛਿਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿ ਕਿਹੜਾ .NET SDK ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ</target>

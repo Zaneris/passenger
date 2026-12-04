@@ -28,10 +28,6 @@
     <value>Open global.json</value>
     <comment>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</comment>
   </data>
-  <data name="Hide" xml:space="preserve">
-    <value>Hide</value>
-    <comment>A link of the banner over the window saying the .NET SDK found is on no shell's PATH: hides that word for that installation.</comment>
-  </data>
   <data name="AskingWhichSdk" xml:space="preserve">
     <value>Asking Microsoft which .NET SDK to install</value>
     <comment>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</comment>

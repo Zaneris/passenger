@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Passenger.App.Run;
+using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
@@ -22,10 +23,6 @@ public partial class MainWindow
 
     /// <summary>What would put the installation found on the shell's PATH, read with it; null where it is there already.</summary>
     private ShellPath? shellPath;
-
-    /// <summary>The installations whose off-PATH word the person hid in this window, kept in the store's dotnet.json too by
-    /// the window a person uses (<see cref="State.DotnetState"/>).</summary>
-    private readonly HashSet<string> offPathHidden = new(PathNames.Comparer);
 
     private Button? installLink;
     private Button? downloadLink;
@@ -66,7 +63,7 @@ public partial class MainWindow
         systemsOwnLink = DotnetBanner.Link(OperatingSystem.IsMacOS() ? MachineWords.DownloadForAppleSilicon : MachineWords.DownloadForArm64, () => SystemsOwnPlace.Go());
         globalJsonLink = DotnetBanner.Link(MachineWords.OpenGlobalJson, OpenGlobalJson);
         pathLink = DotnetBanner.Link(actions[AppActions.AddDotnetToPath]!.Title, () => Request(AppActions.AddDotnetToPath));
-        hideLink = DotnetBanner.Link(MachineWords.Hide, HideOffPath);
+        hideLink = HideLink(DotnetBanner, () => machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
         Activated += (_, _) => ReadDotnet();
         // A C# file of no project shown or left changes what the banner says of it.
         Editors.ActiveChanged += (_, _) =>
@@ -79,24 +76,11 @@ public partial class MainWindow
         ReadDotnet();
     }
 
-    /// <summary>Hide on the off-PATH word: hidden for the installation found, in this window and, for the window a person
-    /// uses, every window from now (the store's dotnet.json).</summary>
-    private void HideOffPath()
-    {
-        if (machine?.Found is { } found)
-        {
-            offPathHidden.Add(found.Root);
-            if (keepsWorkspace && state is not null && !state.Dotnet.Value.Hides(found.Root))
-            {
-                state.Dotnet.Set(state.Dotnet.Value with { HiddenOffPath = [.. state.Dotnet.Value.HiddenOffPath, found.Root] });
-            }
-        }
-        ShowDotnet();
-    }
+    /// <summary>What the off-PATH word of an installation is hidden by: the installation, as Hide on it hides it for.</summary>
+    private static string OffPathKey(DotnetFound found) => HiddenBanner.Key(HiddenBanner.Dotnet, found.Root);
 
     /// <summary>Whether the person hid the off-PATH word of the installation found, here or, kept, in any window.</summary>
-    private bool OffPathHidden => machine?.Found is { } found
-        && (offPathHidden.Contains(found.Root) || (keepsWorkspace && state?.Dotnet.Value.Hides(found.Root) == true));
+    private bool OffPathHidden => machine?.Found is { } found && BannerHidden(OffPathKey(found));
 
     /// <summary>A version's channel ("10.0" for 10.0.100), null for none.</summary>
     private static string? Channel(string? version) => version?.Split('.') is { Length: >= 2 } parts ? $"{parts[0]}.{parts[1]}" : null;
