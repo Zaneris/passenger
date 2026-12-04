@@ -2170,9 +2170,10 @@ public static class Ui
     /// <summary>A person's window shown on a folder, once the folder's opening work has landed; without the C# language
     /// server for a test that asks nothing of C# (<see cref="Passenger.App.MainWindow.StartsLanguageServer"/>), which then
     /// waits for no server's start, load or restore; saving only when asked for a test that reads what it left unsaved; on
-    /// <paramref name="engine"/> in place of the machine's container engine where given.</summary>
+    /// <paramref name="engine"/> in place of the machine's container engine where given; <paramref name="shown"/> done with
+    /// the window shown before the folder opens in it (a screen reader's listening from its open).</summary>
     public static Passenger.App.MainWindow OpenFolder(string folder, double width = 1200, double height = 800, bool languageServer = true, bool autosaves = true,
-        Passenger.App.Containers.ContainerEngine? engine = null)
+        Passenger.App.Containers.ContainerEngine? engine = null, Action<Passenger.App.MainWindow>? shown = null)
     {
         Passenger.App.MainWindow window = new()
         {
@@ -2180,6 +2181,7 @@ public static class Ui
             Engine = engine ?? Passenger.App.Containers.ContainerEngine.Shared,
         };
         window.Show();
+        shown?.Invoke(window);
         window.OpenFolder(folder);
         Settle();
         return window;

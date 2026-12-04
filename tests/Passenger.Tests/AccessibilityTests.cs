@@ -101,14 +101,16 @@ public sealed class AccessibilityTests : IDisposable
 
     /// <summary>What the window tells the person, as a screen reader hears it: the status bar's words are a live region,
     /// and what is told is heard through the window's announcing region, whose name change is the live-region event each
-    /// system's bridge passes on: a refusal at once, a work's stage and its end once each, a progress tick never, and a
-    /// window that comes without the keys by its title and words.</summary>
+    /// system's bridge passes on: nothing of opening for a folder that opens at once, a refusal at once, a work's stage and
+    /// its end once each, a progress tick never, and a window that comes without the keys by its title and words.</summary>
     private void What_the_window_tells_is_heard_once_a_refusal_at_once_and_a_progress_tick_never()
     {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        List<(string Words, AutomationLiveSetting Live)> heard = [];
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, shown: opened => heard = Listen(opened));
         try
         {
-            List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);
+            // Heard from the window's own open, which waits on nothing (no folder left to end, no documents kept to read).
+            Assert.True(heard.Count == 0, $"A folder that opened at once was heard as {Said(heard)}, telling of an open over before it was heard");
             AutomationPeer region = ControlAutomationPeer.CreatePeerForElement(Announcer.Of(window)!.Region);
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window))];
             Assert.True(met.Contains(region) && region.GetAutomationControlType() == AutomationControlType.Text,
@@ -160,12 +162,13 @@ public sealed class AccessibilityTests : IDisposable
         }
     }
 
-    /// <summary>What a screen reader hears through a window's announcing region from now on, each as it was told, every
-    /// settle waiting for what it gathered to be heard.</summary>
+    /// <summary>What a screen reader hears through a window's announcing region of what is told from now on, each as it was
+    /// told, every settle waiting for what it gathered to be heard: what was told before is heard first, unlistened.</summary>
     internal static List<(string Words, AutomationLiveSetting Live)> Listen(TopLevel window)
     {
         Announcer announcer = Announcer.Of(window) ?? throw new Xunit.Sdk.XunitException("The window has no announcer");
         Ui.Hears(window, announcer);
+        Ui.Settle();
         AutomationPeer region = ControlAutomationPeer.CreatePeerForElement(announcer.Region);
         List<(string Words, AutomationLiveSetting Live)> heard = [];
         region.PropertyChanged += (_, e) =>

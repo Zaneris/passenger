@@ -340,13 +340,19 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         }
     }
 
-    /// <summary>Stops listening at once; the wait for its connections' taking to end needs no UI thread.</summary>
+    /// <summary>Stops listening at once; the wait for its connections' taking to end needs no UI thread, and where none was
+    /// taking them (it never listened) it has ended as it returns.</summary>
     public ValueTask DisposeAsync()
     {
         UiThread.Check();
         Task cancelled = ending.CancelAsync();
         Stop();
         Task accept = accepting ?? Task.CompletedTask;
+        if (cancelled.IsCompletedSuccessfully && accept.IsCompleted)
+        {
+            ending.Dispose();
+            return ValueTask.CompletedTask;
+        }
         // Not held: the window's end waits for it with no UI thread to come back to (MainWindow.Ended).
         return new ValueTask(BackgroundWork.Unheld(async () =>
         {
