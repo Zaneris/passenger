@@ -168,6 +168,10 @@
     <value>E20: Mark not set</value>
     <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion that was never set.</comment>
   </data>
+  <data name="MarkInvalidLine" xml:space="preserve">
+    <value>E19: Mark has invalid line number</value>
+    <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion whose line a delete or an undo took at the file's end, which Vim keeps past its last line.</comment>
+  </data>
   <data name="PatternNotFound" xml:space="preserve">
     <value>E486: Pattern not found: {pattern}</value>
     <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a search or :s that found nothing; {pattern} the pattern as typed.</comment>

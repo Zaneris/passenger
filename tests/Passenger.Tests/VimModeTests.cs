@@ -319,6 +319,9 @@ public sealed class VimModeTests : IDisposable
             Ui.Press(window, "control R");
             Ui.WaitFor(() => Text(editor) == "alpha\nX\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
             Assert.Equal(("NORMAL", "1:3"), Status(window));
+            // An uppercase mark on a line deleted at the text's end stays past it, as Vim's, which a jump says.
+            Keys(window, "GmAdd`A");
+            Assert.Equal("E19: Mark has invalid line number", StatusWords(window));
             // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
             string xml = Path.Combine(folder, "Two.xml");
             File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");

@@ -197,6 +197,11 @@
         <target state="translated" state-qualifier="leveraged-mt">E20: Segno non impostato</target>
         <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion that was never set.</note>
       </trans-unit>
+      <trans-unit id="MarkInvalidLine">
+        <source>E19: Mark has invalid line number</source>
+        <target state="translated" state-qualifier="leveraged-mt">E19: Il segno ha un numero di riga non valido</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion whose line a delete or an undo took at the file's end, which Vim keeps past its last line.</note>
+      </trans-unit>
       <trans-unit id="PatternNotFound">
         <source>E486: Pattern not found: {pattern}</source>
         <target state="translated" state-qualifier="leveraged-mt">E486: Criterio non trovato: {pattern}</target>

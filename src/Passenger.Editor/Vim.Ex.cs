@@ -384,7 +384,7 @@ public sealed partial class Vim
             i += 2;
             if (view.Mark(mark == '`' ? '\'' : mark, text) is not { } at)
             {
-                problem = VimWords.MarkNotSet;
+                problem = view.MarkPastEnd(mark) ? VimWords.MarkInvalidLine : VimWords.MarkNotSet;
                 return false;
             }
             address = text.GetLineFromOffset(at);

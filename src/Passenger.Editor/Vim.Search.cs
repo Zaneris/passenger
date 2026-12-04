@@ -397,7 +397,7 @@ public sealed partial class Vim
         char mark = name is "'" or "`" ? '\'' : name[0];
         if (view.Mark(mark, text) is not { } at)
         {
-            searchSaid = (VimWords.MarkNotSet, true);
+            searchSaid = (view.MarkPastEnd(mark) ? VimWords.MarkInvalidLine : VimWords.MarkNotSet, true);
             // Never set, '' and `` go to the text's start, as Vim's does; taken away with its line, nowhere.
             return mark == '\'' && !jumpMarkGone ? new VimTarget(0, exact ? VimMotionKind.Exclusive : VimMotionKind.Linewise) : null;
         }
