@@ -32,14 +32,14 @@ public class VariablesTests(ITestOutputHelper testOutputHelper)
 
         List<DapVariable> expectedVariables =
         [
-            new() { VariablesReference = 2, Name = "this",                  EvaluateName = "this",                  Value = "{DebuggableConsoleApp.MyClass}",   Type = "DebuggableConsoleApp.MyClass" },
+            new() { VariablesReference = 2, Name = "this",                  EvaluateName = "this",                  Value = "{MyClass}",                        Type = "DebuggableConsoleApp.MyClass" },
             new() { VariablesReference = 0, Name = "myParam",               EvaluateName = "myParam",               Value = "13",                               Type = "long" },
             new() { VariablesReference = 0, Name = "myIntParam",            EvaluateName = "myIntParam",            Value = "6",                                Type = "int" },
             new() { VariablesReference = 0, Name = "myInt",                 EvaluateName = "myInt",                 Value = "4",                                Type = "int" },
             new() { VariablesReference = 0, Name = "enumVar",               EvaluateName = "enumVar",               Value = "SecondValue",                      Type = "DebuggableConsoleApp.MyEnum" },
             new() { VariablesReference = 0, Name = "enumWithFlagsVar",      EvaluateName = "enumWithFlagsVar",      Value = "FlagValue1 | FlagValue3",          Type = "DebuggableConsoleApp.MyEnumWithFlags" },
             new() { VariablesReference = 0, Name = "nullableInt",           EvaluateName = "nullableInt",           Value = "null",                             Type = "int?" },
-            new() { VariablesReference = 3, Name = "structVar",             EvaluateName = "structVar",             Value = "{DebuggableConsoleApp.MyStruct}",  Type = "DebuggableConsoleApp.MyStruct" },
+            new() { VariablesReference = 3, Name = "structVar",             EvaluateName = "structVar",             Value = "{MyStruct}",                       Type = "DebuggableConsoleApp.MyStruct" },
             new() { VariablesReference = 0, Name = "nullableIntWithVal",    EvaluateName = "nullableIntWithVal",    Value = "4",                                Type = "int?" },
             new() { VariablesReference = 0, Name = "nullableRefType",       EvaluateName = "nullableRefType",       Value = "null",                             Type = "DebuggableConsoleApp.MyClass" },
             new() { VariablesReference = 0, Name = "anotherVar",            EvaluateName = "anotherVar",            Value = "\"asdf\"",                         Type = "string" },
@@ -82,23 +82,23 @@ file static class TestExtensions
         List<DapVariable> expectedVariables =
         [
             new() { Name = "_name", EvaluateName = "this._name", Value = "\"TestName\"", Type = "string" },
-            new() { Name = "_classField", EvaluateName = "this._classField", Value = "{DebuggableConsoleApp.MyClass3}", Type = "DebuggableConsoleApp.MyClass3", VariablesReference = 6 },
+            new() { Name = "_classField", EvaluateName = "this._classField", Value = "{MyClass3}", Type = "DebuggableConsoleApp.MyClass3", VariablesReference = 6 },
             new() { Name = "_recordField", EvaluateName = "this._recordField", Value = "MyRecord1 { X = 1, Y = 2 }", Type = "DebuggableConsoleApp.MyRecord1", VariablesReference = 14 },
-            new() { Name = "ClassProperty", EvaluateName = "this.ClassProperty", Value = "{DebuggableConsoleApp.MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 17 },
-            new() { Name = "ClassProperty2", EvaluateName = "this.ClassProperty2", Value = "{DebuggableConsoleApp.MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 18 },
+            new() { Name = "ClassProperty", EvaluateName = "this.ClassProperty", Value = "{MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 17 },
+            new() { Name = "ClassProperty2", EvaluateName = "this.ClassProperty2", Value = "{MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 18 },
             new() { Name = "_intList", EvaluateName = "this._intList", Value = "Count = 4", Type = "System.Collections.Generic.List<int>", VariablesReference = 7 },
             new() { Name = "_intArray", EvaluateName = "this._intArray", Value = "int[4]", Type = "int[]", VariablesReference = 8 },
             new() { Name = "_instanceField", EvaluateName = "this._instanceField", Value = "5", Type = "int" },
-            new() { Name = "_structField", EvaluateName = "this._structField", Value = "{DebuggableConsoleApp.MyStruct}", Type = "DebuggableConsoleApp.MyStruct", VariablesReference = 15 },
+            new() { Name = "_structField", EvaluateName = "this._structField", Value = "{MyStruct}", Type = "DebuggableConsoleApp.MyStruct", VariablesReference = 15 },
             new() { Name = "IntProperty", EvaluateName = "this.IntProperty", Value = "10", Type = "int" },
             new() { Name = "_classWithDebugDisplay", EvaluateName = "this._classWithDebugDisplay", Value = "IntProperty = 14", Type = "DebuggableConsoleApp.ClassWithDebugDisplay", VariablesReference = 9 },
             new() { Name = "_classWithDebugDisplay2", EvaluateName = "this._classWithDebugDisplay2", Value = "Test = stringValue1", Type = "DebuggableConsoleApp.ClassWithDebugDisplay2", VariablesReference = 10 },
             new() { Name = "_classWithDebugDisplay3", EvaluateName = "this._classWithDebugDisplay3", Value = "Test = stringValue2", Type = "DebuggableConsoleApp.ClassWithDebugDisplay3", VariablesReference = 11 },
-            new() { Name = "_myClassWithGeneric", EvaluateName = "this._myClassWithGeneric", Value = "{DebuggableConsoleApp.MyClassWithGeneric<int>}", Type = "DebuggableConsoleApp.MyClassWithGeneric<int>", VariablesReference = 12 },
+            new() { Name = "_myClassWithGeneric", EvaluateName = "this._myClassWithGeneric", Value = "{MyClassWithGeneric<int>}", Type = "DebuggableConsoleApp.MyClassWithGeneric<int>", VariablesReference = 12 },
             new() { Name = "_intDictionary", EvaluateName = "this._intDictionary", Value = "Count = 3", Type = "System.Collections.Generic.Dictionary<int, int>", VariablesReference = 13 },
             new() { Name = "FieldFromBase", EvaluateName = "this.FieldFromBase", Value = "42", Type = "int" },
             new() { Name = "PropertyFromBase", EvaluateName = "this.PropertyFromBase", Value = "84", Type = "int" },
-            new() { Name = "_doubler", EvaluateName = "this._doubler", Value = "{System.Func<int, int>}", Type = "System.Func<int, int>", VariablesReference = 16 },
+            new() { Name = "_doubler", EvaluateName = "this._doubler", Value = "{Func<int, int>}", Type = "System.Func<int, int>", VariablesReference = 16 },
             new() { Name = "Static members", Value = "", Type = "", VariablesReference = 19, PresentationHint = new DapPresentationHint(PresentationHintKinds.Class)},
         ];
         List<DapVariable>? thisInstanceVariables = await debugProtocolHost.VariablesAsync(variablesReference);
@@ -121,8 +121,8 @@ file static class TestExtensions
         [
             new() { Name = "_counter", EvaluateName = "DebuggableConsoleApp.MyClass._counter", Value = "1", Type = "int" },
             new() { Name = "IntStaticProperty", EvaluateName = "DebuggableConsoleApp.MyClass.IntStaticProperty", Value = "10", Type = "int" },
-            new() { Name = "StaticClassProperty", EvaluateName = "DebuggableConsoleApp.MyClass.StaticClassProperty", Value = "{DebuggableConsoleApp.MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 25 },
-            new() { Name = "_staticClassField", EvaluateName = "DebuggableConsoleApp.MyClass._staticClassField", Value = "{DebuggableConsoleApp.MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 20 },
+            new() { Name = "StaticClassProperty", EvaluateName = "DebuggableConsoleApp.MyClass.StaticClassProperty", Value = "{MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 25 },
+            new() { Name = "_staticClassField", EvaluateName = "DebuggableConsoleApp.MyClass._staticClassField", Value = "{MyClass2}", Type = "DebuggableConsoleApp.MyClass2", VariablesReference = 20 },
             new() { Name = "_staticIntList", EvaluateName = "DebuggableConsoleApp.MyClass._staticIntList", Value = "Count = 4", Type = "System.Collections.Generic.List<int>", VariablesReference = 21 },
             new() { Name = "_fieldDictionary", EvaluateName = "DebuggableConsoleApp.MyClass._fieldDictionary", Value = "Count = 0", Type = "System.Collections.Generic.Dictionary<DebuggableConsoleApp.MyClass2, DebuggableConsoleApp.MyClass>", VariablesReference = 22 },
             new() { Name = "_utcNow", EvaluateName = "DebuggableConsoleApp.MyClass._utcNow", Value = expectedDateTime, Type = "System.DateTime", VariablesReference = 23 },
@@ -198,8 +198,8 @@ file static class TestExtensions
             new() { Name = "IntField", EvaluateName = "this._classField.IntField", Value = "6", Type = "int" },
             new() { Name = "IntProperty", EvaluateName = "this._classField.IntProperty", Value = "6", Type = "int" },
             new() { Name = "MyProperty", EvaluateName = "this._classField.MyProperty", Value = "\"Hello\"", Type = "string" },
-            new() { Name = "NestedClassProperty", EvaluateName = "this._classField.NestedClassProperty", Value = "{DebuggableConsoleApp.MyClassContainingAnotherClass.MyNestedClass}", Type = "DebuggableConsoleApp.MyClassContainingAnotherClass.MyNestedClass", VariablesReference = 34 },
-            new() { Name = "NestedGenericClassProperty", EvaluateName = "this._classField.NestedGenericClassProperty", Value = "{DebuggableConsoleApp.MyGenericClassContainingAnotherGenericClass<string, int>.MyNestedGenericClass<long, float>}", Type = "DebuggableConsoleApp.MyGenericClassContainingAnotherGenericClass<string, int>.MyNestedGenericClass<long, float>", VariablesReference = 35 },
+            new() { Name = "NestedClassProperty", EvaluateName = "this._classField.NestedClassProperty", Value = "{MyNestedClass}", Type = "DebuggableConsoleApp.MyClassContainingAnotherClass.MyNestedClass", VariablesReference = 34 },
+            new() { Name = "NestedGenericClassProperty", EvaluateName = "this._classField.NestedGenericClassProperty", Value = "{MyGenericClassContainingAnotherGenericClass<string, int>.MyNestedGenericClass<long, float>}", Type = "DebuggableConsoleApp.MyGenericClassContainingAnotherGenericClass<string, int>.MyNestedGenericClass<long, float>", VariablesReference = 35 },
         ];
         List<DapVariable>? classWithNestedClassFieldVariables = await debugProtocolHost.VariablesAsync(variablesReference);
         classWithNestedClassFieldVariables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);

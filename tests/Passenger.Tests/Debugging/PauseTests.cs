@@ -58,7 +58,7 @@ public class PauseTests(ITestOutputHelper testOutputHelper)
         ScopesResponse scopes = await host.ScopesAsync(main.Id);
         List<DapVariable> locals = await host.VariablesAsync(scopes.Scopes.Single().VariablesReference);
         DapVariable nap = Assert.Single(locals, v => v.Name == "nap");
-        Assert.True(nap.Value is "00:00:00.0200000" or "{System.TimeSpan}" && nap.PresentationHint?.Attributes?.Contains(DapAttributes.FailedEvaluation) != true,
+        Assert.True(nap.Value is "00:00:00.0200000" or "{TimeSpan}" && nap.PresentationHint?.Attributes?.Contains(DapAttributes.FailedEvaluation) != true,
             $"A TimeSpan read where the pause caught its thread shows as {nap.Value}");
         List<DapVariable> fields = await host.VariablesAsync(nap.VariablesReference);
         Assert.Equal("200000", Assert.Single(fields, f => f.Name == "_ticks").Value);

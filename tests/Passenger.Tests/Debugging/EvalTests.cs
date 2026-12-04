@@ -49,14 +49,14 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
 
         List<DapVariable> expectedVariables =
         [
-            new() {Name = "this", Value = "{DebuggableConsoleApp.MyClass}", Type = "DebuggableConsoleApp.MyClass", EvaluateName = "this", VariablesReference = 3 },
+            new() {Name = "this", Value = "{MyClass}", Type = "DebuggableConsoleApp.MyClass", EvaluateName = "this", VariablesReference = 3 },
             new() {Name = "myParam", Value = "13", Type = "long", EvaluateName = "myParam" },
             new() {Name = "myIntParam", Value = "6", Type = "int", EvaluateName = "myIntParam" },
             new() {Name = "myInt", Value = "4", Type = "int", EvaluateName = "myInt" },
             new() {Name = "enumVar", Value = "SecondValue", Type = "DebuggableConsoleApp.MyEnum", EvaluateName = "enumVar" },
             new() {Name = "enumWithFlagsVar", Value = "FlagValue1 | FlagValue3", Type = "DebuggableConsoleApp.MyEnumWithFlags", EvaluateName = "enumWithFlagsVar" },
             new() {Name = "nullableInt", Value = "null", Type = "int?", EvaluateName = "nullableInt" },
-            new() {Name = "structVar", Value = "{DebuggableConsoleApp.MyStruct}", Type = "DebuggableConsoleApp.MyStruct", EvaluateName = "structVar", VariablesReference = 4 },
+            new() {Name = "structVar", Value = "{MyStruct}", Type = "DebuggableConsoleApp.MyStruct", EvaluateName = "structVar", VariablesReference = 4 },
             new() {Name = "nullableIntWithVal", Value = "4", Type = "int?", EvaluateName = "nullableIntWithVal" },
             new() {Name = "nullableRefType", Value = "null", Type = "DebuggableConsoleApp.MyClass", EvaluateName = "nullableRefType" },
             new() {Name = "anotherVar", Value = "\"asdf\"", Type = "string", EvaluateName = "anotherVar" },
@@ -157,7 +157,7 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         EvaluateResponse? evaluateResponse38 = await debugProtocolHost.EvaluateAsync(stackFrameId, "Namespace1.AnotherClass.IntStaticProperty");
         Assert.Equal("17", evaluateResponse38.Result);
         EvaluateResponse? evaluateResponse39 = await debugProtocolHost.EvaluateAsync(stackFrameId, "ClassProperty");
-        Assert.Equal("{DebuggableConsoleApp.MyClass2}", evaluateResponse39.Result);
+        Assert.Equal("{MyClass2}", evaluateResponse39.Result);
         Assert.True(evaluateResponse39.VariablesReference > 0);
         List<DapVariable>? variablesResponse39 = await debugProtocolHost.VariablesAsync(evaluateResponse39.VariablesReference);
         Assert.Equal(3, variablesResponse39.Count);
@@ -392,7 +392,7 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         EvaluateResponse? structFieldReadAfterWriteResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar.Id");
         Assert.Equal("6", structFieldReadAfterWriteResponse.Result);
         EvaluateResponse? structAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar = default(MyStruct)");
-        Assert.Equal("{DebuggableConsoleApp.MyStruct}", structAssignmentResponse.Result);
+        Assert.Equal("{MyStruct}", structAssignmentResponse.Result);
         EvaluateResponse? structFieldReadAfterAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar.Id");
         Assert.Equal("0", structFieldReadAfterAssignmentResponse.Result);
 
@@ -400,25 +400,25 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         EvaluateResponse? structResetIdResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar.Id = 5");
         Assert.Equal("5", structResetIdResponse.Result);
         EvaluateResponse? structToFieldAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "_structField = structVar");
-        Assert.Equal("{DebuggableConsoleApp.MyStruct}", structToFieldAssignmentResponse.Result);
+        Assert.Equal("{MyStruct}", structToFieldAssignmentResponse.Result);
         EvaluateResponse? structFieldValueReadBackResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "_structField.Id");
         Assert.Equal("5", structFieldValueReadBackResponse.Result);
 
         // stobj: struct value copied out of a field back into a local
         EvaluateResponse? structFromFieldAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar = _structField");
-        Assert.Equal("{DebuggableConsoleApp.MyStruct}", structFromFieldAssignmentResponse.Result);
+        Assert.Equal("{MyStruct}", structFromFieldAssignmentResponse.Result);
         EvaluateResponse? structLocalValueAfterFieldCopyResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar.Id");
         Assert.Equal("5", structLocalValueAfterFieldCopyResponse.Result);
 
         // ldobj: struct value loaded through a ref-return (call + ldobj + stloc)
         EvaluateResponse? structViaRefReturnResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar = GetStructByRef()");
-        Assert.Equal("{DebuggableConsoleApp.MyStruct}", structViaRefReturnResponse.Result);
+        Assert.Equal("{MyStruct}", structViaRefReturnResponse.Result);
         EvaluateResponse? structIdViaRefReturnResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "structVar.Id");
         Assert.Equal("5", structIdViaRefReturnResponse.Result);
 
         // stobj: struct value stored through a ref-return (call + ldloc + stobj)
         EvaluateResponse? structStoreViaRefReturnResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "GetStructByRef() = structVar");
-        Assert.Equal("{DebuggableConsoleApp.MyStruct}", structStoreViaRefReturnResponse.Result);
+        Assert.Equal("{MyStruct}", structStoreViaRefReturnResponse.Result);
         EvaluateResponse? structFieldIdAfterRefStoreResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "GetStructByRef().Id");
         Assert.Equal("5", structFieldIdAfterRefStoreResponse.Result);
 
@@ -464,7 +464,7 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         Assert.Equal("true", stringAliasIdentityResponse.Result);
 
         EvaluateResponse? referenceObjectAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "nullableRefType = new MyClass()");
-        Assert.Equal("{DebuggableConsoleApp.MyClass}", referenceObjectAssignmentResponse.Result);
+        Assert.Equal("{MyClass}", referenceObjectAssignmentResponse.Result);
         EvaluateResponse? referenceObjectNotNullResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "nullableRefType == null");
         Assert.Equal("false", referenceObjectNotNullResponse.Result);
         EvaluateResponse? referenceNullAssignmentResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "nullableRefType = null");
