@@ -335,11 +335,15 @@
     <Style Selector="Border.sideTabs TextBlock.tabName">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <!-- A place's titled tool window tabs along its foot, on the window's own ground, so they read as its and the seam
-         below parts them from the window under it. -->
+    <!-- A place's titled tool window tabs along its foot, on the frame's ground, the open one on its window's, and a band
+         of the frame under them parting them from the window below. -->
     <Style Selector="Border.tabStrip.toolTabStrip">
-        <Setter Property="Padding" Value="4,0,0,0" />
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+    </Style>
+    <Style Selector="Border.toolFootBand">
+        <Setter Property="Height" Value="{x:Static app:Gaps.Tight}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
     </Style>
     <!-- Under titled tabs, the hidden tool windows' tabs along the frame's edge, on the frame as a stripe stands; their
          tabs' own styles follow the editor tab's, which they narrow. -->
@@ -1085,21 +1089,19 @@
     <Style Selector="Border.tab.active.elsewhere TextBlock.tabName">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
-    <!-- A tool window's titled tab, open: on its window's ground as its strip is, its name in the text's colour, the
-         chosen mark along its top, toward the window it names. A tool window's tab takes no editor tab's shadow, which a
-         theme may draw as a line along one edge, a second mark on another side. -->
-    <Style Selector="Border.toolTabStrip Border.tab.active">
-        <Setter Property="Background" Value="Transparent" />
+    <!-- A tool window's titled tab, open, at a place's foot or along the edge: on its window's ground, joined to the window
+         with no line between, its name in the text's colour, the chosen mark along its foot (down a side, at its start). A
+         tool window's tab takes no editor tab's shadow, which a theme may draw as a line along one edge, a second mark on
+         another side. -->
+    <Style Selector="Border.toolTabStrip Border.tab.active, Border.edgeTabs Border.tab.active">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
         <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
     </Style>
-    <Style Selector="Border.toolTabStrip Border.tab.active:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
+    <Style Selector="Border.toolTabStrip Border.tab.active:pointerover, Border.edgeTabs Border.tab.active:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
     </Style>
-    <Style Selector="Border.toolTabStrip Border.tab.active TextBlock.tabName">
+    <Style Selector="Border.toolTabStrip Border.tab.active TextBlock.tabName, Border.edgeTabs Border.tab.active TextBlock.tabName">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
-    </Style>
-    <Style Selector="Border.toolTabStrip Border.tab > Panel > app|ChosenMark">
-        <Setter Property="Side" Value="Top" />
     </Style>
     <!-- A hidden tool window's tab along the frame's edge: apart from the next, its words clear of its ends and of the
          chosen mark, which stands at its start down a side as a stripe button's does, under it across the foot. -->
@@ -1109,9 +1111,6 @@
     </Style>
     <Style Selector="Border.edgeTabsDown Border.tab">
         <Setter Property="Padding" Value="0,8" />
-    </Style>
-    <Style Selector="Border.edgeTabs Border.tab.active">
-        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
     </Style>
     <Style Selector="Border.edgeTabsDown Border.tab > Panel > app|ChosenMark">
         <Setter Property="Side" Value="Left" />

@@ -201,6 +201,10 @@ internal sealed class ToolPane : DockPanel
                 : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
         };
         tabStrip.Styles.Add(TurnedOver(tabStrip));
+        // A band of the frame under the tabs parts them from the window below.
+        Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
+        band.Bind(IsVisibleProperty, tabStrip.GetObservable(IsVisibleProperty));
+        Children.Add(band);
         // A right click beside the tabs lists the side's closed windows.
         tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
         {
@@ -392,14 +396,15 @@ internal sealed class ToolPane : DockPanel
     public HiddenPlace? Beside { get; }
 
     /// <summary>The theme's tab turned over for a place's foot: the room and the corners it keeps at its top taken to its
-    /// foot, so a tab that rises from the editor below it hangs here from the window above it.</summary>
+    /// foot, and none at its top, so a tab that rises from the editor below it hangs here from the window above it, the
+    /// open one joined to it.</summary>
     private static Style TurnedOver(Border strip)
     {
         Style tab = new(x => x.OfType<Border>().Class(StyleClasses.Tab));
         tab.Setters.Add(new Setter(MarginProperty, strip.GetResourceObservable(TokenKeys.TabMargin,
-            margin => margin is Thickness given ? new Thickness(given.Left, given.Bottom, given.Right, given.Top) : margin).ToBinding()));
+            margin => margin is Thickness given ? new Thickness(given.Left, 0, given.Right, given.Top) : margin).ToBinding()));
         tab.Setters.Add(new Setter(Border.CornerRadiusProperty, strip.GetResourceObservable(TokenKeys.TabRadius,
-            radius => radius is CornerRadius given ? new CornerRadius(given.BottomLeft, given.BottomRight, given.TopRight, given.TopLeft) : radius).ToBinding()));
+            radius => radius is CornerRadius given ? new CornerRadius(0, 0, given.TopRight, given.TopLeft) : radius).ToBinding()));
         return tab;
     }
 

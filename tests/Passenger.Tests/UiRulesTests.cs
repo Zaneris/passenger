@@ -494,7 +494,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Every_choice_shows_the_chosen_mark_beside_its_ground_and_none_is_drawn_by_a_ground_of_its_own() => Cases.All(
         ("Every chosen row tab stripe button and toolbar toggle shows the chosen mark beside its ground and nothing else does", Every_chosen_row_tab_stripe_button_and_toolbar_toggle_shows_the_chosen_mark_beside_its_ground_and_nothing_else_does),
-        ("A places titled tabs stand on its own ground marked toward it and an edge tabs mark stands beside its words", A_places_titled_tabs_stand_on_its_own_ground_marked_toward_it_and_an_edge_tabs_mark_stands_beside_its_words),
+        ("A places open titled tab joins its window marked along its foot and an edge tabs mark stands beside its words", A_places_open_titled_tab_joins_its_window_marked_along_its_foot_and_an_edge_tabs_mark_stands_beside_its_words),
         ("No list or tab draws its choice by a ground of its own", No_list_or_tab_draws_its_choice_by_a_ground_of_its_own));
 
     /// <summary>Every choice the window shows (a list's or a tree's chosen row, the open editor tab, a tool window's open
@@ -533,11 +533,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
-    /// <summary>Under titled tabs, under each look and every carried one, dark and light: a place's tabs stand on its window's
-    /// own ground, hanging from it as the theme's tab rises from the editor, with nothing but the seam between them and the
-    /// window below, the open one marked along its top, toward the window it names; an open edge tab is marked along its
-    /// start down a side, as a stripe button is, and under it across the foot; no mark lies over its words or icon.</summary>
-    private void A_places_titled_tabs_stand_on_its_own_ground_marked_toward_it_and_an_edge_tabs_mark_stands_beside_its_words()
+    /// <summary>Under titled tabs, under each look and every carried one, dark and light: a place's tabs stand on the frame's
+    /// ground under its window, a band of the frame under them before the window below, the open one on the window's ground
+    /// joined to it and marked along its foot; an open edge tab is marked along its start down a side, as a stripe button
+    /// is, and under it across the foot; no mark lies over its words or icon.</summary>
+    private void A_places_open_titled_tab_joins_its_window_marked_along_its_foot_and_an_edge_tabs_mark_stands_beside_its_words()
     {
         MainWindow window = Open(1200, 800);
         try
@@ -582,30 +582,32 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
-    /// <summary>The Explorer's place's tabs on the Explorer's own ground, no line between them and it, the seam alone between
-    /// them and Build below, and its open tab hanging from it with the room the theme's tab keeps at its foot.</summary>
+    /// <summary>The Explorer's place's tabs on the frame's ground, meeting the Explorer beside the tabs with no line between,
+    /// a band of the frame under them right above Build, and its open tab on the Explorer's own ground at the strip's top,
+    /// joined to it with no line or room between.</summary>
     private static void FootTabsJoined(MainWindow window, ThemeVariant variant)
     {
         Control pane = Pane(window.ExplorerView);
         Border strip = pane.GetVisualChildren().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.ToolTabStrip));
+        Border band = pane.GetVisualChildren().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.ToolFootBand));
         Border open = strip.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.Tab) && b.Classes.Contains(StyleClasses.Active));
         Rect at = Placed(window, strip);
+        Rect foot = Placed(window, band);
+        Rect tab = Placed(window, open);
         Point clear = new(at.Right - 12, at.Top);
         Rect[] panes = [.. window.DockHost.GetVisualDescendants().OfType<Control>().Where(c => c != pane && c.IsEffectivelyVisible && c.Classes.Contains(StyleClasses.ToolPane))
             .Select(c => Placed(window, c))];
-        Rect[] below = [.. panes.Where(p => Math.Abs(p.Top - at.Bottom) <= 2 && p.Left <= clear.X && p.Right >= clear.X)];
-        Assert.True(strip.IsEffectivelyVisible && below.Length == 1, $"{variant}: the Explorer's place shows {(strip.IsEffectivelyVisible ? "" : "no ")}tabs at its foot at {at}, "
+        Rect[] below = [.. panes.Where(p => Math.Abs(p.Top - foot.Bottom) <= 2 && p.Left <= clear.X && p.Right >= clear.X)];
+        Assert.True(strip.IsEffectivelyVisible && band.IsEffectivelyVisible && Math.Abs(foot.Top - at.Bottom) < 0.5 && below.Length == 1,
+            $"{variant}: the Explorer's place shows {(strip.IsEffectivelyVisible ? "" : "no ")}tabs at its foot at {at}, the band under them at {foot}, "
             + $"with {below.Length} windows right below them, the other windows at {string.Join("; ", panes)}");
         Color panel = Brush(window, TokenKeys.Panel);
         using (Picture picture = new(window))
         {
-            picture.Meets("the Explorer and its place's tabs", clear, across: false, panel, panel);
-            picture.Seam("the Explorer's place's tabs and Build below them", clear.WithY(at.Bottom), panel, Brush(window, TokenKeys.Divider));
+            picture.Meets("the Explorer and its place's tabs", clear, across: false, panel, Brush(window, TokenKeys.Frame));
+            picture.Meets("the Explorer and its open tab", new Point(tab.Left + 4, at.Top), across: false, panel, panel);
         }
-        Thickness theme = window.TryFindResource(TokenKeys.TabMargin, window.ActualThemeVariant, out object? margin) && margin is Thickness given ? given : default;
-        double hangs = Placed(window, open).Top - at.Top;
-        Assert.True(Math.Abs(hangs - theme.Bottom) < 0.5, $"{variant}: the Explorer's open tab stands {hangs} below the top of its strip, where the theme's tab, "
-            + $"turned over, hangs {theme.Bottom} from the window it names");
+        Assert.True(Math.Abs(tab.Top - at.Top) < 0.5, $"{variant}: the Explorer's open tab stands {tab.Top - at.Top} below the top of its strip, where it meets the window it names");
     }
 
     /// <summary>A toolbar's toggle shown in the window, by the name a screen reader says for it.</summary>
@@ -644,7 +646,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 ToggleButton toggle when toggle.Classes.Contains(StyleClasses.Tool) || toggle.Classes.Contains(StyleClasses.Outcome) => ("toolbar toggle", toggle.IsChecked == true, Dock.Bottom),
                 Border tab when tab.Classes.Contains(StyleClasses.Tab) => TabsOf(tab) switch
                 {
-                    { } tabs when tabs.Classes.Contains(StyleClasses.ToolTabStrip) => ("titled tab", tab.Classes.Contains(StyleClasses.Active), Dock.Top),
+                    { } tabs when tabs.Classes.Contains(StyleClasses.ToolTabStrip) => ("titled tab", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),
                     { } tabs when tabs.Classes.Contains(StyleClasses.EdgeTabsDown) => ("edge tab down a side", tab.Classes.Contains(StyleClasses.Active), Dock.Left),
                     { } tabs when tabs.Classes.Contains(StyleClasses.EdgeTabs) => ("edge tab across the foot", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),
                     _ => ("editor tab", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),

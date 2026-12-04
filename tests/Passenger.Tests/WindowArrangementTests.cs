@@ -681,10 +681,11 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
-    /// <summary>Cubicle names the Explorer and Commit at its right top place's foot and Build, Run, Debug, Unit Tests, Terminal
-    /// and Find at its bottom left's, its other windows closed: one chosen from a right click beside the right place's tabs,
-    /// which lists its side's closed windows, and one opened by its action each join their foot, one closed by its × leaves
-    /// it, and Restore Default Layout names the theme's alone again.</summary>
+    /// <summary>Cubicle names Explorer and Commit at its right top foot, Build, Run, Debug, Unit Tests, Terminal and Find at
+    /// its bottom left's, the open tab on its window's ground at the strip's top, the strip and a band under it the frame's,
+    /// its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the side's closed
+    /// windows, and one opened by its action join their foot, one closed by its × leaves it, and Restore Default Layout names
+    /// the theme's alone again.</summary>
     private void Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close()
     {
         MainWindow window = Open();
@@ -700,6 +701,17 @@ public sealed class WindowArrangementTests : IDisposable
                 + $"where it names {string.Join(", ", named)} and {string.Join(", ", bottom)}");
 
             Border strip = FootStrip(window, ToolWindowIds.Explorer);
+            Border open = FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Explorer);
+            Border band = strip.FindAncestorOfType<DockPanel>()!.Children.OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.ToolFootBand));
+            ChosenMark mark = open.GetVisualDescendants().OfType<ChosenMark>().Single();
+            Assert.True(Ground(open) == Token(window, TokenKeys.Panel) && Ground(strip) == Token(window, TokenKeys.Frame) && Ground(band) == Token(window, TokenKeys.Frame)
+                && Ground(FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Commit)) != Token(window, TokenKeys.Panel)
+                && Math.Abs(Placed(window, open).Top - Placed(window, strip).Top) < 0.5 && band.IsEffectivelyVisible && Math.Abs(Placed(window, band).Top - Placed(window, strip).Bottom) < 0.5
+                && mark is { IsEffectivelyVisible: true, Side: Dock.Bottom },
+                $"The Explorer's open tab at its foot stands on {Ground(open)} at {Placed(window, open)} in a strip on {Ground(strip)} at {Placed(window, strip)}, the band under it "
+                + $"{(band.IsEffectivelyVisible ? $"at {Placed(window, band)}" : "hidden")}, its mark {(mark.IsEffectivelyVisible ? mark.Side.ToString() : "hidden")}, "
+                + $"where the window's ground is {Token(window, TokenKeys.Panel)} and the frame's {Token(window, TokenKeys.Frame)}");
+
             Ui.RightClick(strip, new Point(strip.Bounds.Width - 4, strip.Bounds.Height / 2));
             string[] closed = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: true, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Title.English)];
             MenuItem[] listed = [.. (dock.ClosedMenu?.Items.OfType<MenuItem>() ?? []).Take(closed.Length)];
@@ -736,6 +748,12 @@ public sealed class WindowArrangementTests : IDisposable
     private static string[] Footed(MainWindow window, ToolAnchor place) =>
         [.. FootStrip(window, window.DockHost.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked } && w.Anchor == place).Id).GetVisualDescendants().OfType<Border>()
             .Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string id && window.DockHost[id].Anchor == place).Select(t => (string)t.Tag!)];
+
+    /// <summary>The colour a Border is drawn on, none where it is clear.</summary>
+    private static Color? Ground(Border border) => border.Background is ISolidColorBrush { Color.A: > 0 } brush ? brush.Color : null;
+
+    /// <summary>A token's colour in the window's theme as it stands.</summary>
+    private static Color? Token(MainWindow window, string key) => window.TryFindResource(key, window.ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : null;
 
     /// <summary>A pane's × shown in the header naming a window; null for none.</summary>
     private static Button? CloseButton(MainWindow window, string title) =>
@@ -833,7 +851,7 @@ public sealed class WindowArrangementTests : IDisposable
             Border? problems = FootStrip(window, ToolWindowIds.Build).GetVisualDescendants().OfType<Border>().FirstOrDefault(t => Equals(t.Tag, ToolWindowIds.Problems) && Seen(t) is not null);
             Rect strip = Placed(window, FootStrip(window, ToolWindowIds.Build));
             Assert.True(problems is not null && EdgeTab(window, ToolWindowIds.Problems) is null && Math.Abs(Placed(window, problems).Right - strip.Right) < 40
-                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && strip.Bottom >= frame.Bottom - 1,
+                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - 1,
                 $"Problems hidden is named {(problems is null ? "nowhere at Build's foot" : $"at {Placed(window, problems)} in Build's foot at {strip}")}, "
                 + $"along the frame's edge {EdgeTab(window, ToolWindowIds.Problems) is not null}, Build's view ending at {Placed(window, dock[ToolWindowIds.Build].Content).Bottom} where it ended at {build.Bottom}");
             Ui.Click(problems!);
