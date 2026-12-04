@@ -1996,6 +1996,10 @@
     <value>Default</value>
     <comment>Where a node's property comes from, in a scene's Properties: Godot's default for its class.</comment>
   </data>
+  <data name="SceneSetsNothing" xml:space="preserve">
+    <value>The scene writes no line for it: there is nothing to reset</value>
+    <comment>Reset greyed in a row's menu of a scene's Properties, saying why: the scene sets nothing of the property (its value is Godot's default, or a scene's it is instanced from).</comment>
+  </data>
   <data name="CannotExport" xml:space="preserve">
     <value>It cannot be exported: {why}</value>
     <comment>Why a Godot project's export cannot run: no Godot runs it, or the one found cannot; {why} why.</comment>

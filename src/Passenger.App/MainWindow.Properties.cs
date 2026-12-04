@@ -24,11 +24,15 @@ public partial class MainWindow
     public PropertiesView PropertiesWindow => (PropertiesView)Dock[ToolWindowIds.Properties].Content;
 
     /// <summary>A design's list of properties shown in the Properties window, which shows itself beside the design the first
-    /// time one is.</summary>
-    private void ShowProperties(Control list)
+    /// time one is; a list the person only looks at (<paramref name="offer"/> false: a bare preview's) waits for the window to
+    /// be shown.</summary>
+    private void ShowProperties(Control list, bool offer = true)
     {
         PropertiesWindow.Show(list);
-        Dock.Offer(ToolWindowIds.Properties);
+        if (offer)
+        {
+            Dock.Offer(ToolWindowIds.Properties);
+        }
     }
 
     /// <summary>A design's list of properties let go of where the Properties window shows it.</summary>

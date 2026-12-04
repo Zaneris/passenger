@@ -106,6 +106,7 @@ public partial class MainWindow
             }
         }
         FollowPreviews();
+        FollowXamlValues();
     }
 
     /// <summary>Each editor group shows the preview of its XAML file while previews are on, and none otherwise; a Markdown

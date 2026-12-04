@@ -30,7 +30,7 @@ public sealed class FormDesignPane : DockPanel
     private static readonly (double X, double Y)[] Places = [(0, 0), (0.5, 0), (1, 0), (1, 0.5), (1, 1), (0.5, 1), (0, 1), (0, 0.5)];
 
     private readonly FormDesign design;
-    private readonly TextBlock status;
+    private readonly DesignHeader header;
     private readonly Banner notes = Banner.Wrapping(error: true);
     private readonly Image image;
     private readonly Canvas marks;
@@ -55,27 +55,7 @@ public sealed class FormDesignPane : DockPanel
         this.design = design;
         Focusable = true;
         ShownWords.Set(this, AutomationProperties.NameProperty, FormWords.DesignOf(Words.Verbatim(design.Files.Class[(design.Files.Class.LastIndexOf('.') + 1)..])));
-        status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel windows = new()
-        {
-            [DockProperty] = Dock.Right,
-            Orientation = Orientation.Horizontal,
-            Children =
-            {
-                ToolButtons.Of(AppActions.ShowToolbox, IconKeys.FormsApp, ToolWindowTitles.Toolbox, request),
-                ToolButtons.Of(AppActions.ShowProperties, IconKeys.Properties, ToolWindowTitles.Properties, request),
-            },
-        };
-        Border header = ToolWindows.ToolBars.OverEditor(new DockPanel
-        {
-            Margin = new Thickness(ListRow.TextStart, 0),
-            Children =
-            {
-                windows,
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = FormWords.Design, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
-                status,
-            },
-        });
+        header = new DesignHeader(FormWords.Design, [AppActions.ShowToolbox, AppActions.ShowProperties], request);
         image = new Image { Stretch = Stretch.Fill };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
         outline = new ElementOutline();
@@ -107,13 +87,13 @@ public sealed class FormDesignPane : DockPanel
                 DefaultEventRequested?.Invoke(this, box);
             }
         };
-        SetDock(header, Dock.Top);
+        SetDock(header.Bar, Dock.Top);
         SetDock(notes, Dock.Top);
         Border trayed = new() { Child = tray, BorderThickness = Hairlines.Above, Padding = new Thickness(Gaps.Normal, Gaps.Small) };
         trayed.Bind(Border.BorderBrushProperty, trayed.GetResourceObservable(TokenKeys.Divider));
         trayed.Bind(IsVisibleProperty, tray.GetObservable(IsVisibleProperty));
         SetDock(trayed, Dock.Bottom);
-        Children.Add(header);
+        Children.Add(header.Bar);
         Children.Add(notes);
         Children.Add(trayed);
         Children.Add(view);
@@ -481,8 +461,7 @@ public sealed class FormDesignPane : DockPanel
     private void Show()
     {
         Bitmap? frame = design.Frame;
-        // Said once: over the drawing while there is one, else in its place alone.
-        ShownWords.Set(status, TextBlock.TextProperty, frame is null ? null : design.Status);
+        header.Say(design.Status, drawn: frame is not null);
         image.Source = frame;
         image.Width = frame?.PixelSize.Width ?? 0;
         image.Height = frame?.PixelSize.Height ?? 0;

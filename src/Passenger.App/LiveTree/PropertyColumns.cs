@@ -8,7 +8,8 @@ namespace Passenger.App.LiveTree;
 /// <summary>A property list's name column, one width for every row of the list (<see cref="PropertyRow.Columns"/>): as wide
 /// as its widest name, with what stands before it (<see cref="Fit"/>), so every name shows whole, but never so wide that a
 /// value beside it has less than <see cref="ValueLeast"/>; a row whose name is wider than that puts its value under its
-/// name rather than cut the name (<see cref="PropertyRow.Stacked"/>). Measured again as the list's width changes.</summary>
+/// name rather than cut the name (<see cref="PropertyRow.Stacked"/>). Measured in the list's own font, again as it changes
+/// (the list joining the window, a new font or size), and fitted again as the list's width changes.</summary>
 public sealed class PropertyColumns
 {
     /// <summary>The least a value beside its name is given: a short value's words, or a list of choices' box showing a word.</summary>
@@ -17,13 +18,21 @@ public sealed class PropertyColumns
     private readonly Control list;
     private readonly Dictionary<string, double> measured = new(StringComparer.Ordinal);
     private (FontFamily? Family, double Size) font;
+    private IReadOnlyList<(string Name, double Before)> names = [];
     private double widest;
 
-    /// <summary>The columns of the rows <paramref name="list"/> shows, followed as it is resized.</summary>
+    /// <summary>The columns of the rows <paramref name="list"/> shows, followed as it is resized and as its font changes.</summary>
     public PropertyColumns(Control list)
     {
         this.list = list;
         list.SizeChanged += (_, _) => Follow();
+        list.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextElement.FontFamilyProperty || e.Property == TextElement.FontSizeProperty)
+            {
+                InFont();
+            }
+        };
     }
 
     /// <summary>The name column's width, its margin after the name with it; 0 until the list's names were fitted.</summary>
@@ -35,29 +44,66 @@ public sealed class PropertyColumns
     /// <summary>The list's names now, each with the width of what stands before it in its row (an indent, a chevron).</summary>
     public void Fit(IEnumerable<(string Name, double Before)> names)
     {
-        widest = 0;
-        foreach ((string name, double before) in names)
-        {
-            widest = Math.Max(widest, Needs(name, before));
-        }
+        this.names = [.. names];
+        TakeFont();
+        Widen();
         Follow();
     }
 
-    /// <summary>The width a name's column needs to show it whole: what stands before it, its words drawn as strong ones (the
-    /// widest weight a name takes), and the margin after it.</summary>
+    /// <summary>The width a name's column needs to show it whole, in the list's font as it is now: what stands before it, its
+    /// words drawn as strong ones (the widest weight a name takes), and the margin after it.</summary>
     public double Needs(string name, double before)
     {
-        FontFamily family = TextElement.GetFontFamily(list);
-        double size = TextElement.GetFontSize(list);
-        if ((family, size) != font)
+        InFont();
+        return Measured(name, before);
+    }
+
+    /// <summary>The list's font as it is now: one other than the names were measured in has them measured again, and every
+    /// row laid out again by them, however wide the column stays, as a name may now be wider or narrower than it.</summary>
+    private void InFont()
+    {
+        if (!TakeFont())
         {
-            font = (family, size);
-            measured.Clear();
+            return;
         }
+        Widen();
+        double was = NameColumn;
+        Follow();
+        if (NameColumn == was)
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Takes the list's font as it is now, forgetting what was measured in another; false where it is the same.</summary>
+    private bool TakeFont()
+    {
+        (FontFamily, double) now = (TextElement.GetFontFamily(list), TextElement.GetFontSize(list));
+        if (now == font)
+        {
+            return false;
+        }
+        font = now;
+        measured.Clear();
+        return true;
+    }
+
+    /// <summary>The widest of the names the list shows, in the font taken last.</summary>
+    private void Widen()
+    {
+        widest = 0;
+        foreach ((string name, double before) in names)
+        {
+            widest = Math.Max(widest, Measured(name, before));
+        }
+    }
+
+    private double Measured(string name, double before)
+    {
         if (!measured.TryGetValue(name, out double width))
         {
-            Typeface face = new(family, FontStyle.Normal, FontWeight.SemiBold);
-            using TextLayout layout = new(name, face, size, null, letterSpacing: WindowTracking.At(size));
+            Typeface face = new(font.Family ?? FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
+            using TextLayout layout = new(name, face, font.Size, null, letterSpacing: WindowTracking.At(font.Size));
             width = Math.Ceiling(layout.WidthIncludingTrailingWhitespace);
             measured[name] = width;
         }

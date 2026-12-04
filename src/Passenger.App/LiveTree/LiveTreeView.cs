@@ -60,13 +60,12 @@ public sealed class LiveTreeView : DockPanel
     private readonly Banner banner = Banner.Wrapping();
     private readonly StackPanel heading;
     private readonly ToolTabs.Strip<LiveTreePage> tabs = new() { [DockPanel.DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Small, Gaps.Hair, Gaps.Small, Gaps.Tight) };
-    private readonly ListBox properties;
+    private readonly ListBox properties = new();
+    private readonly PropertyList<PropertyValue> listed;
     private readonly PropertyColumns columns;
 
     /// <summary>A breakpoint's dot before a property's name, across.</summary>
     private const double Dot = 8;
-    private readonly TextBox filter;
-    private readonly ToggleButton defaults;
     private readonly StackPanel styles;
     private readonly StackPanel layout;
     private readonly Panel pages;
@@ -171,51 +170,23 @@ public sealed class LiveTreeView : DockPanel
             tabs.Add(page, page.ToString());
         }
         tabs.Chosen += (_, page) => ShowPage(page);
-        filter = SearchBox.Of(LiveTreeWords.FilterProperties);
-        TypedText.Hear(filter, ShowProperties);
-        defaults = Segments.Toggle(LiveTreeWords.Defaults);
-        defaults[ShownWords.TipProperty] = LiveTreeWords.DefaultsTip;
-        defaults.Click += (_, _) => ShowProperties();
-        ToolFlow filterRow = ToolBars.Flow(filter, ToolFlow.Spring(), defaults);
-        filterRow[DockProperty] = Dock.Top;
-        properties = new ListBox
+        // A breakpoint's dot may stand before any name, so each is fitted with its room.
+        listed = new PropertyList<PropertyValue>(properties, value => value.Name, value => value.Source == ValueSources.Default, _ => Dot + Gaps.Small, value => new PropertyActs
         {
-            Classes = { StyleClasses.Tree },
-            ItemsSource = PropertyRows,
-        };
-        columns = new PropertyColumns(properties);
+            Value = value.Value,
+            GoToSource = value.Place is { } place ? () => GoToRequested?.Invoke(this, place) : null,
+            Edit = value.Place is null ? () => EditChosen(value) : null,
+            Break = new PropertyBreak(Watched?.Invoke(value) == true, () => BreakRequested?.Invoke(this, value), WhyNotBreak?.Invoke()),
+        }, titled: false);
+        columns = listed.Columns;
         ReusedRows.Use(properties, PropertyRow);
-        ListFilter.Over(filter, properties);
-        ListKeys.Act(properties, new ListActs
-        {
-            Open = () =>
-            {
-                if (properties.SelectedItem is PropertyValue { Place: { } place })
-                {
-                    GoToRequested?.Invoke(this, place);
-                }
-                else
-                {
-                    EditChosen();
-                }
-            },
-            Source = () =>
-            {
-                if (properties.SelectedItem is PropertyValue { Place: { } place })
-                {
-                    GoToRequested?.Invoke(this, place);
-                }
-            },
-            Edit = EditChosen,
-        });
-        ToolWindows.ListMenus.Attach(properties, PropertyMenu);
         styles = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Wide), Spacing = Gaps.Wide };
         layout = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Wide), Spacing = Gaps.Normal };
         pages = new Panel
         {
             Children =
             {
-                new DockPanel { Tag = LiveTreePage.Properties, Children = { filterRow, properties } },
+                new Panel { Tag = LiveTreePage.Properties, Children = { listed } },
                 new ScrollViewer { Tag = LiveTreePage.Styles, Content = styles },
                 new ScrollViewer { Tag = LiveTreePage.Layout, Content = layout },
             },
@@ -394,8 +365,6 @@ public sealed class LiveTreeView : DockPanel
         set
         {
             field = value;
-            // Every property of a game's node is its own: none is at a default for the toggle to hide.
-            defaults.IsVisible = !value;
             foreach (LiveTreePage page in tabs.Keys)
             {
                 tabs[page].IsVisible = Details is not null && (!value || page == LiveTreePage.Properties);
@@ -420,9 +389,9 @@ public sealed class LiveTreeView : DockPanel
     }
 
     /// <summary>The chosen property's value made a box to type in, unless one is being typed in already.</summary>
-    private void EditChosen()
+    private void EditChosen(PropertyValue value)
     {
-        if (editing is null && properties.SelectedItem is PropertyValue { Place: null } value)
+        if (editing is null)
         {
             Edit(value);
         }
@@ -459,7 +428,10 @@ public sealed class LiveTreeView : DockPanel
     public ListBox PropertyList => properties;
 
     /// <summary>The box the Properties page's rows are filtered by, by name.</summary>
-    public TextBox PropertyFilter => filter;
+    public TextBox PropertyFilter => listed.Filter;
+
+    /// <summary>The Properties page's list, with its filter, Defaults and menu.</summary>
+    public PropertyList<PropertyValue> Listed => listed;
 
     /// <summary>A property's row as the list shows it, while it does.</summary>
     public Control? PropertyRowOf(string name) =>
@@ -472,28 +444,6 @@ public sealed class LiveTreeView : DockPanel
         ShowProperties();
         PropertiesRefreshed?.Invoke();
         properties.SelectedItem = kept is null ? null : PropertyRows.FirstOrDefault(p => p.Name == kept.Name);
-    }
-
-    /// <summary>The menu of a property's row: Break When Value Changes (checked while it has one), and Go to Source where
-    /// its value is written.</summary>
-    private IReadOnlyList<Control> PropertyMenu()
-    {
-        if (properties.SelectedItem is not PropertyValue value)
-        {
-            return [];
-        }
-        Words? whyNot = WhyNotBreak?.Invoke();
-        MenuItem watch = ToolWindows.ListMenus.Toggle(BreakWhenValueChanges, Watched?.Invoke(value) == true, _ => BreakRequested?.Invoke(this, value), whyNot);
-        if (whyNot is null)
-        {
-            watch[ShownWords.TipProperty] = LiveTreeWords.BreakWhenValueChangesTip;
-        }
-        List<Control> items = [watch];
-        if (value.Place is { } place)
-        {
-            items.Add(ToolWindows.ListMenus.Source(() => GoToRequested?.Invoke(this, place)));
-        }
-        return items;
     }
 
     /// <summary>The properties' breakpoints changed: a row shows its dot anew, whether or not it is handed another property.</summary>
@@ -565,7 +515,7 @@ public sealed class LiveTreeView : DockPanel
     public ElementDetails? Details { get; private set; }
 
     /// <summary>The chosen control's properties as the Properties page lists them (filtered, defaults as chosen).</summary>
-    public ObservableCollection<PropertyValue> PropertyRows { get; } = [];
+    public ObservableCollection<PropertyValue> PropertyRows => listed.Rows;
 
     public LiveTreePage Page { get; private set; }
 
@@ -829,31 +779,7 @@ public sealed class LiveTreeView : DockPanel
     /// <summary>The chosen element's properties as the filter and Defaults choose them. The same properties in the same order
     /// keep their rows, only a changed value's row handed its new one, so a read again or a filter heard late never takes an
     /// editor from under a press, which would lose the click.</summary>
-    private void ShowProperties()
-    {
-        string typed = filter.Text?.Trim() ?? string.Empty;
-        bool all = defaults.IsChecked == true;
-        List<PropertyValue> shown = Details is null ? []
-            : [.. Details.Properties.Where(value => (all || value.Source != ValueSources.Default) && (typed.Length == 0 || value.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)))];
-        // A breakpoint's dot may stand before any name, so each is fitted with its room.
-        columns.Fit(shown.Select(value => (value.Name, Dot + Gaps.Small)));
-        if (shown.Count == PropertyRows.Count && shown.Zip(PropertyRows).All(p => p.First.Name == p.Second.Name && p.First.Owner == p.Second.Owner && p.First.Attached == p.Second.Attached))
-        {
-            for (int i = 0; i < shown.Count; i++)
-            {
-                if (shown[i] != PropertyRows[i])
-                {
-                    PropertyRows[i] = shown[i];
-                }
-            }
-            return;
-        }
-        PropertyRows.Clear();
-        foreach (PropertyValue value in shown)
-        {
-            PropertyRows.Add(value);
-        }
-    }
+    private void ShowProperties() => listed.Show(Details?.Properties ?? [], (shown, now) => shown == now);
 
     private void Rebuild(long? select)
     {
@@ -939,17 +865,6 @@ public sealed class LiveTreeView : DockPanel
         grid.Named.Children.Insert(0, dot);
         TextBlock shown = grid.Value;
         TextBox editor = grid.Box;
-        TextBlock linked = new() { Classes = { StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
-        Button link = new() { Classes = { StyleClasses.Link }, Content = linked, HorizontalAlignment = HorizontalAlignment.Left };
-        link.Click += (_, _) =>
-        {
-            if (grid.DataContext is PropertyValue { Place: { } place })
-            {
-                GoToRequested?.Invoke(this, place);
-            }
-        };
-        TextBlock source = grid.Source;
-        grid.Under(link);
         (ILiveValueCells From, LiveValueCell Cell)? made = null;
         editor.KeyDown += (_, e) =>
         {
@@ -1032,17 +947,7 @@ public sealed class LiveTreeView : DockPanel
             editor.IsVisible = typing;
             shown.IsVisible = !typing && !edits;
             string from = value.Detail is { Length: > 0 } detail ? $"{value.Source} · {detail}" : value.Source;
-            link.IsVisible = value.Place is not null && !notes;
-            source.IsVisible = value.Place is null && !notes;
-            if (value.Place is { } place)
-            {
-                linked.Text = $"{from} · {Placed(place)}";
-                link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{place.File}:{place.Line}") : place.File);
-            }
-            else
-            {
-                source.Text = from;
-            }
+            grid.ShowSource(notes ? null : Words.Verbatim(from), value.Place is { } place ? PropertyPlace.Of(place.File, place.Line, () => GoToRequested?.Invoke(this, place)) : null);
         }
     }
 
