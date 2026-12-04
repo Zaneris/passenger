@@ -552,6 +552,22 @@ public sealed partial class VimTests
         Pressing(["one two three"], 1, 5, "Rab<BS><Esc>0`."),
         Pressing(["one two three", "four"], 1, 5, "Rabcdefghijk<Esc>0`["),
         Pressing(["  x y", "z"], 1, 5, "Ra<CR><Esc>gg`."),
+        // Visual operators and puts as over a motion, over lines from a cursor above's column, r's ] where the stretch ends.
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "yiwvlp0`["),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "v$dgg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Vkdgg`["),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 1, 5, "Vj>j.gg`["),
+        Pressing(["ab", "", "  cd ef", "g"], 1, 1, "vjrxgg`]"),
+        Pressing(["one two three", "  four five six"], 1, 5, "vlpgg`]"),
+        // Blocks, forced or selected, and their puts: I's, A's and a change's . past the first line, a shift's at its start.
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jlIZ<Esc>gg`."),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jlAZ<Esc>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jlcZ<Esc>gg`."),
+        Pressing(["one two three", "  four five six", "seven eight"], 2, 4, "<C-v>jlIZ<CR>Y<Esc>gg`."),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jl$y`]"),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>jly$p`]"),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "d<C-v>j`]"),
+        Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "<C-v>l<$`."),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

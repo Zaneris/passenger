@@ -75,8 +75,9 @@ public sealed partial class Vim
     /// <summary>[ and ] about what an operator took and . where it changed the text, in the text its edits make: a yank's and a
     /// change of case's from its first place to its last (over lines, from the first line's start to the last's end); a
     /// delete's where the text went, . after one across lines on the line after its first; a shift's or a delete's over lines
-    /// from the column its caret took on the first line. A change's come from its typing (<see cref="TypedMarks"/>).</summary>
-    private void TakenMarks(string op, List<Stretch> sorted, TextSnapshot text, VimResult result)
+    /// from the column its caret took on the first line, or <paramref name="given"/> where given. A change's come from its
+    /// typing (<see cref="TypedMarks"/>).</summary>
+    private void TakenMarks(string op, List<Stretch> sorted, TextSnapshot text, VimResult result, int? given = null)
     {
         if (op is not ("y" or "d" or ">" or "<" or "g~" or "gu" or "gU") || (op == "d" && sorted.All(s => !s.Lines && s.End == s.Start)))
         {
@@ -87,7 +88,7 @@ public sealed partial class Vim
         TextSnapshot after = (result.Edits ?? []).Aggregate(text, (made, plan) => made.Apply(plan.Edits));
         bool lines = first.Lines || op is ">" or "<";
         // Over lines, a delete and a shift begin in the column the caret took on the first line, a change of case at its start.
-        int column = lines && op is "d" or ">" or "<" ? Math.Max(0, first.Landing - text.GetLineStart(first.First)) : 0;
+        int column = !lines || op is not ("d" or ">" or "<") ? 0 : given ?? Math.Max(0, first.Landing - text.GetLineStart(first.First));
         if (op == "y")
         {
             LandAt('[', text, first.Lines ? text.GetLineStart(top) : first.Start);
@@ -121,7 +122,7 @@ public sealed partial class Vim
         if (result.Edits is { Count: > 0 })
         {
             // A delete across lines marks the start of the line after its first.
-            (int line, int at) = lines ? (top, 0) : op == "d" && first.Last > first.First ? (first.First + 1, 0) : (first.First, first.Start - text.GetLineStart(first.First));
+            (int line, int at) = lines ? (top, 0) : op == "d" && first.End > text.GetLine(first.First).End ? (first.First + 1, 0) : (first.First, first.Start - text.GetLineStart(first.First));
             LandAt('.', line, at);
         }
     }

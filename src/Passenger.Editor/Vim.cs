@@ -560,6 +560,8 @@ public sealed partial class Vim(VimRegisters registers)
         Mode = VimMode.Normal;
         (IReadOnlyList<string> Keys, int Count, string How, int First, int Length, int Carets, int Top)? session = inserting;
         inserting = null;
+        // A block's session, which marks what it wrote as a block (TypedOnLines) unless it typed a line break.
+        bool block = blockStart is not null;
         string? typed = null;
         if (session is { } s && selections.Count == s.Carets && text.Length >= s.Length && (text.Length - s.Length) % s.Carets == 0
             && s.First + ((text.Length - s.Length) / s.Carets) <= text.Length)
@@ -572,8 +574,10 @@ public sealed partial class Vim(VimRegisters registers)
             typed = text.GetText(trimmed.Top, top - trimmed.Top).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
         List<(int At, string Indent)>? breaks = session is { Carets: 1 } one && typed is not null ? BreaksIn(text, one.First, typed) : null;
-        // Where one caret's typing began, an opened line's start for o and O, for [ (TypedMarks).
-        (int Line, int Column)? typingFrom = session is { Carets: 1 } single && single.First <= text.Length && text.GetLineFromOffset(single.First) is int began
+        // The lines the block's session began on, past which a line break it typed went.
+        int lines = blockStart?.Text.LineCount ?? text.LineCount;
+        // Where the first caret's typing began, an opened line's start for o and O, for [ (TypedMarks).
+        (int Line, int Column)? typingFrom = session is { } single && single.First <= text.Length && text.GetLineFromOffset(single.First) is int began
             ? (began, single.How is "o" or "O" ? 0 : single.First - text.GetLineStart(began)) : null;
         List<EditPlan> plans = [];
         if (blockStart is { } start && text.LineCount > start.Text.LineCount)
@@ -692,7 +696,19 @@ public sealed partial class Vim(VimRegisters registers)
         Stopped(text, selections);
         if (session is { } typing && typingFrom is { } startedAt)
         {
-            TypedMarks(typing.How, typed, startedAt, text, selections);
+            if (block && text.LineCount > lines && selections.Items.Min(c => c.Caret) is int stop && stop >= typing.First)
+            {
+                // Its line break went on its first line alone, as one caret's typing goes.
+                TypedMarks(typing.How, text.GetText(typing.First, stop - typing.First).Replace("\r\n", "\n", StringComparison.Ordinal), startedAt, text, selections);
+            }
+            else if (block || typing.Carets > 1)
+            {
+                TypedOnLines(typing.How, typed, startedAt, text, selections);
+            }
+            else
+            {
+                TypedMarks(typing.How, typed, startedAt, text, selections);
+            }
         }
         SelectionSet stepped = selections.With(c =>
         {
@@ -747,6 +763,23 @@ public sealed partial class Vim(VimRegisters registers)
         else if (last > 0)
         {
             LandAt('.', text, stop - last);
+        }
+    }
+
+    /// <summary>[ ] and . about what a block's session (I, A or a change) wrote: [ where its first caret began, ] where its
+    /// last stopped for I and A, where its first stopped for a change, and . at the start of the line after the first where
+    /// it typed anything, for a change only where it typed on several lines, else where it began.</summary>
+    private void TypedOnLines(string how, string? typed, (int Line, int Column) begun, TextSnapshot text, SelectionSet carets)
+    {
+        LandAt('[', begun.Line, begun.Column);
+        LandAt(']', text, how is "I" or "A" ? carets.Items.Max(c => c.Caret) : carets.Items.Min(c => c.Caret));
+        if (typed is not "" && (how is "I" or "A" || carets.Count > 1))
+        {
+            LandAt('.', begun.Line + 1, 0);
+        }
+        else if (how == "c")
+        {
+            LandAt('.', begun.Line, begun.Column);
         }
     }
 
