@@ -1225,7 +1225,7 @@ public sealed class DockHost : Grid
             // Told after a layout, by which the window may have closed.
             if (created.IsVisible)
             {
-                created.HoldAtLeast(new Size(pane.LeastWidth, created.MinHeight));
+                created.HoldAtLeast(new Size(pane.LeastWidth, created.Least.Height));
             }
         };
         pane.Show(window);

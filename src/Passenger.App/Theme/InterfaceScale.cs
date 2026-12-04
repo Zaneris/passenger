@@ -7,8 +7,9 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>One layout transform per window, beneath its visual layers so popups can inherit their target's transform
-/// without being scaled twice. Fonts, geometry, layout and hit testing all use the same factor; the platform still
-/// supplies the screen's DPI scaling. Native system menus and window decorations keep the system's scale.</summary>
+/// without being scaled twice, each of the IDE's windows told the scale it takes (<see cref="IdeWindow.Rescaled"/>).
+/// Fonts, geometry, layout and hit testing all use the same factor; the platform still supplies the screen's DPI scaling.
+/// Native system menus and window decorations keep the system's scale.</summary>
 internal static class InterfaceScale
 {
     /// <summary>The application's resource holding the interface's layout transform.</summary>
@@ -28,17 +29,12 @@ internal static class InterfaceScale
             }
             layers.Child = null;
             LayoutTransformControl scale = new() { Child = content };
-            double previous = 1;
             scale.PropertyChanged += (_, change) =>
             {
-                if (change.Property == LayoutTransformControl.LayoutTransformProperty && scale.LayoutTransform is ScaleTransform next)
+                if (change.Property == LayoutTransformControl.LayoutTransformProperty && scale.LayoutTransform is ScaleTransform next
+                    && window is IdeWindow { PlatformImpl: not null } fitted)
                 {
-                    // A dialog needs room for the same controls at their new size; the main window keeps its person's size.
-                    if (window is IdeWindow { PlatformImpl: not null } fitted and not MainWindow && next.ScaleX != previous)
-                    {
-                        fitted.Rescaled(next.ScaleX / previous);
-                    }
-                    previous = next.ScaleX;
+                    fitted.Rescaled(next.ScaleX);
                 }
             };
             layers.Child = scale;

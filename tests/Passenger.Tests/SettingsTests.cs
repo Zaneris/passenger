@@ -473,11 +473,11 @@ public sealed class SettingsTests : IDisposable
         static double Scale(Control control) => control.TransformToVisual(TopLevel.GetTopLevel(control)!)!.Value.M11;
     }
 
-    /// <summary>A display scale is chosen from a list of sizes that closes as the pointer chooses one, so the size the
-    /// window then takes moves nothing the pointer is on, each choice landing where a spin box's arrows moved out from under
-    /// it; the list goes down to 75%, where the smallest words still read, and no lower. At each the list's own popup and the
-    /// dialog take the scale, the main window holds its layout's smallest width and height (640 by 500 units of content
-    /// however large or small they are drawn), and the Settings dialog stays on its screen by the windows' one rule.</summary>
+    /// <summary>A display scale is chosen from a list that closes as the pointer chooses one, so the size the window then
+    /// takes moves nothing the pointer is on; the list goes down to 75%, where the smallest words still read. At each the
+    /// list's popup and the dialog take the scale, the main window holds its layout's least (640 by 500 units of content
+    /// however large they are drawn), and Settings stays on its screen by the windows' one rule; at 75% and 150% Settings,
+    /// and Live Templates' Availability opened at that scale, hold their content's least as at 100%.</summary>
     private void A_display_scale_is_chosen_from_a_list_that_closes_and_every_window_holds_its_layout_and_its_screen_at_each()
     {
         string file = Path.Combine(folder, "Scaled.cs");
@@ -497,6 +497,13 @@ public sealed class SettingsTests : IDisposable
                 Declared.DisplayScale.Refused(window.Settings, window.Settings with { DisplayScale = 0.5 }));
             Avalonia.Platform.Screen screen = dialog.Screens.ScreenFromWindow(dialog) ?? dialog.Screens.Primary!;
             Size area = screen.WorkingArea.Size.ToSize(screen.Scaling);
+            // Each dialog's least at 100%, where its content and its window are one size.
+            Size settingsLeast = new(dialog.MinWidth, dialog.MinHeight);
+            AvailabilityDialog availability = Availability();
+            Size availabilityLeast = new(availability.MinWidth, availability.MinHeight);
+            availability.Close();
+            dialog.Page = SettingsDialog.Appearance;
+            Ui.Settle();
             double shown = 1;
             foreach ((double size, string chosen) in new[] { (Declared.LeastDisplayScale, "75%"), (1.25, "125%"), (1.5, "150%"), (2.0, "200%"), (3.0, "300%") })
             {
@@ -526,11 +533,31 @@ public sealed class SettingsTests : IDisposable
                     Assert.True(barStart >= TrafficLights.Button(2).Right,
                         $"At {chosen} the toolbar's widgets began {barStart} points in, under macOS's traffic lights, drawn at the system's scale and ending {TrafficLights.Button(2).Right} in");
                 }
+                if (size is Declared.LeastDisplayScale or 1.5)
+                {
+                    AtItsLeast(dialog, settingsLeast, chosen);
+                    availability = Availability();
+                    AtItsLeast(availability, availabilityLeast, chosen);
+                    availability.Close();
+                    dialog.Page = SettingsDialog.Appearance;
+                    Ui.Settle();
+                }
             }
             dialog.Close();
             Ui.Settle();
             Assert.True(window.MinWidth == MainWindow.SmallestWidth && Scale(window.EditorArea.CodeEditor) == 1,
                 $"Settings closed unapplied left the window's least width {window.MinWidth} and its scale {Scale(window.EditorArea.CodeEditor)}");
+
+            // Live Templates' Availability for cw, opened from Settings over the scale it shows.
+            AvailabilityDialog Availability()
+            {
+                dialog.Page = SettingsDialog.LiveTemplatesPage;
+                Ui.Settle();
+                Assert.True(dialog.Templates.Choose("cw"), "The Live Templates page does not list cw");
+                Ui.Click(dialog.Templates.AvailabilityButton);
+                Ui.WaitFor(() => dialog.OwnedWindows.OfType<AvailabilityDialog>().Any(w => w.IsVisible), "the Availability configuration dialog");
+                return dialog.OwnedWindows.OfType<AvailabilityDialog>().Single(w => w.IsVisible);
+            }
         }
         finally
         {
@@ -538,6 +565,20 @@ public sealed class SettingsTests : IDisposable
         }
 
         static double Scale(Control control) => control.TransformToVisual(TopLevel.GetTopLevel(control)!)!.Value.M11;
+
+        // Made as small as it goes, a dialog lays its content out at the least it is laid out for at 100%, however large the scale draws it.
+        static void AtItsLeast(Window shown, Size least, string chosen)
+        {
+            (double width, double height) = (shown.Width, shown.Height);
+            (shown.Width, shown.Height) = (shown.MinWidth, shown.MinHeight);
+            Ui.Settle();
+            Size laid = shown.GetVisualDescendants().OfType<LayoutTransformControl>().First().Child!.Bounds.Size;
+            Assert.True(Math.Abs(laid.Width - least.Width) < 1 && Math.Abs(laid.Height - least.Height) < 1,
+                $"At {chosen} {shown.Title} made as small as it goes, {shown.MinWidth:0.#} by {shown.MinHeight:0.#}, laid its content out {laid.Width:0.#} by {laid.Height:0.#} units, "
+                + $"where its least is {least.Width:0.#} by {least.Height:0.#} units of content at every scale: a smaller least cuts what it lays out, a larger one keeps the person from narrowing it");
+            (shown.Width, shown.Height) = (width, height);
+            Ui.Settle();
+        }
     }
 
     private void Display_scale_outside_its_range_still_opens_usable_settings(double given, double expected)

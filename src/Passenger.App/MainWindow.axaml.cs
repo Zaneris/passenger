@@ -22,13 +22,16 @@ namespace Passenger.App;
 public partial class MainWindow : IdeWindow
 {
     /// <summary>The layout's least width and height in its own units: the window's MinWidth and MinHeight at a display scale
-    /// of 100%, that much larger at another (<see cref="IdeWindow.HoldAtLeast"/>), and what a screenshot's <c>--size</c> is
+    /// of 100%, that much larger at another (<see cref="IdeWindow.Least"/>), and what a screenshot's <c>--size</c> is
     /// held to, as Avalonia would widen a smaller window without a word. Narrow enough to tile beside another on
     /// half a 1280-wide screen (Windows' snap halves, GNOME's Super+Left): the toolbar's names give way, a stripe puts
     /// what it has no room for behind More, and the side tool windows keep the editor its share.</summary>
     public const double SmallestWidth = 640;
 
     public const double SmallestHeight = 500;
+
+    /// <summary>The person's own size of the window stands as the display scale changes.</summary>
+    protected override bool KeepsItsSize => true;
 
     private readonly KeymapDispatcher keys = new(AppActions.Keymap());
 

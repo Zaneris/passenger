@@ -6,10 +6,12 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>Every window the IDE opens, fitted to the working area of a screen by one rule (<see cref="WindowFit"/>): no
-/// larger than the area, down to its least size, and wholly on it. One shown over an owner (a dialog, a diff, a floating
-/// tool window) fits its owner's screen as it shows, centred over the owner as it asked, kept where it was placed
-/// otherwise; one shown with no owner (a project window, an editor window, a tool window in a window of its own) is
-/// fitted by its opener before it shows (<see cref="FitToScreen"/>, <see cref="FitWithin"/>, <see cref="FitOver"/>).
+/// larger than the area, down to its least size, and wholly on it. Its least is its content's at the display scale: the
+/// MinWidth and MinHeight it is given before it shows, or held at since (<see cref="HoldAtLeast"/>), are in its content's
+/// own units, as large as the scale draws them (<see cref="Rescaled"/>). One shown over an owner (a dialog, a diff, a
+/// floating tool window) fits its owner's screen as it shows, centred over the owner as it asked, kept where it was
+/// placed otherwise; one shown with no owner (a project window, an editor window, a tool window in a window of its own)
+/// is fitted by its opener before it shows (<see cref="FitToScreen"/>, <see cref="FitWithin"/>, <see cref="FitOver"/>).
 /// Fitted before the platform reports its frame, it is fitted again with the frame the platform reports.</summary>
 public abstract class IdeWindow : Window
 {
@@ -21,6 +23,13 @@ public abstract class IdeWindow : Window
     /// <summary>The fit made with the frame guessed, made again once the window shows and again as the platform first
     /// reports its frame; null once made with the frame reported.</summary>
     private Fitting? following;
+
+    /// <summary>The display scale its content is drawn at, as its layout transform last took it.</summary>
+    private double scale = 1;
+
+    /// <summary>Its content's least size in the content's own units, taken from its MinWidth and MinHeight as the display
+    /// scale first reaches it, unless held at one before; null until then.</summary>
+    private Size? least;
 
     /// <param name="asks">Whether it asks the person, taking their keys (a dialog, a diff): one an agent's action would open
     /// as it runs is refused, and one work it started opens later comes without the keys (<see cref="AgentAsks.Dialog"/>),
@@ -74,40 +83,61 @@ public abstract class IdeWindow : Window
         }
     }
 
-    /// <summary>The window's content now drawn <paramref name="ratio"/> times as large: it asks for its size grown by as much
-    /// (a side sized to its content grows with it), fitted to its screen by the one rule where it stands once shown, or as
-    /// it opens before.</summary>
-    public void Rescaled(double ratio)
+    /// <summary>Its content's least size in the content's own units, which the window holds at the display scale.</summary>
+    public Size Least => least ?? new Size(MinWidth, MinHeight);
+
+    /// <summary>Whether it keeps the size its person gave it as the display scale changes, its least alone following the
+    /// scale, where a dialog asks for room for the same controls at their new size.</summary>
+    protected virtual bool KeepsItsSize => false;
+
+    /// <summary>The window's content now drawn at <paramref name="next"/> (its layout transform's scale, told as it first
+    /// takes one and at each change): its least is held at that scale, and unless it keeps its size it asks for its size
+    /// grown by as much as the scale (a side sized to its content grows with it).</summary>
+    public void Rescaled(double next)
     {
-        if (opened)
-        {
-            Refit(new Size(ClientSize.Width * ratio, ClientSize.Height * ratio));
-            return;
-        }
-        if (double.IsFinite(Width))
-        {
-            Width *= ratio;
-        }
-        if (double.IsFinite(Height))
-        {
-            Height *= ratio;
-        }
+        least ??= new Size(MinWidth, MinHeight);
+        double ratio = next / scale;
+        scale = next;
+        Hold(least.Value, KeepsItsSize ? 1 : ratio);
     }
 
-    /// <summary>The window's least size, as far as its screen's working area holds it inside the frame; shown, the window is
-    /// fitted to its screen again where it stands, at its size as it is, grown to the least where smaller.</summary>
+    /// <summary>Its content's least size, in the content's own units, held at the display scale.</summary>
     public void HoldAtLeast(Size least)
+    {
+        this.least = least;
+        Hold(least, 1);
+    }
+
+    /// <summary>The window's MinWidth and MinHeight made its content's least at the display scale, as far as its screen's
+    /// working area holds them inside the frame, and its size grown by <paramref name="ratio"/>: shown, it is fitted to its
+    /// screen again where it stands, grown to the least where smaller; not yet shown, it fits as it opens.</summary>
+    private void Hold(Size content, double ratio)
     {
         Screen? screen = IsVisible ? ScreenOf(this) : Screens.ScreenFromPoint(Position) ?? Screens.Primary;
         Size frame = Frame();
-        Size held = screen is null ? least : new Size(Math.Min(least.Width, Math.Floor((screen.WorkingArea.Width / screen.Scaling) - frame.Width)),
-            Math.Min(least.Height, Math.Floor((screen.WorkingArea.Height / screen.Scaling) - frame.Height)));
-        if (held == new Size(MinWidth, MinHeight))
+        Size scaled = new(content.Width * scale, content.Height * scale);
+        Size held = screen is null ? scaled : new Size(Math.Min(scaled.Width, Math.Floor((screen.WorkingArea.Width / screen.Scaling) - frame.Width)),
+            Math.Min(scaled.Height, Math.Floor((screen.WorkingArea.Height / screen.Scaling) - frame.Height)));
+        if (!opened)
+        {
+            if (double.IsFinite(Width))
+            {
+                Width *= ratio;
+            }
+            if (double.IsFinite(Height))
+            {
+                Height *= ratio;
+            }
+            (MinWidth, MinHeight) = (held.Width, held.Height);
+            return;
+        }
+        if (ratio == 1 && held == new Size(MinWidth, MinHeight))
         {
             return;
         }
+        // The least first, so a smaller scale's size is not held to the larger least it leaves.
         (MinWidth, MinHeight) = (held.Width, held.Height);
-        Refit(new Size(Math.Max(ClientSize.Width, MinWidth), Math.Max(ClientSize.Height, MinHeight)));
+        Refit(new Size(Math.Max(ClientSize.Width * ratio, MinWidth), Math.Max(ClientSize.Height * ratio, MinHeight)));
     }
 
     /// <summary>A shown window, neither maximized nor full screen, asking for a new size, kept where it stands but moved back
