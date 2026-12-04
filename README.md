@@ -81,8 +81,8 @@ Step Back and Step Forward walk the calls your code made, with their arguments, 
 methods followed across threads, and the Timeline lists each call of the method you're in. The recorder runs inside your
 program and stops nothing, about 0.27 µs a recorded call, and Settings turns it off where even that counts
 ([what it records and costs](docs/breakpoints.md#recorded-calls)). At every stop the editor grays the code ahead that
-the values say won't run, with the values its locals will take, and a snapshot point captures a running program's stack
-and values at a line without stopping it.
+the values say won't run, with the values its locals will take, in async methods too, and a snapshot point captures a
+running program's stack and values at a line without stopping it.
 
 Passenger's own debugger (started from SharpDbg and ICorDebugSharp, over ICorDebug): breakpoints with conditions, hit
 counts and log messages, exception breakpoints, stepping through async code (.NET 11's runtime async too), Smart Step
@@ -135,11 +135,11 @@ side, one selection across them. A saved XAML file reaches the running Avalonia 
   <img src="site/images/xaml-dark.webp" alt="An Avalonia .axaml file with XAML completion open, and XAML Preview drawing it beside the editor">
 </picture>
 
-Debug an Avalonia app and the Live Visual Tree shows its controls as they are, each property with where its value came
-from and each style with why it applies or not, and the XAML shows each binding's value after its line. Breakpoints go
-on an element, one of its attributes, or a property's next change, and a failed binding is a row in Problems with a fix
-that can stop the debugger like an exception. The profiler charts an Avalonia app's frames, and a failed
-Avalonia.Headless test (xUnit v3) carries a picture of each window as it was.
+Debug an Avalonia app and the Live Visual Tree shows its controls as they are, and the Properties window the one you
+choose, each property with where its value came from and each style with why it applies or not, while the XAML shows
+each binding's value after its line. Breakpoints go on an element, one of its attributes, or a property's next change,
+and a failed binding is a row in Problems with a fix that can stop the debugger like an exception. The profiler charts
+an Avalonia app's frames, and a failed Avalonia.Headless test (xUnit v3) carries a picture of each window as it was.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/live-tree-light.webp">
@@ -205,10 +205,10 @@ logs and traces and a run's OpenTelemetry logs and traces show beside its consol
 DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake
 and Redshift, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB, Redis,
 DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user secrets and
-its Compose or Aspire run already use, and connects only when you ask. Browse a schema, write SQL with completion from
-the live database, edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a
-diagram, and reach a database through SSL or an SSH tunnel. The website's
-[DB Deck page](https://passenger-ide.net/databases) has the rest.
+its Compose or Aspire run already use, and connects only when you ask; SQLite and DuckDB, which run inside Passenger,
+reach no file outside your open folder. Browse a schema, write SQL with completion from the live database, edit rows in
+a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a database
+through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/db-deck-light.webp">
@@ -259,7 +259,8 @@ only the projects it names.
 </picture>
 
 Razor and Blazor files get C# and HTML help together, and a class attribute completes from every stylesheet the page
-uses. Project files complete their properties, items and package versions, with each property's evaluated value.
+uses. Project files complete their properties, items and package versions, with each property's evaluated value, and
+Reformat Code lays them out, `NuGet.config` and any other XML too, by your `.editorconfig`.
 JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML go through their language servers on Node.js or Bun,
 the project's own ESLint, Prettier, Oxlint, Oxfmt and Biome checking, fixing and formatting as it asks. Twelve looks of
 its own, each dark and light, and every file with an icon in each look's colors.
