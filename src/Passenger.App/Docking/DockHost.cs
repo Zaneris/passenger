@@ -13,8 +13,9 @@ namespace Passenger.App.Docking;
 /// layout, <see cref="IsWide"/>, between them, the sides running the whole height), each side split in two halves that
 /// show one window each (<see cref="ToolPane"/>), and the windows named in one of two looks. By stripe
 /// icons, a stripe of tool window buttons down each edge (<see cref="Stripe"/>) names and switches every window; by titled
-/// tabs, no stripe stands: a place's windows are tabs along its foot, and a hidden one is a tab along the frame's edge
-/// (<see cref="EdgeTabs"/>) that opens it over the editors (<see cref="Peek"/>). A window moves by a drag
+/// tabs, no stripe stands: a place's windows, wherever each stands, are tabs along its foot while it shows one, and those
+/// of a place showing none, hidden, are tabs along the frame's edge (<see cref="EdgeTabs"/>) that open them over the
+/// editors (<see cref="Peek"/>). A window moves by a drag
 /// (<see cref="DockDrag"/>) or by its header's Move to, floats in a <see cref="FloatWindow"/>, and the layout is captured
 /// for the next start.</summary>
 public sealed class DockHost : Grid
@@ -326,8 +327,8 @@ public sealed class DockHost : Grid
 
     public IReadOnlyList<ToolWindow> Windows => windows;
 
-    /// <summary>Whether the windows are named by titled tabs, a place's along its foot and a hidden one's along the frame's
-    /// edge, no stripe standing; else by stripe icons alone.</summary>
+    /// <summary>Whether the windows are named by titled tabs, a place's along its foot while it shows one and a hidden
+    /// one's along the frame's edge while it shows none, no stripe standing; else by stripe icons alone.</summary>
     public bool TitledTabs
     {
         get => titledTabs;
@@ -1458,7 +1459,7 @@ public sealed class DockHost : Grid
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
             pane.Show(Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked));
-            pane.ShowTabs(titledTabs && pane.Window is not null ? [.. OnStripes.Where(w => w.Anchor == anchor && w.Mode == ToolMode.Docked).OrderBy(w => w.Order)] : []);
+            pane.ShowTabs(titledTabs && pane.Window is not null ? [.. OnStripes.Where(w => w.Anchor == anchor).OrderBy(w => w.Order)] : []);
             pane.Closes = closesOffStripe;
             pane.AutoHides = titledTabs;
         }
@@ -1475,12 +1476,14 @@ public sealed class DockHost : Grid
         Fit();
     }
 
-    /// <summary>Under titled tabs, a tab along the frame's edge for each window on it that no place shows and no tab at a
-    /// place's foot names: one hidden, or open over the editors; none under stripe icons.</summary>
+    /// <summary>Under titled tabs, a tab along the frame's edge for each window on it whose place shows none, so no tab at
+    /// its foot names it: one hidden, or open over the editors; none under stripe icons. A window among the editors or
+    /// floating is named at its place's foot as a docked one is, so it takes no edge of its own beside its open
+    /// place.</summary>
     private void FillEdges()
     {
         List<ToolWindow> edged = titledTabs
-            ? [.. OnStripes.Where(w => (!w.IsShown || w == peeked) && !(w.Mode == ToolMode.Docked && panes[w.Anchor].Window is not null))]
+            ? [.. OnStripes.Where(w => (!w.IsShown || w == peeked) && panes[w.Anchor].Window is null)]
             : [];
         foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
         {

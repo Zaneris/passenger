@@ -340,9 +340,10 @@ internal sealed class ToolPane : DockPanel
         IsVisible = window is not null;
     }
 
-    /// <summary>Titled tabs along its foot for the windows docked in its place, in their order, the one shown joined to it;
-    /// none while fewer than two dock there. A tab opens its window as a click on its stripe icon does, and drags it; each
-    /// takes the keys by Tab, Enter or Space opening its window, and is a button of its name to a screen reader.</summary>
+    /// <summary>Titled tabs along its foot for the windows of its place, in their order, the one shown joined to it, those
+    /// standing among the editors or floating too; none while fewer than two are of it. A tab opens its window as a click
+    /// on its stripe icon does (in the place, or where it stands), and drags it; each takes the keys by Tab, Enter or Space
+    /// opening its window, and is a button of its name to a screen reader.</summary>
     public void ShowTabs(IReadOnlyList<ToolWindow> docked)
     {
         bool shown = docked.Count > 1;

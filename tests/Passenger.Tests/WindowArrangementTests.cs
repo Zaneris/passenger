@@ -43,6 +43,7 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Under titled tabs no stripe stands and a window docked beside another or opened again is named by a tab or its header", t => t.Under_titled_tabs_no_stripe_stands_and_a_window_docked_beside_another_or_opened_again_is_named_by_a_tab_or_its_header());
         Flow.StepApart<WindowArrangementTests>("every window of a place hidden is a click away by its icon or by its tab along the edge which opens it over the editors", t => t.Every_window_of_a_place_hidden_is_a_click_away_by_its_icon_or_by_its_tab_along_the_edge_which_opens_it_over_the_editors());
         Flow.StepApart<WindowArrangementTests>("a theme choosing either look gets that look whole", t => t.A_theme_choosing_either_look_gets_that_look_whole());
+        Flow.StepApart<WindowArrangementTests>("each carried themes default layout names every window and stands no edge for one of an open place", t => t.Each_carried_themes_default_layout_names_every_window_and_stands_no_edge_for_one_of_an_open_place());
         Flow.StepApart<WindowArrangementTests>("a theme chosen moves each window still where the theme before put it and keeps the one the person moved", t => t.A_theme_chosen_moves_each_window_still_where_the_theme_before_put_it_and_keeps_the_one_the_person_moved());
     }
 
@@ -705,6 +706,40 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
+    /// <summary>Passenger's own theme and each it carries chosen in turn, the default layout each lays: every window is
+    /// named, and no edge of the frame stands for a window whose place shows one, so the Dependency Map, among the editors
+    /// at first, is a tab at its place's foot under Cubicle, beside Build, never a row of its own under the open bottom
+    /// places.</summary>
+    private void Each_carried_themes_default_layout_names_every_window_and_stands_no_edge_for_one_of_an_open_place()
+    {
+        MainWindow window = Open();
+        try
+        {
+            DockHost dock = window.DockHost;
+            foreach (SourcedTheme? look in (SourcedTheme?[])[null, .. CarriedThemes.BuiltInNames.Select(SourcedTheme.BuiltIn)])
+            {
+                window.ApplySettings(window.Settings with { Look = look });
+                Ui.Settle();
+                string theme = look?.Name ?? CarriedThemes.Own;
+                ToolWindow map = dock[ToolWindowIds.DependencyMap];
+                Assert.True(map is { Mode: ToolMode.Editor, IsShown: false }, $"Under {theme} the Dependency Map starts {map.Mode}, shown {map.IsShown}, where it starts among the editors, closed");
+                string[] beside = [.. EdgeTabs(window).Select(t => dock[(string)t.Tag!])
+                    .Where(w => dock.Windows.Any(o => o.Anchor == w.Anchor && o is { IsShown: true, Mode: ToolMode.Docked })).Select(w => $"{w.Id} ({w.Anchor})")];
+                string[] unnamed = dock.TitledTabs ? Unnamed(window) : Iconless(window);
+                Assert.True(beside.Length == 0 && unnamed.Length == 0,
+                    $"Under {theme}'s default layout the frame's edges name {(beside.Length == 0 ? "no window" : string.Join(", ", beside))} of a place showing a window, "
+                    + $"each a row of its own beside that place's tabs, and {(unnamed.Length == 0 ? "none" : string.Join(", ", unnamed))} named by nothing");
+                Assert.True(!dock.TitledTabs || FootTabs(window).Any(t => Equals(t.Tag, ToolWindowIds.DependencyMap)),
+                    $"Under {theme}'s titled tabs the Dependency Map is not among its place's tabs at the foot, where Build stands open beside it");
+            }
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
     private void A_theme_chosen_moves_each_window_still_where_the_theme_before_put_it_and_keeps_the_one_the_person_moved()
     {
         MainWindow window = Open();
@@ -756,12 +791,13 @@ public sealed class WindowArrangementTests : IDisposable
     private static ToggleButton[] StripeButtons(MainWindow window) =>
         [.. window.DockHost.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Tag is string && b.IsEffectivelyVisible)];
 
-    /// <summary>The docked windows named by nothing a person sees: no tab along an edge or at a place's foot (whole, or
-    /// listed by its strip's last button for want of room), no header; those closed, or serving nothing in the folder, are
-    /// left out.</summary>
+    /// <summary>The windows docked or among the editors named by nothing a person sees: no tab along an edge or at a
+    /// place's foot (whole, or listed by its strip's last button for want of room), no header, and for one among the
+    /// editors no editor tab; those closed, or serving nothing in the folder, are left out.</summary>
     private static string[] Unnamed(MainWindow window) =>
-        [.. window.DockHost.Windows.Where(w => !w.IsClosed && w is { Mode: ToolMode.Docked, Unserved: null } && EdgeTab(window, w.Id) is null && !FootTabs(window).Any(t => Equals(t.Tag, w.Id))
-            && !(w.IsShown && Header(window, w.Title.English) is not null)).Select(w => w.Id)];
+        [.. window.DockHost.Windows.Where(w => !w.IsClosed && w is { Mode: ToolMode.Docked or ToolMode.Editor, Unserved: null } && EdgeTab(window, w.Id) is null
+            && !FootTabs(window).Any(t => Equals(t.Tag, w.Id))
+            && !(w.IsShown && (w.Mode == ToolMode.Docked ? Header(window, w.Title.English) is not null : EditorTab(window, w.Title.English) is not null))).Select(w => w.Id)];
 
     /// <summary>A shown pane's header naming a window by its title.</summary>
     private static TextBlock? Header(MainWindow window, string title) =>
