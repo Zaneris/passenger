@@ -258,7 +258,7 @@ public sealed partial class Vim
         if (op is "d" or "c" && !empty)
         {
             Registers.Delete(command.Register, taken, IsJump(command) || jumpCarried);
-            jumpMarkGone |= EraseMarks(text, stretches, op == "c", view);
+            jumpMarkGone |= EraseMarks(text, stretches, op == "c", view, keepsUppercase: true);
         }
         else if (op == "y")
         {
@@ -284,18 +284,37 @@ public sealed partial class Vim
     private const string JoinedMarks = Marked + "'<>[]^";
 
     /// <summary>The marks on lines a delete or change takes out whole erased, as Vim erases them: a stretch of lines its
-    /// own (a change's but its first, which it keeps), any other the lines between its ends; whether ' was among them.</summary>
-    private static bool EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view)
+    /// own (a change's but its first, which it keeps), any other the lines between its ends; whether ' was among them.
+    /// Where <paramref name="keepsUppercase"/>, an uppercase mark stays, as Vim keeps it by its line's number: one in lines
+    /// taken whole on the first of them, the line after them coming there, at its column, past the text's end where none
+    /// comes; one between a stretch's ends carried with the line its last joins.</summary>
+    private bool EraseMarks(TextSnapshot text, List<Stretch> stretches, bool change, IVimView view, bool keepsUppercase = false)
     {
         bool jump = false;
         foreach (char name in Erased)
         {
-            if (view.Mark(name, text) is { } at && text.GetLineFromOffset(at) is int line
-                && stretches.Any(s => s.Lines ? line >= s.First + (change ? 1 : 0) && line <= s.Last : line > s.First && line < s.Last))
+            if (view.Mark(name, text) is not { } at)
             {
-                view.EraseMark(name);
-                jump |= name == '\'';
+                continue;
             }
+            int line = text.GetLineFromOffset(at);
+            if (stretches.FindIndex(s => s.Lines ? line >= s.First + (change ? 1 : 0) && line <= s.Last : line > s.First && line < s.Last) is not (>= 0 and int index))
+            {
+                continue;
+            }
+            Stretch taken = stretches[index];
+            if (keepsUppercase && name is >= 'A' and <= 'Z')
+            {
+                if (taken.Lines)
+                {
+                    int first = taken.First + (change ? 1 : 0);
+                    int above = stretches.Where(s => s.Lines && s.Last < taken.First).Sum(s => s.Last - s.First + (change ? 0 : 1));
+                    LandAt(name, first - above, at - text.GetLineStart(line));
+                }
+                continue;
+            }
+            view.EraseMark(name);
+            jump |= name == '\'';
         }
         return jump;
     }

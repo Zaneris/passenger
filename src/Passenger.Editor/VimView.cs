@@ -53,6 +53,15 @@ public interface IVimView
     /// <summary>Takes the mark <paramref name="name"/> away, as a delete of its line does; nothing where it is not set.</summary>
     void EraseMark(char name);
 
+    /// <summary>Whether the mark <paramref name="name"/> stands on a line past the text's end, where a delete or an undo
+    /// took its line and Vim keeps it by its number: a jump to it fails as to no line.</summary>
+    bool MarkPastEnd(char name);
+
+    /// <summary>Sets the mark <paramref name="name"/> on line <paramref name="line"/> of <paramref name="text"/> at
+    /// <paramref name="column"/>, kept however short the line is; past the text's end, carried by as many lines as come or
+    /// go above it (<see cref="MarkPastEnd"/>).</summary>
+    void SetMarkAt(char name, int line, int column, TextSnapshot text);
+
     /// <summary>The step of the host's undo the text's last change went into, which its next undo takes back: the same
     /// object while it is that step; null with none.</summary>
     object? UndoStep { get; }
@@ -145,6 +154,18 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     }
 
     public void EraseMark(char name) => marked?.Marks.Erase(name);
+
+    public bool MarkPastEnd(char name) => marked?.Marks.IsPastEnd(name) == true;
+
+    public void SetMarkAt(char name, int line, int column, TextSnapshot text)
+    {
+        if (marked is not { } held || held.Text.Snapshot.Length != text.Length || held.Text.Snapshot.ToString() != text.ToString())
+        {
+            Hold(text);
+            held = marked!.Value;
+        }
+        held.Marks.SetAt(name, line, column, text, KeepsFinalLineBreak);
+    }
 
     public object? UndoStep => marked?.Text.NextUndo;
 
@@ -372,6 +393,12 @@ internal sealed class VimMarks(TextDocument document)
 {
     private readonly Dictionary<char, (Anchor Line, int Column)> marks = [];
 
+    /// <summary>The marks on lines past the text's end (<see cref="SetAt"/>), each at its line and column.</summary>
+    private readonly Dictionary<char, (int Line, int Column)> pastEnd = [];
+
+    /// <summary>The text's last line and whether it held anything, as the marks past its end last saw it.</summary>
+    private (int Line, bool Held) seen;
+
     /// <summary>Where the mark <paramref name="name"/> stands in <paramref name="text"/>, the document's text: its line's
     /// start and its column, never past the line's end; null where it is not set.</summary>
     public int? Place(char name, TextSnapshot text)
@@ -399,10 +426,30 @@ internal sealed class VimMarks(TextDocument document)
     /// <summary>Takes the mark <paramref name="name"/> away; nothing where it is not set.</summary>
     public void Erase(char name)
     {
+        pastEnd.Remove(name);
         if (marks.Remove(name, out (Anchor Line, int Column) mark))
         {
             mark.Line.Remove();
         }
+    }
+
+    /// <summary>Whether the mark <paramref name="name"/> stands on a line past the text's end.</summary>
+    public bool IsPastEnd(char name) => pastEnd.ContainsKey(name);
+
+    /// <summary>Sets the mark <paramref name="name"/> on line <paramref name="line"/> of <paramref name="text"/>, the
+    /// document's text, at <paramref name="column"/>; past its end, carried by as many lines as a change takes or puts
+    /// above it (<see cref="Rebase"/>).</summary>
+    public void SetAt(char name, int line, int column, TextSnapshot text, bool breakEnds)
+    {
+        int last = VimMotions.LastLine(text, breakEnds);
+        if (line <= last)
+        {
+            Put(name, text.GetLineStart(line), column);
+            return;
+        }
+        Erase(name);
+        pastEnd[name] = (line, column);
+        seen = (last, text.Length > 0);
     }
 
     /// <summary>The marks on lines a plan's moves take (<see cref="EditPlan.Moved"/>), at the line starts in the text after
@@ -426,6 +473,10 @@ internal sealed class VimMarks(TextDocument document)
     /// <paramref name="breakEnds"/> says that break ends the text.</summary>
     public void Rebase(TextSnapshot text, bool breakEnds)
     {
+        if (pastEnd.Count > 0)
+        {
+            Carry(text, breakEnds);
+        }
         List<(char Name, int LineStart, int Column)>? rebased = null;
         foreach ((char name, (Anchor line, int column)) in marks)
         {
@@ -443,6 +494,26 @@ internal sealed class VimMarks(TextDocument document)
         foreach ((char name, int lineStart, int column) in rebased ?? [])
         {
             Put(name, lineStart, column);
+        }
+    }
+
+    /// <summary>The marks past the text's end carried by the lines a change put or took (all of them where it emptied the
+    /// text, whose one empty line is none), each that the text now reaches held on its line.</summary>
+    private void Carry(TextSnapshot text, bool breakEnds)
+    {
+        int last = VimMotions.LastLine(text, breakEnds);
+        int by = text.Length == 0 && seen.Held && breakEnds ? -(seen.Line + 1) : last - seen.Line;
+        seen = (last, text.Length > 0);
+        foreach ((char name, (int line, int column)) in pastEnd.ToList())
+        {
+            if (line + by <= last)
+            {
+                Put(name, text.GetLineStart(Math.Max(0, line + by)), column);
+            }
+            else
+            {
+                pastEnd[name] = (line + by, column);
+            }
         }
     }
 

@@ -919,6 +919,12 @@ public sealed partial class Vim(VimRegisters registers)
         undoCursor ??= Begun();
         foreach ((char name, int number, int column) in landing)
         {
+            if (name is >= 'A' and <= 'Z')
+            {
+                // An uppercase mark a delete kept by its line's number keeps its column too, past the text's end as well.
+                view.SetMarkAt(name, number, column, text);
+                continue;
+            }
             if (number > VimMotions.LastLine(text, breakEnds))
             {
                 // A mark on a line past the text's end, where a delete to the end leaves [, goes nowhere.
@@ -1007,8 +1013,14 @@ public sealed partial class Vim(VimRegisters registers)
                 {
                     continue;
                 }
+                if (step.Before.Length == 0)
+                {
+                    // A step into an emptied text puts its lines in place of its one empty line, whose marks stay as they are.
+                    marks.Remove(name);
+                    continue;
+                }
                 (int line, bool gone) = LineAfter(lines, place.Line);
-                marks[name] = !gone ? (line, place.Column) : name is >= 'A' and <= 'Z' && line <= lastLine ? (line, place.Column) : null;
+                marks[name] = !gone || name is >= 'A' and <= 'Z' ? (line, place.Column) : null;
             }
             (int Line, int Column) now = MarkPlace(step.After, ' ', i == steps.Count - 1 ? caret : step.CaretAfter ?? caret) is var (_, l, c) ? (l, c) : default;
             (int carried, bool caretGone) = LineAfter(lines, caretLine);
@@ -1029,6 +1041,12 @@ public sealed partial class Vim(VimRegisters registers)
         }
         foreach ((char name, (int Line, int Column)? place) in marks)
         {
+            if (place is { } kept && name is >= 'A' and <= 'Z')
+            {
+                // An uppercase mark keeps its column, and past the text's end where its line went there.
+                view.SetMarkAt(name, kept.Line, kept.Column, text);
+                continue;
+            }
             if (place is not { } at || at.Line > VimMotions.LastLine(text, breakEnds))
             {
                 view.EraseMark(name);

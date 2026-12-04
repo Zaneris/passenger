@@ -567,6 +567,10 @@ public sealed partial class CodeEditor
 
         public void EraseMark(char name) => Marks.Erase(name);
 
+        public bool MarkPastEnd(char name) => Marks.IsPastEnd(name);
+
+        public void SetMarkAt(char name, int line, int column, TextSnapshot text) => Marks.SetAt(name, line, column, text, KeepsFinalLineBreak);
+
         public object? UndoStep => editor.document.NextUndo;
 
         /// <summary>The host's last change apart from Vim mode's keys, not yet taken (<see cref="TakeChanges"/>).</summary>

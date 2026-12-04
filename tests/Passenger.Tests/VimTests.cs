@@ -676,6 +676,11 @@ public sealed partial class VimTests
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "Gk:t0<CR>u<C-r>"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "oab<Esc>uG$``<C-r>``"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "ddumA<C-r>`A"),
+        // An uppercase mark on lines a delete takes stays on the first line's number, its column too; past the text's end, carried as lines go above it.
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAk2dd`A"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAk2ccx<Esc>`A"),
+        Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAkv2jd`A"),
+        Pressing(["one two", "  three four", "five six", "    seven", "      eight"], 2, 10, "GmAddggdGu`A"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
