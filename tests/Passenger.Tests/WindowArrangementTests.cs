@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -69,7 +70,7 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Cubicle arranges the window as an enterprise IDE does", t => t.Cubicle_arranges_the_window_as_an_enterprise_IDE_does());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot lists the windows open there each joining as it opens and leaving on its close", t => t.Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle and Passengers own theme the tool window with the keys is marked along its header", t => t.Under_Cubicle_and_Passengers_own_theme_the_tool_window_with_the_keys_is_marked_along_its_header());
-        Flow.StepApart<WindowArrangementTests>("Under Cubicle the pointer resting on an edge tab opens its window over the editors without the keys until it leaves and a click keeps it", t => t.Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle an edge tab opens its window on a click or the keys never as the pointer rests and a tabs right click opens its Options", t => t.Under_Cubicle_an_edge_tab_opens_its_window_on_a_click_or_the_keys_never_as_the_pointer_rests_and_a_tabs_right_click_opens_its_Options());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a bottom place showing none is named at the other bottom places foot never in a row of the edge", t => t.Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge());
@@ -607,7 +608,11 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
-    private void Under_Cubicle_the_pointer_resting_on_an_edge_tab_opens_its_window_over_the_editors_without_the_keys_until_it_leaves_and_a_click_keeps_it()
+    /// <summary>Under Cubicle an edge tab opens its window over the editors on a click or by the keys, never as the pointer
+    /// rests on it, and shows no tip repeating its name; a second click puts it away. A right click on it, or on a tab at a
+    /// place's foot, opens that window's Options, the menu its header's Options open: Dock for a hidden place's window, Auto
+    /// Hide for one whose place shows, as the header's Options say it too, which sends the place to the edge.</summary>
+    private void Under_Cubicle_an_edge_tab_opens_its_window_on_a_click_or_the_keys_never_as_the_pointer_rests_and_a_tabs_right_click_opens_its_Options()
     {
         MainWindow window = Open();
         try
@@ -616,37 +621,46 @@ public sealed class WindowArrangementTests : IDisposable
             window.EditorArea.CodeEditor.Focus();
             Ui.Settle();
             DockHost dock = window.DockHost;
-            Point away = Ui.Centre(window.EditorArea.CodeEditor, window);
-            window.MouseMove(Ui.Centre(EdgeTab(window, ToolWindowIds.Structure)!, window));
-            window.MouseMove(away);
-            Ui.Settle();
-            Assert.True(dock.Peeked is null, $"A quick pass across Structure's edge tab opened {dock.Peeked?.Id} over the editors");
-
             Ui.Hover(EdgeTab(window, ToolWindowIds.Structure)!);
-            Assert.True(dock.Peeked == dock[ToolWindowIds.Structure] && !dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin && window.EditorArea.CodeEditor.IsKeyboardFocusWithin,
-                $"The pointer resting on Structure's edge tab opened {dock.Peeked?.Id} over the editors, the keys {(window.EditorArea.CodeEditor.IsKeyboardFocusWithin ? "left in the editor" : "taken from the editor")}");
-            Ui.Hover(EdgeTab(window, ToolWindowIds.Bookmarks)!);
-            Assert.True(dock.Peeked == dock[ToolWindowIds.Bookmarks], $"The pointer moved on to Bookmarks' edge tab left {dock.Peeked?.Id} over the editors");
-            Ui.Hover(dock[ToolWindowIds.Bookmarks].Content);
-            Assert.True(dock.Peeked == dock[ToolWindowIds.Bookmarks], "The pointer moved from Bookmarks' tab into it put it away");
-            window.MouseMove(away);
-            Ui.Settle();
-            Assert.True(dock.Peeked is null && !dock.IsShown(ToolWindowIds.Bookmarks), $"The pointer gone from Bookmarks and its tab left {dock.Peeked?.Id} over the editors");
-
-            Ui.Hover(EdgeTab(window, ToolWindowIds.Structure)!);
+            Ui.Hold(TimeSpan.FromSeconds(1), "the pointer resting on Structure's edge tab");
+            Assert.True(dock.Peeked is null && ToolTip.GetTip(EdgeTab(window, ToolWindowIds.Structure)!) is null,
+                $"The pointer resting on Structure's edge tab opened {dock.Peeked?.Id} over the editors, its tip saying {ToolTip.GetTip(EdgeTab(window, ToolWindowIds.Structure)!)}");
             Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
-            window.MouseMove(away);
-            Ui.Settle();
             Assert.True(dock.Peeked == dock[ToolWindowIds.Structure] && dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin,
-                $"Structure, opened by the pointer's rest and then clicked, is over the editors {dock.Peeked?.Id}, its keys {(dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin ? "in it" : "elsewhere")}, once the pointer left");
+                $"A click on Structure's edge tab opened {dock.Peeked?.Id} over the editors, its keys {(dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin ? "in it" : "elsewhere")}");
+            Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
+            Assert.True(dock.Peeked is null, $"A second click on Structure's edge tab left {dock.Peeked?.Id} over the editors");
+            EdgeTab(window, ToolWindowIds.Bookmarks)!.Focus(NavigationMethod.Tab);
+            Ui.Press(window, "ENTER");
+            Assert.True(dock.Peeked == dock[ToolWindowIds.Bookmarks], $"Enter on Bookmarks' edge tab opened {dock.Peeked?.Id} over the editors");
             Ui.Press(window, "ESCAPE");
             Assert.Null(dock.Peeked);
+
+            Ui.RightClick(EdgeTab(window, ToolWindowIds.Structure)!);
+            string[] edge = Items(dock.OpenOptions);
+            dock.OpenOptions?.Hide();
+            Ui.RightClick(FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Commit));
+            string[] foot = Items(dock.OpenOptions);
+            Assert.True(edge.Contains("Dock") && !edge.Contains("Auto Hide") && foot.Contains("Auto Hide") && !foot.Contains("Dock") && !foot.Contains("Hide")
+                && ((string[])["View Mode", "Move to", "Close"]).All(item => edge.Contains(item) && foot.Contains(item)),
+                $"Structure's edge tab's right click lists [{string.Join(", ", edge)}] and Commit's foot tab's [{string.Join(", ", foot)}]");
+            Ui.Choose(dock.OpenOptions, "Auto Hide");
+            Assert.True(!dock.IsShown(ToolWindowIds.Explorer) && EdgeTab(window, ToolWindowIds.Commit) is not null,
+                $"Auto Hide from Commit's tab left the Explorer shown {dock.IsShown(ToolWindowIds.Explorer)}, Commit with no tab along the edge");
+
+            Ui.Click(Header(window, "Build")!.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader))
+                .GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Options"));
+            string[] header = Items(dock.OpenOptions);
+            dock.OpenOptions?.Hide();
+            Assert.True(header.Contains("Auto Hide") && !header.Contains("Hide"), $"Build's header Options list [{string.Join(", ", header)}], not Auto Hide as its pin says");
         }
         finally
         {
             window.ApplySettings(new AppSettings());
             window.Close();
         }
+
+        static string[] Items(MenuFlyout? menu) => [.. (menu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? string.Empty)];
     }
 
     private void Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide()
@@ -886,6 +900,9 @@ public sealed class WindowArrangementTests : IDisposable
                 && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - 1,
                 $"Problems hidden is named {(problems is null ? "nowhere at Build's foot" : $"at {Placed(window, problems)} in Build's foot at {strip}")}, "
                 + $"along the frame's edge {EdgeTab(window, ToolWindowIds.Problems) is not null}, Build's view ending at {Placed(window, dock[ToolWindowIds.Build].Content).Bottom} where it ended at {build.Bottom}");
+            Ui.Click(problems!);
+            Ui.Click(problems!);
+            Assert.True(dock.Peeked is null, $"A second click on Problems' tab at Build's foot left {dock.Peeked?.Id} over the editors, where it puts it away as an edge tab does");
             Ui.Click(problems!);
             Rect over = Placed(window, dock[ToolWindowIds.Problems].Content);
             Assert.True(dock.Peeked == dock[ToolWindowIds.Problems] && over.Bottom <= Placed(window, dock[ToolWindowIds.Build].Content).Top && Whole(problems!),

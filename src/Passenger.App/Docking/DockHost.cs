@@ -56,22 +56,6 @@ public sealed class DockHost : Grid
     /// <summary>The most the window over the editors may be across (or, from the foot, high), as last laid out.</summary>
     private double peekRoom;
 
-    /// <summary>How long the pointer rests on an edge tab before its window opens over the editors, and how long it is
-    /// away from that window and its tab before one opened so goes again.</summary>
-    internal static readonly TimeSpan HoverRests = TimeSpan.FromMilliseconds(400);
-
-    internal static readonly TimeSpan HoverLeft = TimeSpan.FromMilliseconds(500);
-
-    /// <summary>Whether the window over the editors came by the pointer resting on its tab, without the keys: it goes again
-    /// once the pointer has been away from it and its tab for a moment (<see cref="HoverLeft"/>), until a press in it, or on
-    /// its tab, keeps it.</summary>
-    private bool hovered;
-
-    /// <summary>The edge tab the pointer is on, if any, whose window opens once it rests there.</summary>
-    private ToolWindow? hoverTab;
-
-    private readonly Debounce hoverRest;
-    private readonly Debounce hoverAway;
     private readonly Grid leftArea = new() { RowDefinitions = new RowDefinitions("*,0,*") };
     private readonly Grid rightArea = new() { RowDefinitions = new RowDefinitions("*,0,*") };
     private readonly Grid bottomArea = new() { ColumnDefinitions = new ColumnDefinitions("*,0,*") };
@@ -210,21 +194,6 @@ public sealed class DockHost : Grid
         peekPane = new ToolPane(this) { Peeking = true };
         peekPane.LeastChanged += (_, _) => Fit();
         peekFrame.Child = new Panel { Children = { peekPane, peekGrip } };
-        hoverRest = new Debounce(HoverRests, () =>
-        {
-            HoverRested();
-            return Task.CompletedTask;
-        });
-        hoverAway = new Debounce(HoverLeft, () =>
-        {
-            if (peeked is { } over && hovered && !peekFrame.IsPointerOver && hoverTab != over)
-            {
-                Hide(over.Id);
-            }
-            return Task.CompletedTask;
-        });
-        peekFrame.PointerEntered += (_, _) => hoverAway.Stop();
-        peekFrame.PointerExited += (_, _) => LeftPeek();
         peekGrip.PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(peekGrip).Properties.IsLeftButtonPressed && peeked is { } over)
@@ -263,10 +232,6 @@ public sealed class DockHost : Grid
             if (peeked is not null && e.Source is Visual pressed && !KeepsPeek(pressed))
             {
                 Hide(peeked.Id);
-            }
-            else if (peeked is not null && e.Source is Visual inside && Within(inside, peekFrame))
-            {
-                hovered = false;
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
     }
@@ -852,12 +817,11 @@ public sealed class DockHost : Grid
             Show(id);
             return;
         }
-        PeekOver(window, byHover: false);
+        PeekOver(window);
     }
 
-    /// <summary>Opens a window over the editors, with the keys unless the pointer resting on its tab opened it
-    /// (<see cref="hovered"/>) or an agent's input did.</summary>
-    private void PeekOver(ToolWindow window, bool byHover)
+    /// <summary>Opens a window over the editors, with the keys unless an agent's input opened it.</summary>
+    private void PeekOver(ToolWindow window)
     {
         Shown(window);
         window.IsClosed = false;
@@ -867,11 +831,10 @@ public sealed class DockHost : Grid
         }
         window.IsShown = true;
         PeekAt(window);
-        hovered = byHover;
         Active = window;
         Layout();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
-        if (!byHover && !AgentAsks.Inputting)
+        if (!AgentAsks.Inputting)
         {
             UpdateLayout();
             window.TakeKeys();
@@ -893,8 +856,6 @@ public sealed class DockHost : Grid
         }
         ToolWindow? was = peeked;
         peeked = window;
-        hovered = false;
-        hoverAway.Stop();
         gripFrom = null;
         if (was is not null)
         {
@@ -903,57 +864,6 @@ public sealed class DockHost : Grid
         if (window is not null)
         {
             PeekChanged?.Invoke(this, (window, true));
-        }
-    }
-
-    /// <summary>The pointer onto an edge tab: once it rests there (<see cref="HoverRests"/>), the tab's window opens over the
-    /// editors without the keys, in place of one opened so, but never over one a click or the keys opened.</summary>
-    internal void EdgeTabEntered(ToolWindow window)
-    {
-        hoverTab = window;
-        if (peeked == window)
-        {
-            hoverAway.Stop();
-        }
-        else if (PeeksAt(window) && (peeked is null || hovered))
-        {
-            hoverRest.Restart();
-        }
-    }
-
-    /// <summary>The pointer off an edge tab: its window opens no more, and one it opened goes once the pointer stays away.</summary>
-    internal void EdgeTabLeft(ToolWindow window)
-    {
-        if (hoverTab == window)
-        {
-            hoverTab = null;
-        }
-        hoverRest.Stop();
-        LeftPeek();
-    }
-
-    /// <summary>A press on an edge tab: what it does is a click's or a drag's, never the rest's.</summary>
-    internal void EdgeTabPressed()
-    {
-        hoverRest.Stop();
-        hoverTab = null;
-    }
-
-    private void HoverRested()
-    {
-        if (hoverTab is { } window && peeked != window && PeeksAt(window) && (peeked is null || hovered))
-        {
-            PeekOver(window, byHover: true);
-        }
-    }
-
-    /// <summary>The pointer away from the window over the editors or its tab: one the pointer's rest opened goes once it
-    /// stays away.</summary>
-    private void LeftPeek()
-    {
-        if (peeked is not null && hovered)
-        {
-            hoverAway.Restart();
         }
     }
 
@@ -1000,17 +910,11 @@ public sealed class DockHost : Grid
         _ => bottomEdge,
     } is { IsVisible: true } edge ? edge : null;
 
-    /// <summary>An edge tab clicked: a docked window opens over the editors, or is put away where it is open there (one the
-    /// pointer's rest opened is kept instead, given the keys); one floating, windowed or among the editors opens where it
-    /// stands.</summary>
+    /// <summary>An edge tab clicked: a docked window opens over the editors, or is put away where it is open there; one
+    /// floating, windowed or among the editors opens where it stands.</summary>
     internal void EdgeTabClicked(ToolWindow window)
     {
-        if (peeked == window && hovered)
-        {
-            hovered = false;
-            window.TakeKeys();
-        }
-        else if (peeked == window)
+        if (peeked == window)
         {
             Hide(window.Id);
         }
@@ -1557,6 +1461,75 @@ public sealed class DockHost : Grid
         HiddenTabsMenu = menu;
         menu.Closed += (_, _) => HiddenTabsMenu = HiddenTabsMenu == menu ? null : HiddenTabsMenu;
         menu.Open(button);
+    }
+
+    /// <summary>Puts a window in its place: one over the editors docks there, one among the editors leaves them.</summary>
+    internal void DockIn(ToolWindow window)
+    {
+        if (window.Mode == ToolMode.Editor)
+        {
+            SetMode(window, ToolMode.Docked);
+        }
+        else
+        {
+            Show(window.Id);
+        }
+    }
+
+    /// <summary>A window's Options, one menu whether its header's Options or a right click on its tab at a place's foot or
+    /// along the edge opens it: its own items, then its View Mode, Move to and Maximize; Dock where it stands over the
+    /// editors, among them or in a place showing none; under titled tabs Auto Hide where its place shows a window, sending
+    /// the place's windows to the edge, else Hide where it shows; and Close while a window closed leaves its place.</summary>
+    internal MenuFlyout OptionsOf(ToolWindow window)
+    {
+        MenuFlyout menu = new();
+        if (window.Options?.Invoke() is { Count: > 0 } own)
+        {
+            foreach (Control item in own)
+            {
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new Separator());
+        }
+        // Where the window stands and how it is shown are each one value among several, the one in force ticked.
+        menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.ViewMode, new[] { (ToolMode.Docked, DockingWords.Docked), (ToolMode.Floating, DockingWords.Floating), (ToolMode.Windowed, DockingWords.Windowed), (ToolMode.Editor, DockingWords.InEditor) }
+            .Select(each => MenuChoice.Of(each.Item2, window.Mode == each.Item1, () => SetMode(window, each.Item1)))));
+        menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.MoveTo, Enum.GetValues<ToolAnchor>().Select(anchor => MenuChoice.Of(ToolWindow.Name(anchor), window.Anchor == anchor, () => Move(window, anchor)))));
+        bool docked = window is { Mode: ToolMode.Docked, IsShown: true } && window != peeked;
+        menu.Items.Add(ToolWindows.ListMenus.Item(IsMaximized ? DockingWords.RestoreSize : DockingWords.Maximize, () => ToggleMaximize(window), IsMaximized || docked ? null : Refusals.Unmaximized));
+        menu.Items.Add(new Separator());
+        ToolWindow? placeShows = titledTabs && window.Mode == ToolMode.Docked && window != peeked ? panes[window.Anchor].Window : null;
+        if (window == peeked || window.Mode == ToolMode.Editor || (titledTabs && window.Mode == ToolMode.Docked && placeShows is null))
+        {
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Dock, () => DockIn(window)));
+        }
+        if (placeShows is { } shown)
+        {
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.AutoHide, () => Hide(shown.Id)));
+        }
+        else if (window.IsShown)
+        {
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Hide, () => Hide(window.Id)));
+        }
+        if (closesOffStripe)
+        {
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Close, () => Close(window.Id)));
+        }
+        return menu;
+    }
+
+    /// <summary>Opens a window's Options (<see cref="OptionsOf"/>) at the pointer, or down from a control at its end; a click
+    /// elsewhere that closes it does what it does there too, so another window's Options opens its menu.</summary>
+    internal MenuFlyout ShowOptions(ToolWindow window, Control at, bool atPointer)
+    {
+        MenuFlyout menu = OptionsOf(window);
+        // Down from the ⋮ and inside the pane, where Fluent's default centres it on the button.
+        menu.Placement = atPointer ? PlacementMode.Pointer : PlacementMode.BottomEdgeAlignedRight;
+        menu.OverlayDismissEventPassThrough = true;
+        OpenOptions = menu;
+        menu.Closed += (_, _) => OpenOptions = OpenOptions == menu ? null : OpenOptions;
+        menu.ShowAt(at, atPointer);
+        return menu;
     }
 
     /// <summary>The menu a right click on a place's foot or edge, beside its tabs, opened of its side's closed windows, while

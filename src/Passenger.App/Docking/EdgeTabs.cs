@@ -37,12 +37,16 @@ internal sealed class EdgeTabs : Border
         Classes.Add(StyleClasses.EdgeTabs);
         Classes.Set(StyleClasses.EdgeTabsDown, down);
         IsVisible = false;
-        // A right click beside the tabs lists the closed windows of the side of the place it is beside.
+        // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
         AddHandler(ContextRequestedEvent, (_, e) =>
         {
-            if (WindowTabs.IdAt(e.Source) is null)
+            e.Handled = true;
+            if (WindowTabs.TabAt(e.Source) is { Tag: string id } tab)
             {
-                e.Handled = true;
+                host.ShowOptions(host[id], tab, e.TryGetPosition(tab, out Point _));
+            }
+            else
+            {
                 host.ListClosed(this, e.TryGetPosition(this, out Point at) ? AnchorAt(at) : this.first.Place);
             }
         });
@@ -76,10 +80,10 @@ internal sealed class EdgeTabs : Border
 
 /// <summary>The tabs of a place that shows no window, along the frame's edge or at the end of the foot of the place beside
 /// it in its area: those its foot had in sight (<see cref="TabsInSight"/>), the one open over the editors among them, its
-/// own Hidden Tool Windows listing the rest. The pointer resting on a tab opens a docked window over the editors without
-/// the keys, a click opens it with them (<see cref="DockHost.Peek"/>) and closes it again, opens one that floats or stands
-/// among the editors where it stands, and a drag moves it as a titled tab's does. Each takes the keys, Enter or Space
-/// opening it, and is a button of its name to a screen reader, as a stripe icon is.</summary>
+/// own Hidden Tool Windows listing the rest. A click opens a docked window over the editors with the keys
+/// (<see cref="DockHost.Peek"/>) and closes it again, opens one that floats or stands among the editors where it stands,
+/// and a drag moves it as a titled tab's does. Each takes the keys, Enter or Space opening it, and is a button of its name
+/// to a screen reader, as a stripe icon is.</summary>
 internal sealed class HiddenPlace
 {
     private readonly DockHost host;
@@ -120,14 +124,12 @@ internal sealed class HiddenPlace
     /// keeps them, the one open over the editors marked chosen and kept in sight.</summary>
     public void Fill(IReadOnlyList<ToolWindow> windows, ToolWindow? peeked, TabsInSight sight)
     {
-        Keymap keymap = host.Actions?.Keymap ?? AppActions.Keymap();
         Row.Hold([.. windows.Select(w => (w, (Control)TabOf(w)))], sight);
         Row.Kept = peeked is not null && windows.Contains(peeked) ? tabs[peeked] : null;
         Row.IsVisible = windows.Count > 0;
         foreach ((ToolWindow window, Border tab) in tabs)
         {
             tab.Classes.Set(StyleClasses.Active, window == peeked);
-            ShownWords.Set(tab, ToolTip.TipProperty, ActionTips.Named(window.Title, window.Action is { } action ? KeyWords.Of(keymap, action) : null));
         }
     }
 
@@ -139,11 +141,8 @@ internal sealed class HiddenPlace
             return made;
         }
         Border tab = WindowTabs.Of(window, down, () => host.EdgeTabClicked(window));
-        tab.PointerEntered += (_, _) => host.EdgeTabEntered(window);
-        tab.PointerExited += (_, _) => host.EdgeTabLeft(window);
         tab.PointerPressed += (_, e) =>
         {
-            host.EdgeTabPressed();
             if (e.GetCurrentPoint(tab).Properties.IsLeftButtonPressed)
             {
                 host.Drag.Begin(window, e, tab);

@@ -48,8 +48,7 @@ internal static class WindowTabs
         return tab;
     }
 
-    /// <summary>The id of the window whose tab a press or a right click landed in; null outside every window's tab.</summary>
-    public static string? IdAt(object? source) =>
-        source is Visual visual && visual.GetVisualAncestors().Prepend(visual).OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Tab) && b.Tag is string) is { Tag: string id }
-            ? id : null;
+    /// <summary>The window's tab a press or a right click landed in, its window's id its tag; null outside every one.</summary>
+    public static Border? TabAt(object? source) =>
+        source is Visual visual ? visual.GetVisualAncestors().Prepend(visual).OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Tab) && b.Tag is string) : null;
 }

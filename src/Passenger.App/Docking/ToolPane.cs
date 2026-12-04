@@ -85,7 +85,7 @@ internal sealed class ToolPane : DockPanel
         {
             if (Window is { } window)
             {
-                host.Show(window.Id);
+                host.DockIn(window);
             }
         };
         close.Name = AppActions.CloseToolWindow;
@@ -110,19 +110,13 @@ internal sealed class ToolPane : DockPanel
                 pressedOpen = false;
                 return;
             }
-            MenuFlyout menu = OptionsMenu();
-            // Down from the ⋮ and inside the pane, where Fluent's default centres it on the button.
-            menu.Placement = PlacementMode.BottomEdgeAlignedRight;
-            // A click elsewhere that closes it does what it does there too: another window's Options opens its menu.
-            menu.OverlayDismissEventPassThrough = true;
-            host.OpenOptions = menu;
-            optionsMenu = menu;
-            menu.Closed += (_, _) =>
+            if (Window is not { } window)
             {
-                host.OpenOptions = host.OpenOptions == menu ? null : host.OpenOptions;
-                optionsMenu = optionsMenu == menu ? null : optionsMenu;
-            };
-            menu.ShowAt(options);
+                return;
+            }
+            MenuFlyout menu = host.ShowOptions(window, options, atPointer: false);
+            optionsMenu = menu;
+            menu.Closed += (_, _) => optionsMenu = optionsMenu == menu ? null : optionsMenu;
         };
         hide.Click += (_, _) =>
         {
@@ -166,7 +160,7 @@ internal sealed class ToolPane : DockPanel
             }
             if (e.ClickCount == 2 && Peeking)
             {
-                host.Show(window.Id);
+                host.DockIn(window);
                 e.Handled = true;
             }
             else if (e.ClickCount == 2 && Floating is null)
@@ -206,12 +200,20 @@ internal sealed class ToolPane : DockPanel
         Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
         band.Bind(IsVisibleProperty, tabStrip.GetObservable(IsVisibleProperty));
         Children.Add(band);
-        // A right click beside the tabs lists the side's closed windows.
+        // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
         tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
         {
-            if (Window is { } window && WindowTabs.IdAt(e.Source) is null)
+            if (Window is not { } window)
             {
-                e.Handled = true;
+                return;
+            }
+            e.Handled = true;
+            if (WindowTabs.TabAt(e.Source) is { Tag: string id } tab)
+            {
+                host.ShowOptions(host[id], tab, e.TryGetPosition(tab, out Point _));
+            }
+            else
+            {
                 host.ListClosed(tabStrip, window.Anchor);
             }
         });
@@ -458,69 +460,6 @@ internal sealed class ToolPane : DockPanel
         {
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
         }
-    }
-
-    private MenuFlyout OptionsMenu()
-    {
-        MenuFlyout menu = new();
-        // Where the window stands and how it is shown are each one value among several, the one in force ticked.
-        MenuItem move = ToolWindows.ListMenus.Sub(DockingWords.MoveTo, Enum.GetValues<ToolAnchor>().Select(anchor => MenuChoice.Of(ToolWindow.Name(anchor), Window?.Anchor == anchor, () =>
-        {
-            if (Window is { } window)
-            {
-                host.Move(window, anchor);
-            }
-        })));
-        MenuItem mode = ToolWindows.ListMenus.Sub(DockingWords.ViewMode, new[] { (ToolMode.Docked, DockingWords.Docked), (ToolMode.Floating, DockingWords.Floating), (ToolMode.Windowed, DockingWords.Windowed), (ToolMode.Editor, DockingWords.InEditor) }
-            .Select(each => MenuChoice.Of(each.Item2, Window?.Mode == each.Item1, () =>
-            {
-                if (Window is { } window)
-                {
-                    host.SetMode(window, each.Item1);
-                }
-            })));
-        MenuItem maximize = ToolWindows.ListMenus.Item(host.IsMaximized ? DockingWords.RestoreSize : DockingWords.Maximize, () => host.ToggleMaximize(Window), Floating is null && !Peeking ? null : Refusals.Unmaximized);
-        MenuItem hide = ToolWindows.ListMenus.Item(DockingWords.Hide, () =>
-        {
-            if (Window is { } window)
-            {
-                host.Hide(window.Id);
-            }
-        });
-        if (Window?.Options?.Invoke() is { Count: > 0 } own)
-        {
-            foreach (Control item in own)
-            {
-                menu.Items.Add(item);
-            }
-            menu.Items.Add(new Separator());
-        }
-        menu.Items.Add(mode);
-        menu.Items.Add(move);
-        menu.Items.Add(maximize);
-        menu.Items.Add(new Separator());
-        if (Peeking)
-        {
-            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Dock, () =>
-            {
-                if (Window is { } window)
-                {
-                    host.Show(window.Id);
-                }
-            }));
-        }
-        menu.Items.Add(hide);
-        if (Closes)
-        {
-            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Close, () =>
-            {
-                if (Window is { } window)
-                {
-                    host.Close(window.Id);
-                }
-            }));
-        }
-        return menu;
     }
 
     private static Button HeaderButton(string icon, Words tip) => ToolButtons.Glyph(icon, tip);
