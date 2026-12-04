@@ -933,5 +933,6 @@ to the window's tests.
   `ReusedRows` (`Use`, `Showing`; `Resource` lets go of the binding it made); `RowIcon` and `RowGlyphs`, drawn as `PathIcon` draws for a fraction of its cost,
   never `PathIcon` (UiRulesTests). A row hears its item only while shown (`ReusedRows.Showing`).
 - `MainWindow.SmallestWidth` is 640: the layout works at half a 1366-wide screen, its least size that times the display
-  scale (`IdeWindow.HoldAtLeast`); every window is an `IdeWindow`, which fits its owner's screen as it shows and as it is
-  rescaled (`IdeWindow.Rescaled`).
+  scale; every window is an `IdeWindow`, which fits its owner's screen as it shows and as it is rescaled
+  (`IdeWindow.Rescaled`), the MinWidth and MinHeight it is given its content's least, held at the display scale by
+  `Rescaled` (a later least through `HoldAtLeast`, in content units, `IdeWindow.Least`), never set per dialog.
