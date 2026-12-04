@@ -87,14 +87,14 @@ public sealed class EditorConfigKeys : IExtensionWorkspaceMessageHandler<EditorC
                 {
                     fallback += ":" + ReportDiagnosticExtensions.ToEditorConfigString(style.Notification.Severity);
                 }
-                found.Add(new EditorConfigOption(definition.ConfigName, feature, GroupOf(definition.Group), kind, values, fallback, severity));
+                found.Add(new EditorConfigOption(definition.ConfigName, feature, GroupsOf(definition.Group), kind, values, fallback, severity));
             }
         }
         return found;
     }
 
-    /// <summary>A group's words, its parents' first.</summary>
-    private static string GroupOf(OptionGroup group)
+    /// <summary>A group's words and its parents', the outermost first.</summary>
+    private static List<string> GroupsOf(OptionGroup group)
     {
         List<string> words = [];
         for (OptionGroup? at = group; at is not null; at = at.Parent)
@@ -104,7 +104,7 @@ public sealed class EditorConfigKeys : IExtensionWorkspaceMessageHandler<EditorC
                 words.Insert(0, said);
             }
         }
-        return string.Join(" › ", words);
+        return words;
     }
 
     /// <summary>What an option's value is and the values it takes, each as its serializer writes it; a code style option's

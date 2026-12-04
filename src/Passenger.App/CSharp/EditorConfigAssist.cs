@@ -232,7 +232,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         foreach (KnownKey key in known.Keys.Where(k => preamble == (k.Name == "root")))
         {
             int rank = key.From switch { "EditorConfig" => 0, "Passenger" => 1, _ => 2 };
-            items.Add((Key(key.Name, key.Said[0].Shown.Split(" › ")[^1], rank), known.Said(key.Name) ?? []));
+            items.Add((Key(key.Name, key.Detail.Shown, rank), known.Said(key.Name) ?? []));
         }
         if (preamble)
         {

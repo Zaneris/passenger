@@ -1749,13 +1749,13 @@ public sealed record CallFound([property: JsonPropertyName("call")] bool Call, [
 /// <summary>The .editorconfig at a path whose keys are asked for: those of the projects that read it, else of every project.</summary>
 public sealed record EditorConfigKeysAsked([property: JsonPropertyName("path")] string Path);
 
-/// <summary>An option Roslyn's server reads from .editorconfig for C#: its key, the feature and groups it stands in, what
-/// its value is (<see cref="EditorConfigValueKinds"/>), the values it takes where they are few (or the words a list of
+/// <summary>An option Roslyn's server reads from .editorconfig for C#: its key, the feature and groups it stands in (the
+/// outermost group first, each in the server's words), what its value is (<see cref="EditorConfigValueKinds"/>), the values it takes where they are few (or the words a list of
 /// them is made of), its default as written, and whether a severity may follow its value (<c>true:warning</c>).</summary>
 public sealed record EditorConfigOption(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("feature")] string Feature,
-    [property: JsonPropertyName("group")] string Group,
+    [property: JsonPropertyName("groups")] IReadOnlyList<string> Groups,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("values")] IReadOnlyList<string> Values,
     [property: JsonPropertyName("default")] string? Default,

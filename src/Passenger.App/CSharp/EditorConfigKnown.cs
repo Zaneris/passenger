@@ -8,8 +8,10 @@ namespace Passenger.App.CSharp;
 
 /// <summary>A key an .editorconfig's readers take: its name, who reads it, what its value is
 /// (<see cref="EditorConfigValueKinds"/>), the values it takes where they are few, its default as written, whether a
-/// severity may follow its value, and what it does in a person's words, line by line.</summary>
-internal sealed record KnownKey(string Name, string From, string Kind, IReadOnlyList<string> Values, string? Default, bool Severity, IReadOnlyList<Words> Said)
+/// severity may follow its value, what it does in a person's words, line by line, and the last step of where it stands
+/// (<see cref="Detail"/>).</summary>
+internal sealed record KnownKey(string Name, string From, string Kind, IReadOnlyList<string> Values, string? Default, bool Severity, IReadOnlyList<Words> Said,
+    Words Detail)
 {
     /// <summary>Whether a value it is given is one it takes; one whose readers pass over what they do not know (Passenger's
     /// own) takes any.</summary>
@@ -45,7 +47,8 @@ internal sealed class EditorConfigKnown
         Server = server;
         foreach (EditorConfig.StandardKey standard in EditorConfig.Standard)
         {
-            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false, [standard.Said]));
+            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false,
+                [standard.Said], standard.Said));
         }
         foreach (Setting setting in Settings.Declared.All.Where(s => s.Row?.Over is not null))
         {
@@ -55,7 +58,7 @@ internal sealed class EditorConfigKnown
             foreach (string key in row.Over!.Keys.Concat(row.Over.Aliases))
             {
                 string kind = setting.EditorConfigValues.Count > 0 ? EditorConfigValueKinds.Choice : setting is NumberSetting ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Text;
-                Add(new KnownKey(key, "Passenger", kind, setting.EditorConfigValues, null, false, [said]) { Checked = false });
+                Add(new KnownKey(key, "Passenger", kind, setting.EditorConfigValues, null, false, [said], row.Label) { Checked = false });
             }
         }
         if (server is null)
@@ -66,8 +69,9 @@ internal sealed class EditorConfigKnown
         DiagnosticSeverities = CompilerSeverities(server.Severities);
         foreach (EditorConfigOption option in server.Options)
         {
-            List<Words> said = [Words.Verbatim(option.Group is { Length: > 0 } group ? $"{option.Feature} › {group}" : option.Feature)];
-            Add(new KnownKey(option.Name, Roslyn, option.Kind, option.Values, option.Default, option.Severity, said));
+            Words feature = Words.Verbatim(option.Feature);
+            Words[] groups = [.. option.Groups.Select(g => Words.Verbatim(g))];
+            Add(new KnownKey(option.Name, Roslyn, option.Kind, option.Values, option.Default, option.Severity, [PlacePath.Of(feature, groups)], groups.LastOrDefault() ?? feature));
         }
         foreach (EditorConfigDiagnostic diagnostic in server.Diagnostics)
         {

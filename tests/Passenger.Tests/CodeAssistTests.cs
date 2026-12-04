@@ -3060,8 +3060,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.RestOn(editor, key);
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the key's hover card");
         string card = window.Assist.HoverText!;
-        Assert.True(card.Contains("var preferences", StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
-            && card.Contains("Default: ", StringComparison.Ordinal), $"The card on csharp_style_var_elsewhere does not say its group, values and default: {card}");
+        Assert.True(card.Contains(" | var preferences", StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
+            && card.Contains("Default: ", StringComparison.Ordinal), $"The card on csharp_style_var_elsewhere does not say its feature and group as the window writes a place, its values and default: {card}");
         window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
 
         Ui.PlaceAfter(editor, "end_of_line = lfx");
