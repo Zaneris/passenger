@@ -140,6 +140,18 @@ public sealed partial class Vim(VimRegisters registers)
     /// landing it (<see cref="LandJump"/>); null with none.</summary>
     private int? jumpLanding;
 
+    /// <summary>The lines Vim's undo keeps for the change of each step of a host's undo Vim mode made, where its edits
+    /// alone would say otherwise (a put, an o or O), by the step (<see cref="IVimView.UndoStep"/>).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, UndoLines> StepLines = new();
+
+    /// <summary>The lines Vim's undo keeps for the last command's change, kept by its step at the next key
+    /// (<see cref="KeepUndoLines"/>); null where its edits say them.</summary>
+    private UndoLines? undoLines;
+
+    /// <summary>The step of the host's undo the text's last change went into as the command under way began, so the next
+    /// key knows whether its change made a step of its own.</summary>
+    private object? stepBefore;
+
     public Vim()
         : this(new VimRegisters())
     {
@@ -259,6 +271,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         pending.Clear();
         searchSaid = null;
+        stepBefore = view.UndoStep;
         // A command Vim mode doesn't know is swallowed whole, so its keys never type into the text.
         SelectionSet? aimedFor = wantedFor;
         (jumpCarried, jumpOwed) = (jumpOwed, false);
@@ -800,8 +813,8 @@ public sealed partial class Vim(VimRegisters registers)
         landing.Add((name, line, column));
     }
 
-    /// <summary>The marks the last command's edits move, now that they are the text's (<see cref="landing"/>), and ' after an
-    /// operator over a jump (<see cref="LandJump"/>).</summary>
+    /// <summary>The marks the last command's edits move, now that they are the text's (<see cref="landing"/>), ' after an
+    /// operator over a jump (<see cref="LandJump"/>), and those the host's undo or redo since sets (<see cref="Undone"/>).</summary>
     private void Land(TextSnapshot text, SelectionSet selections, IVimView view)
     {
         LandJump(text, selections, view);
@@ -822,6 +835,94 @@ public sealed partial class Vim(VimRegisters registers)
             view.SetMark(name, (int)Math.Min(line.Start + (long)column, line.End), text);
         }
         landing.Clear();
+        KeepUndoLines(view);
+        if (view.TakeChange() is { Reason: not ChangeReason.Edit } change && ReferenceEquals(change.After, text) && change.Edits.Count > 0)
+        {
+            Undone(change, text, view);
+        }
+    }
+
+    /// <summary>The lines Vim's undo keeps for a change, from <see cref="First"/> to <see cref="Last"/> of the text before
+    /// it (none where Last is First - 1): what its undo puts back and its redo makes again in their place.</summary>
+    private sealed record UndoLines(int First, int Last);
+
+    /// <summary>The lines Vim's undo keeps for the last command's change kept by the step of undo it made, where it made
+    /// one of its own.</summary>
+    private void KeepUndoLines(IVimView view)
+    {
+        if (undoLines is { } lines && view.UndoStep is { } step && !ReferenceEquals(step, stepBefore))
+        {
+            StepLines.AddOrUpdate(step, lines);
+        }
+        undoLines = null;
+    }
+
+    /// <summary>[ ] and . after the host's undo or redo, as Vim's after its own: [ and . at the first line it put back or
+    /// made again, [ at the line above where that was whole lines at the text's end, ] at its last; each at its line's
+    /// start, . taken away past the text's end. Where Vim mode made the step, the lines Vim's undo keeps for it
+    /// (<see cref="StepLines"/>); else what its edits put back or made (<see cref="UndoneLines"/>).</summary>
+    private void Undone(VimHostChange change, TextSnapshot text, IVimView view)
+    {
+        bool redo = change.Reason == ChangeReason.Redo;
+        (int before, int after) = (VimMotions.LastLine(change.Before, breakEnds), VimMotions.LastLine(text, breakEnds));
+        int more = after - before;
+        (int first, int last, int wasFirst, int wasLast) = change.Step is { } step && StepLines.TryGetValue(step, out UndoLines? kept)
+            ? redo ? (kept.First, kept.Last + more, kept.First, kept.Last) : (kept.First, kept.Last, kept.First, kept.Last - more)
+            : UndoneLines(change, text);
+        // Whole lines taken from or put at the text's end mark the line above them too.
+        bool atEnd = last < first ? first > after : wasLast < wasFirst && last >= after && wasFirst > before;
+        int top = Math.Clamp(atEnd ? first - 1 : first, 0, after);
+        view.SetMark('[', text.GetLineStart(top), text);
+        view.SetMark(']', text.GetLineStart(Math.Clamp(Math.Max(first, last), top, after)), text);
+        if (first > after)
+        {
+            view.EraseMark('.');
+        }
+        else
+        {
+            view.SetMark('.', text.GetLineStart(first), text);
+        }
+    }
+
+    /// <summary>The lines a change's edits made in its text, <paramref name="text"/>, from the first to the last, and the
+    /// lines they were in the text before, each edit's whole lines where it takes or puts lines from a line's start, or
+    /// lines at the text's end after the line it begins at the end of, else the lines its two ends stand on.</summary>
+    private static (int First, int Last, int WasFirst, int WasLast) UndoneLines(VimHostChange change, TextSnapshot text)
+    {
+        TextSnapshot before = change.Before;
+        int shift = 0;
+        (int First, int Last, int WasFirst, int WasLast) all = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
+        foreach (TextEdit edit in change.Edits)
+        {
+            int at = edit.Start + shift;
+            shift += edit.Text.Length - edit.Length;
+            (int first, int last, int wasFirst, int wasLast) = Lines(edit, at);
+            all = (Math.Min(all.First, first), Math.Max(all.Last, last), Math.Min(all.WasFirst, wasFirst), Math.Max(all.WasLast, wasLast));
+        }
+        return all;
+
+        (int, int, int, int) Lines(TextEdit edit, int at)
+        {
+            string taken = before.GetText(edit.Start, edit.Length);
+            int end = at + edit.Text.Length;
+            int was = before.GetLineFromOffset(edit.Start);
+            int line = text.GetLineFromOffset(at);
+            if (edit.Start == before.GetLineStart(was) && EndsLine(taken) && EndsLine(edit.Text))
+            {
+                return (line, line + Breaks(edit.Text) - 1, was, was + Breaks(taken) - 1);
+            }
+            if (edit.End == before.Length && end == text.Length && edit.Start == before.GetLine(was).End && StartsLine(taken) && StartsLine(edit.Text))
+            {
+                return (line + 1, line + Breaks(edit.Text), was + 1, was + Breaks(taken));
+            }
+            return (line, text.GetLineFromOffset(end), was, before.GetLineFromOffset(edit.End));
+        }
+
+        static bool EndsLine(string part) => part.Length == 0 || part[^1] == '\n';
+
+        static bool StartsLine(string part) => part.Length == 0 || part[0] is '\n' or '\r';
+
+        static int Breaks(string part) => part.Count(c => c == '\n');
     }
 
     /// <summary>The blanks of each line a caret ends on at its end, where the line holds nothing else; null with none.</summary>

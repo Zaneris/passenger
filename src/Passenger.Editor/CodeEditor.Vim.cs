@@ -526,11 +526,29 @@ public sealed partial class CodeEditor
             return target == row ? offset : editor.OffsetAtRow(text, target, x, out _);
         }
 
+        /// <summary>The host's last change apart from Vim mode's keys, till Vim mode takes it (<see cref="TakeChange"/>).</summary>
+        private VimHostChange? hostChange;
+
         public int? Mark(char name, TextSnapshot text) => Marks.Place(name, text);
 
         public void SetMark(char name, int offset, TextSnapshot text) => Marks.Set(name, offset);
 
         public void EraseMark(char name) => Marks.Erase(name);
+
+        public object? UndoStep => editor.document.NextUndo;
+
+        public VimHostChange? TakeChange()
+        {
+            VimHostChange? taken = hostChange;
+            hostChange = null;
+            return taken;
+        }
+
+        /// <summary>A change of the document heard: kept for Vim mode where the host made it apart from Vim mode's keys
+        /// (<paramref name="own"/> false) while it stood in normal mode, any kept before forgotten.</summary>
+        public void Heard(DocumentChangedEventArgs change, bool own) =>
+            hostChange = own ? null : new VimHostChange(change.Before, change.Edits, change.After, change.Reason,
+                change.Reason == ChangeReason.Undo ? editor.document.NextRedo : editor.document.NextUndo);
 
         /// <summary>The lines the editor's folds hide in the text it shows; none in any other.</summary>
         public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text) => ReferenceEquals(text, editor.document.Snapshot) ? editor.Folding.Hidden : [];

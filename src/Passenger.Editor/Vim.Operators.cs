@@ -85,6 +85,11 @@ public sealed partial class Vim
         }
         Stretch first = sorted[0];
         (int top, int bottom, int end) = (sorted.Min(s => s.First), sorted.Max(s => s.Last), sorted.Max(s => s.End));
+        if (op != "y")
+        {
+            // Vim's undo keeps every line the operator spans, whatever it changed of each.
+            undoLines = new UndoLines(top, bottom);
+        }
         TextSnapshot after = (result.Edits ?? []).Aggregate(text, (made, plan) => made.Apply(plan.Edits));
         bool lines = first.Lines || op is ">" or "<";
         // Over lines, a delete and a shift begin in the column the caret took on the first line, a change of case at its start.
@@ -625,6 +630,12 @@ public sealed partial class Vim
         if (value.Blockwise)
         {
             VimResult block = PutBlock(value, before, count, text, selections, view, cursorAfter);
+            if (selections.Count == 1)
+            {
+                // Vim's undo keeps for a block's put its line and as many after it as the block has.
+                int on = text.GetLineFromOffset(selections.Primary.Caret);
+                undoLines = new UndoLines(on, Math.Min(on + value.Parts.Count, VimMotions.LastLine(text, breakEnds)));
+            }
             // A block put into an emptied text leaves its one line, however little it writes there, as Vim's does.
             return intoEmptied && block.Edits is [{ } plan] ? block with { Edits = [plan with { Edits = [.. plan.Edits.Where(edit => edit.Text.Length > 0)] }] } : block;
         }
@@ -632,6 +643,8 @@ public sealed partial class Vim
         bool dealt = selections.Count > 1 && value.Parts.Count == selections.Count;
         List<(int At, string Text, int Caret)> puts = [];
         HashSet<int> linesPut = [];
+        // The line number the put's text begins on, for the lines Vim's undo keeps.
+        int putLine = 0;
         for (int i = 0; i < selections.Count; i++)
         {
             int caret = selections.Items[i].Caret;
@@ -652,6 +665,7 @@ public sealed partial class Vim
                 {
                     continue;
                 }
+                putLine = before ? line.Line : line.Line + 1;
                 if (before)
                 {
                     puts.Add((line.Start, repeated, 0));
@@ -667,6 +681,7 @@ public sealed partial class Vim
                 continue;
             }
             int at = before || line.Length == 0 ? caret : Math.Min(TextNavigation.NextGrapheme(text, caret), line.End);
+            putLine = line.Line;
             bool oneLine = !repeated.Contains('\n', StringComparison.Ordinal);
             puts.Add((at, repeated, oneLine ? repeated.Length - (repeated.Length > 1 && char.IsLowSurrogate(repeated[^1]) ? 2 : 1) : 0));
         }
@@ -698,6 +713,11 @@ public sealed partial class Vim
         LandAt('[', after, putFrom);
         LandAt(']', after, value.Linewise ? LastCharacter(after, after.GetLineFromOffset(putTo - 1)) : VimMotions.StepBack(after, putTo));
         LandAt('.', after, putFrom);
+        if (selections.Count == 1)
+        {
+            // Vim's undo keeps for a put its line and the one after it; for lines put below a line, that line's next alone.
+            undoLines = new UndoLines(putLine, Math.Min(value.Linewise && !before ? putLine : putLine + 1, VimMotions.LastLine(text, breakEnds)));
+        }
         List<Selection> carets = [.. landed.Select(p => Selection.At(!value.Linewise ? Settled(after, p, breakEnds)
             : cursorAfter ? after.GetLineStart(Math.Min(after.GetLineFromOffset(p), VimMotions.LastLine(after, breakEnds)))
             : VimMotions.FirstNonBlank(after, after.GetLineFromOffset(p), breakEnds)))];

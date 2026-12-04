@@ -27,7 +27,8 @@ public sealed class VimModeTests : IDisposable
     [AvaloniaFact]
     public void Vim_mode_takes_its_keys_in_the_window_and_its_changes_are_the_windows_own() => Cases.All(
         ("normal mode's keys move and delete, only insert mode types, and the status bar says the mode", Vim_mode_takes_normal_modes_keys_types_only_in_insert_mode_and_says_its_mode),
-        ("an insert session is one step of undo, and undo leaves the caret on a character", An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
+        ("an insert session is one step of undo, undo leaves the caret on a character, and undo and redo mark [ ] as Vim's",
+            An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
         ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it));
@@ -282,6 +283,13 @@ public sealed class VimModeTests : IDisposable
             Key(window, "U", "u");
             Ui.WaitFor(() => Text(editor) == "alpha\nomega\n", () => $"u left \"{Text(editor)}\"");
             Assert.Equal(("NORMAL", "1:5"), Status(window));
+            // The window's undo and redo of a line put above mark ] as Vim's undo does, on the line after it.
+            Keys(window, "yyPu`]");
+            Assert.Equal(("NORMAL", "2:1"), Status(window));
+            Ui.Press(window, "control R");
+            Keys(window, "`]");
+            Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
+            Assert.Equal(("NORMAL", "3:1"), Status(window));
         }
         finally
         {

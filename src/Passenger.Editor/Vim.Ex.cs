@@ -796,6 +796,11 @@ public sealed partial class Vim
         }
         TextSnapshot after = text.Apply(edits);
         LineSpan moving = text.GetLine(first);
+        if (!move)
+        {
+            // Vim's undo keeps none of the lines about a copy's, which its undo takes and its redo puts.
+            undoLines = new UndoLines(put.Below + 1, put.Below);
+        }
         // [ and ] at the lines put, . there too for a copy, for a move where the lines went from where that is above.
         LandAt('[', landed - count + 1, 0);
         LandAt(']', landed, 0);

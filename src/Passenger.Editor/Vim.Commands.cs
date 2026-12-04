@@ -344,6 +344,12 @@ public sealed partial class Vim
                 SelectionSet opening = selections.With(s => Shown(text.GetLineFromOffset(s.Caret)) is var (first, last) && last > first
                     ? Selection.At(command.Name == "o" ? text.GetLine(last).End : text.GetLineStart(first)) : s);
                 EditPlan opened = TextEditing.StartNewLine(text, opening, view.LineEnding, view.Indent, above: command.Name == "O", view.Markup);
+                if (opening.Count == 1)
+                {
+                    // Vim's undo keeps none of the lines about the new ones, which its undo takes and its redo puts.
+                    int made = text.GetLineFromOffset(opening.Primary.Caret) + (command.Name == "o" ? 1 : 0);
+                    undoLines = new UndoLines(made, made - 1);
+                }
                 return InsertAfter(text, command.Name == "o" && opened.Edits is [{ } one] ? opened with { Edits = [BelowEmptyLine(text, one, view.LineEnding)] } : opened,
                     command, command.Name);
             case "u":

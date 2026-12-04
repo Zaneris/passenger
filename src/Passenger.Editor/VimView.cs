@@ -53,6 +53,14 @@ public interface IVimView
     /// <summary>Takes the mark <paramref name="name"/> away, as a delete of its line does; nothing where it is not set.</summary>
     void EraseMark(char name);
 
+    /// <summary>The step of the host's undo the text's last change went into, which its next undo takes back: the same
+    /// object while it is that step; null with none.</summary>
+    object? UndoStep { get; }
+
+    /// <summary>The host's last change of the text apart from Vim mode's own (an undo, a redo) made while Vim mode stood in
+    /// normal mode, where nothing changed the text since: given once, then null till the next.</summary>
+    VimHostChange? TakeChange();
+
     /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
     /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
     IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text);
@@ -85,6 +93,9 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// <summary>The fold regions, closed or opened: from the end of the line each shows on to the end of its last line,
     /// carried through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
     private List<FoldRegion> folds = [];
+
+    /// <summary>The host's last change apart from Vim mode's keys, till Vim mode takes it (<see cref="TakeChange"/>).</summary>
+    private VimHostChange? hostChange;
 
     public string? LineComment { get; init; }
 
@@ -126,13 +137,89 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     {
         if (marked is not { } held || held.Text.Snapshot.Length != text.Length || held.Text.Snapshot.ToString() != text.ToString())
         {
-            TextDocument document = new(text.ToString());
-            marked = held = (document, new VimMarks(document));
+            Hold(text);
+            held = marked!.Value;
         }
         held.Marks.Set(name, offset);
     }
 
     public void EraseMark(char name) => marked?.Marks.Erase(name);
+
+    public object? UndoStep => marked?.Text.NextUndo;
+
+    public VimHostChange? TakeChange()
+    {
+        VimHostChange? taken = hostChange;
+        hostChange = null;
+        return taken;
+    }
+
+    /// <summary>Holds <paramref name="text"/> from here on, with an editor's history of undo: each change carried
+    /// (<see cref="Follow(IReadOnlyList{TextEdit}, TextSnapshot, EditKind)"/>) a step of it, or joined to the step before as
+    /// an editor joins them, which the host's <see cref="Undo"/> and <see cref="Redo"/> take back and make again.</summary>
+    public void Hold(TextSnapshot text)
+    {
+        TextDocument document = new(text.ToString());
+        marked = (document, new VimMarks(document));
+        hostChange = null;
+    }
+
+    /// <summary>Stops the next change joining the step of undo before it, as an editor's does where Vim's mode changes or a
+    /// command of several edits begins or ends.</summary>
+    public void BreakUndo() => marked?.Text.BreakUndoGroup();
+
+    /// <summary>The host's undo: the last step of the history taken back, the folds and marks carried through it as an
+    /// editor carries them, and the change given to Vim mode at its next key (<see cref="TakeChange"/>); the text it leaves,
+    /// null where there is nothing to undo or no history is held.</summary>
+    public TextSnapshot? Undo() => Took(redo: false);
+
+    /// <summary>The host's redo, as <see cref="Undo"/> is.</summary>
+    public TextSnapshot? Redo() => Took(redo: true);
+
+    private TextSnapshot? Took(bool redo)
+    {
+        if (marked is not { } held)
+        {
+            return null;
+        }
+        SelectionSet? done = null;
+        DocumentChangedEventArgs? change = Heard(held.Text, () => done = redo ? held.Text.Redo() : held.Text.Undo());
+        if (done is null)
+        {
+            return null;
+        }
+        if (change is not null)
+        {
+            Heard(held, change);
+        }
+        return held.Text.Snapshot;
+    }
+
+    /// <summary>A change of the held text apart from Vim mode's keys, which the folds and marks are carried through and
+    /// Vim mode is given at its next key.</summary>
+    private void Heard((TextDocument Text, VimMarks Marks) held, DocumentChangedEventArgs change)
+    {
+        FollowFolds(change.Edits, change.After);
+        held.Marks.Rebase(change.After, KeepsFinalLineBreak);
+        hostChange = new VimHostChange(change.Before, change.Edits, change.After, change.Reason, change.Reason == ChangeReason.Undo ? held.Text.NextRedo : held.Text.NextUndo);
+    }
+
+    /// <summary>The change <paramref name="act"/> made of <paramref name="document"/>, null where it made none.</summary>
+    private static DocumentChangedEventArgs? Heard(TextDocument document, Action act)
+    {
+        DocumentChangedEventArgs? heard = null;
+        void Hear(object? sender, DocumentChangedEventArgs e) => heard = e;
+        document.Changed += Hear;
+        try
+        {
+            act();
+        }
+        finally
+        {
+            document.Changed -= Hear;
+        }
+        return heard;
+    }
 
     /// <summary>Folds and closes lines <paramref name="first"/> to <paramref name="last"/> of <paramref name="text"/>:
     /// the first shown, the rest hidden behind it.</summary>
@@ -180,25 +267,30 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     /// <summary>The folds and marks carried through edits made to the text (sorted, in the old text's coordinates): the
     /// marks by the anchors an editor carries them by, then each on a line joined to the one above carried along
     /// (<see cref="VimMarks.Rebase"/>); <paramref name="after"/> is the text the edits made.</summary>
-    public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after)
+    public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after, EditKind kind = EditKind.Other)
     {
-        // A fold whose last lines a change took ends at the end of the line before them, as a region ends at a line's end.
-        folds = [.. folds.Select(f => f with { Start = TextEditing.MapOffset(f.Start, edits, afterInsertions: true), End = TextEditing.MapOffset(f.End, edits, afterInsertions: false) })
-            .Select(f => f.End > f.Start && f.End <= after.Length && VimMotions.LineOf(after, f.End) is { Line: > 0 } line && line.Start == f.End
-                ? f with { End = after.GetLine(line.Line - 1).End } : f)];
+        FollowFolds(edits, after);
         if (marked is { } held && edits.Count > 0)
         {
-            held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0));
+            hostChange = null;
+            held.Text.Edit(edits, SelectionSet.Single(0), SelectionSet.Single(0), kind);
             held.Marks.Rebase(held.Text.Snapshot, KeepsFinalLineBreak);
         }
     }
 
+    /// <summary>The folds carried through edits made to the text.</summary>
+    private void FollowFolds(IReadOnlyList<TextEdit> edits, TextSnapshot after) =>
+        // A fold whose last lines a change took ends at the end of the line before them, as a region ends at a line's end.
+        folds = [.. folds.Select(f => f with { Start = TextEditing.MapOffset(f.Start, edits, afterInsertions: true), End = TextEditing.MapOffset(f.End, edits, afterInsertions: false) })
+            .Select(f => f.End > f.Start && f.End <= after.Length && VimMotions.LineOf(after, f.End) is { Line: > 0 } line && line.Start == f.End
+                ? f with { End = after.GetLine(line.Line - 1).End } : f)];
+
     /// <summary>The folds and marks carried through a plan, the marks on lines it moves (<see cref="EditPlan.Moved"/>)
     /// going with them.</summary>
-    public void Follow(EditPlan plan, TextSnapshot after)
+    public void Follow(EditPlan plan, TextSnapshot after, EditKind? kind = null)
     {
         IReadOnlyList<(char Name, int LineStart, int Column)> moved = plan.Moved.Count > 0 ? marked?.Marks.MovedBy(plan.Moved) ?? [] : [];
-        Follow(plan.Edits, after);
+        Follow(plan.Edits, after, kind ?? plan.Kind);
         marked?.Marks.SetMoved(moved);
     }
 }
@@ -302,6 +394,11 @@ internal sealed class VimMarks(TextDocument document)
         return null;
     }
 }
+
+/// <summary>A change the host made to the text Vim mode edits apart from Vim mode's own: its edits, in the text before it,
+/// the text it made, whether an undo, a redo or another edit made it, and the step of the host's undo it went into, took
+/// back or made again.</summary>
+public sealed record VimHostChange(TextSnapshot Before, IReadOnlyList<TextEdit> Edits, TextSnapshot After, ChangeReason Reason, object? Step);
 
 /// <summary>Words Vim mode has for the status bar, and whether they tell of a failure.</summary>
 public sealed record VimMessage(Words Text, bool Error);

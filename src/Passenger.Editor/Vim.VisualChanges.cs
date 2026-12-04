@@ -217,6 +217,11 @@ public sealed partial class Vim
                     return;
                 }
                 TextSnapshot after = (result.Edits ?? []).Aggregate(text, (made, plan) => made.Apply(plan.Edits));
+                if (acting != "y")
+                {
+                    // Vim's undo keeps every line of the block, whatever it changed of each.
+                    undoLines = new UndoLines(top, bottom);
+                }
                 int corner = VimMotions.OffsetAtColumn(after, top, left, tab);
                 LandAt('[', after, corner);
                 if (acting == "d")

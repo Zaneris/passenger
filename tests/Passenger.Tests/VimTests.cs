@@ -275,6 +275,7 @@ public sealed partial class VimTests
             VimKeys.Enter => "\r",
             VimKeys.Backspace => "\b",
             VimKeys.CtrlV => "\u0016",
+            VimKeys.CtrlR => "\u0012",
             _ => key,
         }));
 
@@ -581,6 +582,13 @@ public sealed partial class VimTests
         // Seed 151011: a J that joined nothing on the last line is made again by . elsewhere as a join of two lines.
         Pressing(["", "", ""], 3, 1, "4gJgg~."),
         Pressing(["a", "b", "c", "d", "e"], 5, 1, "4Jgg."),
+        // The host's undo and redo mark as Vim's: a put's ] a line past what it put, a delete at the text's end [ a line above, o's . on its line.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "yyPugg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "yypu<C-r>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Gddugg`["),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "oab<Esc>ugg`."),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Ju<C-r>gg`]"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 1, 1, "vj~ugg`]"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1015,6 +1023,7 @@ public sealed partial class VimTests
         view = new VimTextView(new IndentOptions()) { KeepsFinalLineBreak = true };
         vim.Registers = new VimRegisters();
         TextSnapshot text = TextSnapshot.From(vimCase.Text);
+        view.Hold(text);
         foreach ((int first, int last) in vimCase.Folds)
         {
             view.Fold(text, first - 1, last - 1);
@@ -1072,14 +1081,16 @@ public sealed partial class VimTests
             bool charwise = vim.Mode == VimMode.Visual;
             seen.UnionWith(key == "s" && previous is "i" or "a" && Vim.IsVisual(vim.Mode) && NearMacro(text, carets.Primary) ? [VisualSentenceNearMacro] : []);
             previous = key;
+            VimMode was = vim.Mode;
             VimResult result = vim.Press(key, text, carets, view);
-            seen.UnionWith(result.Action is not null || result.Request is { Kind: not VimRequestKind.Commands } ? [Asked] : []);
+            seen.UnionWith(result.Action is not (null or EditorActions.Undo or EditorActions.Redo)
+                || result.Request is { Kind: not VimRequestKind.Commands } ? [Asked] : []);
             // A key ending a characterwise stretch other than by leaving or yanking it changed it, its text or not.
             seen.UnionWith(charwise && !Vim.IsVisual(vim.Mode) && key is not (VimKeys.Escape or "v" or "y" or "Y" or ":") ? [CharwiseChange] : []);
             if (result.Replay is { } replay)
             {
                 // What the key did lands before the keys it presses, as the editor follows a result before replaying.
-                (text, carets) = Applied(result, text, carets, view);
+                (text, carets) = Applied(result, text, carets, view, was, vim.Mode);
                 (text, carets) = Played(vim, text, carets, replay, view, seen);
                 continue;
             }
@@ -1113,11 +1124,20 @@ public sealed partial class VimTests
                 if (typed is not null)
                 {
                     (text, carets) = (text.Apply(typed.Edits), typed.Selections);
-                    view.Follow(typed.Edits, text);
+                    view.Follow(typed.Edits, text, EditKind.Joined);
                 }
                 continue;
             }
-            (text, carets) = Applied(result, text, carets, view);
+            (text, carets) = Applied(result, text, carets, view, was, vim.Mode);
+            for (int done = 0; result.Action is EditorActions.Undo or EditorActions.Redo && done < result.Repeat; done++)
+            {
+                // The host's undo and redo, as an editor's, which leaves the caret where the change began.
+                if ((result.Action == EditorActions.Undo ? view.Undo() : view.Redo()) is not { } undone)
+                {
+                    break;
+                }
+                (text, carets) = (undone, SelectionSet.Single(Math.Min(carets.Primary.Caret, undone.Length)));
+            }
             if (vim.Mode == VimMode.Normal)
             {
                 carets = Vim.Settled(text, carets, view.KeepsFinalLineBreak);
@@ -1177,13 +1197,27 @@ public sealed partial class VimTests
     /// <summary>Whether a character ends a sentence or closes one, as the cases' texts write them.</summary>
     private static bool EndMark(char c) => c is '.' or '!' or '?' or ')' or ']' or '"' or '\'';
 
-    /// <summary>What Vim mode did applied to the text, its marks carried through the edits as an editor's anchors are.</summary>
-    private static (TextSnapshot, SelectionSet) Applied(VimResult result, TextSnapshot text, SelectionSet carets, VimTextView view)
+    /// <summary>What Vim mode did applied to the text, its marks carried through the edits as an editor's anchors are and
+    /// its steps of undo kept as an editor keeps them: apart where the mode changes (<paramref name="was"/> to
+    /// <paramref name="now"/>) and for a normal-mode command of several edits, insert mode's joined into one.</summary>
+    private static (TextSnapshot, SelectionSet) Applied(VimResult result, TextSnapshot text, SelectionSet carets, VimTextView view,
+        VimMode was = VimMode.Normal, VimMode now = VimMode.Normal)
     {
+        bool typing = was is VimMode.Insert or VimMode.Replace;
+        bool entering = !typing && now is VimMode.Insert or VimMode.Replace;
+        bool oneStep = !entering && !typing && result.Edits is { Count: > 1 };
+        if (entering || oneStep)
+        {
+            view.BreakUndo();
+        }
         foreach (EditPlan edit in result.Edits ?? [])
         {
             (text, carets) = (text.Apply(edit.Edits), edit.Selections);
-            view.Follow(edit, text);
+            view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind);
+        }
+        if (oneStep || (!entering && now != was))
+        {
+            view.BreakUndo();
         }
         return result.Edits is not { Count: > 0 } && result.Selections is { } moved ? (text, moved) : (text, carets);
     }
