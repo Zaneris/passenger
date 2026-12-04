@@ -14,12 +14,12 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>NUnit as people install it: every way of installing it makes the same rows of its cases, its named cases and
-/// its fixtures' instances, and on its own runner it shows from code, tells each result and runs what the caret and a row
-/// choose.</summary>
+/// its fixtures' instances and shows what a passing test said, an AI coding agent's variable in Passenger's environment
+/// too, and on its own runner it shows from code, tells each result and runs what the caret and a row choose.</summary>
 public sealed class NUnitTests : NUnitFolders
 {
     /// <summary>Every kind of case NUnit makes, each failing or passing as <see cref="Rows"/> below says.</summary>
-    private const string Cases = """
+    private const string Cases = $$"""
         using NUnit.Framework;
 
         namespace Cases.Tests;
@@ -39,7 +39,7 @@ public sealed class NUnitTests : NUnitFolders
             private const string Spelled = "Spelled";
 
             [Test]
-            public void Plain() { }
+            public void Plain() => Assert.Pass("{{PassedSaying}}");
 
             [Test]
             [Ignore("later")]
@@ -112,6 +112,13 @@ public sealed class NUnitTests : NUnitFolders
 
         """;
 
+    /// <summary>What Plain of <see cref="Cases"/> says as it passes.</summary>
+    private const string PassedSaying = "said as it passed";
+
+    /// <summary>A variable NUnit's adapter takes, from 6.4, for an AI coding agent's: a Passenger started from an agent's
+    /// terminal, or by an agent, has it in its environment, which its test hosts inherit.</summary>
+    private const string AgentsVariable = "CLAUDECODE";
+
     /// <summary>What every test of <see cref="Cases"/> comes to, as <see cref="Ended"/> says it.</summary>
     private static readonly string[] Rows =
     [
@@ -129,17 +136,17 @@ public sealed class NUnitTests : NUnitFolders
     [AvaloniaFact]
     public void NUnits_cases_fixtures_and_results_are_rows_of_their_methods_however_NUnit_is_installed()
     {
-        Flow.StepApart<NUnitTests>("NUnit on VSTest makes the rows of its cases, named cases and fixtures' instances", t =>
+        Flow.StepApart<NUnitTests>("NUnit on VSTest makes the rows of its cases, named cases and fixtures' instances and shows what a passing test said in an agent's environment", t =>
         {
             t.Every_way_of_installing_nunit_makes_the_same_rows_of_its_cases_named_cases_and_fixtures_instances(NUnitInstall.OnVSTest);
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<NUnitTests>("NUnit on its own runner makes the same rows", t =>
+        Flow.StepApart<NUnitTests>("NUnit on its own runner makes the same rows and shows what a passing test said in an agent's environment", t =>
         {
             t.Every_way_of_installing_nunit_makes_the_same_rows_of_its_cases_named_cases_and_fixtures_instances(NUnitInstall.OnItsRunner);
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<NUnitTests>("NUnit 4 on VSTest makes the same rows", t =>
+        Flow.StepApart<NUnitTests>("NUnit 4 on VSTest makes the same rows and shows what a passing test said in an agent's environment", t =>
         {
             t.Every_way_of_installing_nunit_makes_the_same_rows_of_its_cases_named_cases_and_fixtures_instances(NUnitInstall.FourOnVSTest);
             OpenWindows.CloseAll();
@@ -166,21 +173,37 @@ public sealed class NUnitTests : NUnitFolders
         });
     }
 
+    /// <summary>Every way of installing NUnit makes the same rows and results in a Passenger whose environment has an AI
+    /// coding agent's variable, which turns NUnit's agent mode on where the run settings choose none: it would leave what a
+    /// passing test said out of its result.</summary>
     private void Every_way_of_installing_nunit_makes_the_same_rows_of_its_cases_named_cases_and_fixtures_instances(NUnitInstall install)
     {
-        MainWindow window = Ui.OpenFolder(Restored(install, "Cases.cs", Cases), languageServer: false);
-        Tree(window);
-        Ui.WaitFor(() => Method(window, "Plain") is not null, "the tests read from their code");
+        string folder = Restored(install, "Cases.cs", Cases);
+        string? was = Environment.GetEnvironmentVariable(AgentsVariable);
+        Environment.SetEnvironmentVariable(AgentsVariable, "1");
+        try
+        {
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            Tree(window);
+            Ui.WaitFor(() => Method(window, "Plain") is not null, "the tests read from their code");
 
-        Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Named") is not null, "the run of every test", TimeSpan.FromSeconds(180));
-        Assert.Equal("Tests passed: 22, failed: 4, skipped: 1 of 27", Tally(window));
-        Assert.Equal(Rows, Ended(window));
-        Assert.Equal(["27", "22", "4", "1"], new[] { "All Tests", "Passed Tests", "Failed Tests", "Ignored Tests" }.Select(f => Count(window, f)));
-        Assert.Contains("TwoPlusTwoIsFive: Failed", Method(window, "Sums")!.Details, StringComparison.Ordinal);
-        Assert.Contains("OneIsTwo: Failed", Method(window, "Compared")!.Details, StringComparison.Ordinal);
-        Assert.Contains("Parameterised(-1).Positive: Failed", Method(window, "Positive")!.Details, StringComparison.Ordinal);
-        window.Close();
+            Assert.True(window.Perform(AppActions.RunAllTests));
+            Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Named") is not null, "the run of every test", TimeSpan.FromSeconds(180));
+            string plain = Method(window, "Plain")!.Details;
+            Assert.True(plain.Contains(PassedSaying, StringComparison.Ordinal),
+                $"A passing test's words are missing from its details in a Passenger whose environment has {AgentsVariable}, as NUnit's agent mode leaves them out:\n{plain}");
+            Assert.Equal("Tests passed: 22, failed: 4, skipped: 1 of 27", Tally(window));
+            Assert.Equal(Rows, Ended(window));
+            Assert.Equal(["27", "22", "4", "1"], new[] { "All Tests", "Passed Tests", "Failed Tests", "Ignored Tests" }.Select(f => Count(window, f)));
+            Assert.Contains("TwoPlusTwoIsFive: Failed", Method(window, "Sums")!.Details, StringComparison.Ordinal);
+            Assert.Contains("OneIsTwo: Failed", Method(window, "Compared")!.Details, StringComparison.Ordinal);
+            Assert.Contains("Parameterised(-1).Positive: Failed", Method(window, "Positive")!.Details, StringComparison.Ordinal);
+            window.Close();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AgentsVariable, was);
+        }
     }
 
     /// <summary>A case named by its data shows under its method and runs alone from its row, the class that inherits a named

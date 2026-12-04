@@ -4,8 +4,8 @@ using Passenger.App.Testing;
 namespace Passenger.UnitTests.Testing;
 
 /// <summary>What a Testing Platform test host starts with for its project's run settings: read by a bridge from the one
-/// variable, their environment variables in its own environment, its search for tests still saying where each test is, and
-/// whatever a person gave a bridge left standing.</summary>
+/// variable, their environment variables in its own environment, its search for tests still saying where each test is,
+/// NUnit's agent mode off unless they choose one, and whatever a person gave a bridge left standing.</summary>
 public class PlatformRunSettingsTests
 {
     private const string Variable = "TESTINGPLATFORM_EXPERIMENTAL_VSTEST_RUNSETTINGS";
@@ -33,13 +33,30 @@ public class PlatformRunSettingsTests
 
     private static string? Sources(XElement settings) => settings.Element("RunConfiguration")?.Element("CollectSourceInformation")?.Value;
 
+    private static string? AgentMode(XElement settings) => settings.Element("NUnit")?.Element("AgentMode")?.Value;
+
     [Fact]
     public void Run_settings_reach_a_Testing_Platform_host_as_its_project_and_the_person_give_them() => Cases.All(
-        ("a run of a project naming no run settings asks nothing of its host", () =>
+        ("a run of a project naming no run settings asks nothing of its host but NUnit's agent mode off", () =>
         {
             Dictionary<string, string> profile = new() { ["PROFILED_BY"] = "the profile" };
-            Assert.Same(profile, Given(null, looking: false, profile));
-            Assert.Null(Given(null, looking: false));
+            IReadOnlyDictionary<string, string>? given = Given(null, looking: false, profile);
+            Assert.Equal("the profile", given!["PROFILED_BY"]);
+            XElement read = Read(given);
+            Assert.True(read.Descendants().Where(e => !e.HasElements && e.Value.Length > 0).Select(e => $"{e.Name.LocalName} {e.Value}").SequenceEqual(["AgentMode Off"]),
+                $"A run of a project naming no run settings asked more of its host than NUnit's agent mode off: {read}");
+        }),
+        ("NUnit's agent mode is off for a host looking for tests and a run of a project's run settings", () =>
+        {
+            Assert.Equal(("Off", "Off"), (AgentMode(Read(Given(null, looking: true))), AgentMode(Read(Given(Settled, looking: false)))));
+        }),
+        ("run settings choosing NUnit's agent mode or saying more of NUnit keep what they say", () =>
+        {
+            const string Chosen = "<RunSettings><NUnit><AgentMode>On</AgentMode></NUnit></RunSettings>";
+            Assert.Equal("On", AgentMode(Read(Given(Chosen, looking: false))));
+            const string Verbose = "<RunSettings><NUnit><Verbosity>2</Verbosity></NUnit></RunSettings>";
+            XElement read = Read(Given(Verbose, looking: false));
+            Assert.Equal(("2", "Off"), (read.Element("NUnit")?.Element("Verbosity")?.Value, AgentMode(read)));
         }),
         ("a host looking for tests is asked where each is with no run settings named", () =>
         {

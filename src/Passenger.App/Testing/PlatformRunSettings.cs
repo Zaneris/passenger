@@ -15,12 +15,12 @@ public static class PlatformRunSettings
     private const string FileVariable = "TESTINGPLATFORM_VSTESTBRIDGE_RUNSETTINGS_FILE";
 
     /// <summary>What a test host is started with: the run's environment, the variables of its project's run settings (none
-    /// with null) where that sets none of their names, and the rest for a bridge, each test asked to say where it is unless
-    /// they say otherwise when a host is <paramref name="looking"/> for tests. A bridge's run settings the run's environment
-    /// or the one a host inherits names stand, with nothing of the project's beside them.</summary>
+    /// with null) where that sets none of their names, and the rest for a bridge with NUnit's part (<see cref="NUnitSettings"/>),
+    /// each test asked to say where it is unless they say otherwise when a host is <paramref name="looking"/> for tests. A
+    /// bridge's run settings the run's environment or the one a host inherits names stand, with nothing beside them.</summary>
     public static IReadOnlyDictionary<string, string>? Given(XElement? settings, bool looking, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited)
     {
-        if (settings is null && !looking || Named(Variable, environment, inherited) || Named(FileVariable, environment, inherited))
+        if (Named(Variable, environment, inherited) || Named(FileVariable, environment, inherited))
         {
             return environment;
         }
@@ -47,6 +47,7 @@ public static class PlatformRunSettings
         {
             configuration.Add(new XElement("CollectSourceInformation", true));
         }
+        NUnitSettings.Given(root);
         given[Variable] = root.ToString(SaveOptions.DisableFormatting);
         return given;
     }

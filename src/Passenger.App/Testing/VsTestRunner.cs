@@ -20,8 +20,6 @@ namespace Passenger.App.Testing;
 /// Trace protocol messages on every message it sends.</summary>
 public sealed class VsTestRunner : ITestRunner
 {
-    private const string RunSettings = "<RunSettings><RunConfiguration><DesignMode>true</DesignMode></RunConfiguration></RunSettings>";
-
     /// <summary>Names a file for VSTest's own diagnostic log, for a run that goes wrong inside it.</summary>
     [IdentifierHome]
     public const string LogVariable = "PASSENGER_VSTEST_LOG";
@@ -405,17 +403,13 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>A run's settings: the project's run settings file's, if it names one, with VSTest's design mode, as an IDE
-    /// runs it, and the environment, each variable an element as VSTest reads them, over the file's of the same name; a name
-    /// XML cannot hold is left out and said, as is a file that cannot be read; GdUnit4's Godot given <paramref name="godot"/>
-    /// ahead of the settings' own parameters, and run headless where <paramref name="headless"/> says; with Coverlet's collector
-    /// where a run's coverage is measured. A worker's: it reads the file.</summary>
+    /// runs it, and NUnit's part (<see cref="NUnitSettings"/>), and the environment, each variable an element as VSTest reads
+    /// them, over the file's of the same name; a name XML cannot hold is left out and said, as is a file that cannot be read;
+    /// GdUnit4's Godot given <paramref name="godot"/> ahead of the settings' own parameters, and run headless where
+    /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured. A worker's: it reads the file.</summary>
     private static string Settings(IReadOnlyDictionary<string, string>? environment, Action<Words>? log, string? file, IReadOnlyList<string> godot, bool headless,
         CoverageRun? coverage = null)
     {
-        if (environment is not { Count: > 0 } && file is null && !headless && godot.Count == 0 && coverage is null)
-        {
-            return RunSettings;
-        }
         XElement root = new("RunSettings");
         if (file is not null)
         {
@@ -423,6 +417,7 @@ public sealed class VsTestRunner : ITestRunner
         }
         XElement configuration = Child(root, "RunConfiguration");
         configuration.SetElementValue("DesignMode", "true");
+        NUnitSettings.Given(root);
         if (environment is { Count: > 0 })
         {
             XElement variables = Child(configuration, "EnvironmentVariables");
