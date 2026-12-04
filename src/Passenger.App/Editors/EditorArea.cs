@@ -375,39 +375,10 @@ public sealed partial class EditorArea : UserControl
         ToldApart(document) is { } apart ? EditorWords.FileToldApart(Words.Verbatim(document.Name), Words.Verbatim(apart)) : Words.Verbatim(document.Name);
 
     /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
-    /// editor window's name it: its project, where each of them is another project's; else the end of its folder's path that
-    /// none of theirs ends with ("Models", "Shop/Models"). Null where no other tab shows a file of its name.</summary>
-    public string? ToldApart(OpenDocument document)
-    {
-        if (document.OfNoFile)
-        {
-            return null;
-        }
-        List<OpenDocument> named = [.. TabDocuments.Where(d => !d.OfNoFile && d != document
-            && string.Equals(d.Name, document.Name, StringComparison.OrdinalIgnoreCase))];
-        if (named.Count == 0)
-        {
-            return null;
-        }
-        if (ProjectNameOf is { } projectOf && projectOf(document.Path) is { } project
-            && named.All(d => projectOf(d.Path) is { } other && !string.Equals(other, project, StringComparison.OrdinalIgnoreCase)))
-        {
-            return project;
-        }
-        string[] folders = Folders(document.Path);
-        List<string[]> others = [.. named.Select(d => Folders(d.Path))];
-        for (int ending = 1; ending <= folders.Length; ending++)
-        {
-            string mine = string.Join('/', folders[^ending..]);
-            if (others.All(o => !string.Equals(string.Join('/', o[^Math.Min(ending, o.Length)..]), mine, StringComparison.OrdinalIgnoreCase)))
-            {
-                return mine;
-            }
-        }
-        return null;
-
-        static string[] Folders(string path) => Path.GetDirectoryName(path)?.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries) ?? [];
-    }
+    /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
+    public string? ToldApart(OpenDocument document) => document.OfNoFile
+        ? null
+        : NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document).Select(d => d.Path), ProjectNameOf);
 
     /// <summary>Whether a tab's close waits on a question of its own (a table's changes not submitted, a console's open
     /// transaction), which closes the tab again once answered: true where it does.</summary>

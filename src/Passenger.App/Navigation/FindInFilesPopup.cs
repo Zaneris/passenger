@@ -81,6 +81,12 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private FilesFound found = FilesFound.None;
     private IReadOnlyList<SearchLine> lines = [];
 
+    /// <summary>What tells each matched file apart from another of its name among them, by its path.</summary>
+    private IReadOnlyDictionary<string, string> apart = new Dictionary<string, string>();
+
+    /// <summary>The name of the project a file is in, by which a file is told apart from another of its name; given by the window.</summary>
+    public Func<string, string?>? ProjectNameOf { get; init; }
+
     /// <summary>The query and scope the matches shown were found for.</summary>
     private (SearchQuery Query, SearchScope Scope)? shownFor;
 
@@ -521,6 +527,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         found = shown;
         shownFor = of;
         lines = SearchLine.Of(shown.Matches);
+        apart = Workspace.NamesApart.OfEach(lines.Select(line => line.Path), ProjectNameOf);
         results.ItemsSource = lines;
         results.SelectedIndex = lines.Count > 0 ? 0 : -1;
         ShownWords.Set(status, TextBlock.TextProperty, said);
@@ -615,8 +622,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     };
 
     /// <summary>A line's row for whichever line the list hands its container: its text, every match on it in bold, and
-    /// where it is. Its runs are its own, kept from one line to the next and added to for a line with more matches.</summary>
-    private static Control Row(bool ligatures)
+    /// where it is, its file told apart from another of its name (<see cref="Workspace.NamesApart"/>). Its runs are its own,
+    /// kept from one line to the next and added to for a line with more matches.</summary>
+    private Control Row(bool ligatures)
     {
         List<Avalonia.Controls.Documents.Run> runs = [];
         TextBlock text = new TextBlock
@@ -657,7 +665,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             {
                 inlines.Add(runs[inlines.Count]);
             }
-            where.Text = string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}");
+            Passenger.Core.Words place = Passenger.Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}"));
+            ShownWords.Set(where, TextBlock.TextProperty, apart.TryGetValue(line.Path, out string? told) ? Editors.EditorWords.FileToldApart(place, Passenger.Core.Words.Verbatim(told)) : place);
             ShownWords.Set(row, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(line.Path));
 
             void Piece(string said, bool bold)

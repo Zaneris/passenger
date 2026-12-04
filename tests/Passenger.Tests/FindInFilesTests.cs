@@ -98,6 +98,7 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("a directory scope inside node_modules or bin is searched and replaced in though the folder's search passes over it", t => t.A_directory_scope_inside_node_modules_or_bin_is_searched_and_replaced_in_though_the_folders_search_passes_over_it());
         Flow.StepApart<FindInFilesTests>("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found());
         Flow.StepApart<FindInFilesTests>("Find in Files closed is let go with its preview and the file it showed", t => t.Find_in_files_closed_is_let_go_with_its_preview_and_the_file_it_showed());
+        Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
         Flow.StepApart<FindInFilesTests>("in the pseudo locale at the least width a file's name too long for its row in the Find window ends in an ellipsis with its whole words in its tip and its count whole", t => t.In_the_pseudo_locale_at_the_least_width_a_files_name_too_long_for_its_row_in_the_find_window_ends_in_an_ellipsis_with_its_whole_words_in_its_tip_and_its_count_whole());
@@ -1230,6 +1231,28 @@ public sealed class FindInFilesTests : IDisposable
         Ui.Press(window, "ESCAPE");
         Assert.False(window.IsPopupOpen, "Escape left Find in Files open");
         return new WeakReference<FindInFilesPopup>(popup);
+    }
+
+    /// <summary>Find in Files' rows name a matched file told apart from another of its name among the matches by the end of
+    /// its folder's path, as its tab and the window's title tell it apart; a file whose name none of the others shares is
+    /// named alone (#2642).</summary>
+    private void Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are()
+    {
+        foreach (string side in (string[])["Left", "Right"])
+        {
+            Directory.CreateDirectory(Path.Combine(folder, side));
+            File.WriteAllText(Path.Combine(folder, side, "Twin.cs"), $"class {side}Twin\n{{\n    int paired;\n}}\n");
+        }
+        File.WriteAllText(Path.Combine(folder, "Single.cs"), "class Single\n{\n    int paired;\n}\n");
+        MainWindow window = Open();
+        FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+        Ui.Search(popup, "paired");
+        Ui.Settle();
+        ListBox rows = popup.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource is IEnumerable<SearchLine>);
+        string[] places = [.. popup.Lines.Select(line => Ui.Row(rows, line).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines is not { Count: > 0 }).Text ?? string.Empty).Order(StringComparer.Ordinal)];
+        Assert.True(places.SequenceEqual(["Single.cs 3", "Twin.cs 3 (Left)", "Twin.cs 3 (Right)"]),
+            $"Find in Files named the matches' files [{string.Join(", ", places)}], where the two Twin.cs are told apart by their folders");
+        window.Close();
     }
 
     /// <summary>Searches for a text and waits for the search in force to show its matches: the box tells of its new text
