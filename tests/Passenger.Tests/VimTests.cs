@@ -690,6 +690,11 @@ public sealed partial class VimTests
         // A visual put over lines keeps an uppercase mark on them below what it puts; a mark on the line a stretch's last break joins stays where a delete leaves it.
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmAkyyVjp`A"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jmakyiwv$p`a"),
+        // Seed 201010: as from the white before a paragraph's last sentence takes it to a macro line after it as to an empty one, a last such line no sentence of a count.
+        Sentences(["e!", " (", "P", ".P"], 2, 1, "yas"),
+        Sentences(["e!", " ( ", "P ", ".P"], 2, 1, "y2as"),
+        // as from that white before a last word of one character opening its line after blanks ends at that line, the break before it kept.
+        Sentences(["e!", " (", " P"], 2, 1, "yas"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);

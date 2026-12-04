@@ -1034,6 +1034,11 @@ public static class VimMotions
             for (int i = 0; i < n; i++)
             {
                 int sentence = next;
+                if (i > 0 && last > 0 && sentence == text.GetLine(last).Start && MacroLine(text, last))
+                {
+                    // A macro line ending the text after another sentence is none: the count ends before it.
+                    break;
+                }
                 if (MacroStart(text, last, sentence) && LineOf(text, sentence) is var macroLine && text.GetLine(macroLine.Line + 1).Start is var below
                     && WhiteEnd(text, last, sentence, below) is var linesWhite && WrittenIn(text, below, linesWhite) && text[below] is not (' ' or '\t'))
                 {
@@ -1080,7 +1085,7 @@ public static class VimMotions
                     continue;
                 }
                 bool closes = (textUntil == after && after >= textEnd)
-                    || ((until.Length == 0 || (i == n - 1 && textUntil == until.Start && MacroLine(text, until.Line))) && until.Line > LineOf(text, sentence).Line)
+                    || ((until.Length == 0 || ((i == n - 1 || until.Line == last) && textUntil == until.Start && MacroLine(text, until.Line))) && until.Line > LineOf(text, sentence).Line)
                     || (textUntil == until.End && until.Line < text.LineCount - 1 && text.GetLine(until.Line + 1).Length == 0);
                 if (!(closes && !marked) && (textUntil < after || after < textEnd && marked))
                 {
@@ -1106,16 +1111,13 @@ public static class VimMotions
                 int lastChar = Dec(text, textUntil);
                 int cut = Dec(text, lastChar);
                 bool blanks = cut > sentence && CharAt(text, cut) is ' ' or '\t';
-                while (cut > sentence && CharAt(text, cut) is ' ' or '\t')
-                {
-                    cut = Dec(text, cut);
-                }
                 // A word opening its line, unindented, is taken whole after another sentence, one character alone only below a line ending in none of blanks.
                 bool belowBlanks = sentenceLine.Line > 0 && text.GetLine(sentenceLine.Line - 1) is { Length: > 0 } prior && CharAt(text, prior.End - 1) is ' ' or '\t';
-                int kept = blanks ? cut + 1 : lastChar > sentence || (i > 0 && sentence == sentenceLine.Start && !belowBlanks) ? lastChar + 1 : sentence;
+                // The blanks before that word go with it, a line break among them only after a line ending in a blank.
+                int kept = blanks ? Math.Max(sentence + 1, WhiteBefore(text, lastChar)) : lastChar > sentence || (i > 0 && sentence == sentenceLine.Start && !belowBlanks) ? lastChar + 1 : sentence;
                 // Taken whole up to an empty line, it ends at that line, which takes whole lines from an indent.
                 LineSpan keptLine = LineOf(text, kept);
-                int keptTo = kept == keptLine.End && keptLine.Line < last && text.GetLine(keptLine.Line + 1).Length == 0
+                int keptTo = kept == keptLine.End && keptLine.Line < last && (text.GetLine(keptLine.Line + 1).Length == 0 || (textUntil == text.GetLineStart(keptLine.Line + 1) && MacroLine(text, keptLine.Line + 1)))
                     ? keptLine.EndIncludingBreak : kept;
                 return kept > sentence ? new VimSpan(from, keptTo, false) : new VimSpan(from, i == 0 ? from : to, false, EndKept: i > 0 && toEmpty);
             }
