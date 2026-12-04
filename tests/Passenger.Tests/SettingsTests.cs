@@ -38,6 +38,7 @@ public sealed class SettingsTests : IDisposable
         Flow.StepApart<SettingsTests>("the font size actions and the zoom wheel change the editor's font the consoles follow it until given their own and the next window opens on both", t => t.The_font_size_actions_and_the_zoom_wheel_change_the_editors_font_the_consoles_follow_it_until_given_their_own_and_the_next_window_opens_on_both());
         Flow.StepApart<SettingsTests>("terminal preferences apply to the view and are kept for the next window", t => t.Terminal_preferences_apply_to_the_view_and_are_kept_for_the_next_window());
         Flow.StepApart<SettingsTests>("the language chosen is in force at once and the words shown follow it in place", t => t.The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place());
+        Flow.StepApart<SettingsTests>("a tool windows and a dialogs drop-downs say their choices in the language put in force closed and open", t => t.A_tool_windows_and_a_dialogs_drop_downs_say_their_choices_in_the_language_put_in_force_closed_and_open());
     }
 
     /// <summary>A monospaced font installed beside the carried one is the code font everywhere once chosen, a
@@ -253,6 +254,41 @@ public sealed class SettingsTests : IDisposable
         finally
         {
             dialog.Close();
+            window.Close();
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+    }
+
+    /// <summary>A drop-down of words in a tool window (the Endpoints window's environment) and in a dialog (New Tag's Then)
+    /// say their choices in the language put in force while both are shown, the chosen one in the closed box as in its
+    /// list, and again as the language goes back (#2641).</summary>
+    private void A_tool_windows_and_a_dialogs_drop_downs_say_their_choices_in_the_language_put_in_force_closed_and_open()
+    {
+        File.WriteAllText(Path.Combine(folder, "shop.http"), "GET https://shop.invalid/items\n");
+        TestGit.Init(folder);
+        MainWindow window = Open();
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Endpoints);
+            ComboBox environments = window.Endpoints.GetVisualDescendants().OfType<ToolDropDown>().Single();
+            Ui.WaitFor(() => environments.ItemCount == 1 && environments.SelectedIndex == 0, "the Endpoints window's environments read");
+            Assert.True(window.Perform(AppActions.NewTag), window.Status);
+            Ui.WaitFor(() => window.TagWindow is { IsVisible: true }, "the New Tag dialog");
+            ComboBox then = DialogButtonsTests.Check(window.TagWindow!).PushBox;
+            (Words Words, ComboBox Box)[] shown = [(Passenger.App.Endpoints.EndpointWords.NoEnvironment, environments), (Passenger.App.Vcs.VcsWords.KeepInRepository, then)];
+            foreach (string? tag in (string?[])["fr", null])
+            {
+                UiLanguage.Put(LanguageSetting.InForce(tag));
+                Ui.Settle();
+                string[] read = [.. shown.Where(s => Chosen(s.Box) != s.Words.Shown || Choices(s.Box)[0] != s.Words.Shown).Select(s => $"\"{Chosen(s.Box)}\" closed and \"{Choices(s.Box)[0]}\" open")];
+                Assert.True(read.Length == 0 && (tag is null) == (shown[0].Words.Shown == shown[0].Words.English),
+                    $"With {UiLanguage.InForce.Tag} in force, the Endpoints window's environment and New Tag's Then read {string.Join(" and ", read)}, "
+                    + $"where each reads \"{string.Join("\" and \"", shown.Select(s => s.Words.Shown))}\": a drop-down's choice keeps the words it was filled with as the language changes");
+            }
+        }
+        finally
+        {
+            window.TagWindow?.Close();
             window.Close();
             UiLanguage.Put(LanguageSetting.InForce(null));
         }

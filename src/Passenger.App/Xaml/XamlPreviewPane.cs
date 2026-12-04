@@ -67,7 +67,7 @@ public sealed class XamlPreviewPane : DockPanel
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(Gaps.Wide, 0, 0, 0),
             IsVisible = false,
-            ItemsSource = (Words[])[DesignSize, .. Passenger.Xaml.Features.PreviewSize.Offered.Select(Named)],
+            ItemsSource = DropDown.Choices([DesignSize, .. Passenger.Xaml.Features.PreviewSize.Offered.Select(Named)]),
             SelectedIndex = 0,
         };
         ShownWords.Set(sizes, ToolTip.TipProperty, XamlWords.SizeTip);
@@ -205,7 +205,7 @@ public sealed class XamlPreviewPane : DockPanel
         ComboBox chooser = new ToolDropDown
         {
             VerticalAlignment = VerticalAlignment.Center,
-            ItemsSource = items,
+            ItemsSource = DropDown.Choices(items),
         };
         ShownWords.Set(chooser, ToolTip.TipProperty, tip);
         return chooser;

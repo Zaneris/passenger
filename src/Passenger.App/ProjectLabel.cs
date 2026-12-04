@@ -29,13 +29,24 @@ public sealed class ProjectLabel : DockPanel
     /// <summary>The words it shows.</summary>
     public string? Text => name.Text;
 
-    /// <summary>Shows a project by its name, or where <paramref name="item"/> is none, the words listed in its place.</summary>
-    public void Show(object? item) => Show(item as ProjectModel, item is ProjectModel project ? project.Name : item?.ToString() ?? string.Empty);
+    /// <summary>Shows a project by its name, or where <paramref name="item"/> is none, the words listed in its place, words
+    /// of Passenger's own said again as the language changes.</summary>
+    public void Show(object? item)
+    {
+        if (item is Words words)
+        {
+            ShownWords.Set(name, TextBlock.TextProperty, words);
+            icon.IsVisible = false;
+            ShownWords.SetName(this, words);
+            return;
+        }
+        Show(item as ProjectModel, item is ProjectModel project ? project.Name : item?.ToString() ?? string.Empty);
+    }
 
     /// <summary>Shows words, a project's icon before them where one is given, which a screen reader hears its kind after.</summary>
     public void Show(ProjectModel? project, string words)
     {
-        name.Text = words;
+        ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(words));
         icon.IsVisible = project is not null;
         if (project is null)
         {
@@ -52,7 +63,7 @@ public sealed class ProjectLabel : DockPanel
     /// Explorer draws the file.</summary>
     public void ShowFile(string file, string words)
     {
-        name.Text = words;
+        ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(words));
         icon.IsVisible = true;
         icon.DataKey = FileIcons.FileKey(file);
         icon.ForegroundKey = FileIcons.FileBrushKey(file);

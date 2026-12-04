@@ -30,12 +30,12 @@ public sealed class AspireOrchestrationDialog : IdeWindow
             .OrderByDescending(p => p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Name)];
         AppHost = new FormDropDown
         {
-            ItemsSource = hosts.Select(p => p?.Name ?? AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost")).Shown).ToList(),
+            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost"))]), .. hosts.Skip(1).Select(p => p!.Name)],
             SelectedIndex = 0,
         };
         ServiceDefaults = new FormDropDown
         {
-            ItemsSource = defaults.Select(p => p?.Name ?? AspireWords.NewProject(Words.Verbatim($"{solutionName}.ServiceDefaults")).Shown).ToList(),
+            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.ServiceDefaults"))]), .. defaults.Skip(1).Select(p => p!.Name)],
             SelectedIndex = 0,
         };
         Add = DialogFooter.Default(AspireWords.Add);

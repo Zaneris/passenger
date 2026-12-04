@@ -205,7 +205,7 @@ public sealed class EndpointsView : DockPanel
         }
         files = found;
         string? chosen = Environment;
-        environments.ItemsSource = (string[])[EndpointWords.NoEnvironment.Shown, .. names];
+        environments.ItemsSource = (object[])[.. DropDown.Choices([EndpointWords.NoEnvironment]), .. names];
         environments.SelectedIndex = chosen is not null && names.Contains(chosen) ? names.IndexOf(chosen) + 1 : names.Count > 0 ? 1 : 0;
         Refresh();
     }

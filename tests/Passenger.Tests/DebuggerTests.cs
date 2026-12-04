@@ -1873,7 +1873,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         BreakpointPopup waiting = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
         ComboBox waitFor = waiting.GetVisualDescendants().OfType<ComboBox>().Single();
-        Assert.Equal([BreakpointProperties.WaitsForNone.English, "Program.cs:4", "Program.cs:5"], waitFor.Items.OfType<string>());
+        Assert.Equal([BreakpointProperties.WaitsForNone.English, "Program.cs:4", "Program.cs:5"], SettingsTests.Choices(waitFor).OfType<string>());
         waitFor.SelectedItem = "Program.cs:5";
         Ui.Click(Button(waiting, "Done"));
         LineBreakpoint traced = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 4);

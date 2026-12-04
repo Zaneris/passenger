@@ -76,7 +76,7 @@ public sealed class TagDialog : IdeWindow
         sign = new CheckBox { [ShownWords.ContentProperty] = signing.CanSign ? VcsWords.SignItWith(signing.KeyShown) : VcsWords.SignIt, IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
         ToolButtons.Grey(sign, signing.CanSign ? null : VcsWords.NoKeyToSign(MainMenu.PlaceOf("Git", ActionTitles.CommitSigning)));
         sign.IsCheckedChanged += (_, _) => Lay();
-        push = new FormDropDown { ItemsSource = (string[])[VcsWords.KeepInRepository.Shown, .. remotes.Select(r => VcsWords.PushItTo(Words.Verbatim(r)).Shown)], SelectedIndex = 0 };
+        push = new FormDropDown { ItemsSource = DropDown.Choices([VcsWords.KeepInRepository, .. remotes.Select(r => VcsWords.PushItTo(Words.Verbatim(r)))]), SelectedIndex = 0 };
         ToolButtons.Grey(push, start.WhyNotPush ?? (start.Remotes.Count == 0 ? VcsWords.NoRemoteToPushTag : null));
         push.SelectionChanged += (_, _) => Lay();
 

@@ -57,9 +57,8 @@ public sealed class ImportColumnsTable : EditableTable
         Begin(names);
         for (int i = 0; i < names.Count; i++)
         {
-            ComboBox chosen = new()
+            ComboBox chosen = new CellDropDown
             {
-                Classes = { StyleClasses.Cell },
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 ItemsSource = (object[])[.. DropDown.Choices([DatabaseWords.SkipColumn]), .. table],
                 SelectedIndex = into[i] is { } at ? at + 1 : 0,

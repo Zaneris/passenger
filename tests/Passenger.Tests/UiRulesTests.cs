@@ -5887,12 +5887,17 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "            Primary.IsCancel = update.PromptTerminal is not null;");
     }
 
+    [Fact]
+    public void Every_drop_down_is_one_of_Passengers_own_and_says_its_words_in_the_language_in_force() => Cases.All(
+        ("Every forms drop-down is a FormDropDown narrowing with its room", Every_forms_drop_down_is_a_FormDropDown_narrowing_with_its_room),
+        ("Every tool windows drop-down is a ToolDropDown", Every_tool_windows_drop_down_is_a_ToolDropDown),
+        ("Every drop-downs and lists words of Passengers own are said in the language in force", Every_drop_downs_and_lists_words_of_Passengers_own_are_said_in_the_language_in_force));
+
     /// <summary>A form's drop-down is a FormDropDown, which narrows with its room up to the form's most, so none stands past
     /// a form narrower than it and every form's end where the others' do: the form's class given to a drop-down by hand,
-    /// which held it to a width of its own, or a plain drop-down made in a dialog's file but a table's cell, fails here,
-    /// naming its line.</summary>
-    [Fact]
-    public void Every_forms_drop_down_is_a_FormDropDown_narrowing_with_its_room()
+    /// which held it to a width of its own, or a plain drop-down made in a dialog's file, fails here, naming its line (a
+    /// table's cell is a CellDropDown).</summary>
+    private void Every_forms_drop_down_is_a_FormDropDown_narrowing_with_its_room()
     {
         Regex byHand = new(@"\bStyleClasses\.Form\b");
         string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/FormDropDown.cs", StringComparison.Ordinal))
@@ -5910,14 +5915,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 string name = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
                 string own = match.Value.EndsWith('{') ? Whole(text, match.Index + match.Length) : string.Empty;
-                if (!own.Contains("StyleClasses.Cell", StringComparison.Ordinal) && !apart.Any(a => path.EndsWith(a.Split(':')[0], StringComparison.Ordinal) && a.EndsWith(":" + name, StringComparison.Ordinal)))
+                if (!apart.Any(a => path.EndsWith(a.Split(':')[0], StringComparison.Ordinal) && a.EndsWith(":" + name, StringComparison.Ordinal)))
                 {
                     plainOnes.Add($"{path}:{LineOf(text, match.Index)}: {name}");
                 }
             }
         }
         Assert.True(plainOnes.Count == 0, $"{plainOnes.Count} drop-downs of a dialog's form are plain ones, stretched to the dialog's edge or held to a width of their own, "
-            + $"where every form's drop-down ends where the others' do: make each a FormDropDown:\n{string.Join("\n", plainOnes)}");
+            + $"where every form's drop-down ends where the others' do: make each a FormDropDown (a table's cell a CellDropDown):\n{string.Join("\n", plainOnes)}");
         Assert.Matches(plain, "        From = new ComboBox { Name = \"ScriptFrom\" };");
         Assert.Matches(plain, "    private readonly ComboBox stepBox = new() { HorizontalAlignment = HorizontalAlignment.Stretch };");
         Assert.DoesNotMatch(plain, "    private readonly ComboBox stepBox = new FormDropDown();");
@@ -5972,10 +5977,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>Every tool window's drop-down is a ToolDropDown: a bar's, a popup's scope, a value chosen in a row, each at
     /// the dense step, one height and one least width, named where words stand before it. One given the compact class by
-    /// hand, or a plain drop-down made in a tool window's or a pane's file (but a table's cell, a form's FormDropDown and
-    /// Settings' theme picker, which narrows as a Settings row does), fails here, naming its line.</summary>
-    [Fact]
-    public void Every_tool_windows_drop_down_is_a_ToolDropDown()
+    /// hand, or a plain drop-down made in a tool window's or a pane's file (but a form's FormDropDown and Settings' theme
+    /// picker, which narrows as a Settings row does; a table's cell is a CellDropDown), fails here, naming its line.</summary>
+    private void Every_tool_windows_drop_down_is_a_ToolDropDown()
     {
         Regex made = new(@"\b(?:(\w+)\s*=\s*new\s+ComboBox\b|ComboBox\s+(\w+)\s*(?:\{\s*get;\s*\}\s*)?=\s*new\s*\(\s*\))\s*\{?");
         string[] apart = ["/Settings/ThemePicker.cs"];
@@ -5987,17 +5991,349 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 string name = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
                 string own = match.Value.EndsWith('{') ? Whole(text, match.Index + match.Length) : string.Empty;
-                if (own.Contains("StyleClasses.Compact", StringComparison.Ordinal) || !form && !own.Contains("StyleClasses.Cell", StringComparison.Ordinal))
+                if (own.Contains("StyleClasses.Compact", StringComparison.Ordinal) || !form)
                 {
                     found.Add($"{path}:{LineOf(text, match.Index)}: {name}");
                 }
             }
         }
         Assert.True(found.Count == 0, $"{found.Count} tool windows' drop-downs are made by hand, so they stand at a size, height or width of their own "
-            + $"beside the search field and buttons of their bar: make each a ToolDropDown (ToolDropDown.Labelled for words before it):\n{string.Join("\n", found)}");
+            + $"beside the search field and buttons of their bar: make each a ToolDropDown (ToolDropDown.Labelled for words before it; a table's cell a CellDropDown):\n{string.Join("\n", found)}");
         Assert.Matches(made, "        chooser = new ComboBox { Classes = { StyleClasses.Compact }, MinWidth = 130 };");
         Assert.Matches(made, "    public ComboBox OrderBox { get; } = new() { Width = 120 };");
         Assert.DoesNotMatch(made, "        ComboBox chooser = new ToolDropDown { Name = name };");
+    }
+
+    /// <summary>A drop-down's words of Passenger's own are its choices made by DropDown.Choices, said again as the language
+    /// changes, the chosen one closed too, and a list's rows say theirs through ShownWords: a fill (an ItemsSource, an Items'
+    /// Add, read through what holds it) of Words said once (Shown), or of Words listed where no row of its own says them,
+    /// fails here, naming its line. A name a person typed or a program gave (an environment, a remote, a launch profile) is
+    /// no Words, so it is listed as it is.</summary>
+    private void Every_drop_downs_and_lists_words_of_Passengers_own_are_said_in_the_language_in_force()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        HashSet<string> homes = [.. Directory.EnumerateFiles(Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src"), "*.resx", SearchOption.AllDirectories)
+            .Select(f => Path.GetFileName(f).Split('.')[0])];
+        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(token);
+        FilledWords filled = new(homes, files.Select(f => f.Root));
+        List<string> found = [.. files.SelectMany(f => filled.Fixed(f.Path, f.Root))];
+        Assert.True(filled.Fills > 150, $"Only {filled.Fills} fills of a drop-down's or a list's items were found: the search no longer reads them");
+        Assert.True(found.Count == 0, $"{found.Count} drop-downs and lists are filled with words of Passenger's own said once, which stay in the language "
+            + "they were filled in when it changes: make a drop-down's choices of words with DropDown.Choices, beside the names a person or a program gave, "
+            + $"and give a list's rows their words through ShownWords (a row of its own, ReusedRows):\n{string.Join("\n", found)}");
+
+        // Words said once, listed as they are or held by what fills a list fail; names, choices and words a row says pass.
+        Assert.NotEmpty(Read("box.ItemsSource = (string[])[EndpointWords.NoEnvironment.Shown, .. names];"));
+        Assert.NotEmpty(Read("box.ItemsSource = new[] { ToolWindowWords.LittleEndian, ToolWindowWords.BigEndian };"));
+        Assert.NotEmpty(Read("box.ItemsSource = Said;", "static IReadOnlyList<string> Said => [LaunchWords.PartStart.Shown];"));
+        Assert.NotEmpty(Read("box.ItemsSource = sizes;", "Words[] sizes = [];"));
+        Assert.NotEmpty(Read("List<Choice> choices = []; choices.Add(new(null, SettingsWords.SameAsTheme.Shown)); box.ItemsSource = choices;"));
+        Assert.Empty(Read("box.ItemsSource = (object[])[.. DropDown.Choices([EndpointWords.NoEnvironment]), .. names];"));
+        Assert.Empty(Read("box.ItemsSource = remotes.Select(r => r.Name).ToList();"));
+        Assert.Empty(Read("box.ItemsSource = (object[])[.. projects, LaunchWords.NotLoaded(name)]; ReusedRows.Use(box, Row);"));
+
+        List<string> Read(string body, string members = "")
+        {
+            Microsoft.CodeAnalysis.SyntaxNode root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText($"class Box {{ void Fill() {{ {body} }} {members} }}", cancellationToken: token).GetRoot(token);
+            return [.. new FilledWords(homes, [root]).Fixed("Box.cs", root)];
+        }
+    }
+
+    /// <summary>What a drop-down or a list is filled with, read from the UI's syntax for Words of Passenger's own said once or
+    /// listed where nothing says them again: a fill's items followed through what holds them, a local, a parameter, a field
+    /// or a property of its own type or one another type of the UI declares (<c>Type.Member</c>).</summary>
+    private sealed class FilledWords(HashSet<string> homes, IEnumerable<Microsoft.CodeAnalysis.SyntaxNode> roots)
+    {
+        /// <summary>The methods that hand on the items of what they are called on, a projection's being its lambda's.</summary>
+        private static readonly HashSet<string> Passing = ["ToList", "ToArray", "AsEnumerable", "Cast", "OfType", "Take", "Skip", "Where", "Order", "OrderBy",
+            "OrderByDescending", "ThenBy", "Distinct", "Reverse", "Concat", "Append", "Prepend", "Union"];
+
+        private readonly Dictionary<(string Type, string Member), Microsoft.CodeAnalysis.SyntaxNode> members = Members(roots);
+
+        /// <summary>How many fills were read.</summary>
+        public int Fills { get; private set; }
+
+        /// <summary>Each fill of a file holding words said once, by its place, line and why.</summary>
+        public IEnumerable<string> Fixed(string path, Microsoft.CodeAnalysis.SyntaxNode root)
+        {
+            foreach (Microsoft.CodeAnalysis.SyntaxNode node in root.DescendantNodes())
+            {
+                (Syntax.ExpressionSyntax Items, string? Target)? fill = node switch
+                {
+                    Syntax.AssignmentExpressionSyntax { Left: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ItemsSource" }, Parent: Syntax.InitializerExpressionSyntax { Parent: { } made } } set =>
+                        (set.Right, Assigned(made)),
+                    Syntax.AssignmentExpressionSyntax { Left: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ItemsSource" } member } set => (set.Right, NameOf(member.Expression)),
+                    Syntax.InvocationExpressionSyntax
+                    {
+                        Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Add" or "Insert" or "AddRange", Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Items" } items },
+                        ArgumentList.Arguments: [.., var last],
+                    } => (last.Expression, NameOf(items.Expression)),
+                    _ => null,
+                };
+                // A native menu filled as it opens says its words in the language then in force.
+                if (fill is not { } each || node.Ancestors().OfType<Syntax.AssignmentExpressionSyntax>().Any(a => a.Left is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "NeedsUpdate" }))
+                {
+                    continue;
+                }
+                Fills++;
+                Microsoft.CodeAnalysis.SyntaxNode? type = node.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault();
+                bool rowed = each.Target is { } target && type is not null
+                    && Regex.IsMatch(type.ToString(), $@"\bReusedRows\.Use\(\s*{Regex.Escape(target)}\b|\b{Regex.Escape(target)}\.(?:ItemTemplate|SelectionBoxItemTemplate)\s*=");
+                if (Why(each.Items, rowed, 0) is { } why)
+                {
+                    int line = node.GetLocation().GetLineSpan().StartLinePosition.Line;
+                    yield return $"{path}:{line + 1}: {why}: {node.SyntaxTree.GetText().Lines[line].ToString().Trim()}";
+                }
+            }
+        }
+
+        /// <summary>Why items hold words said once, or null where they hold none: Words said into a string, or listed as
+        /// they are where no row says them (<paramref name="rowed"/> where one does).</summary>
+        private string? Why(Syntax.ExpressionSyntax items, bool rowed, int depth)
+        {
+            if (depth > 4)
+            {
+                return null;
+            }
+            switch (items)
+            {
+                case Syntax.ParenthesizedExpressionSyntax inner:
+                    return Why(inner.Expression, rowed, depth);
+                case Syntax.PostfixUnaryExpressionSyntax suppressed:
+                    return Why(suppressed.Operand, rowed, depth);
+                case Syntax.CastExpressionSyntax cast:
+                    return !rowed && HoldsWords(cast.Type) ? ListedAsIs : Why(cast.Expression, rowed, depth);
+                case Syntax.CollectionExpressionSyntax collected:
+                    return collected.Elements.Select(e => e switch
+                    {
+                        Syntax.ExpressionElementSyntax one => Why(one.Expression, rowed, depth),
+                        Syntax.SpreadElementSyntax spread => Why(spread.Expression, rowed, depth),
+                        _ => null,
+                    }).FirstOrDefault(w => w is not null);
+                case Syntax.ArrayCreationExpressionSyntax array:
+                    return !rowed && HoldsWords(array.Type.ElementType) ? ListedAsIs : array.Initializer?.Expressions.Select(e => Why(e, rowed, depth)).FirstOrDefault(w => w is not null);
+                case Syntax.ImplicitArrayCreationExpressionSyntax array:
+                    return array.Initializer.Expressions.Select(e => Why(e, rowed, depth)).FirstOrDefault(w => w is not null);
+                case Syntax.ConditionalExpressionSyntax chosen:
+                    return Why(chosen.WhenTrue, rowed, depth) ?? Why(chosen.WhenFalse, rowed, depth);
+                case Syntax.BinaryExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.CoalesceExpression } coalesced:
+                    return Why(coalesced.Left, rowed, depth) ?? Why(coalesced.Right, rowed, depth);
+                case Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "DropDown" }, Name.Identifier.ValueText: "Choices" } }:
+                    return null;
+                case Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax called } call:
+                    string method = called.Name.Identifier.ValueText;
+                    if (IsWords(call, call))
+                    {
+                        return rowed ? null : ListedAsIs;
+                    }
+                    if (method is "Select" && call.ArgumentList.Arguments is [{ Expression: Syntax.LambdaExpressionSyntax { ExpressionBody: { } projected } }])
+                    {
+                        return Why(projected, rowed, depth);
+                    }
+                    return Passing.Contains(method)
+                        ? Why(called.Expression, rowed, depth) ?? call.ArgumentList.Arguments.Select(a => Why(a.Expression, rowed, depth)).FirstOrDefault(w => w is not null)
+                        : SaidWithin(call);
+                case Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax } call when IsWords(call, call):
+                    return rowed ? null : ListedAsIs;
+                case Syntax.MemberAccessExpressionSyntax member:
+                    if (SaidOnce(member))
+                    {
+                        return SaidNow;
+                    }
+                    if (IsWords(member, member))
+                    {
+                        return rowed ? null : ListedAsIs;
+                    }
+                    return member.Expression is Syntax.IdentifierNameSyntax home && members.TryGetValue((home.Identifier.ValueText, member.Name.Identifier.ValueText), out Microsoft.CodeAnalysis.SyntaxNode? declared)
+                        ? Held(declared, rowed, depth) : null;
+                case Syntax.IdentifierNameSyntax named:
+                    return Declared(named) is { } declaration ? Held(declaration, rowed, depth) : null;
+                default:
+                    return SaidWithin(items);
+            }
+        }
+
+        private const string SaidNow = "Words said once into a string (Shown)";
+
+        private const string ListedAsIs = "Words listed as items, shown as they read when the list was filled";
+
+        /// <summary>Why what a declaration holds is words said once: its type Words, or what it is given.</summary>
+        private string? Held(Microsoft.CodeAnalysis.SyntaxNode declaration, bool rowed, int depth)
+        {
+            Syntax.TypeSyntax? type = TypeOf(declaration);
+            if (type is not null && HoldsWords(type))
+            {
+                return rowed ? null : ListedAsIs;
+            }
+            foreach (Syntax.ExpressionSyntax given in Given(declaration))
+            {
+                if (Why(given, rowed, depth + 1) is { } why)
+                {
+                    return why;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Words said into a string anywhere in an expression but a lambda's body, which runs later.</summary>
+        private string? SaidWithin(Microsoft.CodeAnalysis.SyntaxNode node) =>
+            node.DescendantNodesAndSelf(n => n is not Syntax.AnonymousFunctionExpressionSyntax).OfType<Syntax.MemberAccessExpressionSyntax>().Any(SaidOnce) ? SaidNow : null;
+
+        /// <summary>Whether a member access says Words into a string: Shown read (not called) of Words certainly, a words
+        /// resource's member, something declared Words, or another Shown (a string has none).</summary>
+        private bool SaidOnce(Syntax.MemberAccessExpressionSyntax member) =>
+            member is { Name.Identifier.ValueText: "Shown" } && !(member.Parent is Syntax.InvocationExpressionSyntax called && called.Expression == member)
+            && (member.Expression is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Shown" } || IsWords(member.Expression, member));
+
+        /// <summary>Whether an expression is Words: a words resource's member or call, Words' own (Words.Verbatim), or a name
+        /// declared Words where <paramref name="at"/> reads it.</summary>
+        private bool IsWords(Syntax.ExpressionSyntax expression, Microsoft.CodeAnalysis.SyntaxNode at) => expression switch
+        {
+            Syntax.ParenthesizedExpressionSyntax inner => IsWords(inner.Expression, at),
+            Syntax.PostfixUnaryExpressionSyntax suppressed => IsWords(suppressed.Operand, at),
+            Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax home } } => Home(home),
+            Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax home } member => Home(home)
+                || members.TryGetValue((home.Identifier.ValueText, member.Name.Identifier.ValueText), out Microsoft.CodeAnalysis.SyntaxNode? declared) && TypeOf(declared) is { } type && IsWordsType(type),
+            Syntax.IdentifierNameSyntax named => Declared(named) is { } declaration && TypeOf(declaration) is { } type && IsWordsType(type),
+            Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax method } => Declared(method) is Syntax.MethodDeclarationSyntax made && IsWordsType(made.ReturnType),
+            _ => false,
+        };
+
+        private bool Home(Syntax.IdentifierNameSyntax name) => name.Identifier.ValueText == "Words" || homes.Contains(name.Identifier.ValueText);
+
+        /// <summary>Whether a type is Words itself, maybe null.</summary>
+        private static bool IsWordsType(Syntax.TypeSyntax type) => TypeName(type) == "Words";
+
+        /// <summary>Whether a type is or holds Words: Words, an array or a collection of them.</summary>
+        private static bool HoldsWords(Syntax.TypeSyntax type) => type.DescendantNodesAndSelf().OfType<Syntax.IdentifierNameSyntax>().Any(n => n.Identifier.ValueText == "Words")
+            && !type.DescendantNodesAndSelf().OfType<Syntax.GenericNameSyntax>().Any(g => g.Identifier.ValueText is "Func" or "Action" or "Dictionary" or "IReadOnlyDictionary");
+
+        /// <summary>The local, parameter, field, property or method a name reads where it is read: its own member's first,
+        /// then its types', inner to outer.</summary>
+        private static Microsoft.CodeAnalysis.SyntaxNode? Declared(Syntax.IdentifierNameSyntax name)
+        {
+            string wanted = name.Identifier.ValueText;
+            foreach (Microsoft.CodeAnalysis.SyntaxNode around in name.Ancestors())
+            {
+                switch (around)
+                {
+                    case Syntax.BaseMethodDeclarationSyntax or Syntax.LocalFunctionStatementSyntax or Syntax.AccessorDeclarationSyntax or Syntax.PropertyDeclarationSyntax:
+                        IEnumerable<Microsoft.CodeAnalysis.SyntaxNode> locals = around.DescendantNodes().Where(n => n is Syntax.VariableDeclaratorSyntax { Identifier.ValueText: var v } && v == wanted
+                            || n is Syntax.ParameterSyntax { Identifier.ValueText: var p } && p == wanted || n is Syntax.ForEachStatementSyntax { Identifier.ValueText: var f } && f == wanted);
+                        if (locals.FirstOrDefault() is { } local)
+                        {
+                            return local;
+                        }
+                        break;
+                    case Syntax.TypeDeclarationSyntax type:
+                        foreach (Syntax.MemberDeclarationSyntax member in type.Members)
+                        {
+                            if (Named(member, wanted) is { } own)
+                            {
+                                return own;
+                            }
+                        }
+                        break;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>A type's member of a name: a field's variable, a property or a method.</summary>
+        private static Microsoft.CodeAnalysis.SyntaxNode? Named(Syntax.MemberDeclarationSyntax member, string name) => member switch
+        {
+            Syntax.FieldDeclarationSyntax field => field.Declaration.Variables.FirstOrDefault(v => v.Identifier.ValueText == name),
+            Syntax.PropertyDeclarationSyntax property when property.Identifier.ValueText == name => property,
+            Syntax.MethodDeclarationSyntax method when method.Identifier.ValueText == name => method,
+            _ => null,
+        };
+
+        /// <summary>Every member each type of the UI declares, by the type's name and its own.</summary>
+        private static Dictionary<(string Type, string Member), Microsoft.CodeAnalysis.SyntaxNode> Members(IEnumerable<Microsoft.CodeAnalysis.SyntaxNode> roots)
+        {
+            Dictionary<(string Type, string Member), Microsoft.CodeAnalysis.SyntaxNode> declared = [];
+            foreach (Syntax.TypeDeclarationSyntax type in roots.SelectMany(r => r.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>()))
+            {
+                foreach (Syntax.MemberDeclarationSyntax member in type.Members)
+                {
+                    IEnumerable<(string Name, Microsoft.CodeAnalysis.SyntaxNode Node)> named = member switch
+                    {
+                        Syntax.FieldDeclarationSyntax field => field.Declaration.Variables.Select(v => (v.Identifier.ValueText, (Microsoft.CodeAnalysis.SyntaxNode)v)),
+                        Syntax.PropertyDeclarationSyntax property => [(property.Identifier.ValueText, property)],
+                        _ => [],
+                    };
+                    foreach ((string name, Microsoft.CodeAnalysis.SyntaxNode node) in named)
+                    {
+                        declared.TryAdd((type.Identifier.ValueText, name), node);
+                    }
+                }
+            }
+            return declared;
+        }
+
+        /// <summary>The type a declaration names; null where it names none (a var, a lambda's parameter).</summary>
+        private static Syntax.TypeSyntax? TypeOf(Microsoft.CodeAnalysis.SyntaxNode declaration) => declaration switch
+        {
+            Syntax.VariableDeclaratorSyntax { Parent: Syntax.VariableDeclarationSyntax variables } => variables.Type,
+            Syntax.ParameterSyntax parameter => parameter.Type,
+            Syntax.ForEachStatementSyntax each => each.Type,
+            Syntax.PropertyDeclarationSyntax property => property.Type,
+            Syntax.MethodDeclarationSyntax method => method.ReturnType,
+            _ => null,
+        };
+
+        /// <summary>What a declaration is given: its initializer or body, and for a local, what is added to it after.</summary>
+        private static IEnumerable<Syntax.ExpressionSyntax> Given(Microsoft.CodeAnalysis.SyntaxNode declaration)
+        {
+            switch (declaration)
+            {
+                case Syntax.VariableDeclaratorSyntax { Initializer.Value: { } initial } variable:
+                    yield return initial;
+                    if (variable.Ancestors().FirstOrDefault(a => a is Syntax.BlockSyntax) is { } block)
+                    {
+                        foreach (Syntax.InvocationExpressionSyntax added in block.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+                        {
+                            if (added is { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Add" or "Insert" or "AddRange", Expression: Syntax.IdentifierNameSyntax list }, ArgumentList.Arguments: [.., var last] }
+                                && list.Identifier.ValueText == variable.Identifier.ValueText)
+                            {
+                                yield return last.Expression;
+                            }
+                        }
+                    }
+                    break;
+                case Syntax.PropertyDeclarationSyntax property:
+                    if (property.ExpressionBody?.Expression is { } bodied)
+                    {
+                        yield return bodied;
+                    }
+                    if (property.Initializer?.Value is { } value)
+                    {
+                        yield return value;
+                    }
+                    if (property.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.ValueText == "get")?.ExpressionBody?.Expression is { } got)
+                    {
+                        yield return got;
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>The name of what a fill's object creation is given to: a variable, a field or a property.</summary>
+        private static string? Assigned(Microsoft.CodeAnalysis.SyntaxNode made) => made.Parent switch
+        {
+            Syntax.EqualsValueClauseSyntax { Parent: Syntax.VariableDeclaratorSyntax variable } => variable.Identifier.ValueText,
+            Syntax.EqualsValueClauseSyntax { Parent: Syntax.PropertyDeclarationSyntax property } => property.Identifier.ValueText,
+            Syntax.AssignmentExpressionSyntax { Left: var target } => NameOf(target),
+            _ => null,
+        };
+
+        /// <summary>The last name an expression reads: a variable's, a member's.</summary>
+        private static string? NameOf(Syntax.ExpressionSyntax expression) => expression switch
+        {
+            Syntax.IdentifierNameSyntax name => name.Identifier.ValueText,
+            Syntax.MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
+            _ => null,
+        };
     }
 
     /// <summary>A value typed over in its row is a ValueField, one height and one look in the debugger's values, the Live

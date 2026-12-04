@@ -164,7 +164,7 @@ public sealed class ChooseMacroDialog : IdeWindow
         MinWidth = 360;
         MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        list.ItemsSource = (string[])[SettingsWords.NoMacroListed.Shown, .. LiveTemplates.Macros.Select(m => m.Description.Shown)];
+        list.ItemsSource = Rows([SettingsWords.NoMacroListed, .. LiveTemplates.Macros.Select(m => m.Description)]);
         list.SelectedIndex = LiveTemplates.Macros.ToList().FindIndex(m => m.Name == current) + 1;
         ListKeys.Act(list, new ListActs { Open = () => Close(true) });
         OkButton = DialogFooter.Default();
@@ -177,10 +177,13 @@ public sealed class ChooseMacroDialog : IdeWindow
     /// <summary>The macro chosen, null for none.</summary>
     public TemplateMacro? Macro => list.SelectedIndex > 0 ? LiveTemplates.Macros[list.SelectedIndex - 1] : null;
 
+    /// <summary>A row for each entry, its words said in the language in force.</summary>
+    private static ListBoxItem[] Rows(IEnumerable<Words> entries) => [.. entries.Select(words => new ListBoxItem { [ShownWords.ContentProperty] = words })];
+
     /// <summary>Chooses an entry by what the list says; false when it has none.</summary>
     public bool Choose(string description)
     {
-        int at = list.Items.Cast<string>().ToList().IndexOf(description);
+        int at = list.Items.Cast<ListBoxItem>().Select(i => i.Content as string).ToList().IndexOf(description);
         list.SelectedIndex = at;
         return at >= 0;
     }

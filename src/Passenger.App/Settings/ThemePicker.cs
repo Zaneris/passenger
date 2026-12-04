@@ -63,8 +63,8 @@ public sealed class ThemePicker : StackPanel
             TextBlock source = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
             return new ShrinkingRow { Spacing = Gaps.Normal, Children = { name, source } }.Showing<Choice>(choice =>
             {
-                name.Text = choice.Name;
-                source.Text = choice.Source;
+                ShownWords.Set(name, TextBlock.TextProperty, choice.Name);
+                ShownWords.Set(source, TextBlock.TextProperty, choice.Source);
             });
         });
         Box.DropDownOpened += (_, _) =>
@@ -106,7 +106,7 @@ public sealed class ThemePicker : StackPanel
     public Button AddFile { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.AddFromFile };
 
     /// <summary>The names listed, each with its source after it where it has one, in order.</summary>
-    public IReadOnlyList<string> Listed => [.. (Box.ItemsSource as IEnumerable<Choice> ?? []).Select(c => c.Source.Length == 0 ? c.Name : $"{c.Name} ({c.Source})")];
+    public IReadOnlyList<string> Listed => [.. (Box.ItemsSource as IEnumerable<Choice> ?? []).Select(c => c.Source is null ? c.Name.Shown : $"{c.Name.Shown} ({c.Source.Shown})")];
 
     /// <summary>What it says of a source being read.</summary>
     public string? Reading => reading.IsVisible ? reading.Text : null;
@@ -116,7 +116,7 @@ public sealed class ThemePicker : StackPanel
 
     /// <summary>Chooses the listed theme of a name (and source, where two share it), as a click on it does.</summary>
     public void Choose(string name, string? source = null) =>
-        Box.SelectedItem = (Box.ItemsSource as IEnumerable<Choice> ?? []).First(c => c.Name == name && (source is null || c.Source == source));
+        Box.SelectedItem = (Box.ItemsSource as IEnumerable<Choice> ?? []).First(c => c.Name.Shown == name && (source is null || c.Source?.Shown == source));
 
     /// <summary>A file of the person's added as a theme or scheme and chosen, or why not, said under the drop-down: a
     /// Passenger theme file, a VS Code colour theme's JSON (the files it includes beside it), or a <c>.vsix</c>, each colour
@@ -334,7 +334,7 @@ public sealed class ThemePicker : StackPanel
         filledAt = ThemeListing.Version;
         bool code = setting.Code;
         SourcedTheme? chosen = setting.Get(working());
-        List<Choice> choices = [new(null, code ? SettingsWords.SameAsTheme.Shown : ThemeSource.Own, string.Empty, null)];
+        List<Choice> choices = [new(null, code ? SettingsWords.SameAsTheme : Words.Verbatim(ThemeSource.Own), null, null)];
         List<Words> refused = [];
         List<Words> underWay = [];
         SourceRead builtIn = BuiltInThemes.Listed(ThemeResources.Kinds);
@@ -363,7 +363,7 @@ public sealed class ThemePicker : StackPanel
         {
             // Not said to be unkept before what is kept from its source was read.
             bool unkept = chosen.From is not { } from || from == ThemeSource.BuiltIn || ThemeListing.KnowsKept(from);
-            choices.Add(new(chosen, chosen.Name, unkept ? SettingsWords.NotKeptYet(chosen.From?.Shown ?? Words.Verbatim(chosen.Source)).Shown : chosen.From!.Shown.Shown, null));
+            choices.Add(new(chosen, Words.Verbatim(chosen.Name), unkept ? SettingsWords.NotKeptYet(chosen.From?.Shown ?? Words.Verbatim(chosen.Source)) : chosen.From!.Shown, null));
         }
         filling = true;
         Box.ItemsSource = choices;
@@ -382,16 +382,16 @@ public sealed class ThemePicker : StackPanel
                 SourcedTheme value = new(source.Name, name);
                 if (!choices.Any(c => c.Value == value))
                 {
-                    choices.Add(new(value, name, source == ThemeSource.BuiltIn ? string.Empty : source.Shown.Shown, listed.FirstOrDefault(l => l.Code == code && l.Read.Read?.Name == name)));
+                    choices.Add(new(value, Words.Verbatim(name), source == ThemeSource.BuiltIn ? null : source.Shown, listed.FirstOrDefault(l => l.Code == code && l.Read.Read?.Name == name)));
                 }
             }
         }
     }
 
-    /// <summary>A row of the list: what it sets (null for Passenger's own), its name, its source as shown, and its file as
-    /// read from the source, kept as it is chosen.</summary>
-    private sealed record Choice(SourcedTheme? Value, string Name, string Source, ListedTheme? Listed)
+    /// <summary>A row of the list: what it sets (null for Passenger's own), its name, its source as shown (none for
+    /// Passenger's own themes), and its file as read from the source, kept as it is chosen.</summary>
+    private sealed record Choice(SourcedTheme? Value, Words Name, Words? Source, ListedTheme? Listed)
     {
-        public override string ToString() => Name;
+        public override string ToString() => Name.Shown;
     }
 }

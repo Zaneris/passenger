@@ -51,8 +51,8 @@ public sealed class MauiPreviewTests
         Assert.True(Near(preview, new Size(390, 844)),
             $"The page of a build for no platform is drawn {preview.FrameSize}, not on Android's phone of 390 × 844");
         Assert.True(pane.Screens.IsEffectivelyVisible && pane.Platforms.IsEffectivelyVisible && pane.ThemeChooser.IsEffectivelyVisible, "The MAUI page's preview offers no screens, platforms or themes");
-        Assert.Equal("Phone (390 × 844)", (pane.Screens.SelectedItem as Words)?.English);
-        Assert.Equal("Android", (pane.Platforms.SelectedItem as Words)?.English);
+        Assert.Equal("Phone (390 × 844)", Said(pane.Screens.SelectedItem));
+        Assert.Equal("Android", Said(pane.Platforms.SelectedItem));
         Assert.False(pane.Sizes.IsVisible, "The MAUI page's preview offers an Avalonia window's sizes");
 
         PreviewElement Around(string text) => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal))
@@ -119,11 +119,11 @@ public sealed class MauiPreviewTests
         XamlPreview next = window.PreviewOf(main) ?? throw new InvalidOperationException("The next page opened while previewing showed no preview");
         Ui.WaitFor(() => next.Frame is not null, () => $"the next page's first frame ({next.Status} {next.Error})", FirstFrame);
         XamlPreviewPane nextPane = window.PreviewPaneOf(main)!;
-        Assert.Equal("iOS", (nextPane.Platforms.SelectedItem as Words)?.English);
+        Assert.Equal("iOS", Said(nextPane.Platforms.SelectedItem));
         Assert.Equal("Dark", (nextPane.ThemeChooser.SelectedItem as Words)?.English);
         Point below = new(next.FrameSize.Width / 2, next.FrameSize.Height - 20);
         Ui.WaitFor(() => Ground(nextPane, below) == dark, () => $"the next page dark as chosen, not {Ground(nextPane, below)}", Drawing);
-        Assert.Equal("Desktop (1280 × 800)", nextPane.Screens.Items.Cast<Words>().Last().English);
+        Assert.Equal("Desktop (1280 × 800)", Said(nextPane.Screens.Items.Last()));
         nextPane.Screens.SelectedIndex = 2;
         Ui.WaitFor(() => Near(next, new Size(1280, 800)), () => $"the page on a desktop's screen, not {next.FrameSize} ({next.Status} {next.Error})", Drawing);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(main) is null, "XAML Preview stayed on");
@@ -265,4 +265,7 @@ public sealed class MauiPreviewTests
         Assert.Equal("Live", preview.Status.English);
         return preview;
     }
+
+    /// <summary>A chooser's choice in English, as its words were given.</summary>
+    private static string? Said(object? choice) => choice is Avalonia.Controls.ComboBoxItem item ? ShownWords.Of(item, Avalonia.Controls.ContentControl.ContentProperty)?.English : null;
 }

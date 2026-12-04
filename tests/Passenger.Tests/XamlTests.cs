@@ -2196,7 +2196,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Size design = preview.FrameSize;
         Assert.True(pane.Sizes.IsVisible, "The preview of a window offers no sizes beside its design's");
         Assert.Equal([Passenger.App.Xaml.XamlPreviewPane.DesignSize.English, "Phone (412 × 915)", "Phone, turned (915 × 412)", "Tablet (800 × 1280)", "Tablet, turned (1280 × 800)"],
-            pane.Sizes.Items.Cast<Words>().Select(w => w.English));
+            SettingsTests.Choices(pane.Sizes).OfType<string>());
         foreach (int chosen in (int[])[1, 3, 0])
         {
             pane.Sizes.SelectedIndex = chosen;

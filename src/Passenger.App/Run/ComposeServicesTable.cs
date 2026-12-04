@@ -135,9 +135,8 @@ public sealed class ComposeServicesTable : EditableTable
         {
             name.Children.Add(new TextBlock { Text = runs, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center });
         }
-        ComboBox projectBox = new()
+        ComboBox projectBox = new CellDropDown
         {
-            Classes = { StyleClasses.Cell },
             HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = (string[])[NoProject, .. projects.Select(p => p.Name)],
             // An AppHost's resource runs the project its AppHost's code names.
@@ -153,7 +152,7 @@ public sealed class ComposeServicesTable : EditableTable
         });
         projectBox.SelectedIndex = found + 1;
         ShownWords.Set(projectBox, ToolTip.TipProperty, named ? LaunchWords.ResourceProjectTip : choosable ? LaunchWords.ServiceProjectTip : LaunchWords.RunsImageTip);
-        ComboBox actionBox = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = editable };
+        ComboBox actionBox = new CellDropDown { HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = editable };
         ReusedRows.Use(actionBox, () =>
         {
             TextBlock chosen = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };

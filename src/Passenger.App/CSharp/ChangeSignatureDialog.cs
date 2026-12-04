@@ -263,7 +263,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
 
     private ParameterRow MakeRow(int from, string modifier, string type, string name, string defaultValue)
     {
-        ComboBox modifiers = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch };
+        ComboBox modifiers = new CellDropDown { HorizontalAlignment = HorizontalAlignment.Stretch };
         bool receiver = signature.IsExtension && from == 0;
         foreach (string choice in receiver ? [modifier] : ModifierChoices.Contains(modifier) ? ModifierChoices : [.. ModifierChoices, modifier])
         {

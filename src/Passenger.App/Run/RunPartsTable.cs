@@ -66,11 +66,11 @@ public sealed class RunPartsTable : EditableTable
     private static bool Debuggable(RunPart part) => part.Kind is RunPartKind.Project or RunPartKind.Compose;
 
     /// <summary>Each action's words, as Visual Studio's own table says them, in <see cref="ProjectLaunchAction"/>'s order.</summary>
-    public static IReadOnlyList<string> ActionWords => [LaunchWords.PartStart.Shown, LaunchWords.PartStartWithoutDebugging.Shown, LaunchWords.PartNone.Shown];
+    public static IReadOnlyList<Words> ActionWords => [LaunchWords.PartStart, LaunchWords.PartStartWithoutDebugging, LaunchWords.PartNone];
 
     /// <summary>Each readiness's words, in <see cref="ReadyWhen"/>'s order.</summary>
-    public static IReadOnlyList<string> ReadyWords =>
-        [LaunchWords.ReadyStarted.Shown, LaunchWords.ReadyExited.Shown, LaunchWords.ReadyPrints.Shown, LaunchWords.ReadyListening.Shown, LaunchWords.ReadyHealthy.Shown];
+    public static IReadOnlyList<Words> ReadyWords =>
+        [LaunchWords.ReadyStarted, LaunchWords.ReadyExited, LaunchWords.ReadyPrints, LaunchWords.ReadyListening, LaunchWords.ReadyHealthy];
 
 
     private readonly List<Row> rows = [];
@@ -170,22 +170,21 @@ public sealed class RunPartsTable : EditableTable
         }
         ShownWords.Set(title, ToolTip.TipProperty, KindWords(part.Kind));
         bool known = name is not null || !project;
-        ComboBox action = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = known };
+        ComboBox action = new CellDropDown { HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = known };
         // An action Passenger does not know is listed as written, so leaving it chosen keeps it.
         string? unknown = was is { Action: null } ? was.Launch?.ActionWritten ?? "?" : null;
         bool compose = part.Kind == RunPartKind.Compose;
-        string[] words = Debuggable(part) ? [.. ActionWords] : [ActionWords[0], ActionWords[2]];
-        action.ItemsSource = unknown is null ? words : (string[])[.. words, LaunchWords.NotKnown(unknown).Shown];
+        Words[] words = Debuggable(part) ? [.. ActionWords] : [ActionWords[0], ActionWords[2]];
+        action.ItemsSource = DropDown.Choices(unknown is null ? words : [.. words, LaunchWords.NotKnown(unknown)]);
         action.SelectedIndex = was is null && project ? (int)ProjectLaunchAction.None
             : part.Action is { } given ? Debuggable(part) ? (int)given : given == ProjectLaunchAction.None ? 1 : 0
             : words.Length;
         ShownWords.Set(action, ToolTip.TipProperty, project ? LaunchWords.ProjectActionTip : compose ? LaunchWords.ComposeActionTip : LaunchWords.PartActionTip);
-        ComboBox ready = new()
+        ComboBox ready = new CellDropDown
         {
-            Classes = { StyleClasses.Cell },
             HorizontalAlignment = HorizontalAlignment.Stretch,
             IsEnabled = known && !compose,
-            ItemsSource = compose ? [ReadyWords[(int)ReadyWhen.Healthy]] : ReadyWords.Take((int)ReadyWhen.Healthy).ToArray(),
+            ItemsSource = DropDown.Choices(compose ? [ReadyWords[(int)ReadyWhen.Healthy]] : ReadyWords.Take((int)ReadyWhen.Healthy)),
             SelectedIndex = compose ? 0 : Math.Min((int)part.Ready, (int)ReadyWhen.Healthy - 1),
         };
         ShownWords.Set(ready, ToolTip.TipProperty, LaunchWords.ReadyTip);
@@ -198,7 +197,7 @@ public sealed class RunPartsTable : EditableTable
         ComboBox profile = new FormDropDown
         {
             IsEnabled = name is not null,
-            ItemsSource = (string[])[LaunchWords.DefaultProfile.Shown, .. listed.Skip(1).Select(p => profiles.Contains(p) ? p : LaunchWords.NotInLaunchSettings(p).Shown)],
+            ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.DefaultProfile]), .. profiles, .. DropDown.Choices(listed.Skip(1 + profiles.Count).Select(p => LaunchWords.NotInLaunchSettings(p)))],
             SelectedIndex = Math.Max(0, listed.IndexOf(part.LaunchProfile)),
         };
         ShownWords.Set(profile, ToolTip.TipProperty, LaunchWords.PartProfileTip);

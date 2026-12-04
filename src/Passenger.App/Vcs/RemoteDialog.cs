@@ -44,7 +44,7 @@ public sealed class RemoteDialog : IdeWindow
         urlNote[ShownWords.TextProperty] = shownUrl != start.Editing?.Url && start.Editing is not null ? VcsWords.UrlMasked : null;
         TypedText.Hear(name, Typed);
         TypedText.Hear(url, Typed);
-        then = new FormDropDown { ItemsSource = (string[])[VcsWords.FetchNow.Shown, VcsWords.LeaveUnfetched.Shown], SelectedIndex = start.WhyNotFetch is null ? 0 : 1 };
+        then = new FormDropDown { ItemsSource = DropDown.Choices([VcsWords.FetchNow, VcsWords.LeaveUnfetched]), SelectedIndex = start.WhyNotFetch is null ? 0 : 1 };
         ToolButtons.Grey(then, start.WhyNotFetch);
         then.SelectionChanged += (_, _) => Lay();
         StackPanel fields = new()

@@ -13,7 +13,7 @@ namespace Passenger.App.ToolWindows;
 /// <summary>Several typed readings of the bytes at the memory grid's selection, each one's value copied from its menu.</summary>
 internal sealed class MemoryDataInspector : DockPanel
 {
-    private readonly ToolDropDown endian = new() { ItemsSource = new[] { ToolWindowWords.LittleEndian, ToolWindowWords.BigEndian }, SelectedIndex = 0 };
+    private readonly ToolDropDown endian = new() { ItemsSource = DropDown.Choices([ToolWindowWords.LittleEndian, ToolWindowWords.BigEndian]), SelectedIndex = 0 };
     private readonly TextBlock address = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
     private readonly ListBox interpretations = new() { Classes = { StyleClasses.Tree } };
     private byte[] bytes = [];

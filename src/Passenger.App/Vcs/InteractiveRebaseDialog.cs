@@ -503,7 +503,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     /// folds into another, which.</summary>
     private Control Row()
     {
-        ComboBox box = new() { Classes = { StyleClasses.Cell }, Width = 104, VerticalAlignment = VerticalAlignment.Center };
+        ComboBox box = new CellDropDown { Width = 104, VerticalAlignment = VerticalAlignment.Center };
         foreach (RebaseCommand command in Commands)
         {
             ComboBoxItem item = new() { Content = Word(command) };

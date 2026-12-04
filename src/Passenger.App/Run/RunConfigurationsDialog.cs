@@ -1280,7 +1280,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             bool singleFile = files.Contains(shown.Project);
             object[] choices = [.. projects, .. files];
             ProjectBox.ItemsSource = project is null && !singleFile && shown.Project.Length > 0
-                ? (object[])[.. choices, LaunchWords.NotLoaded(Path.GetFileName(shown.Project)).Shown] : choices;
+                ? (object[])[.. choices, LaunchWords.NotLoaded(Path.GetFileName(shown.Project))] : choices;
             ProjectBox.SelectedIndex = project is not null ? IndexOf(project) : singleFile ? projects.Count + files.ToList().IndexOf(shown.Project)
                 : shown.Project.Length > 0 ? choices.Length : -1;
             linkedAppHosts.Children.Clear();
@@ -1305,11 +1305,11 @@ public sealed class RunConfigurationsDialog : IdeWindow
                 linkedAppHosts.Children.Add(new TextBlock { [ShownWords.TextProperty] = LaunchWords.NoOtherAppHosts, Classes = { StyleClasses.Muted } });
             }
             IReadOnlyList<string> frameworks = project?.TargetFrameworks ?? [];
-            FrameworkBox.ItemsSource = (string[])[(frameworks.Count > 0 ? LaunchWords.DefaultFramework(frameworks[0]) : LaunchWords.FrameworkDefault).Shown, .. frameworks];
+            FrameworkBox.ItemsSource = (object[])[.. DropDown.Choices([frameworks.Count > 0 ? LaunchWords.DefaultFramework(frameworks[0]) : LaunchWords.FrameworkDefault]), .. frameworks];
             FrameworkBox.SelectedIndex = shown.Framework.Length == 0 ? 0 : Math.Max(0, frameworks.ToList().IndexOf(shown.Framework) + 1);
             ShowBuildConfigurations(shown);
             IReadOnlyList<LaunchProfile> profiles = project is null ? [] : LaunchProfile.Read(project);
-            ProfileBox.ItemsSource = (string[])[LaunchWords.LaunchProfileNone.Shown, .. profiles.Select(p => p.Name)];
+            ProfileBox.ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.LaunchProfileNone]), .. profiles.Select(p => p.Name)];
             ProfileBox.SelectedIndex = Math.Max(0, profiles.ToList().FindIndex(p => p.Name == shown.LaunchProfile) + 1);
             bool godot = !shown.IsContainer && project?.GodotFolder is not null;
             GodotBox.SelectedIndex = shown.GodotEditor ? 1 : shown.GodotInEditor ? 2 : shown.GodotInPane ? 3 : 0;

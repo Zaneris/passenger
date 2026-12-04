@@ -24,12 +24,11 @@ public sealed record PublishChoice(string Project, string Profile, string File, 
 /// chosen yet.</summary>
 public sealed class PublishDialog : IdeWindow
 {
-    // Choices told apart by their words, which a modal dialog keeps in one language while it is open.
-    private static string Portable => LaunchWords.PortableRuntime.Shown;
-    private static string FrameworkDependent => LaunchWords.FrameworkDependent.Shown;
-    private static string SelfContainedMode => LaunchWords.SelfContained.Shown;
-    private static string FolderTarget => LaunchWords.FolderTarget.Shown;
-    private static string ImageTarget => LaunchWords.ImageTarget.Shown;
+    // Choices told apart by their places in their lists: the folder and the image, framework-dependent and self-contained,
+    // and a portable app's runtime first.
+    private const int ImageTarget = 1;
+    private const int SelfContainedMode = 1;
+    private const int Portable = 0;
     private readonly ProjectModel project;
     private readonly string open;
     private readonly bool multi;
@@ -37,7 +36,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly Func<PublishChoice, Task<Words?>> save;
 
     private readonly ComboBox profileBox = new FormDropDown();
-    private readonly ComboBox targetBox = new FormDropDown { ItemsSource = new[] { FolderTarget, ImageTarget }, SelectedItem = FolderTarget };
+    private readonly ComboBox targetBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.FolderTarget, LaunchWords.ImageTarget]), SelectedIndex = 0 };
     private readonly TextBox repositoryBox = new();
     private readonly TextBox tagBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.TagsPlaceholder };
     private readonly TextBox runtimesBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.PlatformsPlaceholder };
@@ -49,7 +48,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly Control nameRow;
     private readonly ComboBox configurationBox = new FormDropDown();
     private readonly ComboBox frameworkBox = new FormDropDown();
-    private readonly ComboBox deploymentBox = new FormDropDown { ItemsSource = new[] { FrameworkDependent, SelfContainedMode } };
+    private readonly ComboBox deploymentBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.FrameworkDependent, LaunchWords.SelfContained]) };
     private readonly ComboBox runtimeBox = new FormDropDown();
     private readonly TextBox folderBox = new();
     private readonly TextBlock destination = FormRows.Note(path: true);
@@ -172,11 +171,11 @@ public sealed class PublishDialog : IdeWindow
         frameworkBox.SelectionChanged += (_, _) => Changed(evaluate: true);
         runtimeBox.SelectionChanged += (_, _) =>
         {
-            if (!filling && runtimeBox.SelectedItem as string == Portable && SelfContained)
+            if (!filling && runtimeBox.SelectedIndex == Portable && SelfContained)
             {
                 // A self-contained app is one system's: going portable makes it framework-dependent.
                 filling = true;
-                deploymentBox.SelectedItem = FrameworkDependent;
+                SelfContained = false;
                 filling = false;
             }
             Changed(evaluate: true);
@@ -233,8 +232,8 @@ public sealed class PublishDialog : IdeWindow
     /// <summary>Whether it publishes the project's container image (the SDK's Container method) rather than to a folder.</summary>
     public bool Container
     {
-        get => targetBox.SelectedItem as string == ImageTarget;
-        set => targetBox.SelectedItem = value ? ImageTarget : FolderTarget;
+        get => targetBox.SelectedIndex == ImageTarget;
+        set => targetBox.SelectedIndex = value ? ImageTarget : 0;
     }
 
     /// <summary>A container profile's image name, tag and registry as typed, empty where it leaves them to the SDK.</summary>
@@ -269,14 +268,14 @@ public sealed class PublishDialog : IdeWindow
     /// <summary>The runtime chosen, or null for a portable app.</summary>
     public string? Runtime
     {
-        get => runtimeBox.SelectedItem is string runtime && runtime != Portable ? runtime : null;
-        set => Choose(runtimeBox, value ?? Portable);
+        get => runtimeBox.SelectedIndex == Portable ? null : runtimeBox.SelectedItem as string;
+        set => ChooseRuntime(value);
     }
 
     public bool SelfContained
     {
-        get => deploymentBox.SelectedItem as string == SelfContainedMode;
-        set => deploymentBox.SelectedItem = value ? SelfContainedMode : FrameworkDependent;
+        get => deploymentBox.SelectedIndex == SelfContainedMode;
+        set => deploymentBox.SelectedIndex = value ? SelfContainedMode : 0;
     }
 
     public bool SingleFile
@@ -531,18 +530,18 @@ public sealed class PublishDialog : IdeWindow
             configurationBox.ItemsSource = configurations;
             Choose(configurationBox, options.Configuration);
             frameworkBox.SelectedItem = options.Framework;
-            List<string> runtimes = [Portable];
+            List<string> runtimes = [];
             foreach (string runtime in (answer.Values.GetValueOrDefault(MSBuildNames.RuntimeIdentifiers) ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Concat(PublishProfiles.CommonRuntimes).Append(options.Runtime ?? Portable))
+                .Concat(PublishProfiles.CommonRuntimes).Concat(options.Runtime is { } own ? [own] : []))
             {
                 if (!runtimes.Contains(runtime, StringComparer.OrdinalIgnoreCase))
                 {
                     runtimes.Add(runtime);
                 }
             }
-            runtimeBox.ItemsSource = runtimes;
-            Choose(runtimeBox, options.Runtime ?? Portable);
-            deploymentBox.SelectedItem = options.SelfContained ? SelfContainedMode : FrameworkDependent;
+            runtimeBox.ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.PortableRuntime]), .. runtimes];
+            ChooseRuntime(options.Runtime);
+            SelfContained = options.SelfContained;
             singleFileBox.IsChecked = options.SingleFile;
             readyToRunBox.IsChecked = options.ReadyToRun;
             trimBox.IsChecked = options.Trimmed;
@@ -700,6 +699,17 @@ public sealed class PublishDialog : IdeWindow
 
     private static void Choose(ComboBox box, string value) =>
         box.SelectedItem = box.Items.OfType<string>().FirstOrDefault(i => string.Equals(i, value, StringComparison.OrdinalIgnoreCase)) ?? box.SelectedItem;
+
+    /// <summary>A runtime chosen in its list, a portable app's for none.</summary>
+    private void ChooseRuntime(string? runtime)
+    {
+        if (runtime is null)
+        {
+            runtimeBox.SelectedIndex = Portable;
+            return;
+        }
+        Choose(runtimeBox, runtime);
+    }
 
     private async Task BrowseAsync()
     {

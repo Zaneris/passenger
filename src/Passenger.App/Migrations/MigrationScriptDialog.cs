@@ -24,8 +24,8 @@ public sealed class MigrationScriptDialog : IdeWindow
 
         string[] names = [.. migrations.Select(m => m.Name)];
         // The first From is the database with no migration applied, the last To the latest migration.
-        From = new FormDropDown { Name = "ScriptFrom", ItemsSource = new object[] { MigrationsWords.EmptyDatabase }.Concat(names).ToList(), SelectedIndex = 0 };
-        To = new FormDropDown { Name = "ScriptTo", ItemsSource = names.Cast<object>().Append(MigrationsWords.LatestMigration).ToList(), SelectedIndex = names.Length };
+        From = new FormDropDown { Name = "ScriptFrom", ItemsSource = (object[])[.. DropDown.Choices([MigrationsWords.EmptyDatabase]), .. names], SelectedIndex = 0 };
+        To = new FormDropDown { Name = "ScriptTo", ItemsSource = (object[])[.. names, .. DropDown.Choices([MigrationsWords.LatestMigration])], SelectedIndex = names.Length };
         Idempotent = new CheckBox { Name = "ScriptIdempotent", [ShownWords.ContentProperty] = MigrationsWords.IdempotentChoice };
         StackPanel choices = new() { Spacing = FormRows.Between, Children = { FormRows.Of(MigrationsWords.FromLabel, From), FormRows.Of(MigrationsWords.ToLabel, To) } };
 

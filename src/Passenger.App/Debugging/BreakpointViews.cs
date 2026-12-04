@@ -158,7 +158,7 @@ public sealed class BreakpointProperties : UserControl
         {
             temporary.IsChecked = code.Temporary;
             waitChoices = [null, .. store.All.Concat<CodeBreakpoint>(store.Methods).Where(b => b != code && BreakpointStore.CanWaitFor(code, b))];
-            waitFor.ItemsSource = waitChoices.Select(b => b?.Location ?? WaitsForNone.Shown).ToList();
+            waitFor.ItemsSource = (object[])[.. DropDown.Choices([WaitsForNone]), .. waitChoices.Skip(1).Select(b => b!.Location)];
             waitFor.SelectedIndex = Math.Max(0, waitChoices.IndexOf(code.WaitsFor));
         }
         condition.Text = breakpoint.Condition ?? string.Empty;
