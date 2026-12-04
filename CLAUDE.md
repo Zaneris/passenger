@@ -442,7 +442,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   asks to attach: `LaunchTestHost` is never called for one); the person's `GODOT_BIN` wins; GUT's tests are chosen by
   `GutRuns.Hook`, never `-gunit_test_name` or `-ginner_class`, which take substrings; what a read depends on is taken
   inside `TestFinder.ReadFile`'s parse, never captured by a listing. A case named in place of its method is a row from
-  its source (`TestItem.NamedCase`), never by `NUnit.ClassName`, the declaring type; NUnit's runner from adapter 6.4 locates a fixture instance's test by its class alone (a generic one as Typed`1) and writes the instance before its display name (`TestItem.Instanced`); the Testing Platform's VSTest
+  its source (`TestItem.NamedCase`), never by `NUnit.ClassName`, the declaring type; NUnit's runner from adapter 6.4 locates a fixture instance's test by its class alone (a generic one as Typed`1) and writes the instance before its display name (`TestItem.Instanced`); its agent mode is Passenger's to decide, off in every run's settings (`NUnitSettings`), never taken from the environment; the Testing Platform's VSTest
   bridge says no file or line unless run settings ask, and run settings reach a
   Testing Platform host through `PlatformRunSettings`, never `--settings`. xUnit v3 ids a test by where its assembly lies, so a host over Coverlet's copy is asked what it finds there and run by those ids (`TestingPlatformRunner.CopiedAsync`). VSTest ends a discovery at the first assembly
   whose test host cannot start, so each it did not look through whole is asked again alone; an assembly a runner could
