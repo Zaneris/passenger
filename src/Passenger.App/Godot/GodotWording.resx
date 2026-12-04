@@ -1822,27 +1822,27 @@
   </data>
   <data name="PinCounted" xml:space="preserve">
     <value>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run</value>
-    <comment>A pinned Godot error's popup: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</comment>
+    <comment>A pinned Godot error's card: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</comment>
   </data>
   <data name="PinCountedEarlier" xml:space="preserve">
     <value>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run, the {earlier, plural, one {# earlier one} other {# earlier ones}} counted alone</value>
-    <comment>A pinned Godot error's popup: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</comment>
+    <comment>A pinned Godot error's card: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</comment>
   </data>
   <data name="ClearPin" xml:space="preserve">
     <value>Clear Pin</value>
-    <comment>A pinned Godot error's popup: its button taking the pin away.</comment>
+    <comment>A pinned Godot error's card: its link taking the pin away.</comment>
   </data>
   <data name="ClearAllPins" xml:space="preserve">
     <value>Clear All Pins</value>
-    <comment>A pinned Godot error's popup: its button taking every pin away.</comment>
+    <comment>A pinned Godot error's card: its link taking every pin away.</comment>
   </data>
   <data name="NoStackSent" xml:space="preserve">
     <value>Godot sent no stack with it</value>
-    <comment>A pinned Godot error's popup, where the error came without its frames.</comment>
+    <comment>A pinned Godot error's card, where the error came without its frames.</comment>
   </data>
-  <data name="GoToPlace" xml:space="preserve">
-    <value>Go to {place}</value>
-    <comment>A frame's link's tip in a pinned Godot error's popup; {place} is a file's path and line.</comment>
+  <data name="PinCardName" xml:space="preserve">
+    <value>{kind, select, warned {Warnings} other {Errors}} at {place}</value>
+    <comment>What a screen reader calls the card of a line's pinned Godot errors (or warnings), under that line; {place} is a file and line (main.gd:7).</comment>
   </data>
   <data name="ConnectionHolds" xml:space="preserve">
     <value>a connection from {local} to {remote}</value>

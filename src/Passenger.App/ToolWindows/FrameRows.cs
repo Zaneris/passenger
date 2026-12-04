@@ -1,5 +1,8 @@
+using Avalonia.Controls;
+using Avalonia.Layout;
 using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -64,6 +67,46 @@ public sealed class FrameRow : Observable, ITreeRow
     /// <summary>Whether a frame is the person's own code: one the debugger reads as theirs (none it hints
     /// <see cref="FrameHints.Subtle"/>: built for debugging, or under the folders it was given as theirs) with a source to show.</summary>
     public static bool IsOwn(DapStackFrame frame) => frame.PresentationHint != FrameHints.Subtle && frame.Source?.Path is not null;
+
+    /// <summary>A frame's row as every list of frames shows it (the Debug window's Frames, a Godot error's stack): its
+    /// method, then its file and line (<paramref name="place"/>; its module where it has none) muted, a frame not of the
+    /// person's code faded (<see cref="IsOwn"/>); a run folded is its chevron, opened and closed by <paramref name="toggle"/>,
+    /// and what it stands for (<paramref name="folded"/>), muted. Its place gives way first, then its method's name.</summary>
+    public static Control View(Func<DapStackFrame, string?> place, Func<FrameRow, Words> folded, Action<FrameRow> toggle)
+    {
+        RowExpander chevron = RowExpander.Of(toggle);
+        TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock where = ListRow.BesideText();
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
+        return row.Showing<FrameRow>(shown =>
+        {
+            chevron.Expands = shown.Expands;
+            chevron.IsOpen = shown.IsExpanded;
+            row.Margin = ListRow.Indent(shown.Depth);
+            method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
+            if (shown.Frame is not { } frame)
+            {
+                ShownWords.Set(method, TextBlock.TextProperty, folded(shown));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(f => f.Name))));
+                where.Tag = null;
+                where.Text = string.Empty;
+                ListRow.Dim(row, false);
+                return;
+            }
+            ShownWords.Set(row, ToolTip.TipProperty, null);
+            // A frame shows as its method, its module after: the module tells user code from the framework's.
+            string name = frame.Name;
+            string module = ModuleOf(frame) ?? string.Empty;
+            if (module.Length > 0)
+            {
+                name = name[(module.Length + 1)..];
+            }
+            ShownWords.Set(method, TextBlock.TextProperty, frame.NameWords?.Said ?? Words.Verbatim(name));
+            where.Tag = frame;
+            where.Text = place(frame) ?? module;
+            ListRow.Dim(row, !IsOwn(frame));
+        });
+    }
 
     /// <summary>What a run folded says it stands for: how many frames, and whose code they are, .NET's or each library's
     /// by its assembly, a module holding the person's own frames elsewhere in <paramref name="stack"/> named only where

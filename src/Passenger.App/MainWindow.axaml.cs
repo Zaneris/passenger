@@ -581,11 +581,12 @@ public partial class MainWindow : IdeWindow
         Request(action);
     }
 
-    /// <summary>Escape in one of the IDE's windows with no popup over it: whether it closed the code's list of choices or
-    /// rename box there, leaving Vim's insert mode too in the editor with the keys, as one Escape does in Vim.</summary>
+    /// <summary>Escape in one of the IDE's windows with no popup over it: whether it closed a pin's card or the exception
+    /// card there, or the code's list of choices or rename box, leaving Vim's insert mode too in the editor with the keys,
+    /// as one Escape does in Vim.</summary>
     private bool OnEscape(TopLevel window)
     {
-        if (window == this && CloseExceptionCard())
+        if ((PinCard is { } pins && TopLevel.GetTopLevel(pins) == window && ClosePins()) || (window == this && CloseExceptionCard()))
         {
             return true;
         }

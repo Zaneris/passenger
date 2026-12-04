@@ -2265,32 +2265,32 @@
       <trans-unit id="PinCounted">
         <source>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, warned {Averti} other {Levé}} {count, plural, one {# fois} many {# de fois} other {# fois}} à {place} lors de la dernière exécution</target>
-        <note>A pinned Godot error's popup: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</note>
+        <note>A pinned Godot error's card: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</note>
       </trans-unit>
       <trans-unit id="PinCountedEarlier">
         <source>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run, the {earlier, plural, one {# earlier one} other {# earlier ones}} counted alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, warned {Averti} other {Levé}} {count, plural, one {# fois} many {# de fois} other {# fois}} à {place} lors de la dernière exécution, {earlier, plural, one {le # précédent compté à part} other {les # précédents comptés à part}}</target>
-        <note>A pinned Godot error's popup: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</note>
+        <note>A pinned Godot error's card: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</note>
       </trans-unit>
       <trans-unit id="ClearPin">
         <source>Clear Pin</source>
         <target state="translated" state-qualifier="leveraged-mt">Retirer l’épingle</target>
-        <note>A pinned Godot error's popup: its button taking the pin away.</note>
+        <note>A pinned Godot error's card: its link taking the pin away.</note>
       </trans-unit>
       <trans-unit id="ClearAllPins">
         <source>Clear All Pins</source>
         <target state="translated" state-qualifier="leveraged-mt">Retirer toutes les épingles</target>
-        <note>A pinned Godot error's popup: its button taking every pin away.</note>
+        <note>A pinned Godot error's card: its link taking every pin away.</note>
       </trans-unit>
       <trans-unit id="NoStackSent">
         <source>Godot sent no stack with it</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot n’a envoyé aucune pile avec</target>
-        <note>A pinned Godot error's popup, where the error came without its frames.</note>
+        <note>A pinned Godot error's card, where the error came without its frames.</note>
       </trans-unit>
-      <trans-unit id="GoToPlace">
-        <source>Go to {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Atteindre {place}</target>
-        <note>A frame's link's tip in a pinned Godot error's popup; {place} is a file's path and line.</note>
+      <trans-unit id="PinCardName">
+        <source>{kind, select, warned {Warnings} other {Errors}} at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, warned {Avertissements} other {Erreurs}} à {place}</target>
+        <note>What a screen reader calls the card of a line's pinned Godot errors (or warnings), under that line; {place} is a file and line (main.gd:7).</note>
       </trans-unit>
       <trans-unit id="ConnectionHolds">
         <source>a connection from {local} to {remote}</source>

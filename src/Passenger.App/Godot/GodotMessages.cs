@@ -294,7 +294,20 @@ public sealed record GodotObjectState(ulong Id, string Class, IReadOnlyList<Godo
 }
 
 /// <summary>A frame of the stack an error or warning was raised on: its file (a path, or a <c>res://</c> one), function and line.</summary>
-public sealed record GodotFrame(string File, string Function, int Line);
+public sealed record GodotFrame(string File, string Function, int Line)
+{
+    /// <summary>A frame of Godot's (a script's stop's, an error's) as the debugger's frames are read: its function, its file
+    /// named by its name, and its path where it is a file of the person's (<paramref name="path"/>), else none, the frame
+    /// then outside their code (<see cref="FrameHints.Subtle"/>).</summary>
+    public static Passenger.Dap.DapStackFrame DebuggerFrame(string file, string function, int line, string? path) => new()
+    {
+        Name = function,
+        Source = new Passenger.Dap.DapSource { Path = path, Name = Path.GetFileName(file) },
+        Line = line,
+        Column = 1,
+        PresentationHint = path is null ? Passenger.Dap.FrameHints.Subtle : null,
+    };
+}
 
 /// <summary>An error or a warning a game raised: when (milliseconds since its start), where (file, function, line), what it
 /// said and its description, and the stack it was raised on, the script's frames among the engine's.</summary>
@@ -325,16 +338,24 @@ public sealed record GodotError(long Milliseconds, string File, string Function,
     /// <c>res://</c> path into one), outside the build's output in <c>.godot</c>; no file where none is (an engine error).</summary>
     public (string? Path, int Line) PlaceIn(string folder, Func<string, string?> local)
     {
-        string output = Path.Combine(folder, IgnoredFolders.GodotCache);
         foreach ((string file, int line) in Frames.Select(f => (f.File, f.Line)).Prepend((File, Line)))
         {
-            string path = file.Length > 0 ? local(file) ?? string.Empty : string.Empty;
-            if (line > 0 && Path.IsPathFullyQualified(path) && Passenger.Core.PathNames.IsUnder(path, folder) && !Passenger.Core.PathNames.IsUnder(path, output))
+            if (line > 0 && OwnFile(folder, file, local) is { } path)
             {
                 return (path, line);
             }
         }
         return (null, 0);
+    }
+
+    /// <summary>A file a frame names (a path, or a <c>res://</c> one, <paramref name="local"/> turning it into one) as a file
+    /// of the project's under <paramref name="folder"/>, outside the build's output in <c>.godot</c>; null for any other (the
+    /// engine's, a library's).</summary>
+    public static string? OwnFile(string folder, string file, Func<string, string?> local)
+    {
+        string path = file.Length > 0 ? local(file) ?? string.Empty : string.Empty;
+        return Path.IsPathFullyQualified(path) && Passenger.Core.PathNames.IsUnder(path, folder)
+            && !Passenger.Core.PathNames.IsUnder(path, Path.Combine(folder, IgnoredFolders.GodotCache)) ? path : null;
     }
 
     /// <summary>What it says, as one line: its message, and its description where it has one.</summary>

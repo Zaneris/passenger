@@ -1149,42 +1149,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         frames.Retell();
     }
 
-    /// <summary>A frame's row: its method, then its place (its module where it has no source) muted, a frame the
-    /// adapter calls subtle faded; a run folded is its chevron and what it stands for, muted.</summary>
-    private Control FrameRowView()
-    {
-        RowExpander chevron = RowExpander.Of<FrameRow>(ToggleFold);
-        TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = ListRow.BesideText();
-        // Its place gives way first, then its name, each ending in an ellipsis.
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
-        return row.Showing<FrameRow>(shown =>
-        {
-            chevron.Expands = shown.Expands;
-            chevron.IsOpen = shown.IsExpanded;
-            row.Margin = ListRow.Indent(shown.Depth);
-            method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
-            if (shown.Frame is not { } frame)
-            {
-                ShownWords.Set(method, TextBlock.TextProperty, shown.Said(model.Frames));
-                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(f => f.Name))));
-                where.Tag = null;
-                where.Text = string.Empty;
-                ListRow.Dim(row, false);
-                return;
-            }
-            ShownWords.Set(row, ToolTip.TipProperty, null);
-            // A frame shows as its method, its module after: the module tells user code from the framework's.
-            string name = frame.Name;
-            string module = FrameRow.ModuleOf(frame) ?? string.Empty;
-            if (module.Length > 0)
-            {
-                name = name[(module.Length + 1)..];
-            }
-            ShownWords.Set(method, TextBlock.TextProperty, frame.NameWords?.Said ?? Words.Verbatim(name));
-            where.Tag = frame;
-            where.Text = model.PlaceShown(frame) ?? module;
-            ListRow.Dim(row, !FrameRow.IsOwn(frame));
-        });
-    }
+    /// <summary>A frame's row as every list of frames shows it (<see cref="FrameRow.View"/>), a run folded saying what it
+    /// stands for in this stop's stack.</summary>
+    private Control FrameRowView() => FrameRow.View(model.PlaceShown, run => run.Said(model.Frames), ToggleFold);
 }

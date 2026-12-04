@@ -386,14 +386,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             return new StackTraceResponse([]);
         }
         IReadOnlyList<GodotScriptFrame> stack = await FramesAsync();
-        return new StackTraceResponse([.. stack.Select((f, level) => new DapStackFrame
-        {
-            Id = FrameId(level),
-            Name = f.Function,
-            Source = new DapSource { Path = game.PathOf(f.File), Name = Path.GetFileName(f.File) },
-            Line = f.Line,
-            Column = 1,
-        })]);
+        return new StackTraceResponse([.. stack.Select((f, level) => GodotFrame.DebuggerFrame(f.File, f.Function, f.Line, game.PathOf(f.File)) with { Id = FrameId(level) })]);
     }
 
     /// <summary>A frame's id at this stop: its level, and the stop it is of, so a frame of a stop gone is told apart.</summary>
