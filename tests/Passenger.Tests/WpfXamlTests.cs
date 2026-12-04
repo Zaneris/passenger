@@ -41,6 +41,28 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Flow.StepApart("an element's x:Name renames with its code-behind's uses, and Go to Declaration from the code lands on it", () => new WpfXamlTests(app), t => t.An_elements_x_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it());
         Flow.StepApart("a user control with no code-behind is a class, its uses unmarked, and Go to Declaration reaches its XAML", () => new WpfXamlTests(app), t => t.A_user_control_with_no_code_behind_is_a_class_its_x_class_and_its_uses_are_not_marked_and_go_to_declaration_reaches_its_xaml());
         Flow.StepApart("an x:Code block's C# completes the window's members, is checked where it is written and leads to its declarations", () => new WpfXamlTests(app), t => t.An_x_code_blocks_csharp_completes_the_windows_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
+        Flow.StepApart("XAML Preview in a folder not trusted starts no previewer on Windows until trusted and elsewhere says WPF previews only there", () => new WpfXamlTests(app), t => t.Xaml_preview_in_a_folder_not_trusted_starts_no_previewer_on_windows_until_trusted_and_elsewhere_says_wpf_previews_only_there());
+    }
+
+    /// <summary>XAML Preview of a WPF window in a folder not trusted starts no previewer, which would run the project's
+    /// build: on Windows it says the folder is not trusted until Trust Folder starts it; elsewhere, where WPF draws nothing
+    /// trusted or not, it says that WPF previews only on Windows.</summary>
+    private void Xaml_preview_in_a_folder_not_trusted_starts_no_previewer_on_windows_until_trusted_and_elsewhere_says_wpf_previews_only_there()
+    {
+        using IDisposable asked = WorkspaceTrust.Ask(app.Folder);
+        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"), languageServer: false);
+        Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        OpenDocument document = window.EditorArea.Active!;
+        Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview was refused: {window.Status}");
+        string why = (OperatingSystem.IsWindows() ? Refusals.Untrusted : Passenger.App.Xaml.XamlWords.WpfOnWindows).Shown;
+        Ui.WaitFor(() => window.PreviewOf(document)?.Status.Shown == why, () => $"the preview to say \"{why}\", not \"{window.PreviewOf(document)?.Status.Shown}\"");
+        if (OperatingSystem.IsWindows())
+        {
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.WaitFor(() => window.PreviewOf(document)?.Status.Shown is { } now && now != why, () => $"the preview to start once the folder is trusted, where it still says \"{window.PreviewOf(document)?.Status.Shown}\"");
+        }
+        window.Close();
     }
 
     private void Typing_a_tag_offers_wpfs_controls_then_a_controls_properties_and_events_and_then_the_values_of_the_one_chosen()

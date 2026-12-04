@@ -62,6 +62,25 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
+        Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
+            t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
+    }
+
+    /// <summary>A form's design in a folder not trusted runs no designer, which would load the project's built controls,
+    /// and says why in its place; Trust Folder draws it.</summary>
+    private void A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        using IDisposable asked = WorkspaceTrust.Ask(app.Folder);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        FormDesignPane pane = Assert.IsType<FormDesignPane>(window.EditorArea.ActiveGroup.Side);
+        Assert.True(pane.Design is { Running: false, Frame: null } && pane.Design.Status.English == Refusals.Untrusted.English && Said(pane) == Refusals.Untrusted.English,
+            $"The design of a folder not trusted {(pane.Design.Running ? "runs a designer" : "runs none")}, saying \"{pane.Design.Status}\" in its place, not that the folder is not trusted");
+        Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+        Drawn(window);
+        window.Close();
     }
 
     private void A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu()

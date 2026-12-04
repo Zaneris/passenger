@@ -114,7 +114,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
             return;
         }
         // A previewer runs the project's built assemblies: none of a folder not trusted, the next edit asking again.
-        if (!WorkspaceTrust.Trusts(document.Document.Path))
+        if (PreviewsHere(builder.Dialect) && !WorkspaceTrust.Trusts(document.Document.Path))
         {
             lapsed = true;
             Say(Refusals.Untrusted);
@@ -179,6 +179,10 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
                 break;
         }
     }
+
+    /// <summary>Whether a previewer of Passenger's draws a dialect's XAML on this system, which only a folder's trust then
+    /// keeps from it: elsewhere what keeps it is said whatever the trust, as trusting would draw nothing.</summary>
+    private static bool PreviewsHere(XamlDialect dialect) => dialect is AvaloniaDialect or MauiDialect || dialect is WpfDialect && OperatingSystem.IsWindows();
 
     /// <summary>The file's text as it stands, sent to the previewer to draw, or to a new one where the last ended.</summary>
     public void Update()
