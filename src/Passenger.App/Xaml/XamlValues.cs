@@ -45,7 +45,6 @@ public sealed class XamlValues : Panel
             {
                 grid.Label.Text = value.Property;
                 grid.Value.Text = value.Value;
-                ToolTip.SetTip(grid.Value, value.Value);
                 grid.ShowSource(value.From, file is null || value.Line <= 0 ? null : PropertyPlace.Of(file, value.Line, () => goTo(value.Offset)));
                 grid.SplitFor(editor: false);
             });

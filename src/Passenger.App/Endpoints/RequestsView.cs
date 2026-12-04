@@ -241,7 +241,8 @@ public sealed class RequestsView : DockPanel
             outcome.Resource(TextBlock.ForegroundProperty, ref outcomeColour, request.Error is not null || request.Status >= 500 ? TokenKeys.Error : null);
             repeated.IsVisible = request.HasRepeats;
             path.Text = request.Path + request.Query;
-            ToolTip.SetTip(Line, (request.Route is { } route ? $"{RouteRequests.Title(route)}: {route.Handler}" : $"{request.Method} {request.Path}{request.Query}") + $" ({request.From})");
+            ShownWords.Set(Line, ToolTip.TipProperty, EndpointWords.RequestFrom(request.Route is { } route ? EndpointWords.RouteTip(Words.Code(RouteRequests.Title(route)), Words.Code(route.Handler))
+                : Words.Code($"{request.Method} {request.Path}{request.Query}"), Words.Verbatim(request.From)));
         }
     }
 
@@ -279,7 +280,7 @@ public sealed class RequestsView : DockPanel
             repeated.IsVisible = command.Repeated;
             ((TextBlock)repeated.Child!).Text = command.Repeated ? string.Create(CultureInfo.InvariantCulture, $"×{command.Runs}") : string.Empty;
             text.Text = string.Join(' ', command.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            ToolTip.SetTip(Line, command.Parameters is { Length: > 0 } parameters ? command.Text + "\n" + parameters : command.Text);
+            ShownWords.Set(Line, ToolTip.TipProperty, Words.Code(command.Parameters is { Length: > 0 } parameters ? command.Text + "\n" + parameters : command.Text));
         }
     }
 

@@ -519,7 +519,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             {
                 tags[i].Tag.IsVisible = i < refs.Count;
                 tags[i].Text.Text = i < refs.Count ? refs[i] : null;
-                ToolTip.SetTip(tags[i].Text, i < refs.Count ? refs[i] : null);
             }
             // Under another name then: the path the commit had the file at.
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;

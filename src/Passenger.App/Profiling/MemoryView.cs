@@ -173,7 +173,8 @@ public sealed class MemoryView : DockPanel
             {
                 type.Text = item.Type;
                 address.Text = "  0x" + item.Address.ToString("x", System.Globalization.CultureInfo.InvariantCulture);
-                ToolTip.SetTip(name, item.Type);
+                // Its words are runs, which no tip of a label cut short reads: the type is said whole here.
+                ShownWords.Set(name, ToolTip.TipProperty, Words.Code(item.Type));
                 Put(numbers, Size(item.Bytes), Size(item.RetainedBytes));
             });
         });

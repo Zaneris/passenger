@@ -478,12 +478,12 @@ public sealed class EndpointsView : DockPanel
                 case FileRow file:
                     headingIcon.DataKey = IconKeys.DocumentText;
                     headingName.Text = file.Name;
-                    ToolTip.SetTip(heading, file.Path);
+                    ShownWords.Set(heading, ToolTip.TipProperty, Words.Verbatim(file.Path));
                     break;
                 case ProjectRow project:
                     headingIcon.DataKey = IconKeys.Endpoints;
                     headingName.Text = project.Name;
-                    ToolTip.SetTip(heading, project.Path);
+                    ShownWords.Set(heading, ToolTip.TipProperty, Words.Verbatim(project.Path));
                     break;
                 case EndpointRequest shown:
                     showRequest(shown);
@@ -534,7 +534,7 @@ public sealed class EndpointsView : DockPanel
             outcome.ForegroundKey = passed is not { } ran ? null : ran ? TokenKeys.Test_Passed : TokenKeys.Test_Failed;
             ShowMethod(method, ref methodColour, request.Method);
             title.Text = request.Title;
-            ToolTip.SetTip(line, $"{request.Method} {request.Url}");
+            ShownWords.Set(line, ToolTip.TipProperty, Words.Verbatim($"{request.Method} {request.Url}"));
             bool named = request.Name.Length > 0;
             title.MaxWidth = named ? 220 : double.PositiveInfinity;
             url.IsVisible = named;
@@ -570,7 +570,7 @@ public sealed class EndpointsView : DockPanel
             ShowMethod(method, ref methodColour, route.Kind == RouteKinds.SignalR ? "HUB" : route.Methods.Count == 0 ? "ANY" : route.Methods[0]);
             template.Text = route.Template + (route.Query is { } query ? "?" + query : string.Empty);
             kind.Text = route.Kind;
-            ToolTip.SetTip(line, $"{RouteRequests.Title(route)}: {route.Handler}");
+            ShownWords.Set(line, ToolTip.TipProperty, EndpointWords.RouteTip(Words.Code(RouteRequests.Title(route)), Words.Code(route.Handler)));
         });
     }
 

@@ -132,13 +132,13 @@ public sealed partial class TerminalView : Control
         menu.Opening += (_, _) =>
         {
             copy.IsEnabled = SelectedText.Length > 0;
-            ToolTip.SetTip(copy, copy.IsEnabled ? null : NothingSelected);
+            ShownWords.Set(copy, ToolTip.TipProperty, copy.IsEnabled ? null : NothingSelected);
         };
         return menu;
     }
 
     /// <summary>Why Copy in the terminal's menu is greyed while nothing is selected, in the host's words, which its tip says.</summary>
-    public string? NothingSelected { get; set; }
+    public Core.Words? NothingSelected { get; set; }
 
     /// <summary>Finds the links in a line's text (the rows a wrapped line takes, joined): where each starts in it, how
     /// long it is, what it opens (which only the host reads), and whether it is hidden until Cmd or Ctrl is held. Null for

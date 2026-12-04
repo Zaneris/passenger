@@ -607,6 +607,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{reads, plural, other {# 次读取}}  {ms} ms</target>
         <note>A command's reads (a cache's, a document store's) and time.</note>
       </trans-unit>
+      <trans-unit id="RouteTip">
+        <source>{route}: {handler}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route}：{handler}</target>
+        <note>A route's tip in the Endpoints and Requests windows: its title as the app declares it (GET /todos/{id}), then the method that handles it (TodoApi.GetTodo), both as written.</note>
+      </trans-unit>
+      <trans-unit id="RequestFrom">
+        <source>{request} ({program})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request}（{program}）</target>
+        <note>A request's tip in the Requests window: the route or request it was ({request}), then the program that served it, by its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

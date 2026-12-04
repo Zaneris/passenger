@@ -481,7 +481,8 @@ public sealed class MetricsPane : DockPanel
                 ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0 }
                 : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0 };
             TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
-            ToolTip.SetTip(title, first.Unit.Length > 0 ? $"{first.Meter}: {first.Instrument} ({first.Unit})" : $"{first.Meter}: {first.Instrument}");
+            ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
+                : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));
             Value = MutedText.Caption(string.Empty);
             StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };

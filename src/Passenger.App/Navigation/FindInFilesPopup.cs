@@ -654,7 +654,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
                 inlines.Add(runs[inlines.Count]);
             }
             where.Text = string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}");
-            ToolTip.SetTip(row, line.Path);
+            ShownWords.Set(row, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(line.Path));
 
             void Piece(string said, bool bold)
             {

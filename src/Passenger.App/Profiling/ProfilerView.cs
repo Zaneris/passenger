@@ -180,7 +180,6 @@ public sealed class ProfilerView : DockPanel
 
         // Cut where it is longer than its line, its whole text on hover.
         status = new TextBlock { Name = "ProfilerSummary", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        status.Bind(ToolTip.TipProperty, status.GetObservable(TextBlock.TextProperty));
         stop = new Button { Name = "ProfilerGetSnapshot", [ShownWords.ContentProperty] = ProfilingWords.GetSnapshot, Classes = { StyleClasses.Primary }, IsVisible = false };
         stop.Click += (_, _) => StopRequested?.Invoke(this, EventArgs.Empty);
         kill = new Button { [ShownWords.ContentProperty] = ProfilingWords.Kill, IsVisible = false };

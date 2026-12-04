@@ -222,7 +222,6 @@ public sealed class GodotSceneProperties : Panel, IGodotTuner
             label.Text = row.Property.Name;
             label[ShownWords.TipProperty] = Words.Verbatim($"{row.Property.Name} ({GodotVariant.TypeName(row.Property.Type)}, {row.Property.Category})");
             text.Text = row.Text;
-            ToolTip.SetTip(text, row.Text);
             grid.ShowSource(row.Source, row.Line > 0 && Shown is { } values ? PropertyPlace.Named(values.File, row.Line, () => goTo(values.File, row.Line)) : null);
             label.Classes.Set(StyleClasses.Strong, row.Set);
             bool edits = false;

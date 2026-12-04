@@ -592,7 +592,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             }
             stops.IsVisible = row.Stops is not null;
             Tags.WordsOf(stops).Text = row.Stops;
-            ToolTip.SetTip(stops, row.StopsWhy);
+            ShownWords.Set(stops, ToolTip.TipProperty, row.StopsWhy is { } why ? Words.Verbatim(why) : null);
             Avalonia.Automation.AutomationProperties.SetName(line, string.Join(", ", ((string?[])[row.Subject, row.From, .. row.Tags, row.StopsWhy]).OfType<string>()));
         });
     }

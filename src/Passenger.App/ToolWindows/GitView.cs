@@ -240,7 +240,7 @@ public sealed class GitView : DockPanel
             ToggleButton tab = tabs.Add(view, title, () => Close(view));
             if (scope is not null)
             {
-                ToolTip.SetTip(tab, vcs.Repository?.Relative(scope.Path));
+                ShownWords.Set(tab, ToolTip.TipProperty, vcs.Repository?.Relative(scope.Path) is { } relative ? Words.Verbatim(relative) : null);
             }
         }
         tabs.Choice = Shown;

@@ -408,14 +408,14 @@ public sealed class VariablesList : TreeList
             // Its space after it a margin, as a line cut short drops the space it ends in.
             type.Text = node.TypeLabel.TrimEnd();
             type.Margin = node.TypeLabel.Length > 0 ? new Thickness(0, 0, Gaps.Tight, 0) : default;
-            ToolTip.SetTip(type, node.TypeLabel.Length > 0 ? node.Type : null);
+            ShownWords.Set(type, ToolTip.TipProperty, node.TypeLabel.Length > 0 && node.Type is { } full ? Words.Code(full) : null);
             value.Text = node.Shown;
             value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : node.Changed ? TokenKeys.Debug_Changed : null);
             // A reader hears a value a step changed said so; any other row by its name, as the row's first words.
             ShownWords.Set(row, Avalonia.Automation.AutomationProperties.NameProperty, node.Changed ? DebuggingWords.ValueChangedSaid(node.NameShown) : null);
             Tags.WordsOf(mark).Text = node.Mark;
             mark.IsVisible = node.Mark is not null && node.Mark != node.Name;
-            ToolTip.SetTip(value, node.Lines);
+            ShownWords.Set(value, ToolTip.TipProperty, node.Lines is { } lines ? Words.Verbatim(lines) : null);
             editor.IsVisible = false;
             value.IsVisible = type.IsVisible = true;
             again.IsVisible = node is { NeedsThreads: true, Expression: not null };

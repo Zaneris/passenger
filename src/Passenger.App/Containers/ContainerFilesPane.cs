@@ -350,7 +350,7 @@ public sealed class ContainerFilesPane : DockPanel
         {
             icon.DataKey = file.IsFolder ? open.Contains(file.Path) ? IconKeys.FolderOpen : IconKeys.Explorer : IconKeys.DocumentText;
             name.Text = file.Name;
-            ToolTip.SetTip(name, file.Path);
+            Passenger.Editor.ShownWords.Set(name, ToolTip.TipProperty, Words.Verbatim(file.Path));
             row.Margin = ListRow.Indent(file.Depth);
         });
     }

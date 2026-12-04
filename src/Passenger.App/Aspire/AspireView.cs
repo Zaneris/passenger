@@ -425,7 +425,7 @@ public sealed class AspireView : DockPanel, IDisposable
             MenuItem item = ListMenus.Item(command.DisplayName, () => model.AskCommand(selected, command.Name, () => requestAction?.Invoke(AppActions.AspireCommand)), whyNot);
             if (whyNot is null)
             {
-                ToolTip.SetTip(item, command.Description ?? command.Name);
+                ShownWords.Set(item, ToolTip.TipProperty, Words.Verbatim(command.Description ?? command.Name));
             }
             return (Control)item;
         }),

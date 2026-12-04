@@ -908,7 +908,6 @@ public sealed class LiveTreeView : DockPanel
             dot[ShownWords.TipProperty] = dot.IsVisible ? LiveTreeWords.StopsWhereChanged(value.Name) : null;
             label[ShownWords.TipProperty] = LiveTreeWords.PropertyOf(value.Name, value.Type, value.Owner);
             shown.Text = value.Value;
-            ToolTip.SetTip(shown, value.Value);
             bool typing = editing == value.Name;
             if (typing && !editor.IsVisible)
             {

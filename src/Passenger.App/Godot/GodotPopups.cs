@@ -280,7 +280,7 @@ public sealed class GodotUnkeptPanel : DockPanel
         {
             name.Text = $"{tuned.NodeName}.{tuned.Name}";
             values.Text = $"{GodotValueCell.Written(tuned.Original)} → {GodotValueCell.Written(tuned.Value)}";
-            ToolTip.SetTip(name, tuned.Place.Path);
+            ShownWords.Set(name, ToolTip.TipProperty, Words.Verbatim(tuned.Place.Path));
         });
     }
 }

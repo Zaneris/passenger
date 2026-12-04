@@ -676,7 +676,7 @@ public sealed partial class CodeEditor
             Point point = e.GetPosition(this);
             if (held is not { } press)
             {
-                ToolTip.SetTip(this, At(point) is { } mark ? editor.Said(mark) : null);
+                ShownWords.Set(this, ToolTip.TipProperty, At(point) is { } mark ? Words.Verbatim(editor.Said(mark)) : null);
                 return;
             }
             if ((press.Dragging || Math.Abs(point.Y - press.Y) > Reach) && editor.BarTrack() is { } track)
@@ -698,7 +698,7 @@ public sealed partial class CodeEditor
             e.Handled = true;
             if (OnThumb(point) && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             {
-                ToolTip.SetTip(this, null);
+                ShownWords.Set(this, ToolTip.TipProperty, null);
                 held = (mark, point.Y, editor.vertical.Value, false);
                 return;
             }

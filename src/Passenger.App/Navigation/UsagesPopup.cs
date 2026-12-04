@@ -81,7 +81,7 @@ public sealed class UsagesPopup : SearchPopup<Usage>
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(usage.Path);
             place.Text = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(usage.Path)}:{usage.Line + 1}");
             ShownWords.Set(kind, TextBlock.TextProperty, !usage.Generated ? KindOf(usage.Kind) : KindOf(usage.Kind) is { IsEmpty: false } does ? NavigationWords.KindInGenerated(does) : NavigationWords.InGenerated);
-            ToolTip.SetTip(row, usage.Path);
+            ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(usage.Path));
             code.Inlines = Code(usage);
         });
     }

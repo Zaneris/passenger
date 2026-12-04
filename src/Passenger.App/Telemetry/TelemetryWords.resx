@@ -200,4 +200,12 @@
     <value>{amount} {unit}</value>
     <comment>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</comment>
   </data>
+  <data name="MetricTip" xml:space="preserve">
+    <value>{meter}: {instrument}</value>
+    <comment>A metric's tip in the Metrics pane: the meter that records it and its instrument, both as the program names them.</comment>
+  </data>
+  <data name="MetricInUnitTip" xml:space="preserve">
+    <value>{meter}: {instrument} ({unit})</value>
+    <comment>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</comment>
+  </data>
 </root>

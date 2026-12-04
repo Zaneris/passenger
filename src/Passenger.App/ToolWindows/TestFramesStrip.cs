@@ -122,7 +122,7 @@ public sealed class TestFramesStrip : Border
                 },
             },
         };
-        ToolTip.SetTip(thumbnail, $"{frame.Name}\n{frame.Path}");
+        Passenger.Editor.ShownWords.Set(thumbnail, ToolTip.TipProperty, Words.Verbatim($"{frame.Name}\n{frame.Path}"));
         thumbnail.Click += (_, _) => Open(test, frames, frame);
         return thumbnail;
     }

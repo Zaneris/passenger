@@ -145,7 +145,7 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(place.Place.Path);
             name.Text = place.Name;
             member.Text = place.Member ?? string.Empty;
-            ToolTip.SetTip(header, place.Place.Path);
+            ShownWords.Set(header, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(place.Place.Path));
             TextDocument lines = new(place.Lines);
             int count = lines.Snapshot.LineCount;
             int own = Math.Clamp(place.Place.Line - place.FirstLine, 0, count - 1);

@@ -2325,7 +2325,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>A control's words are given one way: a property ShownWords gives a control (in code, in markup, or through a
     /// method that makes it so) is set no other way anywhere (its own setter, SetValue, a binding, ToolTip.SetTip, an
     /// initializer), or the words given last can stay stale. A control is known by its name where it is declared: a local
-    /// in its function, else a field of its type. C# is read by its syntax, a maker by what it returns.</summary>
+    /// in its function, else a field of its type. C# is read by its syntax, a maker by what it returns. No tip is set by
+    /// hand at all: each is given through ShownWords, and a label cut short shows its whole words through TrimmedTip.</summary>
     [Fact]
     public void A_property_ShownWords_gives_a_control_is_set_no_other_way()
     {
@@ -2449,6 +2450,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"{found.Length} controls' words are set both through ShownWords and another way, so words given again as they were "
             + $"given last can stay stale, or not follow a change of language: give each through ShownWords alone, a name or a value as verbatim words "
             + $"(Words.Verbatim), or make the control one way where it is made:\n{string.Join("\n", found)}");
+
+        // A tip is given through ShownWords alone (ToolButtons.Tip for an icon's), a cut label's whole words by TrimmedTip.
+        Regex handTips = new(@"ToolTip\.SetTip\s*\(|(?:Bind|SetValue|SetCurrentValue)\(\s*ToolTip\.TipProperty|\[\s*ToolTip\.TipProperty\s*\]\s*=|\bToolTip\.Tip\s*=\s*""\{");
+        string[] tips = [.. files.Where(f => !f.Path.EndsWith("/TrimmedTip.cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ShownWords.cs", StringComparison.Ordinal))
+            .SelectMany(f => handTips.Matches(f.Text).Select(m => $"{f.Path}:{f.Text.AsSpan(0, m.Index).Count('\n') + 1}: {m.Value}"))];
+        Assert.True(tips.Length == 0, $"{tips.Length} tips are set by hand, so they say a name as a string or words in the language of that moment, never "
+            + $"again: give each through ShownWords (ShownWords.Set(control, ToolTip.TipProperty, words), ToolButtons.Tip for an icon), a name or a path as "
+            + $"Words.Verbatim, and leave a label cut short to TrimmedTip:\n{string.Join("\n", tips)}");
 
         // Where a control's property is given or set, under the control's scope and name.
         static void Kept(Dictionary<(string, string, string), List<string>> into, (string, string, string) key, string at)
