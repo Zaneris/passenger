@@ -30,6 +30,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-05
 
+- `NuGetTests`' `Packages_are_browsed_and_updated_across_every_project_and_a_change_that_fails_or_is_stopped_loses_no_work`,
+  step 6, CI 47494119961 (Linux report shard 2), at bd51f7654: "Lib's packages are [net11.0 , Passenger.Charts 1.0.0,
+  Passenger.Vulnerable 1.1.0], where Passenger.Charts opens to what it brings". **The IDE**, under load: the restore the
+  Dependencies row asks for as it first opens, read on the thread pool before the window's thread awaited it, landed
+  inside that row's load, which had made its packages before asking, so the tree took the restore as shown with no rows
+  yet to read again and Passenger.Charts stood with nothing under it; the Ubuntu VM under load failed so 6 of 12 times,
+  and none of 12 once the read lands on a turn of its own (16e50198c).
 - `GodotEditorCompletionTests`' `An_open_godot_editors_unsaved_names_complete_until_it_ends`, step 1, CI 47494119961
   (Windows report shard 4), at bd51f7654: "The process cannot access the file '…godot-editor-…-editor.log' because it is
   being used by another process". **The test**: its wait for the editor's input action built its failure's words at every
