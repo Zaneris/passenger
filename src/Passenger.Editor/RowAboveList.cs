@@ -167,7 +167,99 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
         return new RowAboveList(moved);
     }
 
-    /// <summary>Whether two lists draw alike: the same words at the same offsets.</summary>
+    /// <summary>The rows with <paramref name="count"/> of them from <paramref name="index"/> on put in the place of
+    /// <paramref name="rows"/>, which stand in offset order between the rows beside them. The runs those rows were in are
+    /// made again, the rest of their chunks and every other chunk kept as they are, so a host setting what changed of a
+    /// file's rows copies the runs it changed alone.</summary>
+    public RowAboveList Replaced(int index, int count, IReadOnlyList<RowAbove> rows)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(index + count, Count);
+        if (count == 0 && rows.Count == 0)
+        {
+            return this;
+        }
+        if (Count == 0)
+        {
+            return Of(rows);
+        }
+        // The runs the rows replaced stood in, or for rows put in alone the run they go into (the last, past every row).
+        (int firstChunk, int firstRun) = RunOf(Math.Min(index, Count - 1));
+        (int lastChunk, int lastRun) = count > 0 ? RunOf(index + count - 1) : (firstChunk, firstRun);
+        int start = before[firstChunk] + chunks[firstChunk].Before[firstRun];
+        int reached = before[lastChunk] + chunks[lastChunk].Before[lastRun + 1] - start;
+        RowAbove[] made = new RowAbove[reached - count + rows.Count];
+        int kept = 0;
+        int at = start;
+        bool put = false;
+        int runCount = 0;
+        for (int k = firstChunk; k <= lastChunk; k++)
+        {
+            Chunk chunk = chunks[k];
+            runCount += chunk.Runs.Length;
+            for (int r = k == firstChunk ? firstRun : 0; r <= (k == lastChunk ? lastRun : chunk.Runs.Length - 1); r++)
+            {
+                runCount--;
+                Run run = chunk.Runs[r] with { Shift = chunk.Runs[r].Shift + chunk.Shift };
+                for (int i = 0; i < run.Rows.Count; i++, at++)
+                {
+                    if (at == index)
+                    {
+                        put = Put(rows, made, ref kept);
+                    }
+                    if (at < index || at >= index + count)
+                    {
+                        made[kept++] = run.At(i);
+                    }
+                }
+            }
+        }
+        if (!put)
+        {
+            Put(rows, made, ref kept);
+        }
+        Run[] cut = kept > 0 ? Cut(new ArraySegment<RowAbove>(made, 0, kept)) : [];
+        // The runs of the chunks reached, those the rows were in giving way to the runs cut from them as they now stand.
+        Run[] runs = new Run[runCount + cut.Length];
+        int placed = 0;
+        for (int k = firstChunk; k <= lastChunk; k++)
+        {
+            Chunk chunk = chunks[k];
+            for (int r = 0; r < chunk.Runs.Length; r++)
+            {
+                bool beforeReached = k < firstChunk || (k == firstChunk && r < firstRun);
+                bool afterReached = k > lastChunk || (k == lastChunk && r > lastRun);
+                if (beforeReached || afterReached)
+                {
+                    runs[placed++] = chunk.Runs[r] with { Shift = chunk.Runs[r].Shift + chunk.Shift };
+                }
+                else if (k == firstChunk && r == firstRun)
+                {
+                    cut.CopyTo(runs, placed);
+                    placed += cut.Length;
+                }
+            }
+        }
+        Chunk[] chunked = placed > 0 ? Chunked(new ArraySegment<Run>(runs, 0, placed)) : [];
+        Chunk[] replaced = new Chunk[chunks.Length - (lastChunk - firstChunk + 1) + chunked.Length];
+        chunks.AsSpan(0, firstChunk).CopyTo(replaced);
+        chunked.CopyTo(replaced, firstChunk);
+        chunks.AsSpan(lastChunk + 1).CopyTo(replaced.AsSpan(firstChunk + chunked.Length));
+        return replaced.Length == 0 ? Empty : new RowAboveList(replaced);
+
+        static bool Put(IReadOnlyList<RowAbove> rows, RowAbove[] made, ref int kept)
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                made[kept++] = rows[i];
+            }
+            return true;
+        }
+    }
+
+    /// <summary>Whether two lists draw alike: the same words at the same offsets. The chunks one list shares with the other at
+    /// either end (one made from the other by <see cref="Replaced"/>) are alike; only the rows between them are compared.</summary>
     public static bool DrawnAlike(RowAboveList a, RowAboveList b)
     {
         if (ReferenceEquals(a, b))
@@ -178,16 +270,34 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
         {
             return false;
         }
-        using IEnumerator<RowAbove> other = b.GetEnumerator();
-        foreach (RowAbove row in a)
+        int head = 0;
+        while (head < a.chunks.Length && head < b.chunks.Length && Shared(a.chunks[head], b.chunks[head]))
         {
-            other.MoveNext();
-            if (!row.DrawnAlike(other.Current))
+            head++;
+        }
+        int tail = 0;
+        while (tail < a.chunks.Length - head && tail < b.chunks.Length - head && Shared(a.chunks[^(tail + 1)], b.chunks[^(tail + 1)]))
+        {
+            tail++;
+        }
+        int end = a.before[a.chunks.Length - tail];
+        for (int i = a.before[head]; i < end; i++)
+        {
+            if (!a[i].DrawnAlike(b[i]))
             {
                 return false;
             }
         }
         return true;
+
+        static bool Shared(Chunk a, Chunk b) => ReferenceEquals(a.Runs, b.Runs) && a.Shift == b.Shift;
+    }
+
+    /// <summary>The chunk and the run in it a row stands in.</summary>
+    private (int Chunk, int Run) RunOf(int index)
+    {
+        int k = Sorted.FirstAfter<int>(before, index) - 1;
+        return (k, Sorted.FirstAfter<int>(chunks[k].Before, index - before[k]) - 1);
     }
 
     public IEnumerator<RowAbove> GetEnumerator()

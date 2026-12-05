@@ -1779,9 +1779,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             find.Rows.SkipWhile(r => r.Depth != 0 || r.Label != group).Skip(1).TakeWhile(r => r.Depth != 0);
     }
 
-    /// <summary>Show Usages, from its keys, lists the usages Find Usages finds in a popup under the caret, framed as every
-    /// popup is, the declaration first with what each does and the usage in its line; Enter goes to the one chosen, and its
-    /// link hands the usages to the Find window.</summary>
+    /// <summary>Signposts above each type and member count what uses and implements it, a press on a count showing what it
+    /// counts; a member typed in gets its own and recounts what it uses, the rest standing as they were; they speak the
+    /// language put in force, and Settings turns them, or their usages, off.</summary>
     private void Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off()
     {
         MainWindow window = project.Open("Shapes.cs");
@@ -1799,6 +1799,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IShape's signpost ({window.Status})");
         Assert.True(((UsagesPopup)window.Popup!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Popup!).Rows.Count} places, where its signpost counts Square's 1 use");
         Ui.Press(window, "ESCAPE");
+
+        // A member typed in gets its row and recounts the one it uses, the others standing as they were, and its Undo takes both back.
+        string shapes = editor.Document.Snapshot.ToString();
+        Ui.PlaceAfter(editor, "public int Sides => 4;");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("public int Corners => Sides;");
+        Ui.WaitFor(() => Said(7) == "1 usage" && Said(8) == "no usages",
+            () => $"Square's Sides, used by the Corners typed below it, says '{Said(7)}' and Corners' signpost '{Said(8)}', where they say '1 usage' and 'no usages'");
+        Assert.True(Said(0) == "1 usage / 1 implementation" && Said(5) == "no usages", $"With Corners typed, IShape's signpost says '{Said(0)}' and Square's '{Said(5)}'");
+        for (int undone = 0; undone < 4 && editor.Document.Snapshot.ToString() != shapes; undone++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+        }
+        Assert.Equal(shapes, editor.Document.Snapshot.ToString());
+        Ui.WaitFor(() => Said(7) == "no usages" && Said(8) == string.Empty, () => $"Corners undone, Square's Sides says '{Said(7)}' and the line below it '{Said(8)}'");
 
         // An interface member, its name in a comment before it, whose implementation is called too: its list is what its count counts.
         window.NavigateTo(project.PathOf("Gauges.cs"), new TextPosition(12, 4));

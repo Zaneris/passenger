@@ -50,8 +50,8 @@ public partial class MainWindow
             }
             return;
         }
-        // The declaration's own name where the row is of the text as it stands, never a word of its attributes above it.
-        if ((word.Version == editor.Document.Version ? word.NameOffset : NameBelow(editor.Document.Snapshot, press.Line, word.Name)) is not int name)
+        // The declaration's own name where its file's parse is of the text as it stands, never a word of its attributes above it.
+        if ((signposts?.NameOffsetOf(editor.Document, word) ?? NameBelow(editor.Document.Snapshot, press.Line, word.Name)) is not int name)
         {
             return;
         }
