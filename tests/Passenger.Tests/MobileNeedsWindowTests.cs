@@ -697,7 +697,8 @@ public sealed class MobileNeedsWindowTests : IDisposable
     /// <summary>An iOS project whose workload's check of Xcode is a stand-in after the SDK's (whose own check of the Xcode's
     /// version is passed over): it lacks no workload, and finds the Xcode in <paramref name="developer"/> with the iOS 27.0
     /// SDK, or refuses it with <paramref name="error"/>; its check of the workloads answers only once
-    /// <paramref name="heldUntil"/> is there, or a minute on.</summary>
+    /// <paramref name="heldUntil"/> is there, or a minute on. Its app manifest's check is a stand-in too, so its head is
+    /// answered alike on a machine with no iOS workload, whose targets it would lack.</summary>
     private static string StandInIos(string developer, string? error, string? heldUntil = null) => $"""
         <Project>
           <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
@@ -717,6 +718,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
             </PropertyGroup>
             {(error is null ? string.Empty : $"<Error Text=\"{error}\" />")}
           </Target>
+          <Target Name="_DetectAppManifest" />
         </Project>
         """;
 
