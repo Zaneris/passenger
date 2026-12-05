@@ -207,7 +207,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
 - **An agent never takes the person's keys or brings a window forward** (`ActionRegistry.RunForAgent`,
   `DockHost.ShowBehind`); `AgentAsks` cancels an attached agent's focus moves and refuses its popups and modal dialogs
   (`Refusals.AsksThePerson`; a popup host asks `AgentAsks.Refused`); a file it opens comes in a tab behind.
-- **One way out to the system:** a browser only through `MainWindow.Browse`, the file manager only through
+- **One way out to the system:** a browser only through `MainWindow.Browse` (opening nothing in a window nobody sees), a problem reported only through `MainWindow.ReportProblem` (`ProblemReport`, masked by `ReportPrivacy`, held to `ProblemReport.Longest`), the file manager only through
   `ShowInFileManager` (both recorded for tests), the system's panel for a folder or file only through `Pickers`, the
   clipboard only through `ClipboardText`.
 - **Shortcuts follow Rider's** Visual Studio (Windows) or Visual Studio OSX (macOS) keymap, and its VS Code and IntelliJ
