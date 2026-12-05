@@ -5967,8 +5967,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.Equal(place, ((TextBlock)Assert.Single(window.ExceptionCardLinks).Content!).Text);
             Ui.Click(window.ExceptionCardLinks[0]);
             Ui.Settle();
-            Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, program) && editor.CaretPosition.Line == 3
-                && !window.EditorArea.Documents.Any(d => d.Path is { } path && PathNames.Same(path, decoy)),
+            // The window names a file by its canonical path, which the test's own, made through TMPDIR's /var on macOS, may not be.
+            Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, PathNames.Canonical(program)) && editor.CaretPosition.Line == 3
+                && !window.EditorArea.Documents.Any(d => d.Path is { } path && PathNames.Same(path, PathNames.Canonical(decoy))),
                 $"The card's link to {place} opened {window.EditorArea.Active?.Path} at line {editor.CaretPosition.Line + 1}, where the frame names {program}");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");

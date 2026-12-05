@@ -73,7 +73,9 @@ public sealed class BlazorWebAssemblyTests : IDisposable
                     + "them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)";
                 Answers(window, () => window.BottomPanel.Debug.Console.Document.Snapshot.ToString());
                 Assert.Contains(notDebugged, window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
-                Assert.True(window.Debugger.Summary?.English.EndsWith($"running; {notDebugged}", StringComparison.Ordinal) == true,
+                // Running, its calls recorded too where the build carries the recorder.
+                Assert.True(window.Debugger.Summary?.English is { } summary && summary.StartsWith("Wasm: http: running", StringComparison.Ordinal)
+                    && summary.EndsWith($"; {notDebugged}", StringComparison.Ordinal),
                     $"Debug's state did not say what it cannot debug: {window.Debugger.Summary}");
 
                 // The component's breakpoint says it is never hit, and Problems lists it at its line.

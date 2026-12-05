@@ -50,6 +50,8 @@ public sealed class LinkedDotnetTests(LinkedDotnetTests.Linked linked) : McpRig,
         await using McpClient client = await Start(["--mcp", folder], environment: linked.Environment, languageServer: false);
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ViewBreakpoints });
         await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "BreakpointsWindow/Button.tool[1]" });
+        // The + offers the kinds of breakpoint it adds.
+        await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = $"MenuItem \"{Passenger.App.Debugging.BreakpointsWindow.AddExceptions.English}\"" });
         await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["control"] = "BreakpointsWindow/TextBox.search", ["text"] = "ArgumentNull" });
         Dictionary<string, object?> offered = new() { ["app"] = "ide", ["filter"] = "BreakpointsWindow/ListBoxItem/\"ArgumentNullException\"" };
         string found = string.Empty;

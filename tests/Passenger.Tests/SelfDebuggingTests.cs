@@ -88,7 +88,8 @@ public sealed class SelfDebuggingTests : IDisposable
         Assert.True(top.Source?.Path == actions && top.Line == line + 1, $"The inner Passenger stopped at {top.Source?.Path}:{top.Line}, not at the breakpoint");
         Assert.Contains(new LineMark(line, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Equal("\"app.debug.stepOver\"", Value(window, "action"));
-        Assert.Equal("\"Nothing is being debugged\"", Value(window, "why"));
+        // A refusal's Words, which the debugger shows as their ToString says them.
+        Assert.Equal("Nothing is being debugged", Value(window, "why"));
 
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => session.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(line + 1, LineMarkKind.ExecutionPoint)), "the step to the next line");
