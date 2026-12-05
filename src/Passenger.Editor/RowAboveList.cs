@@ -156,15 +156,7 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
             cut.CopyTo(runs, cutAt);
             made += cut.Length;
         }
-        Chunk[] chunked = made > 0 ? Chunked(new ArraySegment<Run>(runs, 0, made)) : [];
-        Chunk[] moved = new Chunk[chunks.Length - (last - first + 1) + chunked.Length];
-        chunks.AsSpan(0, first).CopyTo(moved);
-        chunked.CopyTo(moved, first);
-        for (int k = last + 1; k < chunks.Length; k++)
-        {
-            moved[first + chunked.Length + k - last - 1] = chunks[k] with { Shift = chunks[k].Shift + shift };
-        }
-        return new RowAboveList(moved);
+        return new RowAboveList(Rechunked(first, last, new ArraySegment<Run>(runs, 0, made), shift));
     }
 
     /// <summary>The rows with <paramref name="count"/> of them from <paramref name="index"/> on put in the place of
@@ -241,11 +233,7 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
                 }
             }
         }
-        Chunk[] chunked = placed > 0 ? Chunked(new ArraySegment<Run>(runs, 0, placed)) : [];
-        Chunk[] replaced = new Chunk[chunks.Length - (lastChunk - firstChunk + 1) + chunked.Length];
-        chunks.AsSpan(0, firstChunk).CopyTo(replaced);
-        chunked.CopyTo(replaced, firstChunk);
-        chunks.AsSpan(lastChunk + 1).CopyTo(replaced.AsSpan(firstChunk + chunked.Length));
+        Chunk[] replaced = Rechunked(firstChunk, lastChunk, new ArraySegment<Run>(runs, 0, placed), 0);
         return replaced.Length == 0 ? Empty : new RowAboveList(replaced);
 
         static bool Put(IReadOnlyList<RowAbove> rows, RowAbove[] made, ref int kept)
@@ -344,6 +332,21 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
             }
         }
         return true;
+    }
+
+    /// <summary>The chunks with those from <paramref name="first"/> to <paramref name="last"/> made again of
+    /// <paramref name="runs"/>, the chunks before them kept as they are and those after them moved by <paramref name="shift"/>.</summary>
+    private Chunk[] Rechunked(int first, int last, ArraySegment<Run> runs, int shift)
+    {
+        Chunk[] chunked = runs.Count > 0 ? Chunked(runs) : [];
+        Chunk[] made = new Chunk[chunks.Length - (last - first + 1) + chunked.Length];
+        chunks.AsSpan(0, first).CopyTo(made);
+        chunked.CopyTo(made, first);
+        for (int k = last + 1; k < chunks.Length; k++)
+        {
+            made[first + chunked.Length + k - last - 1] = shift == 0 ? chunks[k] : chunks[k] with { Shift = chunks[k].Shift + shift };
+        }
+        return made;
     }
 
     /// <summary>Rows cut into runs of <see cref="RunLength"/>, the last shorter, sharing their array.</summary>

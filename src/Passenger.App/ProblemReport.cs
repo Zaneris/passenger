@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
@@ -210,8 +209,7 @@ public sealed record ReportFacts(string Version, string System, string Processor
     {
         Architecture system = RuntimeInformation.OSArchitecture;
         Architecture own = RuntimeInformation.ProcessArchitecture;
-        return string.Create(CultureInfo.InvariantCulture,
-            $"{Named(system)}{(own == system ? string.Empty : $", Passenger running as {Named(own)}")}, {Environment.ProcessorCount} logical processors");
+        return $"{Named(system)}{(own == system ? string.Empty : $", Passenger running as {Named(own)}")}, {Numbers.Said(Environment.ProcessorCount)} logical processors";
 
         static string Named(Architecture architecture) => architecture.ToString().ToLowerInvariant();
     }
