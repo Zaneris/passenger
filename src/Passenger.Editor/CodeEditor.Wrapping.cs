@@ -446,7 +446,7 @@ public sealed partial class CodeEditor
     private HashSet<int>? CaretsLeaningBack(SelectionSet before, SelectionSet after)
     {
         HashSet<int>? at = CaretsAtWraps(after);
-        if (before.Count != after.Count)
+        if (before.Count != after.Count || Bounds.Height <= 0)
         {
             return at;
         }
