@@ -107,11 +107,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.Click(pane.Frame, new Point(help.X + (help.Width / 2), help.Y + (help.Height / 2)));
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"HelpItem's DropDownItems to offer items to add, not \"{properties.Said}\", {pane.Chosen?.Field} chosen, "
             + $"its row {properties.Rows.FirstOrDefault(r => r.Name == "DropDownItems")?.Property?.ToString() ?? "missing"} among [{string.Join(", ", properties.Rows.Select(r => r.Name))}]");
-        ComboBox adds = (ComboBox)properties.EditorOf("DropDownItems")!;
-        Pick(adds, "System.Windows.Forms.ToolStripMenuItem,");
+        Pick(properties, "DropDownItems", "System.Windows.Forms.ToolStripMenuItem,");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1 });", StringComparison.Ordinal),
             () => $"a menu item to be added under Help, where the status bar says \"{window.Status}\", the design \"{pane.Design.Status}\" ({string.Join(" | ", pane.Design.Notes)}), "
-                + $"{(pane.Design.Editing ? "an edit under way" : "no edit under way")}, the list's choice {adds.SelectedItem ?? "none"}");
+                + $"{(pane.Design.Editing ? "an edit under way" : "no edit under way")}, the list's choice {(properties.EditorOf("DropDownItems") as ComboBox)?.SelectedItem ?? "none"}");
         string added = File.ReadAllText(file).ReplaceLineEndings("\n");
         Assert.Contains("        toolStripMenuItem1 = new ToolStripMenuItem();\n", added);
         Assert.Contains("        toolStripMenuItem1.Text = \"toolStripMenuItem1\";\n", added);
@@ -137,17 +136,20 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         ListBox outline = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
         Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => r.Name == menu))!);
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"{menu}'s DropDownItems to offer items to add, {pane.Chosen?.Field} chosen");
-        Pick((ComboBox)properties.EditorOf("DropDownItems")!, "System.Windows.Forms.ToolStripMenuItem,");
+        Pick(properties, "DropDownItems", "System.Windows.Forms.ToolStripMenuItem,");
     }
 
-    /// <summary>A drop-down's item chosen by its words, else by their start, as a person's choice from its list sets it.</summary>
-    private static void Pick(ComboBox box, string start)
+    /// <summary>A row's drop-down item chosen by its words, else by their start, as a person chooses it: a click on the
+    /// row's list opens it, the item is chosen there and the list closes.</summary>
+    private static void Pick(FormProperties properties, string row, string start)
     {
+        ComboBox box = (ComboBox)properties.EditorOf(row)!;
         object item = box.Items.Cast<object>().FirstOrDefault(i => i is string words && words == start)
             ?? box.Items.Cast<object>().FirstOrDefault(i => i is string words && words.StartsWith(start, StringComparison.Ordinal))
             ?? throw new Xunit.Sdk.XunitException($"The list offers nothing of {start}: [{string.Join(", ", box.Items.Cast<object>())}]");
-        box.IsDropDownOpen = true;
-        Ui.Settle();
+        Ui.Click(box);
+        Assert.True(box.IsDropDownOpen && (box.DataContext as FormPropertyRow)?.Name == row,
+            $"A click on {row}'s list left it {(box.IsDropDownOpen ? "open" : "closed")}, the list then {(box.DataContext as FormPropertyRow)?.Name ?? "no row"}'s");
         box.SelectedItem = item;
         box.IsDropDownOpen = false;
         Ui.Settle();
@@ -247,7 +249,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => pane.Chosen?.Field == string.Empty && window.FormProperties?.EditorOf("Localizable") is ComboBox,
             () => $"the form's Localizable to offer True and False, {(pane.Chosen is { } chosen ? $"'{chosen.Field}'" : "nothing")} chosen, its rows [{string.Join(", ", window.FormProperties?.Rows.Select(r => r.Name).Take(12) ?? [])} …]");
         FormProperties properties = window.FormProperties!;
-        Pick((ComboBox)properties.EditorOf("Localizable")!, "True");
+        Pick(properties, "Localizable", "True");
         Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(file).Contains("resources.ApplyResources(Count, \"Count\");", StringComparison.Ordinal),
             () => $"Count's values to be read from a .resx made for the form, where the status bar says {window.Status}");
         string kept = File.ReadAllText(resx);
@@ -382,7 +384,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.ShowToolWindow(ToolWindowIds.Structure);
         // A timer is off unless its code turns it on, so its Enabled set true is written, as a control's never is.
         Ui.WaitFor(() => window.FormProperties?.EditorOf("Enabled") is ComboBox, "the Timer's Enabled to offer True and False");
-        Pick((ComboBox)window.FormProperties!.EditorOf("Enabled")!, "True");
+        Pick(window.FormProperties!, "Enabled", "True");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("timer1.Enabled = true;", StringComparison.Ordinal),
             () => $"the Timer's Enabled to be written, where the status bar says {window.Status}");
         Ui.WaitFor(() => window.StructureView.Rows.Any(r => r is { Name: "timer1", Depth: 1 }),
