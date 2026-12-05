@@ -1468,10 +1468,12 @@ public sealed record RoutesFound(
     [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
 
 /// <summary>The projects whose Reqnroll or SpecFlow bindings are asked for, by their project files' paths (none asks for every
-/// project's), with the assemblies beside a project's own its configuration names (<c>bindingAssemblies</c>), by project.</summary>
+/// project's), with the assemblies beside a project's own its configuration names (<c>bindingAssemblies</c>), by project; or,
+/// with a <c>file</c>, the bindings written in that file alone, of the projects holding it.</summary>
 public sealed record StepsRequest(
     [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects,
-    [property: JsonPropertyName("bindingAssemblies")] IReadOnlyDictionary<string, IReadOnlyList<string>>? BindingAssemblies = null);
+    [property: JsonPropertyName("bindingAssemblies")] IReadOnlyDictionary<string, IReadOnlyList<string>>? BindingAssemblies = null,
+    [property: JsonPropertyName("file")] string? File = null);
 
 /// <summary>A place in a file and the length written there.</summary>
 public sealed record StepPlace(
