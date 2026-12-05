@@ -25,7 +25,8 @@ public sealed class SecretValuesTests
 
     /// <summary>A signed URL's signature grants what the URL reaches, so an Azure SAS's sig and an S3 or GCS presigned URL's
     /// signature and session token are masked as a password is: dropped from a URL Passenger offers to open, and masked in a
-    /// container's or Aspire resource's variable, in what a program says and in a connection string's SAS, the rest kept.</summary>
+    /// container's or Aspire resource's variable, in what a program says and in a connection string's SAS, the rest kept,
+    /// a URL's path and later query parts too.</summary>
     internal void A_signed_urls_signature_is_masked_in_a_url_offered_a_variables_value_and_what_a_program_says()
     {
         const string Sas = "https://shop.blob.core.windows.net/orders/a.json?sv=2025-01-05&sp=r&se=2026-12-31T00%3A00%3A00Z&sr=b&sig=SasSig0123%2Bab%3D";
@@ -51,6 +52,8 @@ public sealed class SecretValuesTests
         Assert.Equal($"BlobEndpoint=https://shop.blob.core.windows.net/;SharedAccessSignature={Masked}",
             ContainerSecrets.InValue("BlobEndpoint=https://shop.blob.core.windows.net/;SharedAccessSignature=sv=2025-01-05&sig=SasSig0123"));
         Assert.Equal(Masked, ContainerSecrets.Shown("AZURE_STORAGE_SAS_SIGNATURE", "SasSig0123"));
+        Assert.Equal($"?token={Masked}&page=1", ContainerSecrets.InValue("?token=x&page=1"));
+        Assert.Equal($"https://shop.example/orders?token={Masked}&page=1", ContainerSecrets.InValue("https://shop.example/orders?token=x&page=1"));
     }
 
     /// <summary>A command's parameter is masked in the Requests window and an agent's answer when any column it meets is a

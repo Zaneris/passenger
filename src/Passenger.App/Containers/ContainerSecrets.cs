@@ -836,8 +836,9 @@ public static partial class ContainerSecrets
     [GeneratedRegex(@"(?<head>[A-Za-z][A-Za-z0-9+.\-]*://[^\s/@:]*:)[^\s@]*@")]
     private static partial Regex UrlPassword();
 
-    /// <summary>A connection string's part, "name=value" between semicolons.</summary>
-    [GeneratedRegex(@"(?<head>(?:^|;)(?<name>[^=;]+)=)(?<value>[^;]*)")]
+    /// <summary>A connection string's part, "name=value" between semicolons, its name holding no '?', '&amp;' or '/', so a
+    /// URL's path and query are never read as one.</summary>
+    [GeneratedRegex(@"(?<head>(?:^|;)(?<name>[^=;?&/]+)=)(?<value>[^;]*)")]
     private static partial Regex ConnectionPart();
 
     /// <summary>A URL's query part, "name=value" after its '?' or an '&amp;' (<c>?sv=2025-01-05&amp;sig=…</c>).</summary>
