@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="TodayAt">
         <source>Today {time}</source>
-        <target state="new">Today {time}</target>
+        <target state="translated" state-qualifier="leveraged-mt">今日 {time}</target>
         <note>When something happened today (a commit, a stash, a test's run, a version in Local History, a container's start): {time} is its time of day, as the person's language writes it.</note>
       </trans-unit>
       <trans-unit id="YesterdayAt">
         <source>Yesterday {time}</source>
-        <target state="new">Yesterday {time}</target>
+        <target state="translated" state-qualifier="leveraged-mt">昨日 {time}</target>
         <note>When something happened yesterday (a commit, a stash, a test's run, a version in Local History): {time} is its time of day, as the person's language writes it.</note>
       </trans-unit>
       <trans-unit id="DayAt">
         <source>{date} {time}</source>
-        <target state="new">{date} {time}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{date} {time}</target>
         <note>A moment's date and its time of day, as the person's language writes each: {date} is the date (short, or written out with its weekday in a commit's details), {time} the time of day.</note>
       </trans-unit>
     </body>

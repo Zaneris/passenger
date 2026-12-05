@@ -4,237 +4,237 @@
     <body>
       <trans-unit id="RunsOnlyOnWindows">
         <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
-        <target state="new">{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF} forms {Windows Forms} other {WPF と Windows Forms}}は Windows でのみ実行されます</target>
         <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="FilterCannotKeep">
         <source>{filter} cannot keep {project}: {why}</source>
-        <target state="new">{filter} cannot keep {project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{filter} は {project} を保持できません: {why}</target>
         <note>Why a solution filter's list did not take a project: the JSON edit's own words.</note>
       </trans-unit>
       <trans-unit id="FilterCannotLetGo">
         <source>{filter} cannot let go of {project}: {why}</source>
-        <target state="new">{filter} cannot let go of {project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{filter} は {project} を外せません: {why}</target>
         <note>Why a solution filter's list did not drop a project: the JSON edit's own words.</note>
       </trans-unit>
       <trans-unit id="NameNeeded">
         <source>A name is needed</source>
-        <target state="new">A name is needed</target>
+        <target state="translated" state-qualifier="leveraged-mt">名前が必要です</target>
         <note>Why a solution folder was not made or renamed: no name was given.</note>
       </trans-unit>
       <trans-unit id="NotFolderName">
         <source>{name} is not a solution folder name</source>
-        <target state="new">{name} is not a solution folder name</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はソリューション フォルダーの名前ではありません</target>
         <note>Why a solution folder was not made or renamed: the name holds a character Visual Studio refuses, or is . or ..</note>
       </trans-unit>
       <trans-unit id="NotAFilter">
         <source>{file} does not read as a solution filter</source>
-        <target state="new">{file} does not read as a solution filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} をソリューション フィルターとして読み込めません</target>
         <note>Why a solution filter was not changed: it does not read.</note>
       </trans-unit>
       <trans-unit id="NoSolutionFolder">
         <source>The solution has no folder {folder}</source>
-        <target state="new">The solution has no folder {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューションにフォルダー {folder} はありません</target>
         <note>Why a solution's file was not changed: the solution folder named is not there.</note>
       </trans-unit>
       <trans-unit id="AlreadyThere">
         <source>{name} is already there</source>
-        <target state="new">{name} is already there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は既に存在します</target>
         <note>Why a solution folder was not made or renamed: one of that name is there.</note>
       </trans-unit>
       <trans-unit id="AlreadyInSolution">
         <source>{project} is already in the solution</source>
-        <target state="new">{project} is already in the solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は既にソリューションにあります</target>
         <note>Why a project was not put in a solution: it is in it.</note>
       </trans-unit>
       <trans-unit id="NotInSolution">
         <source>{project} is not in the solution</source>
-        <target state="new">{project} is not in the solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} はソリューションにありません</target>
         <note>Why a project was not taken out of a solution: it is not in it.</note>
       </trans-unit>
       <trans-unit id="AlreadyInFolder">
         <source>{file} is already in {folder}</source>
-        <target state="new">{file} is already in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は既に {folder} にあります</target>
         <note>Why a file was not put in a solution folder: it is in it.</note>
       </trans-unit>
       <trans-unit id="NotInFolder">
         <source>{file} is not in {folder}</source>
-        <target state="new">{file} is not in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {folder} にありません</target>
         <note>Why a file was not taken out of a solution folder: it is not in it.</note>
       </trans-unit>
       <trans-unit id="NamedAtTop">
         <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="new">A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} という名前のプロジェクトが既にソリューションの最上位にあり、同じ名前は 1 つしか置けません: 別のソリューション フォルダーに入れてください</target>
         <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="NamedInFolder">
         <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="new">A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} という名前のプロジェクトが既にソリューション フォルダー {folder} にあり、同じ名前は 1 つしか置けません: 別のソリューション フォルダーに入れてください</target>
         <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="AlreadyReferences">
         <source>{project} already references {referenced}</source>
-        <target state="new">{project} already references {referenced}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は既に {referenced} を参照しています</target>
         <note>Why a project reference or package was not added: the project references it.</note>
       </trans-unit>
       <trans-unit id="ProjectNotXml">
         <source>the project does not read as XML</source>
-        <target state="new">the project does not read as XML</target>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクトを XML として読み込めない</target>
         <note>Why a package was not added for some frameworks: the project file does not read.</note>
       </trans-unit>
       <trans-unit id="ReferencesForAlready">
         <source>it references {package} for {framework} already</source>
-        <target state="new">it references {package} for {framework} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">既に {framework} 用に {package} を参照している</target>
         <note>Why a package was not added for some frameworks: a framework's group references it.</note>
       </trans-unit>
       <trans-unit id="FileNotXml">
         <source>the file does not read as XML</source>
-        <target state="new">the file does not read as XML</target>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルを XML として読み込めない</target>
         <note>Why a property's value was not set where an element sets it: the file does not read.</note>
       </trans-unit>
       <trans-unit id="NoGroupSetsAt">
         <source>no property group sets it at line {line}</source>
-        <target state="new">no property group sets it at line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{line} 行目でそれを設定するプロパティ グループがない</target>
         <note>Why a property's value was not set where an element sets it: none sets it at that line.</note>
       </trans-unit>
       <trans-unit id="SetUnderCondition">
         <source>it is set under a condition</source>
-        <target state="new">it is set under a condition</target>
+        <target state="translated" state-qualifier="leveraged-mt">条件付きで設定されている</target>
         <note>Why a property's value was not set where an element sets it: it is set under a condition.</note>
       </trans-unit>
       <trans-unit id="SetAsNotVersion">
         <source>it is set as {value}, not a version</source>
-        <target state="new">it is set as {value}, not a version</target>
+        <target state="translated" state-qualifier="leveraged-mt">バージョンではなく {value} として設定されている</target>
         <note>Why a package's version was not set where an element sets it: it is written as more than a value.</note>
       </trans-unit>
       <trans-unit id="SetAsNothing">
         <source>it is set as nothing, not a version</source>
-        <target state="new">it is set as nothing, not a version</target>
+        <target state="translated" state-qualifier="leveraged-mt">バージョンではなく空として設定されている</target>
         <note>Why a package's version was not set where an element sets it: it is empty.</note>
       </trans-unit>
       <trans-unit id="DoesNotReference">
         <source>{project} does not reference {referenced}</source>
-        <target state="new">{project} does not reference {referenced}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は {referenced} を参照していません</target>
         <note>Why a project reference was not removed: the project does not have it.</note>
       </trans-unit>
       <trans-unit id="ImportsAlready">
         <source>{project} imports {items} already</source>
-        <target state="new">{project} imports {items} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は既に {items} をインポートしています</target>
         <note>Why a shared project's import was not added: the project imports it.</note>
       </trans-unit>
       <trans-unit id="DoesNotImport">
         <source>{project} does not import {items}</source>
-        <target state="new">{project} does not import {items}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は {items} をインポートしていません</target>
         <note>Why a shared project's import was not removed: the project does not import it.</note>
       </trans-unit>
       <trans-unit id="NotXml">
         <source>{file} does not read as XML</source>
-        <target state="new">{file} does not read as XML</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を XML として読み込めません</target>
         <note>Why a project file was not changed: it does not read.</note>
       </trans-unit>
       <trans-unit id="NotProjectFile">
         <source>{file} is not a project file</source>
-        <target state="new">{file} is not a project file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はプロジェクト ファイルではありません</target>
         <note>Why a project file was not changed: its root is no Project element.</note>
       </trans-unit>
       <trans-unit id="KindCompose">
         <source>Docker Compose project</source>
-        <target state="new">Docker Compose project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose プロジェクト</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Docker Compose project"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindShared">
         <source>shared project</source>
-        <target state="new">shared project</target>
+        <target state="translated" state-qualifier="leveraged-mt">共有プロジェクト</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindAspireHost">
         <source>Aspire AppHost</source>
-        <target state="new">Aspire AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Aspire AppHost"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindTest">
         <source>test project</source>
-        <target state="new">test project</target>
+        <target state="translated" state-qualifier="leveraged-mt">テスト プロジェクト</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, test project"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindGodotGame">
         <source>Godot game</source>
-        <target state="new">Godot game</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ゲーム</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Godot game"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindFunctions">
         <source>Azure Functions app</source>
-        <target state="new">Azure Functions app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Azure Functions アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Azure Functions app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindMaui">
         <source>.NET MAUI app</source>
-        <target state="new">.NET MAUI app</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET MAUI アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, .NET MAUI app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindMobile">
         <source>mobile app</source>
-        <target state="new">mobile app</target>
+        <target state="translated" state-qualifier="leveraged-mt">モバイル アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindBlazor">
         <source>Blazor app</source>
-        <target state="new">Blazor app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Blazor app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindAvalonia">
         <source>Avalonia app</source>
-        <target state="new">Avalonia app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Avalonia app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindWpf">
         <source>WPF app</source>
-        <target state="new">WPF app</target>
+        <target state="translated" state-qualifier="leveraged-mt">WPF アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, WPF app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindWindowsForms">
         <source>Windows Forms app</source>
-        <target state="new">Windows Forms app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, Windows Forms app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindWebApp">
         <source>web app</source>
-        <target state="new">web app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Web アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindWebApi">
         <source>web API</source>
-        <target state="new">web API</target>
+        <target state="translated" state-qualifier="leveraged-mt">Web API</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, web API"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindDesktop">
         <source>desktop app</source>
-        <target state="new">desktop app</target>
+        <target state="translated" state-qualifier="leveraged-mt">デスクトップ アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, desktop app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindConsole">
         <source>console app</source>
-        <target state="new">console app</target>
+        <target state="translated" state-qualifier="leveraged-mt">コンソール アプリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, console app"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="KindLibrary">
         <source>class library</source>
-        <target state="new">class library</target>
+        <target state="translated" state-qualifier="leveraged-mt">クラス ライブラリ</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, class library"), and made a sentence in its row's tip.</note>
       </trans-unit>
       <trans-unit id="NamedOfKind">
         <source>{name}, {kind}</source>
-        <target state="new">{name}, {kind}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}、{kind}</target>
         <note>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</note>
       </trans-unit>
       <trans-unit id="SharedStillTakes">
         <source>{projitems} would still take {file} as {type}</source>
-        <target state="new">{projitems} would still take {file} as {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} は引き続き {file} を {type} として取り込みます</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</note>
       </trans-unit>
       <trans-unit id="SharedNotXml">
         <source>{projitems} does not read as XML: {why}</source>
-        <target state="new">{projitems} does not read as XML: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} を XML として読み込めません: {why}</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</note>
       </trans-unit>
     </body>

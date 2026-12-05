@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="NoneNamedThere">
         <source>{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</source>
-        <target state="new">{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} はデバッグに使うブラウザーとして {program} を指定していますが、そこにプログラムがありません: 存在する Chromium ベースのブラウザーを指定するか、Google Chrome (google.com/chrome) または Microsoft Edge (microsoft.com/edge) をインストールしてください</target>
         <note>Why a web app's code in the browser cannot be debugged: the browser a setting names is not there; {where} the setting's place ("Settings | Run"), {program} the path it names; the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="NoneFound">
         <source>No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</source>
-        <target state="new">No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">デバッグに使える Chromium ベースのブラウザー (Chrome、Edge、Chromium、Brave) が見つかりませんでした: Google Chrome (google.com/chrome) または Microsoft Edge (microsoft.com/edge) をインストールするか、{where} で指定してください</target>
         <note>Why a web app's code in the browser cannot be debugged: no browser was found; {where} the setting's place ("Settings | Run"); the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="SandboxRefused">
         <source>{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</source>
-        <target state="new">{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) は起動時に終了しました: システムがサンドボックスを拒否しました ("No usable sandbox!")。Ubuntu 23.10 以降は、独自の AppArmor プロファイルを持たない Chromium ベースのブラウザーに対してこうします。プロファイルを含む独自のパッケージ (google.com/chrome、microsoft.com/edge) から Google Chrome または Microsoft Edge をインストールするか、このブラウザーにユーザー名前空間を許可する AppArmor プロファイルを与えてください: {page}</target>
         <note>Why a browser started for debugging ended at once on Linux; {browser} its name, {program} its path, {page} the address of Chromium's page on it; "No usable sandbox!" is the browser's own words, AppArmor a name.</note>
       </trans-unit>
     </body>

@@ -4,52 +4,52 @@
     <body>
       <trans-unit id="GenericName">
         <source>Integrated Development Environment</source>
-        <target state="new">Integrated Development Environment</target>
+        <target state="translated" state-qualifier="leveraged-mt">統合開発環境</target>
         <note>Linux: what kind of program Passenger is, beside or under its name in the applications menu (the desktop entry's GenericName), as the system's own programs are named there (Web Browser, Text Editor); a title. Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="Comment">
         <source>An IDE for C# and .NET</source>
-        <target state="new">An IDE for C# and .NET</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# と .NET のための IDE</target>
         <note>Linux: what Passenger is, as the applications menu's tip on it says (the desktop entry's Comment); a short phrase with no full stop. Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="SolutionType">
         <source>Visual Studio solution</source>
-        <target state="new">Visual Studio solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ソリューション</target>
         <note>Linux: the file type a file manager names a .sln file by (the shared MIME database's comment, which every program shows); a noun phrase in sentence case, as the system's other file types read (Plain text document). Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="XmlSolutionType">
         <source>Visual Studio XML solution</source>
-        <target state="new">Visual Studio XML solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio XML ソリューション</target>
         <note>Linux: the file type a file manager names a .slnx file by, a solution written as XML (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="SolutionFilterType">
         <source>Visual Studio solution filter</source>
-        <target state="new">Visual Studio solution filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ソリューション フィルター</target>
         <note>Linux: the file type a file manager names a .slnf file by, which opens a solution with some of its projects (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="ProjectType">
         <source>C# project</source>
-        <target state="new">C# project</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# プロジェクト</target>
         <note>Linux: the file type a file manager names a .csproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
       </trans-unit>
       <trans-unit id="SolutionKind">
         <source>Solution File</source>
-        <target state="new">Solution File</target>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューション ファイル</target>
         <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .sln or .slnx file by (on macOS a .slnf too), as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
       </trans-unit>
       <trans-unit id="ProjectKind">
         <source>C# Project File</source>
-        <target state="new">C# Project File</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# プロジェクト ファイル</target>
         <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
       </trans-unit>
       <trans-unit id="SolutionFilterKind">
         <source>Solution Filter File</source>
-        <target state="new">Solution Filter File</target>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューション フィルター ファイル</target>
         <note>Windows: the kind of document Explorer and Open With name a .slnf file by, which opens a solution with some of its projects (the file type Passenger's Windows installer registers); a title, as SolutionKind is.</note>
       </trans-unit>
       <trans-unit id="FolderKind">
         <source>Folder</source>
-        <target state="new">Folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダー</target>
         <note>macOS: the kind of item Open With names a folder by, as Passenger opens one (the app bundle's document type); a title, as Finder names a folder. Written into tools/mac by just words.</note>
       </trans-unit>
     </body>

@@ -4,167 +4,167 @@
     <body>
       <trans-unit id="AllowOnce">
         <source>Allow Once</source>
-        <target state="new">Allow Once</target>
+        <target state="translated" state-qualifier="leveraged-mt">1 回だけ許可</target>
         <note>The answer to an agent's tool question letting this call alone go on.</note>
       </trans-unit>
       <trans-unit id="AllowForSession">
         <source>Allow for This Session</source>
-        <target state="new">Allow for This Session</target>
+        <target state="translated" state-qualifier="leveraged-mt">このセッションで許可</target>
         <note>The answer to an agent's tool question letting it use the tool, or every tool, without asking until it disconnects.</note>
       </trans-unit>
       <trans-unit id="Deny">
         <source>Deny</source>
-        <target state="new">Deny</target>
+        <target state="translated" state-qualifier="leveraged-mt">拒否</target>
         <note>The answer to an agent's tool question refusing it.</note>
       </trans-unit>
       <trans-unit id="AllowTool">
         <source>Allow {tool}?</source>
-        <target state="new">Allow {tool}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} を許可しますか?</target>
         <note>The title of the question whether an agent may use one of its tools; {tool} is the tool's name, as edit.</note>
       </trans-unit>
       <trans-unit id="AllowToolInOwnWindows">
         <source>Allow {tool} in Passenger's windows?</source>
-        <target state="new">Allow {tool} in Passenger's windows?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger のウィンドウで {tool} を許可しますか?</target>
         <note>The title of the question whether an agent may give input to Passenger's own windows; {tool} is the tool's name, as app_click.</note>
       </trans-unit>
       <trans-unit id="WantsTo">
         <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool).</source>
-        <target state="new">{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool).</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger の MCP サーバー経由で接続した {agent} が、次の操作を求めています ({tool} ツール): {what}。</target>
         <note>What an agent's call would do; {agent} is the agent's name, {what} what the tool does as its title says it in English (edit a file), {tool} the tool's name.</note>
       </trans-unit>
       <trans-unit id="WantsToInOwnWindows">
         <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</source>
-        <target state="new">{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger の MCP サーバー経由で接続した {agent} が、次の操作を求めています ({tool} ツール。対象のアプリは Passenger 自体のウィンドウで、その入力はユーザーの入力と同じ効果があります): {what}。</target>
         <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSays">
         <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</source>
-        <target state="new">Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</target>
+        <target state="translated" state-qualifier="leveraged-mt">[1 回だけ許可] はこの呼び出しだけを続行させ、エージェントの次の呼び出しで再度確認します。[このセッションで許可] は、エージェントが切断するまでこのフォルダーで確認なしに {tool} を使えるようにします。</target>
         <note>What a tool question's answers do; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSaysInOwnWindows">
         <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</source>
-        <target state="new">Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</target>
+        <target state="translated" state-qualifier="leveraged-mt">[1 回だけ許可] はこの呼び出しだけを続行させ、エージェントの次の呼び出しで再度確認します。[このセッションで許可] は、エージェントが切断するまでこのフォルダーで確認なしに Passenger のウィンドウで {tool} を使えるようにします。</target>
         <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowEveryTool">
         <source>Allow every tool?</source>
-        <target state="new">Allow every tool?</target>
+        <target state="translated" state-qualifier="leveraged-mt">すべてのツールを許可しますか?</target>
         <note>The title of the question whether an agent may use every tool that changes something without asking.</note>
       </trans-unit>
       <trans-unit id="AsksEveryTool">
         <source>{agent}, connected through Passenger's MCP server, asks to use the tools below without your leave at each call: to edit and refactor files, build, run, debug and evaluate code, commit, run commands, and click or type in the apps it runs and in Passenger's own windows, where its input does what yours would.</source>
-        <target state="new">{agent}, connected through Passenger's MCP server, asks to use the tools below without your leave at each call: to edit and refactor files, build, run, debug and evaluate code, commit, run commands, and click or type in the apps it runs and in Passenger's own windows, where its input does what yours would.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger の MCP サーバー経由で接続した {agent} が、以下のツールを呼び出しのたびに許可を得ずに使うことを求めています: ファイルの編集とリファクタリング、コードのビルド、実行、デバッグ、評価、コミット、コマンドの実行、実行するアプリと Passenger 自体のウィンドウでのクリックや入力 (その入力はユーザーの入力と同じ効果があります)。</target>
         <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
       </trans-unit>
       <trans-unit id="EveryToolSays">
         <source>Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</source>
-        <target state="new">Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</target>
+        <target state="translated" state-qualifier="leveraged-mt">[このセッションで許可] は、エージェントが切断するまでこのフォルダーでそれらすべてを使えるようにします。[拒否] は各ツールを呼び出しのたびに確認させ、それまでエージェントによるすべてのツールの要求を拒否します。</target>
         <note>What the answers to an agent's request for every tool do.</note>
       </trans-unit>
       <trans-unit id="Allow">
         <source>Allow</source>
-        <target state="new">Allow</target>
+        <target state="translated" state-qualifier="leveraged-mt">許可</target>
         <note>The answer letting an agent work in the window, or open another folder there.</note>
       </trans-unit>
       <trans-unit id="DontAllow">
         <source>Don't allow</source>
-        <target state="new">Don't allow</target>
+        <target state="translated" state-qualifier="leveraged-mt">許可しない</target>
         <note>The answer refusing an agent work in the window, or opening another folder there.</note>
       </trans-unit>
       <trans-unit id="AlwaysHere">
         <source>Always for this folder</source>
-        <target state="new">Always for this folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">このフォルダーでは常に</target>
         <note>The check box beside an agent's admission question keeping the answer for the folder.</note>
       </trans-unit>
       <trans-unit id="WantsWindow">
         <source>{agent} wants to work in this window</source>
-        <target state="new">{agent} wants to work in this window</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} がこのウィンドウでの作業を求めています</target>
         <note>The title of the question whether an agent may work in the window; {agent} is the agent's name.</note>
       </trans-unit>
       <trans-unit id="ThisWindow">
         <source>this window</source>
-        <target state="new">this window</target>
+        <target state="translated" state-qualifier="leveraged-mt">このウィンドウ</target>
         <note>What an agent may read and search where the window has no folder open, in the admission question.</note>
       </trans-unit>
       <trans-unit id="AdmissionSays">
         <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
-        <target state="new">It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</target>
+        <target state="translated" state-qualifier="leveraged-mt">これは Passenger の MCP サーバー経由で求められました。許可すると、{where} の読み取りと検索、ウィンドウの表示、ファイルの保存、実行中のものの停止、デバッグ中のもののステップ実行ができます。編集、ビルド、実行、ブレークポイント、デバッグ中のプログラムでのコード実行など、その他の種類の変更の前には Passenger が確認し、1 回またはセッション単位で許可できます。また、エージェントが求めたときはすべてのツールを一度に許可できます。設定の [MCP サーバーを有効にする] でエージェントを確認なしで受け入れられ、設定の [エージェント] ページに常に許可するフォルダーが一覧表示され、それぞれ取り消せます。</target>
         <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
       </trans-unit>
       <trans-unit id="CannotReachWindow">
         <source>Agents cannot reach this window: {why}</source>
-        <target state="new">Agents cannot reach this window: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">エージェントはこのウィンドウにアクセスできません: {why}</target>
         <note>The status bar where the window could not open its socket to agents; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="WaitsToLetIn">
         <source>{agent} waits for you: let it in?</source>
-        <target state="new">{agent} waits for you: let it in?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が待っています: 受け入れますか?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may work in the window.</note>
       </trans-unit>
       <trans-unit id="OpenHere">
         <source>Open {name} here?</source>
-        <target state="new">Open {name} here?</target>
+        <target state="translated" state-qualifier="leveraged-mt">ここで {name} を開きますか?</target>
         <note>The title of the question whether an agent may open another folder or solution in the window; {name} is its name.</note>
       </trans-unit>
       <trans-unit id="WantsToOpen">
         <source>{agent} wants to open {opening} here, replacing {replacing}.</source>
-        <target state="new">{agent} wants to open {opening} here, replacing {replacing}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が、{replacing} の代わりに、ここで {opening} を開くことを求めています。</target>
         <note>The question whether an agent may open another folder or solution in the window; {opening} is its path, {replacing} what the window has open.</note>
       </trans-unit>
       <trans-unit id="WaitsToOpen">
         <source>{agent} waits for you: open {name} here?</source>
-        <target state="new">{agent} waits for you: open {name} here?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が待っています: ここで {name} を開きますか?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllow">
         <source>{agent} waits for you: allow {tool}?</source>
-        <target state="new">{agent} waits for you: allow {tool}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が待っています: {tool} を許可しますか?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowInOwnWindows">
         <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
-        <target state="new">{agent} waits for you: allow {tool} in Passenger's windows?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が待っています: Passenger のウィンドウで {tool} を許可しますか?</target>
         <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowEveryTool">
         <source>{agent} waits for you: allow every tool?</source>
-        <target state="new">{agent} waits for you: allow every tool?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} が待っています: すべてのツールを許可しますか?</target>
         <note>The status bar while an agent's request to use every tool that changes something waits on the person's answer.</note>
       </trans-unit>
       <trans-unit id="AgentWorking">
         <source>Agent: {work}</source>
-        <target state="new">Agent: {work}</target>
+        <target state="translated" state-qualifier="leveraged-mt">エージェント: {work}</target>
         <note>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</note>
       </trans-unit>
       <trans-unit id="AgentsConnected">
         <source>{count, plural, one {Agent connected} other {# agents connected}}</source>
-        <target state="new">{count, plural, one {Agent connected} other {# agents connected}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個のエージェントが接続中}}</target>
         <note>The status bar while agents are connected to the window; {count} counts them.</note>
       </trans-unit>
       <trans-unit id="AgentAskingTip">
         <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
-        <target state="new">An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</target>
+        <target state="translated" state-qualifier="leveraged-mt">エージェントの呼び出しが、このウィンドウの確認への回答を待っています: クリックすると表示されます。回答がないまま時間切れになると、エージェントにそう伝えられます</target>
         <note>The tip of the status bar's agent words while an agent's call waits on a question.</note>
       </trans-unit>
       <trans-unit id="AgentUsingTip">
         <source>An agent is using this window through Passenger's MCP server</source>
-        <target state="new">An agent is using this window through Passenger's MCP server</target>
+        <target state="translated" state-qualifier="leveraged-mt">エージェントが Passenger の MCP サーバー経由でこのウィンドウを使っています</target>
         <note>The tip of the status bar's agent words while agents are connected.</note>
       </trans-unit>
       <trans-unit id="AnAgent">
         <source>An agent</source>
-        <target state="new">An agent</target>
+        <target state="translated" state-qualifier="leveraged-mt">エージェント</target>
         <note>An agent connected through Passenger's MCP server whose client gives no name, named in a question to the person and in what the window says of it.</note>
       </trans-unit>
       <trans-unit id="WindowOn">
         <source>the Passenger window on {folder}</source>
-        <target state="new">the Passenger window on {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} の Passenger ウィンドウ</target>
         <note>The Passenger window, named by the folder open in it, as a question an agent waits on says where the person is.</note>
       </trans-unit>
       <trans-unit id="TheWindow">
         <source>the Passenger window</source>
-        <target state="new">the Passenger window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ウィンドウ</target>
         <note>The Passenger window with no folder open, as a question an agent waits on says where the person is.</note>
       </trans-unit>
     </body>

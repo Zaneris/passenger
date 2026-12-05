@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="LastRunEndedOn">
         <source>Passenger ended on this error as it last ran: {message}</source>
-        <target state="new">Passenger ended on this error as it last ran: {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">前回の実行で、Passenger は次のエラーで終了しました: {message}</target>
         <note>What the window says of an error Passenger ended on as it last ran, as it starts again: {message} the error's own message, as the runtime words it.</note>
       </trans-unit>
       <trans-unit id="LastRunEnded">
         <source>Passenger ended on this error as it last ran</source>
-        <target state="new">Passenger ended on this error as it last ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">前回の実行で、Passenger はこのエラーで終了しました</target>
         <note>What the window says of an error with no message Passenger ended on as it last ran, as it starts again.</note>
       </trans-unit>
     </body>

@@ -4,162 +4,162 @@
     <body>
       <trans-unit id="VersionsShownHere">
         <source>A file's or folder's versions show here</source>
-        <target state="new">A file's or folder's versions show here</target>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルやフォルダーのバージョンがここに表示されます</target>
         <note>The Local History window's words while no history is open, above a link to Show Local History.</note>
       </trans-unit>
       <trans-unit id="RevertSelectedAndLater">
         <source>Revert Selected and Later Changes</source>
-        <target state="new">Revert Selected and Later Changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">選択した変更とそれ以降の変更を元に戻す</target>
         <note>A history's button and row menu item: puts back what the chosen change set and those after it changed.</note>
       </trans-unit>
       <trans-unit id="RevertSelection">
         <source>Revert Selection</source>
-        <target state="new">Revert Selection</target>
+        <target state="translated" state-qualifier="leveraged-mt">選択範囲を元に戻す</target>
         <note>A folder's history: puts back the chosen files alone, as they were before the chosen change set.</note>
       </trans-unit>
       <trans-unit id="SelectActivity">
         <source>Select activity to view changes</source>
-        <target state="new">Select activity to view changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">変更を表示するアクティビティを選択してください</target>
         <note>The diff's place while no row of the history is chosen.</note>
       </trans-unit>
       <trans-unit id="SearchByFileName">
         <source>Search changes by file name</source>
-        <target state="new">Search changes by file name</target>
+        <target state="translated" state-qualifier="leveraged-mt">ファイル名で変更を検索</target>
         <note>A folder's history's search field.</note>
       </trans-unit>
       <trans-unit id="SearchByContent">
         <source>Search changes by content</source>
-        <target state="new">Search changes by content</target>
+        <target state="translated" state-qualifier="leveraged-mt">内容で変更を検索</target>
         <note>A file's history's search field.</note>
       </trans-unit>
       <trans-unit id="NoMatchingActivity">
         <source>No matching activity in {name} detected</source>
-        <target state="new">No matching activity in {name} detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} に一致するアクティビティは見つかりませんでした</target>
         <note>A history's list where the search keeps no row; {name} is the file or folder.</note>
       </trans-unit>
       <trans-unit id="NoActivity">
         <source>No activity in {name} detected</source>
-        <target state="new">No activity in {name} detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} にアクティビティは見つかりませんでした</target>
         <note>A history's list where nothing was kept; {name} is the file or folder.</note>
       </trans-unit>
       <trans-unit id="NoChanges">
         <source>No changes detected</source>
-        <target state="new">No changes detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">変更は見つかりませんでした</target>
         <note>A folder's history where no file differs since the chosen change set.</note>
       </trans-unit>
       <trans-unit id="LabelVersion">
         <source>{title} · {when}</source>
-        <target state="new">{title} · {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {when}</target>
         <note>The diff's left side for a label: its name and when it was put.</note>
       </trans-unit>
       <trans-unit id="VersionBefore">
         <source>Before {title} · {when}</source>
-        <target state="new">Before {title} · {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} の前 · {when}</target>
         <note>The diff's left side: the file before a change set, named by what the set did, and when.</note>
       </trans-unit>
       <trans-unit id="Current">
         <source>Current</source>
-        <target state="new">Current</target>
+        <target state="translated" state-qualifier="leveraged-mt">現在</target>
         <note>The diff's right side: the file as it stands now.</note>
       </trans-unit>
       <trans-unit id="FileGone">
         <source>File does not exist</source>
-        <target state="new">File does not exist</target>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルが存在しません</target>
         <note>The diff's side, or its place, where the file did not exist then or does not now.</note>
       </trans-unit>
       <trans-unit id="ChangedFiles">
         <source>Change {file} + {more, number} more</source>
-        <target state="new">Change {file} + {more, number} more</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ほか {more, number} 件の変更</target>
         <note>A change set's title in a folder's history where it changed several files: the last, and how many others.</note>
       </trans-unit>
       <trans-unit id="Created">
         <source>Create {file}</source>
-        <target state="new">Create {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の作成</target>
         <note>A change set's title where it made a file.</note>
       </trans-unit>
       <trans-unit id="Deleted">
         <source>Delete {file}</source>
-        <target state="new">Delete {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の削除</target>
         <note>A change set's title where it deleted a file.</note>
       </trans-unit>
       <trans-unit id="Renamed">
         <source>Rename {file} to {name}</source>
-        <target state="new">Rename {file} to {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の名前を {name} に変更</target>
         <note>A change set's title where it renamed a file in its folder.</note>
       </trans-unit>
       <trans-unit id="Moved">
         <source>Move {file} to {folder}</source>
-        <target state="new">Move {file} to {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を {folder} に移動</target>
         <note>A change set's title where it moved a file to another folder.</note>
       </trans-unit>
       <trans-unit id="Changed">
         <source>Change</source>
-        <target state="new">Change</target>
+        <target state="translated" state-qualifier="leveraged-mt">変更</target>
         <note>A change set's title in a file's own history, where it changed the file.</note>
       </trans-unit>
       <trans-unit id="Modified">
         <source>Modify {file}</source>
-        <target state="new">Modify {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の変更</target>
         <note>A change set's title in a folder's history where it changed one file.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">
         <source>Recent Changes</source>
-        <target state="new">Recent Changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">最近の変更</target>
         <note>The popup listing the open folder's change sets.</note>
       </trans-unit>
       <trans-unit id="SearchByName">
         <source>Search by name</source>
-        <target state="new">Search by name</target>
+        <target state="translated" state-qualifier="leveraged-mt">名前で検索</target>
         <note>Recent Changes' search field.</note>
       </trans-unit>
       <trans-unit id="NoRecentChanges">
         <source>There are no changes</source>
-        <target state="new">There are no changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">変更はありません</target>
         <note>Recent Changes where Local History kept none.</note>
       </trans-unit>
       <trans-unit id="PutLabelTitle">
         <source>Put Label</source>
-        <target state="new">Put Label</target>
+        <target state="translated" state-qualifier="leveraged-mt">ラベルの設定</target>
         <note>The title of Put Label's box, which takes the label's name.</note>
       </trans-unit>
       <trans-unit id="LabelNeedsName">
         <source>A label needs a name</source>
-        <target state="new">A label needs a name</target>
+        <target state="translated" state-qualifier="leveraged-mt">ラベルには名前が必要です</target>
         <note>Why Put Label made no label: its name is empty.</note>
       </trans-unit>
       <trans-unit id="LabelCreated">
         <source>Label {label} created</source>
-        <target state="new">Label {label} created</target>
+        <target state="translated" state-qualifier="leveraged-mt">ラベル {label} を作成しました</target>
         <note>The status bar once Put Label made a label in Local History.</note>
       </trans-unit>
       <trans-unit id="ReadingRecentChanges">
         <source>Reading the recent changes…</source>
-        <target state="new">Reading the recent changes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">最近の変更を読み込んでいます…</target>
         <note>Recent Changes' work while it reads Local History.</note>
       </trans-unit>
       <trans-unit id="ExternalChange">
         <source>External change</source>
-        <target state="new">External change</target>
+        <target state="translated" state-qualifier="leveraged-mt">外部の変更</target>
         <note>A Local History change set's name: changes another program made to the files.</note>
       </trans-unit>
       <trans-unit id="RevertToNamed">
         <source>Revert to ''{name}'' at {when}</source>
-        <target state="new">Revert to ''{name}'' at {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{when} の「{name}」に戻す</target>
         <note>The change set and command Revert Selected and Later Changes makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
       </trans-unit>
       <trans-unit id="RevertTo">
         <source>Revert to {when}</source>
-        <target state="new">Revert to {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{when} に戻す</target>
         <note>The change set and command Revert Selected and Later Changes makes, from a row with no name: {when} its time as the history shows it.</note>
       </trans-unit>
       <trans-unit id="RevertNamed">
         <source>Revert ''{name}'' at {when}</source>
-        <target state="new">Revert ''{name}'' at {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{when} の「{name}」を元に戻す</target>
         <note>The change set and command Revert Selection makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
       </trans-unit>
       <trans-unit id="RevertAt">
         <source>Revert {when}</source>
-        <target state="new">Revert {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{when} を元に戻す</target>
         <note>The change set and command Revert Selection makes, from a row with no name: {when} its time as the history shows it.</note>
       </trans-unit>
     </body>

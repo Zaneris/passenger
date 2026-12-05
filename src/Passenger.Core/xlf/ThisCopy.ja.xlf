@@ -4,27 +4,27 @@
     <body>
       <trans-unit id="DataNotFolder">
         <source>{data} is no folder, where a folder named {name} beside Passenger makes it portable, keeping its state there: remove it, or make it a folder</source>
-        <target state="new">{data} is no folder, where a folder named {name} beside Passenger makes it portable, keeping its state there: remove it, or make it a folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{data} はフォルダーではありません (Passenger の横に {name} という名前のフォルダーがあると、ポータブルになり状態をそこに保持します): 削除するか、フォルダーにしてください</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": a file stands where a portable copy's state folder goes; {data} its path, {name} the folder's name as written.</note>
       </trans-unit>
       <trans-unit id="DataUnwritable">
         <source>{folder}, the folder this portable Passenger keeps its state in, cannot be written: {why}</source>
-        <target state="new">{folder}, the folder this portable Passenger keeps its state in, cannot be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">このポータブル Passenger が状態を保持するフォルダー {folder} に書き込めません: {why}</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": {folder} the path; {why} why, a sentence of its own.</note>
       </trans-unit>
       <trans-unit id="MarkIsFolder">
         <source>{path} is a folder, where a package manager's file says it installed Passenger</source>
-        <target state="new">{path} is a folder, where a package manager's file says it installed Passenger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} はフォルダーですが、パッケージ マネージャーのファイルが Passenger をインストールしたと示している場所です</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": a folder stands where the file a package manager writes beside Passenger goes; {path} its path.</note>
       </trans-unit>
       <trans-unit id="MarkUnread">
         <source>{path}, a package manager's file, cannot be read: {why}</source>
-        <target state="new">{path}, a package manager's file, cannot be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">パッケージ マネージャーのファイル {path} を読み込めません: {why}</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": {path} the file's path; {why} why, a sentence of its own.</note>
       </trans-unit>
       <trans-unit id="MarkMalformed">
         <source>{path} is not a package manager's file: at most {limit, number} bytes of text, a line naming the manager and, after it, a line with the command that updates Passenger</source>
-        <target state="new">{path} is not a package manager's file: at most {limit, number} bytes of text, a line naming the manager and, after it, a line with the command that updates Passenger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} はパッケージ マネージャーのファイルではありません: 最大 {limit, number} バイトのテキストで、マネージャーを示す行と、その後に Passenger を更新するコマンドの行が必要です</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": {path} the file's path; {limit} its most bytes.</note>
       </trans-unit>
     </body>

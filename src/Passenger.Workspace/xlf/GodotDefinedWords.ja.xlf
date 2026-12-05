@@ -4,47 +4,47 @@
     <body>
       <trans-unit id="InputAction">
         <source>input action</source>
-        <target state="new">input action</target>
+        <target state="translated" state-qualifier="leveraged-mt">入力アクション</target>
         <note>What a name in a Godot string is, beside it in completion's list (then · where it is): an input action project.godot's [input] defines.</note>
       </trans-unit>
       <trans-unit id="Autoload">
         <source>autoload</source>
-        <target state="new">autoload</target>
+        <target state="translated" state-qualifier="leveraged-mt">自動読み込み</target>
         <note>What a name in a Godot string is, beside it in completion's list: an autoload project.godot's [autoload] defines.</note>
       </trans-unit>
       <trans-unit id="ShaderGlobal">
         <source>global shader uniform</source>
-        <target state="new">global shader uniform</target>
+        <target state="translated" state-qualifier="leveraged-mt">グローバル シェーダー uniform</target>
         <note>What a name in a Godot string is, beside it in completion's list: a global shader uniform project.godot's [shader_globals] defines.</note>
       </trans-unit>
       <trans-unit id="Translation">
         <source>translation</source>
-        <target state="new">translation</target>
+        <target state="translated" state-qualifier="leveraged-mt">翻訳</target>
         <note>What a name in a Godot string is, beside it in completion's list: a translation's key the project's translations define.</note>
       </trans-unit>
       <trans-unit id="GroupOf">
         <source>{count, plural, one {group of # node} other {group of # nodes}}</source>
-        <target state="new">{count, plural, one {group of # node} other {group of # nodes}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個のノードのグループ}}</target>
         <note>What a name in a Godot string is, beside it in completion's list: a group the project's scenes give {count} nodes.</note>
       </trans-unit>
       <trans-unit id="AnimationOf">
         <source>animation of {player}</source>
-        <target state="new">animation of {player}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{player} のアニメーション</target>
         <note>What a name in a Godot string is, beside it in completion's list: an animation of an AnimationPlayer or AnimatedSprite node; {player} the node's name, as the scene writes it.</note>
       </trans-unit>
       <trans-unit id="TreeParameterOf">
         <source>{kind} parameter of {tree}</source>
-        <target state="new">{kind} parameter of {tree}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tree} の {kind} パラメーター</target>
         <note>What a name in a Godot string is, beside it in completion's list: a parameter an AnimationTree's node makes; {kind} the node's class as Godot names it after AnimationNode (StateMachine, BlendSpace2D, OneShot), {tree} the AnimationTree node's name, as the scene writes it.</note>
       </trans-unit>
       <trans-unit id="TreeConditionOf">
         <source>condition parameter of {tree}</source>
-        <target state="new">condition parameter of {tree}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tree} の条件パラメーター</target>
         <note>What a name in a Godot string is, beside it in completion's list: a condition parameter an AnimationTree's state machine makes of a transition's advance condition; {tree} the AnimationTree node's name, as the scene writes it.</note>
       </trans-unit>
       <trans-unit id="UniformOf">
         <source>uniform of {shader}</source>
-        <target state="new">uniform of {shader}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{shader} の uniform</target>
         <note>What a name in a Godot string is, beside it in completion's list: a shader's uniform; {shader} the shader's file name, or the scene's that writes it.</note>
       </trans-unit>
     </body>

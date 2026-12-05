@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="TwoKeys">
         <source>''{text}'' names two keys</source>
-        <target state="new">''{text}'' names two keys</target>
+        <target state="translated" state-qualifier="leveraged-mt">「{text}」は 2 つのキーを指しています</target>
         <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {text} the keystroke as written.</note>
       </trans-unit>
       <trans-unit id="NoKey">
         <source>''{text}'' names no key</source>
-        <target state="new">''{text}'' names no key</target>
+        <target state="translated" state-qualifier="leveraged-mt">「{text}」はどのキーも指していません</target>
         <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {text} the keystroke as written.</note>
       </trans-unit>
       <trans-unit id="UnknownKey">
         <source>unknown key ''{name}''</source>
-        <target state="new">unknown key ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">不明なキー「{name}」</target>
         <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {name} the part of it read as a key's name.</note>
       </trans-unit>
     </body>

@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="Untrusted">
         <source>The folder is not trusted: Passenger runs none of its code until it is</source>
-        <target state="new">The folder is not trusted: Passenger runs none of its code until it is</target>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダーは信頼されていません: 信頼されるまで、Passenger はそのコードを一切実行しません</target>
         <note>Why a folder's code does not run, in the one sentence every refusal of it and the banner over the folder say (Settings | Trusted Folders gives the trust).</note>
       </trans-unit>
     </body>

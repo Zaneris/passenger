@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="Then">
         <source>{place} | {step}</source>
-        <target state="new">{place} | {step}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} | {step}</target>
         <note>A place a person goes to, as every message names one (a menu item, a page of Settings, a tab of a tool window, another program's menu): {place} its steps so far (File, Settings | Editor), {step} the next (Save, Saving). Keep ' | ' as it stands, as the window shows it in every language.</note>
       </trans-unit>
     </body>
