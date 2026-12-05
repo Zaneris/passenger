@@ -254,12 +254,16 @@ public sealed class RequestLog
         Changed?.Invoke(this, told);
     }
 
+    /// <summary>A request's query as it is kept and shown: each of its parts an entry whose value ContainerSecrets masks by
+    /// its name (<c>?token=••••••&amp;page=1</c>).</summary>
+    private static string Shown(string query) => query.Length < 2 ? query : query[0] + string.Join('&', query[1..].Split('&').Select(ContainerSecrets.Entry));
+
     private void Apply(WebEvent told, string from, string? project)
     {
         switch (told)
         {
             case RequestBegan began:
-                LiveRequest request = new(began.Trace, began.Method, began.Path, began.Query, began.At)
+                LiveRequest request = new(began.Trace, began.Method, began.Path, Shown(began.Query), began.At)
                 {
                     From = from, Project = project, Route = routeOf(began.Method, began.Path, project), Request = began.Request,
                 };

@@ -248,6 +248,12 @@ public sealed class DatabaseServersTests
                     DatabaseTests.Open(window, row);
                 }
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+                // A column's type as its definition writes it, its precision kept, where information_schema's data_type drops it.
+                if (kind is DatabaseKind.Postgres or DatabaseKind.MySql)
+                {
+                    string price = window.DatabaseExplorer.Rows.First(r => r.Kind == DatabaseNodeKind.Column && r.Title == "price").Detail.English;
+                    Assert.True(price.StartsWith(kind == DatabaseKind.Postgres ? "numeric(6,2)" : "decimal(6,2)", StringComparison.Ordinal), $"The explorer says products.price is {price}");
+                }
                 DatabaseTests.Open(window, "Views");
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.View && r.Title == "cheap");
 

@@ -170,7 +170,7 @@ public sealed class LiveRequestsTests
             {
                 Assert.Equal("Grace", Get(client, $"http://127.0.0.1:{port.Port}/orders/2"));
                 Assert.Equal("Ada: 0, Grace: 0, Linus: 0", Get(client, $"http://127.0.0.1:{port.Port}/orders"));
-                Assert.Equal("out", Get(client, $"http://127.0.0.1:{port.Port}/sign-in/ada"));
+                Assert.Equal("out", Get(client, $"http://127.0.0.1:{port.Port}/sign-in/ada?token=ada-query-secret&page=1"));
                 Assert.Equal("signed up", Get(client, $"http://127.0.0.1:{port.Port}/sign-up/ada"));
                 HttpResponseMessage failed = Asked(() => client.GetAsync($"http://127.0.0.1:{port.Port}/boom"), "the shop's answer at /boom");
                 Assert.Equal(500, (int)failed.StatusCode);
@@ -199,6 +199,8 @@ public sealed class LiveRequestsTests
             Assert.Matches(@"^@\w*password\w*='" + Passenger.App.Containers.ContainerSecrets.Masked + "'", signIn.Parameters);
             Assert.DoesNotContain("ada-secret", signIn.Parameters, StringComparison.Ordinal);
             Assert.DoesNotContain("ada-secret", window.Requests.Rows.OfType<RequestsView.CommandRow>().Select(r => r.Command.Text + r.Command.Parameters).Aggregate(string.Empty, string.Concat), StringComparison.Ordinal);
+            // A query part named as a secret's is listed as dots, the rest of the query as sent.
+            Assert.Equal($"?token={Passenger.App.Containers.ContainerSecrets.Masked}&page=1", window.RequestLog.Requests.Single(r => r.Path == "/sign-in/ada").Query);
             Assert.False(one.HasRepeats, "A request that ran one command was marked as an N+1");
             // A request's time is said in the IDE's digits, thousands set apart.
             string time = RequestTime(window, window.RequestLog.Requests.Single(r => r.Path == "/sign-in/ada"));

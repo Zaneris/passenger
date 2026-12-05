@@ -351,7 +351,7 @@ internal static partial class DatabaseClient
             };
             // Redshift's own view of its columns holds external tables' and late-binding views' too.
             string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "information_schema.columns";
-            DatabaseRows info = await ReadAsync(connection, $"SELECT column_name, data_type, is_nullable, {generated} FROM {columnsOf} WHERE table_schema=@schema AND table_name=@table ORDER BY ordinal_position", parameters, cancel);
+            DatabaseRows info = await ReadAsync(connection, $"SELECT column_name, {ColumnType(source.Kind)}, is_nullable, {generated} FROM {columnsOf} WHERE table_schema=@schema AND table_name=@table ORDER BY ordinal_position", parameters, cancel);
             DatabaseRows constraints = await ReadAsync(connection,
                 "SELECT tc.constraint_type, kcu.column_name, tc.constraint_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.table_schema=@schema AND tc.table_name=@table ORDER BY tc.constraint_name,kcu.ordinal_position", parameters, cancel);
             keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
@@ -392,6 +392,17 @@ internal static partial class DatabaseClient
         }
         return new DatabaseSchema(table, columns, keys, indexes) { Triggers = triggers };
     }
+
+    /// <summary>A column's type in a read of information_schema.columns as its server's own definition writes it, as Show DDL
+    /// and Compare Schemas read it: PostgreSQL's <c>format_type</c> (numeric(10,2), text[], an enum's own name, where data_type
+    /// says ARRAY or USER-DEFINED) and MySQL's column_type (varchar(40), enum('a','b')); another server's data_type.</summary>
+    private static string ColumnType(DatabaseKind kind) => kind switch
+    {
+        DatabaseKind.Postgres => "(SELECT format_type(a.atttypid, a.atttypmod) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid "
+            + "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=table_schema AND c.relname=table_name AND a.attname=column_name)",
+        DatabaseKind.MySql => "column_type",
+        _ => "data_type",
+    };
 
     /// <summary>A DuckDB, ClickHouse or Snowflake table's or view's columns, keys and indexes as its catalog gives them: a
     /// folder's file's as DuckDB reads it; ClickHouse's keys its primary, sorting and partition keys, its indexes the ones
@@ -612,10 +623,10 @@ internal static partial class DatabaseClient
         string sql = source.Kind switch
         {
             DatabaseKind.Sqlite => "SELECT '', m.name, p.name, p.type FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, p.cid",
-            DatabaseKind.Postgres => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1, 2, ordinal_position",
+            DatabaseKind.Postgres => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1, 2, ordinal_position",
             DatabaseKind.Redshift => $"SELECT table_schema, table_name, column_name, data_type FROM svv_columns WHERE {RedshiftOwn("table_schema")} ORDER BY 1, 2, ordinal_position",
             DatabaseKind.SqlServer => "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2, ORDINAL_POSITION",
-            DatabaseKind.MySql => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY 1, 2, ordinal_position",
+            DatabaseKind.MySql => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY 1, 2, ordinal_position",
             DatabaseKind.DuckDb => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_catalog = current_database() "
                 + "AND table_schema NOT IN ('information_schema','pg_catalog') ORDER BY 1, 2, ordinal_position",
             DatabaseKind.ClickHouse => "SELECT database, table, name, type FROM system.columns WHERE database = currentDatabase() ORDER BY 1, 2, position",
