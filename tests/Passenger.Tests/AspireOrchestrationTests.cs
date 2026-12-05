@@ -619,8 +619,8 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
 
     private static void Select(Window dialog, ComboBox combo, string name)
     {
-        int index = combo.ItemsSource!.Cast<string>().ToList().IndexOf(name);
-        Assert.True(index >= 0, $"The orchestration dialog does not offer {name}");
+        int index = Array.IndexOf(SettingsTests.Choices(combo), name);
+        Assert.True(index >= 0, $"The orchestration dialog does not offer {name}: it offers [{string.Join(", ", SettingsTests.Choices(combo))}]");
         Ui.Click(combo);
         Ui.Press(dialog, "HOME");
         for (int i = 0; i < index; i++)
