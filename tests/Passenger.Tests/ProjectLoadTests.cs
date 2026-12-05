@@ -340,15 +340,19 @@ public sealed class ProjectLoadTests : IDisposable
     /// <summary>A project MSBuild evaluates whose load fails as it is built at design time is listed under it in Problems
     /// with its build's error, and no question of its code waits for a restore of it, which the language server runs only
     /// for a project it took in. One whose design-time build fails in a build of another project it runs (an MSBuild
-    /// task's) is listed under it too, the error said from the other project's file, never only under that project.</summary>
+    /// task's) is listed under it too, the error said from the other project's file, never only under that project: two
+    /// that run it, the build the second asks for already failed in the session and not run again, are each.</summary>
     private void A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore()
     {
         TestFolders.Write(folder, "Bad/Bad.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
             + "  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Bad refuses to compile\" />\n  </Target>\n</Project>\n");
         string greeter = PathNames.Canonical(TestFolders.Write(folder, "Bad/Greeter.cs", "namespace Bad;\n\npublic class Greeter\n{\n}\n"));
-        TestFolders.Write(folder, "Caller/Caller.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
-            + "  <Target Name=\"AskBad\" BeforeTargets=\"CoreCompile\">\n    <MSBuild Projects=\"../Bad/Bad.csproj\" Targets=\"Refuse\" />\n  </Target>\n</Project>\n");
-        TestFolders.Write(folder, "Caller/Calling.cs", "namespace Caller;\n\npublic class Calling\n{\n}\n");
+        foreach (string caller in (string[])["Caller", "Asker"])
+        {
+            TestFolders.Write(folder, $"{caller}/{caller}.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
+                + "  <Target Name=\"AskBad\" BeforeTargets=\"CoreCompile\">\n    <MSBuild Projects=\"../Bad/Bad.csproj\" Targets=\"Refuse\" />\n  </Target>\n</Project>\n");
+            TestFolders.Write(folder, $"{caller}/Calling.cs", $"namespace {caller};\n\npublic class Calling\n{{\n}}\n");
+        }
         MainWindow window = Open();
         ProblemsModel problems = window.BottomPanel.Problems;
         string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"));
@@ -356,8 +360,9 @@ public sealed class ProjectLoadTests : IDisposable
             && window.Session.Projects.Any(p => p.Name == "Bad" && p.Evaluated is not null),
             () => $"Problems to list Bad's load failing as it builds, and Bad evaluated (Problems lists [{Listed()}])");
         Assert.False(window.CSharpService!.AwaitsRestore(greeter), "A question of the code of Bad, which did not load, waits for its restore, which never comes");
-        Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Caller", Message: "../Bad/Bad.csproj: Bad refuses to compile" }),
-            () => $"Problems to list Caller's load failing in the build of Bad it runs, under Caller and from Bad's file, as Caller is what did not load (Problems lists [{Listed()}])");
+        Ui.WaitFor(() => ((string[])["Caller", "Asker"]).All(caller => problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Project == caller && p.Message == "../Bad/Bad.csproj: Bad refuses to compile")),
+            () => $"Problems to list the load of Caller and of Asker failing in the build of Bad each runs, under each and from Bad's file, as each is what did not load, "
+            + $"where one built beside the other takes the build it ran (Problems lists [{Listed()}])");
         window.Close();
     }
 

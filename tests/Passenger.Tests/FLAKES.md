@@ -28,6 +28,32 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-05
+
+- `BuildRunTests`' `The_gates_builds_and_runs_hold_as_one_flow`, step 11, CI 47478022144 (macOS gate shard 2), at
+  c12b823b4: "The Run window showed 7 rows", and on Windows gate shard 2 "Range: (80 - 86) Actual: 78". **The test**:
+  since every console wraps its long lines (5a17d5a07), the step's stack frames, written as the IDE's own lines and so
+  shown as written, named the test's file by the path of CI's temporary folder (/var/folders/… on macOS, the profile's
+  Temp on Windows) and took two rows each, so a Run window as tall as before showed 7 of them, and on Windows the later
+  3-digit frames wrapped where the earlier fitted; the step now writes them as a program does, the console naming the
+  file from the open folder, a row each (fd9d025cf).
+- `ProjectLoadTests`' `A_load_that_fails_says_why_and_leaves_the_folder_open`, step 3, CI 47478022144 (Windows gate
+  shard 2), at c12b823b4: "Waited 225 s for Problems to list Caller's load failing in the build of Bad it runs … (Problems
+  lists [Bad: Bad refuses to compile | Caller: Caller.csproj (net11.0): its design-time build gave no compiler command
+  line". **The IDE**: a round of design-time builds shares MSBuild's results, so Caller's run of Bad's failing target,
+  reached after Bad's own build had failed it, was taken from those results with no error logged under Caller, and
+  where the window built the two together again it stayed so; a build now takes the errors of the build whose failed
+  target it took (9e11f7ebc).
+- `CodeClonesRulesTests` and `SaidCountsTests`, CI 47478022144 (Linux), at c12b823b4: `Signposts.Read` and
+  `RowAboveList.Through`/`Replaced` each wrote a run twice (35c860661), and Report a Problem's processor count was plain
+  digits (b0a5f709f). **The code**, held by its rules: each is one method, the count said through Numbers.Said
+  (25988074d).
+- `IdeErrorsTests`' `An_error_in_work_the_window_set_going_is_shown_and_logged_as_it_happens`, step 5, CI 47478022144
+  (Windows report shard 1), at c12b823b4: "Help's Report a Problem was to leave the title and the form's words to the
+  person …; it was titled nothing and filled in". **The test**: it held the report's language to "English (en)", the tag
+  of a system asking for no region, where CI's Windows runner asks for en-US and the report rightly said "English
+  (en-US)"; it now holds the tag in force (2befdc344).
+
 ## 2026-12-04
 
 - `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,

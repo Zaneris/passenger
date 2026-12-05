@@ -1757,32 +1757,34 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     }
 
     /// <summary>A console as output streams copies none of the lines on screen it has linked before, nor makes their links
-    /// again: six lines written, each drawn, and the pointer moved onto a linked row after each, copy only the lines written
-    /// to find their links, and a row on screen throughout has the same links at the end as at the start. Each row's text
-    /// was copied as its colours were compared and again as its links were drawn, at every line written and every pointer
-    /// move over it, its links made again each time.</summary>
+    /// again: six stack frames a program writes, each drawn, and the pointer moved onto a linked row after each, copy only
+    /// the lines written to find their links, and a row on screen throughout has the same links at the end as at the start.
+    /// Each frame names its file as a program built here does, by its whole path, which the console names from the open
+    /// folder, a row each, never copying a row's text again as its colours are compared or its links drawn.</summary>
     private void A_console_as_output_streams_copies_no_line_it_has_linked()
     {
         string folder = TestFolders.Create("links-");
-        string source = TestFolders.Write(folder, "Orders.cs", "static class Orders\n{\n}\n");
+        string source = PathNames.Canonical(TestFolders.Write(folder, "Orders.cs", "static class Orders\n{\n}\n"));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.ShowToolWindow(ToolWindowIds.Run);
         OutputView run = window.BottomPanel.Run;
         for (int i = 0; i < 80; i++)
         {
-            run.Append(Frame(i));
+            run.Sink.Write(Frame(i));
         }
         Ui.Settle();
         CodeEditor editor = run.Editor;
         int rows = editor.LinesShown.Last - editor.LinesShown.First + 1;
-        Assert.True(rows >= 10, $"The Run window showed {rows} rows");
         int kept = editor.LinesShown.Last - 2;
+        string frame = editor.Document.Snapshot.GetLineText(kept);
+        Assert.True(rows >= 10 && frame == $"   at Orders.Load{kept}(String file) in Orders.cs:line {(kept % 3) + 1}",
+            $"The Run window showed {rows} rows of the stack frames a program wrote, each to name its file from the open folder, a row each; one reads \"{frame}\"");
         IReadOnlyList<TextLink> first = editor.Links!(editor.Document.Snapshot, kept);
         Assert.Single(first);
         long copied = run.Links.LinesCopied;
         for (int i = 0; i < 6; i++)
         {
-            run.Append(Frame(100 + i));
+            run.Sink.Write(Frame(100 + i));
             Ui.Settle();
             int line = editor.LinesShown.Last - 2;
             TextLink link = Assert.Single(editor.Links!(editor.Document.Snapshot, line));

@@ -716,29 +716,27 @@ internal sealed class Signposts
     /// of the rows they stand on, each told whether another shares its row: read off the window's thread.</summary>
     private static (Declared[] Declarations, Scored[]? Complexity) Read(ParsedText parsed, bool withComplexity, CancellationToken cancel)
     {
-        IReadOnlyList<SignpostDeclaration> found = SignpostDeclarations.Of(parsed);
-        Dictionary<string, int> seen = [];
-        Declared[] declarations = new Declared[found.Count];
-        for (int i = 0; i < found.Count; i++)
-        {
-            int nth = seen.GetValueOrDefault(found[i].Name);
-            seen[found[i].Name] = nth + 1;
-            declarations[i] = new Declared(found[i], nth);
-        }
+        Declared[] declarations = Numbered(SignpostDeclarations.Of(parsed), d => d.Name, (d, nth) => new Declared(d, nth));
         if (!withComplexity)
         {
             return (declarations, null);
         }
         FunctionComplexity[] functions = [.. CognitiveComplexity.Of(parsed, cancel).OrderBy(f => f.RowOffset)];
-        seen.Clear();
-        Scored[] scored = new Scored[functions.Length];
-        for (int i = 0; i < functions.Length; i++)
+        return (declarations, Numbered(functions, f => f.Name, (f, nth) => new Scored(f, nth)));
+    }
+
+    /// <summary>Each of <paramref name="items"/> made with which of the items of its name it is, counted in order from zero.</summary>
+    private static TMade[] Numbered<TItem, TMade>(IReadOnlyList<TItem> items, Func<TItem, string> name, Func<TItem, int, TMade> make)
+    {
+        Dictionary<string, int> seen = [];
+        TMade[] made = new TMade[items.Count];
+        for (int i = 0; i < items.Count; i++)
         {
-            int nth = seen.GetValueOrDefault(functions[i].Name);
-            seen[functions[i].Name] = nth + 1;
-            scored[i] = new Scored(functions[i], nth);
+            int nth = seen.GetValueOrDefault(name(items[i]));
+            seen[name(items[i])] = nth + 1;
+            made[i] = make(items[i], nth);
         }
-        return (declarations, scored);
+        return made;
     }
 
     /// <summary>A declaration a signpost heads and which of the declarations of its name it is, which its counts are kept by.</summary>

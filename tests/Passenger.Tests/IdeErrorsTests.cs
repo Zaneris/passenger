@@ -118,7 +118,7 @@ public sealed class IdeErrorsTests : IDisposable
             Ui.Settle();
             (title, body, _) = Reported(window);
             Assert.True(title is null && body.Contains("**Now:** <!--", StringComparison.Ordinal) && !body.Contains("**The error:**", StringComparison.Ordinal)
-                && body.Contains("- Theme: ", StringComparison.Ordinal) && body.Contains("- Language: English (en)", StringComparison.Ordinal),
+                && body.Contains("- Theme: ", StringComparison.Ordinal) && body.Contains($"- Language: English ({UiLanguage.InForce.Tag})", StringComparison.Ordinal),
                 $"Help's Report a Problem was to leave the title and the form's words to the person, with no error and the facts of this Passenger; it was titled {title ?? "nothing"} and filled in:\n{body}");
             Private(body, home, folder, secret);
 
