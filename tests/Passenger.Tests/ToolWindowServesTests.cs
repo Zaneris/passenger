@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
@@ -77,7 +78,8 @@ public sealed class ToolWindowServesTests
         Flow.StepApart<ToolWindowServesTests>("every tool window declares what it serves as the sweep decided", t => t.Every_tool_window_declares_what_it_serves_as_the_sweep_decided());
         Flow.StepApart<ToolWindowServesTests>("a plain console solution shows no window of a kind of project it lacks and View greys each saying why", t => t.A_plain_console_solution_shows_no_window_of_a_kind_of_project_it_lacks_and_View_greys_each_saying_why());
         Flow.StepApart<ToolWindowServesTests>("a Godot project come brings the Game window and gone takes it away", t => t.A_Godot_project_come_brings_the_Game_window_and_gone_takes_it_away());
-        Flow.StepApart<ToolWindowServesTests>("Under titled tabs a console solution names no Game window and a Godot project come brings its tab", t => t.Under_titled_tabs_a_console_solution_names_no_Game_window_and_a_Godot_project_come_brings_its_tab());
+        Flow.StepApart<ToolWindowServesTests>("Under titled tabs a console solution names no Game window and a Godot project come lists it among its side's closed windows, its tab coming as it is chosen there",
+            t => t.Under_titled_tabs_a_console_solution_names_no_Game_window_and_a_Godot_project_come_lists_it_among_its_sides_closed_windows_its_tab_coming_as_it_is_chosen_there());
         Flow.StepApart<ToolWindowServesTests>("a theme chosen over an arranged layout leaves a window serving nothing where it stood", t => t.A_theme_chosen_over_an_arranged_layout_leaves_a_window_serving_nothing_where_it_stood());
     }
 
@@ -200,8 +202,9 @@ public sealed class ToolWindowServesTests
     }
 
     /// <summary>Under titled tabs, as Cubicle names the tool windows, a console solution names no window of a kind of project
-    /// it lacks by a tab along an edge or at a place's foot, and a Godot project come brings the Game window's tab.</summary>
-    private void Under_titled_tabs_a_console_solution_names_no_Game_window_and_a_Godot_project_come_brings_its_tab()
+    /// it lacks by a tab along an edge or at a place's foot; a Godot project come has the Game window, which Cubicle leaves
+    /// closed, listed by a right click beside its place's tabs among its side's closed windows, its tab coming as it is chosen.</summary>
+    private void Under_titled_tabs_a_console_solution_names_no_Game_window_and_a_Godot_project_come_lists_it_among_its_sides_closed_windows_its_tab_coming_as_it_is_chosen_there()
     {
         string folder = ConsoleSolution();
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
@@ -215,8 +218,17 @@ public sealed class ToolWindowServesTests
             Assert.True(tabbed.Length == 0, $"A plain console solution names {string.Join(", ", tabbed)} by a tab under titled tabs");
 
             TestFolders.Write(folder, "game/project.godot", ProjectGodot);
-            Ui.WaitFor(() => Tab(window, ToolWindowIds.Game) is not null,
-                () => $"the Game window's tab once a Godot project came, where it says {window.DockHost[ToolWindowIds.Game].Unserved}");
+            DockHost dock = window.DockHost;
+            Ui.WaitFor(() => dock[ToolWindowIds.Game].Unserved is null, () => $"the Game window to serve once a Godot project came, where it says {dock[ToolWindowIds.Game].Unserved}");
+            ToolWindow shown = dock.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked } && w.Anchor == dock[ToolWindowIds.Game].Anchor);
+            Border strip = shown.Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
+                .GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolTabStrip));
+            Ui.RightClick(strip, new Point(strip.Bounds.Width - 4, strip.Bounds.Height / 2));
+            MenuItem[] listed = [.. dock.ClosedMenu?.Items.OfType<MenuItem>() ?? []];
+            MenuItem? game = listed.FirstOrDefault(i => i.Header as string == dock[ToolWindowIds.Game].Title.English);
+            Assert.True(game is not null, $"A right click beside {shown.Title.English}'s tabs listed {string.Join(", ", listed.Select(i => i.Header))}, not the Game window a Godot project came for");
+            Ui.Click(game);
+            Ui.WaitFor(() => Tab(window, ToolWindowIds.Game) is not null, "the Game window's tab once it was chosen from its side's closed windows");
         }
         finally
         {
