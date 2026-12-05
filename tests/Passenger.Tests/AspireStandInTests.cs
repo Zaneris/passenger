@@ -36,7 +36,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         Flow.StepApart("single file AppHosts are found as the folder opens and followed as files come change and go", () => new AspireStandInTests(project), t => t.Single_file_AppHosts_are_found_as_the_folder_opens_and_followed_as_files_come_change_and_go());
         Flow.StepApart("a single file AppHost that came with its folder is read only once the folder has stood still", () => new AspireStandInTests(project), t => t.A_single_file_AppHost_that_came_with_its_folder_is_read_only_once_the_folder_has_stood_still());
         Flow.StepApart("rerun runs an AppHost whose own code changed again once stopped and leaves one unchanged running", () => new AspireStandInTests(project), t => t.Rerun_runs_an_AppHost_whose_own_code_changed_again_once_stopped_and_leaves_one_unchanged_running());
-        Flow.StepApart("run under release runs the AppHosts release build", () => new AspireStandInTests(project), t => t.Run_under_release_runs_the_AppHosts_release_build());
+        Flow.StepApart("run under release runs the AppHosts release build whose console names its files from the open folder", () => new AspireStandInTests(project), t => t.Run_under_release_runs_the_AppHosts_release_build_whose_console_names_its_files_from_the_open_folder());
         Flow.StepApart("running and Rerun follow the configuration chosen while an AppHost runs", () => new AspireStandInTests(project), t => t.Running_and_Rerun_follow_the_configuration_chosen_while_an_AppHost_runs());
         Flow.StepApart("an AppHost whose chosen resource service port was taken as it started is started again on another saying so", () => new AspireStandInTests(project), t => t.An_AppHost_whose_chosen_resource_service_port_was_taken_as_it_started_is_started_again_on_another_saying_so());
         Flow.StepApart("an AppHost given no dashboard address has its logs read where its orchestrator placed the dashboard", () => new AspireStandInTests(project), t => t.An_AppHost_given_no_dashboard_address_has_its_logs_read_where_its_orchestrator_placed_the_dashboard());
@@ -398,8 +398,10 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         static string Tail(string text, int lines) => string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries).TakeLast(lines));
     }
 
-    /// <summary>Release chosen, Run builds the AppHost as Release and runs the program its Release build made.</summary>
-    private void Run_under_release_runs_the_AppHosts_release_build()
+    /// <summary>Release chosen, Run builds the AppHost as Release and runs the program its Release build made, whose console
+    /// in the Aspire window names the file of a frame the AppHost writes from the open folder, as every program's console
+    /// does, a link a click opens (#2653).</summary>
+    private void Run_under_release_runs_the_AppHosts_release_build_whose_console_names_its_files_from_the_open_folder()
     {
         project.Reset();
         File.Delete(project.KeyFile);
@@ -419,6 +421,19 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => Said(app).Contains("The stand-in AppHost is up", StringComparison.Ordinal), () => $"the AppHost to say it is up:\n{Said(app)}");
             Assert.True(Said(app).Contains($"Built into {release}", StringComparison.Ordinal),
                 $"Run under Release did not run the AppHost its Release build made, in {release}:\n{Said(app)}");
+
+            string program = Path.Combine(PathNames.Canonical(project.Folder), StandInAppHost.Name, "Program.cs");
+            string frame = Said(app).Split('\n').First(l => l.Contains(":line ", StringComparison.Ordinal));
+            Assert.True(frame.Contains($" in {Path.Combine(StandInAppHost.Name, "Program.cs")}:line ", StringComparison.Ordinal)
+                && !frame.Contains(PathNames.Canonical(project.Folder), StringComparison.Ordinal),
+                $"The AppHost's console names the file of its frame otherwise than from the open folder: {frame}");
+            Assert.True(Ui.LinksIn(app.Console.Links, frame) is [{ Target: FileLink { Path: var framed } }] && PathNames.Same(framed, program),
+                $"The AppHost's frame is not a link to {program} in its console: {frame}");
+            Assert.Null(window.Actions.Run(AppActions.AspireAppHostConsole)?.Shown);
+            Ui.Settle();
+            Ui.ClickLink(app.Console, frame);
+            Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, program),
+                $"A click on the AppHost's frame in its console opened {window.EditorArea.Active?.Path ?? "nothing"}, not {program}");
         }
         finally
         {
@@ -482,7 +497,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => Console(window).Contains("https://example.com/aspire/help", StringComparison.Ordinal), "the console's source and web links");
             ClickConsoleLink(window, "example.com");
             Assert.Equal("https://example.com/aspire/help", Assert.Single(window.Browsed).AbsoluteUri);
-            ClickConsoleLink(window, project.Program);
+            // Named from the open folder where the console names it so, its file's path ends so either way.
+            ClickConsoleLink(window, $"{Path.Combine(StandInAppHost.Name, "Program.cs")}(3,4)");
             Ui.WaitFor(() => window.EditorArea.Active is { } active && PathNames.Same(PathNames.Canonical(project.Program), active.Path)
                 && window.EditorArea.CodeEditor.CaretPosition == new TextPosition(2, 3), "the console's source link to open its file at its line and column");
             Assert.Single(window.Browsed);
@@ -3833,6 +3849,7 @@ public sealed class StandInAppHost : SharedProject
             File.WriteAllText(keyFile + ".session", $"{Environment.GetEnvironmentVariable("DEBUG_SESSION_PORT")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_TOKEN")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_INFO")}");
             // Said before the key, which lets its resource service answer: an agent's run answers once its resources are up.
             Console.WriteLine($"Built into {AppContext.BaseDirectory}");
+            Console.WriteLine(new System.Diagnostics.StackTrace(true).ToString().TrimEnd());
             Console.WriteLine("The stand-in AppHost is up");
             File.WriteAllText(keyFile + ".part", Environment.GetEnvironmentVariable("ASPIRE_DASHBOARD_RESOURCESERVICE_APIKEY"));
             File.Move(keyFile + ".part", keyFile, overwrite: true);

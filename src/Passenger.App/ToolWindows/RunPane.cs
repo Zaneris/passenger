@@ -66,6 +66,7 @@ public sealed class RunPane : DockPanel
             {
                 consoles.Children.Remove(part.Console);
                 part.Console.ActionRequested -= OnPartAsked;
+                part.Console.LinkClicked -= OnPartLinkClicked;
             }
         }
         parts.Clear();
@@ -80,6 +81,7 @@ public sealed class RunPane : DockPanel
             {
                 part.Console.IsVisible = false;
                 part.Console.ActionRequested += OnPartAsked;
+                part.Console.LinkClicked += OnPartLinkClicked;
                 consoles.Children.Add(part.Console);
             }
         }
@@ -116,6 +118,11 @@ public sealed class RunPane : DockPanel
     public event EventHandler<string>? ActionRequested;
 
     private void OnPartAsked(object? sender, string action) => ActionRequested?.Invoke(this, action);
+
+    /// <summary>A link in a part's console clicked, as one in the window's console is heard by the window itself.</summary>
+    public event EventHandler<LinkTarget>? LinkClicked;
+
+    private void OnPartLinkClicked(object? sender, LinkTarget link) => LinkClicked?.Invoke(this, link);
 
     /// <summary>A part's tab says where it stands now.</summary>
     private void OnStateChanged(object? sender, EventArgs e)

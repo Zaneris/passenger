@@ -19,7 +19,8 @@ public sealed record FileLink(string Path, TextPosition Position) : LinkTarget
     public bool CompiledLines { get; init; }
 }
 
-/// <summary>A folder a click shows in the person's file manager, such as where a publish landed.</summary>
+/// <summary>A folder a click shows in the person's file manager, such as where a publish landed, or a file it shows chosen
+/// in its folder, such as the assembly a build made.</summary>
 public sealed record FolderLink(string Path) : LinkTarget;
 
 public sealed record WebLink(Uri Address) : LinkTarget;
@@ -61,15 +62,15 @@ public sealed record ShownLine(string Text, string Written, IReadOnlyList<(int A
 }
 
 /// <summary>The links in a console's lines: web addresses (one a container's program names as its own where its container
-/// publishes it here, <see cref="Reaching"/>), a .NET stack frame's file and line ("at X in /path/File.cs:line 12"), and a
-/// compiler's message ("File.cs(12,5): error ..."). The terminal's (<see cref="FilePaths"/>) add any path to a file, with a
-/// line and column after it or not. A path is a link only to a file there is, a relative one found under the folders given
-/// (the project's first); the disk, and where a container's address is reached, asked off the window's thread, the line's
-/// links coming with the answer; a stack frame's <c>/_/</c>, a deterministic build's name for the source root, is relative
-/// too. A stretch of the IDE's own words is a link too (<see cref="Claim"/>), as the folder a publish landed in. A line's
-/// links are kept while its text is the same, found again by its characters, and the editor's for a line while it starts
-/// where it did, so drawing it again and the pointer moving over it copy and make nothing. As a highlighter it colours
-/// them, for a view with no colours of its own.</summary>
+/// publishes it here, <see cref="Reaching"/>), a .NET stack frame's file and line ("at X in /path/File.cs:line 12"), a
+/// compiler's message ("File.cs(12,5): error ..."), what a build made and the project a restore restored. The terminal's
+/// (<see cref="FilePaths"/>) add any path to a file, with a line and column after it or not. A path is a link only to a
+/// file there is, a relative one found under the folders given (the project's first); the disk, and where a container's
+/// address is reached, asked off the window's thread, the line's links coming with the answer; a stack frame's <c>/_/</c>,
+/// a deterministic build's name for the source root, is relative too. A stretch of the IDE's own words is a link too
+/// (<see cref="Claim"/>), as the folder a publish landed in. A line's links are kept while its text is the same, found
+/// again by its characters, and the editor's for a line while it starts where it did, so drawing it again and the pointer
+/// moving over it copy and make nothing. As a highlighter it colours them, for a view with no colours of its own.</summary>
 public sealed partial class ConsoleLinks : IHighlighter
 {
     /// <summary>Lines longer than this have no links: output written without line breaks costs nothing more to draw.</summary>
@@ -169,6 +170,16 @@ public sealed partial class ConsoleLinks : IHighlighter
     /// (<see cref="Shown"/>); null where they are shown as written.</summary>
     public Func<string?> NamedFrom { get; set; } = () => null;
 
+    /// <summary>Has a console of a program's output find and name the paths it shows as every such console does, from the
+    /// folder <paramref name="session"/> has open as it is read: a relative path looked for in the folder of the project the
+    /// output came from (<paramref name="project"/>), then the open folder and its projects'
+    /// (<see cref="ProjectSession.ConsoleFolders"/>), and a file under the open folder named from it (<see cref="Shown"/>).</summary>
+    public void Follow(Func<ProjectSession> session, Func<string?> project)
+    {
+        Folders = () => session().ConsoleFolders(project());
+        NamedFrom = () => session().Folder;
+    }
+
     /// <summary>The lines shown otherwise than written (<see cref="Shown"/>), by their text as shown: kept until the console's
     /// text goes (<see cref="Forget"/>), the oldest let go past <see cref="MostClaimed"/>, its line then linked by what it
     /// shows, its relative path looked for under <see cref="Folders"/>.</summary>
@@ -182,11 +193,11 @@ public sealed partial class ConsoleLinks : IHighlighter
     public bool MayShow(ReadOnlySpan<char> text) =>
         NamedFrom() is { Length: > 0 } folder && text.Contains(Path.TrimEndingDirectorySeparator(folder.AsSpan()), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A line as a console shows it: the file a compiler's message or a .NET stack frame names, and the project
-    /// MSBuild names at a message's end, named from the open folder where they lie under it (<see cref="PathNames.Shown"/>),
-    /// as every stack trace's frames are (<see cref="ShownStack"/>), so the message reads whole; null for a line shown as
-    /// written. A line so shown links as the line written does, its links moved to where they stand in it, so each opens the
-    /// file whole wherever it was looked for.</summary>
+    /// <summary>A line as a console shows it: the file a compiler's message or a .NET stack frame names, the project MSBuild
+    /// names at a message's end, what a build made and the project a restore restored, named from the open folder where they
+    /// lie under it (<see cref="PathNames.Shown"/>), as every stack trace's frames are (<see cref="ShownStack"/>), so the line
+    /// reads whole; null for a line shown as written. A line so shown links as the line written does, its links moved to
+    /// where they stand in it, so each opens the file whole wherever it was looked for.</summary>
     public ShownLine? Shown(string line)
     {
         if (line.Length > LongestLine || !MayShow(line) || NamedFrom() is not { } folder)
@@ -217,6 +228,10 @@ public sealed partial class ConsoleLinks : IHighlighter
         else if (CompilerFile().Match(line, skip, line.Length - skip) is { Success: true } placeless)
         {
             message = placeless.Groups["path"];
+        }
+        else if (BuiltFile(line, skip) is ({ } built, _))
+        {
+            Name(built);
         }
         if (message is not null)
         {
@@ -541,6 +556,11 @@ public sealed partial class ConsoleLinks : IHighlighter
             Group path = placeless.Groups["path"];
             Claim(found, new FoundLink(path.Index, path.Length, new FileLink(whole, default)));
         }
+        else if (BuiltFile(line, skip) is ({ } built, bool restored) && Path.IsPathFullyQualified(built.Value) && Exists(built.Value) is { } there)
+        {
+            // A project restored opens in the editor; what a build made shows in the file manager.
+            Claim(found, new FoundLink(built.Index, built.Length, restored ? new FileLink(there, default) : new FolderLink(there)));
+        }
         found.Sort((a, b) => a.Start.CompareTo(b.Start));
         return [.. found];
     }
@@ -778,12 +798,15 @@ public sealed partial class ConsoleLinks : IHighlighter
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The file's canonical path as the disk has it, or null when no file is there.</summary>
+    /// <summary>The file's canonical path as the disk has it, or null when no file is there; for a path ending in a separator
+    /// (the folder a publish wrote, as MSBuild names it), the folder's.</summary>
     private static string? Lookup(string path)
     {
         try
         {
-            return File.Exists(path) ? PathNames.Canonical(path) : null;
+            return path.Length > 0 && Path.EndsInDirectorySeparator(path)
+                ? Directory.Exists(path) ? PathNames.Canonical(path) : null
+                : File.Exists(path) ? PathNames.Canonical(path) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -828,6 +851,23 @@ public sealed partial class ConsoleLinks : IHighlighter
     /// ("Avalonia error AVLN2000:", "error MC3000:").</summary>
     [GeneratedRegex(@"\G\s*(?:[A-Za-z][\w.]*\s+)?(?:error|warning)\s+[A-Za-z]+\d+\s*:")]
     private static partial Regex Diagnostic();
+
+    /// <summary>The path a line of a build's names whole: what MSBuild says a project made ("  Hello -> /…/Hello.dll", the
+    /// folder a publish wrote), or the project NuGet says it restored ("  Restored /…/Hello.csproj (in 98 ms).", Restored
+    /// true); null for any other line.</summary>
+    private static (Group Path, bool Restored)? BuiltFile(string line, int skip) =>
+        Output().Match(line, skip, line.Length - skip) is { Success: true } output ? (output.Groups["path"], false)
+            : Restore().Match(line, skip, line.Length - skip) is { Success: true } restored ? (restored.Groups["path"], true)
+            : null;
+
+    /// <summary>MSBuild's word that a project made its assembly, or a publish its folder: "  Hello -> /path/Hello.dll", the
+    /// path from a root.</summary>
+    [GeneratedRegex(@"^\s*(?:\d+>)?[^\s>][^\r\n]*? -> (?<path>(?:[A-Za-z]:[\\/]|[\\/])[^\r\n]*?)\s*$")]
+    private static partial Regex Output();
+
+    /// <summary>NuGet's word that it restored a project: "  Restored /path/Hello.csproj (in 98 ms).", the path from a root.</summary>
+    [GeneratedRegex(@"^\s*(?:\d+>)?Restored (?<path>(?:[A-Za-z]:[\\/]|[\\/])[^\r\n]*?\.\w*proj)(?: \([^()\r\n]*\))?\.?\s*$")]
+    private static partial Regex Restore();
 
     /// <summary>The project MSBuild names at the end of a message.</summary>
     [GeneratedRegex(@"\[(?<project>[^\[\]]+\.\w*proj)\]\s*$")]

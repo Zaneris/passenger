@@ -7,8 +7,8 @@ using Passenger.Text;
 
 namespace Passenger.App;
 
-/// <summary>Links: the Run, Debug, Build and Unit Tests consoles' stack frames, compiler messages, web addresses and the
-/// folder a publish landed in (a click opens the file at its line, the folder in the file manager, or the address in the
+/// <summary>Links: the Run (each part's of a run of several too), Debug, Build and Unit Tests consoles' stack frames, compiler
+/// messages, web addresses and the folder a publish landed in (a click opens the file at its line, the folder in the file manager, or the address in the
 /// browser) and the terminal's (its file paths on Cmd+click, Ctrl+click elsewhere, and its programs' own links); and Open browser after launch, which
 /// opens a web project's launch URL once its program listens.</summary>
 public partial class MainWindow
@@ -35,19 +35,15 @@ public partial class MainWindow
         {
             console.LinkClicked += (_, target) => OpenLink(target);
         }
-        // Every debugged program's console, each session's own, as it is made.
+        // Every debugged program's console, each session's own, as it is made, and each part's of a run of several.
         Bottom.Debug.ConsoleLinkClicked += (_, target) => OpenLink(target);
+        Bottom.RunWindow.LinkClicked += (_, target) => OpenLink(target);
         Bottom.Tests.LinkClicked += (_, target) => OpenLink(target);
         // The project folder the Run window's program and the Debug window's came from is looked in first.
-        Bottom.Run.Links.Folders = () => LinkFolders(buildRun.RunProject);
-        Bottom.Debug.Console.Links.Folders = () => LinkFolders(buildRun.DebugProject);
-        Bottom.Build.Links.Folders = () => LinkFolders(null);
-        Bottom.Tests.Links.Folders = () => LinkFolders(null);
-        // Their compilers' messages and stack frames name files from the open folder, as every stack trace does.
-        foreach (ConsoleLinks links in (ConsoleLinks[])[Bottom.Run.Links, Bottom.Debug.Console.Links, Bottom.Build.Links])
-        {
-            links.NamedFrom = () => Folder;
-        }
+        Bottom.Run.Links.Follow(() => session, () => buildRun.RunProject);
+        Bottom.Debug.Console.Links.Follow(() => session, () => buildRun.DebugProject);
+        Bottom.Build.Links.Follow(() => session, () => null);
+        Bottom.Tests.Links.Follow(() => session, () => null);
         Bottom.Tests.OpenFolder = () => Folder;
     }
 
@@ -64,7 +60,7 @@ public partial class MainWindow
         TerminalLinks = links;
         System.Runtime.CompilerServices.ConditionalWeakTable<FoundLink[], (int Start, int Length, object Target, bool Hidden)[]> given = [];
         string? shellFolder = null;
-        links.Folders = () => LinkFolders(shellFolder);
+        links.Folders = () => session.ConsoleFolders(shellFolder);
         // Drawn again in a frame of its own: a change of the shell's folder forgets what was found while a frame is drawn.
         links.Changed += (_, _) => UiThread.Post(terminal.View.InvalidateVisual);
         terminal.View.Links = text =>
@@ -138,23 +134,6 @@ public partial class MainWindow
         {
             Say(WindowWords.LinkNamesMissing(path));
         }
-    }
-
-    /// <summary>Where a relative path in a console is looked for: the project its output came from, the open folder, then
-    /// the folder's projects.</summary>
-    private IReadOnlyList<string> LinkFolders(string? project)
-    {
-        List<string> folders = [];
-        if (project is not null)
-        {
-            folders.Add(project);
-        }
-        if (Folder is not null)
-        {
-            folders.Add(Folder);
-        }
-        folders.AddRange(Projects.Select(p => p.Folder).Where(f => !folders.Contains(f)));
-        return folders;
     }
 
     /// <summary>Opens what a link names: a file at its line and column in the editor, a folder in the person's file

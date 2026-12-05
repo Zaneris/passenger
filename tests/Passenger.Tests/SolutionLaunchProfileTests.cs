@@ -14,7 +14,8 @@ namespace Passenger.Tests;
 
 /// <summary>A solution's multi-project launch profile, as Visual Studio writes it beside the solution, run and debugged from
 /// Passenger's toolbar: listed among the run configurations; Run builds its projects once and runs each in the launch profile
-/// it names, each in a tab of the Run window; Debug debugs the one set to Start, stopping at its breakpoint, and runs the
+/// it names, each in a tab of the Run window, whose console names a frame's file from the open folder and links it, as the
+/// Build window names what the build made; Debug debugs the one set to Start, stopping at its breakpoint, and runs the
 /// one set to Start without debugging; Stop ends them all; a project whose own configuration collects its logs and traces
 /// collects them started by the profile too; and a run of several parts in the folder's passenger-runs.json starts a command
 /// as a step and each part once the one before it is ready, restarts one part alone and ends all on Stop, and debugs its
@@ -58,6 +59,28 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
                 () => $"each project to run in its own tab, Api in the launch profile the file names ({Runs(window)}; {window.Status})", TimeSpan.FromMinutes(1));
             Assert.True(window.Status == "Running Both: Api: second and Worker, each in a tab of the Run window", $"The status bar says {window.Status}");
             Assert.False(window.Debugger.IsDebugging, "Run of the profile debugged a project");
+
+            // Api's frame in its tab, and what the build made in the Build window, named from the open folder and linked (#2653).
+            string root = PathNames.Canonical(folder!);
+            string program = Path.Combine(root, "Api", "Program.cs");
+            PartRun api = window.RunParts[0];
+            api.Console.Flush();
+            string frame = api.Console.Document.Snapshot.ToString().Split('\n').First(l => l.Contains(":line ", StringComparison.Ordinal));
+            Assert.True(frame.Contains($" in {Path.Combine("Api", "Program.cs")}:line ", StringComparison.Ordinal) && !frame.Contains(root, StringComparison.Ordinal),
+                $"Api's tab names the file of the frame its program wrote otherwise than from the open folder: {frame}");
+            Assert.True(Ui.LinksIn(api.Console.Links, frame) is [{ Target: FileLink { Path: var framed } }] && PathNames.Same(framed, program),
+                $"Api's frame is not a link to {program} in its tab: {frame}");
+            Ui.ClickLink(api.Console, frame);
+            Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, program),
+                $"A click on Api's frame in its tab opened {window.EditorArea.Active?.Path ?? "nothing"}, not {program}");
+            OutputView build = window.BottomPanel.Build;
+            build.Flush();
+            string made = build.Document.Snapshot.ToString().Split('\n').First(l => l.TrimStart().StartsWith("Api -> ", StringComparison.Ordinal));
+            string assembly = Path.Combine(root, "Api", "bin", "Debug", "net11.0", "Api.dll");
+            Assert.True(made.Trim() == $"Api -> {Path.Combine("Api", "bin", "Debug", "net11.0", "Api.dll")}",
+                $"The Build window names what the build made otherwise than from the open folder: {made}");
+            Assert.True(Ui.LinksIn(build.Links, made) is [{ Target: FolderLink { Path: var shown } }] && PathNames.Same(shown, assembly),
+                $"What the build made is not a link showing {assembly} in the file manager: {made}");
 
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => window.RunParts.All(r => !r.IsRunning) && !window.IsRunning, () => $"Stop to end both projects ({Runs(window)})", TimeSpan.FromMinutes(1));
@@ -244,15 +267,16 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
         return window;
     }
 
-    /// <summary>Shop: Api, which says the greeting its launch profile gives (its first, then its second), and Worker, which
-    /// says it is up, each then waiting where <paramref name="waits"/>, else ending (Worker with 3); in Shop.slnx, beside it
+    /// <summary>Shop: Api, which says the greeting its launch profile gives (its first, then its second) and its stack's
+    /// frame, and Worker, which says it is up, each then waiting where <paramref name="waits"/>, else ending (Worker with 3); in Shop.slnx, beside it
     /// Shop.slnLaunch as Visual Studio writes it, its profile Both starting Api in its second launch profile and Worker
     /// without debugging. The solution, to restore.</summary>
     public static string Shop(string root, bool waits)
     {
         string wait = waits ? "Thread.Sleep(Timeout.Infinite);\n" : string.Empty;
         TestFolders.Write(root, "Api/Api.csproj", ConsoleProject());
-        TestFolders.Write(root, "Api/Program.cs", $"string greeting = Environment.GetEnvironmentVariable(\"GREETING\") ?? \"nothing\";\nConsole.WriteLine($\"Api says {{greeting}}\");\n{wait}");
+        TestFolders.Write(root, "Api/Program.cs", $"string greeting = Environment.GetEnvironmentVariable(\"GREETING\") ?? \"nothing\";\nConsole.WriteLine($\"Api says {{greeting}}\");\n"
+            + $"Console.WriteLine(new System.Diagnostics.StackTrace(true).ToString().TrimEnd());\n{wait}");
         TestFolders.Write(root, "Api/Properties/launchSettings.json", """
             {
               "profiles": {

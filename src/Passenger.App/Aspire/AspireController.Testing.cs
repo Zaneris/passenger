@@ -32,7 +32,7 @@ public sealed partial class AspireController
             throw new RefusedException(AspireWords.TestsAppHostRunning(hosts[0].Name));
         }
         RunConfiguration configuration = new() { Name = $"Tests: {testProject.Name}", Project = hosts[0].Path, Aspire = true };
-        AspireAppRun app = new(configuration, debug ? RunStart.Debug : RunStart.Run, Guid.NewGuid().ToString("N")) { IsTest = true };
+        AspireAppRun app = new(configuration, debug ? RunStart.Debug : RunStart.Run, Guid.NewGuid().ToString("N"), workspace) { IsTest = true };
         apps.Add(app);
         try
         {

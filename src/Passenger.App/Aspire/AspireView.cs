@@ -125,7 +125,6 @@ public sealed class AspireView : DockPanel, IDisposable
         Telemetry.PageWanted += (_, _) => this.model.ShowPage(TelemetryTab);
         Telemetry.ShownChanged += (_, _) => UpdateTelemetry();
         Console.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-        Console.Links.Folders = AppHostFolders;
 
         pages = new(StringComparer.Ordinal)
         {
@@ -341,7 +340,6 @@ public sealed class AspireView : DockPanel, IDisposable
         {
             output.LinkClicked += AppHostLinkClicked;
             output.ActionRequested += AppHostAsked;
-            output.Links.Folders = AppHostFolders;
         }
     }
 
@@ -349,7 +347,13 @@ public sealed class AspireView : DockPanel, IDisposable
 
     private void AppHostAsked(object? sender, string action) => Request(action);
 
-    private IReadOnlyList<string> AppHostFolders() => model.SelectedApp is { } app ? [Path.GetDirectoryName(app.AppHostPath)!] : [];
+    private IReadOnlyList<string> AppHostFolders() => AppHostFolder() is { } folder ? [folder] : [];
+
+    private string? AppHostFolder() => model.SelectedApp is { } app ? Path.GetDirectoryName(app.AppHostPath) : null;
+
+    /// <summary>Has the resources' console find and name the paths their programs name as every program's console does, from
+    /// the folder <paramref name="session"/> has open, the chosen AppHost's folder first (<see cref="ConsoleLinks.Follow"/>).</summary>
+    public void FollowLinks(Func<ProjectSession> session) => Console.Links.Follow(session, AppHostFolder);
 
     private void ShowPage(bool another)
     {

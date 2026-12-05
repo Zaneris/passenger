@@ -413,7 +413,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             {
                 throw new LaunchException(why);
             }
-            app = new(configuration, mode, group)
+            app = new(configuration, mode, group, workspace)
             {
                 Configured = configured,
                 ProfileTarget = profileTarget,
@@ -1589,12 +1589,15 @@ public sealed class AspireAppRun : ServiceRun
 
     public override WorkspaceModel? Workspace => Configured;
 
-    internal AspireAppRun(RunConfiguration configuration, RunStart mode, string group)
+    /// <param name="session">The folder's session, from which its console finds and names the paths its AppHost names, as
+    /// every program's console does, the AppHost's folder first (<see cref="ConsoleLinks.Follow"/>).</param>
+    internal AspireAppRun(RunConfiguration configuration, RunStart mode, string group, ProjectSession session)
     {
         Configuration = configuration;
         How = mode;
         Group = group;
         Runner = new ProcessRunner(Console, takesInput: true);
+        Console.Links.Follow(() => session, () => Path.GetDirectoryName(configuration.Project));
     }
 
     public RunConfiguration Configuration { get; }

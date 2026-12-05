@@ -90,6 +90,7 @@ public partial class MainWindow
         view.RowChosen += (_, _) => lastServiceWindow = ToolWindowIds.Aspire;
         view.Browse = BrowsePage;
         view.LinkClicked += (_, link) => GoToAspireSource(link);
+        view.FollowLinks(() => session);
         view.AttachedToVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         view.DetachedFromVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         return view;

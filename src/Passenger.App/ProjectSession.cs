@@ -740,6 +740,23 @@ public sealed class ProjectSession : IAsyncDisposable
         return [.. all.Where(p => p.OwnsConfiguration).Select(p => ConfigurationOf(p, all)).Where(c => c.SecretsIn(EditorArea.ReadText) is { } own && PathNames.Same(own, secrets))];
     }
 
+    /// <summary>Where a relative path in a program's console or the terminal is looked for: the folder of the project its
+    /// output came from (or the terminal's shell is in), the open folder, then the folder's projects'.</summary>
+    public IReadOnlyList<string> ConsoleFolders(string? project)
+    {
+        List<string> folders = [];
+        if (project is not null)
+        {
+            folders.Add(project);
+        }
+        if (Folder is not null)
+        {
+            folders.Add(Folder);
+        }
+        folders.AddRange(Projects.Select(p => p.Folder).Where(f => !folders.Contains(f)));
+        return folders;
+    }
+
     /// <summary>The name of the project a file belongs to, as Find and Problems group by it, a shared project's file by the
     /// shared project, a generator's code copied by the project it was made for; outside them all, Miscellaneous Files.</summary>
     public string ProjectNameOf(string path) => ProjectOf(path) is { } owner ? Path.GetFileNameWithoutExtension(owner.Path)

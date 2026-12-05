@@ -413,15 +413,18 @@ public sealed partial class BuildRunController
     public static string ProjectsStarted(string name, IReadOnlyList<string> debugged, IReadOnlyList<string> ran, IReadOnlyList<bool> inTerminal) =>
         Started(name, debugged, ran, inTerminal).English;
 
-    /// <summary>A part's tab greys its Rerun while the folder is not trusted, and its end is heard. Its buttons run the Run
-    /// window's own Rerun and Stop (<see cref="RerunShownAsync"/>, <see cref="StopShown"/>) on the part whose tab is shown. A
-    /// part over the Run window's own console (a Compose part's) is followed by that console's.</summary>
+    /// <summary>A part's tab greys its Rerun while the folder is not trusted, its end is heard, and its console's links are
+    /// found and named as the Run window's own console's are, a relative path looked for in its project's folder first. Its
+    /// buttons run the Run window's own Rerun and Stop (<see cref="RerunShownAsync"/>, <see cref="StopShown"/>) on the part
+    /// whose tab is shown. A part over the Run window's own console (a Compose part's) is followed by that console's.</summary>
     private void Follow(PartRun tab)
     {
         if (tab.Console == parts.Views.Run)
         {
             return;
         }
+        string? folder = tab.Project?.Project is { Length: > 0 } project ? Path.GetDirectoryName(project) : null;
+        tab.Console.Links.Follow(() => session, () => folder);
         tab.Console.RerunRefused = Untrusted();
         tab.Runner.Exited += (_, _) => RunningChanged?.Invoke(this, EventArgs.Empty);
     }
