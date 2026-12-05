@@ -30,6 +30,102 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-04
 
+- CI 47411511400's Debug relay job (macOS 26), at cc795b991: "No cargo found (CARGO_HOME, ~/.cargo)". **Outside the code
+  and Passenger's build**: GitHub's macOS 26 image installs rustup through Homebrew, its cargo on the PATH and none in
+  ~/.cargo/bin, where src/Cargo.targets looked only in a cargo home, so the relays built nowhere and every macOS test
+  shard's build carried no recorder ("No recorder built for osx-arm64"), which the recorded-calls steps then lacked;
+  Cargo.targets now takes cargo from the PATH where no cargo home holds one, and CI's package jobs add the recorder's
+  target as the release's do through tools/recorder-rust.sh (0a79b9ffb, #2491).
+- `CommandLineTests`' `The_gates_malformed_flags_and_variables_hold_as_one_table`, step "a malformed flag is said in the
+  system's language", CI 47411511400 (Windows gate shard 2), at cc795b991: "passenger: --run startet eine
+  Ausf�hrungskonfiguration …". **The IDE**: Windows gives a program of no console, as Passenger.exe is, its ANSI code
+  page for standard output and error, so German's ü and „“ went out as Windows-1252's bytes to a reader of UTF-8;
+  Passenger now writes them in UTF-8 and the test reads UTF-8 whatever its own console's code page (6999d74f8, #2495).
+- `AboutMacOSRulesTests`, CI 47411511400 (Linux gate shard 2's and Windows gate shard 2's report lanes), at cc795b991:
+  "DatabaseTests reaches macOS's own behaviour … McpUnityTests reaches macOS's own behaviour". **The test**:
+  DatabaseTests chose the zoom's command key itself, now through the rig's Ui.Command, and McpUnityTests holds where the
+  engines' plugins find the person's state on macOS, now marked [AboutMacOS] (50b95ed80, #2586).
+- `SameOnEverySystemRulesTests`, CI 47411511400 (Linux report shard 3, Windows report shard 3), at cc795b991:
+  "DebuggerRulesTests runs the debugger: … Passenger.Dap.DebuggerWords::get_RawViewRow". **The test**: the rule took a
+  words resource in Passenger.Dap for the debugger itself; reading a words resource now counts as words, the same on
+  every system (50b95ed80).
+- `ActionWorkRulesTests`, CI 47411511400 (Linux report shard 2), at cc795b991: "app.editor.pasteFromHistory: opens a
+  popup … after an await, holding no work from its first moment". **The IDE**: Paste from History read the clipboard
+  before its popup holding no work, so an agent's ide_action answered before the popup; it now holds its work from its
+  first moment (50b95ed80, #2433).
+- `CodeClonesRulesTests`, CI 47411511400 (Linux gate shard 1's report lane), at cc795b991: "4 runs of statements are
+  written again elsewhere". **The IDE's code**: Vim's count after an operator and after a forced motion, and the library
+  caret lookup of Go to Declaration and Find Usages in a library's code, were each written twice, now one method each
+  (Vim.CountAt, LibraryCode.CaretAsync); the Database window's action lines and a table tab's buttons, alike only in
+  shape, say why they stay apart (50b95ed80, #2526, #2529, #2620).
+- `PackageSourcesTests`' flow (Linux gate shard 2's report lane, Windows report shard 2) and `UiRulesTests`'
+  `A_greyed_button_or_check_box_shows_its_tooltip_under_the_pointer` (Linux report shard 3), CI 47411511400, at
+  cc795b991: "Sequence contains no matching element". **The test**: both looked for the NuGet window's Sources tab among
+  the strip's own children, which hold none since a tool window's header lays its tabs in a row of its own (d0f6ee081);
+  each finds it by its key (85633db4c, #2610).
+- `RecentlyUsedListTests`, CI 47411511400 (Linux report shard 1), at cc795b991: "The recently used list holds … where
+  KDE was to find … the text editor's file kept". **The test**: its text editor's bookmark was dated 2026-11-01, which
+  aged past the 30 days the desktop keeps one, so Passenger dropped it as GLib does; it is now stamped a day before the
+  run (85633db4c).
+- `VimModeTests`' row "an insert session is one step of undo …" (Linux gate shard 2's report lane, Windows gate shard
+  2's report lane) and `ExplorerOpenedFileTests`' step 4 (Linux report shard 3, Windows gate shard 1's report lane), CI
+  47411511400, at cc795b991: "Waited 180 s for the window's undo left …" and "Waited 180 s for the error undone
+  unmarked". **The test**: each pressed Cmd+Z ("meta Z"), which off macOS undoes nothing; each presses the keymap's own
+  Undo (72798d6e2, #2620).
+- `AccessibilityTests`' step 4 (Linux gate shard 1's report lane, Windows gate shard 2's report lane), CI 47411511400,
+  at cc795b991: "Settings' check box goes unnamed, among: ". **The test**: it looked for Show main menu as a menu bar on
+  the page Settings opens on, where it stands on the Layout page since Settings split its pages (586233fda); it shows
+  that page first (72798d6e2, #2376).
+- `SettingsTests`' step 7, CI 47411511400 (Linux gate shard 1's report lane), at cc795b991: "The Language row offers […
+  Hindi, … Punjabi, … Simplified Chinese]". **The test**: on a Linux without Chinese, Devanagari or Gurmukhi fonts
+  Settings lists those languages in the language in force rather than as boxes, as it should; the test now expects that
+  wherever no installed face draws a language (72798d6e2, #2637).
+- `SmallestWindowTests`' step 9 (Linux gate shard 1's report lane, Windows gate shard 1's report lane), CI 47411511400,
+  at cc795b991: "A click on WrappingWords lands on ScrollContentPresenter … of TreeList DatabaseTree". **The test**: at
+  the smallest window in the pseudo-locale DB Deck's empty words run past their room and are cut below, so their middle
+  lay in the cut part over the tree; the pointer now rests on their first line (72798d6e2).
+- `BlazorWebAssemblyTests`' step 1 (Linux gate shard 1's report lane, Windows gate shard 2's report lane), CI
+  47411511400, at cc795b991: "Debug's state did not say what it cannot debug: Wasm: http: running, its calls recorded
+  without stopping it; …". **The test**: every debugged program records by default where the build carries the recorder,
+  which Linux's and Windows' did; the summary is taken as running, recorded or not (f9d9f75be, #2084).
+- `SelfDebuggingTests`, CI 47411511400 (Linux gate shard 1's report lane, Windows gate shard 1's report lane), at
+  cc795b991: "Expected: ""Nothing is being debugged"" Actual: "Nothing is being debugged"". **The test**: the refusal it
+  reads at the stop has been Words since 7e6591b6d, which the debugger shows by their ToString, unquoted (f9d9f75be).
+- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+  47411511400 (macOS report shard 2), at cc795b991: "The card's link … opened /private/var/…/Program.cs at line 4, where
+  the frame names /var/…/Program.cs". **The test**: it compared the canonical path the window opens with its own path
+  through TMPDIR's /var link; both are now canonical (f9d9f75be).
+- `DebuggerTests`' `Stepping_goes_where_it_is_asked_…` step 5 and `A_breakpoint_stops_at_its_statement_…` step 5, CI
+  47411511400 (macOS report shard 2), at cc795b991: "Waited 180 s for the card's first action to step back …" and
+  "Waited 180 s for the Timeline's live stop …". **Passenger's build on the runner**: the macOS shards' build carried no
+  recorder, cargo unfound (see the Debug relay's line), so nothing was recorded (0a79b9ffb).
+- `LinkedDotnetTests`' `Add_clr_exception_breakpoints_offers_…`, CI 47411511400 (Linux gate shard 2's report lane, macOS
+  report shard 2), at cc795b991: "app_type failed: … TextBox is not shown". **The test**: the Breakpoints window's +
+  opens a menu of the kinds it adds since 02fa217bf, so typing into the exceptions' search found it closed; the test
+  chooses .NET Exception Breakpoints… from it (f9d9f75be, #2164).
+- `ContainersTests`' step 5, CI 47411511400 (Linux report shard 3), at cc795b991: "No memory snapshot: The container
+  tools answer in …". **The test**: its stand-in tools sent the heap's wire at version 1, refused for that since the
+  wire moved to 2 and 3 (0ecb9b4b1, 6aa21c862); they now send version 3 (cee57216a, #2494).
+- `SideDockTests`' step 5, CI 47411511400 (Linux gate shard 2's report lane), at cc795b991: "Sequence contains no
+  matching element". **The test**: the Debug window shows no panes while nothing is debugged (#2636), so its row found
+  none to check; the Aspire window's frame stands for a second (346f1106f).
+- `ExplorerLongListTests`' step 1, CI 47411511400 (Linux gate shard 1's report lane), at cc795b991: "dragging the
+  scrollbar's thumb … keeps it under the pointer". **The IDE**, fixed since: the thumb stood on the whole pixel while
+  the drag moved by the pointer's own distance (a23b8325a, #2640).
+- `GodotSceneTests`, `GodotProjectAboveTests`, `GdUnit4Tests` and `GDScriptParameterInfoTests` on Windows too (report
+  shards 1 to 3), CI 47411511400, at cc795b991: the same messages as on Linux, the same causes and fixes as their lines
+  below (94d204e3d, 77dca7352, 1c920e9f1).
+- `BindingValuesTests`' step 1 (Linux report shard 1, Windows gate shard 1's report lane), CI 47411511400, at cc795b991:
+  "Not found: "DataContext = {BindingValuesApp.MainViewModel}\n→ T…"". **The IDE**: since a value's text names its type
+  by its short name (142ac81dd), the binding card's line of an object with nothing else to show no longer knew the text
+  for its type alone and wrote both, "DataContext = {BindingValuesApp.MainViewModel} {MainViewModel}"; it now writes the
+  type once, short, as Variables does, and the test expects "{MainViewModel}" (3753c55d7).
+- `DiffCardTests`' step 2, CI 47411511400 (macOS gate shard 2's report lane, Windows report shard 1, Linux report shard
+  3), at cc795b991: "Waited 180 s for a click with Go to Declaration's gesture on Price in the diff to land at its
+  declaration on Shop.cs's line 4, where Shop.cs is shown, its caret on line 6". **The IDE**: Go to Declaration from a
+  diff's tab jumped to the file, which hides the tab and the text its side showed, and only then checked that the file
+  shown was the side's own, which it then never was, so the action ran in the diff's tab and said "No file is open"; the
+  side's text is taken before the jump (bfd18afdf, #1941).
 - `GodotSceneTests`' `Renames_and_moves_follow_through_every_godot_file`, step 4, and `GodotProjectAboveTests`'
   `A_project_above_its_godot_folder_follows_a_moved_scene`, CI 47411511400 (Linux report lane, in gate shard 1's job), at
   cc795b991: "Waited 180 s for the Explorer to show player.tscn: …/Spinner.csproj, , …/actors, …/Hud.cs, …/Main.cs".
