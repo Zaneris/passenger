@@ -7,12 +7,12 @@ using Passenger.Editor;
 namespace Passenger.App.Vcs;
 
 /// <summary>The gutter's annotations column at its left edge (Git blame): each line's commit muted, on a ground of its own
-/// with a rule after it, as wide as the longest; none while the file shows none. Read from the file shown as it changes
-/// them. A click on a line is <see cref="Pressed"/>'s.</summary>
+/// with a rule after it, as wide as the longest (<see cref="BlameLabels.Longest"/>); none while the file shows none. Read
+/// from the file shown as it changes them, a row's label as it is drawn. A click on a line is <see cref="Pressed"/>'s.</summary>
 public sealed class BlameColumn : IGutterColumn
 {
     private readonly FollowedDocument file;
-    private IReadOnlyList<string?> measured = [];
+    private BlameLabels measured = BlameLabels.None;
     private int longest;
 
     public BlameColumn() => file = FollowedDocument.OfProperties(OnFileChanged);
@@ -23,7 +23,7 @@ public sealed class BlameColumn : IGutterColumn
     public event EventHandler<int>? Pressed;
 
     /// <summary>Text per line, null for a line with none; empty for no column.</summary>
-    public IReadOnlyList<string?> Labels => file.Document?.GutterAnnotations ?? [];
+    public BlameLabels Labels => file.Document?.GutterAnnotations ?? BlameLabels.None;
 
     /// <summary>Shows a file's annotations, followed as it changes them; none for no file.</summary>
     public void Show(OpenDocument? document)
@@ -42,14 +42,14 @@ public sealed class BlameColumn : IGutterColumn
         }
     }
 
-    /// <summary>Finds the longest label once for each list, and has the editor draw them.</summary>
+    /// <summary>Takes the longest label of the annotations shown, and has the editor draw them.</summary>
     private void Measure()
     {
-        IReadOnlyList<string?> labels = Labels;
+        BlameLabels labels = Labels;
         if (!ReferenceEquals(labels, measured))
         {
             measured = labels;
-            longest = labels.Count == 0 ? 0 : labels.Max(l => l?.Length ?? 0);
+            longest = labels.Count == 0 ? 0 : labels.Longest;
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -63,9 +63,10 @@ public sealed class BlameColumn : IGutterColumn
             return;
         }
         frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), new Rect(frame.Left, 0, frame.Width - 6, frame.Height));
+        BlameLabels labels = Labels;
         foreach (GutterLine shown in frame.Lines)
         {
-            if (shown.Line >= Labels.Count || Labels[shown.Line] is not { Length: > 0 } label)
+            if (shown.Line >= labels.Count || labels[shown.Line] is not { Length: > 0 } label)
             {
                 continue;
             }

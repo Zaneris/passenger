@@ -896,7 +896,7 @@ public sealed class VcsController : IDisposable
     {
         tracked.Annotated = false;
         tracked.Reblame.Stop();
-        document.GutterAnnotations = [];
+        document.GutterAnnotations = BlameLabels.None;
         if (!tracked.Wanted)
         {
             tracked.Blame = null;
@@ -944,12 +944,12 @@ public sealed class VcsController : IDisposable
         return true;
     }
 
-    /// <summary>An annotated file's labels from its blame carried to its text as it stands.</summary>
+    /// <summary>An annotated file's labels from its blame carried to its text as it stands, read as its rows are drawn.</summary>
     private void Relabel(OpenDocument document)
     {
-        if (documents.TryGetValue(document, out Tracked? tracked) && tracked.Annotated && BlameOf(document) is { } lines)
+        if (documents.TryGetValue(document, out Tracked? tracked) && tracked.Annotated && tracked.Blame?.Labels(document.Text.Snapshot, Label) is { } labels)
         {
-            document.GutterAnnotations = Labels(lines);
+            document.GutterAnnotations = labels;
         }
     }
 
@@ -963,20 +963,11 @@ public sealed class VcsController : IDisposable
         return BackgroundWork.Run(() => FileText.Encoded(text.ToString(), encoding, bom, cr));
     }
 
-    /// <summary>Each commit's block named at its first line; a change not committed yet says so.</summary>
-    private static List<string?> Labels(IReadOnlyList<BlameLine> lines)
-    {
-        List<string?> labels = new(lines.Count);
-        BlameLine? above = null;
-        foreach (BlameLine line in lines)
-        {
-            labels.Add(above is not null && above.Hash == line.Hash ? null
-                : line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
-                : VcsWords.NotCommittedYet.Shown);
-            above = line;
-        }
-        return labels;
-    }
+    /// <summary>A commit's label, at the first line of each of its blocks: its day and author; a change not committed yet
+    /// says so.</summary>
+    private static string Label(BlameLine line) =>
+        line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
+        : VcsWords.NotCommittedYet.Shown;
 
     /// <summary>Why the last commit cannot be amended now: git amends none while a merge or a cherry-pick is under way, until
     /// it is committed or aborted; null where it can be.</summary>
