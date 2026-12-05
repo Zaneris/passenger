@@ -857,9 +857,9 @@ public static class TextEditing
     }
 
     /// <summary>Paste: whole lines from a line copy go in above each caret's line (above the line a fold hides it behind,
-    /// <paramref name="folded"/>); text with one line per caret is dealt out one line each; anything else goes in at every
-    /// caret. Given the document's <paramref name="indent"/>, a block's lines are indented with it, a level of the block's
-    /// own for each of its.</summary>
+    /// <paramref name="folded"/>), one to each caret's line where there are as many as those lines; text with one line per
+    /// caret is dealt out one line each; anything else goes in at every caret. Given the document's <paramref name="indent"/>,
+    /// a block's lines are indented with it, a level of the block's own for each of its.</summary>
     public static EditPlan Paste(TextSnapshot text, SelectionSet selections, string clipboard, bool wholeLines, string eol, IndentOptions? indent = null,
         IReadOnlyList<(int First, int Last)>? folded = null)
     {
@@ -884,11 +884,11 @@ public static class TextEditing
         }
         if (wholeLines && selections.Items.All(s => s.IsEmpty))
         {
-            List<TextEdit> edits = selections.Items
-                .Select(s => text.GetLineStart(ShownLine(text.GetLineFromOffset(s.Caret), folded).First))
-                .Distinct()
-                .Select(start => new TextEdit(start, 0, normalized))
-                .ToList();
+            List<int> starts = [.. selections.Items.Select(s => text.GetLineStart(ShownLine(text.GetLineFromOffset(s.Caret), folded).First)).Distinct()];
+            // A copy of those carets' lines, one each, gives each caret's line its own back.
+            string[] lines = normalized.Split(eol);
+            bool dealt = starts.Count > 1 && lines.Length == starts.Count + 1 && lines[^1].Length == 0;
+            List<TextEdit> edits = [.. starts.Select((start, i) => new TextEdit(start, 0, dealt ? lines[i] + eol : normalized))];
             return Mapped(edits, selections, EditKind.Other);
         }
         return Insert(text, selections, normalized, EditKind.Other);

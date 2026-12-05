@@ -425,6 +425,7 @@ public class EditingTests
         ("|\r\n|", "a\nb", false, "a|\r\nb|"),
         ("x|y", "1\r2", false, "x1\n2|y"),
         ("one\nt|wo", "new\n", true, "one\nnew\nt|wo"),
+        ("a|\r\nb|", "a\nb\n", true, "a\r\na|\r\nb\r\nb|"),
         ("|a|b", "z", false, "z|az|b"),
     ], row =>
     {
