@@ -29,7 +29,10 @@ public sealed partial class DatabaseTests
     public void The_database_window_finds_explores_and_opens_a_folders_databases()
     {
         string folder = TestFolders.Create("database");
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        // Run in Development with a UserSecretsId this machine keeps no secrets for, as a clone on a new machine is.
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console($"<UserSecretsId>{Guid.NewGuid():N}</UserSecretsId>"));
+        TestFolders.Write(folder, "Properties/launchSettings.json",
+            """{"profiles":{"Shop":{"commandName":"Project","environmentVariables":{"DOTNET_ENVIRONMENT":"Development"}}}}""");
         TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
         TestFolders.Write(folder, "seed.sql", "update Products set Note = 'seeded' where Id = 7;\r\nselect Note from Products where Id = 7 and Name is not null;\r\n");
         TestFolders.Write(folder, ".editorconfig", "[*.sql]\nindent_size = 2\n");
@@ -55,7 +58,7 @@ public sealed partial class DatabaseTests
         MainWindow window = Open(folder, settings);
         try
         {
-            Flow.Step("the folder's connections are found and none is opened, nor a missing SQLite file made", () =>
+            Flow.Step("the folder's connections are found, its user secrets kept nowhere yet, and none is opened, nor a missing SQLite file made", () =>
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);

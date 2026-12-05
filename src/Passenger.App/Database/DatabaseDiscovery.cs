@@ -149,25 +149,33 @@ internal static class DatabaseDiscovery
                 readFrom?[name] = [read];
             }
         }
+        // A project's id names its secrets whether or not this machine keeps any for it yet (a clone, a template's id).
         if (environment == "Development" && UserSecrets.FileOf(UserSecrets.Of(project.Path, project.Property(CarriedProperties.UserSecretsId),
-                file => FileText.Load(file)?.Text)) is { } secrets && FileText.Load(secrets) is { } text)
+                file => FileText.Load(file)?.Text)) is { } secrets && Editors.EditorArea.ReadText(secrets) is { } text)
         {
             string read = PathNames.Canonical(secrets);
-            using JsonDocument json = JsonDocument.Parse(text.Text, LenientJson.Document);
-            foreach (JsonProperty property in JsonMembers.Properties(json.RootElement, "ConnectionStrings"))
+            try
             {
-                if (property.Value.ValueKind == JsonValueKind.String)
+                using JsonDocument json = JsonDocument.Parse(text, LenientJson.Document);
+                foreach (JsonProperty property in JsonMembers.Properties(json.RootElement, "ConnectionStrings"))
                 {
-                    values[property.Name] = property.Value.GetString()!;
-                    readFrom?[property.Name] = [read];
+                    if (property.Value.ValueKind == JsonValueKind.String)
+                    {
+                        values[property.Name] = property.Value.GetString()!;
+                        readFrom?[property.Name] = [read];
+                    }
+                }
+                foreach (JsonProperty property in json.RootElement.EnumerateObject())
+                {
+                    if (property.Value.ValueKind == JsonValueKind.String)
+                    {
+                        Take(values, property.Name, property.Value.GetString()!, readFrom, [read]);
+                    }
                 }
             }
-            foreach (JsonProperty property in json.RootElement.EnumerateObject())
+            catch (JsonException)
             {
-                if (property.Value.ValueKind == JsonValueKind.String)
-                {
-                    Take(values, property.Name, property.Value.GetString()!, readFrom, [read]);
-                }
+                // Secrets that read as no JSON give nothing, as settings that read as none do, and the settings' still stand.
             }
         }
         return values;
