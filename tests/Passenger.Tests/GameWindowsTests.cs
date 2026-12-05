@@ -12,10 +12,10 @@ namespace Passenger.Tests;
 /// (transient for it under X11) and held over the place, takes a key, and follows the place as it grows. The host is a
 /// native window the test makes, as a headless window has no handle; Windows, or Linux with an X11 session (DISPLAY), and a
 /// Godot 4.4 or newer are needed, or the test skips saying why, as it does in Godot's words where none of Godot's renderers
-/// starts; stopped as a debugger's stop holds it, its last picture is read from the screen and, its window let go of, the
-/// host is in front of it and its moves wait for none of it. Godot runs with a window, on its Compatibility renderer, so
-/// run alone, and never on the Mac. Past its one wait for Godot's version it runs on one thread, the host's, whose messages
-/// it handles as it waits.</summary>
+/// starts; stopped as a debugger's stop holds it, its last picture is read from its window under a window standing over
+/// it and, its window let go of, the host is in front of it and its moves wait for none of it. Godot runs with a window, on
+/// its Compatibility renderer, so run alone, and never on the Mac. Past its one wait for Godot's version it runs on one
+/// thread, the host's, whose messages it handles as it waits.</summary>
 [Collection(Alone.Name)]
 public sealed partial class GameWindowsTests
 {
@@ -86,22 +86,28 @@ public sealed partial class GameWindowsTests
             host.Press(window);
             Assert.True(Waiting.Until(() => host.Pump() && Told("TEST: key A"), TimeSpan.FromSeconds(30)), $"The game took no key A (Godot said: {Said()})");
 
-            windows.Hold(window, place.WithWidth(800).WithHeight(450), shown: true);
+            PixelRect grown = place.WithWidth(800).WithHeight(450);
+            windows.Hold(window, grown, shown: true);
             Assert.True(Waiting.Until(() => host.Pump() && Told("TEST: size 800x450"), TimeSpan.FromSeconds(30)),
                 $"The game's window did not follow the pane's place as it grew to 800x450: it is {windows.PlaceOf(window)} (Godot said: {Said()})");
 
             // Stopped as a debugger's stop holds it, its window let go of as the Game window lets it go: the host waits for none of it.
             OwnProcess stopped = OwnProcess.Of(game);
             stopped.Suspend("the game, as a debugger's stop holds it");
-            string over = host.InFrontOver(window, place);
-            GamePicture? last = windows.Picture(place);
+            GamePicture? last;
+            string over;
+            using (host.Cover())
+            {
+                over = host.InFrontOver(window, grown);
+                last = windows.Picture(window, grown);
+            }
             windows.Disown(window);
             if (OperatingSystem.IsWindows())
             {
-                // The game's clear colour, green, read from the screen at the middle of its place.
+                // The game's clear colour, green, read from its window at its middle, whatever stands over it.
                 byte[]? middle = last is { } p ? p.Bgra.AsSpan(((p.Height / 2 * p.Width) + (p.Width / 2)) * 4, 3).ToArray() : null;
-                Assert.True(last is not null && last.Width == place.Width && last.Height == place.Height && middle is [var blue, var green, var red] && green > red + 60 && green > blue + 30,
-                    $"The stopped game's last picture was not read from the screen at its place, so the Game window would show nothing of it: {(middle is null ? "none read" : $"its middle is {Convert.ToHexString(middle)} (blue, green, red)")}, the windows shown in front of the game's over its place {over}");
+                Assert.True(last is not null && last.Width == grown.Width && last.Height == grown.Height && middle is [var blue, var green, var red] && green > red + 60 && green > blue + 30,
+                    $"The stopped game's last picture was not read from its window, so the Game window would show nothing of it, or what stood over it: {(middle is null ? "none read" : $"{last!.Width}x{last.Height} where its window is {grown.Width}x{grown.Height}, its middle {Convert.ToHexString(middle)} (blue, green, red)")}, the windows shown in front of the game's over its place {over}");
                 Assert.False(host.Behind(window), "The stopped game's window, let go of, still stood in front of the host, hiding what the Game window shows of it");
             }
             bool freed = false;
@@ -191,6 +197,10 @@ public sealed partial class GameWindowsTests
         /// <summary>The windows shown in front of a game's that stand over a place of the screen, by class, title and place.</summary>
         public virtual string InFrontOver(nint game, PixelRect place) => "none known";
 
+        /// <summary>A window of the test's own over the host and the game's place, in front of every other and drawn, until
+        /// disposed, as another program's may stand over Passenger's; none under X11, where no game's picture is read.</summary>
+        public virtual IDisposable? Cover() => null;
+
         public abstract void Dispose();
     }
 
@@ -199,6 +209,9 @@ public sealed partial class GameWindowsTests
         private const string User32 = "user32.dll";
         private const uint Overlapped = 0x00CF0000;
         private const uint Visible = 0x10000000;
+        private const uint Popup = 0x80000000;
+        private const uint Topmost = 0x8;
+        private const uint NoActivate = 0x08000000;
         private const uint KeyDown = 0x100;
         private const uint KeyUp = 0x101;
         private const nint KeyA = 0x41;
@@ -270,7 +283,21 @@ public sealed partial class GameWindowsTests
             return over.Count == 0 ? "none" : string.Join("; ", over);
         }
 
+        public override IDisposable Cover()
+        {
+            nint cover = CreateWindowExW(Topmost | NoActivate, "STATIC", "Over the game", Popup | Visible, 0, 0, 1600, 1100, 0, 0, 0, 0);
+            Assert.True(cover != 0, $"The window over the game's place could not be made: {Marshal.GetLastPInvokeError()}");
+            Pump();
+            DwmFlush();
+            return new Covering(cover);
+        }
+
         public override void Dispose() => DestroyWindow(window);
+
+        private sealed class Covering(nint cover) : IDisposable
+        {
+            public void Dispose() => DestroyWindow(cover);
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Message
@@ -321,6 +348,9 @@ public sealed partial class GameWindowsTests
 
         [LibraryImport(User32)]
         private static unsafe partial int GetWindowTextW(nint window, char* title, int length);
+
+        [LibraryImport("dwmapi.dll")]
+        private static partial int DwmFlush();
     }
 
     private sealed unsafe partial class X11Host : Host

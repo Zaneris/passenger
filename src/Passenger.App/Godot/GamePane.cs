@@ -278,7 +278,7 @@ public sealed partial class GamePane : Border, IOwnKeys
 
     /// <summary>A program the debugger debugs stopped: where it is the game held here, every thread of it held by .NET's
     /// debugger, its window is let go of until it runs on, so the main window's moves among the windows (called in front at
-    /// the stop, a click on it) wait for no answer from it, the pane showing its last picture, read from the screen, under a
+    /// the stop, a click on it) wait for no answer from it, the pane showing its last picture, read from its window, under a
     /// banner saying it is stopped. Told before anything at the stop moves the main window.</summary>
     public void DebuggerStopped(Debugging.DebugSession session)
     {
@@ -297,8 +297,8 @@ public sealed partial class GamePane : Border, IOwnKeys
         }
         else
         {
-            // Read from the screen before the window is let go of, while it still shows over the pane's place.
-            GamePicture? last = shown && held is { } place ? windows.Picture(place) : null;
+            // Read before the window is let go of, while it still shows over the pane's place, where the screen is read.
+            GamePicture? last = shown && held is { } place ? windows.Picture(window, place) : null;
             windows.Disown(window);
             ShowStopped(stopped.Name, last);
         }

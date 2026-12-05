@@ -97,9 +97,10 @@ public abstract partial class GameWindows : IDisposable
     {
     }
 
-    /// <summary>What the screen shows on a place of it, in its pixels, read from the screen alone, never asked of the window
-    /// there (a stopped game's answers nothing): the game's last picture as it stops. Null where the screen cannot be read so.</summary>
-    public virtual GamePicture? Picture(PixelRect place) => null;
+    /// <summary>A game's window's last picture as it stops, never asked of its game (a stopped game answers nothing): its own,
+    /// as the system composes it, whatever stands over it, else what the screen shows on its place, in the screen's pixels.
+    /// Null where neither can be read so.</summary>
+    public virtual GamePicture? Picture(nint window, PixelRect place) => null;
 
     /// <summary>A game's window let go of while its game was stopped (<see cref="Disown"/>) taken back once the game runs on:
     /// once its window answers, owned by the host again, its input kept apart from the host's, and in front of the host,
@@ -122,6 +123,7 @@ public abstract partial class GameWindows : IDisposable
 
     /// <summary>A game's window over Passenger's on Windows: a popup owned by the host's window, its input queue its own. Every
     /// place it reads or sets is in the screen's own pixels, as Godot's are (<see cref="Physical"/>).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private sealed partial class Win32(nint host) : GameWindows(host)
     {
         /// <summary>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.</summary>
@@ -138,6 +140,9 @@ public abstract partial class GameWindows : IDisposable
 
         /// <summary>SMTO_ABORTIFHUNG: no wait for a window Windows already counts as not responding.</summary>
         private const uint AbortIfHung = 0x2;
+
+        /// <summary>Longest a window's own picture is waited for from the compositor, which gives one at its next frame.</summary>
+        private static readonly TimeSpan OwnPicture = TimeSpan.FromMilliseconds(500);
 
         /// <summary>SRCCOPY with CAPTUREBLT: the screen's pixels as shown, windows layered over them included.</summary>
         private const uint CopyFromScreen = 0x00CC0020 | 0x40000000;
@@ -245,7 +250,10 @@ public abstract partial class GameWindows : IDisposable
             return false;
         }
 
-        public override unsafe GamePicture? Picture(PixelRect place)
+        public override GamePicture? Picture(nint window, PixelRect place) => WindowPictures.Of(window, OwnPicture) ?? Screen(place);
+
+        /// <summary>What the screen shows on a place of it, in its pixels, windows over the game's included.</summary>
+        private static unsafe GamePicture? Screen(PixelRect place)
         {
             if (place.Width <= 0 || place.Height <= 0)
             {
