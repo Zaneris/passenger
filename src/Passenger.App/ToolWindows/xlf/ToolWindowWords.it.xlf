@@ -1305,6 +1305,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ancora nessun commit</target>
         <note>The Git log's words over a repository with no commit.</note>
       </trans-unit>
+      <trans-unit id="ChooseCommitToSee">
+        <source>Choose a commit to see its files and message</source>
+        <target state="translated" state-qualifier="leveraged-mt">Scegliere un commit per vederne i file e il messaggio</target>
+        <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
+      </trans-unit>
       <trans-unit id="NoCommitChangedLines">
         <source>No commit changed these lines of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun commit ha modificato queste righe di {file}</target>

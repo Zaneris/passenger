@@ -13,12 +13,12 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>The Git window's Log: every branch's commits newest first beside the graph that joins them, each with its
 /// branches and tags, author and date, narrowed by text or hash; the chosen commit's files and its message beside the
-/// list. A double-click on a file shows what the commit did to it. Given a <see cref="HistoryScope"/> it is a Show
-/// History tab: the commits from HEAD that changed a file (under each name it had), a folder or some lines, each listing
-/// what it did there; for a file or lines, a double-click or Enter on a commit shows what it did to the file. The Log has
-/// the branches panel at its left, a branch chosen there filtering it to that branch's commits (its Branch filter,
-/// cleared by its x); given a <see cref="LogRange"/> it lists the commits of one branch another lacks (Compare with
-/// Current).</summary>
+/// list, HEAD's commit chosen as it opens. A double-click on a file shows what the commit did to it. Given a
+/// <see cref="HistoryScope"/> it is a Show History tab: the commits from HEAD that changed a file (under each name it had),
+/// a folder or some lines, each listing what it did there; for a file or lines, a double-click or Enter on a commit shows
+/// what it did to the file. The Log has the branches panel at its left, a branch chosen there filtering it to that
+/// branch's commits (its Branch filter, cleared by its x); given a <see cref="LogRange"/> it lists the commits of one
+/// branch another lacks (Compare with Current).</summary>
 public sealed class GitLogView : DockPanel, IOwnKeys
 {
     private const double LaneWidth = 12;
@@ -31,6 +31,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private readonly TextBox details;
     private readonly TextBox filter;
     private readonly EmptyState placeholder;
+
+    /// <summary>The chosen commit's files and message, and what stands in their place while no commit is chosen.</summary>
+    private readonly Grid chosen;
+    private readonly EmptyState noCommit = new(ToolWindowWords.ChooseCommitToSee) { IsVisible = false };
+
+    /// <summary>The commit HEAD named as the Log last chose it, which it chooses again where HEAD moves while the person has
+    /// chosen no other (<see cref="ChooseHead"/>).</summary>
+    private string? chosenHead;
     private readonly FilterChip branchFilter;
     private readonly EventHandler onHistoryChanged;
     private readonly EventHandler onSignatures;
@@ -138,13 +146,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         Border top = ToolBars.Top(ToolBars.Flow(filter, branchFilter, refresh));
         ListFilter.Over(filter, list);
 
-        Grid right = new() { RowDefinitions = new RowDefinitions("*,1,*") };
+        chosen = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         HairlineDivider between = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
         Grid.SetRow(details, 2);
-        right.Children.Add(files.List);
-        right.Children.Add(between);
-        right.Children.Add(details);
-        PaneSplit split = new(new Panel { Children = { list, placeholder } }, right, "3*,1,2*");
+        chosen.Children.Add(files.List);
+        chosen.Children.Add(between);
+        chosen.Children.Add(details);
+        PaneSplit split = new(new Panel { Children = { list, placeholder } }, new Panel { Children = { chosen, noCommit } }, "3*,1,2*");
         if (scope is null && range is null)
         {
             Branches = new BranchesPanel(vcs);
@@ -378,6 +386,38 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             list.SelectedIndex = 0;
         }
+        ChooseHead();
+        SayWhyNoCommit();
+    }
+
+    /// <summary>The Log chooses the commit HEAD names (the current branch's tip, or where a detached HEAD stands) as it is
+    /// first read, so its files and message show where the working tree stands, and again as HEAD moves (a commit, a
+    /// checkout) while the person has chosen no other commit; a commit the person chose stays chosen.</summary>
+    private void ChooseHead()
+    {
+        if (Scope is not null || Range is not null || (Selected is { } now && now.Hash != chosenHead))
+        {
+            return;
+        }
+        string? head = Branches?.Branches.FirstOrDefault(b => b.IsCurrent)?.Hash ?? all.FirstOrDefault(r => r.Commit.Refs.Contains("HEAD"))?.Commit.Hash;
+        if (rows.FirstOrDefault(r => r.Commit.Hash == head) is not { } row)
+        {
+            return;
+        }
+        bool moved = head != chosenHead;
+        chosenHead = head;
+        list.SelectedIndex = IndexOf(rows, row);
+        if (moved)
+        {
+            list.ScrollIntoView(list.SelectedIndex);
+        }
+    }
+
+    /// <summary>Says a commit is to be chosen, in place of its files and message, while none is and there are commits.</summary>
+    private void SayWhyNoCommit()
+    {
+        noCommit.IsVisible = Selected is null && rows.Count > 0;
+        chosen.IsVisible = !noCommit.IsVisible;
     }
 
     /// <summary>Gives the commits the keys on the chosen one, the first chosen where none is, as a click on it does.</summary>
@@ -433,6 +473,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private async Task ShowCommitAsync()
     {
         int reading = ++showing;
+        SayWhyNoCommit();
         if (Selected is not { } commit || vcs.Repository is not { } repository)
         {
             files.Files.Clear();

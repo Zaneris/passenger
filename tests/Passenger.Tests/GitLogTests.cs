@@ -183,6 +183,15 @@ public sealed class GitLogTests : IDisposable
         GitLogView log = window.GitLog;
         Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Merge side"), "the log with the merge");
         CommitInfo merge = log.Rows.First(r => r.Commit.Subject == "Merge side").Commit;
+        // HEAD's commit chosen as the log opens, its message shown; the commit chosen filtered away, the pane says why it is empty.
+        string Said() => string.Join(" | ", log.GetVisualDescendants().OfType<EmptyState>().Where(e => e.IsEffectivelyVisible).Select(e => e.Text));
+        Ui.Landed(() => log.Selected?.Hash == merge.Hash && log.Details.Contains("Merge side", StringComparison.Ordinal) && Said().Length == 0,
+            $"HEAD's commit, the merge, chosen as the log opened with its message shown, where {log.Selected?.Subject ?? "no commit"} is chosen and the log says [{Said()}]");
+        log.FilterText = log.Rows.First(r => r.Commit.Subject == "Side").Commit.Hash[..7];
+        Ui.Landed(() => log.Rows.Count == 1 && log.Selected is null && Said() == ToolWindowWords.ChooseCommitToSee.Shown,
+            $"the log narrowed to the side branch's commit, which leaves no commit chosen, saying a commit is to be chosen, where it says [{Said()}]");
+        log.FilterText = string.Empty;
+        Ui.Settle();
         log.Select(merge);
         Ui.Landed(() => log.Details.Contains("Merge side", StringComparison.Ordinal), "the merge commit's details");
         string listed = string.Join(", ", log.Files.Select(f => $"{f.Name} ({f.Kind})").Order(StringComparer.Ordinal));

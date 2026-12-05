@@ -1052,6 +1052,10 @@
     <value>No commits yet</value>
     <comment>The Git log's words over a repository with no commit.</comment>
   </data>
+  <data name="ChooseCommitToSee" xml:space="preserve">
+    <value>Choose a commit to see its files and message</value>
+    <comment>The Git window's place for a commit's changed files and message while no commit is chosen.</comment>
+  </data>
   <data name="NoCommitChangedLines" xml:space="preserve">
     <value>No commit changed these lines of {file}</value>
     <comment>The history of chosen lines' words while no commit changed them.</comment>

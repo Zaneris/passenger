@@ -1305,6 +1305,11 @@
         <target state="translated" state-qualifier="leveraged-mt">अभी तक कोई कमिट नहीं</target>
         <note>The Git log's words over a repository with no commit.</note>
       </trans-unit>
+      <trans-unit id="ChooseCommitToSee">
+        <source>Choose a commit to see its files and message</source>
+        <target state="translated" state-qualifier="leveraged-mt">उसकी फ़ाइलें और संदेश देखने के लिए कोई कमिट चुनें</target>
+        <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
+      </trans-unit>
       <trans-unit id="NoCommitChangedLines">
         <source>No commit changed these lines of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">किसी कमिट ने {file} की इन पंक्तियों को नहीं बदला</target>

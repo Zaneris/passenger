@@ -15,7 +15,8 @@ namespace Passenger.App.Vcs;
 /// colour (struck through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without
 /// the colour), where a moved file came from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"),
 /// and its folder, which gives way first in a narrow list, then where it came from, then the name, each ending in an
-/// ellipsis. Made once with its list's container and shown another file in place.</summary>
+/// ellipsis; in a list too narrow for its icon and letter, the letter and the tag go whole rather than be cut. Made once
+/// with its list's container and shown another file in place.</summary>
 public sealed class ChangedFileRow
 {
     /// <summary>How far the icon sits from its list's edge where nothing comes before it.</summary>
@@ -39,10 +40,12 @@ public sealed class ChangedFileRow
         }
         came.IsVisible = false;
         ShrinkingRow.SetKeepsWidth(letter, true);
+        ShrinkingRow.SetGoesWhole(letter, true);
         ShownWords.Set(Tags.WordsOf(submodule), TextBlock.TextProperty, VcsWords.SubmoduleTag);
         submodule.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         submodule.IsVisible = false;
         ShrinkingRow.SetKeepsWidth(submodule, true);
+        ShrinkingRow.SetGoesWhole(submodule, true);
         Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, submodule, came, folder } };
     }
 
