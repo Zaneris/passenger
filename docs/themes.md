@@ -168,7 +168,9 @@ the key it stands for.
 A theme over a carried theme takes the base's icons for the keys it names none for. A theme of your own, added from its
 file, may give icons over any base, a VS Code theme's too, so a set of icons goes with whichever colors you like. Settings
 | Appearance | Show icons on plain folders, off, leaves a plain folder's row its chevron alone whatever the theme draws,
-its name in line with its files'.
+its name in line with its files'; Fill icons on plain folders draws a plain folder by `Icon.SolutionFolder` and
+`Icon.SolutionFolderOpen`, the filled folder, and a solution folder by `Icon.Explorer` and `Icon.FolderOpen`, so the two
+never look alike, where a file icon theme leaves plain folders to Passenger.
 
 ### Its file icon theme
 

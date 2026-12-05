@@ -9,19 +9,24 @@ namespace Passenger.App.Explorer;
 /// draws, so it follows a theme laid since (an icon of the theme's own in Passenger's place among them): <see
 /// cref="FileIconSet"/>'s shape and colour for its name, a folder the set draws nothing apart for as a folder (one the SDK
 /// reads with its badge, open or not), drawn only while Settings shows plain folders' icons (<see cref="ShowPlainFolders"/>),
-/// and a solution folder as a filled one, so it never passes for a folder on disk. A project takes its kind's icon (<see
-/// cref="KindIcon"/>) in its project file's tint, wherever it is listed (<see cref="ProjectKey"/>). A file's or folder's key
-/// names it beside Passenger's own key (<see cref="Named"/>), so the theme's VS Code file icon theme, where it lays one, draws
-/// it by its name as it is drawn (<see cref="TryFind"/>, answering for the application through <see cref="NamedIcons"/>).</summary>
+/// and a solution folder in the other of a folder's two looks, outlined and filled, so it never passes for a folder on disk
+/// (<see cref="FolderLook"/>). A project takes its kind's icon (<see cref="KindIcon"/>) in its project file's tint, wherever
+/// it is listed (<see cref="ProjectKey"/>). A file's or folder's key names it beside Passenger's own key (<see
+/// cref="Named"/>), so the theme's VS Code file icon theme, where it lays one, draws it by its name as it is drawn (<see
+/// cref="TryFind"/>, answering for the application through <see cref="NamedIcons"/>).</summary>
 public static class FileIcons
 {
     private const string FilePlace = "file:";
     private const string FolderPlace = "folder:";
     private const string OpenPlace = "open:";
+    private const string SolutionPlace = "solution:";
 
     /// <summary>The resource the application holds while Settings shows a plain folder's chevron alone: its change has every
     /// icon drawn again.</summary>
     private static readonly object PlainFoldersHidden = new();
+
+    /// <summary>The resource the application holds while Settings fills plain folders' icons.</summary>
+    private static readonly object PlainFoldersFilled = new();
 
     /// <summary>The key of a row's icon: a file's and a folder's named by its name (<see cref="Named"/>).</summary>
     public static string KeyFor(ExplorerNode node) => KindIcon(node.ProjectKind) is { } kind
@@ -35,7 +40,7 @@ public static class FileIcons
                 SdkFolder.WebRoot => IconKeys.WebRootFolder,
                 _ => PlainFolder(node.IsExpanded),
             }, null, node.Name),
-            NodeKind.SolutionFolder => node.IsExpanded ? IconKeys.SolutionFolderOpen : IconKeys.SolutionFolder,
+            NodeKind.SolutionFolder => SolutionPlace + (node.IsExpanded ? OpenPlace : FolderPlace),
             NodeKind.Framework => IconKeys.Reference,
             NodeKind.Generators or NodeKind.Generator => IconKeys.Wand,
             _ => Look(node) is { } look ? Shaped(look) : IconKeys.Explorer,
@@ -96,11 +101,15 @@ public static class FileIcons
     /// <summary>The icon a key names where it is drawn under a variant, found in the resources of <paramref name="owner"/>
     /// (the application): for a named file or folder, the VS Code file icon theme's laid for the variant
     /// (<see cref="IconThemeIcons"/>) where it names the file or folder, else Passenger's own where Passenger draws it apart,
-    /// else the icon theme's for any file or folder, else Passenger's; a plain folder none while Settings hides plain
-    /// folders' icons (found, drawing nothing). False for a key that names no file or folder.</summary>
+    /// else the icon theme's for any file or folder, else Passenger's (<see cref="FolderLook"/>); a plain folder none while
+    /// Settings hides plain folders' icons (found, drawing nothing). False for a key that names no file or folder.</summary>
     public static bool TryFind(IResourceHost owner, string key, ThemeVariant? variant, out object? icon)
     {
         icon = null;
+        if (key.StartsWith(SolutionPlace, StringComparison.Ordinal))
+        {
+            return owner.TryGetResource(FolderLook(key.EndsWith(OpenPlace, StringComparison.Ordinal), !FillsPlainFolders(owner)), variant, out icon);
+        }
         if (NamedKey.Of(key) is not { } named)
         {
             return false;
@@ -121,7 +130,8 @@ public static class FileIcons
             icon = theirs;
             return true;
         }
-        return owner.TryGetResource(named.Own, variant, out icon);
+        bool filled = named.Plain && named.Place != FilePlace && FillsPlainFolders(owner);
+        return owner.TryGetResource(filled ? FolderLook(named.Place == OpenPlace, filled: true) : named.Own, variant, out icon);
     }
 
     /// <summary>A file's or folder's key: where it stands (<see cref="FilePlace"/>, <see cref="FolderPlace"/>,
@@ -193,20 +203,41 @@ public static class FileIcons
     /// folder's chevron alone otherwise.</summary>
     public static bool ShowsPlainFolders(IResourceHost host) => !host.TryFindResource(PlainFoldersHidden, out _);
 
-    /// <summary>Shows plain folders' icons, or their chevrons alone, in every window, each icon drawn again.</summary>
-    public static void ShowPlainFolders(Application app, bool shown)
+    /// <summary>Whether a plain folder's icon is drawn filled where an icon's control finds its resources, a solution
+    /// folder's then outlined.</summary>
+    private static bool FillsPlainFolders(IResourceHost host) => host.TryFindResource(PlainFoldersFilled, out _);
+
+    /// <summary>Shows plain folders' icons, outlined or <paramref name="filled"/>, or their chevrons alone, in every window,
+    /// each icon drawn again.</summary>
+    public static void ShowPlainFolders(Application app, bool shown, bool filled)
     {
-        if (shown)
+        Hold(app, PlainFoldersHidden, !shown);
+        Hold(app, PlainFoldersFilled, shown && filled);
+    }
+
+    private static void Hold(Application app, object marker, bool held)
+    {
+        if (!held)
         {
-            app.Resources.Remove(PlainFoldersHidden);
+            app.Resources.Remove(marker);
         }
-        else
+        else if (!app.Resources.ContainsKey(marker))
         {
-            app.Resources[PlainFoldersHidden] = true;
+            app.Resources[marker] = true;
         }
     }
 
-    private static string PlainFolder(bool open) => open ? IconKeys.FolderOpen : IconKeys.Explorer;
+    private static string PlainFolder(bool open) => FolderLook(open, filled: false);
+
+    /// <summary>A folder's icon in one of its two looks, outlined (a plain folder's, unless Settings fills them) or filled
+    /// (a solution folder's, unless Settings fills plain ones).</summary>
+    private static string FolderLook(bool open, bool filled) => (open, filled) switch
+    {
+        (false, false) => IconKeys.Explorer,
+        (true, false) => IconKeys.FolderOpen,
+        (false, true) => IconKeys.SolutionFolder,
+        (true, true) => IconKeys.SolutionFolderOpen,
+    };
 
     /// <summary>A row's look in the set, or null for what it draws as a folder or a link: a plain folder, a solution
     /// folder and a target framework.</summary>

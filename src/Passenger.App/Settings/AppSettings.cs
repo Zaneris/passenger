@@ -45,6 +45,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// chevron alone.</summary>
     public bool PlainFolderIcons { get; init; } = true;
 
+    /// <summary>Whether a plain folder's icon is drawn filled rather than as an outline, a solution folder's then as the
+    /// outline, so it never passes for a folder on disk; nothing while plain folders show their chevrons alone.</summary>
+    public bool FilledFolderIcons { get; init; }
+
     /// <summary>The theme sources the person added, each as <see cref="ThemeSource"/> keeps it, beside Passenger's themes
     /// repository, which every Passenger lists.</summary>
     public IReadOnlyList<string> ThemeSources { get; init; } = [];
