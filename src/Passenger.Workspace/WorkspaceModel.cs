@@ -184,14 +184,9 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     }
 
     /// <summary>The C# project a folder opened with no solution or project named is opened as, as a person opening a project's
-    /// folder means: the one .csproj its top lists, where it lists no other and no project.godot (a Godot game's folder, whose
-    /// scenes, scripts and resources its project's view leaves out); null else. A project under it makes it a folder again
-    /// once its walk finds one (<see cref="Read"/>).</summary>
-    public static string? LoneProject(IEnumerable<string> top)
-    {
-        List<string> files = [.. top];
-        return !files.Any(f => Path.GetFileName(f) == GodotProject.FileName) && files.Where(IsProject).Take(2).ToList() is [{ } alone] ? alone : null;
-    }
+    /// folder means: the one .csproj its top lists, where it lists no other; null for none or several. A project under it
+    /// makes it a folder again once its walk finds one (<see cref="Read"/>).</summary>
+    public static string? LoneProject(IEnumerable<string> top) => top.Where(IsProject).Take(2).ToList() is [{ } alone] ? alone : null;
 
     /// <summary>The files a folder's top lists; none where it cannot be listed, which its solution's read says.</summary>
     private static IEnumerable<string> TopFiles(string folder)

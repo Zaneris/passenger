@@ -26,8 +26,8 @@ public sealed class GodotGamesTests : IDisposable
     /// it.</summary>
     [Fact]
     public void A_project_godot_is_a_game_of_its_own_only_where_no_project_builds_it() => Cases.AllApart<GodotGamesTests>(
-        (nameof(A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_folder),
-            test => test.A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_folder()),
+        (nameof(A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_project),
+            test => test.A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_project()),
         (nameof(A_project_godot_inside_another_godot_project_or_a_csharp_projects_folder_is_no_game_of_its_own),
             test => test.A_project_godot_inside_another_godot_project_or_a_csharp_projects_folder_is_no_game_of_its_own()),
         (nameof(A_game_a_project_builds_csharp_for_is_left_to_that_project_and_one_of_gdscript_alone_stands_as_its_project_godot),
@@ -40,7 +40,7 @@ public sealed class GodotGamesTests : IDisposable
         (nameof(A_project_setting_its_godot_folder_in_its_body_is_told_what_its_scripts_and_build_miss),
             _ => A_project_setting_its_godot_folder_in_its_body_is_told_what_its_scripts_and_build_miss()));
 
-    private void A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_folder()
+    private void A_project_godot_with_no_project_beside_it_is_a_game_of_gdscript_alone_and_one_beside_a_csproj_is_not_and_opens_as_its_project()
     {
         Write(Path.Combine("ticker", "project.godot"), Named);
         Write(Path.Combine("spinner", "project.godot"), Named);
@@ -51,8 +51,8 @@ public sealed class GodotGamesTests : IDisposable
         Assert.Equal([Path.Combine(root, "ticker")], read.GodotGames);
         Assert.Equal([Path.Combine(root, "spinner", "Spinner.csproj")], read.Projects.Select(p => p.Path));
         WorkspaceModel game = WorkspaceModel.Read(Path.Combine(root, "spinner"));
-        Assert.True(game.ProjectFile is null && game.Projects.Select(p => p.Path).SequenceEqual([Path.Combine(root, "spinner", "Spinner.csproj")]),
-            $"A Godot game's folder, Spinner.csproj beside its project.godot, opened as {game.OpenedAs}, whose project's view lists none of its scenes, where it opens as the folder");
+        Assert.True(game.ProjectFile is { } opened && PathNames.Same(opened, Path.Combine(root, "spinner", "Spinner.csproj")) && game.Projects.Select(p => p.Path).SequenceEqual([Path.Combine(root, "spinner", "Spinner.csproj")]),
+            $"A Godot game's folder, Spinner.csproj beside its project.godot, opened as {game.OpenedAs}, where it opens as its project, whose view lists its Godot folder's files");
     }
 
     private void A_project_godot_inside_another_godot_project_or_a_csharp_projects_folder_is_no_game_of_its_own()
