@@ -341,7 +341,12 @@ public partial class MainWindow
         AddFrameActions();
 
         // The tool windows' frame, run from the terminal too.
-        actions.Add(new IdeAction(A.MaximizeToolWindow, ActionTitles.MaximizeToolWindow, ActionGroups.ToolWindows, _ => Dock.ToggleMaximize()) { Menus = [new("View", 3, 0)], FromTerminal = true });
+        actions.Add(new IdeAction(A.MaximizeToolWindow, ActionTitles.MaximizeToolWindow, ActionGroups.ToolWindows, _ => Dock.ToggleMaximize())
+        {
+            Menus = [new("View", 3, 0)],
+            FromTerminal = true,
+            WhyNot = _ => Dock.WhyNotMaximized(),
+        });
         actions.Add(new IdeAction(A.HideAllToolWindows, ActionTitles.HideAllToolWindows, ActionGroups.ToolWindows, _ => Dock.ToggleHideAll()) { Menus = [new("View", 3, 1)], FromTerminal = true });
         actions.Add(new IdeAction(A.HideToolWindow, ActionTitles.HideToolWindow, ActionGroups.ToolWindows, HideToolWindow) { Menus = [new("View", 3, 2)], FromTerminal = true });
         actions.Add(new IdeAction(A.CloseToolWindow, ActionTitles.CloseToolWindow, ActionGroups.ToolWindows, CloseToolWindow)

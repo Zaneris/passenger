@@ -1068,7 +1068,7 @@ public sealed class DockHost : Grid
             Restore();
             return;
         }
-        if ((window ?? Active) is not { IsShown: true, Mode: ToolMode.Docked } target || target == peeked)
+        if (WhyNotMaximized(window) is not null || (window ?? Active) is not { } target)
         {
             return;
         }
@@ -1091,6 +1091,15 @@ public sealed class DockHost : Grid
     }
 
     public bool IsMaximized => maximized is not null;
+
+    /// <summary>Why Maximize can't give <paramref name="window"/> (the active one where none is named) the frame: none is
+    /// open, or the one named floats or shows over the editors; null where it can, and while one is maximized, which it
+    /// gives back.</summary>
+    public Words? WhyNotMaximized(ToolWindow? window = null) =>
+        maximized is not null ? null
+        : window is null && Active is not { IsShown: true } ? Refusals.NoToolWindowOpen
+        : (window ?? Active) is { IsShown: true, Mode: ToolMode.Docked } docked && docked != peeked ? null
+        : Refusals.Unmaximized;
 
     /// <summary>Hides every docked window open, or opens them again in their places (Ctrl+Shift+F12).</summary>
     public void ToggleHideAll() => ToggleHidden(ref hiddenAll, _ => true);
@@ -1499,8 +1508,7 @@ public sealed class DockHost : Grid
         menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.ViewMode, new[] { (ToolMode.Docked, DockingWords.Docked), (ToolMode.Floating, DockingWords.Floating), (ToolMode.Windowed, DockingWords.Windowed), (ToolMode.Editor, DockingWords.InEditor) }
             .Select(each => MenuChoice.Of(each.Item2, window.Mode == each.Item1, () => SetMode(window, each.Item1)))));
         menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.MoveTo, Enum.GetValues<ToolAnchor>().Select(anchor => MenuChoice.Of(ToolWindow.Name(anchor), window.Anchor == anchor, () => Move(window, anchor)))));
-        bool docked = window is { Mode: ToolMode.Docked, IsShown: true } && window != peeked;
-        menu.Items.Add(ToolWindows.ListMenus.Item(IsMaximized ? DockingWords.RestoreSize : DockingWords.Maximize, () => ToggleMaximize(window), IsMaximized || docked ? null : Refusals.Unmaximized));
+        menu.Items.Add(ToolWindows.ListMenus.Item(IsMaximized ? DockingWords.RestoreSize : DockingWords.Maximize, () => ToggleMaximize(window), WhyNotMaximized(window)));
         menu.Items.Add(new Separator());
         ToolWindow? placeShows = titledTabs && window.Mode == ToolMode.Docked && window != peeked ? panes[window.Anchor].Window : null;
         if (window == peeked || window.Mode == ToolMode.Editor || (titledTabs && window.Mode == ToolMode.Docked && placeShows is null))

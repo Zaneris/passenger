@@ -313,6 +313,8 @@ public sealed class DockingTests
         next.Close();
     }
 
+    /// <summary>Maximize Tool Window and Hide All Tool Windows each give back what they took; Maximize greys saying why with
+    /// none open, and with the one active floating, as its Options menu greys its Maximize.</summary>
     private void Maximize_gives_a_tool_window_the_frame_and_hide_all_clears_it_for_the_editor()
     {
         MainWindow window = Open();
@@ -327,9 +329,18 @@ public sealed class DockingTests
 
         Ui.Run(window, AppActions.HideAllToolWindows);
         Assert.DoesNotContain(dock.Windows, w => w.IsShown);
+        Assert.True(window.Actions.WhyNot(AppActions.MaximizeToolWindow, window.Actions.Context())?.Shown == Refusals.NoToolWindowOpen.Shown,
+            $"Maximize Tool Window with every tool window hidden is offered as {window.Actions.WhyNot(AppActions.MaximizeToolWindow, window.Actions.Context())?.Shown ?? "runnable"}, where its keys did nothing and said nothing");
         Ui.Run(window, AppActions.HideAllToolWindows);
         Assert.True(dock.IsShown(ToolWindowIds.Debug));
         Assert.True(dock.IsShown(ToolWindowIds.Explorer));
+
+        dock.SetMode(dock[ToolWindowIds.Debug], ToolMode.Floating);
+        dock.Activate(ToolWindowIds.Debug);
+        Ui.Settle();
+        Assert.True(window.Actions.WhyNot(AppActions.MaximizeToolWindow, window.Actions.Context())?.Shown == Refusals.Unmaximized.Shown,
+            $"Maximize Tool Window with the Debug window floating is offered as {window.Actions.WhyNot(AppActions.MaximizeToolWindow, window.Actions.Context())?.Shown ?? "runnable"}, where its Options menu greys Maximize saying only a docked one is maximized");
+        dock.SetMode(dock[ToolWindowIds.Debug], ToolMode.Docked);
         window.Close();
     }
 
