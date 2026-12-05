@@ -480,14 +480,24 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>The empty area's words once a folder is open: it has files now, just none showing.</summary>
-    public void ShowFolderHint(string folder)
+    public void ShowFolderHint()
     {
-        folderName = Path.GetFileName(folder);
-        ShownWords.Set(emptyTitle, TextBlock.TextProperty, Words.Verbatim(folderName));
         emptyHint.SayWithKeys(AppActions.GoToFile, keys => EditorWords.OpenAFile(ActionTips.Named(ActionTitles.GoToFile, keys)));
         emptyState.Content = folderHint;
+    }
+
+    /// <summary>Names the open folder as the window names it (its solution's name), over the empty area's words and in its
+    /// editor windows' titles.</summary>
+    public void NameFolder(string named)
+    {
+        folderName = named;
+        ShownWords.Set(emptyTitle, TextBlock.TextProperty, Words.Verbatim(named));
         TitleWindows();
     }
+
+    /// <summary>The name shown over the empty area's words, the open folder's as the window names it; null while it shows
+    /// no folder's (the Welcome screen).</summary>
+    public string? FolderNamed => ReferenceEquals(emptyState.Content, folderHint) ? emptyTitle.Text : null;
 
     /// <summary>Opens text, a read-only asset, or a binary file with no view of its own as its bytes' text, read-only
     /// (<see cref="FileText.Bytes"/>), in the active group (or shows its tab if open), returning why not when the file

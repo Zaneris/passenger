@@ -63,8 +63,8 @@ public sealed class StatusBar
     /// anything else said takes the icon and the place away.</summary>
     private (Words Said, StatusPlace? Place)? standing;
 
-    /// <summary>The file and folder the message line last followed (<see cref="ShowFile"/>); null before the first.</summary>
-    private (OpenDocument? File, string? Folder)? shownFile;
+    /// <summary>The file and the folder's name the message line last followed (<see cref="ShowFile"/>); null before the first.</summary>
+    private (OpenDocument? File, string? Named)? shownFile;
 
     public StatusBar(Button message, TextBlock text, PathIcon icon, WorkingRing working, TextBlock vimMode, Button caretButton, TextBlock caret, Button indentButton,
         TextBlock indent, TextBlock language, Button lineSeparator, TextBlock lineEnding, Button encoding, TextBlock encodingText, Button framework,
@@ -231,15 +231,16 @@ public sealed class StatusBar
         }
     }
 
-    /// <summary>The file shown, or none: with none the message line names the folder (or says there is no solution); with
-    /// one, its path names it, so the message line is left for messages. Only another file or folder shown changes the
-    /// message line: the same one shown again leaves what was said.</summary>
-    public void ShowFile(OpenDocument? active, string? folder, CodeEditor editor, string languageLabel)
+    /// <summary>The file shown, or none: with none the message line names the open folder as the window names it
+    /// (<paramref name="named"/>, its solution's name), or says there is no solution; with one, its path names it, so the
+    /// message line is left for messages. Only another file or name shown changes the message line: the same one shown again
+    /// leaves what was said.</summary>
+    public void ShowFile(OpenDocument? active, string? named, CodeEditor editor, string languageLabel)
     {
-        if (shownFile != (active, folder))
+        if (shownFile != (active, named))
         {
-            shownFile = (active, folder);
-            ShownWords.Set(text, TextBlock.TextProperty, active is not null ? Words.Verbatim(string.Empty) : folder is null ? WindowWords.NoSolution : Words.Verbatim(Path.GetFileName(folder)));
+            shownFile = (active, named);
+            ShownWords.Set(text, TextBlock.TextProperty, active is not null ? Words.Verbatim(string.Empty) : named is null ? WindowWords.NoSolution : Words.Verbatim(named));
         }
         ShowStorage(active);
         OpenDocument? textual = Textual(active);
