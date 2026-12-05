@@ -808,8 +808,7 @@ public sealed class SolutionViewTests : IDisposable
         {
             foreach ((string[] item, string name, string made) in new[] { (new[] { "New File…" }, "Notes.txt", "Notes.txt"), (["New Folder…"], "Drafts", "Drafts"), (["New", "Class"], "Invoice", "Invoice.cs") })
             {
-                Ui.ChooseFromRowMenu(window, row, ["Add", .. item]);
-                NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+                NamePopup popup = AskedName(window, row, ["Add", .. item]);
                 window.KeyTextInput(name);
                 Ui.Press(window, "ENTER");
                 Assert.True(window.IsPopupOpen && popup.Problem == $"{made} could not be made: access denied",
@@ -843,8 +842,7 @@ public sealed class SolutionViewTests : IDisposable
         string[] names = ["Invoice", "IInvoice", "InvoiceLine", "Money", "Status"];
         for (int kind = 0; kind < names.Length; kind++)
         {
-            Ui.ChooseFromRowMenu(window, Show(window, models), "Add", "New", MainWindow.TypeKinds[kind]);
-            NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+            NamePopup popup = AskedName(window, Show(window, models), "Add", "New", MainWindow.TypeKinds[kind]);
             Assert.Null(popup.Kind);
             window.KeyTextInput(names[kind]);
             Ui.Press(window, "ENTER");
@@ -856,8 +854,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.Equal(["Class", "Interface", "Record", "Struct", "Enum"], MainWindow.TypeKinds);
         foreach ((string name, string made) in new[] { ("Notes", "Notes.txt"), ("Drafts/Plan.txt", "Drafts/Plan.txt") })
         {
-            Ui.ChooseFromRowMenu(window, Show(window, models), "Add", "New", "Text File");
-            NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+            NamePopup popup = AskedName(window, Show(window, models), "Add", "New", "Text File");
             window.KeyTextInput(name);
             Ui.Press(window, "ENTER");
             Assert.False(window.IsPopupOpen, $"The text file {name} was refused: {popup.Problem}");
@@ -868,6 +865,36 @@ public sealed class SolutionViewTests : IDisposable
         window.Close();
 
         static string Shown(Control item) => item is MenuItem named ? (string)named.Header! : "—";
+    }
+
+    /// <summary>The name popup an item of a row's menu asks with, chosen as a person chooses it (<see cref="Ui.ChooseFromRowMenu"/>);
+    /// where none comes, a failure saying what the window did instead: whether the item's click ran, the popups it showed meanwhile
+    /// and the one open, where the keys went, its status, its errors, the windows it owns and an agent's flow.</summary>
+    private static NamePopup AskedName(MainWindow window, ExplorerNode row, params string[] path)
+    {
+        Ui.RightClick(Ui.Row(window.ExplorerView, row));
+        Assert.True(window.ExplorerView.SelectedNodes.Any(n => n.Kind == row.Kind && n.Path == row.Path),
+            $"A right-click on {row.Name} left [{string.Join(", ", window.ExplorerView.SelectedNodes.Select(n => n.Name))}] chosen, so its menu is another row's");
+        ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException($"A right-click on {row.Name} opened no menu");
+        IEnumerable<MenuItem> items = menu.Items.OfType<MenuItem>();
+        MenuItem? chosen = null;
+        foreach (string step in path)
+        {
+            chosen = items.FirstOrDefault(m => m.Header as string == step);
+            items = chosen?.Items.OfType<MenuItem>() ?? [];
+        }
+        bool ran = false;
+        if (chosen is not null)
+        {
+            chosen.Click += (_, _) => ran = true;
+        }
+        int shown = window.Popups.Shown;
+        Ui.Choose(menu, path);
+        return window.Popup as NamePopup ?? throw new Xunit.Sdk.XunitException(
+            $"{string.Join(" › ", path)} on {row.Name} asked no name: its click {(ran ? "ran" : "never ran")}, the window showed {window.Popups.Shown - shown} popups since "
+            + $"and shows {window.Popup?.GetType().Name ?? "none"}, the keys are with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, the status bar "
+            + $"says '{window.Status}', IDE errors [{string.Join("; ", IdeErrors.Errors.Select(e => e.Message))}], the windows it owns "
+            + $"[{string.Join(", ", window.OwnedWindows.Select(w => $"{w.GetType().Name} '{w.Title}'"))}], an agent's flow: beside {AgentAsks.Beside}, inputting {AgentAsks.Inputting}");
     }
 
     /// <summary>A folder nothing can be made in while this is held: read-only for its owner on macOS and Linux, and on
