@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{underWay}: Continuar rebase confirma lo resuelto y continúa, o Anular rebase lo termina</target>
         <note>Why Commit is refused while a rebase is stopped for conflicts; {underWay} says what is under way (Rebasing feature onto main).</note>
       </trans-unit>
+      <trans-unit id="AmendDuring">
+        <source>{underWay}: git amends no commit until it is committed or aborted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{underWay}: git no modifica ninguna confirmación hasta que se confirme o se anule</target>
+        <note>Why the Commit window's Amend is greyed, and an amend refused, while a merge or a cherry-pick is under way; {underWay} says what is under way (Merging feature into main).</note>
+      </trans-unit>
       <trans-unit id="CommittingFiles">
         <source>Committing {count, plural, one {# file} other {# files}}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Confirmando {count, plural, one {# archivo} many {# de archivos} other {# archivos}}…</target>

@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{underWay}: “रीबेस जारी रखें” हल किया हुआ कमिट करके आगे बढ़ता है, या “रीबेस रद्द करें” इसे ख़त्म करता है</target>
         <note>Why Commit is refused while a rebase is stopped for conflicts; {underWay} says what is under way (Rebasing feature onto main).</note>
       </trans-unit>
+      <trans-unit id="AmendDuring">
+        <source>{underWay}: git amends no commit until it is committed or aborted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{underWay}: इसके कमिट या रद्द होने तक git किसी कमिट को अमेंड नहीं करता</target>
+        <note>Why the Commit window's Amend is greyed, and an amend refused, while a merge or a cherry-pick is under way; {underWay} says what is under way (Merging feature into main).</note>
+      </trans-unit>
       <trans-unit id="CommittingFiles">
         <source>Committing {count, plural, one {# file} other {# files}}…</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# फ़ाइल कमिट हो रही है} other {# फ़ाइलें कमिट हो रही हैं}}…</target>

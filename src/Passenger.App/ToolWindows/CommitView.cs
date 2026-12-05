@@ -913,6 +913,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         set => amend.IsChecked = value;
     }
 
+    /// <summary>Whether Amend can be turned on: git amends the last commit now.</summary>
+    public bool CanAmend => amend.IsEnabled;
+
     /// <summary>Puts the keys in the message (the Commit shortcut), once laid out: the form's scroller places the message in
     /// the tree only at its first layout, and a window just shown has had none.</summary>
     public void FocusMessage() => Avalonia.Threading.Dispatcher.UIThread.Post(() => message.Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
@@ -1141,6 +1144,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
         form.IsVisible = vcs.Repository is not null;
         underWay.IsVisible = vcs.Merge.UnderWay is not null;
         ShownWords.Set(underWayText, TextBlock.TextProperty, vcs.Merge.UnderWay);
+        // Greyed while git would refuse it, and taken off, so the commit that finishes what is under way can be made.
+        if (vcs.WhyNotAmend is not null)
+        {
+            amend.IsChecked = false;
+        }
+        ToolButtons.Grey(amend, vcs.WhyNotAmend);
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
         skipCommit.IsVisible = vcs.WhyNotSkip is null;
