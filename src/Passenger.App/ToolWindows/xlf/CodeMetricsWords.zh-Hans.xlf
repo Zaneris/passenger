@@ -107,10 +107,10 @@
         <target state="translated" state-qualifier="leveraged-mt">所含源文件中代码行、仅注释行和空行的总和。即使多个项目都包含某个链接文件，解决方案总计也只计一次。</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
-      <trans-unit id="ListedHere">
-        <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calculate} 会在此按项目、命名空间、类型和成员列出解决方案代码的规模、复杂度和可维护性</target>
-        <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
+      <trans-unit id="MetricsShownHere">
+        <source>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处按项目、命名空间、类型和成员显示解决方案代码的规模、复杂度和可维护性</target>
+        <note>The Code Metrics window before any report, above a link to Calculate Code Metrics.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>

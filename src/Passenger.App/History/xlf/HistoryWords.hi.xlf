@@ -2,15 +2,10 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="hi" original="../HistoryWords.resx">
     <body>
-      <trans-unit id="ShowLocalHistory">
-        <source>Show Local History</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास दिखाएँ</target>
-        <note>The action that lists a file's or folder's versions, named in a sentence; {keys} may follow it in brackets.</note>
-      </trans-unit>
-      <trans-unit id="ListsVersionsHere">
-        <source>{action} on a file or folder lists its versions here</source>
-        <target state="translated" state-qualifier="leveraged-mt">किसी फ़ाइल या फ़ोल्डर पर {action} उसके संस्करण यहाँ सूचीबद्ध करता है</target>
-        <note>The Local History window's words while no history is open; {action} names the action with its keys.</note>
+      <trans-unit id="VersionsShownHere">
+        <source>A file's or folder's versions show here</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी फ़ाइल या फ़ोल्डर के संस्करण यहाँ दिखते हैं</target>
+        <note>The Local History window's words while no history is open, above a link to Show Local History.</note>
       </trans-unit>
       <trans-unit id="RevertSelectedAndLater">
         <source>Revert Selected and Later Changes</source>

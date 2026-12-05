@@ -55,8 +55,9 @@ public sealed class StructureView : DockPanel
         };
         list.Tapped += (_, _) => GoToChosen();
         ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen });
-        placeholder = new EmptyState();
-        placeholder.SayWithKeys(AppActions.GoToFile, keys => ToolWindowWords.OutlineShowsHere(ActionTips.Named(ActionTitles.GoToFile, keys)));
+        placeholder = new EmptyState(ToolWindowWords.OutlineShownHere);
+        placeholder.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         unoutlined = new EmptyState { IsVisible = false };
         settle = new Debounce(Editors.TypingPauses.Structure, Refresh);
         ListMenus.Attach(list, () => list.SelectedItem is not SymbolRow chosen ? [] :
@@ -77,6 +78,9 @@ public sealed class StructureView : DockPanel
 
     /// <summary>A member to go to.</summary>
     public event EventHandler<SymbolRow>? GoToRequested;
+
+    /// <summary>An action its empty state's link asks the window for.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     private void GoToChosen()
     {

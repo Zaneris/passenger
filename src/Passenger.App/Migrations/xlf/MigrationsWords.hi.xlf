@@ -598,9 +598,9 @@
         <note>The Migrations window before its first listing.</note>
       </trans-unit>
       <trans-unit id="NoneYet">
-        <source>{context} has no migrations: Add Migration… makes its first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{context} में कोई माइग्रेशन नहीं है: “माइग्रेशन जोड़ें…” इसका पहला बनाता है</target>
-        <note>The Migrations window listing a context with no migration.</note>
+        <source>{context} has no migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} में कोई माइग्रेशन नहीं है</target>
+        <note>The Migrations window listing a context with no migration, above a link to Add Migration.</note>
       </trans-unit>
       <trans-unit id="Applied">
         <source>Applied</source>

@@ -92,7 +92,7 @@ public sealed class SmallestWindowTests
         try
         {
             window.Perform(AppActions.ShowDatabase);
-            string said = Passenger.App.Database.DatabaseWords.NoConnectionsYet.Shown;
+            string said = Passenger.App.Database.DatabaseWords.NoConnections.Shown;
             EmptyState empty = window.DatabaseExplorer.GetVisualDescendants().OfType<EmptyState>().Single();
             Ui.WaitFor(() => empty.Text == said && empty.IsEffectivelyVisible, () => $"DB Deck's tree to say it has no connections, where it says '{empty.Text}'");
             BetweenWords(empty.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == said), said, "DB Deck's empty tree");

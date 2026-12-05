@@ -107,10 +107,10 @@
         <target state="translated" state-qualifier="leveraged-mt">शामिल सोर्स फ़ाइलों में कोड, केवल-टिप्पणी और खाली पंक्तियों का योग। सॉल्यूशन का कुल किसी लिंक की गई फ़ाइल को एक बार गिनता है, चाहे कई प्रोजेक्ट उसे शामिल करें।</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
-      <trans-unit id="ListedHere">
-        <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calculate} यहाँ सूची देता है कि सॉल्यूशन का कोड कितना बड़ा, जटिल और मेंटेन करने योग्य है, प्रोजेक्ट, नेमस्पेस, टाइप और मेंबर के अनुसार</target>
-        <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
+      <trans-unit id="MetricsShownHere">
+        <source>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन का कोड कितना बड़ा, जटिल और मेंटेन करने योग्य है, यह यहाँ दिखता है, प्रोजेक्ट, नेमस्पेस, टाइप और मेंबर के अनुसार</target>
+        <note>The Code Metrics window before any report, above a link to Calculate Code Metrics.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>

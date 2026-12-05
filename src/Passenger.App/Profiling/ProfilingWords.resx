@@ -314,8 +314,8 @@
     <comment>The Memory tab's column of the paths that keep most of a set of objects alive.</comment>
   </data>
   <data name="GetMemorySnapshotFirst" xml:space="preserve">
-    <value>Get Memory Snapshot while a program is profiled to see what its heap holds</value>
-    <comment>The Memory tab with no snapshot.</comment>
+    <value>What a profiled program's heap holds shows here</value>
+    <comment>The Memory tab with no snapshot, above a link to Get Memory Snapshot.</comment>
   </data>
   <data name="SnapshotSummary" xml:space="preserve">
     <value>{objects} objects, {bytes} live, in {types} types; taken at {time} in {took} ({phases})</value>

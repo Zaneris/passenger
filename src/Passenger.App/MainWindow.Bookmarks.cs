@@ -22,6 +22,7 @@ public partial class MainWindow
             bookmarksView = new(session.Bookmarks, (path, line) =>
                 Editors.Find(path) is { HoldsText: true } open && line < open.Text.Snapshot.LineCount ? open.Text.Snapshot.GetLineText(line) : string.Empty);
             bookmarksView.GoToRequested += (_, bookmark) => NavigateTo(bookmark.Path, new TextPosition(bookmark.Line, 0));
+            bookmarksView.ActionRequested += (_, action) => Request(action);
             return bookmarksView;
         }, Docking.ToolAnchor.LeftBottom)
         {

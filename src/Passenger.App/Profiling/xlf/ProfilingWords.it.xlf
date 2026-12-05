@@ -380,9 +380,9 @@
         <note>The Memory tab's column of the paths that keep most of a set of objects alive.</note>
       </trans-unit>
       <trans-unit id="GetMemorySnapshotFirst">
-        <source>Get Memory Snapshot while a program is profiled to see what its heap holds</source>
-        <target state="translated" state-qualifier="leveraged-mt">Acquisire uno snapshot della memoria mentre un programma è profilato per vedere cosa contiene il suo heap</target>
-        <note>The Memory tab with no snapshot.</note>
+        <source>What a profiled program's heap holds shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qui viene mostrato cosa contiene l’heap di un programma profilato</target>
+        <note>The Memory tab with no snapshot, above a link to Get Memory Snapshot.</note>
       </trans-unit>
       <trans-unit id="SnapshotSummary">
         <source>{objects} objects, {bytes} live, in {types} types; taken at {time} in {took} ({phases})</source>

@@ -20,12 +20,16 @@ public sealed class LocalHistoryView : DockPanel
 
     public LocalHistoryView()
     {
-        empty = new EmptyState();
-        empty.SayWithKeys(AppActions.ShowLocalHistory, keys => HistoryWords.ListsVersionsHere(ActionTips.Named(HistoryWords.ShowLocalHistory, keys)));
+        empty = new EmptyState(HistoryWords.VersionsShownHere);
+        empty.Offer(AppActions.ShowLocalHistory, ActionTitles.ShowLocalHistory);
+        empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         body.Content = empty;
         Children.Add(body);
         tabs.Chosen += (_, tab) => Show(tab);
     }
+
+    /// <summary>An action its empty state's link asks the window for.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>The tabs, for the tool window's header.</summary>
     public Control Tabs => tabs;

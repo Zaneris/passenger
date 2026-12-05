@@ -35,8 +35,12 @@ public partial class MainWindow
 
     private void AddLocalHistory()
     {
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.LocalHistory, ToolWindowTitles.LocalHistory, IconKeys.History, () => localHistoryView = new LocalHistoryView(),
-            Docking.ToolAnchor.BottomLeft)
+        Dock.Add(new Docking.ToolWindow(ToolWindowIds.LocalHistory, ToolWindowTitles.LocalHistory, IconKeys.History, () =>
+        {
+            localHistoryView = new LocalHistoryView();
+            localHistoryView.ActionRequested += (_, action) => Request(action);
+            return localHistoryView;
+        }, Docking.ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,
             Tools = () => localHistoryView?.Tabs,

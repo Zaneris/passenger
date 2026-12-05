@@ -12,9 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="HierarchyShowsHere" xml:space="preserve">
-    <value>{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</value>
-    <comment>The Hierarchy window's words while it shows nothing; each argument is an action's name with its keys (Call Hierarchy (⌃⌥H)).</comment>
+  <data name="HierarchyShownHere" xml:space="preserve">
+    <value>The hierarchy of the symbol at the caret shows here</value>
+    <comment>The Hierarchy window's words while it shows nothing, above links to Call Hierarchy, Type Hierarchy and Inspect This.</comment>
   </data>
   <data name="LevelUnlisted" xml:space="preserve">
     <value>{direction} of {symbol} could not be listed: {why}</value>
@@ -56,9 +56,9 @@
     <value>Destinations</value>
     <comment>The Hierarchy window's toggle listing where a value goes.</comment>
   </data>
-  <data name="OutlineShowsHere" xml:space="preserve">
-    <value>The open file's outline shows here: open one with {goToFile}</value>
-    <comment>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</comment>
+  <data name="OutlineShownHere" xml:space="preserve">
+    <value>The open file's outline shows here</value>
+    <comment>The Structure window's words while no file is open, above a link to Go to File.</comment>
   </data>
   <data name="PropertiesShowHere" xml:space="preserve">
     <value>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</value>
@@ -300,9 +300,9 @@
     <value>Open {address} in the browser</value>
     <comment>The tip of a link in a problem's message; {address} is the page's address.</comment>
   </data>
-  <data name="BookmarksHere" xml:space="preserve">
-    <value>{toggleBookmark} marks the caret's line</value>
-    <comment>The Bookmarks window's words while there are none; {toggleBookmark} is the action Toggle Bookmark with its keys.</comment>
+  <data name="BookmarksShownHere" xml:space="preserve">
+    <value>Bookmarked lines show here</value>
+    <comment>The Bookmarks window's words while there are none, above a link to Toggle Bookmark.</comment>
   </data>
   <data name="RemoveBookmark" xml:space="preserve">
     <value>Remove Bookmark</value>
@@ -312,9 +312,9 @@
     <value>Compare with First Clone</value>
     <comment>A clone's menu item in the Clones window, comparing it with its group's first.</comment>
   </data>
-  <data name="ClonesListedHere" xml:space="preserve">
-    <value>{findClones} lists here the code repeated across the solution</value>
-    <comment>The Clones window's words before a search; {findClones} is the action Find Code Clones with its keys.</comment>
+  <data name="ClonesShownHere" xml:space="preserve">
+    <value>Code repeated across the solution shows here</value>
+    <comment>The Clones window's words before a search, above a link to Find Code Clones.</comment>
   </data>
   <data name="NoClones" xml:space="preserve">
     <value>No code is repeated there</value>
@@ -356,9 +356,9 @@
     <value>not measured: {projects}</value>
     <comment>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</comment>
   </data>
-  <data name="CoverageShownHere" xml:space="preserve">
-    <value>{runWithCoverage} shows here which lines and branches the tests ran</value>
-    <comment>The Coverage window's words before a run; {runWithCoverage} is the action Run All Tests with Coverage with its keys.</comment>
+  <data name="TestedLinesShownHere" xml:space="preserve">
+    <value>Which lines and branches the tests ran shows here</value>
+    <comment>The Coverage window's words before a run, above a link to Run All Tests with Coverage.</comment>
   </data>
   <data name="NoOwnCodeMeasured" xml:space="preserve">
     <value>The run measured no code of the folder's own</value>
@@ -431,9 +431,9 @@
     <value>No usages in your code</value>
     <comment>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</comment>
   </data>
-  <data name="UsagesListedHere" xml:space="preserve">
-    <value>{findUsages} lists a symbol's usages here</value>
-    <comment>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</comment>
+  <data name="UsagesShownHere" xml:space="preserve">
+    <value>A symbol's usages show here</value>
+    <comment>The Find window's words before a search, above a link to Find Usages.</comment>
   </data>
   <data name="FilterMoments" xml:space="preserve">
     <value>Filter moments</value>
@@ -1069,8 +1069,8 @@
     <comment>The Stashes tab's button deleting the chosen stash; it asks first.</comment>
   </data>
   <data name="NothingStashed" xml:space="preserve">
-    <value>Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</value>
-    <comment>The Stashes tab's words while there is no stash.</comment>
+    <value>Nothing is stashed: changes put away wait here to be popped back later</value>
+    <comment>The Stashes tab's words while there is no stash, above a link to Stash Changes.</comment>
   </data>
   <data name="ChooseStashFirst" xml:space="preserve">
     <value>Choose a stash first</value>

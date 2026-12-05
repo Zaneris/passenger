@@ -303,6 +303,7 @@ public partial class MainWindow : IdeWindow
         Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
+        Editors.ActionRequested += (_, action) => Request(action);
         Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
@@ -1168,6 +1169,7 @@ public partial class MainWindow : IdeWindow
     private ToolWindows.StructureView MakeStructure()
     {
         structure = new ToolWindows.StructureView();
+        structure.ActionRequested += (_, action) => Request(action);
         structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition.Line) : null,
             () => Editors.Active is { } shown ? DesignOutlineOf(shown) ?? session.OutlineOf(shown) : null);
         structure.GoToRequested += (_, row) =>

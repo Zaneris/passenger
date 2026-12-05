@@ -56,10 +56,10 @@ Folgt der im Commit-Fenster gewählten Datei; heften Sie die Registerkarte an od
         <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie eine Projektmappe, ein Projekt oder einen Ordner, um zu beginnen</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
-      <trans-unit id="OpenAFile">
-        <source>Open a file from the Explorer or with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie eine Datei im Explorer oder mit {goToFile}</target>
-        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      <trans-unit id="OpenFromExplorer">
+        <source>Open a file from the Explorer, or find one by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie eine Datei im Explorer oder suchen Sie eine nach ihrem Namen</target>
+        <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
         <source>{folder} – {file}</source>

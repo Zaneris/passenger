@@ -12,13 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ShowLocalHistory" xml:space="preserve">
-    <value>Show Local History</value>
-    <comment>The action that lists a file's or folder's versions, named in a sentence; {keys} may follow it in brackets.</comment>
-  </data>
-  <data name="ListsVersionsHere" xml:space="preserve">
-    <value>{action} on a file or folder lists its versions here</value>
-    <comment>The Local History window's words while no history is open; {action} names the action with its keys.</comment>
+  <data name="VersionsShownHere" xml:space="preserve">
+    <value>A file's or folder's versions show here</value>
+    <comment>The Local History window's words while no history is open, above a link to Show Local History.</comment>
   </data>
   <data name="RevertSelectedAndLater" xml:space="preserve">
     <value>Revert Selected and Later Changes</value>

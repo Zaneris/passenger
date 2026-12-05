@@ -197,7 +197,7 @@
     <comment>What Show Dependency Map came to once the map was read.</comment>
   </data>
   <data name="Stopped" xml:space="preserve">
-    <value>Show Dependency Map stopped</value>
+    <value>The dependency map was stopped</value>
     <comment>The map's place and the status bar as Show Dependency Map is stopped while it waits for the C# language server.</comment>
   </data>
   <data name="FolderClosed" xml:space="preserve">

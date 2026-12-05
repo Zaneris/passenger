@@ -85,6 +85,7 @@ public sealed class ClonesView : DockPanel
             ]);
         list.SelectionChanged += (_, _) => ChosenChanged?.Invoke(this, EventArgs.Empty);
         placeholder = new EmptyState();
+        placeholder.ActionRequested += (_, action) => Request(action);
         Children.Add(new Panel { Children = { list, placeholder } });
         Show(null, null);
     }
@@ -161,12 +162,13 @@ public sealed class ClonesView : DockPanel
         list.IsVisible = top.Count > 0;
         if (found is null)
         {
-            placeholder.SayWithKeys(keys => ToolWindowWords.ClonesListedHere(ActionTips.Named(ActionTitles.FindClones, keys(AppActions.FindClones))));
+            placeholder.Say(ToolWindowWords.ClonesShownHere);
         }
         else
         {
             placeholder.Say(found.Problem ?? (found.Sets.Count == 0 ? ToolWindowWords.NoClones : null));
         }
+        placeholder.Offer(found is null ? AppActions.FindClones : null, ActionTitles.FindClones);
         Relist();
         list.SelectedItem = rows.FirstOrDefault();
     }

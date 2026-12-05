@@ -120,6 +120,7 @@ public sealed class StashesView : DockPanel
         };
         Children.Add(actions);
         Children.Add(new Panel { Children = { list, empty } });
+        empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         vcs.Changed += OnChanged;
         AttachedToVisualTree += (_, _) =>
         {
@@ -244,6 +245,7 @@ public sealed class StashesView : DockPanel
         list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
             ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
         empty.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NothingStashed);
+        empty.Offer(vcs.Repository is null ? null : AppActions.Stash, ActionTitles.Stash);
         empty.IsVisible = roots.Count == 0;
         Lay();
     }

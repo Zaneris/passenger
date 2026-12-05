@@ -2,10 +2,10 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="fr" original="../ToolWindowWords.resx">
     <body>
-      <trans-unit id="HierarchyShowsHere">
-        <source>{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{callHierarchy}, {typeHierarchy} et {inspectThis} affichent ici le symbole au niveau du curseur</target>
-        <note>The Hierarchy window's words while it shows nothing; each argument is an action's name with its keys (Call Hierarchy (⌃⌥H)).</note>
+      <trans-unit id="HierarchyShownHere">
+        <source>The hierarchy of the symbol at the caret shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">La hiérarchie du symbole au niveau du curseur s’affiche ici</target>
+        <note>The Hierarchy window's words while it shows nothing, above links to Call Hierarchy, Type Hierarchy and Inspect This.</note>
       </trans-unit>
       <trans-unit id="LevelUnlisted">
         <source>{direction} of {symbol} could not be listed: {why}</source>
@@ -57,10 +57,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Destinations</target>
         <note>The Hierarchy window's toggle listing where a value goes.</note>
       </trans-unit>
-      <trans-unit id="OutlineShowsHere">
-        <source>The open file's outline shows here: open one with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La structure du fichier ouvert s’affiche ici : ouvrez-en un avec {goToFile}</target>
-        <note>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</note>
+      <trans-unit id="OutlineShownHere">
+        <source>The open file's outline shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">La structure du fichier ouvert s’affiche ici</target>
+        <note>The Structure window's words while no file is open, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="PropertiesShowHere">
         <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
@@ -362,10 +362,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Ouvrir {address} dans le navigateur</target>
         <note>The tip of a link in a problem's message; {address} is the page's address.</note>
       </trans-unit>
-      <trans-unit id="BookmarksHere">
-        <source>{toggleBookmark} marks the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">{toggleBookmark} marque la ligne du curseur</target>
-        <note>The Bookmarks window's words while there are none; {toggleBookmark} is the action Toggle Bookmark with its keys.</note>
+      <trans-unit id="BookmarksShownHere">
+        <source>Bookmarked lines show here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes marquées d’un signet s’affichent ici</target>
+        <note>The Bookmarks window's words while there are none, above a link to Toggle Bookmark.</note>
       </trans-unit>
       <trans-unit id="RemoveBookmark">
         <source>Remove Bookmark</source>
@@ -377,10 +377,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Comparer avec le premier clone</target>
         <note>A clone's menu item in the Clones window, comparing it with its group's first.</note>
       </trans-unit>
-      <trans-unit id="ClonesListedHere">
-        <source>{findClones} lists here the code repeated across the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">{findClones} liste ici le code répété dans la solution</target>
-        <note>The Clones window's words before a search; {findClones} is the action Find Code Clones with its keys.</note>
+      <trans-unit id="ClonesShownHere">
+        <source>Code repeated across the solution shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le code répété dans la solution s’affiche ici</target>
+        <note>The Clones window's words before a search, above a link to Find Code Clones.</note>
       </trans-unit>
       <trans-unit id="NoClones">
         <source>No code is repeated there</source>
@@ -432,10 +432,10 @@
         <target state="translated" state-qualifier="leveraged-mt">projets non mesurés : {projects}</target>
         <note>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
-      <trans-unit id="CoverageShownHere">
-        <source>{runWithCoverage} shows here which lines and branches the tests ran</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runWithCoverage} affiche ici les lignes et les branches exécutées par les tests</target>
-        <note>The Coverage window's words before a run; {runWithCoverage} is the action Run All Tests with Coverage with its keys.</note>
+      <trans-unit id="TestedLinesShownHere">
+        <source>Which lines and branches the tests ran shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes et les branches exécutées par les tests s’affichent ici</target>
+        <note>The Coverage window's words before a run, above a link to Run All Tests with Coverage.</note>
       </trans-unit>
       <trans-unit id="NoOwnCodeMeasured">
         <source>The run measured no code of the folder's own</source>
@@ -528,10 +528,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucune utilisation dans votre code</target>
         <note>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</note>
       </trans-unit>
-      <trans-unit id="UsagesListedHere">
-        <source>{findUsages} lists a symbol's usages here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{findUsages} liste ici les utilisations d’un symbole</target>
-        <note>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</note>
+      <trans-unit id="UsagesShownHere">
+        <source>A symbol's usages show here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les utilisations d’un symbole s’affichent ici</target>
+        <note>The Find window's words before a search, above a link to Find Usages.</note>
       </trans-unit>
       <trans-unit id="FilterMoments">
         <source>Filter moments</source>
@@ -1326,9 +1326,9 @@
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
       <trans-unit id="NothingStashed">
-        <source>Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rien n’est remisé : Remiser les modifications… met vos modifications de côté, pour les réappliquer plus tard avec Pop</target>
-        <note>The Stashes tab's words while there is no stash.</note>
+        <source>Nothing is stashed: changes put away wait here to be popped back later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’est remisé : les modifications mises de côté attendent ici d’être réappliquées plus tard avec Pop</target>
+        <note>The Stashes tab's words while there is no stash, above a link to Stash Changes.</note>
       </trans-unit>
       <trans-unit id="ChooseStashFirst">
         <source>Choose a stash first</source>

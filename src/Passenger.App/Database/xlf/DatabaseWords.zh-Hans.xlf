@@ -1213,10 +1213,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">只读</target>
         <note>A tag after a connection marked read-only in DB Deck's tree.</note>
       </trans-unit>
-      <trans-unit id="NoConnectionsYet">
-        <source>No database connections: New Connection… adds one</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有数据库连接：使用“新建连接…”添加</target>
-        <note>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</note>
+      <trans-unit id="NoConnections">
+        <source>No database connections: none was found in this folder's settings or runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有数据库连接：未在此文件夹的设置或运行中找到任何连接</target>
+        <note>DB Deck's tree with no connection, above a link to its New Connection.</note>
       </trans-unit>
       <trans-unit id="FindingFolderConnections">
         <source>Finding this folder's database connections…</source>

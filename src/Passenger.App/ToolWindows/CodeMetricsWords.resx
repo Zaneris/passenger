@@ -96,9 +96,9 @@
     <value>The sum of code, comment-only, and blank lines in the included source files. The solution total counts a linked file once, even when several projects include it.</value>
     <comment>The tip of the Code Metrics window's Physical total column, saying what it counts.</comment>
   </data>
-  <data name="ListedHere" xml:space="preserve">
-    <value>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</value>
-    <comment>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</comment>
+  <data name="MetricsShownHere" xml:space="preserve">
+    <value>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</value>
+    <comment>The Code Metrics window before any report, above a link to Calculate Code Metrics.</comment>
   </data>
   <data name="FilterMetrics" xml:space="preserve">
     <value>Filter metrics</value>

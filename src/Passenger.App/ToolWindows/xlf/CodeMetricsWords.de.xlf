@@ -107,10 +107,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Die Summe der Code-, reinen Kommentar- und Leerzeilen in den einbezogenen Quelldateien. Die Gesamtzahl der Projektmappe zählt eine verknüpfte Datei einmal, auch wenn mehrere Projekte sie einbeziehen.</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
-      <trans-unit id="ListedHere">
-        <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calculate} listet hier auf, wie groß, komplex und wartbar der Code der Projektmappe ist, nach Projekt, Namespace, Typ und Member</target>
-        <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
+      <trans-unit id="MetricsShownHere">
+        <source>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wird angezeigt, wie groß, komplex und wartbar der Code der Projektmappe ist, nach Projekt, Namespace, Typ und Member</target>
+        <note>The Code Metrics window before any report, above a link to Calculate Code Metrics.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>

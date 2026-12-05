@@ -53,6 +53,7 @@ public sealed partial class EditorArea : UserControl
         };
         emptyTitle.Bind(TextBlock.ForegroundProperty, emptyTitle.GetResourceObservable(TokenKeys.Text));
         emptyHint = new EmptyState(EditorWords.OpenToStart);
+        emptyHint.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         folderHint = new StackPanel { Spacing = Gaps.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { emptyTitle, emptyHint } };
         emptyState.Content = folderHint;
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
@@ -85,6 +86,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>An image or font whose first decode, off the UI thread, failed, and why: its tabs have closed, as a file
     /// <see cref="Open"/> could not read never opens.</summary>
     public event EventHandler<Words>? OpenFailed;
+
+    /// <summary>An action its empty area's link asks the window for (Go to File).</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>Raised with why a change asked of a view in a group's place (a table's cell written) was not made.</summary>
     public event EventHandler<Words>? Refused;
@@ -482,7 +486,8 @@ public sealed partial class EditorArea : UserControl
     /// <summary>The empty area's words once a folder is open: it has files now, just none showing.</summary>
     public void ShowFolderHint()
     {
-        emptyHint.SayWithKeys(AppActions.GoToFile, keys => EditorWords.OpenAFile(ActionTips.Named(ActionTitles.GoToFile, keys)));
+        emptyHint.Say(EditorWords.OpenFromExplorer);
+        emptyHint.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
         emptyState.Content = folderHint;
     }
 

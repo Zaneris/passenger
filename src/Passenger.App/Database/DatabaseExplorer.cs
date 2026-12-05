@@ -143,6 +143,7 @@ public sealed class DatabaseExplorer : DockPanel
         Children.Add(top);
         Children.Add(signingIn);
         Children.Add(new Panel { Children = { list, empty } });
+        empty.ActionRequested += (_, action) => Request(action);
         list.ItemsSource = rows;
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<DatabaseNode>(list, node => IdeErrors.Observe(ToggleAsync(node)), node =>
@@ -535,7 +536,8 @@ public sealed class DatabaseExplorer : DockPanel
     private void SayEmpty()
     {
         bool narrowed = roots.Count > 0 && rows.Count == 0;
-        empty.Say(narrowed ? DatabaseWords.NothingReadFits : controller.Discovered ? DatabaseWords.NoConnectionsYet : DatabaseWords.FindingFolderConnections);
+        empty.Say(narrowed ? DatabaseWords.NothingReadFits : controller.Discovered ? DatabaseWords.NoConnections : DatabaseWords.FindingFolderConnections);
+        empty.Offer(!narrowed && controller.Discovered ? AppActions.DatabaseAdd : null, ActionTitles.DatabaseAdd);
         empty.IsVisible = roots.Count == 0 || narrowed;
     }
 

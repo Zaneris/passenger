@@ -2003,11 +2003,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every empty state reads in one form: words with no full stop, a second clause after a colon, never two
-    /// sentences. Its words are those an EmptyState is given where it is made or told them (its constructor, Say, SayWithKeys),
+    /// sentences; and its words name no action, whose title or keys they are not given, as an action it offers is its link
+    /// (EmptyState.Offer). Its words are those an EmptyState is given where it is made or told them (its constructor, Say),
     /// read from the resources the code names there (a words class's member), every branch of a message alike, and followed
     /// where they pass through a variable (<see cref="WordsGiven"/>); an empty state is known by its declaration's type, in its file.</summary>
     [Fact]
-    public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon()
+    public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon_and_names_an_action_only_as_its_link()
     {
         string src = Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src");
         Dictionary<string, string> words = new(StringComparer.Ordinal);
@@ -2021,8 +2022,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         // A full stop that ends the words, a sentence before another, or a message's branch.
         Regex stop = new(@"\.(?=\s|\}|$)");
+        // An action's title of two words or more, as the registry has it, a title that asks more without its ellipsis.
+        Regex titled = new($@"(?<!\w)(?:{string.Join("|", words.Where(w => w.Key.StartsWith("ActionTitles.", StringComparison.Ordinal) && !w.Value.Contains('{', StringComparison.Ordinal))
+            .Select(w => w.Value.TrimEnd('…')).Where(t => t.Contains(' ', StringComparison.Ordinal)).Distinct().OrderByDescending(t => t.Length).Select(Regex.Escape))})(?!\w)");
         HashSet<string> read = [];
         List<string> found = [];
+        List<string> naming = [];
         List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(TestContext.Current.CancellationToken);
         WordsGiven given = new(files);
         foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in files)
@@ -2038,7 +2043,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     Syntax.AssignmentExpressionSyntax { Left: var to } => states.Contains(Last(to)),
                     _ => false,
                 },
-                Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Say" or "SayWithKeys", Expression: var on } } => states.Contains(Last(on)),
+                Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Say", Expression: var on } } => states.Contains(Last(on)),
                 _ => false,
             }))
             {
@@ -2052,16 +2057,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     .SelectMany(e => e.DescendantNodesAndSelf().OfType<Syntax.MemberAccessExpressionSyntax>()))
                 {
                     string key = $"{Last(named.Expression)}.{named.Name.Identifier.ValueText}";
-                    if (words.TryGetValue(key, out string? said) && read.Add(key) && stop.IsMatch(said))
+                    string place = $"{path}:{told.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+                    if (Last(named.Expression) is "ActionTitles" or "ActionTips")
                     {
-                        found.Add($"{path}:{told.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {key} \"{said}\"");
+                        naming.Add($"{place}: {named}");
+                    }
+                    if (!words.TryGetValue(key, out string? said) || !read.Add(key))
+                    {
+                        continue;
+                    }
+                    if (stop.IsMatch(said))
+                    {
+                        found.Add($"{place}: {key} \"{said}\"");
+                    }
+                    if (titled.Match(said) is { Success: true } title)
+                    {
+                        naming.Add($"{place}: {key} \"{said}\" names {title.Value}");
                     }
                 }
             }
         }
         Assert.True(read.Count >= 60, $"Only {read.Count} empty states' words were found: the search no longer reads them");
         Assert.True(found.Count == 0, $"{found.Count} empty states end in a full stop or run two sentences, where every one reads as words with no full stop, "
-            + $"a second clause after a colon (\"No tests found: Run All Tests finds them\"):\n{string.Join("\n", found)}");
+            + $"a second clause after a colon (\"No tests found: none references xUnit, NUnit or MSTest\"):\n{string.Join("\n", found)}");
+        Assert.True(naming.Count == 0, $"{naming.Count} empty states name an action in their words, where each offers it as its link, its title and keys "
+            + $"under the words (EmptyState.Offer):\n{string.Join("\n", naming)}");
 
         static string Last(Microsoft.CodeAnalysis.SyntaxNode node) => node switch
         {
