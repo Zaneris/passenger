@@ -1013,6 +1013,11 @@ public sealed class VcsController : IDisposable
         {
             return new CommitResult(Report(false, refused), null, null);
         }
+        // With nowhere to push, nothing is committed: the commit and its push go together or not at all.
+        if (push && Upstream is null && Branch is { } pushed && (await repository.RemotesAsync()).Count == 0)
+        {
+            return new CommitResult(Report(false, VcsWords.NoRemoteToPush(Words.Verbatim(pushed))), null, null);
+        }
         bool merging = Merge.CommitsWhole && !amend;
         if (Busy(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work) is { } underWay)
         {
