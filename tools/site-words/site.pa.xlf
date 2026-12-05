@@ -3282,6 +3282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਜੋ ਕੁਝ ਕਰਦਾ ਹੈ ਉਹ ਸਭ ਕੀਬੋਰਡ ਨਾਲ ਹੋ ਸਕਦਾ ਹੈ, ਕੰਪੋਨੈਂਟਾਂ ਵਿੱਚ Tab ਨਾਲ, ਖਿਸਕਾਉਣ ਅਤੇ ਆਕਾਰ ਦੇਣ ਲਈ ਤੀਰ ਕੁੰਜੀਆਂ, ਅਤੇ ਇਹ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ।</target>
         <note>designers: p 9</note>
       </trans-unit>
+      <trans-unit id="2f3fd65e0b45">
+        <source>A Windows Forms form in Passenger's designer on Windows, drawn by Windows Forms itself: its Water now button chosen with its handles, the Toolbox's controls beside the design and the button's properties in the Properties window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows 'ਤੇ Passenger ਦੇ ਡਿਜ਼ਾਈਨਰ ਵਿੱਚ ਇੱਕ Windows Forms ਫਾਰਮ, ਜਿਸਨੂੰ ਖ਼ੁਦ Windows Forms ਨੇ ਬਣਾਇਆ ਹੈ: ਉਸਦਾ Water now ਬਟਨ ਆਪਣੇ ਹੈਂਡਲਾਂ ਨਾਲ ਚੁਣਿਆ ਹੋਇਆ, ਡਿਜ਼ਾਈਨ ਦੇ ਨਾਲ ਟੂਲਬਾਕਸ ਦੇ ਕੰਟਰੋਲ ਅਤੇ ਪ੍ਰਾਪਰਟੀਆਂ ਵਿੰਡੋ ਵਿੱਚ ਬਟਨ ਦੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ</target>
+        <note>designers: img alt 2</note>
+      </trans-unit>
       <trans-unit id="4194b239e005">
         <source>XAML, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML, ਲਿਖਦੇ-ਲਿਖਦੇ</target>

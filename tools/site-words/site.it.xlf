@@ -3282,6 +3282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Tutto ciò che fa la finestra di progettazione si può fare da tastiera, Tab per scorrere i componenti, le frecce per spostare e ridimensionare, e viene comunicato a un lettore di schermo.</target>
         <note>designers: p 9</note>
       </trans-unit>
+      <trans-unit id="2f3fd65e0b45">
+        <source>A Windows Forms form in Passenger's designer on Windows, drawn by Windows Forms itself: its Water now button chosen with its handles, the Toolbox's controls beside the design and the button's properties in the Properties window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un form Windows Forms nella finestra di progettazione di Passenger su Windows, disegnato da Windows Forms stesso: il suo pulsante Water now scelto con i quadratini di ridimensionamento, i controlli della Casella degli strumenti accanto alla progettazione e le proprietà del pulsante nella finestra Proprietà</target>
+        <note>designers: img alt 2</note>
+      </trans-unit>
       <trans-unit id="4194b239e005">
         <source>XAML, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML, mentre lo scrivi</target>

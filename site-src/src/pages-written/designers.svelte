@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: Windows Forms designer and XAML previews, free";
     export const description = "A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.";
-    export const modified = "2026-12-04";
+    export const modified = "2026-12-05";
     export const nav = {
         label: "Pages",
         links: [
@@ -70,6 +70,7 @@
                         move and size, and is told to a screen reader.</p>
                 </Card>
             </div>
+            <Shot name="winforms" alt="A Windows Forms form in Passenger's designer on Windows, drawn by Windows Forms itself: its Water now button chosen with its handles, the Toolbox's controls beside the design and the button's properties in the Properties window" />
         </section>
 
         <section id="xaml">

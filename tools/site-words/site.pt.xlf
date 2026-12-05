@@ -3282,6 +3282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Tudo que o designer faz dá para fazer pelo teclado, Tab para percorrer os componentes, as setas para mover e redimensionar, e é informado a um leitor de tela.</target>
         <note>designers: p 9</note>
       </trans-unit>
+      <trans-unit id="2f3fd65e0b45">
+        <source>A Windows Forms form in Passenger's designer on Windows, drawn by Windows Forms itself: its Water now button chosen with its handles, the Toolbox's controls beside the design and the button's properties in the Properties window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Um formulário do Windows Forms no designer do Passenger no Windows, desenhado pelo próprio Windows Forms: o botão Water now escolhido com suas alças de dimensionamento, os controles da Caixa de Ferramentas ao lado do design e as propriedades do botão na janela Propriedades</target>
+        <note>designers: img alt 2</note>
+      </trans-unit>
       <trans-unit id="4194b239e005">
         <source>XAML, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML, enquanto você escreve</target>

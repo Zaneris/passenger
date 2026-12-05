@@ -3282,6 +3282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">设计器能做的一切都可以用键盘完成：用 Tab 在组件间切换，用方向键移动和调整大小，并会告知屏幕阅读器。</target>
         <note>designers: p 9</note>
       </trans-unit>
+      <trans-unit id="2f3fd65e0b45">
+        <source>A Windows Forms form in Passenger's designer on Windows, drawn by Windows Forms itself: its Water now button chosen with its handles, the Toolbox's controls beside the design and the button's properties in the Properties window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 Windows 上的 Windows 窗体设计器中的一个窗体，由 Windows 窗体亲自绘制：其 Water now 按钮已选中并显示尺寸控点，设计视图旁是工具箱中的控件，“属性”窗口中是该按钮的属性</target>
+        <note>designers: img alt 2</note>
+      </trans-unit>
       <trans-unit id="4194b239e005">
         <source>XAML, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">边写边看 XAML</target>
