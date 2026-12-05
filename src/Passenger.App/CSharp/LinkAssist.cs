@@ -39,7 +39,7 @@ internal sealed class LinkAssist(AssistContext context) : LanguageAssist
         }));
         if (context.FollowKeys() is { } keys)
         {
-            card.AddText(AssistWords.DeclarationOpensIt(Words.Verbatim(keys)));
+            card.AddText(AssistWords.DeclarationOpensIt(keys));
         }
         return true;
     }

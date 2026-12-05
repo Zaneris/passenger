@@ -1817,12 +1817,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     ];
 
     /// <summary>Names a window shows as their makers write them, no words of Passenger's: products and agents, the
-    /// carried fonts, configurations, encodings, a licence's name and notice, and keys and mouse buttons as a keymap names
-    /// them, which stay as written in every language.</summary>
+    /// carried fonts, configurations, encodings and a licence's name and notice, which stay as written in every
+    /// language.</summary>
     private static readonly string[] ShownAsWritten =
     [
         "Passenger", "Claude Code", "Codex", "Claude Desktop", "OpenCode", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License",
-        "Copyright", "English", "Insert", "Pause", "Space", "Middle Click", "Click", "Back Button", "Forward Button",
+        "Copyright", "English",
     ];
 
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
@@ -1843,7 +1843,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 window.ApplySettings(window.Settings with { Keymap = preset });
                 Ui.Settle();
                 Passenger.Editor.Keymap keymap = AppActions.Keymap();
-                string? KeysOf(string action) => keymap.ShortcutsFor(AppActions.KeysIn(action)).FirstOrDefault()?.Display();
+                string? KeysOf(string action) => keymap.ShortcutsFor(AppActions.KeysIn(action)).FirstOrDefault()?.Display().Shown;
                 HashSet<Button> seen = [];
                 int hides = 0;
                 foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.ToList())

@@ -56,7 +56,7 @@ public partial class MainWindow
             .OrderBy(d => RankIn(recent, d))];
         List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(d.Title, !d.OfNoFile && root is not null ? Path.GetDirectoryName(PathNames.Shown(d.Path, root)) ?? string.Empty : string.Empty, d, null))];
         rows.AddRange(Dock.Windows.Where(w => w.Unserved is null && w.Action is not null).OrderBy(w => w.Title.Shown, Collation.Shown)
-            .Select(w => new SwitcherRow(w.Title.Shown, actions!.Shortcut(w.Action!) ?? string.Empty, null, w)));
+            .Select(w => new SwitcherRow(w.Title.Shown, actions!.Shortcut(w.Action!)?.Shown ?? string.Empty, null, w)));
         return rows;
 
         static int RankIn(IReadOnlyList<string> recent, OpenDocument document)

@@ -114,6 +114,11 @@ public sealed class Words : IEquatable<Words>
     /// German"), its own alone in itself.</summary>
     public static Words Unrepeated(Words both, Words first, Words second) => new(new SaidUnrepeated(both, first, second));
 
+    /// <summary>Words said one after another with <paramref name="separator"/> between them, written the same in every
+    /// language: a shortcut's keys ("Ctrl+S", "Strg+S"), each said in the language; verbatim where every part is.</summary>
+    public static Words Joined(string separator, params IReadOnlyList<Words> parts) =>
+        parts.All(p => p.IsVerbatim) ? new(string.Join(separator, parts.Select(p => p.name))) : new(new SaidJoined([.. parts], separator));
+
     private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
 
     /// <summary>These words with their first letter in lower case as each language writes it: a sentence said as a clause
@@ -161,6 +166,17 @@ public sealed class Words : IEquatable<Words>
             First.Unpadded(language) is var first && Second.Unpadded(language) is { Length: > 0 } second && second != first ? Both.Unpadded(language) : first;
 
         public KeptSaid Keep() => new("unrepeated", Items: [Both.Keep(), First.Keep(), Second.Keep()]);
+    }
+
+    private sealed record SaidJoined(Words[] Parts, string Separator) : ISaid
+    {
+        public string In(UiLanguage language) => string.Join(Separator, Parts.Select(p => p.Unpadded(language)));
+
+        public KeptSaid Keep() => new("joined", Items: [.. Parts.Select(p => p.Keep())], Text: Separator);
+
+        public bool Equals(SaidJoined? other) => other is not null && Separator == other.Separator && Parts.SequenceEqual(other.Parts);
+
+        public override int GetHashCode() => HashCode.Combine(Separator, Parts.Length);
     }
 
     private sealed record SaidPadded(Words Padded, int Width) : ISaid
@@ -249,6 +265,7 @@ public sealed class Words : IEquatable<Words>
             ("padded", _) when items.Count == 1 && said.Places is { } width and >= 0 and <= MostPadded => items[0].PaddedLeft(width),
             ("english", _) when items.Count == 1 && said.Text is { } english => items[0].InEnglishAs(english),
             ("unrepeated", _) when items.Count == 3 => Unrepeated(items[0], items[1], items[2]),
+            ("joined", _) when said.Text is { } separator => Joined(separator, items),
             ("list", _) => Plural.Listed(items),
             ("either", _) => Plural.Either(items),
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),

@@ -61,7 +61,7 @@ public partial class App : Application
         {
             if (item.InputGesture is { } keys && e.NameScope.Find<TextBlock>("PART_InputGestureText") is { } shown)
             {
-                shown.Text = KeyWords.Of(keys.Key, keys.KeyModifiers);
+                Passenger.Editor.ShownWords.Set(shown, TextBlock.TextProperty, KeyWords.Of(keys.Key, keys.KeyModifiers));
             }
         });
     }

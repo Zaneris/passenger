@@ -935,14 +935,14 @@ public sealed class SolutionViewTests : IDisposable
         KeyGesture? shown = MenuItemOf(window, "Build Solution").InputGesture;
         window.ExplorerView.OpenMenu?.Close();
         Assert.True(shown is not null && shown.Key == build.First.Key && shown.KeyModifiers == build.First.Modifiers,
-            $"The solution's Build Solution shows {shown?.ToString() ?? "no keys"}, not Build Solution's {build.Display()} as the main menu does");
+            $"The solution's Build Solution shows {shown?.ToString() ?? "no keys"}, not Build Solution's {build.Display().Shown} as the main menu does");
         Ui.Settle();
 
         Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Tests")));
         Shortcut chord = keymap.ShortcutsFor(AppActions.RunTests)[0];
         string? keys = MenuItemOf(window, "Run Unit Tests").GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText")?.Text;
         window.ExplorerView.OpenMenu?.Close();
-        Assert.True(keys == chord.Display(), $"A project's Run Unit Tests shows '{keys}' for its keys, not {chord.Display()} as the main menu does");
+        Assert.True(keys == chord.Display().Shown, $"A project's Run Unit Tests shows '{keys}' for its keys, not {chord.Display().Shown} as the main menu does");
         Ui.Settle();
 
         Ui.ClickRow(window, Show(window, a));

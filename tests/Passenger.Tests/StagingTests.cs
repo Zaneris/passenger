@@ -59,7 +59,7 @@ public sealed class StagingTests : IDisposable
         {
             DiffView view = DiffOf(window, "Shop.cs");
             Ui.WaitFor(() => view.HeldAt(0) == false && view.HeldAt(1) == false, "the diff to know git's index holds none of Shop.cs's changes");
-            string? keys = ActionTips.Keys(AppActions.Stage);
+            string? keys = ActionTips.Keys(AppActions.Stage)?.Shown;
             Assert.False(keys is null, "Stage has no keys in the keymap in force");
             Assert.Equal($"Stage change 2 ({keys})", ToolTip.GetTip(StageButton(view, "Stage change 2")));
 

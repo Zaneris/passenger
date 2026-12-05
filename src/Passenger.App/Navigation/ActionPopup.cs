@@ -56,7 +56,7 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
             // Listed, so it can be found, but greyed: it cannot run here.
             title.Classes.Set(StyleClasses.Muted, !action.CanRun(context));
             ShownWords.Set(group, TextBlock.TextProperty, action.Group);
-            keys.Text = actions.ShortcutsShown(action.Id) ?? string.Empty;
+            ShownWords.Set(keys, TextBlock.TextProperty, actions.ShortcutsShown(action.Id));
         });
     }
 }

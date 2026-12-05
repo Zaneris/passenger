@@ -693,7 +693,7 @@ public sealed class FoldingTests : IDisposable
         Assert.Equal(editor.PointOf(text.GetLineStart(17)).Y + (2 * editor.LineHeight), editor.PointOf(text.GetLineStart(26)).Y, 1);
 
         Assert.Equal("Collapse to Definitions", window.Actions[EditorActions.FoldToDefinitions]!.Title.English);
-        Assert.Contains("M, O", window.Actions.Shortcut(EditorActions.FoldToDefinitions), StringComparison.Ordinal);
+        Assert.Contains("M, O", window.Actions.Shortcut(EditorActions.FoldToDefinitions)?.Shown, StringComparison.Ordinal);
 
         SettingsDialog dialog = window.ShowSettings();
         Ui.Settle();

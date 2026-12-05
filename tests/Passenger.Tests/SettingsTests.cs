@@ -133,8 +133,8 @@ public sealed class SettingsTests : IDisposable
     /// <summary>Settings' Language row lists each language by its own name, heard and searched in the language in force too,
     /// greyed only where no face draws it, its closed box reading its choice in the language then in force; a language put in
     /// force says again in place every word the dialog and MainWindow.axaml show through ShownWords, a page not shown as it
-    /// shows again, never a closed window's; and English chosen, or the system's languages followed (the test run's en-US),
-    /// each in force as it is applied.</summary>
+    /// shows again, never a closed window's, a shortcut's keys named as that language's keyboards name them; and English
+    /// chosen, or the system's languages followed (the test run's en-US), each in force as it is applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
         // A closed window's fields, still held, which a language change must leave as they are (#2436).
@@ -198,6 +198,20 @@ public sealed class SettingsTests : IDisposable
             UiLanguage.Put(LanguageSetting.InForce("de"));
             Ui.Settle();
             Assert.True(calls.Text == "10.000", $"Calls recorded per method's box reads \"{calls.Text}\" once German is in force, where German writes 10.000");
+            // A shortcut names its keys as German keyboards do (#2650), and a row shown says them again in place as the language changes.
+            dialog.Page = SettingsDialog.KeymapPage;
+            Ui.Settle();
+            string? keysInGerman = dialog.ShortcutsShown(AppActions.Complete).FirstOrDefault();
+            UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
+            string? keysInEnglish = dialog.ShortcutsShown(AppActions.Complete).FirstOrDefault();
+            UiLanguage.Put(LanguageSetting.InForce("de"));
+            Ui.Settle();
+            string completeInGerman = OperatingSystem.IsMacOS() ? "⌃Leertaste" : "Strg+Leertaste";
+            Assert.True(keysInGerman == completeInGerman && keysInEnglish == (OperatingSystem.IsMacOS() ? "⌃Space" : "Ctrl+Space")
+                && dialog.ShortcutsShown(AppActions.Complete).FirstOrDefault() == completeInGerman,
+                $"Settings' Keymap page shows Complete Code's first keys as {keysInGerman} in German, {keysInEnglish} once English is put in force and "
+                + $"{dialog.ShortcutsShown(AppActions.Complete).FirstOrDefault()} in German again, where a German keyboard names them {completeInGerman}");
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
             string?[] inGerman = [.. ((string[])["en", "de", "fr"]).Select(v => Avalonia.Automation.AutomationProperties.GetName(choices[LanguageSetting.Values.ToList().IndexOf(v)]))];

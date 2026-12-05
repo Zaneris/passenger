@@ -189,7 +189,7 @@ public sealed class ActionsTests : IDisposable
         {
             IReadOnlyList<Shortcut> bound = window.Actions.Keymap.ShortcutsFor(AppActions.ServiceDebug);
             Assert.True(bound.Count == 1 && bound[0].First.Notation() == Shortcut.Parse(keys).First.Notation(),
-                $"Debug Service's keys are [{string.Join(", ", bound.Select(s => s.Display()))}], not those kept under app.aspire.debug");
+                $"Debug Service's keys are [{string.Join(", ", bound.Select(s => s.Display().Shown))}], not those kept under app.aspire.debug");
             Ui.Press(window, bound[0].First.Notation());
             Assert.Equal("No container run is under way: Run, Debug or Profile a container configuration first", window.Status);
             Assert.Same(window.Actions[AppActions.ServiceDebug], window.Actions["app.containers.service.debug"]);
@@ -224,7 +224,7 @@ public sealed class ActionsTests : IDisposable
         });
         try
         {
-            string commit = platforms.ShortcutsFor(AppActions.Commit)[0].Display();
+            string commit = platforms.ShortcutsFor(AppActions.Commit)[0].Display().Shown;
             Assert.True(window.Perform(AppActions.Branches));
             Ui.WaitFor(() => window.OpenContextMenu is not null, "the branch menu");
             Ui.Settle();
@@ -241,7 +241,7 @@ public sealed class ActionsTests : IDisposable
             Passenger.App.Debugging.LineBreakpoint breakpoint = Toggled(window);
             window.ShowBreakpointPopup(breakpoint);
             Ui.Settle();
-            string viewBreakpoints = platforms.ShortcutsFor(AppActions.ViewBreakpoints)[0].Display();
+            string viewBreakpoints = platforms.ShortcutsFor(AppActions.ViewBreakpoints)[0].Display().Shown;
             string[] buttons = [.. window.Popup!.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string ?? string.Empty)];
             Assert.True(buttons.Contains($"More ({viewBreakpoints})"),
                 $"The breakpoint's popup does not show View Breakpoints' shortcut in this window's keymap, {viewBreakpoints}: [{string.Join(", ", buttons)}]");

@@ -34,12 +34,12 @@ public class MouseShortcutTests
     private void A_mouse_shortcut_is_shown_by_its_modifiers_button_and_clicks()
     {
         bool mac = OperatingSystem.IsMacOS();
-        Assert.Equal(mac ? "⌥Click" : "Alt+Click", MouseShortcut.Parse("alt button1").Display());
-        Assert.Equal(mac ? "⇧⌘Click" : "Shift+Win+Click", MouseShortcut.Parse("meta shift button1").Display());
-        Assert.Equal(mac ? "⌃Middle Click" : "Ctrl+Middle Click", MouseShortcut.Parse("control button2").Display());
-        Assert.Equal(mac ? "⌥Double-Click" : "Alt+Double-Click", MouseShortcut.Parse("alt button1 doubleClick").Display());
-        Assert.Equal("Back Button", MouseShortcut.Parse("button4").Display());
-        Assert.Equal("Forward Button Double-Click", MouseShortcut.Parse("button5 doubleClick").Display());
+        Assert.Equal(mac ? "⌥Click" : "Alt+Click", MouseShortcut.Parse("alt button1").Display().English);
+        Assert.Equal(mac ? "⇧⌘Click" : "Shift+Win+Click", MouseShortcut.Parse("meta shift button1").Display().English);
+        Assert.Equal(mac ? "⌃Middle Click" : "Ctrl+Middle Click", MouseShortcut.Parse("control button2").Display().English);
+        Assert.Equal(mac ? "⌥Double-Click" : "Alt+Double-Click", MouseShortcut.Parse("alt button1 doubleClick").Display().English);
+        Assert.Equal("Back Button", MouseShortcut.Parse("button4").Display().English);
+        Assert.Equal("Forward Button Double-Click", MouseShortcut.Parse("button5 doubleClick").Display().English);
     }
 
     private void A_click_and_a_drag_share_a_gesture_where_two_clicks_cannot()

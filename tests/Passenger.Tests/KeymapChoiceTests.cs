@@ -111,7 +111,7 @@ public sealed class KeymapChoiceTests : IDisposable
 
             SettingsDialog dialog = Settings(window);
             Assert.Equal(VisualStudio, dialog.KeymapChoice.SelectedItem);
-            Assert.Equal([Shortcut.Parse($"{Cmd} shift T").Display()], dialog.ShortcutsShown(AppActions.GoToFile));
+            Assert.Equal([Shortcut.Parse($"{Cmd} shift T").Display().Shown], dialog.ShortcutsShown(AppActions.GoToFile));
             // Each action a list's row a row high, its shortcuts in their column beside its name, in view at the dialog's narrowest too.
             double width = dialog.Width;
             dialog.Width = dialog.MinWidth;
@@ -126,8 +126,8 @@ public sealed class KeymapChoiceTests : IDisposable
             dialog.Width = width;
             Ui.Settle();
             Choose(dialog, VSCode);
-            Assert.Equal([Shortcut.Parse($"{Cmd} P").Display()], dialog.ShortcutsShown(AppActions.GoToFile));
-            Assert.Equal([Shortcut.Parse($"{Cmd} BACK_SLASH").Display()], dialog.ShortcutsShown(AppActions.SplitRight));
+            Assert.Equal([Shortcut.Parse($"{Cmd} P").Display().Shown], dialog.ShortcutsShown(AppActions.GoToFile));
+            Assert.Equal([Shortcut.Parse($"{Cmd} BACK_SLASH").Display().Shown], dialog.ShortcutsShown(AppActions.SplitRight));
             Assert.False(dialog.ShowsChanged(AppActions.SplitRight), "Split Right, the person's in Visual Studio's keymap alone, is shown changed in VS Code's");
             Ui.Click(Button(dialog, "OK"));
             Assert.Equal(KeymapPreset.VSCode, window.Settings.Keymap);
@@ -174,7 +174,7 @@ public sealed class KeymapChoiceTests : IDisposable
         {
             SettingsDialog dialog = Settings(window);
             Choose(dialog, IntelliJ);
-            Assert.Equal([Shortcut.Parse(goToFile).Display()], dialog.ShortcutsShown(AppActions.GoToFile));
+            Assert.Equal([Shortcut.Parse(goToFile).Display().Shown], dialog.ShortcutsShown(AppActions.GoToFile));
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
             Ui.Press(keys, ownKey);
             Assert.Empty(keys.Conflicts);
@@ -194,7 +194,7 @@ public sealed class KeymapChoiceTests : IDisposable
             ActionPopup findAction = Assert.IsType<ActionPopup>(window.Popup);
             findAction.Query = window.Actions[AppActions.GoToEverything]!.Title.English;
             Ui.Settle();
-            string doubleShift = Shortcut.Parse("shift , shift").Display();
+            string doubleShift = Shortcut.Parse("shift , shift").Display().Shown;
             Assert.True(findAction.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == doubleShift && t.IsEffectivelyVisible),
                 $"Find Action shows Search Everywhere without {doubleShift}, its keys in IntelliJ IDEA's keymap");
             Ui.Press(window, "ESCAPE");
@@ -242,7 +242,7 @@ public sealed class KeymapChoiceTests : IDisposable
         {
             SettingsDialog dialog = Settings(window);
             Choose(dialog, Emacs);
-            Assert.Equal([Shortcut.Parse("control X , control F").Display()], dialog.ShortcutsShown(AppActions.GoToFile));
+            Assert.Equal([Shortcut.Parse("control X , control F").Display().Shown], dialog.ShortcutsShown(AppActions.GoToFile));
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
             Ui.Press(keys, OwnKey);
             Assert.Empty(keys.Conflicts);
@@ -292,8 +292,8 @@ public sealed class KeymapChoiceTests : IDisposable
         {
             string goToFile = window.Actions[AppActions.GoToFile]!.Title.English;
             SettingsDialog dialog = Settings(window);
-            string visualStudios = Shortcut.Parse($"{Cmd} shift T").Display();
-            string vsCodes = Shortcut.Parse($"{Cmd} P").Display();
+            string visualStudios = Shortcut.Parse($"{Cmd} shift T").Display().Shown;
+            string vsCodes = Shortcut.Parse($"{Cmd} P").Display().Shown;
 
             Choose(dialog, VSCode);
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
@@ -513,7 +513,7 @@ public sealed class KeymapChoiceTests : IDisposable
             Ui.Settle();
             Button breakpoints = window.DebugWindow.GetVisualDescendants().OfType<Button>()
                 .Single(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("View Breakpoints and Exceptions", StringComparison.Ordinal));
-            Assert.Equal($"View Breakpoints and Exceptions ({Shortcut.Parse($"{Cmd} alt B").Display()})", ToolTip.GetTip(breakpoints));
+            Assert.Equal($"View Breakpoints and Exceptions ({Shortcut.Parse($"{Cmd} alt B").Display().Shown})", ToolTip.GetTip(breakpoints));
             // Containers' actions have no keys of either keymap's: Refresh is given one over VS Code's alone.
             string refreshKeys = $"{Cmd} alt shift J";
             window.ApplySettings(window.Settings with { VSCodeShortcuts = new() { [AppActions.ContainersRefresh] = [refreshKeys] } });
@@ -526,11 +526,11 @@ public sealed class KeymapChoiceTests : IDisposable
 
             window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VSCode });
             Ui.Settle();
-            string vsCodes = Shortcut.Parse($"{Cmd} shift F8").Display();
+            string vsCodes = Shortcut.Parse($"{Cmd} shift F8").Display().Shown;
             Assert.Equal($"View Breakpoints and Exceptions ({vsCodes})", ToolTip.GetTip(breakpoints));
             window.ShowToolWindow(ToolWindowIds.Containers);
             Ui.Settle();
-            Assert.Equal($"Refresh ({Shortcut.Parse(refreshKeys).Display()})", ToolTip.GetTip(refresh));
+            Assert.Equal($"Refresh ({Shortcut.Parse(refreshKeys).Display().Shown})", ToolTip.GetTip(refresh));
             window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
             Ui.Settle();
             Assert.Equal("Refresh", Ui.WordsOf(refresh, ToolTip.TipProperty));

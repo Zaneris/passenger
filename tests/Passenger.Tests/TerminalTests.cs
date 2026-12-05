@@ -605,7 +605,7 @@ public sealed class TerminalTests
                 Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the terminal");
                 Passenger.Editor.Keystroke keys = window.Actions.Keymap.ShortcutsFor(action).First(s => s.Second is null).First;
                 Ui.Press(window, keys.Notation());
-                Assert.True(window.DockHost.IsShown(shown), $"{keys.Display()}, pressed in the terminal, went to the shell rather than opening the {shown} window");
+                Assert.True(window.DockHost.IsShown(shown), $"{keys.Display().Shown}, pressed in the terminal, went to the shell rather than opening the {shown} window");
             }
 
             // Next Tab and Previous Tab step the shells' tabs round, the keys staying with the shell shown.
@@ -618,9 +618,9 @@ public sealed class TerminalTests
                 int from = window.TerminalPanel.Tabs.ToList().IndexOf(window.TerminalPanel.ActiveTab!);
                 Ui.Press(window, keys.Notation());
                 TerminalTab? shown = window.TerminalPanel.ActiveTab;
-                Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, () => $"the keys to stay with the terminal after {keys.Display()}");
+                Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, () => $"the keys to stay with the terminal after {keys.Display().Shown}");
                 Assert.True(shown == window.TerminalPanel.Tabs[(from + step + 2) % 2],
-                    $"{keys.Display()}, pressed in the terminal, left the shell of tab {from + 1} of 2 shown rather than stepping to the {(step > 0 ? "next" : "previous")} one");
+                    $"{keys.Display().Shown}, pressed in the terminal, left the shell of tab {from + 1} of 2 shown rather than stepping to the {(step > 0 ? "next" : "previous")} one");
             }
             window.Close();
         }

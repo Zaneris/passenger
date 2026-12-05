@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../KeyNames.resx">
+    <body>
+      <trans-unit id="Ctrl">
+        <source>Ctrl</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ctrl</target>
+        <note>The Ctrl key, as a keyboard prints it: a shortcut's modifier shown before + off macOS (Ctrl+S).</note>
+      </trans-unit>
+      <trans-unit id="Alt">
+        <source>Alt</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alt</target>
+        <note>The Alt key, as a keyboard prints it: a shortcut's modifier shown before + off macOS (Alt+F7).</note>
+      </trans-unit>
+      <trans-unit id="Shift">
+        <source>Shift</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mayús</target>
+        <note>The Shift key, as a keyboard or Windows names it: a shortcut's modifier shown before + off macOS (Ctrl+Shift+F).</note>
+      </trans-unit>
+      <trans-unit id="Win">
+        <source>Win</source>
+        <target state="translated" state-qualifier="leveraged-mt">Win</target>
+        <note>The Windows logo key, a shortcut's modifier shown before + off macOS (Win+E).</note>
+      </trans-unit>
+      <trans-unit id="Backspace">
+        <source>Backspace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retroceso</target>
+        <note>The key that deletes the character before the caret, as a keyboard or Windows names it in a shortcut (Ctrl+Backspace).</note>
+      </trans-unit>
+      <trans-unit id="Enter">
+        <source>Enter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Intro</target>
+        <note>The Enter key, as a keyboard or Windows names it in a shortcut (Ctrl+Enter).</note>
+      </trans-unit>
+      <trans-unit id="Escape">
+        <source>Escape</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esc</target>
+        <note>The Escape key, as a keyboard prints it, in a shortcut (Shift+Escape).</note>
+      </trans-unit>
+      <trans-unit id="Tab">
+        <source>Tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tab</target>
+        <note>The Tab key, as a keyboard prints it, in a shortcut (Ctrl+Tab).</note>
+      </trans-unit>
+      <trans-unit id="Delete">
+        <source>Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supr</target>
+        <note>The Delete key, as a keyboard prints it, in a shortcut (Ctrl+Delete).</note>
+      </trans-unit>
+      <trans-unit id="Insert">
+        <source>Insert</source>
+        <target state="translated" state-qualifier="leveraged-mt">Insert</target>
+        <note>The Insert key, as a keyboard prints it, in a shortcut (Ctrl+Insert).</note>
+      </trans-unit>
+      <trans-unit id="Home">
+        <source>Home</source>
+        <target state="translated" state-qualifier="leveraged-mt">Inicio</target>
+        <note>The Home key, as a keyboard prints it, in a shortcut (Ctrl+Home).</note>
+      </trans-unit>
+      <trans-unit id="End">
+        <source>End</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fin</target>
+        <note>The End key, as a keyboard prints it, in a shortcut (Ctrl+End).</note>
+      </trans-unit>
+      <trans-unit id="PageUp">
+        <source>Page Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Re Pág</target>
+        <note>The Page Up key, as a keyboard prints it, in a shortcut (Ctrl+Page Up).</note>
+      </trans-unit>
+      <trans-unit id="PageDown">
+        <source>Page Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Av Pág</target>
+        <note>The Page Down key, as a keyboard prints it, in a shortcut (Ctrl+Page Down).</note>
+      </trans-unit>
+      <trans-unit id="Space">
+        <source>Space</source>
+        <target state="translated" state-qualifier="leveraged-mt">Espacio</target>
+        <note>The space bar, as a keyboard or Windows names it in a shortcut (Ctrl+Space).</note>
+      </trans-unit>
+      <trans-unit id="Pause">
+        <source>Pause</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pausa</target>
+        <note>The Pause key, as a keyboard prints it, in a shortcut (Ctrl+Pause).</note>
+      </trans-unit>
+      <trans-unit id="Break">
+        <source>Break</source>
+        <target state="translated" state-qualifier="leveraged-mt">Inter</target>
+        <note>The Break key, which Ctrl gives on the Pause key, as a keyboard prints it in a shortcut (Ctrl+Break).</note>
+      </trans-unit>
+      <trans-unit id="Menu">
+        <source>Menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Menú</target>
+        <note>The key that opens a context menu, beside the right Ctrl key, in a shortcut (Shift+Menu).</note>
+      </trans-unit>
+      <trans-unit id="CapsLock">
+        <source>Caps Lock</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bloq Mayús</target>
+        <note>The Caps Lock key, as a keyboard prints it, in a shortcut.</note>
+      </trans-unit>
+      <trans-unit id="NumLock">
+        <source>Num Lock</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bloq Num</target>
+        <note>The Num Lock key, as a keyboard prints it, in a shortcut.</note>
+      </trans-unit>
+      <trans-unit id="ScrollLock">
+        <source>Scroll Lock</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bloq Despl</target>
+        <note>The Scroll Lock key, as a keyboard prints it, in a shortcut.</note>
+      </trans-unit>
+      <trans-unit id="PrintScreen">
+        <source>Print Screen</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impr Pant</target>
+        <note>The Print Screen key, as a keyboard prints it, in a shortcut.</note>
+      </trans-unit>
+      <trans-unit id="NumPad">
+        <source>NumPad {key}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} (teclado num.)</target>
+        <note>A key of the numeric keypad, named apart from the main key that types the same character, in a shortcut (Ctrl+NumPad -); {key} the character it types (- + * / . or a digit).</note>
+      </trans-unit>
+      <trans-unit id="DoubleTap">
+        <source>Double {key}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} dos veces</target>
+        <note>A modifier pressed and let go twice in quick succession, a shortcut of its own (Double Shift); {key} the modifier's name as a shortcut shows it.</note>
+      </trans-unit>
+      <trans-unit id="Click">
+        <source>Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Clic</target>
+        <note>A click of the mouse's main button, a mouse shortcut shown after the keys held with it (Ctrl+Click).</note>
+      </trans-unit>
+      <trans-unit id="DoubleClick">
+        <source>Double-Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doble clic</target>
+        <note>A double-click of the mouse's main button, a mouse shortcut shown after the keys held with it (Alt+Double-Click).</note>
+      </trans-unit>
+      <trans-unit id="MiddleClick">
+        <source>Middle Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Clic central</target>
+        <note>A click of the mouse's middle button (its wheel), a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="MiddleDoubleClick">
+        <source>Middle Double-Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doble clic central</target>
+        <note>A double-click of the mouse's middle button (its wheel), a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="RightClick">
+        <source>Right Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Clic derecho</target>
+        <note>A click of the mouse's right button, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="RightDoubleClick">
+        <source>Right Double-Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doble clic derecho</target>
+        <note>A double-click of the mouse's right button, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="BackButton">
+        <source>Back Button</source>
+        <target state="translated" state-qualifier="leveraged-mt">Botón Atrás</target>
+        <note>A press of the mouse's side button that goes back, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="BackButtonDoubleClick">
+        <source>Back Button Double-Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doble clic en el botón Atrás</target>
+        <note>A double press of the mouse's side button that goes back, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="ForwardButton">
+        <source>Forward Button</source>
+        <target state="translated" state-qualifier="leveraged-mt">Botón Adelante</target>
+        <note>A press of the mouse's side button that goes forward, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+      <trans-unit id="ForwardButtonDoubleClick">
+        <source>Forward Button Double-Click</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doble clic en el botón Adelante</target>
+        <note>A double press of the mouse's side button that goes forward, a mouse shortcut shown after the keys held with it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

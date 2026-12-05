@@ -313,7 +313,7 @@ public sealed class CodeAssist
     }
 
     /// <summary>The keys that follow a link (Go to Declaration's), as a tip shows them; null with none.</summary>
-    public Func<string?> FollowKeys
+    public Func<Words?> FollowKeys
     {
         set => context.FollowKeys = value;
     }
@@ -1056,7 +1056,7 @@ public sealed class CodeAssist
     private static IReadOnlyList<OwnRefactoring> OwnRefactorings(ActionRegistry registry, ActionContext context) =>
         [.. MainMenu.ActionsIn(MainMenu.Of(registry.All, MainMenu.Refactor))
             .Where(id => id != AppActions.RefactorThis && registry.WhyNot(id, context) is null)
-            .Select(id => new OwnRefactoring(id, registry[id]!.TitleWhere(context), Words.Verbatim(registry.ShortcutsShown(id) ?? string.Empty), () => registry.Run(id, context),
+            .Select(id => new OwnRefactoring(id, registry[id]!.TitleWhere(context), registry.ShortcutsShown(id) ?? Words.Verbatim(string.Empty), () => registry.Run(id, context),
                 CodeActions.ServersOf(id)))];
 
     private int Caret => Editor.Selections.Primary.Caret;

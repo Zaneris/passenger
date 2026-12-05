@@ -178,8 +178,8 @@ public sealed class UsageHighlighting
             editor.SetUsageHighlights(uses, keep: true);
             string name = editor.Document.Snapshot.GetText(uses.First(u => Covers(u.Range, point)).Range);
             // Each named by the keys the keymap in force gives it, or by its name while nothing runs it.
-            Words escape = ActionTips.Keys(EditorActions.Escape) is { } escapeKeys ? Words.Verbatim(escapeKeys) : AssistWords.EscapeKey;
-            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, Words.Verbatim(name), Words.Verbatim(keys), escape)
+            Words escape = ActionTips.Keys(EditorActions.Escape) ?? AssistWords.EscapeKey;
+            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, Words.Verbatim(name), keys, escape)
                 : AssistWords.UsagesFoundRun(uses.Count, Words.Verbatim(name), ActionTitles.HighlightUsages, escape));
         }
     }

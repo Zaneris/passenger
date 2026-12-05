@@ -163,7 +163,7 @@ public sealed partial class SettingsDialog
         [.. keymap.ShortcutsFor(action).Select(s => s.Notation()), .. keymap.MouseShortcutsFor(action).Select(g => g.Notation())];
 
     /// <summary>What an action's row shows of it: its shortcuts, then its mouse shortcuts.</summary>
-    private static string[] ShownOf(Keymap keymap, string action) =>
+    private static Words[] ShownOf(Keymap keymap, string action) =>
         [.. keymap.ShortcutsFor(action).Select(KeyWords.Of), .. keymap.MouseShortcutsFor(action).Select(KeyWords.Of)];
 
     /// <summary>An action's name as the page and its dialogs say it: the IDE's, else the editor's for its mouse's own.</summary>
@@ -177,7 +177,7 @@ public sealed partial class SettingsDialog
         Keymap current = Current;
         foreach (IdeAction action in actions.All.OrderBy(a => a.Title.Shown, Collation.Shown))
         {
-            string[] shown = ShownOf(current, action.Id);
+            Words[] shown = ShownOf(current, action.Id);
             KeymapAction listed = new(action, shown);
             listed.Option = AddListed(action.Title, () =>
             {
@@ -231,7 +231,7 @@ public sealed partial class SettingsDialog
     }
 
     /// <summary>A shortcut as the Keymap page shows it, in a box of its own, which the first start's keymaps show too.</summary>
-    public static Border KeyBox(string keys)
+    public static Border KeyBox(Words keys)
     {
         Border box = new()
         {
@@ -239,7 +239,7 @@ public sealed partial class SettingsDialog
             Padding = new Thickness(Gaps.Small, 0),
             Margin = new Thickness(0, Gaps.Hair, Gaps.Tight, Gaps.Hair),
             // Wrapped after a chord's first key where a narrow place has no room for both.
-            Child = new WrappingWords { Classes = { StyleClasses.Caption }, Text = keys, VerticalAlignment = VerticalAlignment.Center },
+            Child = new WrappingWords { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = keys, VerticalAlignment = VerticalAlignment.Center },
         };
         box.Bind(Border.BackgroundProperty, box.GetResourceObservable(TokenKeys.Selected));
         return box;
@@ -251,7 +251,7 @@ public sealed partial class SettingsDialog
             || KeymapChoices.Any(k => WordsMatch.Finds(DefaultKeymaps.NameOf(k), w)));
 
     /// <summary>What a search finds an action's row by beside its title: its group and shortcuts as shown.</summary>
-    private static Words RowWords(IdeAction action, IEnumerable<string> shown) => SettingsWords.KeymapRowWords(action.Group, string.Join(' ', shown));
+    private static Words RowWords(IdeAction action, IReadOnlyList<Words> shown) => SettingsWords.KeymapRowWords(action.Group, Words.Joined(" ", shown));
 
     private void AddKeymapHeader()
     {
@@ -309,7 +309,7 @@ public sealed partial class SettingsDialog
     private void FillEditShortcuts(string action, ContextMenu menu)
     {
         Keymap current = Current;
-        List<(string Shown, string Notation)> own = [.. current.ShortcutsFor(action).Select(s => (KeyWords.Of(s), s.Notation())),
+        List<(Words Shown, string Notation)> own = [.. current.ShortcutsFor(action).Select(s => (KeyWords.Of(s), s.Notation())),
             .. current.MouseShortcutsFor(action).Select(g => (KeyWords.Of(g), g.Notation()))];
         List<Control> items =
         [
@@ -411,7 +411,7 @@ public sealed partial class SettingsDialog
         Keymap current = Current;
         foreach (KeymapAction listed in keymapActions.Values)
         {
-            string[] shown = ShownOf(current, listed.Action.Id);
+            Words[] shown = ShownOf(current, listed.Action.Id);
             if (!shown.SequenceEqual(listed.Shown))
             {
                 listed.Shown = shown;
@@ -432,10 +432,10 @@ public sealed partial class SettingsDialog
         {
             return;
         }
-        if (!listed.Shown.SequenceEqual(KeysShown(row)))
+        if (!listed.Shown.Select(w => w.Shown).SequenceEqual(KeysShown(row)))
         {
             row.Keys.Children.Clear();
-            foreach (string keys in listed.Shown)
+            foreach (Words keys in listed.Shown)
             {
                 row.Keys.Children.Add(KeyBox(keys));
             }
@@ -501,13 +501,13 @@ public sealed partial class SettingsDialog
     private sealed record ActionRow(Control Row, TextBlock Title, WrapPanel Keys);
 
     /// <summary>An action the Keymap page lists: its option, the shortcuts its row shows, and its row once made.</summary>
-    private sealed class KeymapAction(IdeAction action, string[] shown)
+    private sealed class KeymapAction(IdeAction action, Words[] shown)
     {
         public IdeAction Action { get; } = action;
 
         public Option Option { get; set; } = null!;
 
-        public string[] Shown { get; set; } = shown;
+        public Words[] Shown { get; set; } = shown;
 
         public ActionRow? Row { get; set; }
     }

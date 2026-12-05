@@ -214,7 +214,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             [ShownWords.NameProperty] = ToolWindowWords.EvaluateField,
             Margin = new Thickness(Gaps.Small, Gaps.Small, Gaps.Small, Gaps.Tight),
         };
-        string enter = KeyWords.Of(Key.Enter);
+        Words enter = KeyWords.Of(Key.Enter);
         ActionTips.SetWords(evaluate, AppActions.AddToWatches, keys => keys is null ? ToolWindowWords.EvaluateWithKey(enter) : ToolWindowWords.EvaluateOrWatch(enter, keys));
         evaluate.AddHandler(KeyDownEvent, OnEvaluateKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // The debugger the model has now asked, whichever folder's it is: each folder's sets it as it is made.

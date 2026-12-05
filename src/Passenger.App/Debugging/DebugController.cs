@@ -2560,9 +2560,9 @@ public sealed partial class DebugController : IDisposable
             }
         });
         // The editor's keys of a choice (CodeEditor.Choices), as the keymap in force gives them, or their names where it gives none.
-        Words next = ActionTips.Keys(EditorActions.Indent) is { } indent ? Words.Verbatim(indent) : EditorActionTitles.Indent;
-        Words take = ActionTips.Keys(EditorActions.NewLine) is { } newLine ? Words.Verbatim(newLine) : EditorActionTitles.NewLine;
-        Words leave = ActionTips.Keys(EditorActions.Escape) is { } escape ? Words.Verbatim(escape) : EditorActionTitles.Escape;
+        Words next = ActionTips.Keys(EditorActions.Indent) ?? EditorActionTitles.Indent;
+        Words take = ActionTips.Keys(EditorActions.NewLine) ?? EditorActionTitles.NewLine;
+        Words leave = ActionTips.Keys(EditorActions.Escape) ?? EditorActionTitles.Escape;
         Message?.Invoke(this, DebuggingWords.SmartStepIntoChoose(next, take, leave));
     }
 

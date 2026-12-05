@@ -185,7 +185,7 @@ public static class Declared
     public static readonly ToggleSetting Ligatures = new(s => s.Ligatures, (s, v) => s with { Ligatures = v }, new(D.EditorPage, SettingsWords.LigaturesLabel, SettingsWords.LigaturesWords));
 
     public static readonly ToggleSetting WheelZoom = new(s => s.WheelZoom, (s, v) => s with { WheelZoom = v },
-        new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel.Shown)),
+        new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel)),
             SettingsWords.WheelZoomWords));
 
     public static readonly NumberSetting CaretWidth = new(s => s.CaretWidth, (s, v) => s with { CaretWidth = v }, 1, 8, 1,

@@ -136,7 +136,7 @@ public static class ToolButtons
 
     /// <summary>Gives a button with no words on it its tip, and those words as the name a screen reader says for it; with
     /// <paramref name="keys"/>, the keys that do the same, which the tip names after its words as every tip does.</summary>
-    public static T Tip<T>(T button, Words tip, string? keys = null)
+    public static T Tip<T>(T button, Words tip, Words? keys = null)
         where T : Control
     {
         ShownWords.Set(button, ToolTip.TipProperty, keys is null ? tip : SharedWords.WithKeys(tip, keys));

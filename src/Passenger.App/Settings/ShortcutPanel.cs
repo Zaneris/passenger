@@ -98,8 +98,8 @@ public sealed class StrokeField : TextBox
         set
         {
             stroke = value;
-            Text = value is { IsModifierAlone: true } alone ? KeyWords.Of(new Shortcut(alone, alone)) : value is { } pressed ? KeyWords.Of(pressed) : string.Empty;
-            CaretIndex = Text.Length;
+            ShownWords.Set(this, TextProperty, value is { IsModifierAlone: true } alone ? KeyWords.Of(new Shortcut(alone, alone)) : value is { } pressed ? KeyWords.Of(pressed) : null);
+            CaretIndex = Text?.Length ?? 0;
             StrokeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -170,7 +170,7 @@ public sealed class StrokeField : TextBox
     private Button SpecialKeys()
     {
         Keystroke[] keys = [new(Key.Enter, KeyModifiers.None), new(Key.Escape, KeyModifiers.None), new(Key.Tab, KeyModifiers.None), new(Key.Tab, KeyModifiers.Shift)];
-        Button set = ToolButtons.Small(IconKeys.Add, SettingsWords.SetSpecialKeys(string.Join(", ", keys.Where(k => k.Modifiers == KeyModifiers.None).Select(KeyWords.Of))));
+        Button set = ToolButtons.Small(IconKeys.Add, SettingsWords.SetSpecialKeys(KeyWords.Either(keys.Where(k => k.Modifiers == KeyModifiers.None))));
         // The field takes every key, so its + never takes them from it.
         set.Focusable = false;
         set.Margin = new Thickness(0, 0, Gaps.Small, 0);

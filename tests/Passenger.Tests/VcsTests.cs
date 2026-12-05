@@ -349,10 +349,10 @@ public sealed partial class VcsTests : IDisposable
             CommitView commit = window.CommitView;
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "Shop.cs"), "Shop.cs listed as changed");
             Button showDiff = commit.GetVisualDescendants().OfType<Button>().Single(b => (ToolTip.GetTip(b) as string)?.StartsWith("Show Diff", StringComparison.Ordinal) == true);
-            Assert.Equal($"Show Diff ({Shortcut.Parse($"{cmd} D").Display()})", ToolTip.GetTip(showDiff));
+            Assert.Equal($"Show Diff ({Shortcut.Parse($"{cmd} D").Display().Shown})", ToolTip.GetTip(showDiff));
 
             IDiffHost diff = DiffFromCommit(window, $"{cmd} D");
-            Assert.Equal($"Settings ({Shortcut.Parse($"{cmd} shift D").Display()})", ToolTip.GetTip(OpenDiffs.ViewOf(diff).SettingsButton));
+            Assert.Equal($"Settings ({Shortcut.Parse($"{cmd} shift D").Display().Shown})", ToolTip.GetTip(OpenDiffs.ViewOf(diff).SettingsButton));
             SettingsOpen(diff, $"{cmd} shift D");
             diff.Close();
             Ui.Settle();
@@ -362,10 +362,10 @@ public sealed partial class VcsTests : IDisposable
                 Shortcuts = new() { [AppActions.ShowDiff] = [$"{cmd} alt D"], [AppActions.DiffSettings] = [$"{cmd} alt shift D"] },
             });
             Ui.Settle();
-            Assert.Equal($"Show Diff ({Shortcut.Parse($"{cmd} alt D").Display()})", ToolTip.GetTip(showDiff));
+            Assert.Equal($"Show Diff ({Shortcut.Parse($"{cmd} alt D").Display().Shown})", ToolTip.GetTip(showDiff));
             diff = DiffFromCommit(window, $"{cmd} alt D");
             DiffView view = OpenDiffs.ViewOf(diff);
-            Assert.Equal($"Settings ({Shortcut.Parse($"{cmd} alt shift D").Display()})", ToolTip.GetTip(view.SettingsButton));
+            Assert.Equal($"Settings ({Shortcut.Parse($"{cmd} alt shift D").Display().Shown})", ToolTip.GetTip(view.SettingsButton));
             view.Right.Focus();
             Ui.Press(OpenDiffs.KeysOf(diff), $"{cmd} shift D");
             Assert.False(view.SettingsButton.ContextMenu?.IsOpen, $"{cmd} shift D still opened the diff's settings, the person having set {cmd} alt shift D");

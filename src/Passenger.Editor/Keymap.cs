@@ -135,16 +135,19 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
     /// beside the one that types the same character.</summary>
     public bool IsOnKeypad => Keypad(Key) is not null;
 
-    /// <summary>For menus and tooltips: ⌘⇧L on macOS, Ctrl+Shift+L elsewhere, a key named as Rider's keymaps name it
-    /// (the Mac symbols for Return, Escape, Tab and the keys around them), and every keypad key as they name the
-    /// keypad's / (NumPad /, ⌨/ on macOS), so none reads as a main key.</summary>
-    public string Display()
+    /// <summary>For menus and tooltips, said in the language words are said in: ⌘⇧L on macOS, Ctrl+Shift+L elsewhere
+    /// (Strg+Umschalt+L in German), each key and modifier named as that language's keyboards name it (<see cref="KeyNames"/>),
+    /// the Mac symbols for Return, Escape, Tab and the keys around them, and every keypad key as the keypad's / is named
+    /// (NumPad /, ⌨/ on macOS), so none reads as a main key.</summary>
+    public Words Display() => Display(OperatingSystem.IsMacOS());
+
+    /// <summary><see cref="Display()"/> with macOS's symbols, or the names every other system shows.</summary>
+    internal Words Display(bool mac)
     {
-        bool mac = OperatingSystem.IsMacOS();
-        string key = Key switch
+        Words key = Key switch
         {
             _ when IsModifierAlone => string.Empty,
-            _ when Keypad(Key) is { } typed => mac ? $"⌨{typed}" : $"NumPad {typed}",
+            _ when Keypad(Key) is { } typed => mac ? $"⌨{typed}" : KeyNames.NumPad(typed.ToString()),
             Key.OemPeriod => ".",
             Key.OemComma => ",",
             Key.OemQuestion => "/",
@@ -156,39 +159,53 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
             Key.OemPlus => "=",
             Key.OemMinus => "-",
             Key.OemTilde => "`",
-            Key.Back => mac ? "⌫" : "Backspace",
-            Key.Return => mac ? "⏎" : "Enter",
-            Key.Escape => mac ? "⎋" : "Escape",
-            Key.Tab => mac ? "⇥" : "Tab",
-            Key.Delete => mac ? "⌦" : "Delete",
-            Key.Home => mac ? "↖" : "Home",
-            Key.End => mac ? "↘" : "End",
-            Key.PageUp => mac ? "⇞" : "Page Up",
-            Key.PageDown => mac ? "⇟" : "Page Down",
+            Key.Back => mac ? "⌫" : KeyNames.Backspace,
+            Key.Return => mac ? "⏎" : KeyNames.Enter,
+            Key.Escape => mac ? "⎋" : KeyNames.Escape,
+            Key.Tab => mac ? "⇥" : KeyNames.Tab,
+            Key.Delete => mac ? "⌦" : KeyNames.Delete,
+            Key.Home => mac ? "↖" : KeyNames.Home,
+            Key.End => mac ? "↘" : KeyNames.End,
+            Key.PageUp => mac ? "⇞" : KeyNames.PageUp,
+            Key.PageDown => mac ? "⇟" : KeyNames.PageDown,
+            Key.Insert => KeyNames.Insert,
+            Key.Space => KeyNames.Space,
+            Key.Pause => KeyNames.Pause,
+            Key.Cancel => KeyNames.Break,
+            Key.Apps => KeyNames.Menu,
+            Key.CapsLock => KeyNames.CapsLock,
+            Key.NumLock => KeyNames.NumLock,
+            Key.Scroll => KeyNames.ScrollLock,
+            Key.PrintScreen => KeyNames.PrintScreen,
             Key.Up => "↑",
             Key.Down => "↓",
             Key.Left => "←",
             Key.Right => "→",
             >= Key.D0 and <= Key.D9 => ((char)('0' + (Key - Key.D0))).ToString(),
-            _ => Key.ToString(),
+            _ => Words.Named(Key),
         };
-        return Shown(Modifiers, key);
+        return Shown(Modifiers, key, mac);
     }
 
     /// <summary>Modifiers before what they are held with, as menus show them: ⌃⌥⇧⌘ on macOS, "Ctrl+Alt+Shift+Win+"
-    /// elsewhere (no + after them when nothing follows).</summary>
-    public static string Shown(KeyModifiers modifiers, string with)
+    /// elsewhere, each in the language words are said in (no + after them when nothing follows).</summary>
+    public static Words Shown(KeyModifiers modifiers, Words with) => Shown(modifiers, with, OperatingSystem.IsMacOS());
+
+    /// <summary><see cref="Shown(KeyModifiers, Words)"/> with macOS's symbols, or the names every other system shows.</summary>
+    internal static Words Shown(KeyModifiers modifiers, Words with, bool mac)
     {
-        if (OperatingSystem.IsMacOS())
+        if (mac)
         {
-            return string.Concat(Named(modifiers, (KeyModifiers.Control, "⌃"), (KeyModifiers.Alt, "⌥"), (KeyModifiers.Shift, "⇧"), (KeyModifiers.Meta, "⌘"))) + with;
+            return Words.Joined(string.Empty, [.. Named(modifiers, (KeyModifiers.Control, "⌃"), (KeyModifiers.Alt, "⌥"), (KeyModifiers.Shift, "⇧"),
+                (KeyModifiers.Meta, "⌘")).Select(Words.Verbatim), with]);
         }
-        List<string> parts = Named(modifiers, (KeyModifiers.Control, "Ctrl"), (KeyModifiers.Alt, "Alt"), (KeyModifiers.Shift, "Shift"), (KeyModifiers.Meta, "Win"));
-        if (with.Length > 0)
+        List<Words> parts = Named(modifiers, (KeyModifiers.Control, KeyNames.Ctrl), (KeyModifiers.Alt, KeyNames.Alt), (KeyModifiers.Shift, KeyNames.Shift),
+            (KeyModifiers.Meta, KeyNames.Win));
+        if (!with.IsEmpty)
         {
             parts.Add(with);
         }
-        return string.Join('+', parts);
+        return Words.Joined("+", parts);
     }
 
     /// <summary>Modifiers as the notation writes them, in its order ("meta control alt shift").</summary>
@@ -196,10 +213,10 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
         Named(modifiers, (KeyModifiers.Meta, "meta"), (KeyModifiers.Control, "control"), (KeyModifiers.Alt, "alt"), (KeyModifiers.Shift, "shift"));
 
     /// <summary>The names of the modifiers held, in the order the names are given.</summary>
-    private static List<string> Named(KeyModifiers modifiers, params ReadOnlySpan<(KeyModifiers Modifier, string Name)> names)
+    private static List<T> Named<T>(KeyModifiers modifiers, params ReadOnlySpan<(KeyModifiers Modifier, T Name)> names)
     {
-        List<string> parts = [];
-        foreach ((KeyModifiers modifier, string name) in names)
+        List<T> parts = [];
+        foreach ((KeyModifiers modifier, T name) in names)
         {
             if (modifiers.HasFlag(modifier))
             {
@@ -323,10 +340,13 @@ public sealed record Shortcut(Keystroke First, Keystroke? Second = null)
     /// <summary>Whether this is a double tap of one modifier alone, which a menu cannot show as its keys.</summary>
     public bool IsDoubleTap => First.IsModifierAlone && Second == First;
 
-    /// <summary>For menus and tooltips: "⌘K, ⌘C" for a chord (Ctrl+K, Ctrl+C elsewhere), "⇧⇧" for a double tap
-    /// ("Double Shift" elsewhere).</summary>
-    public string Display() => IsDoubleTap ? (OperatingSystem.IsMacOS() ? First.Display() + First.Display() : $"Double {First.Display()}")
-        : Second is { } second ? $"{First.Display()}, {second.Display()}" : First.Display();
+    /// <summary>For menus and tooltips, said in the language words are said in: "⌘K, ⌘C" for a chord (Ctrl+K, Ctrl+C
+    /// elsewhere), "⇧⇧" for a double tap ("Double Shift" elsewhere).</summary>
+    public Words Display() => Display(OperatingSystem.IsMacOS());
+
+    /// <summary><see cref="Display()"/> with macOS's symbols, or the names every other system shows.</summary>
+    internal Words Display(bool mac) => IsDoubleTap ? (mac ? Words.Joined(string.Empty, First.Display(mac), First.Display(mac)) : KeyNames.DoubleTap(First.Display(mac)))
+        : Second is { } second ? Words.Joined(", ", First.Display(mac), second.Display(mac)) : First.Display(mac);
 
     public string Notation() => Second is { } second ? $"{First.Notation()} , {second.Notation()}" : First.Notation();
 
@@ -378,20 +398,23 @@ public readonly record struct MouseShortcut(MouseButton Button, KeyModifiers Mod
         _ => MouseButton.None,
     }, e.KeyModifiers, e.ClickCount);
 
-    /// <summary>For menus, tips and Settings: ⌥Click, ⇧⌘Click, Middle Click, ⌥Double-Click, Back Button on macOS; Alt+Click,
-    /// Ctrl+Shift+Click elsewhere.</summary>
-    public string Display()
+    /// <summary>For menus, tips and Settings, said in the language words are said in: ⌥Click, ⇧⌘Click, Middle Click,
+    /// ⌥Double-Click, Back Button on macOS; Alt+Click, Ctrl+Shift+Click elsewhere.</summary>
+    public Words Display() => Display(OperatingSystem.IsMacOS());
+
+    /// <summary><see cref="Display()"/> with macOS's symbols, or the names every other system shows.</summary>
+    internal Words Display(bool mac)
     {
-        string click = Clicks > 1 ? "Double-Click" : "Click";
-        string press = Button switch
+        bool twice = Clicks > 1;
+        Words press = Button switch
         {
-            MouseButton.Middle => $"Middle {click}",
-            MouseButton.Right => $"Right {click}",
-            MouseButton.XButton1 => Clicks > 1 ? $"Back Button {click}" : "Back Button",
-            MouseButton.XButton2 => Clicks > 1 ? $"Forward Button {click}" : "Forward Button",
-            _ => click,
+            MouseButton.Middle => twice ? KeyNames.MiddleDoubleClick : KeyNames.MiddleClick,
+            MouseButton.Right => twice ? KeyNames.RightDoubleClick : KeyNames.RightClick,
+            MouseButton.XButton1 => twice ? KeyNames.BackButtonDoubleClick : KeyNames.BackButton,
+            MouseButton.XButton2 => twice ? KeyNames.ForwardButtonDoubleClick : KeyNames.ForwardButton,
+            _ => twice ? KeyNames.DoubleClick : KeyNames.Click,
         };
-        return Keystroke.Shown(Modifiers, press);
+        return Keystroke.Shown(Modifiers, press, mac);
     }
 
     /// <summary>The notation <see cref="Parse"/> reads ("alt button1", "meta button1 doubleClick"), as a person's keymap

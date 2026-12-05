@@ -89,7 +89,7 @@ public sealed class FirstStartTests : IDisposable
             Assert.True(Heading(window, page) == heading, $"The heading moved from {heading} to {Heading(window, page)} as the keymap was asked, where it stands still between the questions");
             Assert.True(Chosen(page) == "Visual Studio" && page.Tiles[0].IsKeyboardFocusWithin,
                 $"The keymap in force, Visual Studio's, is not the one marked and with the keys: {Chosen(page)} is");
-            Assert.True(page.Tiles[3].GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Passenger.Editor.Shortcut.Parse("control X , control F").Display()),
+            Assert.True(page.Tiles[3].GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Passenger.Editor.Shortcut.Parse("control X , control F").Display().Shown),
                 "Emacs's tile does not show its own key for Go to File");
             Ui.Press(window, "DOWN");
             Assert.True(page.VimChoice.IsKeyboardFocusWithin, "Down from the keymaps did not reach Vim mode's choice");

@@ -121,6 +121,36 @@ public class KeystrokeTests
                 Assert.Equal(parts, Keystroke.JoinedParts(joined));
     });
 
+    /// <summary>A shortcut, a double tap and a mouse shortcut said in each carried language as its keyboards and Windows name
+    /// the keys: off macOS each name the language's own, on macOS its symbols, with a key's or a click's words in the
+    /// language.</summary>
+    [Fact]
+    public void A_shortcut_is_said_in_each_language_as_its_keyboards_name_its_keys() => Cases.Each<(string Tag, bool Mac, string Written, string Shown)>(
+    [
+        ("en", false, "control shift DELETE", "Ctrl+Shift+Delete"),
+        ("de", false, "control shift DELETE", "Strg+Umschalt+Entf"),
+        ("de", false, "alt HOME , control SPACE", "Alt+Pos1, Strg+Leertaste"),
+        ("de", false, "control alt SUBTRACT", "Strg+Alt+Num -"),
+        ("de", false, "shift , shift", "Zweimal Umschalt"),
+        ("de", false, "control button1", "Strg+Klick"),
+        ("de", true, "meta shift DELETE", "⇧⌘⌦"),
+        ("de", true, "control SPACE", "⌃Leertaste"),
+        ("fr", false, "control shift HOME", "Ctrl+Maj+Origine"),
+        ("es", false, "shift PAGE_UP", "Mayús+Re Pág"),
+        ("it", false, "shift DELETE", "Maiusc+Canc"),
+        ("pt", false, "control shift ESCAPE", "Ctrl+Shift+Esc"),
+        ("zh-Hans", false, "shift , shift", "双击 Shift"),
+        ("hi", false, "alt button3", "Alt+राइट-क्लिक"),
+        ("pa", false, "control SPACE", "Ctrl+ਸਪੇਸ"),
+    ], row =>
+    {
+        UiLanguage language = row.Tag == "en" ? UiLanguage.English
+            : UiLanguage.Of(row.Tag, UiLanguage.CarriedBy(typeof(Keystroke).Assembly)) ?? throw new InvalidOperationException($"Passenger.Editor carries no {row.Tag}");
+        Words shown = MouseShortcut.IsMouse(row.Written) ? MouseShortcut.Parse(row.Written).Display(row.Mac) : Shortcut.Parse(row.Written).Display(row.Mac);
+        Assert.True(shown.In(language) == row.Shown,
+            $"\"{row.Written}\" reads \"{shown.In(language)}\" in {row.Tag}{(row.Mac ? " on macOS" : string.Empty)}, not \"{row.Shown}\", the keys as that language's keyboards name them");
+    });
+
     [Fact]
     public void A_keystroke_types_the_character_its_key_gives_or_nothing_or_is_refused_saying_why() => Cases.All(
         ("A keystroke types the character its key gives on a US keyboard with its shift", A_keystroke_types_the_character_its_key_gives_on_a_US_keyboard_with_its_shift),

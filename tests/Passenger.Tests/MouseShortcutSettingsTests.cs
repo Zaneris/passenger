@@ -40,20 +40,20 @@ public sealed class MouseShortcutSettingsTests : IDisposable
         try
         {
             SettingsDialog dialog = Settings(window);
-            Assert.Contains(gesture.Display(), dialog.ShortcutsShown(AppActions.GoToDeclaration));
+            Assert.Contains(gesture.Display().Shown, dialog.ShortcutsShown(AppActions.GoToDeclaration));
             MouseShortcutDialog mouse = AddMouseShortcut(dialog, AppActions.SplitRight);
             Assert.False(mouse.OkButton.IsEnabled, "Mouse Shortcut's OK could be pressed before any gesture was");
             Ui.Click(mouse.Pad, modifiers: Mac ? RawInputModifiers.Meta : RawInputModifiers.Control);
-            Assert.Equal(gesture.Display(), mouse.Shown);
+            Assert.Equal(gesture.Display().Shown, mouse.Shown);
             Assert.True(mouse.Conflicts.Any(c => c.StartsWith(window.Actions[AppActions.GoToDeclaration]!.Title.English, StringComparison.Ordinal)),
-                $"{gesture.Display()}, Go to Declaration's, was said to be assigned to [{string.Join("; ", mouse.Conflicts)}]");
+                $"{gesture.Display().Shown}, Go to Declaration's, was said to be assigned to [{string.Join("; ", mouse.Conflicts)}]");
             Ui.Click(mouse.OkButton);
             ConfirmDialog warning = Asked(dialog);
             Assert.True(dialog.ShortcutsShown(AppActions.SplitRight).Count == 0, "Split Right took the gesture before the warning was answered");
             Ui.Click(Button(warning, "Remove"));
             Ui.Settle();
-            Assert.Contains(gesture.Display(), dialog.ShortcutsShown(AppActions.SplitRight));
-            Assert.DoesNotContain(gesture.Display(), dialog.ShortcutsShown(AppActions.GoToDeclaration));
+            Assert.Contains(gesture.Display().Shown, dialog.ShortcutsShown(AppActions.SplitRight));
+            Assert.DoesNotContain(gesture.Display().Shown, dialog.ShortcutsShown(AppActions.GoToDeclaration));
             Assert.True(dialog.ShowsChanged(AppActions.GoToDeclaration), "Go to Declaration, its gesture taken, is not shown changed");
             Ui.Click(Button(dialog, "OK"));
             Ui.Settle();
@@ -64,9 +64,9 @@ public sealed class MouseShortcutSettingsTests : IDisposable
             ActionPopup actions = (ActionPopup)window.Popup!;
             actions.Query = window.Actions[AppActions.SplitRight]!.Title.English;
             Ui.Settle();
-            string shown = actions.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).FirstOrDefault(t => t.EndsWith(gesture.Display(), StringComparison.Ordinal))
+            string shown = actions.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).FirstOrDefault(t => t.EndsWith(gesture.Display().Shown, StringComparison.Ordinal))
                 ?? string.Empty;
-            Assert.True(shown.Length > 0, $"Find Action shows no {gesture.Display()} beside Split Right's keys");
+            Assert.True(shown.Length > 0, $"Find Action shows no {gesture.Display().Shown} beside Split Right's keys");
             Ui.Press(window, "ESCAPE");
 
             string file = Path.Combine(settings, "settings.json");
@@ -82,7 +82,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
         try
         {
             Splits(again);
-            Assert.True(again.Actions.Keymap.ActionFor(gesture) == AppActions.SplitRight, $"{gesture.Display()} runs {again.Actions.Keymap.ActionFor(gesture)} after a restart, not Split Right");
+            Assert.True(again.Actions.Keymap.ActionFor(gesture) == AppActions.SplitRight, $"{gesture.Display().Shown} runs {again.Actions.Keymap.ActionFor(gesture)} after a restart, not Split Right");
         }
         finally
         {
@@ -103,7 +103,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
         {
             Keymap keymap = window.Actions.Keymap;
             Assert.True(keymap.ActionFor(MouseShortcut.Parse(Declaration)) == AppActions.GoToDeclaration,
-                $"{MouseShortcut.Parse(Declaration).Display()} runs {keymap.ActionFor(MouseShortcut.Parse(Declaration))} once the person's own keys of Go to Declaration were read");
+                $"{MouseShortcut.Parse(Declaration).Display().Shown} runs {keymap.ActionFor(MouseShortcut.Parse(Declaration))} once the person's own keys of Go to Declaration were read");
             Assert.Contains(Shortcut.Parse($"{(Mac ? "meta" : "control")} alt shift F12"), keymap.ShortcutsFor(AppActions.GoToDeclaration));
         }
         finally

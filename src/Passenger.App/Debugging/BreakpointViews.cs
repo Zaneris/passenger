@@ -337,7 +337,7 @@ public sealed class BreakpointProperties : UserControl
 /// way to the Breakpoints window. The changes stand when it closes, however it closes.</summary>
 public sealed class BreakpointPopup : UserControl
 {
-    public BreakpointPopup(CodeBreakpoint breakpoint, BreakpointStore store, string? moreShortcut)
+    public BreakpointPopup(CodeBreakpoint breakpoint, BreakpointStore store, Words? moreShortcut)
     {
         Properties.Show(breakpoint, store);
         Button remove = new() { [ShownWords.ContentProperty] = DebuggingWords.Remove };

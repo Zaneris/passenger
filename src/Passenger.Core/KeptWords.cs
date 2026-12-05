@@ -12,11 +12,12 @@ public sealed record KeptWords(string English, string? Resources = null, string?
 /// <summary>Words a language's own patterns say, kept as what they say: a while (<c>while</c>, its milliseconds), a size
 /// (<c>size</c>, its bytes), a number (<c>number</c>, with its places; <c>column</c> and <c>percent</c> to exactly them), words
 /// padded to a width (<c>padded</c>, the width its places), said in English as another program wrote them (<c>english</c>,
-/// that English its <see cref="Text"/>), listed or offered as a choice (<c>list</c>,
-/// <c>either</c>, each item kept), words with their last character taken off or their first made upper or lower case
-/// (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the words their one item), and a
-/// culture's language (<c>language</c>, its tag the one item, as written), and a moment (<c>moment</c>, its local reading
-/// as ISO 8601 writes it its <see cref="Text"/>, how much of it is shown, <see cref="MomentParts"/>, its places).</summary>
+/// that English its <see cref="Text"/>), listed or offered as a choice (<c>list</c>, <c>either</c>, each item kept), joined
+/// by a separator (<c>joined</c>, the separator its <see cref="Text"/>), words with their last character taken off or their
+/// first made upper or lower case (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the
+/// words their one item), and a culture's language (<c>language</c>, its tag the one item, as written), and a moment
+/// (<c>moment</c>, its local reading as ISO 8601 writes it its <see cref="Text"/>, how much of it is shown,
+/// <see cref="MomentParts"/>, its places).</summary>
 public sealed record KeptSaid(string Kind, double? Value = null, int? Places = null, IReadOnlyList<KeptWords>? Items = null, string? Ending = null,
     string? Text = null);
 

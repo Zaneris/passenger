@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Ctrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>The Ctrl key, as a keyboard prints it: a shortcut's modifier shown before + off macOS (Ctrl+S).</comment>
+  </data>
+  <data name="Alt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>The Alt key, as a keyboard prints it: a shortcut's modifier shown before + off macOS (Alt+F7).</comment>
+  </data>
+  <data name="Shift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>The Shift key, as a keyboard or Windows names it: a shortcut's modifier shown before + off macOS (Ctrl+Shift+F).</comment>
+  </data>
+  <data name="Win" xml:space="preserve">
+    <value>Win</value>
+    <comment>The Windows logo key, a shortcut's modifier shown before + off macOS (Win+E).</comment>
+  </data>
+  <data name="Backspace" xml:space="preserve">
+    <value>Backspace</value>
+    <comment>The key that deletes the character before the caret, as a keyboard or Windows names it in a shortcut (Ctrl+Backspace).</comment>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Enter</value>
+    <comment>The Enter key, as a keyboard or Windows names it in a shortcut (Ctrl+Enter).</comment>
+  </data>
+  <data name="Escape" xml:space="preserve">
+    <value>Escape</value>
+    <comment>The Escape key, as a keyboard prints it, in a shortcut (Shift+Escape).</comment>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Tab</value>
+    <comment>The Tab key, as a keyboard prints it, in a shortcut (Ctrl+Tab).</comment>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>The Delete key, as a keyboard prints it, in a shortcut (Ctrl+Delete).</comment>
+  </data>
+  <data name="Insert" xml:space="preserve">
+    <value>Insert</value>
+    <comment>The Insert key, as a keyboard prints it, in a shortcut (Ctrl+Insert).</comment>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Home</value>
+    <comment>The Home key, as a keyboard prints it, in a shortcut (Ctrl+Home).</comment>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>End</value>
+    <comment>The End key, as a keyboard prints it, in a shortcut (Ctrl+End).</comment>
+  </data>
+  <data name="PageUp" xml:space="preserve">
+    <value>Page Up</value>
+    <comment>The Page Up key, as a keyboard prints it, in a shortcut (Ctrl+Page Up).</comment>
+  </data>
+  <data name="PageDown" xml:space="preserve">
+    <value>Page Down</value>
+    <comment>The Page Down key, as a keyboard prints it, in a shortcut (Ctrl+Page Down).</comment>
+  </data>
+  <data name="Space" xml:space="preserve">
+    <value>Space</value>
+    <comment>The space bar, as a keyboard or Windows names it in a shortcut (Ctrl+Space).</comment>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+    <comment>The Pause key, as a keyboard prints it, in a shortcut (Ctrl+Pause).</comment>
+  </data>
+  <data name="Break" xml:space="preserve">
+    <value>Break</value>
+    <comment>The Break key, which Ctrl gives on the Pause key, as a keyboard prints it in a shortcut (Ctrl+Break).</comment>
+  </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>The key that opens a context menu, beside the right Ctrl key, in a shortcut (Shift+Menu).</comment>
+  </data>
+  <data name="CapsLock" xml:space="preserve">
+    <value>Caps Lock</value>
+    <comment>The Caps Lock key, as a keyboard prints it, in a shortcut.</comment>
+  </data>
+  <data name="NumLock" xml:space="preserve">
+    <value>Num Lock</value>
+    <comment>The Num Lock key, as a keyboard prints it, in a shortcut.</comment>
+  </data>
+  <data name="ScrollLock" xml:space="preserve">
+    <value>Scroll Lock</value>
+    <comment>The Scroll Lock key, as a keyboard prints it, in a shortcut.</comment>
+  </data>
+  <data name="PrintScreen" xml:space="preserve">
+    <value>Print Screen</value>
+    <comment>The Print Screen key, as a keyboard prints it, in a shortcut.</comment>
+  </data>
+  <data name="NumPad" xml:space="preserve">
+    <value>NumPad {key}</value>
+    <comment>A key of the numeric keypad, named apart from the main key that types the same character, in a shortcut (Ctrl+NumPad -); {key} the character it types (- + * / . or a digit).</comment>
+  </data>
+  <data name="DoubleTap" xml:space="preserve">
+    <value>Double {key}</value>
+    <comment>A modifier pressed and let go twice in quick succession, a shortcut of its own (Double Shift); {key} the modifier's name as a shortcut shows it.</comment>
+  </data>
+  <data name="Click" xml:space="preserve">
+    <value>Click</value>
+    <comment>A click of the mouse's main button, a mouse shortcut shown after the keys held with it (Ctrl+Click).</comment>
+  </data>
+  <data name="DoubleClick" xml:space="preserve">
+    <value>Double-Click</value>
+    <comment>A double-click of the mouse's main button, a mouse shortcut shown after the keys held with it (Alt+Double-Click).</comment>
+  </data>
+  <data name="MiddleClick" xml:space="preserve">
+    <value>Middle Click</value>
+    <comment>A click of the mouse's middle button (its wheel), a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="MiddleDoubleClick" xml:space="preserve">
+    <value>Middle Double-Click</value>
+    <comment>A double-click of the mouse's middle button (its wheel), a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="RightClick" xml:space="preserve">
+    <value>Right Click</value>
+    <comment>A click of the mouse's right button, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="RightDoubleClick" xml:space="preserve">
+    <value>Right Double-Click</value>
+    <comment>A double-click of the mouse's right button, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="BackButton" xml:space="preserve">
+    <value>Back Button</value>
+    <comment>A press of the mouse's side button that goes back, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="BackButtonDoubleClick" xml:space="preserve">
+    <value>Back Button Double-Click</value>
+    <comment>A double press of the mouse's side button that goes back, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="ForwardButton" xml:space="preserve">
+    <value>Forward Button</value>
+    <comment>A press of the mouse's side button that goes forward, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+  <data name="ForwardButtonDoubleClick" xml:space="preserve">
+    <value>Forward Button Double-Click</value>
+    <comment>A double press of the mouse's side button that goes forward, a mouse shortcut shown after the keys held with it.</comment>
+  </data>
+</root>

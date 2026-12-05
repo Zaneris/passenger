@@ -46,7 +46,7 @@ public partial class MainWindow
     }
 
     /// <summary>The key that takes a choice the other way (<see cref="RunOffersPopup.Otherwise"/>), in words.</summary>
-    private static string OtherwiseKey => KeyWords.Of(Avalonia.Input.Key.Enter, Avalonia.Input.KeyModifiers.Shift);
+    private static Words OtherwiseKey => KeyWords.Of(Avalonia.Input.Key.Enter, Avalonia.Input.KeyModifiers.Shift);
 
     /// <summary>The configurations as the toolbar's menu lists them, each saying <paramref name="detail"/> beside it, or
     /// greyed with why where it cannot launch here.</summary>

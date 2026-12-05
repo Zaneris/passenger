@@ -203,6 +203,8 @@ public class WordsTests
                 Numbers.Percent(12.5, 1).PaddedLeft(8).Keep(), options), options)!, home).In(canada), Numbers.Percent(12.5, 1).PaddedLeft(8).In(canada)),
             ("a name and its name in English, both in English", Words.Of(keptUnrepeated, home).English, "Bonjour and Hello"),
             ("a name and its name in French, once in French", Words.Of(keptUnrepeated, home).In(canada), "Bonjour"),
+            ("words joined to a name, in French", Words.Of(System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(
+                Words.Joined("+", bonjour, TestWords.Greeting).Keep(), options), options)!, home).In(canada), $"Bonjour+{TestWords.Greeting.In(canada)}"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 

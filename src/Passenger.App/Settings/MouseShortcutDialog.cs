@@ -56,7 +56,7 @@ public sealed class MouseShortcutDialog : ShortcutDialog
     private void Take(MouseShortcut pressed)
     {
         Gesture = pressed with { Clicks = Math.Min(2, pressed.Clicks) };
-        shown.Text = KeyWords.Of(Gesture.Value);
+        ShownWords.Set(shown, TextBlock.TextProperty, KeyWords.Of(Gesture.Value));
         ShortcutChanged(conflictsOf(Gesture.Value));
     }
 }

@@ -551,7 +551,7 @@ public sealed class TestsView : DockPanel
     /// those chosen.</summary>
     private ToggleButton Filter(string icon, string brush, Words name, out TextBlock count)
     {
-        ToggleButton button = ToolButtons.Counted(icon, brush, ToolWindowWords.FilterTip(name, Words.Verbatim(KeyWords.Held(Keystroke.Command))), out count);
+        ToggleButton button = ToolButtons.Counted(icon, brush, ToolWindowWords.FilterTip(name, KeyWords.Held(Keystroke.Command)), out count);
         button.AddHandler(PointerPressedEvent, (_, e) => adding = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta | KeyModifiers.Shift)) != 0,
             RoutingStrategies.Tunnel, handledEventsToo: true);
         return button;

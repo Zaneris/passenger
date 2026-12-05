@@ -23,7 +23,7 @@ public class DoubleTapTests
         Assert.True(shift.IsDoubleTap, "\"shift , shift\" was read as something other than a double tap of Shift");
         Assert.Equal("shift , shift", shift.Notation());
         Assert.Equal(shift, Shortcut.Parse(shift.Notation()));
-        Assert.Equal(OperatingSystem.IsMacOS() ? "⇧⇧" : "Double Shift", shift.Display());
+        Assert.Equal(OperatingSystem.IsMacOS() ? "⇧⇧" : "Double Shift", shift.Display().English);
         Assert.False(Shortcut.Parse("shift K , shift K").IsDoubleTap, "A chord of one key pressed twice was read as a double tap");
     }
 

@@ -307,7 +307,7 @@ public sealed class DiffTabsTests : IDisposable
         OpenDocument file = window.EditorArea.Active!;
         DiffView view = Assert.IsType<DiffView>(DiffFromCommit(window, byEnter: true).View);
         Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff tab's side of the file to have the keys");
-        string? keys = ActionTips.Keys(AppActions.RollbackLines);
+        string? keys = ActionTips.Keys(AppActions.RollbackLines)?.Shown;
         Assert.False(keys is null, "Rollback Lines has no keys in the keymap in force");
         Button arrow = view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Roll back change 2 to HEAD");
         Assert.Equal($"Roll back change 2 to HEAD ({keys})", ToolTip.GetTip(arrow));

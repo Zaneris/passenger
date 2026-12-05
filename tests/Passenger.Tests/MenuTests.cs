@@ -202,7 +202,7 @@ public sealed class MenuTests : IDisposable
         Assert.NotNull(chord.Second);
         MenuItem cleanup = window.OpenContextMenu!.Items.OfType<MenuItem>().First(i => i.Header as string == "Code Cleanup");
         string? shown = cleanup.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText")?.Text;
-        Assert.True(shown == chord.Display(), $"Code Cleanup's item shows '{shown}' for its keys, not {chord.Display()}");
+        Assert.True(shown == chord.Display().Shown, $"Code Cleanup's item shows '{shown}' for its keys, not {chord.Display().Shown}");
         window.OpenContextMenu.Close();
         window.Close();
     }

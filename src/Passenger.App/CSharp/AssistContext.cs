@@ -63,7 +63,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public event EventHandler<object>? Followed;
 
     /// <summary>The keys that follow a link, as a tip shows them; null with none.</summary>
-    public Func<string?> FollowKeys { get; set; } = () => null;
+    public Func<Words?> FollowKeys { get; set; } = () => null;
 
     public event EventHandler<string>? Played;
 

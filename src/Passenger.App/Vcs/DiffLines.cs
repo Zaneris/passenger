@@ -75,7 +75,7 @@ public static class DiffLines
             : 0;
 
     /// <summary>The keys of a step (1 Next Difference, -1 Previous Difference) in words, as its button's tip names them.</summary>
-    private static string StepKeysShown(int step) =>
+    private static Words StepKeysShown(int step) =>
         KeyWords.Either(StepKeys.Select(key => new Keystroke(key, step < 0 ? KeyModifiers.Shift : KeyModifiers.None)));
 
     /// <summary>The bar over the panes: <paramref name="tools"/> first, then Previous and Next Difference, the file's

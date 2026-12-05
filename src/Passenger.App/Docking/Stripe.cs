@@ -19,7 +19,7 @@ internal sealed class Stripe : Border
     private readonly DockHost host;
     private readonly Dictionary<ToolAnchor, StackPanel> groups;
     private readonly Dictionary<ToolWindow, ToggleButton> buttons = [];
-    private readonly Dictionary<ToolWindow, string?> shortcuts = [];
+    private readonly Dictionary<ToolWindow, Passenger.Core.Words?> shortcuts = [];
     private readonly ToolAnchor upper;
     private readonly ToolAnchor lower;
     private readonly ToolAnchor bottom;

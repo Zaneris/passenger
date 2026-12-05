@@ -152,7 +152,7 @@ public partial class MainWindow
         ActionRegistry registry = actions!;
         Vcs.Choice[] runnable = [.. MainMenu.ActionsIn(MainMenu.Of(registry.All, "Tests"))
             .Where(id => registry.WhyNot(id, context) is null)
-            .Select(id => new Vcs.Choice(registry[id]!.TitleWhere(context), Words.Verbatim(registry.ShortcutsShown(id) ?? string.Empty), id))];
+            .Select(id => new Vcs.Choice(registry[id]!.TitleWhere(context), registry.ShortcutsShown(id) ?? Words.Verbatim(string.Empty), id))];
         Vcs.ChoicePopup popup = new(ActionTitles.TestsQuickList, TestingWords.SearchActions, runnable, Refusals.NoTestOperations);
         popups.Show(popup, chosen =>
         {

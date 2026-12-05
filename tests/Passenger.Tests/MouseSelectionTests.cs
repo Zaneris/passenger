@@ -120,7 +120,7 @@ public sealed class MouseSelectionTests : IDisposable
                 Ui.Press(window, copy.Notation());
                 string? copied = Ui.Clipboard(window);
                 Assert.True(copied == "beta gamma",
-                    $"{copy.Display()}, Copy's key in {DefaultKeymaps.NameOf(preset)}'s keymap, left \"{copied}\" on the clipboard with \"beta gamma\" selected in {where}: a console's selection cannot be copied by its keys");
+                    $"{copy.Display().Shown}, Copy's key in {DefaultKeymaps.NameOf(preset)}'s keymap, left \"{copied}\" on the clipboard with \"beta gamma\" selected in {where}: a console's selection cannot be copied by its keys");
             }
         }
         window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });

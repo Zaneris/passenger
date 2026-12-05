@@ -44,16 +44,16 @@ public static class ActionTips
 
     /// <summary>Gives a block, a box's placeholder or a link's words naming an action's keys, made from the keys' display,
     /// null while nothing runs it.</summary>
-    public static void SetWords(Control control, string action, Func<string?, Words> words) => Say(control, action, keys => words(keys(action)));
+    public static void SetWords(Control control, string action, Func<Words?, Words> words) => Say(control, action, keys => words(keys(action)));
 
     /// <summary>An action's name with its keys after it, as every tip and empty text names them, or the name alone while
     /// nothing runs it.</summary>
-    public static Words Named(Words name, string? keys) => keys is null ? name : SharedWords.WithKeys(name, keys);
+    public static Words Named(Words name, Words? keys) => keys is null ? name : SharedWords.WithKeys(name, keys);
 
     /// <summary>The action whose keys a control's tip names, or null for one with no such tip.</summary>
     public static string? ActionOf(Control control) => control.GetValue(TipProperty)?.Action;
 
-    private static void Say(Control control, string action, Func<Func<string, string?>, Words> words)
+    private static void Say(Control control, string action, Func<Func<string, Words?>, Words> words)
     {
         if (control.GetValue(TipProperty) is null)
         {
@@ -74,7 +74,7 @@ public static class ActionTips
     /// <summary>An action's keys in words as the keymap in force has them now (<see cref="KeyWords"/>), those of the action
     /// whose keys it takes where it takes another's (<see cref="AppActions.KeysIn"/>), or null while nothing runs it: for
     /// words said once (a status), which no later keymap changes.</summary>
-    public static string? Keys(string action) => KeyWords.Of(AppActions.Keymap(), AppActions.KeysIn(action));
+    public static Words? Keys(string action) => KeyWords.Of(AppActions.Keymap(), AppActions.KeysIn(action));
 
     /// <summary>Every such tip shown under a window said again, after the keymap or the language in force changed.</summary>
     public static void Follow(Visual within)
@@ -109,7 +109,7 @@ public static class ActionTips
         }
     }
 
-    private sealed record Tip(string Action, Words Words, Func<Func<string, string?>, Words>? Text)
+    private sealed record Tip(string Action, Words Words, Func<Func<string, Words?>, Words>? Text)
     {
         /// <summary>What to know of the action, under its name in the tip.</summary>
         public Words? About { get; init; }

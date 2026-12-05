@@ -121,7 +121,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             Passenger.Editor.Keystroke keys = window.Actions.Keymap.ShortcutsFor(action).First(s => s.Second is null).First;
             Ui.Press(window, keys.Notation());
             Assert.True(problems.Shown == expected && window.EditorArea.Active == shownFile && window.ProblemsWindow.IsKeyboardFocusWithin,
-                $"{keys.Display()} in the Problems window shows its {problems.Shown} tab, not {expected}, the editors showing {window.EditorArea.Active?.Name}, the keys {(window.ProblemsWindow.IsKeyboardFocusWithin ? "kept" : "gone")}");
+                $"{keys.Display().Shown} in the Problems window shows its {problems.Shown} tab, not {expected}, the editors showing {window.EditorArea.Active?.Name}, the keys {(window.ProblemsWindow.IsKeyboardFocusWithin ? "kept" : "gone")}");
         }
 
         problems.Shown = ProblemsTab.Solution;
