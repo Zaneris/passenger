@@ -100,10 +100,6 @@
     <value>Select Element: point at a control in the app, or a node in the game, and click it</value>
     <comment>The Live Visual Tree window: its Select Element button's tip.</comment>
   </data>
-  <data name="Refresh" xml:space="preserve">
-    <value>Refresh</value>
-    <comment>The Live Visual Tree window: its button that reads the tree again.</comment>
-  </data>
   <data name="RunningGame" xml:space="preserve">
     <value>Running game</value>
     <comment>The Live Visual Tree window: the list of running games' accessible name.</comment>

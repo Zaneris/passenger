@@ -172,6 +172,9 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
         empty.IsVisible = found.Count == 0;
     }
 
+    /// <summary>What it says in place of rows (nothing found, or why nothing could be listed), or null while it lists some.</summary>
+    public string? Said => empty.IsVisible ? empty.Text : null;
+
     /// <summary>Says why nothing could be listed (a search that failed), over the list.</summary>
     protected void Say(Words why)
     {

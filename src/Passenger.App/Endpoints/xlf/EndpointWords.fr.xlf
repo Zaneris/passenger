@@ -382,11 +382,6 @@
         <target state="translated" state-qualifier="leveraged-mt">L’environnement de {file} dont les requêtes utilisent les variables</target>
         <note>The environment list's tip; {file} is http-client.env.json.</note>
       </trans-unit>
-      <trans-unit id="ReadAgain">
-        <source>Read the .http files again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Relire les fichiers .http</target>
-        <note>The Endpoints window's button reading the files again.</note>
-      </trans-unit>
       <trans-unit id="Environment">
         <source>Environment</source>
         <target state="translated" state-qualifier="leveraged-mt">Environnement</target>

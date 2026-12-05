@@ -130,6 +130,7 @@ public sealed class MigrationsView : DockPanel
             ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, chosen.Id))),
         ]);
         placeholder = new EmptyState();
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Children.Add(leftBar);
         Children.Add(topBar);
         Children.Add(gaps);
@@ -211,6 +212,7 @@ public sealed class MigrationsView : DockPanel
             : controller.Migrations.Count == 0 ? MigrationsWords.NoneYet(controller.Context ?? controller.Project?.Name ?? string.Empty)
             : null;
         placeholder.Say(empty);
+        placeholder.Offer(controller.Projects.Count > 0 && controller.Listed && controller.Migrations.Count == 0 ? AppActions.AddMigration : null, ActionTitles.AddMigration);
         placeholder.IsVisible = empty is not null;
     }
 

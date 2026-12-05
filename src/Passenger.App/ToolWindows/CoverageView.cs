@@ -85,6 +85,7 @@ public sealed class CoverageView : DockPanel
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
         ]);
         placeholder = new EmptyState();
+        placeholder.ActionRequested += (_, action) => Request(action);
         table = new DockPanel { Children = { titles, list } };
         Children.Add(new Panel { Children = { table, placeholder } });
         Show(null, []);
@@ -186,12 +187,13 @@ public sealed class CoverageView : DockPanel
         table.IsVisible = top.Count > 0;
         if (report is null)
         {
-            placeholder.SayWithKeys(keys => ToolWindowWords.CoverageShownHere(ActionTips.Named(ActionTitles.CoverAllTests, keys(AppActions.CoverAllTests))));
+            placeholder.Say(ToolWindowWords.TestedLinesShownHere);
         }
         else
         {
             placeholder.Say(report.Files.Count == 0 ? ToolWindowWords.NoOwnCodeMeasured : ToolWindowWords.NothingMeasuredFits);
         }
+        placeholder.Offer(report is null ? AppActions.CoverAllTests : null, ActionTitles.CoverAllTests);
         Relist();
     }
 

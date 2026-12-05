@@ -426,7 +426,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                ToolButtons.Of(AppActions.CommitRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action)),
+                ToolButtons.Of(AppActions.CommitRefresh, IconKeys.Rerun, ActionTitles.CommitRefresh, action => ActionRequested?.Invoke(this, action)),
                 rollback,
                 ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, ActionTitles.ShowDiff, _ =>
                 {

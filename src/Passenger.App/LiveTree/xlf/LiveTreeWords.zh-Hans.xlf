@@ -112,11 +112,6 @@
         <target state="translated" state-qualifier="leveraged-mt">选择元素：指向应用中的控件或游戏中的节点，然后单击它</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">刷新</target>
-        <note>The Live Visual Tree window: its button that reads the tree again.</note>
-      </trans-unit>
       <trans-unit id="RunningGame">
         <source>Running game</source>
         <target state="translated" state-qualifier="leveraged-mt">正在运行的游戏</target>

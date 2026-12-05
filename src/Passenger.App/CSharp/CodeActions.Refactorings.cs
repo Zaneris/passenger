@@ -223,6 +223,40 @@ internal sealed partial class CodeActions
             caret = waited.MapOffset(caret);
         }
         LspDocument lsp = context.Now(document);
+        (Declaration? found, Words? whyNot) = await DeclaredAsync(lsp, caret);
+        if (found is null)
+        {
+            return (null, whyNot);
+        }
+        (string path, OpenDocument? open, ParsedText syntax, ServerLines lines, int at, Removal removal) = found;
+        // The open file followed from the text read, so what is typed while the usages come is carried.
+        ChangeTracker? tracker = open is null ? null : new ChangeTracker(open.Text);
+        try
+        {
+            // What uses it from inside what goes with it (a recursive call, a constructor of a type) goes too.
+            IReadOnlyList<LspLocation> referenced = await lsp.ReferencesAsync(caret);
+            IReadOnlyList<LspLocation> inXaml = await context.Languages.Xaml.CodeUsesAsync(document, lsp, caret);
+            IReadOnlyList<LspLocation> inScenes = await context.Languages.CSharp.GodotUsesAsync(document, lsp, caret);
+            Dictionary<string, string> paths = DocumentUris.ToPaths([.. referenced.Select(r => r.Uri), .. inXaml.Select(r => r.Uri), .. inScenes.Select(r => r.Uri)]);
+            List<LspLocation> uses = [.. referenced
+                .Concat(inScenes)
+                .Where(r => paths[r.Uri] != path || !removal.Range.Contains(lines.OffsetOf(r.Range.Start)))
+                .Concat(inXaml)
+                .OrderBy(r => paths[r.Uri], StringComparer.Ordinal).ThenBy(r => r.Range.Start.Line).ThenBy(r => r.Range.Start.Character)];
+            return (new Doomed(path, open, tracker, syntax.Text, at, removal, uses), null);
+        }
+        catch
+        {
+            tracker?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The declaration Safe Delete would take out for the symbol at an offset of a file as the server reads it now
+    /// (its declaration or a use of it): the file it is in, that file's text as read, where the declaration is and what deleting
+    /// it takes out; else why it cannot (no declaration, one outside the folder's code, a parameter).</summary>
+    private async Task<(Declaration? Found, Words? WhyNot)> DeclaredAsync(LspDocument lsp, int caret)
+    {
         IReadOnlyList<LspLocation> declared = await lsp.DefinitionAsync(caret);
         if (declared.Count != 1)
         {
@@ -246,32 +280,11 @@ internal sealed partial class CodeActions
         {
             return (null, AssistWords.NoneDeclaredHere);
         }
-        if (removal.WhyNot is { } why)
-        {
-            return (null, why);
-        }
-        // The open file followed from the text read, so what is typed while the usages come is carried.
-        ChangeTracker? tracker = open is null ? null : new ChangeTracker(open.Text);
-        try
-        {
-            // What uses it from inside what goes with it (a recursive call, a constructor of a type) goes too.
-            IReadOnlyList<LspLocation> referenced = await lsp.ReferencesAsync(caret);
-            IReadOnlyList<LspLocation> inXaml = await context.Languages.Xaml.CodeUsesAsync(document, lsp, caret);
-            IReadOnlyList<LspLocation> inScenes = await context.Languages.CSharp.GodotUsesAsync(document, lsp, caret);
-            Dictionary<string, string> paths = DocumentUris.ToPaths([.. referenced.Select(r => r.Uri), .. inXaml.Select(r => r.Uri), .. inScenes.Select(r => r.Uri)]);
-            List<LspLocation> uses = [.. referenced
-                .Concat(inScenes)
-                .Where(r => paths[r.Uri] != path || !removal.Range.Contains(lines.OffsetOf(r.Range.Start)))
-                .Concat(inXaml)
-                .OrderBy(r => paths[r.Uri], StringComparer.Ordinal).ThenBy(r => r.Range.Start.Line).ThenBy(r => r.Range.Start.Character)];
-            return (new Doomed(path, open, tracker, syntax.Text, at, removal, uses), null);
-        }
-        catch
-        {
-            tracker?.Dispose();
-            throw;
-        }
+        return removal.WhyNot is { } why ? (null, why) : (new Declaration(path, open, syntax, lines, at, removal), null);
     }
+
+    /// <summary>A declaration Safe Delete would take out, as <see cref="DeclaredAsync"/> found it.</summary>
+    private sealed record Declaration(string Path, OpenDocument? Open, ParsedText Syntax, ServerLines Lines, int At, Removal Removal);
 
     /// <summary>Asks whether to delete what is still used, listing each usage that would break by its file, line and code.</summary>
     private async Task<bool> DeleteAnyway(Doomed doomed)

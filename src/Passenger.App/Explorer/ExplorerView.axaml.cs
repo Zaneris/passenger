@@ -63,7 +63,7 @@ public partial class ExplorerView : UserControl
     public ExplorerView()
     {
         InitializeComponent();
-        ShownWords.Set(ViewSwitch, ToolTip.TipProperty, ExplorerWords.SwitchView);
+        ShownWords.Set(ViewSwitch, ToolTip.TipProperty, ActionTitles.SwitchExplorerView);
         ShownWords.Set(ViewName, TextBlock.TextProperty, ExplorerWords.SolutionView);
         ShownWords.Set(OwnTitle, TextBlock.TextProperty, ToolWindowTitles.Explorer);
         Hint.Say(ExplorerWords.NothingOpen);

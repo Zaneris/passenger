@@ -16,10 +16,6 @@
     <value>Filter files</value>
     <comment>The Explorer's filter field.</comment>
   </data>
-  <data name="SwitchView" xml:space="preserve">
-    <value>Switch between the solution and the files on disk</value>
-    <comment>The tip of the Explorer's view switch.</comment>
-  </data>
   <data name="SolutionView" xml:space="preserve">
     <value>Solution</value>
     <comment>The Explorer's view switch while it shows the solution's projects.</comment>

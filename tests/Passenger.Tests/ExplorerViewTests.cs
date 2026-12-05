@@ -157,6 +157,8 @@ public sealed class ExplorerViewTests : IDisposable
         MainWindow window = Keeping(alone);
         Assert.True(Shown(window) == ExplorerViewKind.Solution && window.WorkspaceModel?.ProjectFile == Path.Combine(alone, "Greeter.csproj")
             && window.Title == "Greeter", $"A folder holding Greeter.csproj alone opened as {window.WorkspaceModel?.OpenedAs}, titled {window.Title}, in the {Shown(window)} view");
+        Assert.True(window.Status == "Greeter" && window.EditorArea.FolderNamed == "Greeter" && window.FindControl<TextBlock>("ProjectName")!.Text == "Greeter",
+            $"With no file shown, the status bar names the folder \"{window.Status}\" and the editors' empty area \"{window.EditorArea.FolderNamed}\", where the toolbar and the title name it Greeter");
         ExplorerTree tree = window.ExplorerView.Tree;
         Assert.True(tree.Rows.Single(r => r.Kind == NodeKind.Project).IsExpanded, $"The project's view opened as {Rows(tree)}, its project closed");
         ExplorerNode form = tree.Rows.Single(r => r.Path == Path.Combine(alone, "Form1.cs"));

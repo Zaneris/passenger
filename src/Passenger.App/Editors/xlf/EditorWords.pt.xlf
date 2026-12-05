@@ -56,10 +56,10 @@ Segue o arquivo escolhido na Janela de Commit; fixe a guia ou edite nela para ma
         <target state="translated" state-qualifier="leveraged-mt">Abra uma solução, um projeto ou uma pasta para começar</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
-      <trans-unit id="OpenAFile">
-        <source>Open a file from the Explorer or with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo no Explorador ou com {goToFile}</target>
-        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      <trans-unit id="OpenFromExplorer">
+        <source>Open a file from the Explorer, or find one by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abra um arquivo no Explorador ou encontre um pelo nome</target>
+        <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
         <source>{folder} – {file}</source>

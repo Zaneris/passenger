@@ -82,6 +82,7 @@ internal sealed class CodeMetricsView : Panel
             action => ActionRequested?.Invoke(this, action))));
         whole.Children.Add(new Panel { Children = { results, placeholder } });
         Children.Add(whole);
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Clear();
 
         bool Open(Row row)
@@ -98,11 +99,12 @@ internal sealed class CodeMetricsView : Panel
     /// <summary>The side bar's button pressed: the app action it runs.</summary>
     internal event EventHandler<string>? ActionRequested;
 
-    /// <summary>No report: its words name the action that makes one, with its keys.</summary>
+    /// <summary>No report: its words say what shows here, over a link to the action that makes one.</summary>
     internal void Clear()
     {
         Say(null);
-        placeholder.SayWithKeys(keys => CodeMetricsWords.ListedHere(ActionTips.Named(ActionTitles.CalculateCodeMetrics, keys(AppActions.CalculateCodeMetrics))));
+        placeholder.Say(CodeMetricsWords.MetricsShownHere);
+        placeholder.Offer(AppActions.CalculateCodeMetrics, ActionTitles.CalculateCodeMetrics);
     }
 
     internal void Say(Words? words)
@@ -133,6 +135,8 @@ internal sealed class CodeMetricsView : Panel
             0, project.Children, project.Path))];
         Relist();
         placeholder.IsVisible = false;
+        // Once there is a report, what the placeholder says is that nothing of it fits a filter.
+        placeholder.Offer(null, null);
         results.IsVisible = true;
         return (true, said);
     }

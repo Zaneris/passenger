@@ -303,6 +303,7 @@ public partial class MainWindow : IdeWindow
         Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
+        Editors.ActionRequested += (_, action) => Request(action);
         Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
@@ -684,6 +685,11 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>The open folder, canonical, or null before one is opened.</summary>
     public string? Folder => session.Folder;
+
+    /// <summary>What the window names the open folder by wherever it names it (the toolbar, the title, the status bar, the
+    /// editors' empty area, a list of windows): its solution's name, else its project's, else its own (<see
+    /// cref="Passenger.Workspace.WorkspaceModel.Name"/>); null before one is opened.</summary>
+    public string? FolderNamed => Folder is not { } folder ? null : session.Workspace?.Name ?? Path.GetFileName(folder);
 
     /// <summary>The folder open, else the one opening while what the last left ends and its documents are read: what
     /// the window holds as the process opens another (<see cref="PassengerApp.OpenProject"/>).</summary>
@@ -1163,6 +1169,7 @@ public partial class MainWindow : IdeWindow
     private ToolWindows.StructureView MakeStructure()
     {
         structure = new ToolWindows.StructureView();
+        structure.ActionRequested += (_, action) => Request(action);
         structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition.Line) : null,
             () => Editors.Active is { } shown ? DesignOutlineOf(shown) ?? session.OutlineOf(shown) : null);
         structure.GoToRequested += (_, row) =>
@@ -1417,7 +1424,7 @@ public partial class MainWindow : IdeWindow
     /// <summary>The status bar and the title follow the file shown.</summary>
     private void UpdateStatus()
     {
-        status.ShowFile(Editors.Active, Folder, Editors.CodeEditor, LanguageLabel());
+        status.ShowFile(Editors.Active, FolderNamed, Editors.CodeEditor, LanguageLabel());
         ShowTitle();
     }
 
@@ -1425,7 +1432,7 @@ public partial class MainWindow : IdeWindow
     /// editors show, an editor window in front or not; with nothing open, the Welcome window's.</summary>
     private void ShowTitle()
     {
-        string? named = Folder is not { } folder ? null : session.Workspace?.Name ?? Path.GetFileName(folder);
+        string? named = FolderNamed;
         OpenDocument? shown = Editors.ShownInMain;
         Words? file = shown is null ? null : shown.OfNoFile ? Words.Verbatim(shown.Title) : Editors.NameOf(shown);
         this[ShownWords.TitleProperty] = file is null ? named is null ? Passenger.App.Welcome.WelcomeWords.WelcomeTitle : Words.Verbatim(named)

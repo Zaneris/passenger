@@ -156,14 +156,14 @@ public partial class MainWindow
     private void GiveToolbarButtons()
     {
         ToolButtons.Give(MenuButton, IconKeys.Menu, WindowWords.MainMenuTip, keys: true);
-        ToolButtons.Give(BuildButton, IconKeys.Build, WindowWords.BuildSolutionTip, keys: true);
+        ToolButtons.Give(BuildButton, IconKeys.Build, ActionTitles.Build, keys: true);
         ToolButtons.Give(RunButton, IconKeys.Run, ActionTitles.RunProgram, keys: true, mark: StyleClasses.ToolbarRun);
         ToolButtons.Give(DebugButton, IconKeys.Debug, ActionTitles.Debug, keys: true, mark: StyleClasses.ToolbarDebug);
         ToolButtons.Give(ProfileButton, IconKeys.Profile, ActionTitles.Profile, keys: true);
         ToolButtons.Waits(ToolButtons.Give(HotReloadButton, IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges, keys: true, mark: StyleClasses.ToolbarHotReload));
         ToolButtons.Give(StopButton, IconKeys.Stop, ActionTitles.Stop, keys: true, mark: StyleClasses.ToolbarStop);
-        ToolButtons.Give(SearchButton, IconKeys.Search, WindowWords.SearchEverywhereTip, keys: true);
-        ToolButtons.Give(SettingsButton, IconKeys.Settings, WindowWords.SettingsTip, keys: true);
+        ToolButtons.Give(SearchButton, IconKeys.Search, ActionTitles.GoToEverything, keys: true);
+        ToolButtons.Give(SettingsButton, IconKeys.Settings, ActionTitles.ShowSettings.TrimmedEnd('…'), keys: true);
         ToolButtons.Give(BackButton, IconKeys.Back, ActionTitles.Back, keys: true);
         ToolButtons.Give(ForwardButton, IconKeys.Forward, ActionTitles.Forward, keys: true);
     }

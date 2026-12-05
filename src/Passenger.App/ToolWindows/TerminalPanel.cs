@@ -89,7 +89,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
                 });
             }
         };
-        Button add = ToolButtons.Of(AppActions.NewTerminalSession, IconKeys.Add, ToolWindowWords.NewSession, action => ActionRequested?.Invoke(this, action));
+        Button add = ToolButtons.Of(AppActions.NewTerminalSession, IconKeys.Add, ActionTitles.NewTerminalSession, action => ActionRequested?.Invoke(this, action));
         HeaderTools = new ShrinkingRow { Spacing = Gaps.Tight, Children = { strip, add } };
     }
 

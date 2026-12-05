@@ -17,11 +17,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Low-Level-C#</target>
         <note>The Compiled Code window's tab showing the code as low-level C#.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh compiled code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kompilierten Code aktualisieren</target>
-        <note>The Compiled Code window's button reading the build's output again.</note>
-      </trans-unit>
       <trans-unit id="NeedsBuild">
         <source>Build the project to see the compiled code for {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Erstellen Sie das Projekt, um den kompilierten Code für {file} zu sehen</target>

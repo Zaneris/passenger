@@ -3837,7 +3837,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The tracepoint's line was drawn {ConsoleColoursTests.LookAt(debugConsole, "i is 2, total 1")}, the program's {ConsoleColoursTests.LookAt(debugConsole, "total 6")}");
         // Its Rerun and Stop are the Debug window's, never the console's beside them.
         Assert.DoesNotContain(debugConsole.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible
-            && Avalonia.Automation.AutomationProperties.GetName(b) is "Rerun" or "Stop");
+            && b.Name is AppActions.RunWindowRerun or AppActions.RunWindowStop or AppActions.Rerun or AppActions.Stop);
         // Its place links to the tracepoint, which a click shows chosen in the Breakpoints window.
         Breakpoint tracepoint = Assert.Single(window.Debugger.Breakpoints.In(Program));
         FoundLink placeLink = Assert.Single(Ui.LinksIn(debugConsole.Links, $"i is 2, total 1{place}"));

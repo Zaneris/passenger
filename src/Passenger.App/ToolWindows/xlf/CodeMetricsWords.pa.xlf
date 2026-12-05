@@ -107,10 +107,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਾਮਲ ਸੋਰਸ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਕੋਡ, ਸਿਰਫ਼-ਟਿੱਪਣੀ ਅਤੇ ਖਾਲੀ ਲਾਈਨਾਂ ਦਾ ਜੋੜ। ਸੋਲਿਊਸ਼ਨ ਦਾ ਕੁੱਲ ਕਿਸੇ ਲਿੰਕ ਕੀਤੀ ਫ਼ਾਈਲ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਦਾ ਹੈ, ਭਾਵੇਂ ਕਈ ਪ੍ਰੋਜੈਕਟ ਉਸ ਨੂੰ ਸ਼ਾਮਲ ਕਰਨ।</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
-      <trans-unit id="ListedHere">
-        <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calculate} ਇੱਥੇ ਸੂਚੀ ਦਿੰਦਾ ਹੈ ਕਿ ਸੋਲਿਊਸ਼ਨ ਦਾ ਕੋਡ ਕਿੰਨਾ ਵੱਡਾ, ਗੁੰਝਲਦਾਰ ਅਤੇ ਮੇਂਟੇਨ ਕਰਨਯੋਗ ਹੈ, ਪ੍ਰੋਜੈਕਟ, ਨੇਮਸਪੇਸ, ਟਾਈਪ ਅਤੇ ਮੈਂਬਰ ਅਨੁਸਾਰ</target>
-        <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
+      <trans-unit id="MetricsShownHere">
+        <source>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਦਾ ਕੋਡ ਕਿੰਨਾ ਵੱਡਾ, ਗੁੰਝਲਦਾਰ ਅਤੇ ਮੇਂਟੇਨ ਕਰਨਯੋਗ ਹੈ, ਇਹ ਇੱਥੇ ਦਿਖਦਾ ਹੈ, ਪ੍ਰੋਜੈਕਟ, ਨੇਮਸਪੇਸ, ਟਾਈਪ ਅਤੇ ਮੈਂਬਰ ਅਨੁਸਾਰ</target>
+        <note>The Code Metrics window before any report, above a link to Calculate Code Metrics.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>

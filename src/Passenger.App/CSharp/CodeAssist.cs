@@ -912,7 +912,8 @@ public sealed class CodeAssist
             Menus = [new("Code", 0, 1)],
         });
         // Generate: the server's actions that write code for the type (constructors, equality, members, overrides).
-        Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => a.Title.StartsWith(w, StringComparison.Ordinal)), ActionTitles.Generate.TrimmedEnd('…'))),
+        Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => a.Title.StartsWith(w, StringComparison.Ordinal)), ActionTitles.Generate.TrimmedEnd('…'),
+            none: AssistWords.NothingToGenerateHere)),
             new("Code", 0, 2), writes: true);
         Code(AppActions.SurroundWith, ActionTitles.SurroundWith, _ => completion.ShowSurround(), new("Code", 0, 3), server: false, syntax: true, markup: true, writes: true);
         // A file the folder's formatter lays out (Prettier, Oxfmt, Biome), a GDScript, a .feature, a SQL and an XML file need no language server.
@@ -1048,12 +1049,14 @@ public sealed class CodeAssist
     /// <summary>A web file's server as the status bar names it (TypeScript 7.0.2), else by its language (HTML).</summary>
     private string ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? WebLanguages.Name(web.Kind);
 
-    /// <summary>Passenger's own refactorings that Refactor This lists: the Refactor menu's, in its order, each that can run
-    /// where Refactor This was asked, as its item there would, run there when chosen.</summary>
+    /// <summary>Passenger's own refactorings that Refactor This may list: the Refactor menu's, in its order, each that can run
+    /// where Refactor This was asked, as its item there would, run there when chosen. Refactor This lists of them only those
+    /// with something to make at the caret (<c>CodeActions.FittingAsync</c>), where the menu greys only those that cannot run
+    /// in the file at all.</summary>
     private static IReadOnlyList<OwnRefactoring> OwnRefactorings(ActionRegistry registry, ActionContext context) =>
         [.. MainMenu.ActionsIn(MainMenu.Of(registry.All, MainMenu.Refactor))
             .Where(id => id != AppActions.RefactorThis && registry.WhyNot(id, context) is null)
-            .Select(id => new OwnRefactoring(registry[id]!.TitleWhere(context), Words.Verbatim(registry.ShortcutsShown(id) ?? string.Empty), () => registry.Run(id, context),
+            .Select(id => new OwnRefactoring(id, registry[id]!.TitleWhere(context), Words.Verbatim(registry.ShortcutsShown(id) ?? string.Empty), () => registry.Run(id, context),
                 CodeActions.ServersOf(id)))];
 
     private int Caret => Editor.Selections.Primary.Caret;

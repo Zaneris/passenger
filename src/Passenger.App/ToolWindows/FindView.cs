@@ -244,8 +244,9 @@ public sealed class FindView : DockPanel
         preview = new CodeEditor { FontSize = TypeRamp.Code, IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, LineCommentPrefix = null, Document = new TextDocument() };
         noneShown = new EmptyState(ToolWindowWords.NoUsagesInYourCode) { IsVisible = false };
         PaneSplit body = new(new Panel { Children = { list, noneShown } }, preview, "*,1,*");
-        placeholder = new EmptyState();
-        placeholder.SayWithKeys(AppActions.FindUsages, keys => ToolWindowWords.UsagesListedHere(ActionTips.Named(ActionTitles.FindUsages, keys)));
+        placeholder = new EmptyState(ToolWindowWords.UsagesShownHere);
+        placeholder.Offer(AppActions.FindUsages, ActionTitles.FindUsages);
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         note = MutedText.Wrapped(string.Empty);
         note.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
         note.IsVisible = false;
@@ -257,6 +258,9 @@ public sealed class FindView : DockPanel
 
     /// <summary>A usage to go to.</summary>
     public event EventHandler<Usage>? GoToRequested;
+
+    /// <summary>An action its empty state's link asks the window for.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>A file opened in the editor: the usages kept in it follow its text from now on, read as it is now.</summary>
     public void Attach(string path, TextDocument text)

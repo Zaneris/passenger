@@ -976,9 +976,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>read-only</value>
     <comment>A tag after a connection marked read-only in DB Deck's tree.</comment>
   </data>
-  <data name="NoConnectionsYet" xml:space="preserve">
-    <value>No database connections: New Connection… adds one</value>
-    <comment>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</comment>
+  <data name="NoConnections" xml:space="preserve">
+    <value>No database connections: none was found in this folder's settings or runs</value>
+    <comment>DB Deck's tree with no connection, above a link to its New Connection.</comment>
   </data>
   <data name="FindingFolderConnections" xml:space="preserve">
     <value>Finding this folder's database connections…</value>

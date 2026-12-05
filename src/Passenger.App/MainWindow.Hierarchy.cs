@@ -21,6 +21,7 @@ public partial class MainWindow
         {
             hierarchy = new HierarchyView();
             hierarchy.GoToRequested += (_, node) => NavigateTo(node.Path, node.Where);
+            hierarchy.ActionRequested += (_, action) => Request(action);
             hierarchy.Failed += (_, why) => status.Text = why;
             return hierarchy;
         }, Docking.ToolAnchor.RightTop)

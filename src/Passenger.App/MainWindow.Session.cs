@@ -235,7 +235,7 @@ public partial class MainWindow
         Explorer.Load(opened.Workspace!, explorerView, kept?.Workspace.Value.ExplorerRows ?? []);
         opened.Start();
         FindTests();
-        Editors.ShowFolderHint(folder);
+        Editors.ShowFolderHint();
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
@@ -782,18 +782,18 @@ public partial class MainWindow
     /// configuration chosen when it is still there and the Explorer's rows open.</summary>
     public void ReloadSolution() => session.ReadAgain();
 
-    /// <summary>The window's project widget and its title name the solution (or the project opened alone), the folder
-    /// only without one.</summary>
+    /// <summary>The window's project widget, its title, its status bar and its editors' empty area name the solution (or
+    /// the project opened alone), the folder only without one (<see cref="FolderNamed"/>).</summary>
     private void ShowWorkspaceName()
     {
-        if (session.Workspace is not { } workspace)
+        if (FolderNamed is not { } shown)
         {
             return;
         }
-        string shown = workspace.Name;
         ProjectName[ShownWords.TextProperty] = Words.Verbatim(shown);
+        Editors.NameFolder(shown);
         ProjectBadgeText.Text = Initials(shown);
         ProjectBadge.IsVisible = true;
-        ShowTitle();
+        UpdateStatus();
     }
 }

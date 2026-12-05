@@ -101,6 +101,40 @@ internal sealed partial class CodeActions
     public static Task<T> DescribeAtAsync<T>(LspDocument lsp, int offset, string handler) where T : class =>
         lsp.ExtensionAsync<T>(handler, new Roslyn.Extension.Caret(lsp.PlaceOf(offset)));
 
+    /// <summary>Those of Passenger's own refactorings that have something to make at an offset of a C# file, as Refactor This
+    /// lists them: each that asks the extension what is there before its dialog opens (Change Signature, Extract Interface,
+    /// Move, Pull Members Up, Push Members Down), and Safe Delete, which first finds the declaration to take out, is asked that
+    /// same question first and left out where the answer says why it cannot; the rest are listed as they are. One the server
+    /// could not answer for is listed, its own run saying why.</summary>
+    private async Task<IReadOnlyList<OwnRefactoring>> FittingAsync(IReadOnlyList<OwnRefactoring> refactorings, LspDocument lsp, int offset)
+    {
+        Task<Hierarchy>? hierarchy = null;
+        Words?[] whyNot = await Task.WhenAll(refactorings.Select(r => WhyNotAsync(r.Id)));
+        return [.. refactorings.Where((_, i) => whyNot[i] is null)];
+
+        async Task<Words?> WhyNotAsync(string id)
+        {
+            try
+            {
+                return id switch
+                {
+                    AppActions.ChangeSignature => (await DescribeAtAsync<Signature>(lsp, offset, Handlers.DescribeSignature)).Problem?.Said,
+                    AppActions.ExtractInterface => (await DescribeAtAsync<InterfaceSource>(lsp, offset, Handlers.DescribeInterface)).Problem?.Said,
+                    AppActions.Move => (await DescribeAtAsync<TypeSource>(lsp, offset, Handlers.DescribeType)).Problem?.Said,
+                    // One question of the hierarchy answers both.
+                    AppActions.PullMembersUp or AppActions.PushMembersDown => MembersMoveProblem(await (hierarchy ??= DescribeAtAsync<Hierarchy>(lsp, offset, Handlers.DescribeHierarchy)),
+                        up: id == AppActions.PullMembersUp),
+                    AppActions.SafeDelete => (await DeclaredAsync(lsp, offset)).WhyNot,
+                    _ => null,
+                };
+            }
+            catch (LanguageServerFailed)
+            {
+                return null;
+            }
+        }
+    }
+
     /// <summary>Why Pull Members Up or Push Members Down has nothing to do for the type described, said before its
     /// dialog would open; null when it has.</summary>
     public static Words? MembersMoveProblem(Hierarchy hierarchy, bool up) => hierarchy.Problem is { } problem ? problem.Said

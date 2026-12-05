@@ -2,10 +2,10 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="de" original="../ToolWindowWords.resx">
     <body>
-      <trans-unit id="HierarchyShowsHere">
-        <source>{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{callHierarchy}, {typeHierarchy} und {inspectThis} zeigen hier das Symbol am Cursor</target>
-        <note>The Hierarchy window's words while it shows nothing; each argument is an action's name with its keys (Call Hierarchy (⌃⌥H)).</note>
+      <trans-unit id="HierarchyShownHere">
+        <source>The hierarchy of the symbol at the caret shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Hierarchie des Symbols am Cursor angezeigt</target>
+        <note>The Hierarchy window's words while it shows nothing, above links to Call Hierarchy, Type Hierarchy and Inspect This.</note>
       </trans-unit>
       <trans-unit id="LevelUnlisted">
         <source>{direction} of {symbol} could not be listed: {why}</source>
@@ -57,10 +57,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Ziele</target>
         <note>The Hierarchy window's toggle listing where a value goes.</note>
       </trans-unit>
-      <trans-unit id="OutlineShowsHere">
-        <source>The open file's outline shows here: open one with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Struktur der geöffneten Datei angezeigt: Öffnen Sie eine mit {goToFile}</target>
-        <note>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</note>
+      <trans-unit id="OutlineShownHere">
+        <source>The open file's outline shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Struktur der geöffneten Datei angezeigt</target>
+        <note>The Structure window's words while no file is open, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="PropertiesShowHere">
         <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
@@ -106,11 +106,6 @@
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">Mehr</target>
         <note>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</note>
-      </trans-unit>
-      <trans-unit id="NewSession">
-        <source>New Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Sitzung</target>
-        <note>The tip of the Terminal window's button starting another shell in a tab of its own.</note>
       </trans-unit>
       <trans-unit id="CloseSession">
         <source>Close Session</source>
@@ -367,10 +362,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{address} im Browser öffnen</target>
         <note>The tip of a link in a problem's message; {address} is the page's address.</note>
       </trans-unit>
-      <trans-unit id="BookmarksHere">
-        <source>{toggleBookmark} marks the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">{toggleBookmark} markiert die Zeile des Cursors</target>
-        <note>The Bookmarks window's words while there are none; {toggleBookmark} is the action Toggle Bookmark with its keys.</note>
+      <trans-unit id="BookmarksShownHere">
+        <source>Bookmarked lines show here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier werden Zeilen mit Lesezeichen angezeigt</target>
+        <note>The Bookmarks window's words while there are none, above a link to Toggle Bookmark.</note>
       </trans-unit>
       <trans-unit id="RemoveBookmark">
         <source>Remove Bookmark</source>
@@ -382,10 +377,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Mit erstem Klon vergleichen</target>
         <note>A clone's menu item in the Clones window, comparing it with its group's first.</note>
       </trans-unit>
-      <trans-unit id="ClonesListedHere">
-        <source>{findClones} lists here the code repeated across the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">{findClones} listet hier den in der Projektmappe wiederholten Code auf</target>
-        <note>The Clones window's words before a search; {findClones} is the action Find Code Clones with its keys.</note>
+      <trans-unit id="ClonesShownHere">
+        <source>Code repeated across the solution shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wird der in der Projektmappe wiederholte Code angezeigt</target>
+        <note>The Clones window's words before a search, above a link to Find Code Clones.</note>
       </trans-unit>
       <trans-unit id="NoClones">
         <source>No code is repeated there</source>
@@ -437,10 +432,10 @@
         <target state="translated" state-qualifier="leveraged-mt">nicht gemessen: {projects}</target>
         <note>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
-      <trans-unit id="CoverageShownHere">
-        <source>{runWithCoverage} shows here which lines and branches the tests ran</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runWithCoverage} zeigt hier, welche Zeilen und Verzweigungen die Tests ausgeführt haben</target>
-        <note>The Coverage window's words before a run; {runWithCoverage} is the action Run All Tests with Coverage with its keys.</note>
+      <trans-unit id="TestedLinesShownHere">
+        <source>Which lines and branches the tests ran shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wird angezeigt, welche Zeilen und Verzweigungen die Tests ausgeführt haben</target>
+        <note>The Coverage window's words before a run, above a link to Run All Tests with Coverage.</note>
       </trans-unit>
       <trans-unit id="NoOwnCodeMeasured">
         <source>The run measured no code of the folder's own</source>
@@ -533,10 +528,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Keine Verwendungen in Ihrem Code</target>
         <note>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</note>
       </trans-unit>
-      <trans-unit id="UsagesListedHere">
-        <source>{findUsages} lists a symbol's usages here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{findUsages} listet hier die Verwendungen eines Symbols auf</target>
-        <note>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</note>
+      <trans-unit id="UsagesShownHere">
+        <source>A symbol's usages show here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier werden die Verwendungen eines Symbols angezeigt</target>
+        <note>The Find window's words before a search, above a link to Find Usages.</note>
       </trans-unit>
       <trans-unit id="FilterMoments">
         <source>Filter moments</source>
@@ -1336,9 +1331,9 @@
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
       <trans-unit id="NothingStashed">
-        <source>Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gestasht: „Änderungen stashen…“ legt Ihre Änderungen beiseite, um sie später per Pop zurückzuholen</target>
-        <note>The Stashes tab's words while there is no stash.</note>
+        <source>Nothing is stashed: changes put away wait here to be popped back later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts gestasht: Beiseitegelegte Änderungen warten hier, um später per Pop zurückgeholt zu werden</target>
+        <note>The Stashes tab's words while there is no stash, above a link to Stash Changes.</note>
       </trans-unit>
       <trans-unit id="ChooseStashFirst">
         <source>Choose a stash first</source>

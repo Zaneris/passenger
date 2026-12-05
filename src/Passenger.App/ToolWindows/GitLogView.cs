@@ -139,7 +139,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         filter = SearchBox.Of(ToolWindowWords.FilterCommits);
         ShownWords.Set(filter, ToolTip.TipProperty, ToolWindowWords.FilterCommitsTip);
         TypedText.Hear(filter, Filter);
-        Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action));
+        Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, ActionTitles.GitLogRefresh, action => ActionRequested?.Invoke(this, action));
         // The Branch filter, shown while the log is filtered to a branch, its x showing every branch again.
         branchFilter = new FilterChip(ToolWindowWords.ClearBranchFilter) { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         branchFilter.Cleared += (_, _) => FilterBranch(null, all: true);

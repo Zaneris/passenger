@@ -1828,7 +1828,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
     /// (a link offering one, in its words) the keys the keymap in force gives that action (<see cref="ActionTips"/>), and
     /// every tool window's Hide names Hide Tool Window's keys or none: under every keymap Settings offers, each chosen in
-    /// turn, so no tip names a key that does not run what it says.</summary>
+    /// turn, so no tip names a key that does not run what it says. Each names its action by the registry's title, as Find
+    /// Action or the menu where the window stands does (<see cref="IdeAction.TitleWhere"/>, its ellipsis left out), never words of its own.</summary>
     [AvaloniaFact]
     public void Every_action_buttons_tip_names_the_keys_the_keymap_in_force_gives_its_action()
     {
@@ -1836,6 +1837,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         try
         {
             window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
+            List<string> ownWords = [];
             foreach (Passenger.Editor.KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
@@ -1858,12 +1860,23 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                             Assert.True(tip == ActionTips.Named("Hide", hide).English,
                                 $"Under {preset}'s keymap, {tool.Title}'s Hide says \"{tip}\", where the keys that hide it are {hide ?? "none"}");
                         }
-                        else if ((ActionButtons.GetAction(button) ?? ActionTips.ActionOf(button)) is { } action && KeysOf(action) is { } keys)
+                        else if ((ActionButtons.GetAction(button) ?? ActionTips.ActionOf(button)) is { } action)
                         {
-                            // A link offering an action names its keys in its own words (an empty state's).
+                            // A link offering an action names it and its keys in its own words (an empty state's).
                             string said = button.Classes.Contains(StyleClasses.Link) ? button.Content as string ?? tip : tip;
-                            Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
-                                $"Under {preset}'s keymap, {tool.Title}'s button for {action} says \"{said}\", never the {keys} that runs it");
+                            if (KeysOf(action) is { } keys)
+                            {
+                                Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
+                                    $"Under {preset}'s keymap, {tool.Title}'s button for {action} says \"{said}\", never the {keys} that runs it");
+                            }
+                            // Passed over: a tab (its page's words), a tool window's own Close, a layout's toggle in force (what a press turns).
+                            if (preset == SettingsDialog.KeymapChoices[0] && window.Actions[action] is { } named && said.Length > 0 && button.Name != AppActions.CloseToolWindow
+                                && button is not Avalonia.Controls.Primitives.ToggleButton { IsChecked: true }
+                                && named.TitleWhere(window.Actions.Context()).Shown.TrimEnd('…') is var title && !said.StartsWith(title, StringComparison.Ordinal)
+                                && !said.StartsWith(named.Title.Shown.TrimEnd('…'), StringComparison.Ordinal))
+                            {
+                                ownWords.Add($"{tool.Title}'s button for {action} says \"{said}\", where the action is {title}");
+                            }
                         }
                     }
                 }
@@ -1872,6 +1885,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(seen.Contains(run) && ToolTip.GetTip(run) is string runTip && runTip.Contains($"({KeysOf(AppActions.RunProgram)})", StringComparison.Ordinal),
                     $"The toolbar's Run says \"{ToolTip.GetTip(run)}\" under {preset}'s keymap");
             }
+            Assert.True(ownWords.Count == 0, $"{ownWords.Count} buttons name their action in words of their own, where each names it by the registry's title "
+                + $"as Find Action and the menus do:\n{string.Join("\n", ownWords.Distinct())}");
         }
         finally
         {
@@ -1885,7 +1900,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Every_tool_windows_refresh_expand_collapse_and_new_session_button_is_one_of_the_windows_actions()
     {
-        string[] kinds = ["Refresh", "Read the .http files again", "Expand All", "Collapse All", "New Session"];
+        string[] kinds = ["Refresh", "Expand All", "Collapse All", "New Terminal Session"];
         MainWindow window = Open(1400, 880);
         try
         {
@@ -1988,11 +2003,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every empty state reads in one form: words with no full stop, a second clause after a colon, never two
-    /// sentences. Its words are those an EmptyState is given where it is made or told them (its constructor, Say, SayWithKeys),
+    /// sentences; and its words name no action, whose title or keys they are not given, as an action it offers is its link
+    /// (EmptyState.Offer). Its words are those an EmptyState is given where it is made or told them (its constructor, Say),
     /// read from the resources the code names there (a words class's member), every branch of a message alike, and followed
     /// where they pass through a variable (<see cref="WordsGiven"/>); an empty state is known by its declaration's type, in its file.</summary>
     [Fact]
-    public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon()
+    public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon_and_names_an_action_only_as_its_link()
     {
         string src = Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src");
         Dictionary<string, string> words = new(StringComparer.Ordinal);
@@ -2006,8 +2022,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         // A full stop that ends the words, a sentence before another, or a message's branch.
         Regex stop = new(@"\.(?=\s|\}|$)");
+        // An action's title of two words or more, as the registry has it, a title that asks more without its ellipsis.
+        Regex titled = new($@"(?<!\w)(?:{string.Join("|", words.Where(w => w.Key.StartsWith("ActionTitles.", StringComparison.Ordinal) && !w.Value.Contains('{', StringComparison.Ordinal))
+            .Select(w => w.Value.TrimEnd('…')).Where(t => t.Contains(' ', StringComparison.Ordinal)).Distinct().OrderByDescending(t => t.Length).Select(Regex.Escape))})(?!\w)");
         HashSet<string> read = [];
         List<string> found = [];
+        List<string> naming = [];
         List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(TestContext.Current.CancellationToken);
         WordsGiven given = new(files);
         foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in files)
@@ -2023,7 +2043,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     Syntax.AssignmentExpressionSyntax { Left: var to } => states.Contains(Last(to)),
                     _ => false,
                 },
-                Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Say" or "SayWithKeys", Expression: var on } } => states.Contains(Last(on)),
+                Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Say", Expression: var on } } => states.Contains(Last(on)),
                 _ => false,
             }))
             {
@@ -2037,16 +2057,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     .SelectMany(e => e.DescendantNodesAndSelf().OfType<Syntax.MemberAccessExpressionSyntax>()))
                 {
                     string key = $"{Last(named.Expression)}.{named.Name.Identifier.ValueText}";
-                    if (words.TryGetValue(key, out string? said) && read.Add(key) && stop.IsMatch(said))
+                    string place = $"{path}:{told.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+                    if (Last(named.Expression) is "ActionTitles" or "ActionTips")
                     {
-                        found.Add($"{path}:{told.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {key} \"{said}\"");
+                        naming.Add($"{place}: {named}");
+                    }
+                    if (!words.TryGetValue(key, out string? said) || !read.Add(key))
+                    {
+                        continue;
+                    }
+                    if (stop.IsMatch(said))
+                    {
+                        found.Add($"{place}: {key} \"{said}\"");
+                    }
+                    if (titled.Match(said) is { Success: true } title)
+                    {
+                        naming.Add($"{place}: {key} \"{said}\" names {title.Value}");
                     }
                 }
             }
         }
         Assert.True(read.Count >= 60, $"Only {read.Count} empty states' words were found: the search no longer reads them");
         Assert.True(found.Count == 0, $"{found.Count} empty states end in a full stop or run two sentences, where every one reads as words with no full stop, "
-            + $"a second clause after a colon (\"No tests found: Run All Tests finds them\"):\n{string.Join("\n", found)}");
+            + $"a second clause after a colon (\"No tests found: none references xUnit, NUnit or MSTest\"):\n{string.Join("\n", found)}");
+        Assert.True(naming.Count == 0, $"{naming.Count} empty states name an action in their words, where each offers it as its link, its title and keys "
+            + $"under the words (EmptyState.Offer):\n{string.Join("\n", naming)}");
 
         static string Last(Microsoft.CodeAnalysis.SyntaxNode node) => node switch
         {

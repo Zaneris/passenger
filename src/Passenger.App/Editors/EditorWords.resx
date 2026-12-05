@@ -54,9 +54,9 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>Open a solution, project or folder to start</value>
     <comment>The editors' words while no folder is open, under Passenger's name.</comment>
   </data>
-  <data name="OpenAFile" xml:space="preserve">
-    <value>Open a file from the Explorer or with {goToFile}</value>
-    <comment>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</comment>
+  <data name="OpenFromExplorer" xml:space="preserve">
+    <value>Open a file from the Explorer, or find one by name</value>
+    <comment>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</comment>
   </data>
   <data name="WindowTitle" xml:space="preserve">
     <value>{folder} – {file}</value>

@@ -56,10 +56,10 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਕੋਈ ਸੋਲਿਊਸ਼ਨ, ਪ੍ਰੋਜੈਕਟ ਜਾਂ ਫੋਲਡਰ ਖੋਲ੍ਹੋ</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
-      <trans-unit id="OpenAFile">
-        <source>Open a file from the Explorer or with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪਲੋਰਰ ਤੋਂ ਜਾਂ {goToFile} ਨਾਲ ਕੋਈ ਫ਼ਾਈਲ ਖੋਲ੍ਹੋ</target>
-        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      <trans-unit id="OpenFromExplorer">
+        <source>Open a file from the Explorer, or find one by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪਲੋਰਰ ਤੋਂ ਕੋਈ ਫ਼ਾਈਲ ਖੋਲ੍ਹੋ, ਜਾਂ ਨਾਮ ਨਾਲ ਕੋਈ ਫ਼ਾਈਲ ਲੱਭੋ</target>
+        <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
         <source>{folder} – {file}</source>

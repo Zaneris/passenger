@@ -2365,8 +2365,8 @@
     <comment>Edit Configurations: where a generated configuration comes from, in its note.</comment>
   </data>
   <data name="KeptOverSource" xml:space="preserve">
-    <value>{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</value>
-    <comment>Edit Configurations: a generated configuration's note: where it comes from and how a change to it is kept. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+    <value>{origin}. It follows its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} as that changes, but a field changed here keeps its own value, saved with this folder.</value>
+    <comment>Edit Configurations: a generated configuration's note: where it comes from, that it changes as what it is made from changes, and that a field the person changes in the dialog keeps their value instead, which Passenger keeps with the open folder (never in the project's files). The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
   </data>
   <data name="HotReloadSentence" xml:space="preserve">
     <value>Hot Reload: {reloads}.</value>

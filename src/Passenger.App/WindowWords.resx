@@ -866,17 +866,13 @@ Make them writable?</value>
     <value>Main menu</value>
     <comment>The tip and accessible name of the toolbar's button opening the main menu.</comment>
   </data>
-  <data name="BuildSolutionTip" xml:space="preserve">
-    <value>Build solution</value>
-    <comment>The tip and accessible name of the toolbar's Build button.</comment>
+  <data name="NoRecentFile" xml:space="preserve">
+    <value>{file, select, shown {No other file opened yet} other {No file opened yet}}</value>
+    <comment>Recent Files before anything is typed, where no file but the one shown (shown), or none at all (other), has been opened in the folder.</comment>
   </data>
-  <data name="SearchEverywhereTip" xml:space="preserve">
-    <value>Search everywhere</value>
-    <comment>The tip and accessible name of the toolbar's Search button (Go to Everything).</comment>
-  </data>
-  <data name="SettingsTip" xml:space="preserve">
-    <value>Settings</value>
-    <comment>The tip and accessible name of the toolbar's Settings button.</comment>
+  <data name="NoRecentEdit" xml:space="preserve">
+    <value>{file, select, shown {No other file edited yet} other {No file edited yet}}</value>
+    <comment>Recent Files with Show edited only on, before anything is typed, where no file but the one shown (shown), or none at all (other), has been edited in the folder.</comment>
   </data>
   <data name="EveryFileSaved" xml:space="preserve">
     <value>Every file is saved</value>

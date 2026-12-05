@@ -53,6 +53,7 @@ public sealed partial class EditorArea : UserControl
         };
         emptyTitle.Bind(TextBlock.ForegroundProperty, emptyTitle.GetResourceObservable(TokenKeys.Text));
         emptyHint = new EmptyState(EditorWords.OpenToStart);
+        emptyHint.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         folderHint = new StackPanel { Spacing = Gaps.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { emptyTitle, emptyHint } };
         emptyState.Content = folderHint;
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
@@ -85,6 +86,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>An image or font whose first decode, off the UI thread, failed, and why: its tabs have closed, as a file
     /// <see cref="Open"/> could not read never opens.</summary>
     public event EventHandler<Words>? OpenFailed;
+
+    /// <summary>An action its empty area's link asks the window for (Go to File).</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>Raised with why a change asked of a view in a group's place (a table's cell written) was not made.</summary>
     public event EventHandler<Words>? Refused;
@@ -480,14 +484,25 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>The empty area's words once a folder is open: it has files now, just none showing.</summary>
-    public void ShowFolderHint(string folder)
+    public void ShowFolderHint()
     {
-        folderName = Path.GetFileName(folder);
-        ShownWords.Set(emptyTitle, TextBlock.TextProperty, Words.Verbatim(folderName));
-        emptyHint.SayWithKeys(AppActions.GoToFile, keys => EditorWords.OpenAFile(ActionTips.Named(ActionTitles.GoToFile, keys)));
+        emptyHint.Say(EditorWords.OpenFromExplorer);
+        emptyHint.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
         emptyState.Content = folderHint;
+    }
+
+    /// <summary>Names the open folder as the window names it (its solution's name), over the empty area's words and in its
+    /// editor windows' titles.</summary>
+    public void NameFolder(string named)
+    {
+        folderName = named;
+        ShownWords.Set(emptyTitle, TextBlock.TextProperty, Words.Verbatim(named));
         TitleWindows();
     }
+
+    /// <summary>The name shown over the empty area's words, the open folder's as the window names it; null while it shows
+    /// no folder's (the Welcome screen).</summary>
+    public string? FolderNamed => ReferenceEquals(emptyState.Content, folderHint) ? emptyTitle.Text : null;
 
     /// <summary>Opens text, a read-only asset, or a binary file with no view of its own as its bytes' text, read-only
     /// (<see cref="FileText.Bytes"/>), in the active group (or shows its tab if open), returning why not when the file

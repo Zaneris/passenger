@@ -24,10 +24,6 @@
     <value>Low-Level C#</value>
     <comment>The Compiled Code window's tab showing the code as low-level C#.</comment>
   </data>
-  <data name="Refresh" xml:space="preserve">
-    <value>Refresh compiled code</value>
-    <comment>The Compiled Code window's button reading the build's output again.</comment>
-  </data>
   <data name="NeedsBuild" xml:space="preserve">
     <value>Build the project to see the compiled code for {file}</value>
     <comment>The window's words where the project has no build output yet.</comment>

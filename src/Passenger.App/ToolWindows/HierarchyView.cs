@@ -110,14 +110,18 @@ public sealed class HierarchyView : DockPanel
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Item.Name))),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Path))),
         ]);
-        placeholder = new EmptyState();
-        placeholder.SayWithKeys(keys => ToolWindowWords.HierarchyShowsHere(ActionTips.Named(ActionTitles.CallHierarchy, keys(AppActions.CallHierarchy)),
-            ActionTips.Named(ActionTitles.TypeHierarchy, keys(AppActions.TypeHierarchy)), ActionTips.Named(ActionTitles.InspectThis.TrimmedEnd('…'), keys(AppActions.InspectThis))));
+        placeholder = new EmptyState(ToolWindowWords.HierarchyShownHere);
+        placeholder.Offer([(AppActions.CallHierarchy, ActionTitles.CallHierarchy), (AppActions.TypeHierarchy, ActionTitles.TypeHierarchy),
+            (AppActions.InspectThis, ActionTitles.InspectThis)]);
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Children.Add(new Panel { Children = { list, placeholder } });
     }
 
     /// <summary>A row to go to.</summary>
     public event EventHandler<HierarchyNode>? GoToRequested;
+
+    /// <summary>An action its empty state's links ask the window for.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>A level could not be listed, and why, for the status bar.</summary>
     public event EventHandler<Words>? Failed;

@@ -39,8 +39,9 @@ public sealed class BookmarksView : DockPanel
                 }
             },
         });
-        placeholder = new EmptyState();
-        placeholder.SayWithKeys(AppActions.ToggleBookmark, keys => ToolWindowWords.BookmarksHere(ActionTips.Named(ActionTitles.ToggleBookmark, keys)));
+        placeholder = new EmptyState(ToolWindowWords.BookmarksShownHere);
+        placeholder.Offer(AppActions.ToggleBookmark, ActionTitles.ToggleBookmark);
+        placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Children.Add(new Panel { Children = { list, placeholder } });
         store.Changed += OnChanged;
         ListMenus.Attach(list, () => list.SelectedItem is not Bookmark chosen ? [] :
@@ -53,6 +54,9 @@ public sealed class BookmarksView : DockPanel
 
     /// <summary>A bookmark to go to.</summary>
     public event EventHandler<Bookmark>? GoToRequested;
+
+    /// <summary>An action its empty state's link asks the window for.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>Shows another folder's bookmarks from now on, its session's in place of the last's.</summary>
     public void Bind(BookmarkStore next)

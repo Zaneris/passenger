@@ -107,10 +107,10 @@
         <target state="translated" state-qualifier="leveraged-mt">A soma das linhas de código, das linhas só de comentários e das linhas em branco nos arquivos de origem incluídos. O total da solução conta um arquivo vinculado uma vez, mesmo quando vários projetos o incluem.</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
-      <trans-unit id="ListedHere">
-        <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calculate} lista aqui o quão grande, complexo e fácil de manter é o código da solução, por projeto, namespace, tipo e membro</target>
-        <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
+      <trans-unit id="MetricsShownHere">
+        <source>How large, complex and maintainable the solution's code is shows here, by project, namespace, type and member</source>
+        <target state="translated" state-qualifier="leveraged-mt">O quão grande, complexo e fácil de manter é o código da solução aparece aqui, por projeto, namespace, tipo e membro</target>
+        <note>The Code Metrics window before any report, above a link to Calculate Code Metrics.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>

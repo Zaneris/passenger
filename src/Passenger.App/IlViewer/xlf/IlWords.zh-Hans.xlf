@@ -17,11 +17,6 @@
         <target state="translated" state-qualifier="leveraged-mt">低级 C#</target>
         <note>The Compiled Code window's tab showing the code as low-level C#.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh compiled code</source>
-        <target state="translated" state-qualifier="leveraged-mt">刷新已编译的代码</target>
-        <note>The Compiled Code window's button reading the build's output again.</note>
-      </trans-unit>
       <trans-unit id="NeedsBuild">
         <source>Build the project to see the compiled code for {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">生成项目以查看 {file} 的已编译代码</target>

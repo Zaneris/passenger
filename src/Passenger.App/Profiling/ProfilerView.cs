@@ -147,6 +147,7 @@ public sealed class ProfilerView : DockPanel
         garbage.Children.Add(collectionsSummary);
         garbage.Children.Add(collections);
         memory = new MemoryView();
+        memory.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         frames = new FramesView();
         game = new GameFramesView { IsVisible = false };
         game.FrameOpened += (_, frame) => IdeErrors.Observe(OpenFrameAsync(frame));

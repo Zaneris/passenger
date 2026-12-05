@@ -142,7 +142,7 @@ public sealed class GodotCopiesTests : IClassFixture<GodotCopiesTests.Game>
     }
 
     private static Button Button(OutputView console, string tip) =>
-        console.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string said && said == tip && b.IsEffectivelyVisible);
+        console.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string said && said.StartsWith(tip, StringComparison.Ordinal) && b.IsEffectivelyVisible);
 
     private static string Text(PartRun part) => part.Runner.Shown().ToString();
 

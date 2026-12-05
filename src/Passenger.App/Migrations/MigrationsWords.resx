@@ -489,8 +489,8 @@
     <comment>The Migrations window before its first listing.</comment>
   </data>
   <data name="NoneYet" xml:space="preserve">
-    <value>{context} has no migrations: Add Migration… makes its first</value>
-    <comment>The Migrations window listing a context with no migration.</comment>
+    <value>{context} has no migrations</value>
+    <comment>The Migrations window listing a context with no migration, above a link to Add Migration.</comment>
   </data>
   <data name="Applied" xml:space="preserve">
     <value>Applied</value>

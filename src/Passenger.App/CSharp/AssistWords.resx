@@ -578,7 +578,11 @@
   </data>
   <data name="NoRefactoringsHere" xml:space="preserve">
     <value>No refactorings here</value>
-    <comment>Refactor This or Generate at a place where nothing is offered.</comment>
+    <comment>Refactor This at a place where nothing is offered.</comment>
+  </data>
+  <data name="NothingToGenerateHere" xml:space="preserve">
+    <value>Nothing to generate here</value>
+    <comment>Generate (which writes a type's constructors, equality, members and overrides) at a place where nothing is offered.</comment>
   </data>
   <data name="PullUpInto" xml:space="preserve">
     <value>Pull ''{member}'' up into ''{type}''</value>

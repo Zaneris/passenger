@@ -56,10 +56,10 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
         <target state="translated" state-qualifier="leveraged-mt">Aprire una soluzione, un progetto o una cartella per iniziare</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
-      <trans-unit id="OpenAFile">
-        <source>Open a file from the Explorer or with {goToFile}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire un file da Esplora risorse o con {goToFile}</target>
-        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      <trans-unit id="OpenFromExplorer">
+        <source>Open a file from the Explorer, or find one by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aprire un file da Esplora risorse o trovarne uno per nome</target>
+        <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
         <source>{folder} – {file}</source>

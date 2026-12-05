@@ -2943,9 +2943,9 @@
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="KeptOverSource">
-        <source>{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{origin}: ਇੱਥੇ ਬਦਲੀ ਫੀਲਡ ਫੋਲਡਰ ਨਾਲ ਇਸ ਦੀ {source, select, launchProfile {ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ} composeProject {Docker Compose ਪ੍ਰੋਜੈਕਟ} composeFile {compose ਫ਼ਾਈਲ} dockerfile {Dockerfile} packageJson {package.json} other {ਪ੍ਰੋਜੈਕਟ}} ਦੇ ਉੱਪਰ ਰੱਖੀ ਜਾਂਦੀ ਹੈ, ਬਾਕੀ ਉਸ ਨੂੰ ਫਾਲੋ ਕਰਦੀਆਂ ਹਨ।</target>
-        <note>Edit Configurations: a generated configuration's note: where it comes from and how a change to it is kept. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
+        <source>{origin}. It follows its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} as that changes, but a field changed here keeps its own value, saved with this folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{origin}. {source, select, launchProfile {ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ} composeProject {Docker Compose ਪ੍ਰੋਜੈਕਟ} composeFile {compose ਫ਼ਾਈਲ} dockerfile {Dockerfile} packageJson {package.json} other {ਪ੍ਰੋਜੈਕਟ}} ਬਦਲਣ 'ਤੇ ਇਹ ਵੀ ਬਦਲਦੀ ਹੈ, ਪਰ ਇੱਥੇ ਬਦਲੀ ਫੀਲਡ ਆਪਣਾ ਮੁੱਲ ਰੱਖਦੀ ਹੈ, ਜੋ ਇਸ ਫੋਲਡਰ ਨਾਲ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ।</target>
+        <note>Edit Configurations: a generated configuration's note: where it comes from, that it changes as what it is made from changes, and that a field the person changes in the dialog keeps their value instead, which Passenger keeps with the open folder (never in the project's files). The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="HotReloadSentence">
         <source>Hot Reload: {reloads}.</source>

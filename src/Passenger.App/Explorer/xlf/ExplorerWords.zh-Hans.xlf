@@ -7,11 +7,6 @@
         <target state="translated" state-qualifier="leveraged-mt">筛选文件</target>
         <note>The Explorer's filter field.</note>
       </trans-unit>
-      <trans-unit id="SwitchView">
-        <source>Switch between the solution and the files on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">在解决方案和磁盘上的文件之间切换</target>
-        <note>The tip of the Explorer's view switch.</note>
-      </trans-unit>
       <trans-unit id="SolutionView">
         <source>Solution</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案</target>

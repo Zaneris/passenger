@@ -233,8 +233,8 @@
         <note>What Show Dependency Map came to once the map was read.</note>
       </trans-unit>
       <trans-unit id="Stopped">
-        <source>Show Dependency Map stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਦਿਖਾਓ ਰੁਕ ਗਿਆ</target>
+        <source>The dependency map was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਰੁਕ ਗਿਆ</target>
         <note>The map's place and the status bar as Show Dependency Map is stopped while it waits for the C# language server.</note>
       </trans-unit>
       <trans-unit id="FolderClosed">

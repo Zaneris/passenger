@@ -1213,10 +1213,10 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">somente leitura</target>
         <note>A tag after a connection marked read-only in DB Deck's tree.</note>
       </trans-unit>
-      <trans-unit id="NoConnectionsYet">
-        <source>No database connections: New Connection… adds one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhuma conexão de banco de dados: Nova Conexão… adiciona uma</target>
-        <note>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</note>
+      <trans-unit id="NoConnections">
+        <source>No database connections: none was found in this folder's settings or runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma conexão de banco de dados: nenhuma foi encontrada nas configurações ou execuções desta pasta</target>
+        <note>DB Deck's tree with no connection, above a link to its New Connection.</note>
       </trans-unit>
       <trans-unit id="FindingFolderConnections">
         <source>Finding this folder's database connections…</source>

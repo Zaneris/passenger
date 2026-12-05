@@ -88,6 +88,9 @@ public sealed class MemoryView : DockPanel
     private int typeSort;
     private int deltaSort;
 
+    /// <summary>An action its empty state's link asks the window for (Get Memory Snapshot).</summary>
+    public event EventHandler<string>? ActionRequested;
+
     public MemoryView()
     {
         snapshotList = new ListBox
@@ -210,6 +213,7 @@ public sealed class MemoryView : DockPanel
         setPage = new DockPanel { Children = { setTabs, new Panel { Children = { objectsPage, pathsPage, keyPathsPage } } } };
 
         waiting = new EmptyState();
+        waiting.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Children.Add(top);
         Children.Add(new Panel { Children = { typePage, deltaPage, setPage, waiting } });
         Show(null);
@@ -400,6 +404,7 @@ public sealed class MemoryView : DockPanel
         setPage.IsVisible = page is SetPage;
         waiting.IsVisible = page is null;
         waiting.Say(page is null ? ProfilingWords.GetMemorySnapshotFirst : null);
+        waiting.Offer(page is null ? AppActions.MemorySnapshot : null, ActionTitles.MemorySnapshot);
         switch (page)
         {
             case SnapshotPage { Snapshot: var snapshot }:

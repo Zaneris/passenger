@@ -100,7 +100,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         // Its link kept as the tree is asked again: a copy of it would lose the click.
         Choose(window, "Delete");
         Button link = window.LiveDetails.GoToSource!;
-        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Refresh"));
+        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
         Assert.True(window.LiveDetails.GoToSource == link, "Refresh swapped Delete's Go to Source link for a copy, so a click on it pressed as the app answered would do nothing");
         Ui.Click(link);
         string xaml = Path.Combine(folder, "MainWindow.axaml");
