@@ -167,7 +167,10 @@ public sealed class GodotEditorCompletionTests : IClassFixture<GodotEditorComple
         List<string> labels;
         while (!(labels = asked()).Contains(wanted))
         {
-            Assert.True(!until.Passed, $"Completion never offered {what}: {string.Join(", ", labels)}\n{editor()}");
+            if (until.Passed)
+            {
+                Assert.Fail($"Completion never offered {what}: {string.Join(", ", labels)}\n{editor()}");
+            }
             Ui.Hold(TimeSpan.FromSeconds(1), "Godot's editor loads its plugins and scene before it answers them");
         }
         return labels;
@@ -200,7 +203,8 @@ public sealed class GodotEditorCompletionTests : IClassFixture<GodotEditorComple
                 }
             }), "a client of the test's own to ask Godot's editor", TimeSpan.FromSeconds(30));
         }
-        string written = File.Exists(log) ? string.Join('\n', File.ReadAllLines(log).TakeLast(30)) : "no log";
+        // Read beside the editor, which holds its log open for writing until it ends.
+        string written = File.Exists(log) ? string.Join('\n', Ui.Shared(log).Split('\n').TakeLast(30)) : "no log";
         return $"The meta file: {named}\nThe editor answers: {answered}\nIts log ends:\n{written}";
     }
 
