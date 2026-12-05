@@ -146,7 +146,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         object item = box.Items.Cast<object>().FirstOrDefault(i => i is string words && words == start)
             ?? box.Items.Cast<object>().FirstOrDefault(i => i is string words && words.StartsWith(start, StringComparison.Ordinal))
             ?? throw new Xunit.Sdk.XunitException($"The list offers nothing of {start}: [{string.Join(", ", box.Items.Cast<object>())}]");
+        box.IsDropDownOpen = true;
+        Ui.Settle();
         box.SelectedItem = item;
+        box.IsDropDownOpen = false;
         Ui.Settle();
     }
 

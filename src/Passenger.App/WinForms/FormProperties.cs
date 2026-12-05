@@ -329,9 +329,17 @@ public sealed class FormProperties : DockPanel
         grid.InValue(choices);
         choices.SelectionChanged += (_, _) =>
         {
-            if (!showing && grid.DataContext is FormPropertyRow { Property: { } property } && choices.SelectedItem is string picked && picked != property.Text)
+            if (showing || grid.DataContext is not FormPropertyRow { Property: { } property } || choices.SelectedItem is not string picked || picked == property.Text)
+            {
+                return;
+            }
+            if (ChosenByPerson(choices))
             {
                 SetRequested?.Invoke(this, (property.Name, picked));
+            }
+            else
+            {
+                ShowAgain();
             }
         };
         WrapPanel flags = new() { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
@@ -372,13 +380,19 @@ public sealed class FormProperties : DockPanel
         });
         adds.SelectionChanged += (_, _) =>
         {
-            if (!showing && grid.DataContext is FormPropertyRow { Property: { } property } && adds.SelectedItem is string type)
+            if (showing || grid.DataContext is not FormPropertyRow { Property: { } property } || adds.SelectedItem is not string type)
             {
-                showing = true;
-                adds.SelectedItem = null;
-                showing = false;
-                AddItemRequested?.Invoke(this, (property.Name, type));
+                return;
             }
+            if (!ChosenByPerson(adds))
+            {
+                ShowAgain();
+                return;
+            }
+            showing = true;
+            adds.SelectedItem = null;
+            showing = false;
+            AddItemRequested?.Invoke(this, (property.Name, type));
         };
         grid.InValue(adds);
         Button picture = new() { [ShownWords.ContentProperty] = FormWords.ChoosePicture, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
@@ -483,6 +497,13 @@ public sealed class FormProperties : DockPanel
             showing = false;
         }
     }
+
+    /// <summary>Whether a row's list was changed by the person, its list open or it holding the keys: a reused row's list
+    /// settles on the choice it held for the row before as it is handed another, which is no one's choice and is shown over.</summary>
+    private static bool ChosenByPerson(ComboBox box) => box.IsDropDownOpen || box.IsKeyboardFocusWithin;
+
+    /// <summary>Each row's own value shown over its lists again once a selection that settled on another row's has been told.</summary>
+    private void ShowAgain() => UiThread.Post(() => Refreshed?.Invoke());
 
     /// <summary>A flags value's toggles, one a flag, each on where the value holds it: a press writes the value with that
     /// flag turned over, None where none is left.</summary>
