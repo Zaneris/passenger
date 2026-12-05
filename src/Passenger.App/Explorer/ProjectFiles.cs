@@ -10,10 +10,10 @@ namespace Passenger.App.Explorer;
 /// Dependencies), and its Folder items; a file the project leaves out (a Remove, an Exclude) is not there, nor its folder
 /// unless something of the project is in it. A folder on disk with nothing in it at all shows too, since MSBuild has
 /// nothing to say of it and one just made would otherwise vanish; once shown, it shows until the project is evaluated
-/// again, a file come into it since being that evaluation's to judge, so its row stays the row it was. A Docker Compose
-/// project's are the items its text names (<see cref="Containers.ContainerConfigurations.ItemsOf"/>), a shared project's
-/// its items file's, with what its folders hold that the file leaves out (<see cref="UnlistedIn"/>), and the files a
-/// shared project brings into a project are that shared project's.</summary>
+/// again, a file come into it since being that evaluation's to judge, so its row stays the row it was. A Godot game's
+/// Godot folder shows Godot's own files too (<see cref="godot"/>); a Docker Compose project's are the items its text names
+/// (<see cref="Containers.ContainerConfigurations.ItemsOf"/>), a shared project's its items file's and what its folders
+/// hold that the file leaves out (<see cref="UnlistedIn"/>), the files it brings into a project being that one's.</summary>
 internal sealed class ProjectFiles
 {
     private readonly string root;
@@ -38,6 +38,12 @@ internal sealed class ProjectFiles
     /// apart (<see cref="UnlistedIn"/>); null for any other project.</summary>
     public string? Items { get; }
 
+    /// <summary>The Godot project folder it builds the game of (<see cref="ProjectModel.GodotFolder"/>), where that is its own
+    /// folder or one in it, whose scenes, scripts, resources and project.godot no item names (Godot.NET.Sdk takes no None
+    /// items): there every file and folder on disk shows beside what it holds, as the Files view lists them, but what
+    /// <see cref="GodotsIn"/> and <see cref="FoldersIn"/> leave out; null for a project building no game.</summary>
+    private readonly string? godot;
+
     /// <summary>The files it holds that say they depend on another (DependentUpon, relative to the file's own folder), each
     /// with that file's path.</summary>
     public Dictionary<string, string> DependentUpon { get; } = new(PathNames.Comparer);
@@ -45,6 +51,10 @@ internal sealed class ProjectFiles
     public ProjectFiles(ProjectModel project)
         : this(project.Folder, project.HeldItems.Where(i => !(i.Packaged && i.Link is null)), project.IsProgram)
     {
+        if (project.GodotFolder is { } game && (PathNames.Same(game, root) || PathNames.IsUnder(game, root)))
+        {
+            godot = game;
+        }
     }
 
     /// <summary>The files of the items a project in a folder holds; <paramref name="onlyItems"/> where its folder on disk is
@@ -123,14 +133,24 @@ internal sealed class ProjectFiles
         places.TryGetValue(path, out (string Folder, string Name) place) ? place.Folder.Length == 0 ? place.Name : $"{place.Folder}/{place.Name}" : null;
 
     /// <summary>The place a file of the project shows at, the folders down to it separated by '/' ("" at the project's top),
-    /// as <see cref="FilesIn"/> takes it; null for a file the project does not hold.</summary>
-    public string? PlaceOf(string path) => places.TryGetValue(path, out (string Folder, string Name) place) ? place.Folder : null;
+    /// as <see cref="FilesIn"/> takes it; null for a file the project does not hold, but one of its Godot folder's.</summary>
+    public string? PlaceOf(string path) => places.TryGetValue(path, out (string Folder, string Name) place) ? place.Folder
+        : Path.GetDirectoryName(path) is { } folder && InGodot(folder) && PathNames.Relative(folder, root) is { } at ? at == "." ? string.Empty : at
+        : null;
+
+    /// <summary>Whether a place in the project lies in its Godot folder, where its files and folders are read from the disk.</summary>
+    public bool IsGodots(string relative) => InGodot(PathOf(relative));
+
+    /// <summary>Whether a folder on disk is its Godot folder or lies in it.</summary>
+    private bool InGodot(string folder) => godot is { } game && (PathNames.Same(folder, game) || PathNames.IsUnder(folder, game));
 
     /// <summary>A place in the project as a path on disk, whether or not a folder is there.</summary>
     public string PathOf(string relative) => relative.Length == 0 ? root : Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>The folders at a place: those the project holds something in, and but for a program's, those on disk with
-    /// nothing in them, or that had nothing in them when shown before; a shared project's, every one on disk.</summary>
+    /// nothing in them, or that had nothing in them when shown before; a shared project's, every one on disk; in its Godot
+    /// folder, every one on disk but those never shown and one holding a project of its own, whose files are that project's,
+    /// and above it, the one down to it.</summary>
     public IEnumerable<string> FoldersIn(string relative)
     {
         HashSet<string> shown = folders.TryGetValue(relative, out HashSet<string>? held) ? new(held, names) : new(names);
@@ -138,12 +158,26 @@ internal sealed class ProjectFiles
         {
             return shown;
         }
+        string at = PathOf(relative);
+        bool godots = InGodot(at);
+        if (godot is { } game && PathNames.IsUnder(game, at) && PathNames.Relative(game, at) is { } below && Directory.Exists(game))
+        {
+            shown.Add(below.IndexOf('/') is >= 0 and int first ? below[..first] : below);
+        }
         try
         {
-            foreach (DirectoryInfo folder in new DirectoryInfo(PathOf(relative)).EnumerateDirectories())
+            foreach (DirectoryInfo folder in new DirectoryInfo(at).EnumerateDirectories())
             {
                 if (LeftOut(folder.Name) || shown.Contains(folder.Name))
                 {
+                    continue;
+                }
+                if (godots)
+                {
+                    if (!ProjectFolders.HoldsProject(folder.FullName))
+                    {
+                        shown.Add(folder.Name);
+                    }
                     continue;
                 }
                 string place = relative.Length == 0 ? folder.Name : $"{relative}/{folder.Name}";
@@ -188,8 +222,34 @@ internal sealed class ProjectFiles
     /// <summary>Every file it holds, by its path.</summary>
     public IEnumerable<string> Paths => places.Keys;
 
-    /// <summary>The files at a place, each with the name it shows by and its path.</summary>
-    public IEnumerable<(string Name, string Path)> FilesIn(string relative) => files.TryGetValue(relative, out List<(string, string)>? held) ? held : [];
+    /// <summary>The files at a place, each with the name it shows by and its path; in its Godot folder, Godot's own on disk
+    /// beside them (<see cref="GodotsIn"/>).</summary>
+    public IEnumerable<(string Name, string Path)> FilesIn(string relative)
+    {
+        IEnumerable<(string Name, string Path)> held = files.TryGetValue(relative, out List<(string, string)>? listed) ? listed : [];
+        return IsGodots(relative) ? [.. held, .. GodotsIn(relative)] : held;
+    }
+
+    /// <summary>The files on disk at a place in its Godot folder that it holds no item of, each by its name and path, as the
+    /// Files view lists them: but a project's file or a solution, which has a row of its own, and the .uid and .import Godot
+    /// keeps beside a file there, which go wherever that file goes (<see cref="CompanionFiles"/>).</summary>
+    private List<(string Name, string Path)> GodotsIn(string relative)
+    {
+        try
+        {
+            FileInfo[] listed = [.. new DirectoryInfo(PathOf(relative)).EnumerateFiles()];
+            HashSet<string> named = new(listed.Select(f => f.Name), names);
+            return [.. listed
+                .Where(f => !PathNames.IsSystemFile(f.Name) && !FolderWalk.IsMomentary(f.Name) && !WorkspaceModel.IsProjectFile(f.Name) && !WorkspaceModel.IsSolution(f.Name)
+                    && !(GodotUids.IsBeside(f.Name) && named.Contains(GodotUids.BesideOf(f.Name))))
+                .Select(f => (f.Name, f.FullName))
+                .Where(f => !places.ContainsKey(f.FullName))];
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>The NuGet package a folder of the project is only the place of, named as its files' rows name it: one no
     /// folder on disk stands for, every file under it that package's (a Link it wrote, as dll/x64); null for any other.</summary>

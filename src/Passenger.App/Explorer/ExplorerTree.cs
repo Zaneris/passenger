@@ -1303,13 +1303,15 @@ public sealed class ExplorerTree
         files.FoldersIn(relative).Any() || files.FilesIn(relative).Any(f => !FolderWalk.IsMomentary(f.Name)) || files.UnlistedIn(relative).Any();
 
     /// <summary>What an evaluated project holds at one place in it: its folders (the SDK's first), then its files, each by
-    /// name, a file's dependents nested under it; a folder on disk with nothing in it at all shows too, as one just made does.</summary>
+    /// name, a file's dependents nested under it; a folder on disk with nothing in it at all shows too, as one just made does,
+    /// and in a Godot game's Godot folder all Godot's own, each folder's chevron found off the window's thread, as the Files
+    /// view finds it.</summary>
     private List<ExplorerNode> Held(ProjectModel given, ProjectFiles files, string relative, int depth, Nesting nesting, bool dimmed)
     {
         List<ExplorerNode> nodes = [.. files.FoldersIn(relative)
             .Order(NameOrder.Instance)
             .Select(name => relative.Length == 0 ? name : $"{relative}/{name}")
-            .Select(inner => HeldFolder(given, files.PathOf(inner), inner, depth, dimmed, HoldsAny(files, inner), files.PackagePlacing(inner)))
+            .Select(inner => HeldFolder(given, files.PathOf(inner), inner, depth, dimmed, files.IsGodots(inner) ? null : HoldsAny(files, inner), files.PackagePlacing(inner)))
             .OrderBy(Listed)];
         List<(string Name, string Path)> held = [.. files.FilesIn(relative)
             .Where(f => !FolderWalk.IsMomentary(f.Name))
