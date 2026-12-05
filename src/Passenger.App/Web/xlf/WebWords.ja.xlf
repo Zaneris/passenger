@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../WebWords.resx">
+    <body>
+      <trans-unit id="NodeNotFound">
+        <source>Node.js was not found on the PATH: install it, or name it in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">PATH 上に Node.js が見つかりませんでした: インストールするか、{place} で指定してください</target>
+        <note>Why the web languages' servers, ESLint and Prettier cannot run; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NodeNotFoundChosen">
+        <source>The folder runs on Node.js, as {chosen} says, and Node.js was not found on the PATH: install it, or name it in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{chosen} のとおりフォルダーは Node.js で実行されますが、PATH 上に Node.js が見つかりませんでした: インストールするか、{place} で指定してください</target>
+        <note>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotFound">
+        <source>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">PATH 上に {runtime} が見つかりませんでした: {site} からインストールするか、{place} で別のランタイムを選んでください</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotFoundChosen">
+        <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{chosen} のとおりフォルダーは {runtime} で実行されますが、PATH 上に {runtime} が見つかりませんでした: {site} からインストールするか、{place} で別のランタイムを選んでください</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeAt">
+        <source>there is no Node.js at {path}, which {place} names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} が指定する {path} に Node.js がない</target>
+        <note>Why the web languages' servers cannot run; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoVersionSaid">
+        <source>{path} did not say its version as {runtime} does ({ended})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} は {runtime} のようにバージョンを示さなかった ({ended})</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Node.js, Bun or Deno, {ended} how it ended (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRun">
+        <source>{path} could not be run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} を実行できなかった: {why}</target>
+        <note>Why the web languages' servers cannot run; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="NeedsNode">
+        <source>{what} needs Node.js {wanted}, and {path} is {version}: update it, or name a later one in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} には Node.js {wanted} が必要ですが、{path} は {version} です: 更新するか、{place} でより新しいものを指定してください</target>
+        <note>Why a server, ESLint or a package's script cannot run; {what} is what needs it (the TypeScript language server), {wanted} the versions it needs (18.0.0 or later), {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="OrLater">
+        <source>{version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} 以降</target>
+        <note>The versions of Node.js a package needs, from the least.</note>
+      </trans-unit>
+      <trans-unit id="TheLanguageServer">
+        <source>the {name} language server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 言語サーバー</target>
+        <note>What needs a later Node.js; {name} is the language's (TypeScript).</note>
+      </trans-unit>
+      <trans-unit id="PackageWorkspace">
+        <source>{name}'s workspace</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} のワークスペース</target>
+        <note>What needs a later Node.js: a package's workspace; {name} is its folder's name.</note>
+      </trans-unit>
+      <trans-unit id="Starting">
+        <source>starting…</source>
+        <target state="translated" state-qualifier="leveraged-mt">開始中…</target>
+        <note>The status bar's few words of a web language's server while it starts.</note>
+      </trans-unit>
+      <trans-unit id="ServerStopped">
+        <source>language server stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">言語サーバー停止</target>
+        <note>The status bar's few words of a web language's server left stopped.</note>
+      </trans-unit>
+      <trans-unit id="OwnReading">
+        <source>Passenger's own reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 独自の読み取り</target>
+        <note>The status bar's few words of GDScript while no Godot serves it: Passenger reads the scripts itself.</note>
+      </trans-unit>
+      <trans-unit id="Ready">
+        <source>{name} ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 準備完了</target>
+        <note>The status bar's few words of a web language's server once it started; {name} is the language's (TypeScript).</note>
+      </trans-unit>
+      <trans-unit id="NoRuntime">
+        <source>no {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} なし</target>
+        <note>The status bar's few words where a web language's server has no runtime; {runtime} is Node.js, Bun or Deno.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeCouldNotRun">
+        <source>{runtime} could not run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} を実行できません</target>
+        <note>The status bar's few words where a web language's server's runtime could not run.</note>
+      </trans-unit>
+      <trans-unit id="NodeTooOld">
+        <source>Node.js too old</source>
+        <target state="translated" state-qualifier="leveraged-mt">Node.js が古すぎます</target>
+        <note>The status bar's few words where a web language's server needs a later Node.js.</note>
+      </trans-unit>
+      <trans-unit id="NotOnRuntime">
+        <source>not on {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} 上ではありません</target>
+        <note>The status bar's few words where a web language's server cannot run on the runtime chosen (Bun).</note>
+      </trans-unit>
+      <trans-unit id="ServerMissing">
+        <source>language server missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">言語サーバーがありません</target>
+        <note>The status bar's few words where a web language's server is missing from the app.</note>
+      </trans-unit>
+      <trans-unit id="ServerCouldNotStart">
+        <source>language server could not start</source>
+        <target state="translated" state-qualifier="leveraged-mt">言語サーバーを開始できません</target>
+        <note>The status bar's few words where a web language's server could not start.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStartBecause">
+        <source>its language server could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">その言語サーバーを開始できなかった: {why}</target>
+        <note>Why a web file has its colours only, after its language (A TypeScript file has its colours only: …).</note>
+      </trans-unit>
+      <trans-unit id="ServerEnded">
+        <source>The {name} language server ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 言語サーバーが終了しました</target>
+        <note>The status bar where a web language's server ended; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="EndedAsItStarted">
+        <source>The {name} language server ended as it started</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 言語サーバーは開始時に終了しました</target>
+        <note>The status bar where a web language's server ended as it started; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotResponding">
+        <source>{name} server not responding</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} サーバーが応答していません</target>
+        <note>The status bar where a web language's server stopped answering; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="StoppedOften">
+        <source>its language server stopped {often}</source>
+        <target state="translated" state-qualifier="leveraged-mt">その言語サーバーが{often}停止した</target>
+        <note>Why a web file has its colours only; {often} is how often (4 times in 5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="ToolStoppedOften">
+        <source>it stopped {often}</source>
+        <target state="translated" state-qualifier="leveraged-mt">それが{often}停止した</target>
+        <note>Why a linter's or formatter's server was left stopped; {often} is how often (4 times in 5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="RunningInstall">
+        <source>Running {install} in {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} で {install} を実行しています…</target>
+        <note>The status bar and a file's banner while a package manager installs a folder's packages; {install} is the command (npm install).</note>
+      </trans-unit>
+      <trans-unit id="InstallUnreadManifest">
+        <source>{install} cannot run: {manifest} does not read as a package.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">{install} を実行できません: {manifest} を package.json として読み込めません</target>
+        <note>The status bar where a package manager's install cannot run; {install} is the command, {manifest} the file.</note>
+      </trans-unit>
+      <trans-unit id="InstallCannotRun">
+        <source>{install} cannot run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{install} を実行できません: {why}</target>
+        <note>The status bar where a package manager's install cannot run; {install} is the command.</note>
+      </trans-unit>
+      <trans-unit id="InstallFinished">
+        <source>{install} finished in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} で {install} が完了しました</target>
+        <note>The status bar once a package manager's install finished; {install} is the command.</note>
+      </trans-unit>
+      <trans-unit id="InstallFailed">
+        <source>{install} failed in {folder} ({ended}): {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} で {install} が失敗しました ({ended}): {said}</target>
+        <note>The status bar where a package manager's install failed; {install} is the command, {ended} how it ended (exit code 1), {said} its first error.</note>
+      </trans-unit>
+      <trans-unit id="LogHasIt">
+        <source>the IDE's log has what it said</source>
+        <target state="translated" state-qualifier="leveraged-mt">出力は IDE のログにあります</target>
+        <note>In place of what a failed program said, where it said no error.</note>
+      </trans-unit>
+      <trans-unit id="InstallCouldNotRun">
+        <source>{install} could not run in {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} で {install} を実行できませんでした: {why}</target>
+        <note>The status bar where a package manager's install could not start; {install} is the command, {why} the system's message.</note>
+      </trans-unit>
+      <trans-unit id="InstallStopped">
+        <source>{install} was stopped in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} で {install} は停止されました</target>
+        <note>Install Node Packages ended by Stop: {install} is the command (npm install), {folder} where it ran.</note>
+      </trans-unit>
+      <trans-unit id="StartingAgain">
+        <source>Starting the {name} language server again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 言語サーバーを再開しています</target>
+        <note>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</note>
+      </trans-unit>
+      <trans-unit id="ColoursOnly">
+        <source>{language} has its colors only: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{language} は色分けのみです: {problem}。</target>
+        <note>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileColoursOnly">
+        <source>A Dockerfile has its colors only: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dockerfile は色分けのみです: {problem}。</target>
+        <note>A Dockerfile's banner where its server cannot run; {problem} is why.</note>
+      </trans-unit>
+      <trans-unit id="StartItAgain">
+        <source>Start it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">もう一度開始</target>
+        <note>A web file's banner's link starting its server, left stopped, again.</note>
+      </trans-unit>
+      <trans-unit id="ToolNotInstalled">
+        <source>{tool} is not installed: {manifest} lists {package}, which is not in {holder}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} はインストールされていません: {manifest} は {package} を指定していますが、{holder} にありません。</target>
+        <note>A web file's banner where a tool its package.json lists is not installed; {tool} is ESLint or Prettier, {package} its package, {holder} node_modules or .pnp.cjs.</note>
+      </trans-unit>
+      <trans-unit id="ToolsNotInstalled">
+        <source>{tools} are not installed: {manifest} lists {packages}, which are not in {holder}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tools} はインストールされていません: {manifest} は {packages} を指定していますが、{holder} にありません。</target>
+        <note>A web file's banner where tools its package.json lists are not installed; {tools} and {packages} are lists, {holder} node_modules or .pnp.cjs.</note>
+      </trans-unit>
+      <trans-unit id="RunInstall">
+        <source>Run ''{install}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{install}」を実行</target>
+        <note>A web file's banner's link running the package manager's install; {install} is the command (npm install).</note>
+      </trans-unit>
+      <trans-unit id="TypeScriptCarried">
+        <source>TypeScript {version} (Passenger''s)</source>
+        <target state="translated" state-qualifier="leveraged-mt">TypeScript {version} (Passenger のもの)</target>
+        <note>The status bar's words of a TypeScript file's server running the TypeScript Passenger carries; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="TypeScriptProgramMissing">
+        <source>The project''s TypeScript {version} cannot run here: its program for this system, {package}, is not installed, so Passenger''s own TypeScript checks this file.</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクトの TypeScript {version} はここでは実行できません: このシステム用のそのプログラム {package} がインストールされていないため、Passenger 独自の TypeScript がこのファイルをチェックします。</target>
+        <note>A script's banner where the project's TypeScript 7 or later cannot run, the package of its program for this system missing; {version} is its version (7.0.2), {package} that package (@typescript/typescript-darwin-arm64).</note>
+      </trans-unit>
+      <trans-unit id="TypeScriptPlugAndPlay">
+        <source>The project''s TypeScript {version} cannot read a Yarn Plug''n''Play project''s packages, so Passenger''s own TypeScript checks this file.</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクトの TypeScript {version} は Yarn Plug'n'Play プロジェクトのパッケージを読み込めないため、Passenger 独自の TypeScript がこのファイルをチェックします。</target>
+        <note>A script's banner where the project, laid out by Yarn's Plug'n'Play, is on TypeScript 7 or later, which reads no such layout; {version} is its version (7.0.2).</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>{what} needs the {server} language server: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} には {server} 言語サーバーが必要です: {why}</target>
+        <note>The status bar where a command asks a web file's server before it can answer; {what} is the command, {server} the language's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotStarted">
+        <source>it has not started</source>
+        <target state="translated" state-qualifier="leveraged-mt">開始していない</target>
+        <note>Why a web file's server cannot answer yet.</note>
+      </trans-unit>
+      <trans-unit id="NeedsAnyServer">
+        <source>{what} needs a language server, and none reads {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} には言語サーバーが必要ですが、{file} を読み込むものがありません</target>
+        <note>The status bar where a command asks a server of a file none reads; {what} is the command.</note>
+      </trans-unit>
+      <trans-unit id="ServerMissingFromApp">
+        <source>its language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">その言語サーバーがアプリのフォルダー ({path}) にない</target>
+        <note>Why a web language's server cannot run: this build lacks it.</note>
+      </trans-unit>
+      <trans-unit id="PartMissingFromApp">
+        <source>Passenger's part of its language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">その言語サーバーの Passenger の部分がアプリのフォルダー ({path}) にない</target>
+        <note>Why a web language's server cannot run: this build lacks Passenger's preload for it.</note>
+      </trans-unit>
+      <trans-unit id="YamlNeedsHooks">
+        <source>Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">YAML 言語サーバーの Passenger の部分には Node.js の module.registerHooks が必要ですが、Bun にはありません: {place} で Node.js または Deno を選んでください</target>
+        <note>Why the YAML server cannot run on Bun; module.registerHooks is Node.js's function, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="EslintCannotCheck">
+        <source>ESLint cannot check {file}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint は {file} をチェックできません: {why}</target>
+        <note>The status bar where ESLint cannot check a file.</note>
+      </trans-unit>
+      <trans-unit id="EslintServerMissing">
+        <source>the ESLint language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint 言語サーバーがアプリのフォルダー ({path}) にない</target>
+        <note>Why ESLint cannot run: this build lacks its server.</note>
+      </trans-unit>
+      <trans-unit id="NoToolCommand">
+        <source>{package} in {folder} has no {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} の {package} に {command} コマンドがない</target>
+        <note>Why a linter or formatter cannot run; {package} is its package, {command} the command it was to run.</note>
+      </trans-unit>
+      <trans-unit id="ToolCannotRun">
+        <source>{tool} cannot run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} を実行できません: {why}</target>
+        <note>The status bar where a linter or formatter cannot run; {tool} is its name.</note>
+      </trans-unit>
+      <trans-unit id="EslintNoConfig">
+        <source>ESLint: no configuration found for {file}, so it is not checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: {file} の構成が見つからないため、チェックされません</target>
+        <note>The status bar where ESLint finds no configuration for a file.</note>
+      </trans-unit>
+      <trans-unit id="EslintNotLoaded">
+        <source>ESLint: the eslint package could not be loaded for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: {file} 用に eslint パッケージを読み込めませんでした</target>
+        <note>The status bar where ESLint's package could not be loaded.</note>
+      </trans-unit>
+      <trans-unit id="TheFile">
+        <source>the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイル</target>
+        <note>In place of a file's name where none is known (ESLint: no configuration found for the file).</note>
+      </trans-unit>
+      <trans-unit id="ScriptsNeedNode">
+        <source>{package}''s scripts run on Node.js, and {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} のスクリプトは Node.js で実行されますが、{why}</target>
+        <note>Why a package's script cannot run; {why} is why there is no Node.js to use.</note>
+      </trans-unit>
+      <trans-unit id="InstallNeedsNode">
+        <source>{manager} install needs Node.js: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{manager} install には Node.js が必要です: {why}</target>
+        <note>Why a package manager's install cannot run; {manager} is npm, pnpm or Yarn.</note>
+      </trans-unit>
+      <trans-unit id="ManagerMissing">
+        <source>{package} runs its scripts with {manager} ({source}), and {manager} was not found beside Node.js or on the PATH: {how}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} はそのスクリプトを {manager} ({source}) で実行しますが、Node.js の横にも PATH 上にも {manager} が見つかりませんでした: {how}</target>
+        <note>Why a package's script cannot run; {manager} is npm, pnpm, Yarn or Bun, {source} what chose it (its lockfile), {how} how to get it.</note>
+      </trans-unit>
+      <trans-unit id="NpmHow">
+        <source>it comes with Node.js: install Node.js again from https://nodejs.org</source>
+        <target state="translated" state-qualifier="leveraged-mt">Node.js に付属しています: https://nodejs.org から Node.js を再インストールしてください</target>
+        <note>How to get npm, after why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="PnpmHow">
+        <source>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm で Node.js とともに配置されます。または https://pnpm.io/installation を参照してください</target>
+        <note>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</note>
+      </trans-unit>
+      <trans-unit id="YarnHow">
+        <source>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn で Node.js とともに配置されます。または https://yarnpkg.com/getting-started/install を参照してください</target>
+        <note>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</note>
+      </trans-unit>
+      <trans-unit id="BunHow">
+        <source>see https://bun.sh</source>
+        <target state="translated" state-qualifier="leveraged-mt">https://bun.sh を参照してください</target>
+        <note>How to get Bun, after why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="PrettierDisabled">
+        <source>Prettier is disabled in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} で Prettier は無効になっている</target>
+        <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoPrettierPackage">
+        <source>no prettier package was found for {file}: install it (npm install), or name one in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 用の prettier パッケージが見つからなかった: インストール (npm install) するか、{place} で指定してください</target>
+        <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="PrettierRunnerMissing">
+        <source>Passenger's Prettier runner is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger の Prettier ランナーがアプリのフォルダー ({path}) にない</target>
+        <note>Why Prettier did not format a file: this build lacks Passenger's runner.</note>
+      </trans-unit>
+      <trans-unit id="FolderClosed">
+        <source>the folder was closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダーが閉じられた</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierCouldNotStart">
+        <source>Prettier's runner could not start on {path}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier のランナーを {path} で開始できなかった: {why}</target>
+        <note>Why Prettier did not format a file; {path} is the runtime's, {why} the system's message.</note>
+      </trans-unit>
+      <trans-unit id="PrettierNoAnswerIn">
+        <source>Prettier did not answer in {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier が {limit}以内に応答しなかった</target>
+        <note>Why Prettier did not format a file; {limit} is a while (30 seconds).</note>
+      </trans-unit>
+      <trans-unit id="PrettierRunnerEnded">
+        <source>Prettier's runner ended: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier のランナーが終了した: {why}</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierEndedUnanswered">
+        <source>Prettier's runner ended before it answered; the IDE's log has what it said</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier のランナーは応答する前に終了した。その出力は IDE のログにある</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierWroteOther">
+        <source>Prettier's runner wrote what is not its answer for {file}, so it was ended: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier のランナーが {file} への応答ではないものを書き込んだため、終了させた: {said}</target>
+        <note>Why Prettier did not format a file; {said} is what the runner wrote.</note>
+      </trans-unit>
+      <trans-unit id="NotSchemaUrl">
+        <source>''{uri}'' is not a schema''s URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{uri}」はスキーマの URL ではありません</target>
+        <note>What the JSON or YAML server shows where a file names a schema by what is no URL.</note>
+      </trans-unit>
+      <trans-unit id="OwnDisksOnly">
+        <source>Passenger reads a schema's file only from this machine's own disks, never another machine's or a share's ({uri})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger がスキーマのファイルを読み込むのはこのマシン自身のディスクからのみで、別のマシンや共有からは読み込みません ({uri})</target>
+        <note>What the JSON or YAML server shows where a file names a schema on a share.</note>
+      </trans-unit>
+      <trans-unit id="HttpOnly">
+        <source>Passenger reads schemas from http and https URLs, not {uri}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger がスキーマを読み込むのは http と https の URL からで、{uri} からではありません</target>
+        <note>What the JSON or YAML server shows where a file names a schema by another kind of URL.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>{uri} is not downloaded: {place} does not allow it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{uri} はダウンロードされていません: {place} で許可されていません</target>
+        <note>What the JSON or YAML server, or a page's stylesheet, shows where Settings keep Passenger from the web; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeDownloaded">
+        <source>{uri} could not be downloaded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{uri} をダウンロードできませんでした: {why}</target>
+        <note>What the JSON or YAML server, or a page's stylesheet, shows where a download failed; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRead">
+        <source>{path} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} を読み込めませんでした: {why}</target>
+        <note>Why a file could not be read; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="HttpStylesheetsOnly">
+        <source>Passenger reads stylesheets from http and https addresses, not {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger がスタイルシートを読み込むのは http と https のアドレスからで、{address} からではありません</target>
+        <note>Why a page's stylesheet was not read; {address} is its address.</note>
+      </trans-unit>
+      <trans-unit id="CopyUnread">
+        <source>{address}''s copy could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} のコピーを読み込めませんでした: {why}</target>
+        <note>Why a page's stylesheet was not read: the copy Passenger kept of it could not be read; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="BytesNotIntegrity">
+        <source>{address} is not used: its bytes are not what its link''s integrity says</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} は使われていません: そのバイトがリンクの integrity の示すものと一致しません</target>
+        <note>Why a page's stylesheet was not read: its bytes do not match the link's integrity attribute.</note>
+      </trans-unit>
+      <trans-unit id="NoClassDefined">
+        <source>No stylesheet the page links defines the class {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ページがリンクするどのスタイルシートもクラス {name} を定義していません</target>
+        <note>A finding in a page's markup: a class no stylesheet it links defines.</note>
+      </trans-unit>
+      <trans-unit id="MadeByExpression">
+        <source>{href} is made by an expression, so which stylesheet it names is known only as the app runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} は式で作成されるため、どのスタイルシートを指すかはアプリの実行時にしかわかりません</target>
+        <note>Why a page's stylesheet was not read; {href} is the link's address as written.</note>
+      </trans-unit>
+      <trans-unit id="ImportsDeep">
+        <source>{href} is not read: @imports are followed {depth, number} deep</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} は読み込まれていません: @import をたどるのは {depth, number} レベルまでです</target>
+        <note>Why a stylesheet was not read; @imports is CSS's word, {depth} how many levels are followed.</note>
+      </trans-unit>
+      <trans-unit id="AddressUnread">
+        <source>{address} could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} を読み込めませんでした</target>
+        <note>Why a page's stylesheet was not read.</note>
+      </trans-unit>
+      <trans-unit id="NotServed">
+        <source>{href} is not among the files the app serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} はアプリが提供するファイルに含まれていません</target>
+        <note>Why a page's stylesheet was not read; {href} is the link's address.</note>
+      </trans-unit>
+      <trans-unit id="VariableInEnv">
+        <source>{name} in .env</source>
+        <target state="translated" state-qualifier="leveraged-mt">.env の {name}</target>
+        <note>A place Go to Declaration offers for a Compose variable: where the .env file sets it; {name} is the variable's name.</note>
+      </trans-unit>
+      <trans-unit id="TheVariable">
+        <source>The variable {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">変数 {name}</target>
+        <note>What Go to Declaration found for a Compose variable.</note>
+      </trans-unit>
+      <trans-unit id="NotSetForCompose">
+        <source>{name} is not set for Compose: {file} sets it in the {service} service''s container, while Compose fills in the file''s own variables from the .env beside it and the environment it runs in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は Compose 用に設定されていません: {file} は {service} サービスのコンテナーでそれを設定していますが、Compose はファイル自身の変数を、その横の .env と実行される環境から埋めます</target>
+        <note>Why Go to Declaration found no Compose variable: an env_file sets it for a container only; {file} is that file, {service} the service's name.</note>
+      </trans-unit>
+      <trans-unit id="NotSetInEnv">
+        <source>{name} is not set in the .env beside the file: Compose takes it from the environment it runs in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はファイルの横の .env で設定されていません: Compose はそれを実行される環境から取得します</target>
+        <note>Why Go to Declaration found no Compose variable.</note>
+      </trans-unit>
+      <trans-unit id="NotThereNo">
+        <source>{path} is not there: there is no {full}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} はありません: {full} がありません</target>
+        <note>Why Go to Declaration found no file a Compose file names; {path} is as written, {full} its full path.</note>
+      </trans-unit>
+      <trans-unit id="TheService">
+        <source>The service {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">サービス {name}</target>
+        <note>What Go to Declaration found in a Compose file.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceHere">
+        <source>There is no service {name} in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">このファイルにサービス {name} はありません</target>
+        <note>Why Go to Declaration found no Compose service.</note>
+      </trans-unit>
+      <trans-unit id="TheDeclared">
+        <source>The {what} {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} {name}</target>
+        <note>What Go to Declaration found in a Compose file; {what} is the kind of declaration, as Compose names it (network, volume, config, secret).</note>
+      </trans-unit>
+      <trans-unit id="NotDeclaredUnder">
+        <source>The {what} {name} is not declared under the file''s {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} {name} はファイルの {kind} の下で宣言されていません</target>
+        <note>Why Go to Declaration found no Compose declaration; {what} is its kind (network), {kind} the file's section (networks).</note>
+      </trans-unit>
+      <trans-unit id="ServiceInFile">
+        <source>The service {service} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} のサービス {service}</target>
+        <note>A place Go to Declaration offers: a Compose service in another file.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceIn">
+        <source>There is no service {service} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} にサービス {service} はありません</target>
+        <note>Why Go to Declaration found no Compose service in the file extends names.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileInline">
+        <source>The build''s Dockerfile is written inline, in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドの Dockerfile は、このファイル内にインラインで書かれています</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile.</note>
+      </trans-unit>
+      <trans-unit id="ContextRepository">
+        <source>The build''s context is a repository ({context}), not a folder here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドのコンテキストはリポジトリ ({context}) で、ここのフォルダーではありません</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile; {context} is the address written.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileNotThere">
+        <source>The build''s Dockerfile is not there: there is no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドの Dockerfile がありません: {path} がありません</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile.</note>
+      </trans-unit>
+      <trans-unit id="TheBuildsDockerfile">
+        <source>The build''s Dockerfile</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドの Dockerfile</target>
+        <note>What Go to Declaration of a Compose build found.</note>
+      </trans-unit>
+      <trans-unit id="RegistryByVariable">
+        <source>{image} names its registry through a variable, so it has no page to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} は変数でレジストリを指定しているため、移動先のページがありません</target>
+        <note>Why Go to Declaration of a Compose image opens no page.</note>
+      </trans-unit>
+      <trans-unit id="TheImage">
+        <source>The image {image}</source>
+        <target state="translated" state-qualifier="leveraged-mt">イメージ {image}</target>
+        <note>What Go to Declaration of a Compose image found: its page.</note>
+      </trans-unit>
+      <trans-unit id="NameNotEmpty">
+        <source>A {kind}'s name is not empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}の名前は空にできません</target>
+        <note>Why a Compose name cannot be renamed to an empty one; {kind} is what it names, as Compose says it (service, network).</note>
+      </trans-unit>
+      <trans-unit id="NameCharacters">
+        <source>A {kind}'s name has only letters, digits, dots, dashes and underscores</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}の名前には英字、数字、ドット、ダッシュ、アンダースコアのみを使えます</target>
+        <note>Why a Compose name cannot be renamed to the one typed; {kind} is what it names (service).</note>
+      </trans-unit>
+      <trans-unit id="NamedAlready">
+        <source>{file} has a {kind} named {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} には既に {name} という名前の{kind}があります</target>
+        <note>Why a Compose name cannot be renamed to the one typed: a file declares one of that name.</note>
+      </trans-unit>
+      <trans-unit id="ToolTitled">
+        <source>{tool}: {title}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}: {title}</target>
+        <note>A linter's fix in the code actions list: its tool's name, then the fix as the tool titles it.</note>
+      </trans-unit>
+      <trans-unit id="ToolFixFile">
+        <source>{tool}: Fix current file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}: 現在のファイルを修正</target>
+        <note>A linter's fix in the code actions list fixing all it can in the file; {tool} is ESLint, Oxlint or Biome.</note>
+      </trans-unit>
+      <trans-unit id="EslintFixRule">
+        <source>ESLint: Fix ''{rule}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: 「{rule}」を修正</target>
+        <note>ESLint's fix of one problem in the code actions list; {rule} is the rule's name.</note>
+      </trans-unit>
+      <trans-unit id="EslintSuppressLine">
+        <source>ESLint: Suppress ''{rule}'' for current line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: 現在の行で「{rule}」を抑制</target>
+        <note>ESLint's fix in the code actions list turning a rule off for a line.</note>
+      </trans-unit>
+      <trans-unit id="EslintSuppressFile">
+        <source>ESLint: Suppress ''{rule}'' for current file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: 現在のファイルで「{rule}」を抑制</target>
+        <note>ESLint's fix in the code actions list turning a rule off for the file.</note>
+      </trans-unit>
+      <trans-unit id="EslintRuleDoc">
+        <source>ESLint: Show documentation for ''{rule}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: 「{rule}」のドキュメントを表示</target>
+        <note>ESLint's action in the code actions list opening a rule's page.</note>
+      </trans-unit>
+      <trans-unit id="EslintFixAll">
+        <source>ESLint: Fix all ''{rule}'' problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint: 「{rule}」のすべての問題を修正</target>
+        <note>ESLint's fix in the code actions list fixing every problem of a rule in the file.</note>
+      </trans-unit>
+      <trans-unit id="StyleIn">
+        <source>&lt;style&gt; in {page}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{page} の &lt;style&gt;</target>
+        <note>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

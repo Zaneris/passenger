@@ -21,6 +21,14 @@ public static class LinuxFonts
             new(["opensuse", "suse", "sles"], "sudo zypper install noto-sans-sc-fonts"),
             new(["alpine"], "sudo apk add font-noto-cjk"),
         ]),
+        ["ja"] = ("Noto Sans CJK", [
+            new(["debian", "ubuntu"], "sudo apt install fonts-noto-cjk"),
+            new(["fedora", "rhel", "centos"], "sudo dnf install google-noto-sans-cjk-ttc-fonts", Below: 10),
+            new(["fedora", "rhel", "centos"], "sudo dnf install google-noto-sans-cjk-fonts"),
+            new(["arch"], "sudo pacman -S noto-fonts-cjk"),
+            new(["opensuse", "suse", "sles"], "sudo zypper install noto-sans-jp-fonts"),
+            new(["alpine"], "sudo apk add font-noto-cjk"),
+        ]),
         ["hi"] = ("Noto Sans Devanagari", [
             new(["debian", "ubuntu"], "sudo apt install fonts-noto-core"),
             new(["fedora", "rhel", "centos"], "sudo dnf install google-noto-sans-devanagari-fonts"),

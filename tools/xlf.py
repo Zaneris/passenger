@@ -35,12 +35,17 @@ KEPT = ["Passenger", ".NET", "C#", "F#", "NuGet", "MSBuild", "Roslyn", "Git", "G
         "Chrome", "Chromium", "MCP", "SDK", "Dockerfile", "dotnet", "Mac Catalyst", "Windows Forms", "Open VSX"]
 # The owner's names: DB Deck in each language, and words step back debugging is never called.
 DB_DECK = {"de": "DB-Deck", "fr": "Pont BDD", "es": "Cubierta BD", "it": "Ponte DB", "pt": "Convés BD",
-           "zh-Hans": "数据库甲板", "hi": "DB डेक", "pa": "DB ਡੈੱਕ"}
+           "zh-Hans": "数据库甲板", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ"}
 NEVER = {"de": ["verlaufsbezogenes Debuggen", "Verlaufsdebugging", "historisches Debugging"], "fr": ["débogage historique"],
          "es": ["depuración histórica", "depuración del historial"], "it": ["debug cronologico", "debug storico"],
          "pt": ["depuração histórica", "depuração de histórico"], "zh-Hans": ["历史调试", "历史记录调试"],
-         "hi": ["ऐतिहासिक डीबगिंग"], "pa": ["ਇਤਿਹਾਸਕ ਡੀਬੱਗਿੰਗ"]}
+         "hi": ["ऐतिहासिक डीबगिंग"], "pa": ["ਇਤਿਹਾਸਕ ਡੀਬੱਗਿੰਗ"], "ja": ["履歴デバッグ", "ヒストリカル デバッグ"]}
 CJK = re.compile(r"[㐀-鿿豈-﫿]")
+# Japanese words: kana (the long vowel mark among them) and the Han characters CJK reads.
+JAPANESE = re.compile(r"[\u3041-\u309f\u30a0-\u30ff㐀-鿿豈-﫿]")
+# Each language written in such characters, by its tag: what reads as its words, its name and its full-width marks, for
+# the checks of its punctuation and spacing; Japanese takes Visual Studio's half-width : ? ! ( ) beside its words instead.
+WIDE = {"zh-Hans": (CJK, "Chinese", "，；：！？（）"), "ja": (JAPANESE, "Japanese", None)}
 
 
 def words_module(root):
@@ -357,10 +362,14 @@ def problems(lang, resx_name, key, source, target, note=""):
         found.append(("note", "reads as its English: right for a name, else translate it"))
     if lang == "fr" and re.search(r"( |[^\s\u00a0\u202f\d/])[:;?!](\s|$)", text_of(translated.parts)):
         found.append(("note", "French puts a no-break space (U+00A0) before : ; ? and !"))
-    if lang == "zh-Hans" and any(re.search(r"(?:" + CJK.pattern + r")[,;:!?()]|[,;:!?(](?:" + CJK.pattern + r")", r) for r in readings(translated.parts)):
-        found.append(("note", "Chinese punctuation is full-width beside Chinese words (，；：！？（）)"))
-    if lang == "zh-Hans" and any(re.search(r"(?:" + CJK.pattern + r")[A-Za-z0-9\x00]|[A-Za-z0-9\x00](?:" + CJK.pattern + r")", r) for r in readings(translated.parts)):
-        found.append(("note", "a half-width space stands between Chinese words and Latin letters, digits or an {argument}"))
+    if lang in WIDE:
+        script, name, marks = WIDE[lang]
+        if marks and any(re.search(r"(?:" + script.pattern + r")[,;:!?()]|[,;:!?(](?:" + script.pattern + r")", r) for r in readings(translated.parts)):
+            found.append(("note", f"{name} punctuation is full-width beside {name} words ({marks})"))
+        if not marks and any(re.search(r"[：？！（）]", r) for r in readings(translated.parts)):
+            found.append(("note", f"{name} punctuation is Visual Studio's: half-width : ? ! and parentheses, full-width 、 and 。"))
+        if any(re.search(r"(?:" + script.pattern + r")[A-Za-z0-9\x00]|[A-Za-z0-9\x00](?:" + script.pattern + r")", r) for r in readings(translated.parts)):
+            found.append(("note", f"a half-width space stands between {name} words and Latin letters, digits or an {{argument}}"))
     return found
 
 

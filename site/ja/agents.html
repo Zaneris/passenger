@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: コーディング エージェント向けの C# と .NET の MCP サーバー</title>
+    <meta name="description" content="Claude Code、Codex、OpenCode に C# IDE 全体を: Passenger の MCP サーバーがアプリや Godot ゲームのビルド、デバッグ、プロファイル、操作を行います。その設定方法。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/agents"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/agents"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/agents"/>
+    <meta property="og:title" content="Passenger: コーディング エージェント向けの C# と .NET の MCP サーバー"/>
+    <meta property="og:description" content="Claude Code、Codex、OpenCode に C# IDE 全体を: Passenger の MCP サーバーがアプリや Godot ゲームのビルド、デバッグ、プロファイル、操作を行います。その設定方法。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: コーディング エージェント向けの C# と .NET の MCP サーバー"/>
+    <meta name="twitter:description" content="Claude Code、Codex、OpenCode に C# IDE 全体を: Passenger の MCP サーバーがアプリや Godot ゲームのビルド、デバッグ、プロファイル、操作を行います。その設定方法。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="/ja/containers">コンテナー</a>
+            <a class="wide" href="#setup">設定</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/agents" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/agents" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/agents" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/agents" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/agents" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/agents" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/agents" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/agents" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/agents" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">コーディング エージェント向け</p>
+            <h1>エージェントに C# IDE 全体を提供する MCP サーバー</h1>
+            <p class="lede">Claude Code、Codex、OpenCode、またはあらゆる MCP エージェントを Passenger に接続すると、エージェントはファイルだけでなく IDE を通じて作業します。テキストから推測する代わりに言語サーバーに問い合わせ、変更したものを人と同じようにビルド、テスト、実行、デバッグして確認します。</p>
+            <div class="actions">
+                <a class="button primary" href="#setup">設定する</a>
+                <a class="button" href="/ja/#download">Passenger をダウンロード</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger のターミナルのコーディング エージェントが、ビルドする Avalonia アプリを MCP 経由で操作しています。デバッガーの下でアプリを開始し、Water ボタンを見つけてクリックし、植物の水分を読み戻す間、ライブ ビジュアル ツリーはクリックしたボタンを、プロパティ ウィンドウはその詳細を表示しています"/>
+    </picture>
+</figure>
+
+
+        <section>
+            <h2>できること</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>ビルドしたアプリを試す</h3>
+                    <p>プログラムが Avalonia アプリ、または Windows の WPF、WinUI、Windows Forms アプリなら、エージェントはテストする人と同じようにそれを見ます: 各ウィンドウの画像、テキストと状態を含むコントロールのツリー、そしてウィンドウに送られるクリック、入力、キー操作、スクロール。これらがフォーカスを奪ったりポインターを動かしたりすることはありません。アプリのバインド エラーを読み取り、プロパティの変更時に中断することもできます。</p>
+                    <p>.NET MAUI アプリは、Android デバイスやエミュレーター、iOS シミュレーター、Mac で、実行中の場所で見てタップできます: そのページとコントロール、ウィンドウの画像、指と同じように動作するタップ。</p>
+                    <h3>ビルドしたゲームをプレイする</h3>
+                    <p>Godot ゲームも同じように試せます: そのシーン ツリーと値、フレームの画像、クリックとキー操作、C# や GDScript でのブレークポイントでの停止、実行中のすべてのコピー。macOS、Windows、そして Xvfb がインストールされた Linux では、エージェントが自分のために実行するゲームやアプリは、ユーザーの画面にウィンドウを表示しません。Passenger のアドオンを通じて Godot エディターでシーンを変更し、各変更は Godot の元に戻すの 1 ステップになります。</p>
+                    <h3>人と同じように作業する</h3>
+                    <p>宣言と使用箇所を見つけ、警告を読み、IDE と同じようにコードの名前の変更、修正、フォーマットを行います。C#、Razor、XAML、Web 言語、プロジェクト ファイルのいずれでも同様です。ビルド、実行、テストを行い、ブレークポイントを設定し、ステップ実行し、変数を読み取って変更し、ホット リロードを適用し、実行をプロファイルします。ファイルをまたいで検索と置換を行い、コミットし、競合を解決し、パッケージを追加し、ターミナルに入力します。</p>
+                </div>
+            </div>
+
+            <dl class="tools">
+                <div>
+                    <dt>コード</dt>
+                    <dd>診断、ホバー、宣言、使用箇所、階層、名前の変更、コード アクション、リファクタリング、フォーマット (各ファイルはそれぞれの言語で)、依存関係マップ、ソリューションが繰り返しているコード。</dd>
+                </div>
+                <div>
+                    <dt>ビルド、実行、テスト</dt>
+                    <dd>エラー付きのビルドと発行、問題ウィンドウの一覧、実行とその出力、ホット リロード、単体テストの一覧表示と実行、そのカバレッジ。</dd>
+                </div>
+                <div>
+                    <dt>デバッグとプロファイル</dt>
+                    <dd>ブレークポイントとスナップショット ポイント、起動またはアタッチ、複数のセッション、記録をさかのぼるステップ バックとステップ フォワード、停止位置で実行されないコード、評価、値の設定、プログラムのコンソール、プロファイルのホット スポットとメモリ。</dd>
+                </div>
+                <div>
+                    <dt>サービス</dt>
+                    <dd>Compose サービスや Aspire リソースの実行、デバッグ、プロファイル、停止、そのログ、ログ、トレース、メトリック、コンテナーのアクション。</dd>
+                </div>
+                <div>
+                    <dt>Web アプリとデータ</dt>
+                    <dd>Web アプリのルート、そのライブ リクエストと SQL、EF Core の移行のアクションと修正、DB デッキの接続、スキーマ、クエリ (読み取り専用)。</dd>
+                </div>
+                <div>
+                    <dt>アプリ</dt>
+                    <dd>そのウィンドウ、コントロールとその詳細、画像、クリック、入力、キー操作、スクロール、バインド エラー。デスクトップでもデバイスでも。</dd>
+                </div>
+                <div>
+                    <dt>Godot</dt>
+                    <dd>ゲームのツリー、値、フレーム、入力、実行中の各コピー、そして Godot エディターでのシーンの変更。</dd>
+                </div>
+                <div>
+                    <dt>ファイル、Git、NuGet</dt>
+                    <dd>ファイル内検索と置換、ローカル履歴、状態、差分、ログ、コミット、チェックアウト、スタッシュ、競合、そしてパッケージの検索、インストール、削除。</dd>
+                </div>
+                <div>
+                    <dt>IDE</dt>
+                    <dd>Passenger 自身のウィンドウの画像、名前による任意のアクション、設定、ターミナル。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section>
+            <h2>ユーザーのウィンドウ、または専用のウィンドウ</h2>
+            <div class="pair">
+                <div>
+                    <h3><code>--mcp-attach</code>: ユーザーのウィンドウ</h3>
+                    <p>エージェントは、作業するフォルダーで開いている Passenger のウィンドウに参加します。そのブレークポイントと停止はエディターに、実行は実行ウィンドウに表示され、ステータス バーはエージェントが何をしているかを示します。Passenger の起動前から設定できます: エージェントは最初からツールを使え、最初の呼び出しで Passenger でフォルダーを開き、必要なら Passenger を開始します。別のフォルダーのウィンドウに参加することはなく、そのツールが届くのは開いているフォルダーと、信頼した後はそのソリューションが横に指定するプロジェクトのみです。</p>
+                    <p>ウィンドウは、ユーザー自身のフォルダー内のソケットを通じて、エージェントを受け入れる前に確認します: [許可]、[許可しない]、または [このフォルダーでは常に許可] (または [設定] の [エージェント] の [MCP サーバーを有効にする] をオン)。いずれの場合も、Passenger は何かを変更するツール、一時停止中のプログラムでコードを実行するツール、ウィンドウで別のフォルダーを開くツールの各呼び出しの前に、エージェントが渡したものを表示して確認します: その呼び出しには [今回のみ許可]、エージェントが切断するまでそのツールのすべての呼び出しには [このセッションでは許可]。複数の変更を行おうとするエージェントは、すべてのツールについて一度に確認でき、[このセッションでは許可] にすると切断するまで確認なしで使えます。[拒否] では各ツールの確認が続きます。誰も答えない質問は 2 分後に閉じ、エージェントにそのことが伝えられます。</p>
+                </div>
+                <div>
+                    <h3><code>--mcp FOLDER</code>: 専用のウィンドウ</h3>
+                    <p>エージェントは、単独で行う作業のために、フォルダーやソリューションでウィンドウのない専用の Passenger を開始します。何も確認しないので、留守中に作業を任せるエージェントに適しています。</p>
+                    <h3>時間のかかる呼び出し</h3>
+                    <p>時間のかかる呼び出し (ビルド、テストの実行、停止を待つデバッグ セッション) では、エージェントが進行状況を求めると、10 秒ごとに何をしているかを伝えるため、応答のない呼び出しをあきらめてしまうエージェントも待ち続けます。</p>
+                    <h3>チーム全体で</h3>
+                    <p>リポジトリにコミットした <code>.mcp.json</code> で、そこで Claude Code を使って作業する全員が Passenger のツールを使えます。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>設定する</h2>
+                <p>最も簡単な方法: Passenger の [設定] の [エージェント] に、各エージェントの設定がこのコピー自身のパスを入れた状態で、それぞれ [コピー] ボタン付きで表示されます。エージェントは Passenger をインストールされた場所から開始します:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Linux ですべてのユーザー向けにインストールした場合は <code>/usr/local/bin/passenger-ide</code> です。MCP サーバーを追加できるほかのエージェントも同じ方法で接続します: コマンド、その後に <code>--mcp-attach</code>。</p>
+            </div>
+            <div>
+                <details class="client" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>または、リポジトリで作業する全員向けに、その <code>.mcp.json</code> で:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>Claude Desktop</summary>
+                    <p>[Settings] の [Developer] で [Edit Config] を選び、Passenger を追加してから、Claude を再起動します。Claude Desktop はユーザーのどのフォルダーでもない場所で開始するため、作業するフォルダーを <code>--mcp-attach</code> の後に指定してください:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                    <p>Windows では、コマンドは Passenger.exe のフル パスで、各 <code>\</code> は <code>\\</code> と書きます。</p>
+                </details>
+                <details class="client">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>または <code>~/.codex/config.toml</code> で:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex デスクトップ アプリ</summary>
+                    <p>[Settings] の [MCP servers] で [Add server] を選び、名前を <code>passenger</code> にして STDIO を選び、コマンドに Passenger のパスを、引数に <code>--mcp-attach</code> を指定してから、保存して [Restart] を選びます。アプリと Codex CLI は設定を共有するため、一方で追加すると両方に追加されます。</p>
+                </details>
+                <details class="client">
+                    <summary>OpenCode</summary>
+                    <p><code>opencode.json</code> で、プロジェクトのルート、またはすべてのプロジェクト向けには <code>~/.config/opencode/</code> に、呼び出しのタイムアウトを 10 分にして:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 はサーバーを <code>mcp.servers</code> の下に一覧表示します。OpenCode がツールを自身で呼び出すように Passenger の Code Mode をオフにし、OpenCode 2 は受け取る進行状況にかかわらず呼び出しの全体の時間を数えるため、呼び出しに 30 分を与えてください:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

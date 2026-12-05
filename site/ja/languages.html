@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>お使いの言語で Passenger を: 10 言語に対応した無料の C# IDE</title>
+    <meta name="description" content="無料の C# と .NET の IDE、Passenger を、英語、ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語で。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/languages"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/languages"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/languages"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/languages"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/languages"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/languages"/>
+    <meta property="og:title" content="お使いの言語で Passenger を: 10 言語に対応した無料の C# IDE"/>
+    <meta property="og:description" content="無料の C# と .NET の IDE、Passenger を、英語、ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語で。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="お使いの言語で Passenger を: 10 言語に対応した無料の C# IDE"/>
+    <meta name="twitter:description" content="無料の C# と .NET の IDE、Passenger を、英語、ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語で。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#carried">言語</a>
+            <a class="wide" href="#choosing">言語の選択</a>
+            <a class="wide" href="#translating">翻訳</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/languages" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/languages" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/languages" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/languages" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/languages" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/languages" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/languages" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/languages" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/languages" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/languages" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">言語</p>
+            <h1>お使いの言語で Passenger を</h1>
+            <p class="lede">メニューやダイアログから拒否のメッセージや設定まで、Passenger のウィンドウのすべての言葉を 10 言語で。システムの言語に従い、同梱する最も近い言語にフォールバックし、再起動せずに即座に切り替わります。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/languages-light.webp" width="2400" height="1500"/>
+        <img src="/images/languages-dark.webp" width="2400" height="1500" fetchpriority="high" alt="ドイツ語の Passenger のウィンドウ。C# のブレークポイントで停止しており、エクスプローラーの Abhängigkeiten、デバッグ ウィンドウのタブ Konsole、Arbeitsspeicher、Momentaufnahmen とタイムラインの Diese Methode、停止した行にドイツ語で表示されたデバッグ開始からの時間、ステータス バーの angehalten が見えます"/>
+    </picture>
+</figure>
+
+
+        <section id="carried">
+            <h2>10 言語、すべての言葉を</h2>
+            <p class="intro">どの言語にも Passenger の言葉が約 12,000 個すべて含まれ、未翻訳のものを残したままリリースされることはありません。</p>
+            <dl class="facts">
+                <div>
+                    <dt lang="en">English</dt>
+                    <dd>アメリカ英語。Passenger が書かれている言語です。</dd>
+                </div>
+                <div>
+                    <dt lang="de">Deutsch</dt>
+                    <dd>ドイツ語。</dd>
+                </div>
+                <div>
+                    <dt lang="fr">Français</dt>
+                    <dd>フランス語。</dd>
+                </div>
+                <div>
+                    <dt lang="es">Español</dt>
+                    <dd>スペイン語。</dd>
+                </div>
+                <div>
+                    <dt lang="it">Italiano</dt>
+                    <dd>イタリア語。</dd>
+                </div>
+                <div>
+                    <dt lang="pt-BR">Português</dt>
+                    <dd>ブラジル ポルトガル語。</dd>
+                </div>
+                <div>
+                    <dt lang="zh-Hans">简体中文</dt>
+                    <dd>簡体中国語。</dd>
+                </div>
+                <div>
+                    <dt lang="ja">日本語</dt>
+                    <dd>日本語。</dd>
+                </div>
+                <div>
+                    <dt lang="hi">हिन्दी</dt>
+                    <dd>ヒンディー語 (デーヴァナーガリー文字)。</dd>
+                </div>
+                <div>
+                    <dt lang="pa">ਪੰਜਾਬੀ</dt>
+                    <dd>パンジャブ語 (グルムキー文字)。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="choosing">
+            <h2>読む言語を自動で選択</h2>
+            <div class="grid">
+                <div class="card">
+    <h3>既定ではシステムの言語</h3>
+                    <p>Passenger は、システムの優先する言語のうち同梱している最初の言語に従うため、フランス語に設定された Mac ではフランス語で開きます。地域の言語は元の言語に、カナダ フランス語はフランス語に、その次は英語にフォールバックします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>または選んだ言語</h3>
+                    <p>[設定] の [全般] の [言語] には各言語がその言語自身の名前で一覧表示され、変更は再起動せずにすべてのウィンドウにすぐに反映されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>全体が読める言葉</h3>
+                    <p>どのリスト、ツリー、ボタン、設定ページでも、長い語は "…" で省略されてヒントで全体が表示され、折り返しは言語にかかわらず語と語の間でのみ行われます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>描画される文字</h3>
+                    <p>中国語、日本語、ヒンディー語、パンジャブ語はシステム自身のフォントで描画され、その文字のフォントがない Linux では、Passenger がそれを示してインストールするパッケージを提示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>エージェントは英語のまま</h3>
+                    <p>コーディング エージェントは Passenger の応答を英語で読み、ログも英語のままなので、共有したログは誰にとっても同じように読めます。コンソールには Passenger 自身の行がユーザーの言語で表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コードはユーザーのもの</h3>
+                    <p>変わるのは Passenger 自身の言葉だけです: コードとプログラムの出力は書かれたままです。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="beyond">
+            <h2>言葉だけでなく</h2>
+            <p class="intro">言語は文章だけでなく、Passenger が表示するすべてに及びます。</p>
+            <div class="grid two">
+                <div class="card">
+    <h3>数値と日付はその言語の形式で</h3>
+                    <p>数、サイズ、時間、パーセントはその言語の書き方で、日付と時刻はその言語独自のパターンで書かれ、今日と昨日は名前で示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>並べ替えと検索もその言語の方法で</h3>
+                    <p>アクションの検索やキーマップなどのリストはその言語の順序で並べ替えられ (中国語はピンイン順)、検索はアクセントや大文字と小文字を区別しないため、アクセントなしで入力した語でも見つかります。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>エラーもその言語で</h3>
+                    <p>.NET の一般的なエラー (ファイルが見つからない、アクセスが拒否された、ファイルが使用中、ディスクがいっぱい) は、それが示すパスとともにその言語で表示され、プロファイラー、Aspire、Vim モードのエラーも同様です。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>システム自身の言葉</h3>
+                    <p>macOS では、開くパネルと保存パネル、macOS がメニューに追加する項目がその言語になり、Finder と Windows は Passenger のファイルをその言語で名前を付け、Linux のデスクトップ エントリは Passenger をその言語で説明します。</p>
+                
+</div>
+
+            </div>
+        </section>
+        <section id="translating">
+            <h2>協力でより良く</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>翻訳は機械で作成されており、その言語を話す人が読むまで、それぞれそのことが示されたままになります。どれも英語の横にある XLIFF ファイルで、どの翻訳ツールでも開け、翻訳者向けガイドにはすべての言語に共通する選択と各言語の用語集があります。改善するプル リクエストを歓迎します。</p>
+                    <a class="more" href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Passenger の翻訳方法</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

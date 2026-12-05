@@ -1,0 +1,977 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../ThemeWords.resx">
+    <body>
+      <trans-unit id="FileTooLarge">
+        <source>{file} is {size}, more than the {most} a theme file may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {size} で、テーマ ファイルが保持できる上限 {most} を超えています</target>
+        <note>Why a theme file is refused unread: {file} names it, {size} is its size and {most} the most a theme file may hold (1 MB).</note>
+      </trans-unit>
+      <trans-unit id="NoJsonObject">
+        <source>is no JSON object</source>
+        <target state="translated" state-qualifier="leveraged-mt">は JSON オブジェクトではありません</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its JSON is not an object.</note>
+      </trans-unit>
+      <trans-unit id="NoJsonObjectShaped">
+        <source>is no JSON object: {shape}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は JSON オブジェクトではありません: {shape}</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its JSON is not an object; {shape} says what a file of its kind is (ThemeFileShape).</note>
+      </trans-unit>
+      <trans-unit id="NotJson">
+        <source>{file} is not JSON as {readAs} reads it: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {readAs} として読み込むと JSON ではありません: {error}</target>
+        <note>Why a theme file is refused: {file} names it, {readAs} the reader (ReadAsFormat, or VS Code), {error} .NET's own words of where its JSON goes wrong.</note>
+      </trans-unit>
+      <trans-unit id="FileRefused">
+        <source>{file} {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {why}</target>
+        <note>Why a theme file is refused whole: {file} names it, {why} says what it does wrong as words following its name ("gives fonts as 3: fonts is …").</note>
+      </trans-unit>
+      <trans-unit id="ReadAsFormat">
+        <source>format {format, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">形式 {format, number}</target>
+        <note>The reader a theme file is read as, named in NotJson: Passenger's theme files' format by its number.</note>
+      </trans-unit>
+      <trans-unit id="ThemeFileShape">
+        <source>a theme file is {written}</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマ ファイルは {written} です</target>
+        <note>What a Passenger theme file is, said in NoJsonObjectShaped: {written} is its beginning as JSON writes it ({"format": 1, …}).</note>
+      </trans-unit>
+      <trans-unit id="NamesNoFormat">
+        <source>names no format: a theme file begins {written}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は形式を指定していません: テーマ ファイルは {written} で始まります</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): it names no format; {written} is how a theme file begins as JSON writes it ({"format": 1, …}).</note>
+      </trans-unit>
+      <trans-unit id="OtherFormat">
+        <source>is format {given}, which this Passenger does not read: it reads format {format, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は形式 {given} で、この Passenger は読み込みません: 読み込むのは形式 {format, number} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): {given} is the format it names as written, {format} the one Passenger reads.</note>
+      </trans-unit>
+      <trans-unit id="AnIndex">
+        <source>an index</source>
+        <target state="translated" state-qualifier="leveraged-mt">インデックス</target>
+        <note>What a theme source's index file is, named in MemberPassedOver.</note>
+      </trans-unit>
+      <trans-unit id="ATheme">
+        <source>a theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマ</target>
+        <note>What a theme file is, named in MemberPassedOver.</note>
+      </trans-unit>
+      <trans-unit id="ACodeColourScheme">
+        <source>a code color scheme</source>
+        <target state="translated" state-qualifier="leveraged-mt">コード配色</target>
+        <note>What a code colour scheme's file is, named in MemberPassedOver.</note>
+      </trans-unit>
+      <trans-unit id="SectionOfLanguage">
+        <source>{section} of languages' {language}</source>
+        <target state="translated" state-qualifier="leveraged-mt">言語 {language} の {section}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a section of tokens ({section}: tokens, dark or light) of a language's own ({language}, its id as csharp) under the theme's languages.</note>
+      </trans-unit>
+      <trans-unit id="SectionNoObject">
+        <source>gives {where} as {value}: {section} is an object of tokens and their values</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} を {value} として指定しています: {section} はトークンとその値のオブジェクトです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a section of tokens ({where}, {section} its JSON name) is no object; {value} as the file writes it.</note>
+      </trans-unit>
+      <trans-unit id="UnknownTokenPrefixed">
+        <source>{file}: {token} in {where} is no token this Passenger knows (a token is named without "Passenger."), so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {where} の {token} はこの Passenger が知るトークンではないため (トークンは "Passenger." を付けずに指定します)、スキップしました</target>
+        <note>A member of a theme file passed over: {token} is no token, as it begins with Passenger., which tokens are named without; {where} its section.</note>
+      </trans-unit>
+      <trans-unit id="UnknownToken">
+        <source>{file}: {token} in {where} is no token this Passenger knows, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {where} の {token} はこの Passenger が知るトークンではないため、スキップしました</target>
+        <note>A member of a theme file passed over: {token} is no token; {where} its section.</note>
+      </trans-unit>
+      <trans-unit id="NotTheCodes">
+        <source>gives {token}, which is not the code's: a code color scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
+        <target state="translated" state-qualifier="leveraged-mt">はコードのものではない {token} を指定しています: コード配色が指定するのは Editor.*、Syntax.*、SyntaxStyle.*、Diff.* のみです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a code colour scheme gives a token ({token}) that does not colour the code.</note>
+      </trans-unit>
+      <trans-unit id="NotTheCodesFor">
+        <source>gives {token} for {language}, which is not the code's: a language's tokens are only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {language} に対してコードのものではない {token} を指定しています: 言語のトークンは Editor.*、Syntax.*、SyntaxStyle.*、Diff.* のみです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a theme's tokens for a language ({language}) give one ({token}) that does not colour the code.</note>
+      </trans-unit>
+      <trans-unit id="TokenGivenTwice">
+        <source>gives {token} in {first} and in {where}: a token is given once, in tokens for both variants or in dark or light for one</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {token} を {first} と {where} で指定しています: トークンは、両方のバリアントの tokens か、一方の dark または light で 1 回だけ指定します</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a token is given for both variants and for one ({first}, {where}: tokens, dark, light).</note>
+      </trans-unit>
+      <trans-unit id="TokenIn">
+        <source>{token} in {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} の {token}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token ({token}) in its section ({where}).</note>
+      </trans-unit>
+      <trans-unit id="GivenAsOtherKind">
+        <source>gives {where} as {value}, where it takes {expected}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} を {value} として指定していますが、{expected} を受け付けます</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a token's value ({value}) is of the wrong kind; {expected} says what it takes (TakesColour, TakesGradient…).</note>
+      </trans-unit>
+      <trans-unit id="WhereAColour">
+        <source>{where}, a color</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} (色)</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's colour written as an object ({where} names the token).</note>
+      </trans-unit>
+      <trans-unit id="WhereAGradient">
+        <source>{where}, a gradient</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} (グラデーション)</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's gradient ({where} names the token).</note>
+      </trans-unit>
+      <trans-unit id="WhereAGradientStop">
+        <source>{where}, a gradient's stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} (グラデーションの分岐点)</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a stop of a token's gradient ({where} names the token).</note>
+      </trans-unit>
+      <trans-unit id="GivesNoWords">
+        <source>gives no {member}: its {member} is words on one line, at most {most, number} characters</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} を指定していません: {member} は 1 行の文字列で、最大 {most, number} 文字です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): it gives no name (or another member of words, {member}).</note>
+      </trans-unit>
+      <trans-unit id="GivesOtherWords">
+        <source>gives {member} as {value}: its {member} is words on one line, at most {most, number} characters</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} を {value} として指定しています: {member} は 1 行の文字列で、最大 {most, number} 文字です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its name (or another member of words, {member}) is not words on one line, or is too long.</note>
+      </trans-unit>
+      <trans-unit id="PathsNoList">
+        <source>gives {member} as {value}: {member} is a list of paths inside the source, at most {most, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} を {value} として指定しています: {member} はソース内のパスのリストで、最大 {most, number} 個です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a theme source's index gives its themes or code colour schemes ({member}) as no list.</note>
+      </trans-unit>
+      <trans-unit id="PathNotInside">
+        <source>lists {item} in {member}: each is a path inside the source, its folders joined by /, with no .. and ending .json</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} に {item} を含めています: それぞれソース内のパスで、フォルダーを / で区切り、.. を含まず、.json で終わります</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a theme source's index lists something ({item}) that is no path inside the source.</note>
+      </trans-unit>
+      <trans-unit id="MemberPassedOver">
+        <source>{file}: {member} is no member of {what} this Passenger knows, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {member} はこの Passenger が知る{what}のメンバーではないため、スキップしました</target>
+        <note>A member of a theme file passed over: {member} is no member of what holds it ({what}: a theme, an index, a part of one as fonts' code).</note>
+      </trans-unit>
+      <trans-unit id="TakesColour">
+        <source>a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">色: "#RRGGBB"、"#AARRGGBB"、または '{"colour": "#RRGGBB", "opacity": 0 to 1}'</target>
+        <note>What a token of colour takes, said in GivenAsOtherKind; the quoted part is JSON as a file writes it, its words (0 to 1) excepted.</note>
+      </trans-unit>
+      <trans-unit id="TakesGradient">
+        <source>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">グラデーション: '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' で、分岐点は 0 から 1 の順に 2 から {most, number} 個、または色: "#RRGGBB"、"#AARRGGBB"、または '{"colour": "#RRGGBB", "opacity": 0 to 1}'</target>
+        <note>What a token of a gradient takes, said in GivenAsOtherKind; the quoted parts are JSON as a file writes it.</note>
+      </trans-unit>
+      <trans-unit id="TakesShadows">
+        <source>shadows: "X Y BLUR SPREAD #AARRGGBB" each (BLUR and SPREAD may be left out, "inset" may lead), up to {most, number} joined by commas, or "none"</source>
+        <target state="translated" state-qualifier="leveraged-mt">影: それぞれ "X Y BLUR SPREAD #AARRGGBB" (BLUR と SPREAD は省略可、先頭に "inset" を付けられます) で、コンマ区切りで最大 {most, number} 個、または "none"</target>
+        <note>What a token of shadows takes, said in GivenAsOtherKind; the quoted words are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="TakesRadius">
+        <source>a radius: a number for every corner, or four [top left, top right, bottom right, bottom left], each 0 to {farthest}</source>
+        <target state="translated" state-qualifier="leveraged-mt">半径: すべての角に 1 つの数値、または 4 つの [左上, 右上, 右下, 左下] で、それぞれ 0 から {farthest}</target>
+        <note>What a token of a corner's radius takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
+      </trans-unit>
+      <trans-unit id="TakesThickness">
+        <source>a thickness: a number for every side, or four [left, top, right, bottom], each -{farthest} to {farthest}</source>
+        <target state="translated" state-qualifier="leveraged-mt">太さ: すべての辺に 1 つの数値、または 4 つの [左, 上, 右, 下] で、それぞれ -{farthest} から {farthest}</target>
+        <note>What a token of a thickness takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
+      </trans-unit>
+      <trans-unit id="TakesNumber">
+        <source>a number, 0 to {farthest}</source>
+        <target state="translated" state-qualifier="leveraged-mt">数値 (0 から {farthest})</target>
+        <note>What a token of a number takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
+      </trans-unit>
+      <trans-unit id="FontsNoObject">
+        <source>gives fonts as {value}: fonts is '{"code": {"family": …, "size": …}, "window": {"family": …}}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">は fonts を {value} として指定しています: fonts は '{"code": {"family": …, "size": …}, "window": {"family": …}}' です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its fonts are no object; the quoted part is JSON as a file writes it.</note>
+      </trans-unit>
+      <trans-unit id="FontsCode">
+        <source>fonts' code</source>
+        <target state="translated" state-qualifier="leveraged-mt">fonts の code</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the code's font under fonts.</note>
+      </trans-unit>
+      <trans-unit id="FontsWindow">
+        <source>fonts' window</source>
+        <target state="translated" state-qualifier="leveraged-mt">fonts の window</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the window's font under fonts.</note>
+      </trans-unit>
+      <trans-unit id="FontSizeOutside">
+        <source>gives fonts' code size as {value}: a size is a number of points, {least} to {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は fonts の code の size を {value} として指定しています: サイズはポイント数で、{least} から {most} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): the code's font size is no number from {least} to {most}, as JSON writes them.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundNoObject">
+        <source>gives background as {value}: background is an object naming its image beside the theme's file</source>
+        <target state="translated" state-qualifier="leveraged-mt">は background を {value} として指定しています: background は、テーマのファイルの横にある画像を指定するオブジェクトです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background is no object.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundVariantNoObject">
+        <source>gives background's {variant} as {value}: it is an object of what differs under {variant}, or "none"</source>
+        <target state="translated" state-qualifier="leveraged-mt">は background の {variant} を {value} として指定しています: それは {variant} で異なるもののオブジェクト、または "none" です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background under dark or light ({variant}) is no object.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundOf">
+        <source>background's {variant}</source>
+        <target state="translated" state-qualifier="leveraged-mt">background の {variant}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the background under dark or light ({variant}).</note>
+      </trans-unit>
+      <trans-unit id="BackgroundNoImage">
+        <source>gives a background with no image: background's image is a picture's file beside the theme's (.png, .jpg or .webp)</source>
+        <target state="translated" state-qualifier="leveraged-mt">は画像のない background を指定しています: background の image は、テーマのファイルの横にある画像ファイル (.png、.jpg、.webp) です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background names no picture.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundImageOutside">
+        <source>gives background's image under {variant} as {value}: it is a picture's file beside the theme's, its folders joined by /, with no .., ending .png, .jpg, .jpeg or .webp</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の image を {value} として指定しています: それはテーマのファイルの横にある画像ファイルで、フォルダーを / で区切り、.. を含まず、.png、.jpg、.jpeg、.webp のいずれかで終わります</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background's picture under dark or light ({variant}) is no file beside it.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundOpacityOutside">
+        <source>gives background's opacity under {variant} as {value}: it is 0 to {most}, so the code over the picture stays readable</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の opacity を {value} として指定しています: 画像の上のコードが読みやすいよう、0 から {most} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background's opacity is out of range; {most} as JSON writes it (0.3).</note>
+      </trans-unit>
+      <trans-unit id="BackgroundTint">
+        <source>background's tint</source>
+        <target state="translated" state-qualifier="leveraged-mt">background の tint</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the colour washed over the background.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundTintOther">
+        <source>gives background's tint under {variant} as {value}: a tint is '{"colour": "#RRGGBB", "strength": 0 to 1}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の tint を {value} として指定しています: tint は '{"colour": "#RRGGBB", "strength": 0 to 1}' です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background's tint is not as written; the quoted part is JSON, its words (0 to 1) excepted.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundPlacesNoList">
+        <source>gives background's places under {variant} as {value}: places is a list of one or more of {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の places を {value} として指定しています: places は {places} の 1 つ以上のリストです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): where its background is drawn is no list; {places} offers the words it takes ("editor", "toolWindows", …).</note>
+      </trans-unit>
+      <trans-unit id="BackgroundPlaceUnknown">
+        <source>lists {item} in background's places under {variant}: a place is {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の places に {item} を含めています: 場所は {places} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its background's places name one no window has; {places} offers the words it takes.</note>
+      </trans-unit>
+      <trans-unit id="BackgroundFitUnknown">
+        <source>gives background's fit under {variant} as {value}: it is {fits}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の fit を {value} として指定しています: それは {fits} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): how its background fills its area is no word it takes; {fits} offers them ("cover", "contain", …).</note>
+      </trans-unit>
+      <trans-unit id="BackgroundAlignUnknown">
+        <source>gives background's align under {variant} as {value}: it is "centre", or "top", "bottom", "left", "right" or one of each, "bottom right"</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {variant} の background の align を {value} として指定しています: それは "centre"、または "top"、"bottom"、"left"、"right"、あるいはそれぞれ 1 つずつの組み合わせ ("bottom right") です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): where its background aligns is no words it takes; the quoted words are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="IconsNoObject">
+        <source>gives icons as {value}: icons is an object of an icon's key ("FileIcon.CSharp", "Icon.Run") and its SVG beside the theme's file, at most {most, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は icons を {value} として指定しています: icons は、アイコンのキー ("FileIcon.CSharp"、"Icon.Run") とテーマのファイルの横にあるその SVG のオブジェクトで、最大 {most, number} 個です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its icons are no object, or too many.</note>
+      </trans-unit>
+      <trans-unit id="IconPassedOver">
+        <source>{file}: {icon} in icons is no icon this Passenger draws, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: icons の {icon} はこの Passenger が描画するアイコンではないため、スキップしました</target>
+        <note>A member of a theme file passed over: an icon's key ({icon}) names none of Passenger's icons.</note>
+      </trans-unit>
+      <trans-unit id="IconsOf">
+        <source>icons' {icon}</source>
+        <target state="translated" state-qualifier="leveraged-mt">icons の {icon}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: an icon's key under icons.</note>
+      </trans-unit>
+      <trans-unit id="IconsOfUnder">
+        <source>icons' {icon} under {variant}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variant} の icons の {icon}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: an icon's key under icons, its SVG under dark or light ({variant}).</note>
+      </trans-unit>
+      <trans-unit id="IconOutside">
+        <source>gives {where} as {value}: an icon is an SVG beside the theme's file, its folders joined by /, with no .., ending .svg, or '{"dark": …, "light": …}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} を {value} として指定しています: アイコンはテーマのファイルの横にある SVG で、フォルダーを / で区切り、.. を含まず、.svg で終わるか、'{"dark": …, "light": …}' です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): an icon ({where}) is no SVG beside it; the quoted part is JSON as a file writes it.</note>
+      </trans-unit>
+      <trans-unit id="LanguagesNoObject">
+        <source>gives languages as {value}: languages is an object of a language's id ("csharp") and its code's tokens</source>
+        <target state="translated" state-qualifier="leveraged-mt">は languages を {value} として指定しています: languages は、言語の ID ("csharp") とそのコードのトークンのオブジェクトです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its languages are no object.</note>
+      </trans-unit>
+      <trans-unit id="LanguagePassedOver">
+        <source>{file}: {language} in languages is no language this Passenger knows, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: languages の {language} はこの Passenger が知る言語ではないため、スキップしました</target>
+        <note>A member of a theme file passed over: a language's id ({language}) names none Passenger knows.</note>
+      </trans-unit>
+      <trans-unit id="LanguageNoObject">
+        <source>gives languages' {language} as {value}: a language's are tokens, dark and light, as a theme's</source>
+        <target state="translated" state-qualifier="leveraged-mt">は languages の {language} を {value} として指定しています: 言語のものは、テーマと同様にトークン、dark、light です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a language's tokens ({language}, its id) are no object.</note>
+      </trans-unit>
+      <trans-unit id="LanguagesOf">
+        <source>languages' {language}</source>
+        <target state="translated" state-qualifier="leveraged-mt">languages の {language}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a language's tokens under languages ({language}, its id).</note>
+      </trans-unit>
+      <trans-unit id="BaseNoLongerCarried">
+        <source>gives base as {value} ({name} is in Passenger's themes repository, not carried): a base is a theme Passenger carries, {carried}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は base を {value} として指定しています ({name} は Passenger のテーマ リポジトリにあり、同梱されていません): base は Passenger が同梱するテーマ {carried} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its base names a theme Passenger once carried ({name}), now in its themes repository; {carried} offers those it carries.</note>
+      </trans-unit>
+      <trans-unit id="BaseNotCarried">
+        <source>gives base as {value}: a base is a theme Passenger carries, {carried}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は base を {value} として指定しています: base は Passenger が同梱するテーマ {carried} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its base names no theme Passenger carries; {carried} offers those it does.</note>
+      </trans-unit>
+      <trans-unit id="TwoBases">
+        <source>gives both base and vscode: a theme is laid over one base, Passenger's or a VS Code theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">は base と vscode の両方を指定しています: テーマを重ねる base は、Passenger のものか VS Code のテーマのどちらか 1 つです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): it names two bases (base and vscode are its JSON's words).</note>
+      </trans-unit>
+      <trans-unit id="VsCodeThemeJson">
+        <source>a VS Code theme's JSON</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code テーマの JSON</target>
+        <note>What a theme's vscode names as a file, said in ExtensionNoObject and ExtensionFileOutside.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeIconThemeJson">
+        <source>a VS Code file icon theme's JSON</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code のファイル アイコン テーマの JSON</target>
+        <note>What a theme's iconTheme names as a file, said in ExtensionNoObject and ExtensionFileOutside.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeOf">
+        <source>{member}'s {variant}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} の {variant}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a theme's file icon theme ({member}: iconTheme) under dark or light ({variant}).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionNoObject">
+        <source>gives {member} as {value}: {member} is '{"id": "publisher.extension", "theme": "its label"}', its version optional, or '{"file": "'{json} beside the theme's"'}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} を {value} として指定しています: {member} は '{"id": "publisher.extension", "theme": "its label"}' (バージョンは省略可)、またはテーマのファイルの横にある {json} を指す '{"file": "'{json}"'}' です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): what it names of a VS Code extension ({member}: vscode, iconTheme) is no object; the quoted parts are JSON, their words (its label, beside the theme's) excepted; {json} says what the file is (VsCodeThemeJson).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionFileOutside">
+        <source>gives {member}'s file as {value}: it is {json} beside the theme's file, its folders joined by /, with no .., ending .json, given instead of an id</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} の file を {value} として指定しています: それはテーマのファイルの横にある {json} で、フォルダーを / で区切り、.. を含まず、.json で終わり、ID の代わりに指定します</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): the VS Code theme it names as a file ({member}: vscode, iconTheme) is no file beside it; {json} says what the file is.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionIdOther">
+        <source>gives {member}'s id as "{id}": it is an extension's Open VSX id, publisher.extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} の id を "{id}" として指定しています: それは拡張機能の Open VSX の ID (publisher.extension) です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): the VS Code extension it names ({member}: vscode, iconTheme) is by no id Open VSX gives.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionVersionOther">
+        <source>gives {member}'s version as "{version}": it is the extension's version, as 2.25.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} の version を "{version}" として指定しています: それは拡張機能のバージョン (2.25.1 など) です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): the version of the VS Code extension it names is no version.</note>
+      </trans-unit>
+      <trans-unit id="MemberNoObject">
+        <source>gives {where} as {value}: {member} is an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} を {value} として指定しています: {member} はオブジェクトです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a part of it ({where}, {member} its JSON name) is no object.</note>
+      </trans-unit>
+      <trans-unit id="LayoutNoObject">
+        <source>gives layout as {value}: layout is '{"places": {…}, "open": […], "sizes": {…}}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">は layout を {value} として指定しています: layout は '{"places": {…}, "open": […], "sizes": {…}}' です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its layout is no object; the quoted part is JSON as a file writes it.</note>
+      </trans-unit>
+      <trans-unit id="LayoutPlace">
+        <source>layout's places' {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">layout の places の {place}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a place its layout docks tool windows in ({place}: editor, leftTop, …).</note>
+      </trans-unit>
+      <trans-unit id="PlacePassedOver">
+        <source>{file}: {place} in layout's places is no place this Passenger knows ({places}), so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: layout の places の {place} はこの Passenger が知る場所 ({places}) ではないため、スキップしました</target>
+        <note>A member of a theme file passed over: its layout names a place ({place}) Passenger has none of; {places} lists those it has.</note>
+      </trans-unit>
+      <trans-unit id="PlacedTwice">
+        <source>places {window} in layout's {first} and in {then}: a tool window docks in one place</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {window} を layout の {first} と {then} に配置しています: ツール ウィンドウがドッキングするのは 1 か所です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its layout places a tool window ({window}, its id) in two places ({first}, {then}: leftTop, editor, …).</note>
+      </trans-unit>
+      <trans-unit id="LayoutOpen">
+        <source>layout's open</source>
+        <target state="translated" state-qualifier="leveraged-mt">layout の open</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the tool windows its layout opens.</note>
+      </trans-unit>
+      <trans-unit id="LayoutSizes">
+        <source>layout's sizes</source>
+        <target state="translated" state-qualifier="leveraged-mt">layout の sizes</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the areas' sizes its layout gives.</note>
+      </trans-unit>
+      <trans-unit id="LayoutWordUnknown">
+        <source>gives layout's {member} as {value}: it is {words}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は layout の {member} を {value} として指定しています: それは {words} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a word of its layout ({member}: editorTabs, toolWindows, …) is none it takes; {words} offers those it does.</note>
+      </trans-unit>
+      <trans-unit id="LayoutOf">
+        <source>layout's {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">layout の {member}</target>
+        <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a member of its layout ({member}: places, sizes).</note>
+      </trans-unit>
+      <trans-unit id="WindowsNoList">
+        <source>gives {where} as {value}: it is a list of tool windows' ids ("explorer", "problems", …)</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} を {value} として指定しています: それはツール ウィンドウの ID ("explorer"、"problems"、…) のリストです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a place of its layout ({where}) gives no list of tool windows.</note>
+      </trans-unit>
+      <trans-unit id="WindowNotNamed">
+        <source>lists {item} in {where}: a tool window is named by its id ("explorer", "problems", …)</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {where} に {item} を含めています: ツール ウィンドウは ID ("explorer"、"problems"、…) で指定します</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): a place of its layout ({where}) lists what is no tool window's id.</note>
+      </trans-unit>
+      <trans-unit id="WindowPassedOver">
+        <source>{file}: {window} in {where} is no tool window this Passenger has, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {where} の {window} はこの Passenger にあるツール ウィンドウではないため、スキップしました</target>
+        <note>A member of a theme file passed over: its layout names a tool window ({window}) Passenger has none of; {where} the place.</note>
+      </trans-unit>
+      <trans-unit id="AreaOutside">
+        <source>gives layout's {side} size as {value}: an area's size is a number of pixels, {least} to {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">は layout の {side} のサイズを {value} として指定しています: 領域のサイズはピクセル数で、{least} から {most} です</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): an area's size ({side}: left, right, bottom) is out of range; {least} and {most} as JSON writes them.</note>
+      </trans-unit>
+      <trans-unit id="PictureTooLarge">
+        <source>{name} is {size}, more than the {most} a background picture may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は {size} で、背景画像が保持できる上限 {most} を超えています</target>
+        <note>Why a theme's background picture is refused: {name} names it (ThemesBackground), {size} its size, {most} the most a picture may hold.</note>
+      </trans-unit>
+      <trans-unit id="NoPicture">
+        <source>{name} is no PNG, JPEG or WebP picture</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は PNG、JPEG、WebP の画像ではありません</target>
+        <note>Why a theme's background picture is refused: {name} names it (ThemesBackground).</note>
+      </trans-unit>
+      <trans-unit id="PictureTooBig">
+        <source>{name} is {width}×{height} pixels, more than a background picture may be: at most {side} along a side and {millions} million in all</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は {width}×{height} ピクセルで、背景画像の上限 (1 辺 {side}、合計 {millions} 百万ピクセル) を超えています</target>
+        <note>Why a theme's background picture is refused: it has too many pixels; {width}, {height} and {side} are counts of pixels, {millions} of millions.</note>
+      </trans-unit>
+      <trans-unit id="ThemesIcon">
+        <source>{theme}'s icon {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} のアイコン {file}</target>
+        <note>An icon's file a theme names, by the theme's name and the file's path beside it, said in why it cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="ThemesBackground">
+        <source>{theme}'s background {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} の背景 {file}</target>
+        <note>A background picture's file a theme names, by the theme's name and the file's path beside it, said in why it cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{what} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を読み込めませんでした: {why}</target>
+        <note>Why a file of a theme could not be read: {what} names it (ThemesIcon, ThemesBackground…), {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="IconTooLarge">
+        <source>{name} is {size}, more than the {most} an icon may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は {size} で、アイコンが保持できる上限 {most} を超えています</target>
+        <note>Why an icon's SVG is refused: {name} names it (ThemesIcon), {size} its size, {most} the most an icon may hold.</note>
+      </trans-unit>
+      <trans-unit id="SvgElementOther">
+        <source>{name} is no SVG: its first element is &lt;{element}&gt;</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は SVG ではありません: 最初の要素は &lt;{element}&gt; です</target>
+        <note>Why an icon's file is refused: {name} names it (ThemesIcon), {element} the XML element it begins with.</note>
+      </trans-unit>
+      <trans-unit id="NoSvg">
+        <source>{name} is no SVG: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は SVG ではありません: {error}</target>
+        <note>Why an icon's file is refused: {name} names it (ThemesIcon), {error} the XML reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="ManifestNoId">
+        <source>names no publisher and name an extension's id is made of</source>
+        <target state="translated" state-qualifier="leveraged-mt">は、拡張機能の ID を構成する発行元と名前を指定していません</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json names no publisher or name.</note>
+      </trans-unit>
+      <trans-unit id="TooManyColourThemes">
+        <source>contributes {count, number} color themes, more than the {most, number} Passenger reads of one extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {count, number} 個のカラー テーマを提供しており、Passenger が 1 つの拡張機能から読み込む上限 {most, number} 個を超えています</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many colour themes.</note>
+      </trans-unit>
+      <trans-unit id="ContributedThemePassedOver">
+        <source>{file}: a color theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: それが提供するカラー テーマ ({theme}) は、Passenger が読み込むラベル、拡張機能内のパス、種類を指定していないため、スキップしました</target>
+        <note>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a colour theme ({theme}, as the file writes it) Passenger cannot read.</note>
+      </trans-unit>
+      <trans-unit id="TooManyIncludes">
+        <source>{path} includes more than the {most, number} files Passenger reads of one theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} は、Passenger が 1 つのテーマから読み込む上限 {most, number} 個を超えるファイルをインクルードしています</target>
+        <note>Why a VS Code colour theme is refused: {path} is its file, which includes too many others.</note>
+      </trans-unit>
+      <trans-unit id="IncludesOutside">
+        <source>{file} includes {include}, which is not a file inside the extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は拡張機能内のファイルではない {include} をインクルードしています</target>
+        <note>Why a VS Code colour theme is refused: its file ({file}) includes one ({include}) outside its extension.</note>
+      </trans-unit>
+      <trans-unit id="ColourPassedOver">
+        <source>{file}: colors' {colour} is {value}, no color Passenger reads, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: colors の {colour} は {value} で、Passenger が読み込む色ではないため、スキップしました</target>
+        <note>Something of a VS Code theme passed over: a colour of a VS Code theme's colors ({colour}, its key) is no colour; {value} as the file writes it.</note>
+      </trans-unit>
+      <trans-unit id="TextMateTokens">
+        <source>{file} takes its token colors from {tokens}, a TextMate theme file, which Passenger does not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はトークンの色を TextMate テーマ ファイル {tokens} から取得しますが、Passenger はそれを読み込みません</target>
+        <note>Why a VS Code colour theme is refused: its file ({file}) takes its code's colours from a TextMate theme ({tokens}).</note>
+      </trans-unit>
+      <trans-unit id="TooManyRules">
+        <source>{file} gives more than the {most, number} token colors Passenger reads of one theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は、Passenger が 1 つのテーマから読み込む上限 {most, number} 個を超えるトークンの色を指定しています</target>
+        <note>Why a VS Code colour theme is refused: its file ({file}) gives too many token colours.</note>
+      </trans-unit>
+      <trans-unit id="NoColours">
+        <source>{path} gives no colors and no tokenColors: it is no VS Code color theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} は colors も tokenColors も指定していません: VS Code のカラー テーマではありません</target>
+        <note>Why a VS Code colour theme is refused: its file ({path}) gives no colours; colors and tokenColors are its JSON's words.</note>
+      </trans-unit>
+      <trans-unit id="NoThemeLabelled">
+        <source>{id} {version} contributes no color theme labeled {label}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} は {label} というラベルのカラー テーマを提供していません</target>
+        <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
+      </trans-unit>
+      <trans-unit id="NoThemeLabelledOf">
+        <source>{id} {version} contributes no color theme labeled {label}: it contributes {themes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} は {label} というラベルのカラー テーマを提供していません: 提供しているのは {themes} です</target>
+        <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
+      </trans-unit>
+      <trans-unit id="VsixTooLarge">
+        <source>the .vsix is {size}, more than the {most} Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix は {size} で、Passenger が読み込む上限 {most} を超えている</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: it is too large.</note>
+      </trans-unit>
+      <trans-unit id="VsixTooManyFiles">
+        <source>the .vsix holds {count, number} files, more than the {most, number} Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix は {count, number} 個のファイルを含み、Passenger が読み込む上限 {most, number} 個を超えている</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds too many files.</note>
+      </trans-unit>
+      <trans-unit id="VsixNoZip">
+        <source>the .vsix is no zip Passenger reads: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix は Passenger が読み込める zip ではない: {error}</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: it is no zip; {error} is .NET's own words.</note>
+      </trans-unit>
+      <trans-unit id="VsixNoManifest">
+        <source>the .vsix holds no {manifest}: it is no VS Code extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix に {manifest} がない: VS Code の拡張機能ではない</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds no extension's manifest ({manifest}: extension/package.json).</note>
+      </trans-unit>
+      <trans-unit id="VsixLacks">
+        <source>the .vsix holds no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix に {path} がない</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds no file of the path a theme names ({path}).</note>
+      </trans-unit>
+      <trans-unit id="VsixFileTooLarge">
+        <source>the .vsix's {path} is {size}, more than the {most} a theme file may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix の {path} は {size} で、テーマ ファイルが保持できる上限 {most} を超えている</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: a theme's file in it ({path}) is too large.</note>
+      </trans-unit>
+      <trans-unit id="VsixFilePastMost">
+        <source>the .vsix's {path} is more than the {most} a theme file may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix の {path} は、テーマ ファイルが保持できる上限 {most} を超えている</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: a theme's file in it ({path}) is too large, found as it was read.</note>
+      </trans-unit>
+      <trans-unit id="VsixFileUnread">
+        <source>the .vsix's {path} could not be read: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.vsix の {path} を読み込めなかった: {error}</target>
+        <note>Why a .vsix (a VS Code extension's package) cannot be read: a file in it ({path}) could not be read; {error} is .NET's own words.</note>
+      </trans-unit>
+      <trans-unit id="TooManyIconThemes">
+        <source>contributes {count, number} file icon themes, more than the {most, number} Passenger reads of one extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {count, number} 個のファイル アイコン テーマを提供しており、Passenger が 1 つの拡張機能から読み込む上限 {most, number} 個を超えています</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many file icon themes.</note>
+      </trans-unit>
+      <trans-unit id="ContributedIconThemePassedOver">
+        <source>{file}: a file icon theme it contributes ({theme}) names no id, label or path inside the extension Passenger reads, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: それが提供するファイル アイコン テーマ ({theme}) は、Passenger が読み込む ID、ラベル、拡張機能内のパスを指定していないため、スキップしました</target>
+        <note>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a file icon theme ({theme}, as the file writes it) Passenger cannot read.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeMemberPassedOver">
+        <source>{file}: {member} is no member of a file icon theme Passenger reads, so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {member} は Passenger が読み込むファイル アイコン テーマのメンバーではないため、スキップしました</target>
+        <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) gives a member ({member}) Passenger does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoIconDrawn">
+        <source>defines no icon Passenger draws: it is no file icon theme of SVGs</source>
+        <target state="translated" state-qualifier="leveraged-mt">は Passenger が描画するアイコンを定義していません: SVG のファイル アイコン テーマではありません</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines no icon as an SVG.</note>
+      </trans-unit>
+      <trans-unit id="NoIconThemeLabelled">
+        <source>{id} {version} contributes no file icon theme labeled {label}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} は {label} というラベルのファイル アイコン テーマを提供していません</target>
+        <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
+      </trans-unit>
+      <trans-unit id="NoIconThemeLabelledOf">
+        <source>{id} {version} contributes no file icon theme labeled {label}: it contributes {themes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} は {label} というラベルのファイル アイコン テーマを提供していません: 提供しているのは {themes} です</target>
+        <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
+      </trans-unit>
+      <trans-unit id="IconKeepsOwn">
+        <source>{why}, so the files it stands for keep Passenger's icon</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}ため、それが表すファイルは Passenger のアイコンのままです</target>
+        <note>Something of a VS Code theme passed over: an icon's SVG of a file icon theme could not be read or is no SVG ({why} says why, naming it).</note>
+      </trans-unit>
+      <trans-unit id="TooManyIcons">
+        <source>defines {count, number} icons, more than the {most, number} Passenger reads of one file icon theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {count, number} 個のアイコンを定義しており、Passenger が 1 つのファイル アイコン テーマから読み込む上限 {most, number} 個を超えています</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines too many icons.</note>
+      </trans-unit>
+      <trans-unit id="IconsUndrawn">
+        <source>{file}: {count, plural, =1 {its icon {icons} is} other {# of its icons {icons} are}} no SVG inside the extension (a font's character or another kind of picture, which Passenger does not draw), so the files and folders they stand for keep Passenger's icons</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {count, plural, =1 {そのアイコン {icons} は} other {そのアイコンのうち # 個 ({icons}) は}}拡張機能内の SVG ではない (フォントの文字または別の種類の画像で、Passenger は描画しません) ため、それが表すファイルとフォルダーは Passenger のアイコンのままです</target>
+        <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) defines icons ({count} of them, {icons} the first five by name) that are no SVG.</note>
+      </trans-unit>
+      <trans-unit id="TooManyNamed">
+        <source>gives {member} {count, number} icons, more than the {most, number} Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">は {member} に {count, number} 個のアイコンを指定しており、Passenger が読み込む上限 {most, number} 個を超えています</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme gives too many icons by name ({member}: fileNames, fileExtensions, …).</note>
+      </trans-unit>
+      <trans-unit id="TooManyNamedLight">
+        <source>gives light's {member} {count, number} icons, more than the {most, number} Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">は light の {member} に {count, number} 個のアイコンを指定しており、Passenger が読み込む上限 {most, number} 個を超えています</target>
+        <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme's light section gives too many icons by name ({member}: fileNames, fileExtensions, …).</note>
+      </trans-unit>
+      <trans-unit id="UnknownIcons">
+        <source>{file}: {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {count, plural, other {# 個のファイルまたはフォルダー}}が SVG として定義されていないアイコンを指定しているため、それぞれ Passenger のアイコンのままです</target>
+        <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) gives files or folders icons it does not define as SVGs.</note>
+      </trans-unit>
+      <trans-unit id="UnknownIconsLight">
+        <source>{file}: light's {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: light の{count, plural, other {# 個のファイルまたはフォルダー}}が SVG として定義されていないアイコンを指定しているため、それぞれ Passenger のアイコンのままです</target>
+        <note>Something of a VS Code theme passed over: a file icon theme's light section ({file} its file) gives files or folders icons it does not define as SVGs.</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxNoList">
+        <source>Open VSX answered no list of extensions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX は拡張機能の一覧を返しませんでした</target>
+        <note>Why the theme explorer's search found nothing: Open VSX's answer lists no extensions.</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxNotJson">
+        <source>Open VSX answered what is not JSON: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX は JSON ではないものを返しました: {error}</target>
+        <note>Why Open VSX's answer could not be read; {error} is .NET's own words.</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxNoExtension">
+        <source>Open VSX answered no extension: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX は拡張機能を返しませんでした: {error}</target>
+        <note>Why an extension could not be had from Open VSX; {error} is Open VSX's own words.</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxNoExtensionNamed">
+        <source>Open VSX answered no extension: it names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX は拡張機能を返しませんでした: 何も指定していません</target>
+        <note>Why an extension could not be had from Open VSX, where its answer names no error.</note>
+      </trans-unit>
+      <trans-unit id="FileOf">
+        <source>{owner}'s {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} の {file}</target>
+        <note>A file of a theme source or an extension, by whose it is ({owner}: a source, an extension's id) and its path there ({file}).</note>
+      </trans-unit>
+      <trans-unit id="NoExtensionId">
+        <source>{id} is no extension's id (publisher.name)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} は拡張機能の ID (publisher.name) ではありません</target>
+        <note>Why a VS Code extension could not be had: a theme names it by no id ({id}).</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxNoVsix">
+        <source>Open VSX names no .vsix for {id} {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX は {id} {version} の .vsix を示していません</target>
+        <note>Why a VS Code extension could not be had: Open VSX names no package of it ({id}, at {version}).</note>
+      </trans-unit>
+      <trans-unit id="OpenVsxHasNo">
+        <source>Open VSX has no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX に {path} はありません</target>
+        <note>Why a file could not be had from Open VSX: it answers 404 for its path ({path}).</note>
+      </trans-unit>
+      <trans-unit id="AddedFromFile">
+        <source>added from a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルから追加</target>
+        <note>Where a theme comes from, shown after its name in Settings' theme list: the person added its file.</note>
+      </trans-unit>
+      <trans-unit id="ThemesVariableOther">
+        <source>{variable} takes a folder, a GitHub repository (owner/name) or an https address, not ''{named}'': {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} は「{named}」ではなく、フォルダー、GitHub リポジトリ (owner/name)、または https アドレスを受け付けます: {why}</target>
+        <note>Why Passenger's themes repository could not be read: the environment variable standing in for it ({variable}) names no source ({named}); {why} says why (SourceNamesNone…).</note>
+      </trans-unit>
+      <trans-unit id="SourceNamesNothing">
+        <source>it names nothing: give a folder, a GitHub repository (owner/name) or an https address</source>
+        <target state="translated" state-qualifier="leveraged-mt">何も指定していない: フォルダー、GitHub リポジトリ (owner/name)、または https アドレスを指定してください</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): they are empty.</note>
+      </trans-unit>
+      <trans-unit id="SourceNamesNone">
+        <source>''{text}'' is no full path to a folder, no GitHub repository (owner/name) and no https address</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{text}」はフォルダーへのフル パスでも、GitHub リポジトリ (owner/name) でも、https アドレスでもない</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): {text} is the words as written.</note>
+      </trans-unit>
+      <trans-unit id="SourceNoAddress">
+        <source>''{text}'' is no http or https address</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{text}」は http または https のアドレスではない</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): {text} is the words as written, an address of another kind.</note>
+      </trans-unit>
+      <trans-unit id="SourceAddressCarries">
+        <source>{address} carries a query, a fragment or a name and password: a source is the address its files sit under</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} はクエリ、フラグメント、または名前とパスワードを含んでいる: ソースはそのファイルが置かれているアドレスです</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): the address ({address}) carries more than where its files are.</note>
+      </trans-unit>
+      <trans-unit id="SourceNoRepository">
+        <source>{address} is no repository's own address on GitHub (https://github.com/owner/name)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} は GitHub 上のリポジトリ自体のアドレス (https://github.com/owner/name) ではない</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): a GitHub address ({address}) is no repository's.</note>
+      </trans-unit>
+      <trans-unit id="SourceNotHttps">
+        <source>{address} is not https: themes are read from https addresses, and from http on this machine alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} は https ではない: テーマは https アドレスから、http はこのマシンからのみ読み込みます</target>
+        <note>Why some words name no theme source (a folder, a GitHub repository or an address): an http address ({address}) of another machine.</note>
+      </trans-unit>
+      <trans-unit id="NamedFrom">
+        <source>{name} ({source})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({source})</target>
+        <note>A theme or code colour scheme by its name and where it comes from ({source}: a repository, a folder, added from a file, Open VSX).</note>
+      </trans-unit>
+      <trans-unit id="KeptWhere">
+        <source>{source} is read where Passenger keeps it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} は Passenger が保持している場所から読み込まれる</target>
+        <note>Why a file of a theme source could not be read: the source ({source}: Passenger's own, added from a file, Open VSX) is no folder or address.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryLacks">
+        <source>{source} has no {path} at its default branch, or is no public repository ({address} answers 404)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} の既定のブランチに {path} がないか、公開リポジトリではない ({address} は 404 を返す)</target>
+        <note>Why a file of a theme source on GitHub could not be read: {source} names the repository, {path} the file, {address} where it was asked.</note>
+      </trans-unit>
+      <trans-unit id="AddressLacks">
+        <source>{source} has no {path} ({address} answers 404)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} に {path} がない ({address} は 404 を返す)</target>
+        <note>Why a file of a theme source at an address could not be read: {source} names the source, {path} the file, {address} where it was asked.</note>
+      </trans-unit>
+      <trans-unit id="NotInside">
+        <source>{path} is not inside {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} は {folder} 内にない</target>
+        <note>Why a file of a theme in a folder could not be read: its path ({path}) leads out of the folder ({folder}).</note>
+      </trans-unit>
+      <trans-unit id="NoFolderHere">
+        <source>{folder} is no folder here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} はここではフォルダーではない</target>
+        <note>Why a theme source's folder could not be read: it is not there.</note>
+      </trans-unit>
+      <trans-unit id="FolderLacks">
+        <source>{folder} has no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} に {path} がない</target>
+        <note>Why a file of a theme in a folder could not be read: the folder ({folder}) has none of its path ({path}).</note>
+      </trans-unit>
+      <trans-unit id="FileTooLargeToRead">
+        <source>{file} is {size}, more than the {most} it may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {size} で、保持できる上限 {most} を超えている</target>
+        <note>Why a theme's file could not be read: it is too large; {size} its size, {most} the most it may hold.</note>
+      </trans-unit>
+      <trans-unit id="FilePastMost">
+        <source>{file} is more than the {most} it may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は保持できる上限 {most} を超えている</target>
+        <note>Why a theme's file could not be read: it grew too large as it was read.</note>
+      </trans-unit>
+      <trans-unit id="NoFile">
+        <source>{file} is no file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はファイルではない</target>
+        <note>Why a file the person named as a theme could not be read: its path names no file.</note>
+      </trans-unit>
+      <trans-unit id="NotKept">
+        <source>{name} could not be kept in {folder}: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を {folder} に保持できませんでした: {error}</target>
+        <note>Why a theme could not be kept for later starts: {name} names it, {folder} where it is kept, {error} the system's own words.</note>
+      </trans-unit>
+      <trans-unit id="BaseNotKept">
+        <source>{name}'s VS Code theme is not kept here ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の VS Code テーマはここに保持されていません ({path})</target>
+        <note>Why a kept theme's VS Code theme could not be read: a file of it ({path}) is not kept beside the theme ({name}).</note>
+      </trans-unit>
+      <trans-unit id="KeptTooLarge">
+        <source>the kept {file} is {size}, more than the {most} a theme file may hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">保持された {file} は {size} で、テーマ ファイルが保持できる上限 {most} を超えている</target>
+        <note>Why a kept theme's file could not be read: it is too large.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnread">
+        <source>the kept {file} could not be read: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">保持された {file} を読み込めなかった: {error}</target>
+        <note>Why a kept theme's file could not be read; {error} is the system's own words.</note>
+      </trans-unit>
+      <trans-unit id="BaseNamesOutside">
+        <source>{name}'s VS Code theme names {path}, outside its extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の VS Code テーマは、拡張機能の外にある {path} を指定しています</target>
+        <note>Why a theme's VS Code theme could not be kept: one of its files ({path}) lies outside its extension.</note>
+      </trans-unit>
+      <trans-unit id="BaseNotKeptIn">
+        <source>{name}'s VS Code theme could not be kept in {folder}: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の VS Code テーマを {folder} に保持できませんでした: {error}</target>
+        <note>Why a theme's VS Code theme could not be kept; {error} is the system's own words.</note>
+      </trans-unit>
+      <trans-unit id="BesideNotFetched">
+        <source>{file} is a file beside its theme's, fetched with it rather than from Open VSX</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はテーマのファイルの横にあるファイルで、Open VSX からではなくテーマと一緒に取得されます</target>
+        <note>Why a VS Code theme a theme names is not fetched from Open VSX: it names it as a file beside its own ({file}).</note>
+      </trans-unit>
+      <trans-unit id="NotFromOpenVsx">
+        <source>{id} could not be had from Open VSX: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} を Open VSX から取得できませんでした: {why}</target>
+        <note>Why a VS Code extension ({id}) could not be had from Open VSX; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionThemeRefused">
+        <source>{id} {version}'s {theme} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} の {theme} は拒否されました: {why}</target>
+        <note>Why a VS Code colour theme ({theme}, its label) of an extension ({id} at {version}) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionIconThemeRefused">
+        <source>{id} {version}'s file icon theme {theme} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} のファイル アイコン テーマ {theme} は拒否されました: {why}</target>
+        <note>Why a VS Code file icon theme ({theme}, its label) of an extension ({id} at {version}) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="BaseFileUnread">
+        <source>{theme}'s VS Code theme {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} の VS Code テーマ {file} を読み込めませんでした: {why}</target>
+        <note>Why the VS Code theme a theme ({theme}) names as a file beside it ({file}) could not be read; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchFile">
+        <source>no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} がない</target>
+        <note>Why a file a VS Code theme includes could not be read: there is none of its path ({path}).</note>
+      </trans-unit>
+      <trans-unit id="BaseRefused">
+        <source>{theme}'s VS Code theme is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} の VS Code テーマは拒否されました: {why}</target>
+        <note>Why the VS Code theme a theme ({theme}) names beside it is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeFileUnread">
+        <source>{theme}'s file icon theme {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} のファイル アイコン テーマ {file} を読み込めませんでした: {why}</target>
+        <note>Why the VS Code file icon theme a theme ({theme}) names as a file beside it ({file}) could not be read; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeRefused">
+        <source>{theme}'s file icon theme is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} のファイル アイコン テーマは拒否されました: {why}</target>
+        <note>Why the VS Code file icon theme a theme ({theme}) names beside it is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="BaseNotCarriedWhole">
+        <source>{theme}'s base {base} is no theme Passenger carries whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} の base {base} は、Passenger が全体を同梱しているテーマではありません</target>
+        <note>Why a theme is refused: the carried theme it is laid over ({base}) is not carried, or is laid over another.</note>
+      </trans-unit>
+      <trans-unit id="BaseNotRefreshed">
+        <source>{name}'s VS Code theme could not be refreshed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の VS Code テーマを更新できませんでした: {why}</target>
+        <note>Why a theme's VS Code theme could not be taken anew from Open VSX; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeNotRefreshed">
+        <source>{name}'s file icon theme could not be refreshed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} のファイル アイコン テーマを更新できませんでした: {why}</target>
+        <note>Why a theme's VS Code file icon theme could not be taken anew from Open VSX; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="NoSourceNamed">
+        <source>{source} names no folder, repository or address a {kind, select, scheme {code color scheme} other {theme}} comes from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} は{kind, select, scheme {コード配色} other {テーマ}}の入手元となるフォルダー、リポジトリ、アドレスを指定していません</target>
+        <note>Why a theme or code colour scheme ({kind}) could not be taken: where settings say it comes from ({source}) is no theme source.</note>
+      </trans-unit>
+      <trans-unit id="SourceListsNone">
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} には {name} という名前の{kind, select, scheme {コード配色} other {テーマ}}がありません</target>
+        <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name.</note>
+      </trans-unit>
+      <trans-unit id="SourceListsOthers">
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}; it lists {listed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} には {name} という名前の{kind, select, scheme {コード配色} other {テーマ}}がありません。あるのは {listed} です</target>
+        <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name; {listed} lists those it does.</note>
+      </trans-unit>
+      <trans-unit id="ComesFromNowhere">
+        <source>{name} comes from {source}, which names no folder, repository or address</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の入手元 {source} は、フォルダー、リポジトリ、アドレスを指定していません</target>
+        <note>Why a chosen theme is not drawn: where settings say it comes from ({source}) is no theme source.</note>
+      </trans-unit>
+      <trans-unit id="HoldsOther">
+        <source>{file} holds {held}, not {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {name} ではなく {held} を保持しています</target>
+        <note>Why a chosen theme is not drawn: its kept file ({file}) holds another theme ({held}).</note>
+      </trans-unit>
+      <trans-unit id="ThemeRefused">
+        <source>{name} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は拒否されました: {why}</target>
+        <note>Why a chosen theme is not drawn; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="LabelOfExtension">
+        <source>{label} ({id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{label} ({id})</target>
+        <note>A VS Code theme a theme names: its label, then its extension's Open VSX id.</note>
+      </trans-unit>
+      <trans-unit id="BaseOfRefused">
+        <source>{name}'s VS Code theme {base} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の VS Code テーマ {base} は拒否されました: {why}</target>
+        <note>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="IconThemeOfRefused">
+        <source>{name}'s file icon theme {iconTheme} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} のファイル アイコン テーマ {iconTheme} は拒否されました: {why}</target>
+        <note>Why a chosen theme is not drawn: its VS Code file icon theme ({iconTheme}: its file, or its label and extension) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerKeptChoose">
+        <source>{name} is no longer kept: choose it again from VS Code themes in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はもう保持されていません: {place} の VS Code テーマからもう一度選んでください</target>
+        <note>Why a chosen VS Code theme is not drawn: its kept copy is gone; {place} is where Settings chooses one (Appearance).</note>
+      </trans-unit>
+      <trans-unit id="NoLongerKeptAdd">
+        <source>{name} is no longer kept: add its file again in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はもう保持されていません: {place} でそのファイルをもう一度追加してください</target>
+        <note>Why a theme added from a file is not drawn: its kept copy is gone; {place} is where Settings adds one (Appearance).</note>
+      </trans-unit>
+      <trans-unit id="NotFetched">
+        <source>{name} could not be fetched from {source}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を {source} から取得できませんでした: {why}</target>
+        <note>Why a chosen theme could not be fetched from its source; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="SourceListsNoneWhole">
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name} that reads whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} には、全体を読み込める {name} という名前の{kind, select, scheme {コード配色} other {テーマ}}がありません</target>
+        <note>Why a chosen theme or code colour scheme ({kind}) could not be fetched: its source lists none of its name that reads.</note>
+      </trans-unit>
+      <trans-unit id="OwnShowsMeanwhile">
+        <source>{why}. {kind, select, scheme {The theme's own colors for the code show} other {Passenger's own theme shows}} in its place until it can be</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}。それができるまで、代わりに{kind, select, scheme {テーマ自体のコードの色} other {Passenger 自体のテーマ}}を表示します</target>
+        <note>The status bar's words where a chosen theme or code colour scheme ({kind}) cannot be drawn; {why} says why, as a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="OwnShowsWhileFetched">
+        <source>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colors for the code show} other {Passenger's own theme shows}} until it comes</source>
+        <target state="translated" state-qualifier="leveraged-mt">以前に選んだ {name} を {source} から取得しています。届くまで{kind, select, scheme {テーマ自体のコードの色} other {Passenger 自体のテーマ}}を表示します</target>
+        <note>The status bar's words while a theme or code colour scheme ({kind}) chosen before is fetched from its source.</note>
+      </trans-unit>
+      <trans-unit id="SystemFont">
+        <source>System font</source>
+        <target state="translated" state-qualifier="leveraged-mt">システム フォント</target>
+        <note>The window's typeface Settings offers as the system's own, where the system hides its family's name.</note>
+      </trans-unit>
+      <trans-unit id="SystemFontOf">
+        <source>System font ({family})</source>
+        <target state="translated" state-qualifier="leveraged-mt">システム フォント ({family})</target>
+        <note>The window's typeface Settings offers as the system's own, with its family's name.</note>
+      </trans-unit>
+      <trans-unit id="AddedFileRefused">
+        <source>{file} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は拒否されました: {why}</target>
+        <note>Why a file the person added as a theme (Settings' Add from File) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="VsixNoColourTheme">
+        <source>{file} contributes no color theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はカラー テーマを提供していません</target>
+        <note>Why a .vsix the person added as a theme is refused: its extension contributes no colour theme.</note>
+      </trans-unit>
+      <trans-unit id="VsixThemeRefused">
+        <source>{label} in {file} is refused: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の {label} は拒否されました: {why}</target>
+        <note>Why a colour theme ({label}) of a .vsix the person added ({file}) is refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="PageUp">
+        <source>Page up</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 ページ上へ</target>
+        <note>The accessible name of a vertical scroll bar's track above its thumb, a press on which scrolls up a page.</note>
+      </trans-unit>
+      <trans-unit id="PageDown">
+        <source>Page down</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 ページ下へ</target>
+        <note>The accessible name of a vertical scroll bar's track below its thumb, a press on which scrolls down a page.</note>
+      </trans-unit>
+      <trans-unit id="PageLeft">
+        <source>Page left</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 ページ左へ</target>
+        <note>The accessible name of a horizontal scroll bar's track before its thumb, a press on which scrolls left a page.</note>
+      </trans-unit>
+      <trans-unit id="PageRight">
+        <source>Page right</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 ページ右へ</target>
+        <note>The accessible name of a horizontal scroll bar's track after its thumb, a press on which scrolls right a page.</note>
+      </trans-unit>
+      <trans-unit id="DescriptionsNoObject">
+        <source>gives descriptions as {value}: descriptions is an object of a language's tag ("de", "pt-BR") and the theme's description in that language</source>
+        <target state="translated" state-qualifier="leveraged-mt">は descriptions を {value} として指定しています: descriptions は、言語のタグ ("de"、"pt-BR") とその言語でのテーマの説明のオブジェクトです</target>
+        <note>Why a theme file is refused, said after its name (FileRefused): its descriptions, the theme's words in other languages, is no object; {value} is what it gives, as JSON writes it. Keep descriptions as written: it is the file's member.</note>
+      </trans-unit>
+      <trans-unit id="DescriptionNoLanguage">
+        <source>{file}: {tag} in descriptions is no language's tag ("de", "pt-BR", "zh-Hans"), so it was passed over</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: descriptions の {tag} は言語のタグ ("de"、"pt-BR"、"zh-Hans") ではないため、スキップしました</target>
+        <note>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

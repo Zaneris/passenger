@@ -1,0 +1,602 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../UpdatesWords.resx">
+    <body>
+      <trans-unit id="NotHttps">
+        <source>{file} would come over {scheme}, not HTTPS ({address})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は HTTPS ではなく {scheme} で取得されることになる ({address})</target>
+        <note>Why an update was not installed: its file's address is not HTTPS; {file} is the file's name, {scheme} the address's scheme (http), {address} the address.</note>
+      </trans-unit>
+      <trans-unit id="SentOn">
+        <source>{file} was sent on to {address}, not over HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は HTTPS ではない {address} に転送された</target>
+        <note>Why an update was not installed: its download was redirected off HTTPS; {file} is the file's name, {address} where it was sent.</note>
+      </trans-unit>
+      <trans-unit id="Answered">
+        <source>{file}: {address} answered {status} {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {address} が {status} {reason} を返した</target>
+        <note>Why an update could not be downloaded: the server's answer; {file} is the file's name, {address} the address, {status} the HTTP status code, {reason} the server's words for it.</note>
+      </trans-unit>
+      <trans-unit id="TooLarge">
+        <source>{file} is {bytes, number} bytes, far more than such a file is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {bytes, number} バイトで、そのようなファイルとしては大きすぎる</target>
+        <note>Why an update was not installed: its file is far larger than one should be; {file} is the file's name, {bytes} its size.</note>
+      </trans-unit>
+      <trans-unit id="GoesOnPast">
+        <source>{file} goes on past {bytes, number} bytes, far more than such a file is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {bytes, number} バイトを超えて続いており、そのようなファイルとしては大きすぎる</target>
+        <note>Why an update was not installed: its download went on far past what one should be; {file} is the file's name, {bytes} the limit.</note>
+      </trans-unit>
+      <trans-unit id="FileFailed">
+        <source>{file}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {why}</target>
+        <note>Why an update could not be downloaded: {file} is the file's name, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NothingCame">
+        <source>nothing came for {while}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{while}の間何も届かなかった</target>
+        <note>Why an update could not be downloaded: nothing came for a while; {while} is how long.</note>
+      </trans-unit>
+      <trans-unit id="NoMatch">
+        <source>{file} does not match the SHA-256 the release's {sums} gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はリリースの {sums} が示す SHA-256 と一致しない</target>
+        <note>Why an update was not installed: its file's checksum is not the release's; {file} is its name, {sums} the release's checksums file (SHA256SUMS).</note>
+      </trans-unit>
+      <trans-unit id="NoSum">
+        <source>the release's {sums} gives no SHA-256 for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {sums} には {file} の SHA-256 がない</target>
+        <note>Why an update was not installed: the release's checksums file ({sums}) gives no checksum for its file ({file}).</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledBecause">
+        <source>Passenger {version} was not installed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はインストールされませんでした: {why}</target>
+        <note>A downloaded update was refused, and the status bar and its notice say why; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>Could not download Passenger {version}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をダウンロードできませんでした: {why}</target>
+        <note>An update could not be downloaded, and the status bar and its notice say why; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="ProcessRuns">
+        <source>process {id}: {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロセス {id}: {command}</target>
+        <note>A program in an update's way: its process id and its command line, or its executable where the system gives no command line.</note>
+      </trans-unit>
+      <trans-unit id="ProcessEnded">
+        <source>process {id}, which has ended since</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロセス {id} (その後終了)</target>
+        <note>A program that was in an update's way: its process id, and that it has ended.</note>
+      </trans-unit>
+      <trans-unit id="OtherPassengerRan">
+        <source>another Passenger ran from {folder} ({programs})</source>
+        <target state="translated" state-qualifier="leveraged-mt">別の Passenger が {folder} から実行されていた ({programs})</target>
+        <note>Why an update was not installed as the last session ended: another Passenger ran from where it is installed ({folder}); {programs} names each, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="StagedGone">
+        <source>{folder} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} がない</target>
+        <note>Why an update was not installed as the last session ended: the folder it was unpacked into ({folder}) is gone.</note>
+      </trans-unit>
+      <trans-unit id="UpdateExeNotStarted">
+        <source>Update.exe did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Update.exe が開始しなかった: {why}</target>
+        <note>Why an update was not installed on Windows: its installer (Update.exe) did not start; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="UpdateExeFailed">
+        <source>Update.exe could not apply it: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Update.exe はそれを適用できなかった: {said}</target>
+        <note>Why an update was not installed on Windows: what its installer (Update.exe) logged.</note>
+      </trans-unit>
+      <trans-unit id="Portable">
+        <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's {asset} in its place, keeping its {folder} folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger はポータブルで、状態を {data} に保持しているため、自身を置き換えません: その {folder} フォルダーを残したまま、リリースの {asset} で置き換えてください。</target>
+        <note>Why this copy does not install a newer release itself: it is portable; {data} is where it keeps its state, {asset} the release's portable package, {folder} the name of its state folder.</note>
+      </trans-unit>
+      <trans-unit id="PortableBuild">
+        <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's portable build in its place, keeping its {folder} folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger はポータブルで、状態を {data} に保持しているため、自身を置き換えません: その {folder} フォルダーを残したまま、リリースのポータブル ビルドで置き換えてください。</target>
+        <note>Why this copy does not install a newer release itself: it is portable, and this system has no portable package's name; {data} is where it keeps its state, {folder} the name of its state folder.</note>
+      </trans-unit>
+      <trans-unit id="PackagedCommand">
+        <source>This copy of Passenger is a package {manager} installed: {command} updates it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger は {manager} がインストールしたパッケージです: {command} で更新します。</target>
+        <note>Why this copy does not install a newer release itself: a package manager installed it; {manager} is the manager (pacman, WinGet), {command} the command that updates it.</note>
+      </trans-unit>
+      <trans-unit id="PackagedByManager">
+        <source>This copy of Passenger is a package {manager} installed: {manager} updates it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger は {manager} がインストールしたパッケージです: {manager} が更新します。</target>
+        <note>Why this copy does not install a newer release itself: a package manager ({manager}: pacman, WinGet) installed it and updates it.</note>
+      </trans-unit>
+      <trans-unit id="PackagedCommandByNone">
+        <source>This copy of Passenger is a package a package manager installed: {command} updates it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger はパッケージ マネージャーがインストールしたパッケージです: {command} で更新します。</target>
+        <note>Why this copy does not install a newer release itself: a package manager it does not name installed it; {command} is the command that updates it.</note>
+      </trans-unit>
+      <trans-unit id="PackagedByNone">
+        <source>This copy of Passenger is a package a package manager installed: the package manager updates it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger はパッケージ マネージャーがインストールしたパッケージです: パッケージ マネージャーが更新します。</target>
+        <note>Why this copy does not install a newer release itself: a package manager it does not name installed it and updates it.</note>
+      </trans-unit>
+      <trans-unit id="NotPutBack">
+        <source>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}。インストールされていた Passenger を元に戻せなかった ({back}): それは {aside} に、Passenger {version} は {release} にある</target>
+        <note>Why an update was not installed: the release could not take the install's place ({failed}), nor could the install be put back ({back}); {aside} is where the install was left, {release} where the release was.</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedInto">
+        <source>the new app could not be copied into {folder}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいアプリを {folder} にコピーできなかった: {said}</target>
+        <note>Why an update was not installed on macOS: the new app could not be copied beside the installed one, into {folder}; {said} is what the copy said.</note>
+      </trans-unit>
+      <trans-unit id="NoBundleIdentifier">
+        <source>{bundle} names no bundle identifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">{bundle} はバンドル識別子を指定していない</target>
+        <note>Why an update could not be made ready on macOS: the installed app ({bundle}) names no bundle identifier.</note>
+      </trans-unit>
+      <trans-unit id="ImageHoldsNoApp">
+        <source>{image} holds no {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} に {app} がない</target>
+        <note>Why an update was not installed on macOS: its disk image ({image}) holds no app of its name ({app}).</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedOutOf">
+        <source>{app} could not be copied out of {image}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} を {image} からコピーできなかった: {said}</target>
+        <note>Why an update could not be made ready on macOS: the app ({app}) could not be copied out of its disk image ({image}); {said} is what the copy said.</note>
+      </trans-unit>
+      <trans-unit id="ImageRefusedAccess">
+        <source>{image} does not open as a disk image: macOS refused access to it in {folder} ({said}); the release's page has it to install by hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} はディスク イメージとして開けない: macOS は {folder} でのアクセスを拒否した ({said})。手動でインストールするには、リリースのページから入手できる</target>
+        <note>Why an update was not installed on macOS: its disk image ({image}) did not open, macOS refusing access to it where it was downloaded ({folder}); {said} is what macOS said.</note>
+      </trans-unit>
+      <trans-unit id="ImageNotOpened">
+        <source>{image} does not open as a disk image: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} はディスク イメージとして開けない: {said}</target>
+        <note>Why an update was not installed on macOS: its disk image ({image}) did not open; {said} is what macOS said.</note>
+      </trans-unit>
+      <trans-unit id="ImageAppIs">
+        <source>the disk image's {app} is {identifier} {version}, not {expected} {expectedVersion}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} は {identifier} {version} で、{expected} {expectedVersion} ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) is another app or version than the release's; {identifier} and {version} are what it is, {expected} and {expectedVersion} what it should be.</note>
+      </trans-unit>
+      <trans-unit id="ImageAppIsNone">
+        <source>the disk image's {app} is no bundle of no version, not {expected} {expectedVersion}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} はバンドルでもなくバージョンもなく、{expected} {expectedVersion} ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) names neither a bundle identifier nor a version; {expected} and {expectedVersion} are what it should be.</note>
+      </trans-unit>
+      <trans-unit id="ImageAppIsNoBundle">
+        <source>the disk image's {app} is no bundle {version}, not {expected} {expectedVersion}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} はバンドルではない {version} で、{expected} {expectedVersion} ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) names no bundle identifier; {version} is its version, {expected} and {expectedVersion} what it should be.</note>
+      </trans-unit>
+      <trans-unit id="ImageAppIsNoVersion">
+        <source>the disk image's {app} is {identifier} of no version, not {expected} {expectedVersion}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} はバージョンのない {identifier} で、{expected} {expectedVersion} ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) names no version; {identifier} is its bundle identifier, {expected} and {expectedVersion} what it should be.</note>
+      </trans-unit>
+      <trans-unit id="SignatureFails">
+        <source>the signature of the disk image's {app} does not hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} の署名が有効ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) is not signed as it should be.</note>
+      </trans-unit>
+      <trans-unit id="SignatureFailsFor">
+        <source>the signature of the disk image's {app} does not hold for {team}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク イメージの {app} の署名は {team} に対して有効ではない</target>
+        <note>Why an update was not installed on macOS: the disk image's app ({app}) is not signed by the team the installed app is ({team}).</note>
+      </trans-unit>
+      <trans-unit id="SystemPackage">
+        <source>This copy of Passenger is {manager}'s package {package}: the system's package manager updates it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger は {manager} のパッケージ {package} です: システムのパッケージ マネージャーが更新します。</target>
+        <note>Why this copy does not install a newer release itself on Linux: the system's package manager installed it; {manager} is the manager (dpkg, rpm, pacman), {package} the package's name.</note>
+      </trans-unit>
+      <trans-unit id="UnpackedByHand">
+        <source>This copy of Passenger runs from {folder}, where its archive was unpacked, so it is updated by hand: a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger はアーカイブを展開した {folder} から実行されているため、手動で更新します: 新しいアーカイブをそこに展開するか、これを install.sh でインストールすると、以後は自身で更新します。</target>
+        <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
+      </trans-unit>
+      <trans-unit id="AsksPassword">
+        <source>Installing it in {folder} asks for an administrator's password</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} へのインストールには管理者のパスワードが必要です</target>
+        <note>What installing an update asks on Linux, in the update's tip: an administrator's password, as it is installed for everyone in {folder}.</note>
+      </trans-unit>
+      <trans-unit id="NotTarArchive">
+        <source>{archive} does not unpack as a gzipped tar archive</source>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} は gzip 圧縮された tar アーカイブとして展開できない</target>
+        <note>Why an update was not installed on Linux: its archive ({archive}) does not unpack.</note>
+      </trans-unit>
+      <trans-unit id="ArchiveHoldsNothing">
+        <source>{archive} holds nothing, not one passenger folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} は何も含んでおらず、passenger フォルダーが 1 つもない</target>
+        <note>Why an update was not installed on Linux: its archive ({archive}) is empty.</note>
+      </trans-unit>
+      <trans-unit id="ArchiveHolds">
+        <source>{archive} holds {names}, not one passenger folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} は {names} を含んでおり、passenger フォルダー 1 つではない</target>
+        <note>Why an update was not installed on Linux: its archive ({archive}) holds other things ({names}, apart by commas) than one passenger folder.</note>
+      </trans-unit>
+      <trans-unit id="NoExecutable">
+        <source>the archive's passenger folder has no executable {part}</source>
+        <target state="translated" state-qualifier="leveraged-mt">アーカイブの passenger フォルダーに実行可能な {part} がない</target>
+        <note>Why an update was not installed on Linux: its archive's passenger folder lacks one of its programs ({part}).</note>
+      </trans-unit>
+      <trans-unit id="NoDesktopEntry">
+        <source>the archive's passenger folder has no desktop entry</source>
+        <target state="translated" state-qualifier="leveraged-mt">アーカイブの passenger フォルダーにデスクトップ エントリがない</target>
+        <note>Why an update was not installed on Linux: its archive's passenger folder has no desktop entry.</note>
+      </trans-unit>
+      <trans-unit id="ArchiveIs">
+        <source>the archive's Passenger is {named}, not {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">アーカイブの Passenger は {named} で、{version} ではない</target>
+        <note>Why an update was not installed on Linux: its archive's Passenger is another version ({named}) than the release's ({version}).</note>
+      </trans-unit>
+      <trans-unit id="ArchiveIsNoVersion">
+        <source>the archive's Passenger is of no version, not {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">アーカイブの Passenger にはバージョンがなく、{version} ではない</target>
+        <note>Why an update was not installed on Linux: its archive's Passenger names no version; {version} is the release's.</note>
+      </trans-unit>
+      <trans-unit id="NoSumRead">
+        <source>no SHA-256 of {archive} was read from the release's {sums}</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {sums} から {archive} の SHA-256 を読み込めなかった</target>
+        <note>Why an update was not installed for everyone on Linux: the release's checksums file ({sums}) gave none for its archive ({archive}).</note>
+      </trans-unit>
+      <trans-unit id="NoPasswordGiven">
+        <source>no administrator's password was given to pkexec. To install it, run {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">pkexec に管理者のパスワードが入力されなかった。インストールするには {command} を実行してください</target>
+        <note>Why an update was not installed for everyone on Linux: nobody gave pkexec an administrator's password; {command} installs it by hand.</note>
+      </trans-unit>
+      <trans-unit id="PkexecFailed">
+        <source>pkexec could not ask for an administrator's password ({said}). To install it, run {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">pkexec は管理者のパスワードを確認できなかった ({said})。インストールするには {command} を実行してください</target>
+        <note>Why an update was not installed for everyone on Linux: pkexec could not ask for an administrator's password ({said}, what it said); {command} installs it by hand.</note>
+      </trans-unit>
+      <trans-unit id="InstallScriptFailed">
+        <source>install.sh failed ({said}). To install it, run {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">install.sh が失敗した ({said})。インストールするには {command} を実行してください</target>
+        <note>Why an update was not installed for everyone on Linux: its install.sh failed ({said}, what it said); {command} installs it by hand.</note>
+      </trans-unit>
+      <trans-unit id="FeedOffersOther">
+        <source>the release's {feed} offers {offered}, not {version} as its tag says</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {feed} はタグが示す {version} ではなく {offered} を提供している</target>
+        <note>Why an update was not installed on Windows: the release's update feed ({feed}) offers another version ({offered}) than its tag's ({version}).</note>
+      </trans-unit>
+      <trans-unit id="FeedNoMatch">
+        <source>{file} does not match the size and SHA-256 the release's {feed} gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はリリースの {feed} が示すサイズと SHA-256 に一致しない</target>
+        <note>Why an update was not installed on Windows: its package ({file}) is not what the release's update feed ({feed}) says.</note>
+      </trans-unit>
+      <trans-unit id="NotUpdateFeed">
+        <source>the release's {feed} is not an update feed</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {feed} は更新フィードではない</target>
+        <note>Why an update was not installed on Windows: the release's update feed ({feed}) does not read as one.</note>
+      </trans-unit>
+      <trans-unit id="FeedNoSum">
+        <source>the release's {feed} gives no SHA-256 for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {feed} には {file} の SHA-256 がない</target>
+        <note>Why an update was not installed on Windows: the release's update feed ({feed}) gives no checksum for its package ({file}).</note>
+      </trans-unit>
+      <trans-unit id="FeedNamesMissing">
+        <source>the release's {feed} names {file}, which the release does not carry</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの {feed} はリリースに含まれていない {file} を指定している</target>
+        <note>Why an update was not installed on Windows: the release's update feed ({feed}) names a package ({file}) the release lacks.</note>
+      </trans-unit>
+      <trans-unit id="NoReleases">
+        <source>{address} has no releases (404 Not Found)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} にリリースはありません (404 Not Found)</target>
+        <note>The list of Passenger's releases is not there; {address} is where it was asked for.</note>
+      </trans-unit>
+      <trans-unit id="ListOfReleases">
+        <source>The list of releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">リリースの一覧</target>
+        <note>What was asked for when a check for updates could not read it: the list of Passenger's releases, as said in why (The list of releases is more than 4 MB).</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerGiven">
+        <source>it gave no answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">応答がなかった</target>
+        <note>Why a check for updates failed: the place asked gave no answer.</note>
+      </trans-unit>
+      <trans-unit id="NotReleases">
+        <source>its answer is not a list of releases ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">応答はリリースの一覧ではない ({why})</target>
+        <note>Why a check for updates failed: what came back is not a list of releases; {why} is why it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerIn">
+        <source>no answer in {while}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{while}以内に応答がない</target>
+        <note>Why a check for updates failed: no answer came within {while}.</note>
+      </trans-unit>
+      <trans-unit id="WindowClosedFirst">
+        <source>the window closed before it answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">応答する前にウィンドウが閉じた</target>
+        <note>Why a check for updates failed: the window closed before the answer came.</note>
+      </trans-unit>
+      <trans-unit id="Downloading">
+        <source>Downloading {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} をダウンロードしています</target>
+        <note>A stage while a file Passenger's release carries is downloaded; {what} names it (Passenger's 32-bit debugger, DuckDB's engine for osx-arm64).</note>
+      </trans-unit>
+      <trans-unit id="DownloadingPercent">
+        <source>Downloading {what}: {percent, number}%</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} をダウンロードしています: {percent, number}%</target>
+        <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="Unpacking">
+        <source>Unpacking {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を展開しています</target>
+        <note>A stage once a file Passenger's release carries is downloaded; {what} names it.</note>
+      </trans-unit>
+      <trans-unit id="AssetNotListed">
+        <source>{what} could not be downloaded: the {tag} release's SHA256SUMS lists no {asset}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} をダウンロードできませんでした: {tag} リリースの SHA256SUMS に {asset} がありません</target>
+        <note>Why a file Passenger's release carries ({what}) could not be had: the release's checksums name no file {asset}; {tag} is the release (v0.5.0).</note>
+      </trans-unit>
+      <trans-unit id="AssetNoMatch">
+        <source>{what} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tag} リリースからダウンロードした {what} は SHA256SUMS と一致しなかったため、何も使っていません</target>
+        <note>Why a file Passenger's release carries ({what}) was refused: its checksum is not the release's; {tag} is the release (v0.5.0).</note>
+      </trans-unit>
+      <trans-unit id="AssetHoldsNo">
+        <source>{what} could not be unpacked: {asset} of {tag} holds no {marker}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を展開できませんでした: {tag} の {asset} に {marker} がありません</target>
+        <note>Why a file Passenger's release carries ({what}) was refused: the archive {asset} of release {tag} lacks the file {marker} it should hold.</note>
+      </trans-unit>
+      <trans-unit id="AssetNotDownloaded">
+        <source>{what} could not be downloaded ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} をダウンロードできませんでした ({why})</target>
+        <note>Why a file Passenger's release carries ({what}) could not be had: the download failed; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="AssetNotUnpacked">
+        <source>{what} could not be unpacked: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を展開できませんでした: {why}</target>
+        <note>Why a file Passenger's release carries ({what}) could not be had: it did not unpack; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="UpToDate">
+        <source>Passenger is up to date</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は最新です</target>
+        <note>Check for Updates found nothing newer than the version running.</note>
+      </trans-unit>
+      <trans-unit id="Checking">
+        <source>Checking for updates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新を確認しています…</target>
+        <note>Check for Updates' stage, and the status bar meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="ReadyRestart">
+        <source>Passenger {version} is ready: restart to update</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} の準備ができました: 再起動して更新してください</target>
+        <note>Check for Updates found a release already downloaded and checked; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="AvailableDownloading">
+        <source>Passenger {version} is available, and downloading</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} が利用可能で、ダウンロード中です</target>
+        <note>Check for Updates found a newer release, which it downloads; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="SecurityDownloading">
+        <source>{security}, and downloading</source>
+        <target state="translated" state-qualifier="leveraged-mt">{security}。ダウンロード中です</target>
+        <note>Check for Updates found a security update, which it downloads; {security} says it is one (Passenger 1.2.3 is a security update: what it fixes).</note>
+      </trans-unit>
+      <trans-unit id="SecurityInstallSoon">
+        <source>{security}. Install it soon</source>
+        <target state="translated" state-qualifier="leveraged-mt">{security}。早めにインストールしてください</target>
+        <note>The status bar on a security update out; {security} says it is one (Passenger 1.2.3 is a security update: what it fixes).</note>
+      </trans-unit>
+      <trans-unit id="OpenItsReleasePage">
+        <source>open its release page</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのリリース ページを開く</target>
+        <note>Where a click on the status bar's words about a security update goes: the release's page.</note>
+      </trans-unit>
+      <trans-unit id="Available">
+        <source>Passenger {version} is available</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} が利用可能です</target>
+        <note>Check for Updates found a newer release; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotCheck">
+        <source>Could not check for updates: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新を確認できませんでした: {why}</target>
+        <note>Check for Updates could not ask for the latest release; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="SecurityChecked">
+        <source>{security}, downloaded and checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{security}。ダウンロードして確認しました</target>
+        <note>The status bar once a security update is downloaded and checked; {security} says it is one.</note>
+      </trans-unit>
+      <trans-unit id="RestartIntoItNow">
+        <source>restart into it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">今すぐ再起動して適用する</target>
+        <note>Where a click on the status bar's words about a security update ready goes: Restart to Update.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedTo">
+        <source>Passenger was updated to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は {version} に更新されました</target>
+        <note>The status bar at the start after an update was installed; {version} is the version now running.</note>
+      </trans-unit>
+      <trans-unit id="DidNotInstallSeeLog">
+        <source>Passenger {version} did not install: the log says why ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はインストールされませんでした: 理由はログにあります ({place})</target>
+        <note>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why; {place} is where the action that shows the log is in the menus (Help | Show Log in Finder).</note>
+      </trans-unit>
+      <trans-unit id="DidNotInstall">
+        <source>Passenger {version} did not install: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はインストールされませんでした: {why}</target>
+        <note>The status bar at the start after an update that was to install did not; {version} is its version, {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="SecurityUpdate">
+        <source>Passenger {version} is a security update</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はセキュリティ更新です</target>
+        <note>Words on a security update: {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="SecurityUpdateFixes">
+        <source>Passenger {version} is a security update: {fixes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はセキュリティ更新です: {fixes}</target>
+        <note>Words on a security update: {version} is its version, {fixes} what its release notes say it fixes, as written.</note>
+      </trans-unit>
+      <trans-unit id="InstallAsSoonAsYouCan">
+        <source>Install it as soon as you can.</source>
+        <target state="translated" state-qualifier="leveraged-mt">できるだけ早くインストールしてください。</target>
+        <note>A line of a security update's tip, below what it fixes.</note>
+      </trans-unit>
+      <trans-unit id="DownloadAsset">
+        <source>Download {asset}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{asset} をダウンロード</target>
+        <note>A line of an update's tip: a click downloads the release's package {asset}.</note>
+      </trans-unit>
+      <trans-unit id="OpenReleasePageOf">
+        <source>Open the release page of {tag}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tag} のリリース ページを開く</target>
+        <note>A line of an update's tip: a click opens the page of release {tag} (v1.2.3).</note>
+      </trans-unit>
+      <trans-unit id="SecurityAvailableNotice">
+        <source>Security update: Passenger {version} available</source>
+        <target state="translated" state-qualifier="leveraged-mt">セキュリティ更新: Passenger {version} が利用可能</target>
+        <note>The update notice on the toolbar: a security update is out; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="AvailableNotice">
+        <source>Passenger {version} available</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} が利用可能</target>
+        <note>The update notice on the toolbar: a newer release is out; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingRelease">
+        <source>Downloading Passenger {version}: {percent, number}%</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をダウンロードしています: {percent, number}%</target>
+        <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSecurity">
+        <source>Downloading security update Passenger {version}: {percent, number}%</source>
+        <target state="translated" state-qualifier="leveraged-mt">セキュリティ更新 Passenger {version} をダウンロードしています: {percent, number}%</target>
+        <note>The update notice while a security update downloads; {version} is its version, {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="CheckingRelease">
+        <source>Checking Passenger {version}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} を確認しています…</target>
+        <note>The update notice while a release downloaded is checked; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="CheckingSecurity">
+        <source>Checking security update Passenger {version}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">セキュリティ更新 Passenger {version} を確認しています…</target>
+        <note>The update notice while a security update downloaded is checked; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="RestartOnceReady">
+        <source>Restart into it once it is ready.</source>
+        <target state="translated" state-qualifier="leveraged-mt">準備ができたら再起動して適用してください。</target>
+        <note>A line of a security update's tip while it downloads.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingFromGitHub">
+        <source>Passenger {version} is downloading from GitHub, to be checked and installed when Passenger restarts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} を GitHub からダウンロードしています。Passenger の再起動時に確認してインストールします。</target>
+        <note>A line of the update notice's tip while a release downloads; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="ClickToOpenPage">
+        <source>Click to open its release page.</source>
+        <target state="translated" state-qualifier="leveraged-mt">クリックするとそのリリース ページを開きます。</target>
+        <note>The last line of the update notice's tip while a release downloads.</note>
+      </trans-unit>
+      <trans-unit id="RestartToInstallSecurity">
+        <source>Restart to install security update Passenger {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">再起動してセキュリティ更新 Passenger {version} をインストール</target>
+        <note>The update notice once a security update is ready; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="RestartToUpdateTo">
+        <source>Restart to update to Passenger {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">再起動して Passenger {version} に更新</target>
+        <note>The update notice once a release is ready; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="RestartNowRatherThanLater">
+        <source>Restart into it now rather than later.</source>
+        <target state="translated" state-qualifier="leveraged-mt">後でではなく、今すぐ再起動して適用してください。</target>
+        <note>A line of a security update's tip once it is ready.</note>
+      </trans-unit>
+      <trans-unit id="ReadyInstallsAsItCloses">
+        <source>Passenger {version} is downloaded and checked. Click to restart into it;
+otherwise it installs when Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をダウンロードして確認しました。クリックすると再起動して適用します。
+それ以外の場合は、Passenger を閉じるときにインストールします。</target>
+        <note>The update notice's tip once a release is ready and closing Passenger installs it; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="ReadyAsks">
+        <source>Passenger {version} is downloaded and checked. Click to restart into it.
+{asks}, and only Restart to Update installs it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をダウンロードして確認しました。クリックすると再起動して適用します。
+{asks}。インストールするのは [再起動して更新] のみです。</target>
+        <note>The update notice's tip once a release is ready that only Restart to Update installs; {version} is its version, {asks} what installing it asks (Installing it in /opt/passenger asks for an administrator's password).</note>
+      </trans-unit>
+      <trans-unit id="RelaysEndedWindows">
+        <source>Installing it ends {count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}: each agent reconnects to go on (/mcp in Claude Code).</source>
+        <target state="translated" state-qualifier="leveraged-mt">インストールすると、{folders} 上の Passenger への{count, plural, other {エージェントの接続 # 件}}が終了します: 続行するには各エージェントが再接続します (Claude Code では /mcp)。</target>
+        <note>A line of the update notice's tip on Windows: installing ends the agents' connections; {count} is how many, {folders} the folders they work on, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="RelaysGoOn">
+        <source>{count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}, {count, plural, one {goes} other {go}} on into the new version.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folders} 上の Passenger への{count, plural, other {エージェントの接続 # 件}}は、新しいバージョンにそのまま引き継がれます。</target>
+        <note>A line of the update notice's tip: the agents' connections carry on into the new version; {count} is how many, {folders} the folders they work on, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="SecurityReadyToInstall">
+        <source>Security update: Passenger {version} ready to install</source>
+        <target state="translated" state-qualifier="leveraged-mt">セキュリティ更新: Passenger {version} のインストールの準備ができました</target>
+        <note>The update notice once a security update is downloaded that the person installs by a command; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="ReadyToInstall">
+        <source>Passenger {version} ready to install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} のインストールの準備ができました</target>
+        <note>The update notice once a release is downloaded that the person installs by a command; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="ByHandTip">
+        <source>Passenger {version} is downloaded and checked, but this user cannot write {folder}, where it is installed for everyone.
+To install it, run this in a terminal, then start Passenger again:
+{command}
+Click to copy the command.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をダウンロードして確認しましたが、すべてのユーザー向けにインストールされている {folder} にこのユーザーは書き込めません。
+インストールするには、ターミナルでこれを実行してから Passenger を再起動してください:
+{command}
+クリックするとコマンドをコピーします。</target>
+        <note>The update notice's tip once a release is downloaded that the person installs by a command; {version} is its version, {folder} where Passenger is installed, {command} the command.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForPrograms">
+        <source>Passenger {version} waits for {count, plural, one {# program} other {# programs}} to close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} は{count, plural, other {プログラム # 個}}が閉じるのを待っています</target>
+        <note>The update notice while other programs running from the install hold it back; {version} is the release's version, {count} how many programs.</note>
+      </trans-unit>
+      <trans-unit id="CannotInstallWhile">
+        <source>Passenger {version} cannot be installed while {count, plural, one {this runs} other {these run}} from {folder}:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} から{count, plural, other {次のものが実行されている}}間は、Passenger {version} をインストールできません:</target>
+        <note>The first line of the update notice's tip while programs hold the install back; the programs are listed below it; {folder} is where Passenger is installed.</note>
+      </trans-unit>
+      <trans-unit id="BlockingProgram">
+        <source>• {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">• {program}</target>
+        <note>A line of the update notice's tip: a program holding the install back (process 123: its command line).</note>
+      </trans-unit>
+      <trans-unit id="QuitThenRestart">
+        <source>Quit {count, plural, one {it} other {each}} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {それぞれを終了し}} (エージェント専用の Passenger (--mcp) はそのエージェントのセッションとともに終了します)、ここをクリックして再起動して更新してください。</target>
+        <note>The last line of the update notice's tip while programs hold the install back; {count} is how many.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledNotice">
+        <source>Passenger {version} not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} はインストールされませんでした</target>
+        <note>The update notice once a downloaded release was refused; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="CopiedCommand">
+        <source>Copied the command that installs Passenger {version}: paste it into a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} をインストールするコマンドをコピーしました: ターミナルに貼り付けてください</target>
+        <note>The status bar once the update notice's click copied the command that installs a release; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="WhatsNewIn">
+        <source>What's New in {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} の新機能</target>
+        <note>The tab of a version's release notes; {version} is the version (0.5.0).</note>
+      </trans-unit>
+      <trans-unit id="WhatsNewInPassenger">
+        <source>What's New in Passenger {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} の新機能</target>
+        <note>The heading a version's release notes are shown under; {version} is the version (0.5.0).</note>
+      </trans-unit>
+      <trans-unit id="BundleNotOpened">
+        <source>macOS could not open {bundle}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS は {bundle} を開けませんでした: {why}</target>
+        <note>Why an update could not be applied, a sentence said where the update failed: the app in its disk image did not open. {bundle} the app's path; {why} what macOS said, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="UpdateExeMissing">
+        <source>Update.exe, which applies updates, is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新を適用する Update.exe がありません</target>
+        <note>Why an update could not be applied, a sentence said where the update failed. Update.exe is a program's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

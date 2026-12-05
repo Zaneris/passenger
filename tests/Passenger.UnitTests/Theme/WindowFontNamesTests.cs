@@ -6,8 +6,9 @@ namespace Passenger.UnitTests.Theme;
 /// <summary>The window's typeface a setting names: the carried Inter where it names none or Inter, the system's own UI
 /// font by system-ui (macOS's hidden San Francisco where it draws, else the platform's default family), an installed
 /// family spelt as installed, and a name nothing has as missing; Settings lists the installed ones a person may choose.
-/// What adds a font for a language no installed font draws (Chinese, Hindi, Punjabi: Passenger carries no font for a
-/// script) is the command installing one on the distribution and release os-release names, else the family to look for.</summary>
+/// What adds a font for a language no installed font draws (Chinese, Japanese, Hindi, Punjabi: Passenger carries no font
+/// for a script) is the command installing one on the distribution and release os-release names, else the family to look
+/// for.</summary>
 public class WindowFontNamesTests
 {
     private static readonly string[] Installed = ["Segoe UI", "Arial", "JetBrains Mono", ".AppleSystemUIFont", "Noto Sans"];
@@ -34,6 +35,8 @@ public class WindowFontNamesTests
             ("zh-Hans", "ID=\"centos\"\nID_LIKE=\"rhel fedora\"\nVERSION_ID=\"10\"\n", "sudo dnf install google-noto-sans-cjk-fonts", "Noto Sans CJK"),
             ("zh-Hans", "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n", "sudo zypper install noto-sans-sc-fonts", "Noto Sans CJK"),
             ("zh-Hans", null, null, "Noto Sans CJK"),
+            ("ja", "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n", "sudo apt install fonts-noto-cjk", "Noto Sans CJK"),
+            ("ja", "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n", "sudo zypper install noto-sans-jp-fonts", "Noto Sans CJK"),
             ("hi", "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n", "sudo apt install fonts-noto-core", "Noto Sans Devanagari"),
             ("hi", "ID=arch\n", "sudo pacman -S noto-fonts", "Noto Sans Devanagari"),
             ("hi", "ID=\"opensuse-leap\"\nID_LIKE=\"suse opensuse\"\n", "sudo zypper install noto-sans-devanagari-fonts", "Noto Sans Devanagari"),

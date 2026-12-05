@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Linux の Passenger: 無料の C# と .NET の IDE をインストール</title>
+    <meta name="description" content="C# と .NET の IDE、Passenger を Linux にインストールする方法: 必要なもの、そしてダウンロード、インストール、更新、アンインストール。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/linux"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/linux"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/linux"/>
+    <meta property="og:title" content="Linux の Passenger: 無料の C# と .NET の IDE をインストール"/>
+    <meta property="og:description" content="C# と .NET の IDE、Passenger を Linux にインストールする方法: 必要なもの、そしてダウンロード、インストール、更新、アンインストール。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Linux の Passenger: 無料の C# と .NET の IDE をインストール"/>
+    <meta name="twitter:description" content="C# と .NET の IDE、Passenger を Linux にインストールする方法: 必要なもの、そしてダウンロード、インストール、更新、アンインストール。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="/ja/containers">コンテナー</a>
+            <a class="wide" href="/ja/agents">エージェント</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/linux" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/linux" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/linux" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/linux" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/linux" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/linux" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/linux" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/linux" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/linux" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+<main class="wrap page" id="main">
+    <h1>Linux の Passenger</h1>
+    <p>Passenger の Linux ビルドは Windows と macOS のものと同じコードから作られ、各 CI の実行で Ubuntu 上でテストされ、その後アーカイブをインストールし、それでプログラムをデバッグして、アンインストールします。まだ使う人は少ないため、何か問題があれば<a href="https://github.com/Zaneris/passenger/issues">報告</a>してください。</p>
+    <p class="status" id="linux-status"></p>
+
+    <h2>1. 必要なもの</h2>
+    <p>デスクトップのある 64 ビットの Intel または Arm のマシンと、次のもの:</p>
+    <ul>
+        <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)</strong>。<a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft の Linux パッケージまたはインストール スクリプト</a>から入手し、<code>dotnet</code> を PATH に入れてください (または <code>DOTNET_ROOT</code> でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足を示し、同意すれば 1 ステップでインストールします。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</li>
+        <li><strong>Git</strong>、X11 と fontconfig のライブラリ、フォント。ほとんどのデスクトップには既にあります。Passenger は独自の書体 (ウィンドウには Inter、コードには JetBrains Mono) を同梱し、それにない文字 (ほかの文字体系、多くの記号、絵文字) は fontconfig が一覧表示するフォントで描画します。Wayland のデスクトップでは、Passenger は XWayland を通じて実行されます。</li>
+        <li><strong>Node.js</strong>、またはそれを使うフォルダーでは <a href="https://bun.sh/">Bun</a>。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には 22.22.2 以降、YAML には 22.15 以降)。ディストリビューションのパッケージは古い場合があります。<a href="https://nodejs.org/en/download">nodejs.org</a> に最新のものがあり、[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</li>
+        <li><strong>WebKitGTK 4.1</strong>。HTML プレビューにのみ必要で、ない場合はプレビューがそう示します。</li>
+        <li><strong>Android アプリには x64 のマシン</strong>。.NET は x64 Linux ではビルドできますが、Arm64 ではできません。Passenger は同意すれば Android SDK と JDK をインストールします。</li>
+    </ul>
+<pre><span class="comment"># Ubuntu, Debian</span>
+sudo apt install git libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core
+
+<span class="comment"># Fedora</span>
+sudo dnf install git libX11 libICE libSM fontconfig dejavu-sans-fonts
+
+<span class="comment"># Arch</span>
+sudo pacman -S git libx11 libice libsm fontconfig ttf-dejavu</pre>
+
+    <h2>2. ダウンロードと展開</h2>
+<pre>arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
+curl -LO \
+    https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-$arch.tar.gz
+tar -xzf Passenger-linux-$arch.tar.gz</pre>
+    <p>これで <code>passenger</code> フォルダーができます。Passenger は自己完結型なので、何もインストールせずにそこからそのまま実行できます (<code>./passenger/passenger</code>)。</p>
+
+    <h2>3. インストール</h2>
+<pre>./passenger/install.sh</pre>
+    <p>ユーザー専用で、root は不要です。Passenger を <code>~/.local/opt/passenger</code> にコピーし、<code>~/.local/bin/passenger-ide</code> をリンクし、<code>.sln</code>、<code>.slnx</code>、<code>.csproj</code> ファイルを開くプログラムの 1 つとして、アイコン付きでアプリケーション メニューに Passenger を追加します。開いたソリューションとフォルダーはデスクトップの最近使ったファイルに加わります。<code>~/.local/bin</code> がまだ PATH にない場合は追加してください:</p>
+<pre>echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile</pre>
+    <p>マシンのすべてのユーザー向けには、<code>sudo ./passenger/install.sh --system</code> で実行します。代わりに <code>/opt/passenger</code>、<code>/usr/local/bin</code>、<code>/usr/share/applications</code> を使います。</p>
+    <p>その後、メニューから、またはシェルからフォルダーやソリューションを開きます:</p>
+<pre>passenger-ide ~/src/MySolution</pre>
+    <p>コマンドは Windows や macOS と同じく <code>passenger-ide</code> なので、Phusion Passenger の <code>passenger</code> とぶつかることはありません。この名前になる前のインストールでは、その <code>passenger</code> リンクが新しい名前に移され、ほかの <code>passenger</code> はそのまま残されます。</p>
+
+    <p>ツール バーは Windows や macOS と同じくウィンドウのタイトル バーで、右端にウィンドウのボタンがあります。ウィンドウ マネージャー自身のタイトル バーを使うには、[設定] の [外観] の [レイアウト] の [メイン メニューをウィンドウ タイトルと統合する] をオフにします。WSL とタイル型ウィンドウ マネージャーでは、ウィンドウ マネージャーのものが残ります。</p>
+
+    <p>Orca を使うと、Passenger はコード エディターとターミナルでキャレットのある行を読み上げます。各システムのスクリーン リーダーで使えるものは<a href="/ja/accessibility">アクセシビリティ</a>にあります。</p>
+
+    <h2>更新</h2>
+    <p><code>install.sh</code> でインストールした Passenger は自身で更新されます。新しいリリースをバックグラウンドでダウンロードし ([ヘルプ] の [更新の確認] ですぐに確認)、リリースの SHA-256 サムで検証し、閉じるときに、または [再起動して更新] ですぐに、設定を保ったまま置き換えます。すべてのユーザー向けにインストールした場合は、デスクトップが確認できるところで管理者のパスワードを求めるか、実行するコマンドを提示します。置き換えられたリリースは、新しいものが開始するまで保持されます。</p>
+    <p>アーカイブを展開した場所から実行している Passenger は、新しいリリースが出たことを知らせ、マシン向けのアーカイブへのリンクを示すだけです: それをその場所に展開するか、インストールしてください。パッケージ マネージャーがインストールしたコピーは、そのパッケージ マネージャーが更新します。</p>
+    <p>Passenger を USB メモリで持ち歩いたり分けて保持したりするには、展開した <code>passenger</code> フォルダーのランチャーの横に <code>data</code> という名前のフォルダーを作ってください。するとそのコピーはポータブルになり、設定、レイアウト、信頼済みフォルダー、履歴をホームではなく <code>data</code> に保持し、メニューや最近使ったファイルに何も追加せず、新しいリリースが出ると知らせますが、自身を置き換えることはありません。</p>
+
+    <h2>Passenger のパッケージ化</h2>
+    <p>Passenger のパッケージ (AUR、<code>.deb</code>、<code>.rpm</code> のパッケージ) は、<code>install.sh</code> を実行する代わりに、アーカイブの <code>passenger</code> フォルダーを任意の場所に、デスクトップ エントリ、アイコン、ファイルの種類とともにインストールします。また、アプリの横に 1 つのファイル <code>app/package-manager</code> を書き込みます: パッケージ マネージャーの名前 (<code>pacman</code>、<code>apt</code>、<code>dnf</code> など) の行と、必要なら Passenger を更新するコマンドの 2 行目。すると Passenger は、システムのパッケージ データベースにコピーの所有者を問い合わせる代わりに、更新をそのマネージャーに任せてそのコマンドを示し、パッケージのファイルを上書きすることはありません。行数が多い、またはテキストではないファイルの場合、Passenger は開始時に理由を示して停止します。コマンドの名前は <code>install.sh</code> と同じく <code>passenger-ide</code> にしてください。</p>
+<pre>printf 'AUR\nyay -Syu passenger-ide-bin\n' > "$pkgdir/opt/passenger-ide/app/package-manager"</pre>
+
+    <h2>アンインストール</h2>
+<pre>~/.local/opt/passenger/install.sh --uninstall
+<span class="comment"># or, if it was installed for everyone</span>
+sudo /opt/passenger/install.sh --uninstall --system</pre>
+    <p>設定とレイアウトは <code>~/.local/share/Passenger</code> に残ります。それらも削除するには、そのフォルダーを削除してください。</p>
+
+    <h2>問題が起きたら</h2>
+    <ul>
+        <li><strong>ウィンドウが開かない:</strong> シェルから <code>passenger-ide</code> を実行して理由を確認し、手順 1 のライブラリを確認してください。<code>install.sh</code> は不足しているものを示します。</li>
+        <li><strong>フォントがインストールされていない、または fontconfig が何も一覧表示しない:</strong> <code>install.sh</code> がそれを示し、Ubuntu、Debian、Fedora、Arch、openSUSE、Alpine でフォントをインストールするコマンドを提示し、インストールされているフォントが一覧に出ない場合は fontconfig のキャッシュを更新します (<code>fc-cache -f</code>)。Passenger も開始時にそれを示し、その間は同梱のフォントで描画します。</li>
+        <li><strong>C# に色は付くが補完やエラーが出ない:</strong> ウィンドウの上のバナーに理由が示されます。最も多いのは、プロジェクトをビルドできる .NET SDK がインストールされていないことです。[.NET SDK のインストール…] でインストールできます。</li>
+        <li><strong>TypeScript などの Web ファイルに色は付くが支援がない:</strong> その上のバナーに理由が示されます。最も多いのは、Node.js が見つからないか、言語サーバーには古すぎることです。</li>
+        <li><strong>アプリケーション メニューから開始すると Passenger が <code>dotnet</code> や <code>git</code> を見つけられない:</strong> Passenger はターミナルと同じくログイン シェルが設定する PATH を使うため、シェルのプロファイル (<code>~/.profile</code>、<code>~/.bashrc</code>、<code>~/.zshrc</code>) でそのフォルダーを PATH に追加するか、そこで <code>DOTNET_ROOT</code> を設定してください。</li>
+        <li><strong>Passenger の外で行った変更が反映されない:</strong> プログラムが共有する inotify の監視が上限に達しています。そうなると Passenger はそれを示し、上限を引き上げるコマンドを提示します。</li>
+        <li><strong>[プロセスにアタッチ] が拒否される:</strong> ほとんどのディストリビューションでは、デバッガーがアタッチできるのは自身の子プロセスだけです。Passenger が開始するプログラムのデバッグはそのまま動作します。開始していないものにアタッチするには、<code>sudo sysctl kernel.yama.ptrace_scope=0</code> で次の再起動まで許可してください。</li>
+        <li><strong>問題を報告するには、</strong>[ヘルプ] の [ファイル マネージャーでログを表示] で <code>~/.local/share/Passenger/logs</code> にある Passenger のログを開きます。そこの <code>passenger.log</code> に問題の内容があります。</li>
+    </ul>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

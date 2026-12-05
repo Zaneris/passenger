@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../InspectorWords.resx">
+    <body>
+      <trans-unit id="Local">
+        <source>Local</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: set on the control itself (in XAML, by code or a binding). Keep it short: it heads the row's source column.</note>
+      </trans-unit>
+      <trans-unit id="Animation">
+        <source>Animation</source>
+        <target state="translated" state-qualifier="leveraged-mt">アニメーション</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: an animation set it.</note>
+      </trans-unit>
+      <trans-unit id="Style">
+        <source>Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル</target>
+        <note>The Live Visual Tree window: a property's value came from a style (its row's source column), or a style's kind (a style among the application's or a control's Styles).</note>
+      </trans-unit>
+      <trans-unit id="Theme">
+        <source>Theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマ</target>
+        <note>The Live Visual Tree window: a property's value came from the control's theme, its default style (its row's source column), or a style's kind (a control theme).</note>
+      </trans-unit>
+      <trans-unit id="Template">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレート</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: the template of the control that made this one set it.</note>
+      </trans-unit>
+      <trans-unit id="Inherited">
+        <source>Inherited</source>
+        <target state="translated" state-qualifier="leveraged-mt">継承</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: it is inherited from an ancestor (as a font size is).</note>
+      </trans-unit>
+      <trans-unit id="Default">
+        <source>Default</source>
+        <target state="translated" state-qualifier="leveraged-mt">既定</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: no one set it; it has its default value.</note>
+      </trans-unit>
+      <trans-unit id="Current">
+        <source>Current</source>
+        <target state="translated" state-qualifier="leveraged-mt">現在</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: the control set it itself (SetCurrentValue, an API's name), over whatever else gave it a value.</note>
+      </trans-unit>
+      <trans-unit id="Direct">
+        <source>Direct</source>
+        <target state="translated" state-qualifier="leveraged-mt">直接</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from: a direct property, a field of the control's that code and bindings set.</note>
+      </trans-unit>
+      <trans-unit id="ThemeStyle">
+        <source>Theme style</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマ スタイル</target>
+        <note>The Live Visual Tree window: a style's kind: a style nested in the control's control theme.</note>
+      </trans-unit>
+      <trans-unit id="TemplatedParentTheme">
+        <source>Templated parent's theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレートの親のテーマ</target>
+        <note>The Live Visual Tree window: a style's kind: a style nested in the control theme of the control whose template made this one.</note>
+      </trans-unit>
+      <trans-unit id="Trigger">
+        <source>Trigger</source>
+        <target state="translated" state-qualifier="leveraged-mt">トリガー</target>
+        <note>The Live Visual Tree window: a style's kind: a WPF trigger of a style (Trigger is WPF's name for it).</note>
+      </trans-unit>
+      <trans-unit id="TemplateTrigger">
+        <source>Template trigger</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレート トリガー</target>
+        <note>The Live Visual Tree window: a style's kind: a WPF trigger of a control template.</note>
+      </trans-unit>
+      <trans-unit id="TheControlItself">
+        <source>the control itself (SetCurrentValue)</source>
+        <target state="translated" state-qualifier="leveraged-mt">コントロール自体 (SetCurrentValue)</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter): the control set the value itself; SetCurrentValue is an API's name, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="ItsLocalValue">
+        <source>its local value</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル値</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter): the value set on the control itself.</note>
+      </trans-unit>
+      <trans-unit id="AnAnimation">
+        <source>an animation</source>
+        <target state="translated" state-qualifier="leveraged-mt">アニメーション</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter).</note>
+      </trans-unit>
+      <trans-unit id="AStyle">
+        <source>a style</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter).</note>
+      </trans-unit>
+      <trans-unit id="ItsDefaultStyle">
+        <source>its default style</source>
+        <target state="translated" state-qualifier="leveraged-mt">既定のスタイル</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter): the control's theme.</note>
+      </trans-unit>
+      <trans-unit id="ItsTemplate">
+        <source>its template</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレート</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter): the template that made the control.</note>
+      </trans-unit>
+      <trans-unit id="AValueItInherits">
+        <source>a value it inherits</source>
+        <target state="translated" state-qualifier="leveraged-mt">継承した値</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter).</note>
+      </trans-unit>
+      <trans-unit id="AValue">
+        <source>a value</source>
+        <target state="translated" state-qualifier="leveraged-mt">値</target>
+        <note>The Live Visual Tree window: what gave a property its value, said inside a longer sentence (a value inherited from an ancestor, what overrides a style's setter): something else.</note>
+      </trans-unit>
+      <trans-unit id="SetItself">
+        <source>Set by the control itself (SetCurrentValue)</source>
+        <target state="translated" state-qualifier="leveraged-mt">コントロール自体が設定 (SetCurrentValue)</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the control set it itself; SetCurrentValue is an API's name, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="InheritedFrom">
+        <source>From {ancestor} ({giver})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ancestor} から ({giver})</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: an inherited value's ancestor ({ancestor}, a control as written, Grid#Main) and what gave it its value there ({giver}: its local value, a style…).</note>
+      </trans-unit>
+      <trans-unit id="TemplateOf">
+        <source>{element}'s template</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} のテンプレート</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the template of {element} (a control as written, Button#Save) set it.</note>
+      </trans-unit>
+      <trans-unit id="BindingIn">
+        <source>{binding} in {made}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{made} の {binding}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: {binding} the binding as its XAML writes it, {made} the template it is written in (Button#Save's template).</note>
+      </trans-unit>
+      <trans-unit id="StyleFrom">
+        <source>{selector} ({origin})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{selector} ({origin})</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the style that set it, {selector} its selector as written, {origin} where the style comes from (a file, its Theme, resources).</note>
+      </trans-unit>
+      <trans-unit id="Coerced">
+        <source>coerced</source>
+        <target state="translated" state-qualifier="leveraged-mt">強制</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: WPF coerced the value (changed it to fit, as a slider's value to its range).</note>
+      </trans-unit>
+      <trans-unit id="Beside">
+        <source>{first}, {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}、{then}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: two things said of where a value came from, one after the other ({first} what gave it, {then} its binding or that it was coerced).</note>
+      </trans-unit>
+      <trans-unit id="ItsStyle">
+        <source>its Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Style</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the WPF element's Style (WPF's property, as written) set it.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfItsStyle">
+        <source>a trigger of its Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Style のトリガー</target>
+        <note>The Live Visual Tree window: a trigger of the WPF element's Style (WPF's property, as written): what set a value, or what overrides a style's setter.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitStyleFor">
+        <source>the implicit Style for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} の暗黙の Style</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the Style WPF finds for the element's type ({type}, as written) set it.</note>
+      </trans-unit>
+      <trans-unit id="DefaultStyleOf">
+        <source>{type}'s default style (the theme)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} の既定のスタイル (テーマ)</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the default style of the element's type ({type}, as written), which its theme gives, set it.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfDefaultStyleOf">
+        <source>a trigger of {type}'s default style (the theme)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} の既定のスタイル (テーマ) のトリガー</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the default style of {type} (as written), which its theme gives, set it.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfItsTemplate">
+        <source>a trigger of its template</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのテンプレートのトリガー</target>
+        <note>The Live Visual Tree window: a trigger of the WPF control's template: what set a value, or what overrides a style's setter.</note>
+      </trans-unit>
+      <trans-unit id="ItsParentsTemplate">
+        <source>its parent's template</source>
+        <target state="translated" state-qualifier="leveraged-mt">親のテンプレート</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: the template of the control that made it set it.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfItsParentsTemplate">
+        <source>a trigger of its parent's template</source>
+        <target state="translated" state-qualifier="leveraged-mt">親のテンプレートのトリガー</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the template of the control that made it set it.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfTemplateOf">
+        <source>a trigger of {element}'s template</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} のテンプレートのトリガー</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the template of {element} (a control as written, Button#Save) set it.</note>
+      </trans-unit>
+      <trans-unit id="ConditionOfItsStyle">
+        <source>{condition} of its Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Style の {condition}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a WPF trigger of the element's Style set it, {condition} the trigger as its XAML reads (Trigger IsMouseOver=True).</note>
+      </trans-unit>
+      <trans-unit id="ConditionOfDefaultStyleOf">
+        <source>{condition} of {type}'s default style (the theme)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} の既定のスタイル (テーマ) の {condition}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the default style of {type} (as written) set it, {condition} the trigger as its XAML reads (Trigger IsMouseOver=True).</note>
+      </trans-unit>
+      <trans-unit id="ConditionOfItsTemplate">
+        <source>{condition} of its template</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのテンプレートの {condition}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the control's template set it, {condition} the trigger as its XAML reads (Trigger IsMouseOver=True).</note>
+      </trans-unit>
+      <trans-unit id="ConditionOfTemplateOf">
+        <source>{condition} of {element}'s template</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} のテンプレートの {condition}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a trigger of the template of {element} (a control as written) set it, {condition} the trigger as its XAML reads (Trigger IsMouseOver=True).</note>
+      </trans-unit>
+      <trans-unit id="VisualStateFor">
+        <source>Visual state {key} for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} の表示状態 {key}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a WinUI visual state set it, {key} the state's name and {type} the control's type, as written.</note>
+      </trans-unit>
+      <trans-unit id="StyleKeyFor">
+        <source>Style {key} for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} のスタイル {key}</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a WinUI style set it, {key} the style's key and {type} the type it is for, as written.</note>
+      </trans-unit>
+      <trans-unit id="StyleFor">
+        <source>Style for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} のスタイル</target>
+        <note>The Live Visual Tree window: a property's row, where its value came from, in more words: a WinUI style for {type} (as written) set it.</note>
+      </trans-unit>
+      <trans-unit id="TemplateUnrecorded">
+        <source>Made by {type}'s template, which was compiled without source information (a theme's, or a Release build's)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} のテンプレートが作成しましたが、そのテンプレートはソース情報なしでコンパイルされています (テーマのもの、または Release ビルドのもの)</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: an Avalonia control a template of {type} (as written) made, compiled without the XAML's places.</note>
+      </trans-unit>
+      <trans-unit id="CodeOrUnrecorded">
+        <source>Made in code, or by XAML compiled without source information (a Release build, or AvaloniaXamlCreateSourceInfo off)</source>
+        <target state="translated" state-qualifier="leveraged-mt">コード内、またはソース情報なしでコンパイルされた XAML で作成されました (Release ビルド、または AvaloniaXamlCreateSourceInfo がオフ)</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: an Avalonia control; AvaloniaXamlCreateSourceInfo is a build property's name, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="TemplateWithoutLines">
+        <source>Made by {type}'s template, which was compiled without line information (a theme's, or a Release build's)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} のテンプレートが作成しましたが、そのテンプレートは行情報なしでコンパイルされています (テーマのもの、または Release ビルドのもの)</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a WPF element a template of {type} (as written) made, compiled without the XAML's lines.</note>
+      </trans-unit>
+      <trans-unit id="CodeOrWithoutLines">
+        <source>Made in code, or by XAML compiled without line information (a Release build, or XamlDebuggingInformation off)</source>
+        <target state="translated" state-qualifier="leveraged-mt">コード内、または行情報なしでコンパイルされた XAML で作成されました (Release ビルド、または XamlDebuggingInformation がオフ)</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a WPF element; XamlDebuggingInformation is a build property's name, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="MauiRecordedNone">
+        <source>MAUI recorded no place in the app's XAML for it: its Debug build records one for each element its XAML makes</source>
+        <target state="translated" state-qualifier="leveraged-mt">MAUI はアプリの XAML 内の位置を記録していません: Debug ビルドでは XAML が作成する各要素の位置を記録します</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a .NET MAUI element.</note>
+      </trans-unit>
+      <trans-unit id="MadeByWinUIsTheme">
+        <source>WinUI's theme made it, in a control's template</source>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI のテーマがコントロールのテンプレート内で作成しました</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a WinUI element.</note>
+      </trans-unit>
+      <trans-unit id="NoXamlRecorded">
+        <source>The app's build recorded no XAML for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">アプリのビルドはこれの XAML を記録していません</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a WinUI element.</note>
+      </trans-unit>
+      <trans-unit id="NoDesignerCodeNames">
+        <source>Made in code: no designer code names it</source>
+        <target state="translated" state-qualifier="leveraged-mt">コード内で作成されました: デザイナー コードには名前がありません</target>
+        <note>The Live Visual Tree window: why the control chosen has no place in the app's XAML (or designer code) to go to: a Windows Forms control or item.</note>
+      </trans-unit>
+      <trans-unit id="ItsThemeIn">
+        <source>its Theme, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Theme、{file}</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: the control's own Theme (Avalonia's property, as written), written in {file} (a file's name).</note>
+      </trans-unit>
+      <trans-unit id="ItsTheme">
+        <source>its Theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Theme</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: the control's own Theme (Avalonia's property, as written).</note>
+      </trans-unit>
+      <trans-unit id="FromResources">
+        <source>resources</source>
+        <target state="translated" state-qualifier="leveraged-mt">リソース</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a control theme found among the app's resources.</note>
+      </trans-unit>
+      <trans-unit id="BasedOnBy">
+        <source>BasedOn by {selector}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{selector} による BasedOn</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF style another style ({selector}, as written) is BasedOn (WPF's property, as written).</note>
+      </trans-unit>
+      <trans-unit id="SetOnIt">
+        <source>Set on it</source>
+        <target state="translated" state-qualifier="leveraged-mt">それに設定</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF style set on the element itself.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitFor">
+        <source>Implicit, for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">暗黙、{type} 用</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: the WPF style WPF finds for the element's type ({type}, as written).</note>
+      </trans-unit>
+      <trans-unit id="OfItsStyle">
+        <source>Of its Style {selector}</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Style {selector} の</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF trigger of the element's Style, {selector} that style as written.</note>
+      </trans-unit>
+      <trans-unit id="OfItsTemplate">
+        <source>Of its template</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのテンプレートの</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF trigger of the control's template.</note>
+      </trans-unit>
+      <trans-unit id="OfTemplateSetting">
+        <source>Of {element}'s template, setting #{name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} のテンプレートの、#{name} を設定</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF trigger of the template of {element} (a control as written) that sets the part named {name} (as written).</note>
+      </trans-unit>
+      <trans-unit id="ThemesDefaultStyle">
+        <source>The theme's default style</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマの既定のスタイル</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF element's default style, which the theme gives.</note>
+      </trans-unit>
+      <trans-unit id="OfThemesDefaultStyle">
+        <source>Of the theme's default style</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマの既定のスタイルの</target>
+        <note>The Live Visual Tree window: where a style comes from, beside its kind: a WPF trigger of the element's default style, which the theme gives.</note>
+      </trans-unit>
+      <trans-unit id="NotAppliedWhenStyled">
+        <source>Avalonia did not apply it when it styled this control (the style, its name or its place came after)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia はこのコントロールにスタイルを適用したときにこれを適用しませんでした (スタイル、その名前、またはその位置が後から来ました)</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:".</note>
+      </trans-unit>
+      <trans-unit id="SelectorNoMatchNow">
+        <source>its selector does not match now</source>
+        <target state="translated" state-qualifier="leveraged-mt">セレクターが現在一致しない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:".</note>
+      </trans-unit>
+      <trans-unit id="StylesItsHostAlone">
+        <source>it styles its host alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ホストのみをスタイル設定する</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a style with no selector styles only the control whose Styles hold it.</note>
+      </trans-unit>
+      <trans-unit id="It">
+        <source>it</source>
+        <target state="translated" state-qualifier="leveraged-mt">これ</target>
+        <note>The Live Visual Tree window: the control itself, as the reasons a style does not apply name it (it is a Button, not a TextBox).</note>
+      </trans-unit>
+      <trans-unit id="Its">
+        <source>its</source>
+        <target state="translated" state-qualifier="leveraged-mt">これの</target>
+        <note>The Live Visual Tree window: whose a property or classes are, the control's own, as the reasons a style does not apply say it (its Name is Save, not Cancel).</note>
+      </trans-unit>
+      <trans-unit id="ItsTemplatedParent">
+        <source>its templated parent {element}</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレートの親 {element}</target>
+        <note>The Live Visual Tree window: the control whose template made the one chosen, as the reasons a style does not apply name it; {element} that control as written (Button#Save).</note>
+      </trans-unit>
+      <trans-unit id="ItsTemplatedParents">
+        <source>its templated parent {element}'s</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレートの親 {element} の</target>
+        <note>The Live Visual Tree window: whose a property or classes are: the control whose template made the one chosen, as the reasons a style does not apply say it; {element} that control as written (Button#Save).</note>
+      </trans-unit>
+      <trans-unit id="ItsLogicalParent">
+        <source>its logical parent {element}</source>
+        <target state="translated" state-qualifier="leveraged-mt">論理的な親 {element}</target>
+        <note>The Live Visual Tree window: the control holding the one chosen, as the reasons a style does not apply name it; {element} that control as written (StackPanel#Buttons).</note>
+      </trans-unit>
+      <trans-unit id="ItsLogicalParents">
+        <source>its logical parent {element}'s</source>
+        <target state="translated" state-qualifier="leveraged-mt">論理的な親 {element} の</target>
+        <note>The Live Visual Tree window: whose a property or classes are: the control holding the one chosen, as the reasons a style does not apply say it; {element} that control as written (StackPanel#Buttons).</note>
+      </trans-unit>
+      <trans-unit id="NotInATemplate">
+        <source>{who} is not part of a control's template (`/template/`)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} はコントロールのテンプレート (`/template/`) の一部ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. /template/ is selector syntax, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="NoLogicalParent">
+        <source>{who} has no logical parent to match `{selector}`</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} には `{selector}` に一致する論理的な親がない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {selector} the selector's part, as written.</note>
+      </trans-unit>
+      <trans-unit id="NoAncestorMatches">
+        <source>no logical ancestor of {who} matches `{selector}`</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} の論理的な祖先で `{selector}` に一致するものはない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {selector} the selector's part, as written.</note>
+      </trans-unit>
+      <trans-unit id="NotThemesType">
+        <source>{who} is a {type}, not the {target} its theme styles</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は {type} で、テーマがスタイル設定する {target} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {type} and {target} types as written.</note>
+      </trans-unit>
+      <trans-unit id="MatchesNoneOf">
+        <source>{who} matches none of `{selector}`: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は `{selector}` のどれにも一致しない: {why}</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {selector} the selector's group, as written, {why} why each choice fails.</note>
+      </trans-unit>
+      <trans-unit id="NotA">
+        <source>{who} is a {type}, not a {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は {type} で、{wanted} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {type} and {wanted} types as written.</note>
+      </trans-unit>
+      <trans-unit id="NotDerivedFrom">
+        <source>{who} is a {type}, not derived from {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は {type} で、{wanted} から派生していない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {type} and {wanted} types as written.</note>
+      </trans-unit>
+      <trans-unit id="NameIsNot">
+        <source>{its} Name is {named}, not {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{its} Name は {named} で、{name} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {its} says whose it is ("its", or its templated or logical parent's), as said by Its, ItsTemplatedParents or ItsLogicalParents. Name is the control's property, as written; {named} and {name} names as written.</note>
+      </trans-unit>
+      <trans-unit id="HasNoName">
+        <source>{who} has no Name, not {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} には Name がなく、{name} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. Name is the control's property, as written; {name} the name the style wants, as written.</note>
+      </trans-unit>
+      <trans-unit id="NotActiveOn">
+        <source>`{test}` is not active on {who}</source>
+        <target state="translated" state-qualifier="leveraged-mt">`{test}` は {who} でアクティブではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a pseudo-class ({test}, as written: :pointerover) is not on. {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent.</note>
+      </trans-unit>
+      <trans-unit id="NotInClasses">
+        <source>`{test}` is not in {its} Classes</source>
+        <target state="translated" state-qualifier="leveraged-mt">`{test}` は {its} Classes にない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a style class ({test}, as written: .danger) is not among the control's. {its} says whose it is ("its", or its templated or logical parent's), as said by Its, ItsTemplatedParents or ItsLogicalParents. Classes is the control's property, as written.</note>
+      </trans-unit>
+      <trans-unit id="RuledOut">
+        <source>{who} matches what `{test}` rules out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は `{test}` が除外するものに一致する</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": its selector's :not() ({test}, as written) rules the control out. {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent.</note>
+      </trans-unit>
+      <trans-unit id="NoPropertyFor">
+        <source>{who} has no property {property} for `{test}`</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} には `{test}` のためのプロパティ {property} がない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent. {property} a property's name and {test} the selector's test, as written.</note>
+      </trans-unit>
+      <trans-unit id="PropertyIsNot">
+        <source>{its} {property} is {value}, not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{its} {property} は {value} で、{wanted} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {its} says whose it is ("its", or its templated or logical parent's), as said by Its, ItsTemplatedParents or ItsLogicalParents. {property} a property's name, {value} its value and {wanted} the value the style wants, as written.</note>
+      </trans-unit>
+      <trans-unit id="PropertyIsEmpty">
+        <source>{its} {property} is empty, not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{its} {property} は空で、{wanted} ではない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:". {its} says whose it is ("its", or its templated or logical parent's), as said by Its, ItsTemplatedParents or ItsLogicalParents. {property} a property's name and {wanted} the value the style wants, as written.</note>
+      </trans-unit>
+      <trans-unit id="NotNumbered">
+        <source>{who} is not among numbered children for `{test}`</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は `{test}` の番号付きの子に含まれない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": its selector's :nth-child() ({test}, as written) counts children the control is not among. {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent.</note>
+      </trans-unit>
+      <trans-unit id="ChildNotTaken">
+        <source>{who} is child {position, number, integer}, which `{test}` does not take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{who} は {position, number, integer} 番目の子で、`{test}` はそれを受け付けない</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": its selector's :nth-child() ({test}, as written) does not take the control's place among its parent's children, {position} counted from one. {who} names the control a part of the style's selector is matched on (the control itself, "it", or its templated or logical parent), as said by It, ItsTemplatedParent or ItsLogicalParent.</note>
+      </trans-unit>
+      <trans-unit id="EitherFails">
+        <source>{first}; and {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}。また {then}</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a selector of several choices, none of which matches; {first} and {then} why each fails.</note>
+      </trans-unit>
+      <trans-unit id="AlsoFails">
+        <source>{first}, and {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}、また {then}</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": several parts of one selector that do not match; {first} and {then} why each fails.</note>
+      </trans-unit>
+      <trans-unit id="BindingNotAwaited">
+        <source>Its binding's value is not the one it waits for</source>
+        <target state="translated" state-qualifier="leveraged-mt">バインディングの値が、待っている値ではありません</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a WPF data trigger.</note>
+      </trans-unit>
+      <trans-unit id="WhenItsEventComes">
+        <source>It applies when its event comes</source>
+        <target state="translated" state-qualifier="leveraged-mt">イベントが発生したときに適用されます</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a WPF event trigger.</note>
+      </trans-unit>
+      <trans-unit id="NamesNoProperty">
+        <source>It names no property</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロパティを指定していません</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a WPF trigger.</note>
+      </trans-unit>
+      <trans-unit id="NotInItsTemplate">
+        <source>{name} is not in its template</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はそのテンプレート内にありません</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a WPF trigger naming a part ({name}, as written) the control's template lacks.</note>
+      </trans-unit>
+      <trans-unit id="IsNotValue">
+        <source>{property} is {value}, not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} は {value} で、{wanted} ではありません</target>
+        <note>The Live Visual Tree window: why a style does not apply to the control chosen, after "Does not apply:": a WPF trigger's condition; {property} a property's name, {value} its value and {wanted} the value the trigger waits for, as written.</note>
+      </trans-unit>
+      <trans-unit id="AnotherFrame">
+        <source>another frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">別のフレーム</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by": something else in Avalonia's store of the control's values.</note>
+      </trans-unit>
+      <trans-unit id="AnotherSetterOfItsStyle">
+        <source>another setter of its Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">その Style の別のセッター</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by": a WPF element's Style (WPF's property, as written).</note>
+      </trans-unit>
+      <trans-unit id="TemplateThatMadeIt">
+        <source>the template that made it</source>
+        <target state="translated" state-qualifier="leveraged-mt">それを作成したテンプレート</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by".</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfTemplateThatMadeIt">
+        <source>a trigger of the template that made it</source>
+        <target state="translated" state-qualifier="leveraged-mt">それを作成したテンプレートのトリガー</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by".</note>
+      </trans-unit>
+      <trans-unit id="AnotherSetterOfDefaultStyle">
+        <source>another setter of its default style</source>
+        <target state="translated" state-qualifier="leveraged-mt">既定のスタイルの別のセッター</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by": the WPF element's default style, which its theme gives.</note>
+      </trans-unit>
+      <trans-unit id="TriggerOfItsDefaultStyle">
+        <source>a trigger of its default style</source>
+        <target state="translated" state-qualifier="leveraged-mt">既定のスタイルのトリガー</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by": the WPF element's default style, which its theme gives.</note>
+      </trans-unit>
+      <trans-unit id="ALaterSetter">
+        <source>a later setter</source>
+        <target state="translated" state-qualifier="leveraged-mt">後のセッター</target>
+        <note>The Live Visual Tree window: what overrides a style's setter, after "overridden by".</note>
+      </trans-unit>
+      <trans-unit id="ValueChanged">
+        <source>Previous Value: {before}, New Value: {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">前の値: {before}、新しい値: {after}</target>
+        <note>The status bar: a property breakpoint's stop, the value it watches before and after the change, {before} and {after} the app's values as written.</note>
+      </trans-unit>
+      <trans-unit id="ChangedBy">
+        <source>{change}, by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change}、{by} による</target>
+        <note>The status bar: a property breakpoint's stop, {change} the value before and after, {by} what set the new one (an animation, a style, its binding Text…).</note>
+      </trans-unit>
+      <trans-unit id="ChangedAs">
+        <source>{change}, {how}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change}、{how}</target>
+        <note>The status bar: a property breakpoint's stop, {change} the value before and after, {how} how the new one came (its local value, inherited).</note>
+      </trans-unit>
+      <trans-unit id="ByInheritance">
+        <source>inherited</source>
+        <target state="translated" state-qualifier="leveraged-mt">継承</target>
+        <note>The status bar: how a property breakpoint's watched value came, inherited from an ancestor, after the value before and after the change.</note>
+      </trans-unit>
+      <trans-unit id="ItsBinding">
+        <source>its binding {binding}</source>
+        <target state="translated" state-qualifier="leveraged-mt">バインディング {binding}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": the control's binding, {binding} as its XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="ThemeStyleCalled">
+        <source>theme {style}</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーマ {style}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": a theme's style, {style} its selector and where it comes from.</note>
+      </trans-unit>
+      <trans-unit id="StyleCalled">
+        <source>style {style}</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル {style}</target>
+        <note>The status bar: what set a property breakpoint's watched value, after "by": a style, {style} its selector and where it comes from.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

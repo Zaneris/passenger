@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../XamlWords.resx">
+    <body>
+      <trans-unit id="StartingPreviewer">
+        <source>Starting the previewer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーを起動しています…</target>
+        <note>A XAML file's preview while its previewer starts.</note>
+      </trans-unit>
+      <trans-unit id="StartingPreviewerOn">
+        <source>Starting the previewer on {assembly}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} でプレビューアーを起動しています…</target>
+        <note>A XAML file's preview while its previewer starts on the project's build; {assembly} is its file.</note>
+      </trans-unit>
+      <trans-unit id="Copying">
+        <source>Copying {assembly}'s build for the previewer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアー用に {assembly} のビルドをコピーしています…</target>
+        <note>A preview while the project's build is copied for its previewer; {assembly} is the build's file.</note>
+      </trans-unit>
+      <trans-unit id="CopyFailed">
+        <source>The previewer could not copy the build: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーはビルドをコピーできませんでした: {why}</target>
+        <note>A preview whose project's build could not be copied; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>The previewer could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーを起動できませんでした: {why}</target>
+        <note>A preview whose previewer could not start; {why} is the system's words or why not.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionFailed">
+        <source>The previewer's connection failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーの接続に失敗しました: {why}</target>
+        <note>A preview whose previewer's connection failed; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerEnded">
+        <source>The previewer ended with {how}: {last}</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーは {how} で終了しました: {last}</target>
+        <note>A preview whose previewer ended by itself; {how} is its exit code in words, {last} the last it said.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothing">
+        <source>it said nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">何も出力しなかった</target>
+        <note>What a previewer or designer that ended said last, where it said nothing.</note>
+      </trans-unit>
+      <trans-unit id="Live">
+        <source>Live</source>
+        <target state="translated" state-qualifier="leveraged-mt">ライブ</target>
+        <note>A preview while its previewer draws the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="LiveNoted">
+        <source>Live. {notes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ライブ。{notes}</target>
+        <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
+      </trans-unit>
+      <trans-unit id="NotLoaded">
+        <source>The XAML did not load</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML が読み込まれませんでした</target>
+        <note>A preview whose previewer could not load the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="NothingToDraw">
+        <source>Nothing to draw</source>
+        <target state="translated" state-qualifier="leveraged-mt">描画するものがありません</target>
+        <note>A preview or design whose previewer drew nothing.</note>
+      </trans-unit>
+      <trans-unit id="EmptyRoot">
+        <source>Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)</source>
+        <target state="translated" state-qualifier="leveraged-mt">描画するものがありません: ルートが 0 × 0 です (非表示か、内容がなく d:DesignWidth と d:DesignHeight もないままコンテンツに合わせたサイズ)</target>
+        <note>An Avalonia preview whose root has no size.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{message} (line {line})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{message} ({line} 行目)</target>
+        <note>What a previewer said of the XAML, at the line it names; {line} counts from one.</note>
+      </trans-unit>
+      <trans-unit id="AtLineColumn">
+        <source>{message} (line {line}, column {column})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{message} ({line} 行、{column} 列)</target>
+        <note>What a previewer said of the XAML, at the line and column it names; both count from one.</note>
+      </trans-unit>
+      <trans-unit id="PreviewsFor">
+        <source>Previews are for the XAML of an Avalonia, WPF or .NET MAUI project</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューは Avalonia、WPF、または .NET MAUI プロジェクトの XAML 用です</target>
+        <note>A XAML file's preview where the file is of no project a previewer draws.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForBuild">
+        <source>The previewer waits for the build to end…</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューアーはビルドの終了を待っています…</target>
+        <note>A preview while a build writes the project's output.</note>
+      </trans-unit>
+      <trans-unit id="WpfOnWindows">
+        <source>WPF XAML previews only on Windows, where WPF draws</source>
+        <target state="translated" state-qualifier="leveraged-mt">WPF の XAML は、WPF が描画する Windows でのみプレビューできます</target>
+        <note>A WPF file's preview off Windows.</note>
+      </trans-unit>
+      <trans-unit id="WinUINoPreview">
+        <source>WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI は実行中のアプリ内でのみ XAML を描画するため、プレビューはありません: アプリを実行し、ライブ ビジュアル ツリーで確認してください</target>
+        <note>A WinUI file's preview, offering Run.</note>
+      </trans-unit>
+      <trans-unit id="NoPreview">
+        <source>{dialect} XAML has no preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">{dialect} の XAML にはプレビューがありません</target>
+        <note>A preview of a XAML dialect no previewer draws; {dialect} names it.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerRests">
+        <source>The previewer rests while the preview is hidden</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューが隠れている間、プレビューアーは休止しています</target>
+        <note>A preview while it is hidden.</note>
+      </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML をプレビューするには、{project} を実行する {program} をビルドしてください: プレビューアーはそのプログラムの最後のビルドで描画します</target>
+        <note>A library's preview while the program that runs it has no build; both are projects' names.</note>
+      </trans-unit>
+      <trans-unit id="BuildForFramework">
+        <source>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} 用の XAML をプレビューするには {project} をビルドしてください: プレビューアーはそのフレームワークの最後のビルドで描画しますが、ビルドがありません</target>
+        <note>A multi-targeted project's preview while the framework chosen has no build.</note>
+      </trans-unit>
+      <trans-unit id="BuildToPreview">
+        <source>Build {project} to preview its XAML: the previewer draws its last build</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML をプレビューするには {project} をビルドしてください: プレビューアーは最後のビルドで描画します</target>
+        <note>A preview while the project has no build.</note>
+      </trans-unit>
+      <trans-unit id="NotRestoredAvalonia">
+        <source>{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の復元 ({assets}) はパッケージ キャッシュ内の Avalonia パッケージを指していません: {project} を復元してからビルドしてください</target>
+        <note>An Avalonia preview whose project's restore names no Avalonia package; {assets} is its assets file.</note>
+      </trans-unit>
+      <trans-unit id="NotRestored">
+        <source>{project} has not been restored (no project.assets.json): build it to preview its XAML</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は復元されていません (project.assets.json がありません): XAML をプレビューするにはビルドしてください</target>
+        <note>An Avalonia preview whose project was never restored.</note>
+      </trans-unit>
+      <trans-unit id="NoHostApp">
+        <source>No previewer for {framework} in {tools} (it has {found}): designer/Avalonia.Designer.HostApp.dll is looked for in each</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tools} に {framework} 用のプレビューアーがありません ({found} はあります): 各フォルダーで designer/Avalonia.Designer.HostApp.dll を探します</target>
+        <note>An Avalonia preview with no previewer for the framework the build runs on; {tools} is the package's tools folder, {found} the frameworks it has.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworks">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">なし</target>
+        <note>What an Avalonia package's tools folder has where it has no framework's folder.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerMissing">
+        <source>{previewer}'s previewer is missing from Passenger's folder ({folder}/)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{previewer} のプレビューアーが Passenger のフォルダー ({folder}/) にありません</target>
+        <note>A preview where Passenger's copy lacks the previewer; {previewer} is WPF or MAUI, {folder} its folder.</note>
+      </trans-unit>
+      <trans-unit id="MauiTooOld">
+        <source>MAUI previews need .NET MAUI {least}: {project} is on MAUI {major}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MAUI のプレビューには .NET MAUI {least} が必要です: {project} は MAUI {major} です</target>
+        <note>A MAUI preview of a project on an older MAUI; {least} and {major} are versions.</note>
+      </trans-unit>
+      <trans-unit id="ReadingTypes">
+        <source>Reading the types {project}'s XAML can use…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の XAML が使える型を読み込んでいます…</target>
+        <note>The status bar while the types a project's XAML can use are read.</note>
+      </trans-unit>
+      <trans-unit id="NoPdb">
+        <source>{assembly} names no PDB</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} は PDB を示していません</target>
+        <note>Why a library's XAML could not be had: its assembly names no portable PDB to download.</note>
+      </trans-unit>
+      <trans-unit id="PdbNotServed">
+        <source>No symbol server asked has the PDB of {assembly}</source>
+        <target state="translated" state-qualifier="leveraged-mt">問い合わせたシンボル サーバーのいずれにも {assembly} の PDB がありません</target>
+        <note>Why a library's XAML could not be had: none of the symbol servers Settings lists gave its PDB.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServersOff">
+        <source>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} のソースはシンボルを通じて取得しますが、シンボルは {setting} がオンの間のみダウンロードされます</target>
+        <note>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings | Debugger | Download symbols from symbol servers).</note>
+      </trans-unit>
+      <trans-unit id="NoSourceLink">
+        <source>{assembly}'s PDB has no Source Link for {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} の PDB には {path} の Source Link がありません</target>
+        <note>Why a library's XAML could not be had: its PDB does not say where the file is.</note>
+      </trans-unit>
+      <trans-unit id="NotHttps">
+        <source>{assembly}'s Source Link is not HTTPS: {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} の Source Link は HTTPS ではありません: {address}</target>
+        <note>Why a library's XAML was not downloaded: its address is not HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="OutsideSources">
+        <source>{assembly}'s {path} leads outside its sources' folder, so it was not downloaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} の {path} はソースのフォルダーの外を指しているため、ダウンロードしませんでした</target>
+        <note>Why a library's XAML was not downloaded: its path leads out of its folder.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>{assembly}'s sources could not be downloaded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} のソースをダウンロードできませんでした: {why}</target>
+        <note>Why a library's XAML could not be had; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="SizeTip">
+        <source>The size the preview draws its root at</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビューがルートを描画するサイズ</target>
+        <note>The tip of a preview's size chooser.</note>
+      </trans-unit>
+      <trans-unit id="DesignSize">
+        <source>Design size</source>
+        <target state="translated" state-qualifier="leveraged-mt">デザイン サイズ</target>
+        <note>A preview's size chooser's first choice: the size the XAML designs its root at.</note>
+      </trans-unit>
+      <trans-unit id="ScreenTip">
+        <source>The screen the page is drawn on, and the idiom OnIdiom reads there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ページを描画する画面と、そこで OnIdiom が読み込むイディオム</target>
+        <note>The tip of a MAUI preview's screen chooser.</note>
+      </trans-unit>
+      <trans-unit id="PlatformTip">
+        <source>The platform OnPlatform reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">OnPlatform が読み込むプラットフォーム</target>
+        <note>The tip of a MAUI preview's platform chooser.</note>
+      </trans-unit>
+      <trans-unit id="ThemeTip">
+        <source>The theme AppThemeBinding reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppThemeBinding が読み込むテーマ</target>
+        <note>The tip of a MAUI preview's theme chooser.</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">プレビュー</target>
+        <note>The title over a XAML file's preview.</note>
+      </trans-unit>
+      <trans-unit id="FromElsewhere">
+        <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル、テーマ、テンプレートが与えるもの、継承するもの、既定値は、アプリの実行時にライブ ビジュアル ツリーに表示されます。</target>
+        <note>Under a XAML element's own values in the Properties window: where the rest of its values show.</note>
+      </trans-unit>
+      <trans-unit id="MarkupExtension">
+        <source>Markup extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">マークアップ拡張</target>
+        <note>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="PropertyElement">
+        <source>Property element</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロパティ要素</target>
+        <note>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="SetsNothing">
+        <source>Its XAML sets nothing itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">その XAML 自体は何も設定していません</target>
+        <note>In the Properties window: a XAML element whose XAML sets no value of its own.</note>
+      </trans-unit>
+      <trans-unit id="Screen">
+        <source>{screen} ({width} × {height})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{screen} ({width} × {height})</target>
+        <note>A MAUI preview's screen as its chooser names it: the screen and its size in units.</note>
+      </trans-unit>
+      <trans-unit id="Phone">
+        <source>Phone</source>
+        <target state="translated" state-qualifier="leveraged-mt">電話</target>
+        <note>A MAUI preview's screen: a phone's.</note>
+      </trans-unit>
+      <trans-unit id="Tablet">
+        <source>Tablet</source>
+        <target state="translated" state-qualifier="leveraged-mt">タブレット</target>
+        <note>A MAUI preview's screen: a tablet's.</note>
+      </trans-unit>
+      <trans-unit id="Desktop">
+        <source>Desktop</source>
+        <target state="translated" state-qualifier="leveraged-mt">デスクトップ</target>
+        <note>A MAUI preview's screen: a desktop's.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">ライト</target>
+        <note>A MAUI preview's theme: light.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">ダーク</target>
+        <note>A MAUI preview's theme: dark.</note>
+      </trans-unit>
+      <trans-unit id="Hex">
+        <source>Hex</source>
+        <target state="translated" state-qualifier="leveraged-mt">16 進数</target>
+        <note>The accessible name of the colour picker's field of the colour's hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="Choose">
+        <source>Choose</source>
+        <target state="translated" state-qualifier="leveraged-mt">選択</target>
+        <note>The colour picker's button taking the colour.</note>
+      </trans-unit>
+      <trans-unit id="Colour">
+        <source>Color</source>
+        <target state="translated" state-qualifier="leveraged-mt">色</target>
+        <note>What a screen reader is told of the colour picker.</note>
+      </trans-unit>
+      <trans-unit id="PhoneTurned">
+        <source>Phone, turned</source>
+        <target state="translated" state-qualifier="leveraged-mt">電話 (横向き)</target>
+        <note>An Avalonia preview's size: a phone's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="TabletTurned">
+        <source>Tablet, turned</source>
+        <target state="translated" state-qualifier="leveraged-mt">タブレット (横向き)</target>
+        <note>An Avalonia preview's size: a tablet's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceTitle">
+        <source>Extract XAML Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML リソースの抽出</target>
+        <note>The title bar of the dialog that extracts a XAML property's value to a resource.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourcePage">
+        <source>Extract resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">リソースの抽出</target>
+        <note>The heading over Extract XAML Resource's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceAbout">
+        <source>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} の値「{value}」をリソースに抽出し、StaticResource で使います</target>
+        <note>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAllInFile">
+        <source>Replace all {count, plural, one {# occurrence} other {# occurrences}} in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">このファイル内の{count, plural, other {出現箇所 # 件}}をすべて置換</target>
+        <note>Extract XAML Resource's check box: whether the value's other uses in the file take the resource too; {count} is how many times the value is written.</note>
+      </trans-unit>
+      <trans-unit id="ResourceName">
+        <source>Resource name</source>
+        <target state="translated" state-qualifier="leveraged-mt">リソース名</target>
+        <note>The label of Extract XAML Resource's field for the new resource's key.</note>
+      </trans-unit>
+      <trans-unit id="CreateIn">
+        <source>Create in</source>
+        <target state="translated" state-qualifier="leveraged-mt">作成先</target>
+        <note>The label of the list of places Extract XAML Resource or Style puts what it makes: this file's resources, the application's, a resource dictionary.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleTitle">
+        <source>Extract XAML Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML スタイルの抽出</target>
+        <note>The title bar of the dialog that extracts an element's properties to a style.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStylePage">
+        <source>Extract style</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイルの抽出</target>
+        <note>The heading over Extract XAML Style's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleByClassAbout">
+        <source>Extract properties of ''{element}'' to a style that selects it by a class it takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{element}」のプロパティを、それが持つクラスで選択するスタイルに抽出します</target>
+        <note>Under Extract XAML Style's heading, for an Avalonia style: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleNamedAbout">
+        <source>Extract properties of ''{element}'' to a style it names</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{element}」のプロパティを、それが指定するスタイルに抽出します</target>
+        <note>Under Extract XAML Style's heading, for a style found by its key: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="StyleClass">
+        <source>Style class</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル クラス</target>
+        <note>The label of Extract XAML Style's field for the class an Avalonia style selects by.</note>
+      </trans-unit>
+      <trans-unit id="StyleName">
+        <source>Style name</source>
+        <target state="translated" state-qualifier="leveraged-mt">スタイル名</target>
+        <note>The label of Extract XAML Style's field for the style's key.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesToExtract">
+        <source>Properties to extract</source>
+        <target state="translated" state-qualifier="leveraged-mt">抽出するプロパティ</target>
+        <note>The label over Extract XAML Style's check boxes, one for each of the element's properties.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNotChosen">
+        <source>At least one property must be selected</source>
+        <target state="translated" state-qualifier="leveraged-mt">少なくとも 1 つのプロパティを選択する必要があります</target>
+        <note>Why Extract XAML Style cannot go on: none of the element's properties is checked.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

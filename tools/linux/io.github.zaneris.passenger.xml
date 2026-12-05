@@ -9,6 +9,7 @@
         <comment xml:lang="fr">Solution Visual Studio</comment>
         <comment xml:lang="hi">Visual Studio सॉल्यूशन</comment>
         <comment xml:lang="it">Soluzione di Visual Studio</comment>
+        <comment xml:lang="ja">Visual Studio ソリューション</comment>
         <comment xml:lang="pa">Visual Studio ਸੋਲਿਊਸ਼ਨ</comment>
         <comment xml:lang="pt">Solução do Visual Studio</comment>
         <comment xml:lang="zh_CN">Visual Studio 解决方案</comment>
@@ -23,6 +24,7 @@
         <comment xml:lang="fr">Solution XML Visual Studio</comment>
         <comment xml:lang="hi">Visual Studio XML सॉल्यूशन</comment>
         <comment xml:lang="it">Soluzione XML di Visual Studio</comment>
+        <comment xml:lang="ja">Visual Studio XML ソリューション</comment>
         <comment xml:lang="pa">Visual Studio XML ਸੋਲਿਊਸ਼ਨ</comment>
         <comment xml:lang="pt">Solução XML do Visual Studio</comment>
         <comment xml:lang="zh_CN">Visual Studio XML 解决方案</comment>
@@ -37,6 +39,7 @@
         <comment xml:lang="fr">Filtre de solution Visual Studio</comment>
         <comment xml:lang="hi">Visual Studio सॉल्यूशन फ़िल्टर</comment>
         <comment xml:lang="it">Filtro della soluzione di Visual Studio</comment>
+        <comment xml:lang="ja">Visual Studio ソリューション フィルター</comment>
         <comment xml:lang="pa">Visual Studio ਸੋਲਿਊਸ਼ਨ ਫਿਲਟਰ</comment>
         <comment xml:lang="pt">Filtro de solução do Visual Studio</comment>
         <comment xml:lang="zh_CN">Visual Studio 解决方案筛选器</comment>
@@ -51,6 +54,7 @@
         <comment xml:lang="fr">Projet C#</comment>
         <comment xml:lang="hi">C# प्रोजेक्ट</comment>
         <comment xml:lang="it">Progetto C#</comment>
+        <comment xml:lang="ja">C# プロジェクト</comment>
         <comment xml:lang="pa">C# ਪ੍ਰੋਜੈਕਟ</comment>
         <comment xml:lang="pt">Projeto C#</comment>
         <comment xml:lang="zh_CN">C# 项目</comment>

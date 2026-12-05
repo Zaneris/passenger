@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../JsonText.resx">
+    <body>
+      <trans-unit id="NotJson">
+        <source>it does not read as JSON: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">JSON として読み込めない: {why}</target>
+        <note>Why a JSON file could not be changed where its values stand: it does not read as JSON; {why} the reader's own words, where and why.</note>
+      </trans-unit>
+      <trans-unit id="RootNotObject">
+        <source>its root is not an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">ルートがオブジェクトではない</target>
+        <note>Why a JSON file could not be changed where its values stand: its root is no object.</note>
+      </trans-unit>
+      <trans-unit id="RootNotList">
+        <source>its root is not a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">ルートがリストではない</target>
+        <note>Why a JSON file could not be changed where its values stand: its root is no list.</note>
+      </trans-unit>
+      <trans-unit id="MemberNotList">
+        <source>its {member} is not a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} がリストではない</target>
+        <note>Why a JSON file could not be changed where its values stand: a member on the way is no list; {member} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="MemberNotObject">
+        <source>its {member} is not an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} がオブジェクトではない</target>
+        <note>Why a JSON file could not be changed where its values stand: a member on the way is no object; {member} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="KeyIsValue">
+        <source>{key} is a value there, not a section</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} はそこではセクションではなく値です</target>
+        <note>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</note>
+      </trans-unit>
+      <trans-unit id="MoreFollows">
+        <source>more follows its value at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} の値の後に続きがある</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="EndsWhereValue">
+        <source>it ends where a value should be</source>
+        <target state="translated" state-qualifier="leveraged-mt">値があるべき位置で終わっている</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NestedTooDeeply">
+        <source>it is nested too deeply to read at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} で入れ子が深すぎて読み込めない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="ObjectNotClosed">
+        <source>an object is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">オブジェクトが閉じられていない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NameNotQuoted">
+        <source>a property's name is not quoted at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} でプロパティ名が引用符で囲まれていない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="NameUnread">
+        <source>a property's name does not read at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} でプロパティ名を読み込めない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="NameNoColon">
+        <source>a property's name is not followed by ':' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} でプロパティ名の後に ':' がない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="ListNotClosed">
+        <source>an array is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">配列が閉じられていない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="StringNotClosed">
+        <source>a string is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">文字列が閉じられていない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NoValue">
+        <source>no value at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} に値がない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="CommentNotClosed">
+        <source>a comment is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">コメントが閉じられていない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="PropertyNotFollowed">
+        <source>a property is followed by neither ',' nor ''{close}'' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} でプロパティの後に ',' も「{close}」もない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
+      </trans-unit>
+      <trans-unit id="ItemNotFollowed">
+        <source>an item is followed by neither ',' nor ''{close}'' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} で項目の後に ',' も「{close}」もない</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

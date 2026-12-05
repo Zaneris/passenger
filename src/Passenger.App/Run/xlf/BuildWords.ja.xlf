@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../BuildWords.resx">
+    <body>
+      <trans-unit id="AllUnloaded">
+        <source>Nothing to build: every project is unloaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドするものはありません: すべてのプロジェクトがアンロードされています</target>
+        <note>Why Build has nothing to build.</note>
+      </trans-unit>
+      <trans-unit id="Doing">
+        <source>{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{what} をリビルドしています…} clean {{what} をクリーンしています…} publish {{what} を発行しています…} other {{what} をビルドしています…}}</target>
+        <note>A build under way (a build, rebuild, clean or publish) of what it builds.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドは停止しました} clean {クリーンは停止しました} publish {発行は停止しました} other {ビルドは停止しました}}</target>
+        <note>A build (a build, rebuild, clean or publish) stopped.</note>
+      </trans-unit>
+      <trans-unit id="Succeeded">
+        <source>{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに成功しました} clean {クリーンに成功しました} publish {発行に成功しました} other {ビルドに成功しました}}</target>
+        <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
+      </trans-unit>
+      <trans-unit id="SucceededWarned">
+        <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに成功しました (警告 {warnings, plural, other {# 件}})} clean {クリーンに成功しました (警告 {warnings, plural, other {# 件}})} publish {発行に成功しました (警告 {warnings, plural, other {# 件}})} other {ビルドに成功しました (警告 {warnings, plural, other {# 件}})}}</target>
+        <note>A build that succeeded, with how many warnings it gave.</note>
+      </trans-unit>
+      <trans-unit id="FailedBecause">
+        <source>{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに失敗しました: {why}} clean {クリーンに失敗しました: {why}} publish {発行に失敗しました: {why}} other {ビルドに失敗しました: {why}}}</target>
+        <note>A build that failed, and the SDK's words why.</note>
+      </trans-unit>
+      <trans-unit id="FailedListed">
+        <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} clean {クリーンに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} publish {発行に失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} other {ビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります}}</target>
+        <note>A build that failed, with its errors and warnings, which Problems lists.</note>
+      </trans-unit>
+      <trans-unit id="FailedEnded">
+        <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {リビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} clean {クリーンに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} publish {発行に失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} other {ビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります}}</target>
+        <note>A build that failed with no error to list: how dotnet ended ({exit}, as "exit code 1").</note>
+      </trans-unit>
+      <trans-unit id="FailedInListed">
+        <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} でリビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} clean {{projects} でクリーンに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} publish {{projects} で発行に失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります} other {{projects} でビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。問題ウィンドウに一覧があります}}</target>
+        <note>A build of several projects side by side that failed, the projects whose errors it named, with its errors and warnings.</note>
+      </trans-unit>
+      <trans-unit id="FailedInEnded">
+        <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} でリビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} clean {{projects} でクリーンに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} publish {{projects} で発行に失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります} other {{projects} でビルドに失敗しました: エラー {errors, plural, other {# 件}}、警告 {warnings, plural, other {# 件}}。dotnet は {exit} で終了しました。理由はビルド ウィンドウにあります}}</target>
+        <note>A build of several projects side by side that failed with no error to list, and how dotnet ended.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForDesignTime">
+        <source>Waiting for the design-time build of {project} to end…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} のデザイン時ビルドが終わるのを待っています…</target>
+        <note>A build waiting for the design-time build of a project, which writes what it would write.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForDesignTimes">
+        <source>{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個のプロジェクトのデザイン時ビルドが終わるのを待っています…}}</target>
+        <note>A build waiting for the design-time builds of several projects.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForBuild">
+        <source>Waiting for the build under way to end…</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行中のビルドが終わるのを待っています…</target>
+        <note>A start's build waiting for the build under way.</note>
+      </trans-unit>
+      <trans-unit id="UpToDate">
+        <source>{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は最新です: ビルド後、そのビルドが読み込むものは何も変更されていないため、再ビルドしませんでした</target>
+        <note>A start that did not build its project, which stands as last built.</note>
+      </trans-unit>
+      <trans-unit id="AllUpToDate">
+        <source>{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} は最新です: ビルド後、それらのビルドが読み込むものは何も変更されていないため、再ビルドしませんでした</target>
+        <note>A start that built none of its projects, each standing as last built.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolderIn">
+        <source>open {folder} in {fileManager}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileManager} で {folder} を開く</target>
+        <note>What a click on a publish's words in the status bar does, after "Click to": the folder it published to shown in the file manager (Finder, Explorer).</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>open {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を開く</target>
+        <note>What a click on a failed build's words in the status bar does, after "Click to": the file that chose the SDK opened.</note>
+      </trans-unit>
+      <trans-unit id="ReadingPublish">
+        <source>Reading how {what} publishes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} の発行方法を読み込んでいます…</target>
+        <note>A publish reading the project's profile for where and how it publishes.</note>
+      </trans-unit>
+      <trans-unit id="LookingForLogin">
+        <source>Looking for a login for {registry}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} のログインを探しています…</target>
+        <note>A container publish looking for a login the SDK would find for the registry it pushes to.</note>
+      </trans-unit>
+      <trans-unit id="AskingForLogin">
+        <source>Asking {registry} whether it wants a login…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} にログインが必要かどうかを問い合わせています…</target>
+        <note>A container publish asking the registry whether a push needs a login.</note>
+      </trans-unit>
+      <trans-unit id="NotPushed">
+        <source>{what} was not pushed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} はプッシュされませんでした: {why}</target>
+        <note>A container publish refused before it started: the registry wants a login none was found for.</note>
+      </trans-unit>
+      <trans-unit id="NotIntoEngine">
+        <source>{what} cannot be published into the engine: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} はエンジンに発行できません: {why}</target>
+        <note>A container publish into this machine's engine, refused as the engine cannot take it, and why.</note>
+      </trans-unit>
+      <trans-unit id="RunningStep">
+        <source>Running {step} of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の {step} を実行しています…</target>
+        <note>An AppHost's deploy step running.</note>
+      </trans-unit>
+      <trans-unit id="PublishingThrough">
+        <source>Publishing {name} through its publishers…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} をその発行元で発行しています…</target>
+        <note>An AppHost published through its own publishers (Docker Compose's, Kubernetes').</note>
+      </trans-unit>
+      <trans-unit id="LookingForNeeds">
+        <source>Looking for what {step} needs…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{step} に必要なものを探しています…</target>
+        <note>An AppHost's deploy step looking for the logins and the engine it needs.</note>
+      </trans-unit>
+      <trans-unit id="StepNotRun">
+        <source>{what} was not run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} は実行されませんでした: {why}</target>
+        <note>An AppHost's deploy step refused, and why: the step named and what it needs that is missing here.</note>
+      </trans-unit>
+      <trans-unit id="CannotPublish">
+        <source>{name} cannot be published: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は発行できません: {why}</target>
+        <note>An AppHost's publish that could not start, and why.</note>
+      </trans-unit>
+      <trans-unit id="NoImage">
+        <source>{what} made no image: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} はイメージを作成しませんでした: {why}</target>
+        <note>A container publish whose build made no image, and the SDK's warning why.</note>
+      </trans-unit>
+      <trans-unit id="NoImageSaid">
+        <source>{what} made no image: the Build window says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} はイメージを作成しませんでした: 理由はビルド ウィンドウにあります</target>
+        <note>A container publish whose build made no image, with no warning to say why.</note>
+      </trans-unit>
+      <trans-unit id="PublishedIntoEngine">
+        <source>Published {what} as the {images, plural, one {image} other {images}} {image}, into the engine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を{images, plural, other {イメージ}} {image} としてエンジンに発行しました</target>
+        <note>A container publish into this machine's engine, the images it made named.</note>
+      </trans-unit>
+      <trans-unit id="PublishedPushed">
+        <source>Published {what}: pushed the {images, plural, one {image} other {images}} {image}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しました: {images, plural, other {イメージ}} {image} をプッシュしました</target>
+        <note>A container publish pushed to a registry, the images it pushed named.</note>
+      </trans-unit>
+      <trans-unit id="Published">
+        <source>Published {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しました</target>
+        <note>A publish that succeeded.</note>
+      </trans-unit>
+      <trans-unit id="PublishedTo">
+        <source>Published {what} to {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を {folder} に発行しました</target>
+        <note>A publish that succeeded, and the folder it published to.</note>
+      </trans-unit>
+      <trans-unit id="WithWarnings">
+        <source>{said} with {warnings, plural, one {# warning} other {# warnings}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} (警告 {warnings, plural, other {# 件}})</target>
+        <note>A build or publish that succeeded ({said}, as "Published Api to bin/publish"), with how many warnings it gave.</note>
+      </trans-unit>
+      <trans-unit id="WritingFiles">
+        <source>Publishing {name}: writing its files to {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を発行しています: そのファイルを {folder} に書き込んでいます…</target>
+        <note>An AppHost's publish putting the files its publishers wrote into the folder chosen.</note>
+      </trans-unit>
+      <trans-unit id="FilesUnwritten">
+        <source>{name} published, but its files were not written to {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} は発行されましたが、そのファイルは {folder} に書き込まれませんでした: {why}</target>
+        <note>An AppHost's publish whose files could not be put into the folder chosen.</note>
+      </trans-unit>
+      <trans-unit id="RanStep">
+        <source>Ran {step} of {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の {step} を実行しました</target>
+        <note>An AppHost's deploy step that ran.</note>
+      </trans-unit>
+      <trans-unit id="NothingWritten">
+        <source>{name}'s publishers wrote nothing: its code adds none (AddDockerComposeEnvironment adds Docker Compose's)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の発行元は何も書き込みませんでした: そのコードは何も追加していません (AddDockerComposeEnvironment で Docker Compose のものが追加されます)</target>
+        <note>An AppHost's publish that wrote no files, as its code adds no publisher.</note>
+      </trans-unit>
+      <trans-unit id="RanStepWrote">
+        <source>Ran {step} of {name}, its files written to {folder}: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の {step} を実行し、そのファイルを {folder} に書き込みました: {files}</target>
+        <note>An AppHost's deploy step that ran, and the files it wrote.</note>
+      </trans-unit>
+      <trans-unit id="PublishedFiles">
+        <source>Published {name} to {folder}: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を {folder} に発行しました: {files}</target>
+        <note>An AppHost's publish, and the files its publishers wrote.</note>
+      </trans-unit>
+      <trans-unit id="Restoring">
+        <source>Restoring {what}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を復元しています…</target>
+        <note>A publish restoring the project's packages.</note>
+      </trans-unit>
+      <trans-unit id="MakingImage">
+        <source>Publishing {what}: making its image…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しています: そのイメージを作成しています…</target>
+        <note>A container publish making its image.</note>
+      </trans-unit>
+      <trans-unit id="ImageInEngine">
+        <source>Publishing {what}: its image is in the engine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しています: そのイメージはエンジンにあります</target>
+        <note>A container publish whose image is in this machine's engine.</note>
+      </trans-unit>
+      <trans-unit id="ImagePushed">
+        <source>Publishing {what}: its image is pushed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しています: そのイメージはプッシュされました</target>
+        <note>A container publish whose image is pushed to its registry.</note>
+      </trans-unit>
+      <trans-unit id="PublishersWriting">
+        <source>Publishing {name}: its publishers are writing…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を発行しています: その発行元が書き込んでいます…</target>
+        <note>An AppHost's publish whose publishers are writing its files.</note>
+      </trans-unit>
+      <trans-unit id="CopyingForImage">
+        <source>Publishing {what}: copying it to its folder for its image…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しています: イメージ用にそのフォルダーにコピーしています…</target>
+        <note>A container publish copying the app to its folder for its image.</note>
+      </trans-unit>
+      <trans-unit id="Copying">
+        <source>Publishing {what}: copying it to its folder…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} を発行しています: そのフォルダーにコピーしています…</target>
+        <note>A publish copying the app to its folder.</note>
+      </trans-unit>
+      <trans-unit id="NoPresets">
+        <source>{folder} has no {file}: make an export preset in Godot's editor ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} に {file} がありません: Godot エディター ({place}) でエクスポート プリセットを作成してください</target>
+        <note>A Godot export refused: the game's folder has no export_presets.cfg; {place} is where Godot's editor makes one (Project | Export).</note>
+      </trans-unit>
+      <trans-unit id="NoPreset">
+        <source>{file} has no preset {preset}: it has {presets}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} にプリセット {preset} はありません: あるのは {presets} です</target>
+        <note>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</note>
+      </trans-unit>
+      <trans-unit id="PresetNamesNoFile">
+        <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">プリセット {preset} はエクスポート先のファイル (その export_path) を指定していません: 指定するか、Godot エディター ({place}) で設定してください</target>
+        <note>A Godot export refused: its preset names no file to export to; {place} is where Godot's editor sets it (Project | Export).</note>
+      </trans-unit>
+      <trans-unit id="CannotExport">
+        <source>{preset} cannot be exported: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} はエクスポートできません: {why}</target>
+        <note>A Godot export refused, and why.</note>
+      </trans-unit>
+      <trans-unit id="ReadingExport">
+        <source>Reading how {preset} exports…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} のエクスポート方法を読み込んでいます…</target>
+        <note>A Godot export reading its preset and the Godot that exports it.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesMissing">
+        <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} はエクスポートできません: Godot {version} のエクスポート テンプレートに {missing} がありません: [発行] で {archive} からインストールしてください</target>
+        <note>A Godot export refused: the Godot that exports lacks the export templates it needs, and how to install them.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesMissingIn">
+        <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} はエクスポートできません: Godot {version} のエクスポート テンプレート ({folder}) に {missing} がありません: [発行] で {archive} からインストールしてください</target>
+        <note>A Godot export refused: the Godot that exports lacks export templates in its templates' folder, and how to install them.</note>
+      </trans-unit>
+      <trans-unit id="ExportStopped">
+        <source>Export stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">エクスポートは停止しました</target>
+        <note>A Godot export stopped before Godot started.</note>
+      </trans-unit>
+      <trans-unit id="FolderUnmade">
+        <source>{folder} could not be made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} を作成できませんでした: {why}</target>
+        <note>A Godot export whose output folder could not be made.</note>
+      </trans-unit>
+      <trans-unit id="Exporting">
+        <source>{kind, select, debug {Exporting {preset}, a debug export…} other {Exporting {preset}, a release export…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, debug {{preset} をデバッグ エクスポートしています…} other {{preset} をリリース エクスポートしています…}}</target>
+        <note>A Godot export under way, a debug or a release export.</note>
+      </trans-unit>
+      <trans-unit id="ExportingWith">
+        <source>Exporting {preset} with Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} で {preset} をエクスポートしています</target>
+        <note>A Godot export begun, and the Godot that exports.</note>
+      </trans-unit>
+      <trans-unit id="ExportStage">
+        <source>Exporting {preset}: {stage} ({done, number}%)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} をエクスポートしています: {stage} ({done, number}%)</target>
+        <note>A Godot export under way: what Godot says it is doing, and how much of it is done.</note>
+      </trans-unit>
+      <trans-unit id="ExportOfStopped">
+        <source>Export of {preset} stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} のエクスポートは停止しました</target>
+        <note>A Godot export stopped.</note>
+      </trans-unit>
+      <trans-unit id="Exported">
+        <source>Exported {preset} to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} を {path} にエクスポートしました</target>
+        <note>A Godot export that wrote the game.</note>
+      </trans-unit>
+      <trans-unit id="GodotWroteNothing">
+        <source>Godot ended without writing {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot は {path} を書き込まずに終了しました</target>
+        <note>How a Godot export failed: Godot ended well but wrote no game.</note>
+      </trans-unit>
+      <trans-unit id="GodotLeftOutCSharp">
+        <source>Godot ended well, but wrote the game without its C#</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot は正常に終了しましたが、ゲームをその C# なしで書き込みました</target>
+        <note>How a Godot export failed: Godot ended well, but its build of the game's C# failed, so the game it wrote lacks it.</note>
+      </trans-unit>
+      <trans-unit id="ExportFailed">
+        <source>Export of {preset} failed ({ended})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} のエクスポートに失敗しました ({ended})</target>
+        <note>A Godot export that failed, and how Godot ended ({ended}, as "exit code 1").</note>
+      </trans-unit>
+      <trans-unit id="ExportFailedSaying">
+        <source>Export of {preset} failed ({ended}): {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} のエクスポートに失敗しました ({ended}): {error}</target>
+        <note>A Godot export that failed, how Godot ended, and the first error Godot said.</note>
+      </trans-unit>
+      <trans-unit id="ImagesFor">
+        <source>{images} for {platforms}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platforms} 用の {images}</target>
+        <note>The images a container publish makes, for the platforms named.</note>
+      </trans-unit>
+      <trans-unit id="PushesWithLogin">
+        <source>Pushes {registry}/{images} with the login {user} and {password} give</source>
+        <target state="translated" state-qualifier="leveraged-mt">{user} と {password} が指定するログインで {registry}/{images} をプッシュします</target>
+        <note>Publish's line for a container pushed to a registry with the login the variables named give.</note>
+      </trans-unit>
+      <trans-unit id="PushesWithDockerLogin">
+        <source>Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} がログインを求める場合は docker の {registry} 用ログイン (docker login) で {registry}/{images} をプッシュします</target>
+        <note>Publish's line for a container pushed to a registry with docker's own login.</note>
+      </trans-unit>
+      <trans-unit id="MakesInEngine">
+        <source>Makes {images} in the engine on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">このマシンのエンジンに {images} を作成します</target>
+        <note>Publish's line for a container image made in this machine's engine.</note>
+      </trans-unit>
+      <trans-unit id="PublishCommand">
+        <source>Publish {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の発行</target>
+        <note>The name Undo and Local History give the files an AppHost's publish wrote into the open folder; {name} is the AppHost's.</note>
+      </trans-unit>
+      <trans-unit id="WindowWritesNoFiles">
+        <source>this window writes no files</source>
+        <target state="translated" state-qualifier="leveraged-mt">このウィンドウはファイルを書き込まない</target>
+        <note>Why an AppHost's publish's files were not written: the build runs in no window that writes files (after FilesUnwritten's colon).</note>
+      </trans-unit>
+      <trans-unit id="WroteFile">
+        <source>Wrote {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} を書き込みました</target>
+        <note>A line of the Build window's console for each file an AppHost's publish wrote: its path, a link to the file.</note>
+      </trans-unit>
+      <trans-unit id="BuildingUnityPlayer">
+        <source>Building {project}'s player</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} のプレイヤーをビルドしています</target>
+        <note>What a start of a Unity project's player configuration does first, as its work, the status bar and the Build window say it: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="BuildingUnityPlayerInBatch">
+        <source>No Unity Editor has {project} open: Unity {version} builds its player in batch mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} を開いている Unity Editor はありません: Unity {version} がバッチ モードでそのプレイヤーをビルドします</target>
+        <note>The Build window's line as Passenger starts the project's version of Unity with no window to build its player: {project} the Unity project's name, {version} the editor's version (7000.0.0a22).</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerBuilt">
+        <source>Built {project}'s player: {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} のプレイヤーをビルドしました: {program}</target>
+        <note>The Build window's last line once Unity built the project's player: {project} the Unity project's name, {program} the path of the player's program.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerUnbuilt">
+        <source>Unity did not build {project}'s player: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity は {project} のプレイヤーをビルドしませんでした: {why}</target>
+        <note>Why a start of a Unity project's player did not start: {project} the Unity project's name, {why} the reason (Unity's first error, say).</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerUnnamed">
+        <source>Passenger's package named no program it built</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger のパッケージは、ビルドしたプログラムを示しませんでした</target>
+        <note>Why a Unity player was not run where the editor's package answered its build naming no program; package is Passenger's Unity package.</note>
+      </trans-unit>
+      <trans-unit id="UnityBatchEnded">
+        <source>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity はプレイヤーをビルドしたと示す前に終了コード {code, number} で終了しました: その出力は上のビルド ウィンドウにあります</target>
+        <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

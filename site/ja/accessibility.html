@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ</title>
+    <meta name="description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/accessibility"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/accessibility"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/accessibility"/>
+    <meta property="og:title" content="スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ"/>
+    <meta property="og:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ"/>
+    <meta name="twitter:description" content="無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#systems">スクリーン リーダー</a>
+            <a class="wide" href="#keyboard">キーボード</a>
+            <a class="wide" href="#seeing">見やすさ</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/accessibility" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/accessibility" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/accessibility" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/accessibility" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/accessibility" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/accessibility" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/accessibility" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/accessibility" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">アクセシビリティ</p>
+            <h1>スクリーン リーダーで読める C# IDE</h1>
+            <p class="lede">0.4.0 から、スクリーン リーダーは Passenger のコード エディターとターミナルをテキスト フィールドと同じように読み上げ、Passenger が伝えることを読み上げ、キーボードでウィンドウ内を移動できます。このページでは、各システムで現在使えるものと、まだ対応していないものを説明します。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/issues">困っていることをお知らせください</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="systems">
+            <h2>システムごとのスクリーン リーダー</h2>
+            <p class="intro">Passenger は独自のエディターとターミナルを描画するため、各システム自身のアクセシビリティ インターフェイスを通じて、そのテキストを各システムのスクリーン リーダーに自ら提供します。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Windows: ナレーター、NVDA、JAWS</h3>
+                    <p>コード エディターとターミナルは、システムのテキスト フィールドと同じように UI オートメーションのテキスト パターンで読み上げられます: 文字、単語、行、テキスト全体の単位で、キャレットとすべての選択範囲に追従し、キャレットから離れた任意の行を確認し、テキストを検索できます。</p>
+                    <p>Passenger が伝えること、コードのポップアップ、すべてのツリーも読み上げられます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>macOS: VoiceOver</h3>
+                    <p>コード エディターとターミナルはシステムのテキスト領域と同じように読み上げられます: 文字、単語、行の単位で、選択範囲に追従してそれを読み上げ、任意の行を確認し、各キーで入力または削除したものとキャレットの移動先を読み上げます。</p>
+                    <p>Passenger が伝えること、コードのポップアップ、すべてのツリーも読み上げられます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Linux: Orca (一部)</h3>
+                    <p>Orca は、コード エディターとターミナルでキャレットのある行を読み上げ、キャレットが別の行に移るか行が変わると再度読み上げます。すべてのツリーも各行のレベルと位置とともに読み上げます。</p>
+                    <p>Linux では、文字と単語単位の読み上げと選択範囲への追従はまだ対応しておらず、Passenger が伝えることは変更されたテキストとしてのみ Orca に届くため、読み上げられない場合があります。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="heard">
+            <h2>作業中に読み上げ</h2>
+            <p class="intro">作業中に画面上で変わることはスクリーン リーダーに伝えられ、キー入力の位置はそのまま保たれます。</p>
+            <dl class="facts">
+                <div>
+                    <dt>Passenger が伝えること</dt>
+                    <dd>ステータス バーのメッセージ、拒否や失敗はすぐに、長い操作の各段階とその結果、通知やエージェントの質問は届いたときに、それぞれ 1 回読み上げられ、キー入力の位置はそのまま保たれます。</dd>
+                </div>
+                <div>
+                    <dt>補完</dt>
+                    <dd>リストが開く、絞り込まれる、移動するときに選択されている項目 (“入力候補、Equals、メソッド、4 個中 1 個目”) と、閉じたこと。リストを開いたままクイック ドキュメントを使うと、選択された項目のドキュメントを読み上げます。</dd>
+                </div>
+                <div>
+                    <dt>パラメーター ヒント</dt>
+                    <dd>表示されたときのシグネチャと、コンマを入力したり呼び出し内を移動したりしてキャレットが到達したパラメーター。</dd>
+                </div>
+                <div>
+                    <dt>カードと修正</dt>
+                    <dd>キーで開くカード (クイック ドキュメントやクイック式評価) は表示時に読み上げられ、修正とリファクタリングのリストは移動するたびに読み上げられます。</dd>
+                </div>
+                <div>
+                    <dt>ツリー</dt>
+                    <dd>エクスプローラーとソリューション ビュー、単体テスト、問題、Git のブランチ、デバッグの変数、プロファイラーの呼び出しは、スクリーン リーダーにとってはツリーです: 各行のレベル、隣接する行の中での位置、開いているかどうか。</dd>
+                </div>
+                <div>
+                    <dt>テキストとして読む</dt>
+                    <dd>Ctrl+Alt+R (Mac では Ctrl+Cmd+R) で、キー入力を受けている部分の内容をプレーン テキストとして開き、1 行ずつ読めます: キャレットのある行の問題とそのカード、ターミナルの最後のコマンドとその出力、差分の変更、テストの結果、問題ウィンドウで選択した問題、最後のメッセージ。Esc でキー入力を戻します。</dd>
+                </div>
+                <div>
+                    <dt>サウンド キュー</dt>
+                    <dd>キャレットがエラー、警告、ブレークポイント、折りたたみ、変更のある行に到達したとき、そしてビルドやテストの実行が成功または失敗したとき、デバッガーがプログラムを停止したとき、ターミナルでコマンドが失敗したとき、保存が拒否されたときに短い音が鳴ります。スクリーン リーダーの実行中、または常に鳴らせ、[設定] の [アクセシビリティ] でそれぞれオンとオフを切り替えられます。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="keyboard">
+            <h2>キーボードでウィンドウ内を移動</h2>
+            <p class="intro">上記の作業のすべての部分にキーボードから到達でき、ウィンドウのすべての部分にも同様に到達できます。</p>
+            <dl class="facts">
+                <div>
+                    <dt>領域</dt>
+                    <dd>次の領域 (Windows と Linux では Ctrl+Alt+`、Mac では Ctrl+Cmd+`) と前の領域 (同じキーに Shift) で、ツール バー、ツール ウィンドウ、エディター、ステータス バーを並び順に巡回し、入るたびに名前が読み上げられます: “エクスプローラー、ツール ウィンドウ”、“Notes.txt、エディター”。</dd>
+                </div>
+                <div>
+                    <dt>すべてのアクションを名前で</dt>
+                    <dd>アクションの検索で IDE の任意のアクションを名前で実行でき、どこでも検索、ファイルへ移動、シンボルへ移動でそれ以外のものを見つけられます。</dd>
+                </div>
+                <div>
+                    <dt>リスト</dt>
+                    <dd>すべてのリストで Enter はダブルクリックと同じ動作をし、コミット ウィンドウでは Space で行にチェックを付けます。</dd>
+                </div>
+                <div>
+                    <dt>自分のペースでショートカット</dt>
+                    <dd>設定の [ショートカットの 2 番目のキーを待つ] で、2 キーのショートカットのキーの間を最大 1 分まで空けられます。キーは Visual Studio、VS Code、IntelliJ IDEA のキーマップに従い、Vim モードも設定ですぐに使えます。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="seeing">
+            <h2>見やすく</h2>
+            <p class="intro">ロービジョンや目の疲れに: コントラスト、サイズ、動き。</p>
+            <dl class="facts">
+                <div>
+                    <dt>読みやすいコントラスト</dt>
+                    <dd>Passenger 独自のテーマはダークでもライトでも、描画するすべての場所で WCAG 2.2 AA を満たします: 文字は 4.5:1、アイコン、キャレット、フォーカス リング、フィールドの縁は 3:1。テストで保証されています。</dd>
+                </div>
+                <div>
+                    <dt>ハイ コントラスト</dt>
+                    <dd>ハイ コントラスト テーマはダークでもライトでも、すべての文字を WCAG AAA の 7:1 に、すべてのマークと縁を 4.5:1 にし、Windows のコントラスト テーマ、macOS の [コントラストを上げる]、GNOME のハイ コントラストがオンの間は自動で切り替わります。</dd>
+                </div>
+                <div>
+                    <dt>色だけに頼らない</dt>
+                    <dd>エラー、警告、提案はそれぞれ専用の形の下線で示され、追加、変更、競合した行は異なる形で示され、差分は行に記号を付け、変更されたファイルはその文字を表示します。[設定] の [アクセシビリティ] の [状態の色] で、どのテーマにも色覚に配慮した配色を重ねられます。</dd>
+                </div>
+                <div>
+                    <dt>現在の位置</dt>
+                    <dd>選択された行、開いているタブ、開いているツール ウィンドウには、色付きの背景の横に 3:1 のアクセント マークが付き、色だけで示すことはありません。</dd>
+                </div>
+                <div>
+                    <dt>大きく</dt>
+                    <dd>[設定] の [外観] の表示倍率で、システムの拡大率に加えてインターフェイス全体を大きく描画でき、コードのサイズとフォントも自由に選べます。</dd>
+                </div>
+                <div>
+                    <dt>落ち着いた表示</dt>
+                    <dd>Passenger は macOS、Windows、GNOME でシステムの動きとキャレットの設定に従います: 動きを減らすよう設定されている場合、フリック、処理中のリング、進行状況バーは静止し、キャレットは点滅しないか、設定した速さで点滅します。キャレットの幅で、キャレット (ターミナルのカーソルも) の太さを設定できます。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="limits">
+            <h2>まだ対応していないもの</h2>
+            <p class="intro">スクリーン リーダーのユーザーが 0.5.0 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して <a href="https://github.com/Zaneris/passenger/issues">Issue を作成</a>してください。</p>
+            <ul class="limits">
+                <li><strong>Linux では</strong>、文字と単語単位の読み上げ、選択範囲への追従、Passenger が伝えることの確実な読み上げ。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

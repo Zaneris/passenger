@@ -1,0 +1,4 @@
+/* The bundle's document kinds in ja: written by just words (tools/words.py) from src/Passenger.App/DesktopWords.resx. */
+"Solution File" = "ソリューション ファイル";
+"C# Project File" = "C# プロジェクト ファイル";
+"Folder" = "フォルダー";

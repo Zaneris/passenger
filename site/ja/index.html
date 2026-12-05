@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: Windows、macOS、Linux 向けの無料の C# と .NET の IDE</title>
+    <meta name="description" content="Windows、macOS、Linux 向けの無料でオープンソースの C# と .NET の IDE。ステップ バック デバッグ、ホット リロード、プロファイラー、データベース ツール、Windows Forms デザイナー、エージェント向けの MCP サーバーを備えています。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/"/>
+    <meta property="og:title" content="Passenger: Windows、macOS、Linux 向けの無料の C# と .NET の IDE"/>
+    <meta property="og:description" content="Windows、macOS、Linux 向けの無料でオープンソースの C# と .NET の IDE。ステップ バック デバッグ、ホット リロード、プロファイラー、データベース ツール、Windows Forms デザイナー、エージェント向けの MCP サーバーを備えています。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows、macOS、Linux 向けの無料の C# と .NET の IDE"/>
+    <meta name="twitter:description" content="Windows、macOS、Linux 向けの無料でオープンソースの C# と .NET の IDE。ステップ バック デバッグ、ホット リロード、プロファイラー、データベース ツール、Windows Forms デザイナー、エージェント向けの MCP サーバーを備えています。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Passenger",
+    "description": "Windows、macOS、Linux 向けの無料でオープンソースの C# と .NET の IDE。ステップ バック デバッグ、ホット リロード、プロファイラー、データベース ツール、Windows Forms デザイナー、エージェント向けの MCP サーバーを備えています。",
+    "url": "https://passenger-ide.net/ja/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.0",
+    "downloadUrl": "https://github.com/Zaneris/passenger/releases",
+    "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.0",
+    "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "featureList": [
+        "ホット リロード、ステップ バック デバッグ、スナップショット ポイントを備えたデバッガー",
+        "DB デッキ: SQL Server、PostgreSQL、MySQL、SQLite、Azure、AWS、MongoDB、Redis、DynamoDB などのデータベース ツール",
+        "Windows Forms デザイナーと、WinUI アプリの実行、デバッグ、検査",
+        "コード カバレッジと継続的テスト",
+        "英語、ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語のインターフェイス",
+        "デバイス、エミュレーター、シミュレーター上での .NET MAUI、Android、iOS アプリの実行、デバッグ、ホット リロード",
+        "CPU とメモリのプロファイラー",
+        "Avalonia と WPF の XAML ツール (プレビュー、ライブ ビジュアル ツリー、XAML ホット リロード)",
+        "コーディング エージェント向けの MCP サーバー",
+        "SQL と N+1 クエリが示されるライブ HTTP リクエスト",
+        "EF Core の移行ウィンドウ",
+        "Docker Compose と Dockerfile のコンテナー内の .NET サービスのデバッグとプロファイル",
+        "Aspire AppHost の実行、デバッグ、プロファイル、メトリックのグラフ表示",
+        "ブラウザー内での Blazor WebAssembly コンポーネントのデバッグ",
+        "C# と GDScript の Godot 4 ゲームの実行、デバッグ、プロファイル、ホット リロード",
+        "ステップに対応付けられ、実行とデバッグができる Reqnroll と SpecFlow のフィーチャー ファイル",
+        "Vim モード",
+        "VoiceOver、ナレーター、NVDA、JAWS で読み上げられるコード エディターとターミナル"
+    ],
+    "image": "https://passenger-ide.net/images/ja/social-4d0c7b5f.png",
+    "screenshot": "https://passenger-ide.net/images/debugger-dark.webp",
+    "author": {
+        "@type": "Person",
+        "name": "Zaneris",
+        "url": "https://github.com/Zaneris",
+        "sameAs": [
+            "https://x.com/Zaneris",
+            "https://github.com/Zaneris"
+        ]
+    },
+    "sameAs": [
+        "https://github.com/Zaneris/passenger"
+    ],
+    "inLanguage": "ja"
+}
+    </script>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="セクション">
+            <a class="wide" href="#new">新機能</a>
+            <a class="wide" href="/ja/debugging">デバッガー</a>
+            <a class="wide" href="/ja/databases">DB デッキ</a>
+            <a class="wide" href="/ja/designers">デザイナー</a>
+            <a class="wide" href="#mobile">モバイル</a>
+            <a class="wide" href="#agents">エージェント</a>
+            <a class="wide" href="/ja/containers">コンテナー</a>
+            <a class="wide" href="/ja/languages">言語</a>
+            <a class="wide" href="/ja/accessibility">アクセシビリティ</a>
+            <a href="#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero">
+        <div class="wrap">
+            <a class="news" href="#new"><span class="tag">0.5.0 の新機能</span>
+                <span class="what">ステップ バック デバッグ、DB デッキ、Windows Forms デザイナー、10 言語対応の Passenger</span><span class="short">新機能</span><span class="arrow" aria-hidden="true">→</span></a>
+            <h1><span class="lead">デバッガー、プロファイラー、ホット&nbsp;リロードを&nbsp;内蔵。</span> C# と .NET のための無料の IDE。</h1>
+            <p class="lede">デバッグ セッションをさかのぼってバグの原因にたどり着き、停止位置で実行されないコードを確認し、実行中のコードを変更できます。自分のマシンでも携帯電話でも。時間とメモリの使われ方を確認し、データベースをクエリして編集し、入力しながらウィンドウをデザインできます。コーディング エージェントもそのすべてを使えます。</p>
+            <div class="actions">
+                <a class="button primary" id="primary-download" href="#download">ダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger">GitHub のソース</a>
+            </div>
+            <p class="under" id="primary-note">Windows、macOS、Linux 対応。</p>
+            <p class="under">MIT ライセンスの無料オープンソース: アカウントもライセンス キーもテレメトリも不要です。</p>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high" alt="C# メソッドの先頭のブレークポイントで停止した Passenger。停止時の値から実行されないとわかる早期 return と 30 分への制限が灰色表示され、この先の行の後にローカルが取る値 (missing 0.4、minutes 1) が表示されています"/>
+    </picture>
+</figure>
+
+        </div>
+    </div>
+
+    <section id="new">
+        <div class="wrap">
+            <p class="kicker">0.5.0 の新機能</p>
+            <h2>過去最大のリリース</h2>
+            <p class="intro">前にも後ろにも進めるデバッガー、データベース ツール、Windows Forms デザイナー、編集に合わせて再実行されるテスト、そして新たに 9 言語に対応した Passenger。Passenger のすべてと同じく、すべて無料です。<a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">リリース ノートを読む</a>。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>ステップ バック デバッグ</h3>
+                    <p>設定も、オンにし忘れる心配もありません。デバッグするすべてのプログラムは実行中に記録されるため、停止するたびに [ステップ バック] と [ステップ フォワード] でそこに至るまでの時点をたどれます。コードが行った各呼び出しとその引数と戻り値、スレッドをまたいで追跡される非同期メソッド、そのときのコードの横の値。ハンドルされない例外で停止したときは、そのカードの [スローまでステップ バック] でスローされた場所に直接移動します。</p>
+                    <h3>実行前に見える、この先のコード</h3>
+                    <p>停止するたびに、エディターは現在の値から実行されないとわかるコードを灰色表示し、ローカルが取る値を表示します。非同期メソッドでも、コードを一切実行せずに求めます。</p>
+                    <a class="more" href="/ja/debugging">詳しいデバッグ</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="C# メソッド内のハンドルされない例外で停止した Passenger。例外をスローした行の下に、メッセージ、[例外をスローした呼び出しまでステップ バック]、スタック トレースを含む例外のカードがあり、その下のデバッグ ウィンドウのタイムラインには、メソッドの記録された 3 回の呼び出しが引数と結果とともに、フレームと値の横に一覧表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card">
+    <h3>DB デッキ</h3>
+                    <p>SQLite、PostgreSQL、SQL Server、MySQL、DuckDB、Snowflake、Azure と AWS のデータベース、MongoDB、Redis、DynamoDB など。参照、補完付きのクエリ、1 つのトランザクションでの行の編集。</p>
+                
+    <a class="more" href="/ja/databases">DB デッキ</a>
+</div>
+
+                <div class="card">
+    <h3>Windows Forms デザイナー</h3>
+                    <p>Windows では、入力に合わせて Windows Forms がフォームを描画し、ツールボックスからコントロールをドラッグでき、すべての変更が Windows Forms 自身のデザイナーと同じように <code>.Designer.cs</code> に書き込まれます。</p>
+                
+    <a class="more" href="/ja/designers">デザイナー</a>
+</div>
+
+                <div class="card">
+    <h3>お使いの言語で Passenger を</h3>
+                    <p>ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語。システムの言語に従い、即座に切り替わります。</p>
+                
+    <a class="more" href="/ja/languages">言語</a>
+</div>
+
+                <div class="card">
+    <h3>編集しながらカバレッジ</h3>
+                    <p>[カバレッジ付きで実行] は実行が到達した行と分岐を示し、継続的テストは保存時に変更が及ぶテストだけを再実行します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>スナップショット ポイント</h3>
+                    <p>実行中のプログラムを止めずに、ある行でそのスタックと値を取得し、後で各取得を停止と同様に読み込めます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>WinUI アプリ</h3>
+                    <p>WinUI の XAML の補完とチェック (<code>{x:Bind}</code> も)、パッケージ アプリの実行とデバッグ、ライブ ビジュアル ツリーでの実行中のアプリ。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コードを理解する</h3>
+                    <p>各メンバーの上の道しるべ、レイヤー ルール付きの依存関係マップ、重複コードの検出と抽出、ビルドが作成した IL。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Git を深く</h3>
+                    <p>作成される履歴としてプレビューされる対話型リベース、ワークツリー、タグ、リモート、1 つのコミット ウィンドウでの複数のリポジトリ。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>複数部分の実行</h3>
+                    <p>1 つの構成で、.NET プロジェクト、<code>package.json</code> スクリプト、Compose サービスを順に、それぞれ専用のタブで開始し、[デバッグ] ではすべての .NET 部分をデバッグします。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="included" class="included">
+        <div class="wrap">
+            <p class="kicker">すべて込み</p>
+            <h2>すべて込みで、支払いは不要</h2>
+            <p class="intro">このようなツールは通常、有料の IDE やアドオンにあるものです。Passenger では IDE の一部であり、MIT ライセンスの無料オープンソースとして、仕事でも個人のプロジェクトでも使えます。</p>
+            <ul class="checks">
+                <li><a href="/ja/debugging"><strong>ステップ バック デバッグ</strong>
+                    <span>何もオンにせずにどの停止からでもステップ バックし、停止位置で実行されないコードを確認できます。</span></a></li>
+                <li><a href="/ja/databases"><strong>データベース ツール</strong>
+                    <span>SQL Server、PostgreSQL、MongoDB、Redis などのための DB デッキ。Azure と AWS のものにも対応。</span></a></li>
+                <li><a href="/ja/designers"><strong>Windows Forms デザイナー</strong>
+                    <span>Windows Forms 自身が描画し、そのデザイナーと同じように書き込みます。</span></a></li>
+                <li><a href="#tests"><strong>カバレッジと継続的テスト</strong>
+                    <span>各実行がカバーした行と、保存時に再実行される、編集が及ぶテスト。</span></a></li>
+                <li><a href="#understanding"><strong>依存関係マップとクローン</strong>
+                    <span>入力に合わせてチェックされるレイヤー ルールと、ソリューションが繰り返しているコードの検出。</span></a></li>
+                <li><a href="#debugging"><strong>ホット リロード付きのデバッガー</strong>
+                    <span>実行中のプログラムへの編集の適用、メソッドが返した値、スマート ステップ イン。</span></a></li>
+                <li><a href="#mobile"><strong>デバイス上のモバイル アプリ</strong>
+                    <span>デバイス、エミュレーター、シミュレーター上での .NET MAUI、Android、iOS アプリの実行、デバッグ、ホット リロード。</span></a></li>
+                <li><a href="#profiling"><strong>CPU とメモリのプロファイル</strong>
+                    <span>呼び出しツリー、フレーム グラフ、ヒープ スナップショットの比較。</span></a></li>
+                <li><a href="#xaml"><strong>XAML プレビューとライブ ツリー</strong>
+                    <span>入力に合わせて描画される Avalonia、WPF、MAUI、実行中のアプリのツリー、XAML ホット リロード。</span></a></li>
+                <li><a href="#agents"><strong>IDE を操作するエージェント</strong>
+                    <span>Claude Code、Codex、OpenCode がそれを通じてビルド、デバッグし、実行中のアプリを試します。</span></a></li>
+                <li><a href="#web"><strong>SQL 付きのライブ リクエスト</strong>
+                    <span>実行中のアプリが処理する各リクエストと実行されたクエリ。N+1 は示されます。</span></a></li>
+                <li><a href="#migrations"><strong>EF Core の移行</strong>
+                    <span>一覧表示、追加、適用。<code>dotnet&nbsp;ef</code> を止めるものは先に修正します。</span></a></li>
+                <li><a href="/ja/containers"><strong>コンテナー内のデバッグ</strong>
+                    <span>Compose ファイルや Dockerfile のすべての .NET サービスを、そのコンテナー内で。</span></a></li>
+                <li><a href="/ja/containers#aspire"><strong>AppHost の IDE としての Aspire</strong>
+                    <span>各リソースのデバッグ、リロード、プロファイル、メトリックのグラフ表示。</span></a></li>
+                <li><a href="#blazor"><strong>Blazor WebAssembly のデバッグ</strong>
+                    <span>サーバーのコードと並べて、ブラウザー内でコンポーネントを停止。</span></a></li>
+                <li><a href="#tests"><strong>失敗したテストを画像で</strong>
+                    <span>失敗した Avalonia のヘッドレス テストが、各ウィンドウをそのときの状態で表示します。</span></a></li>
+                <li><a href="#history"><strong>ローカル履歴と 3 方向マージ</strong>
+                    <span>Passenger が見たファイルのすべてのバージョンと、Git の競合のマージ。</span></a></li>
+                <li><a href="/ja/godot"><strong>Godot 4 のゲーム</strong>
+                    <span>C# と GDScript の実行、デバッグ、プロファイル、ホット リロード、シーンに照らしたチェック。</span></a></li>
+                <li><a href="#bdd"><strong>Reqnroll と SpecFlow</strong>
+                    <span>ビルドなしで各ステップをその定義に対応付け、各シナリオを実行またはデバッグ。</span></a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="mobile">
+        <div class="wrap">
+            <p class="kicker">モバイル</p>
+            <h2>デバイス、エミュレーター、シミュレーター上の .NET MAUI とモバイル アプリ</h2>
+            <p class="intro">.NET 11 から、.NET MAUI、Android、iOS アプリは CoreCLR で実行されます。これは Passenger 独自のデバッガーが対象とするランタイムです。実行構成の横で実行先を選ぶと、[実行]、[デバッグ]、ホット リロードがデスクトップと同じようにそこで動作します。</p>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の .NET MAUI ページの XAML と、その横で iOS の携帯電話の画面にページを描画する XAML プレビュー。温室の植物がカードで表示され、それぞれ鉢の湿り具合が示され、水が必要なものにはマークが付き、キャレット位置のカードが枠で囲まれています"/>
+    </picture>
+</figure>
+
+            <div class="grid">
+                <div class="card" id="devices">
+    <h3>Android、iOS、Mac Catalyst</h3>
+                    <p>Android デバイスやエミュレーター、Mac 上の iOS シミュレーター、Mac Catalyst なら Mac 自体。[実行] でそこにアプリをインストールして開始し、そのログは実行ウィンドウに表示されます。.NET 11 のデバイス テスト プロジェクトのテストもそこで実行とデバッグができ、各結果はテスト ウィンドウに表示されます。Windows で開いた MAUI アプリは、同じ選択肢から Windows ヘッドを実行します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>デバイス上でも同じデバッガー</h3>
+                    <p>ブレークポイント、ステップ、値、そして各編集の後にアプリ自身の更新ハンドラーを呼び出す C# のホット リロード。MAUI、Avalonia、.NET for Android のアプリで同様に使えます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>入力しながら MAUI の XAML</h3>
+                    <p>補完、宣言へ移動、使用箇所の検索、ライブ チェック。コンパイル済みバインドや .NET 11 の C# 式も含み、MAUI 自身のソース ジェネレーターの警告がその行に表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行前にプレビュー</h3>
+                    <p>MAUI 11 のページ、ビュー、シェルを、Windows、macOS、Linux で XAML の横に、携帯電話、タブレット、デスクトップとして、ライトでもダークでもプレビューでき、要素をクリックするとそのタグが見つかります。Avalonia も携帯電話やタブレットのサイズでプレビューできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中のアプリを XAML から</h3>
+                    <p>実行中の MAUI や Avalonia アプリのコントロールとそのプロパティをライブ ビジュアル ツリーに表示し、コーディング エージェントは実行中の場所でアプリを見てタップできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>必要なものを提示</h3>
+                    <p>不足しているワークロード、Android SDK、JDK、シミュレーター ランタイムを示してインストールし、[新しいプロジェクト] にはモバイル テンプレートが並び、.NET 10 のアプリには .NET 11 に必要な各編集を示して、元に戻せる 1 ステップで行います。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="dotnet11">
+        <div class="wrap">
+            <p class="kicker">.NET 11</p>
+            <h2>.NET 11 上に構築され、.NET 11 のコードに対応</h2>
+            <p class="intro">Passenger は内部に同梱した独自の .NET 11 で実行され、.NET 11 と C# 15 がコードにもたらすものを、エディター、デバッガー、プロファイラーで読み取ります。プロジェクトは .NET 8 以降をターゲットにできます。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>ランタイム非同期を、書いたとおりにステップ実行</h3>
+                    <p>.NET 11 のランタイム非同期でコンパイルされたコードは、書いたとおりにデバッグできます。<code>await</code> をステップ オーバーすると、どのスレッドで続行しても、続行後にメソッドの次の行で停止し、ステップ アウトするとそれを待機した呼び出し元で停止して、メソッドが返した値を表示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>C# 15 を C# 15 として</h3>
+                    <p>共用体は宣言どおりに色分けされ、コレクション式の <code>with(…)</code> 引数はプレビュー エラーなしでビルドできます。デバッガーでは、共用体は保持している値をその値自身の型として表示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>最初の瞬間から測定</h3>
+                    <p>ライブ メトリック、リクエスト ウィンドウ、エージェントのテレメトリは、.NET 11 のプログラムをその開始から読み込みます (古いものは最初の数秒間を待ちます)。メモリ スナップショットは .NET 11 のプログラムのヒープを読み込みます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>新しい SDK の Web アプリ</h3>
+                    <p>ホット リロードでは、デバッグ中の Web アプリの開いているページが、古い SDK と同様に .NET 11 SDK のブラウザー更新を通じて編集に追従し、移行ウィンドウは <code>.config/dotnet-ef.json</code> が指定する既定値で EF Core 11 の <code>dotnet&nbsp;ef</code> を実行します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>複数のフレームワーク、1 つのプロジェクト</h3>
+                    <p>.NET 10 と .NET 11 向けにビルドされたプロジェクトは、それぞれでテストを実行し、各フレームワークの結果を分けて表示します。プロジェクト ファイルでは <code>net11.0</code> と C# 15 の <code>LangVersion</code> を補完できます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>必要なときに SDK を</h3>
+                    <p>SDK のないマシンで .NET 11 のプロジェクトを開くと、Passenger はそれを示し、ユーザー自身のフォルダーへのインストールを提案します。インストールされた SDK は、Passenger、そのターミナル、そこから開始されるものですぐに使われます。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="debugging">
+        <div class="wrap">
+            <p class="kicker">デバッガー</p>
+            <h2>プログラムの実行中にバグを修正</h2>
+            <p class="intro">ICorDebug と .NET のブラウザー デバッグ プロキシ上に構築された Passenger 独自のデバッガーは、自分のマシンでも、コンテナー内でも、携帯電話でも、ブラウザーでも同じように動作します。<a href="/ja/debugging">デバッグの詳細</a>。</p>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>さかのぼり、先を見る</h3>
+                    <p>デバッグするすべてのプログラムの実行中に記録された、停止に至るまでの時点をさかのぼり、停止位置で実行されないコードを、ローカルが取る値とともに確認できます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>読む場所に値を</h3>
+                    <p>各行が使った値をその後ろに描画し、メソッドが返した値 (非同期メソッドのものも) を、ウォッチを設定せずに表示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>デバッグ中のホット リロード</h3>
+                    <p>一時停止中でも実行中でもコードを編集すると、ホット リロードがそれをプログラムに組み込みます。適用できない編集は理由とともに一覧表示され、既定ではプログラムが再起動して取り込みます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ぴったりのブレークポイントとステップ</h3>
+                    <p>条件、ヒット カウント、ログ メッセージ、別のブレークポイントを待つブレークポイント、一時的なブレークポイントとメソッドのブレークポイント、停止しないスナップショット ポイント、スマート ステップ イン、カーソル行の前まで実行、次のステートメントの設定。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中のあらゆるものにアタッチ</h3>
+                    <p>既に実行中の .NET プログラムに、コンテナー内のものにも、Mac でも設定なしでアタッチできます。複数のプログラムを同時に、それぞれのタブでデバッグでき、Windows では 32 ビットのものも対象です。マイ コードのみをオフにすると、Source Link または逆コンパイルされたライブラリのコードにステップ インできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>バイト単位まで</h3>
+                    <p>オブジェクトのマーク、エディターにピン留めした値、前回の停止からの各停止の時間、モジュール ウィンドウ、変数が指すバイトを表示するメモリ タブ。</p>
+                
+</div>
+
+            </div>
+
+            <div class="feature flip" id="blazor">
+                <div class="text">
+                    <h3>Blazor をブラウザーでも</h3>
+                    <p>Blazor Web App をデバッグすると、そのサーバーは 1 つのタブで、WebAssembly コンポーネントはその横のタブでブラウザー内で停止します。ブレークポイント、ステップ実行、変数、ウォッチ、ホバー カードを、Aspire の下でもコンテナー内でも使えます。</p>
+                    <p>ホット リロードでは、コンポーネントの編集がすぐに表示され、保存したスタイルシートはページを保ったままその場で適用されます。ページは Chrome、Edge、Chromium、Brave で、Passenger 専用のプロファイルで開きます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500"/>
+        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger でデバッグ中の Blazor Web App。その WebAssembly コンポーネントがブラウザー内のブレークポイントで、サーバーのタブの横の WebAssembly タブで停止し、コンポーネントのフィールドが変数に表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="profiling">
+        <div class="wrap">
+            <p class="kicker">プロファイラー</p>
+            <h2>時間とメモリの使われ方を確認</h2>
+            <p class="intro">ランタイムの EventPipe 上に構築された Passenger 独自のプロファイラー。実行するプログラム、既に実行中のプログラム、コンテナー内のサービスに対応します。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>時間の使われ方</h3>
+                    <p>プログラムの最初の命令から、または実行中のプログラムにアタッチしてサンプリングし、呼び出しツリー、ホット スポット、フレーム グラフ、割り当て、ガベージ コレクションを、タイムラインの任意の範囲に絞り込んで表示します。</p>
+                    <h3>メモリを保持しているもの</h3>
+                    <p>メモリ スナップショットはヒープを型ごとに、各オブジェクトの保持サイズとともに数え、それを保持している最短パスを示します。2 つのスナップショットを比較すると、どのオブジェクトが新しく、どれが解放され、どれが残存したかがわかります。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500"/>
+        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の .NET パフォーマンス プロファイラー。呼び出しツリーの上に実行のタイムラインがあり、ホット パスが開かれています"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="xaml">
+        <div class="wrap" id="avalonia">
+            <p class="kicker">XAML</p>
+            <h2>XAML を、書くままに、実行されるままに</h2>
+            <p class="intro">Passenger は Avalonia で構築されており、プロジェクト自身のアセンブリとフレームワーク自身のコンパイラーとプレビューアーにより、C# と同じ支援を XAML にも提供します。Avalonia、WPF、WinUI、.NET MAUI のいずれでも同様で、Windows Forms には専用のデザイナーがあります。<a href="/ja/designers">デザイナーの詳細</a>。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>入力しながら XAML</h3>
+                    <p>コントロール、プロパティ、値、リソース、セレクター、バインド パスの補完を <code>x:DataType</code> または WPF のデザイン時データ コンテキストに照らしてチェックし、XAML コンパイラーのエラーをその行に表示し、不足しているプロパティ、コマンド、コンバーターを使用箇所から作成します。名前の変更は C# と XAML の間でどちらの方向にも及びます。</p>
+                    <p>XAML プレビューは入力に合わせて横にファイルを描画し (WPF のものは Windows で)、XAML ワークスペースはファイル、そのプレビュー、実行中のアプリのツリーを並べ、3 つで選択を共有します。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="バインド パスの XAML 補完が表示された Avalonia の .axaml ファイルと、エディターの横でそれを描画する XAML プレビュー"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>実行中のアプリを XAML から</h3>
+                    <p>Avalonia アプリ、または Windows で WPF アプリをデバッグすると、ライブ ビジュアル ツリーがそのコントロールを現在の状態で表示し、各プロパティの値の由来と、各スタイルが適用されるかどうかとその理由を示します。Avalonia では、XAML の各バインドの値がその行の後ろに表示され、ブレークポイントを要素に置けます。</p>
+                    <p>XAML ファイルを保存すると、XAML ホット リロードが実行中の Avalonia、WPF、MAUI アプリにそれを組み込みます。失敗したバインドは修正付きで問題ウィンドウの行になり、例外のようにデバッガーを停止させることもできます。MAUI や WPF のページの XAML のブレークポイントは、その要素が作成される場所で停止します。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Avalonia アプリのデバッグ。ライブ ビジュアル ツリーで選択された要素、その下のプロパティ ウィンドウにその詳細、XAML の行の後ろにバインドの値"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="agents">
+        <div class="wrap">
+            <p class="kicker">エージェント</p>
+            <h2>IDE を使い、アプリを試すコーディング エージェント</h2>
+            <p class="intro">Passenger は MCP サーバーです。それを通じて、エージェントはファイルだけでなく IDE の中で作業します。テキストから推測する代わりに言語サーバーに問い合わせ、変更したものをビルド、テスト、実行して確認します。Claude Code、Codex、OpenCode など、あらゆる MCP エージェントで使えます。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>ビルドしたものを試す</h3>
+                    <p>プログラムが Avalonia アプリ、Godot ゲーム、または Windows の WPF アプリなら、エージェントはテストする人と同じようにそれを見ます。各ウィンドウやフレームの画像、コントロールやノードのツリー、そしてクリック、入力、キー操作。これらがフォーカスを奪ったりポインターを動かしたりすることはありません。</p>
+                    <h3>人と同じように作業する</h3>
+                    <p>宣言や使用箇所を見つけ、IDE と同じように名前の変更、修正、フォーマットを行い、ビルド、実行、テスト、デバッグ、プロファイルを行い、Compose サービスや Aspire リソースを開始し、Godot エディターでシーンを変更します (各変更は Godot の元に戻すの 1 ステップ)。ユーザー自身のウィンドウでは、先に確認します。</p>
+                    <a class="more" href="/ja/agents">エージェントの設定</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger のターミナルのコーディング エージェントが、ビルドする Avalonia アプリを MCP 経由で操作しています。デバッガーの下でアプリを開始し、Water ボタンを見つけてクリックし、植物の水分を読み戻す間、ライブ ビジュアル ツリーはクリックしたボタンを、プロパティ ウィンドウはその詳細を表示しています"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="web">
+        <div class="wrap">
+            <p class="kicker">Web アプリとそのデータ</p>
+            <h2>アプリが処理するすべてのリクエストを、その SQL とともに</h2>
+            <p class="intro">ASP.NET Core と EF Core 向け: アプリが処理するものと、それがデータベースに要求するものを、実行中に、アプリを変更せずに。</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>ライブ リクエストとそのクエリ</h3>
+                    <p>リクエスト ウィンドウは、実行中のアプリが処理する各リクエストと、それが実行したデータベース コマンドを、その時間と行数とともに一覧表示します。行ごとに繰り返し実行されたコマンド (N+1) や遅いコマンドには印が付き、リクエストはそのハンドラー、またはそれを終わらせた例外の位置で開きます。</p>
+                    <p>[実行]、[デバッグ]、[プロファイル] で動作し、Compose の実行や AppHost のサービスにも対応します。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="実行中の ASP.NET Core API を追跡する Passenger のリクエスト ウィンドウ。各 GET /plants/thirsty リクエストに N+1 の印が付き、繰り返された SQL クエリにはその読み込みと時間が示されています"/>
+    </picture>
+</figure>
+
+            </div>
+            <div class="grid">
+                <div class="card" id="databases">
+    <h3>データベースを DB デッキで</h3>
+                    <p>アプリが使うデータベースを、その設定と Compose や Aspire の実行から検出します。スキーマを参照し、ライブのデータベースからの補完付きで SQL を実行し、1 つのトランザクションで送信する行を編集できます。</p>
+                
+    <a class="more" href="/ja/databases">DB デッキ</a>
+</div>
+
+                <div class="card" id="migrations">
+    <h3>実行できる EF Core の移行</h3>
+                    <p>移行ウィンドウは、各コンテキストの移行とデータベースにそれがあるかどうかを一覧表示します。追加、削除、更新、スクリプト作成、バンドル。<code>dotnet&nbsp;ef</code> を実行する前に、それを止めるもの (ツールがないか別のバージョン、Design パッケージ、遅れたプロバイダー) を見つけて修正を提案します。各アクションは選択した環境 (Staging や Production など) で実行され、Compose の実行中や AppHost では、その実行が使うデータベースに対して動作します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コードからエンドポイントを</h3>
+                    <p>最小 API、コントローラー、Razor Pages、Blazor、SignalR、gRPC のルートをビルドなしでコードから読み込み、それぞれのアイコンから実行中のアプリに送信できます。アプリの OpenAPI ドキュメントはリクエストになり、各応答はそれに照らしてチェックされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ログ、トレース、設定</h3>
+                    <p>[ログとトレースを収集する] をオンにすると、プロジェクトの実行でその OpenTelemetry のログとトレースがコンソールの横に表示されます。<code>appsettings.json</code> とユーザー シークレットではコードが読み込むキーを補完でき、停止した EF Core のクエリはデバッガーでその SQL を表示します。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="wrap">
+            <p class="kicker">コンテナーと Aspire</p>
+            <h2>Docker Compose と Aspire のサービスをデバッグ</h2>
+            <p class="intro">Passenger は複数のサービスからなるアプリを 1 つとして実行します。Compose ファイル、Dockerfile、Aspire AppHost はソリューションを開くと実行構成になり、その中のすべての .NET サービスは、どこで実行されていても Passenger のデバッガー、ホット リロード、プロファイラーの下で実行されます。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>すべてのサービスをデバッガーの下に</h3>
+                    <p>[デバッグ] は各 .NET サービスをその開始時点で保持し、コンテナー内でアタッチしてから続行させるため、<code>Main</code> のブレークポイントでも停止します。各サービスにはログをコンソールとするデバッグ タブがあり、ホット リロードはそのすべてに届きます。コードの変更でイメージを再ビルドする必要はなく、[再実行] はビルドが変更されたサービスだけを再起動します。</p>
+                    <h3>Aspire の IDE</h3>
+                    <p>AppHost を実行またはデバッグすると、Aspire は Passenger に各プロジェクトの開始を要求します。Aspire ウィンドウはそのリソース、コンソール、ログ、トレースを表示し、それぞれのメトリックをグラフ化し、AppHost をグラフとして描画します。そのコード支援はすべての接続文字列を AppHost に照らしてチェックします。</p>
+                    <a class="more" href="/ja/containers">コンテナーと Aspire の詳細</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger でデバッグ中の Aspire AppHost。API サービスがブレークポイントで停止し、行の後ろに値が表示され、サービスごとにデバッグ タブがあり、Aspire ウィンドウには実行中の両方のサービスと API の詳細が表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card">
+    <h3>1 度に 1 つのサービス</h3>
+                    <p>サービスの行、または Compose ファイル内のその横の実行アイコンから、ほかのサービスを実行したまま、そのコンテナー内でデバッグ、アタッチ、再起動、プロファイルができます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コンテナー ウィンドウ</h3>
+                    <p>Compose プロジェクトとそのサービス、コンテナー、イメージ、ボリューム、ネットワーク。ログ、統計、ファイル、詳細、シェル。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Compose ファイルを理解</h3>
+                    <p>各 <code>${VAR}</code> を展開結果で表示し、名前を補完、変更、チェックし、サービスが受け取らない接続文字列は修正付きで警告します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>イメージの発行とチェック</h3>
+                    <p>[発行] は SDK のコンテナー イメージを、複数のタグとプラットフォームで、ユーザーのレジストリに届けます。イメージの既知の脆弱性は、要求に応じてユーザー自身の Docker Scout で表示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>エンジンはそのままで</h3>
+                    <p>Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman、またはリモート エンジンを、ユーザー自身の <code>docker</code> コマンドで。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>何も残さない</h3>
+                    <p>[停止]、フォルダーを閉じること、クラッシュのいずれでも、実行が開始したものは停止されます。ユーザー自身のコンテナーには、確認なしでは決して触れません。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="godot">
+        <div class="wrap">
+            <p class="kicker">ゲーム</p>
+            <h2>C# と GDScript の Godot 4 ゲーム</h2>
+            <p class="intro">Passenger は C# をシーンに照らしてチェックし、GDScript とシェーダーを Godot と同じように読み取り、Godot エディターと並べて、またはそのスクリプト エディターとして、実行中のゲームをデバッグ、プロファイル、ホット リロードします。<a href="/ja/godot">Godot の詳細</a>。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>シーンを知っている C#</h3>
+                    <p>ノード パス、<code>res://</code> パス、エクスポート、シグナル、入力アクションを補完し、スクリプトを実行するシーンに照らしてチェックします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>2 つの言語、1 つのデバッガー</h3>
+                    <p>C# でも GDScript でもブレークポイントでゲームが停止し、保存したスクリプトはゲーム内で再読み込みされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中のゲームを調整</h3>
+                    <p>そのノードと値をライブ ビジュアル ツリーに表示し、プレイ中に変更してシーンに保持できます。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="tour">
+        <div class="wrap">
+            <p class="kicker">その他</p>
+            <h2>本格的な .NET IDE に備わるその他すべて</h2>
+            <p class="intro">Passenger はウィンドウからデバッガーまで .NET で作られており、C# IDE に必要なライブラリ (Roslyn、MSBuild、ICorDebug、EventPipe、VSTest、Microsoft.Testing.Platform) の上に構築されています。</p>
+
+            <div class="switch">
+                <p><strong>Visual Studio から移行する場合</strong> 既定は Visual Studio のキーで、コード (複数キーの組み合わせ) も含みます。VS Code、IntelliJ IDEA、Emacs から移行する場合は、初回起動時または設定でそのキーを選んでください。Vim からなら <a href="#vim">Vim モード</a>をオンにします。Rider から移行する場合、各キーマップは Rider が同じ名前で提供するものなので、アクションは手が覚えている場所にあります。</p>
+                <p><strong>Mac で使える本格的な .NET IDE。</strong> Visual Studio for Mac は 2024 年 8 月に提供終了しました。Passenger は Apple シリコンと Intel の Mac でネイティブに実行され、そのデバッガーは設定なしでアタッチします。</p>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>エディターと C#</h3>
+                    <p>不変のロープ上に構築された独自のテキスト コントロール: 複数のキャレット、折りたたみ、ソフト ラップ、ライブ テンプレート、後置テンプレート、囲みテンプレート、インレイ ヒント、分割と専用ウィンドウでのタブ。キー操作のコストはファイルのサイズではなく、変更したものの分だけです。</p>
+                    <p>C# は Roslyn から: 診断、補完、シグネチャ ヘルプ、クイック修正と、シグネチャの変更、インターフェイスの抽出、移動、安全な削除などのリファクタリング、宣言・実装・基本シンボルへの移動、使用箇所の検索、階層、ライブラリの逆コンパイルされたソース。問題ウィンドウはビルドなしでソリューション全体の問題を一覧表示し、Razor と Blazor のファイルでは C# と HTML の支援を同時に受けられます。文字列内の正規表現、JSON、SQL はそれぞれの言語として色分けされます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500"/>
+        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の C# エディター。ドットの後に開いた補完、インレイ ヒント、コミットされていない行の変更バー"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip" id="git">
+                <div class="text">
+                    <h3>Git</h3>
+                    <p>変更が表示されたコミット ウィンドウ (ファイルの差分で変更にチェックを付けるとその変更だけをコミット)、ブランチ グラフとブランチ付きのログ、変更された語が示される左右の差分、blame、変更を元に戻せるガターの変更バー、ファイル、フォルダー、選択範囲の履歴、スタッシュ、プッシュ、プル、フェッチ (プルとプッシュするコミットはステータス バーに表示)、3 方向マージでの競合の解決、SSH、GPG、X.509 で署名されたコミット。対話型リベースは実行前に作成される履歴を表示し、ワークツリー、タグ、リモート、サブモジュールにはそれぞれ専用の場所があり、1 つのコミット ウィンドウで複数のリポジトリを扱えます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500"/>
+        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="ブランチ グラフとコミットの詳細が表示された Git ウィンドウのログと、その横のコミット ウィンドウの変更"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>何でも検索</h3>
+                    <p>どこでも検索、ファイルへ移動、シンボルへ移動、アクションの検索。ソリューション、プロジェクト、フォルダー、スコープを対象にしたファイル内検索と置換 (ファイル マスクとプレビュー付き)。専用ウィンドウでの使用箇所の検索、最近使ったファイルと最近の場所、ブックマーク、ファイル構造。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt=".NET ソリューション全体のファイル内検索。すべての一致がファイルと行とともに表示され、選択したものが下にプレビューされています"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>使用箇所の表示</h3>
+                    <p>キャレット位置のシンボルのすべての使用箇所を、コードの上のポップアップに、そのファイルのものを先頭に、それぞれ行とともに表示します。C# のメンバーの XAML での使用箇所も含まれます。1 つを選ぶとそこに移動し、すべてを検索ウィンドウに残すこともできます。修飾キー付きのクリックや専用のマウス ボタンで、割り当てた任意のアクションを実行できます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500"/>
+        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="C# のプロパティの使用箇所の表示。ソリューションでそれを使っているすべての場所が、キャレット位置のポップアップにファイルと行とともに表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>プロジェクト ファイル</h3>
+                    <p><code>.csproj</code>、<code>.props</code>、<code>.targets</code> で、要素、プロパティ、項目とその値、そしてフィードからのパッケージ ID とバージョンを補完し、中央パッケージ管理ではバージョンを <code>Directory.Packages.props</code> に書き込みます。プロパティのホバーには、評価された値と設定場所が表示されます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="コード支援付きの MSBuild プロジェクト ファイル。プロパティの評価された値とその設定場所"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Web 言語</h3>
+                    <p>JavaScript、TypeScript、HTML、CSS、SCSS、Less、JSON、Dockerfile、YAML を、Node.js または Bun 上の言語サーバーで。補完、チェック、ナビゲーション、フォーマット。TypeScript はプロジェクト自身のバージョンで、JSON はそのスキーマに照らして。プロジェクト自身の ESLint、Oxlint、Biome は入力に合わせて問題を修正とともに表示し、その Prettier、Oxfmt、Biome はコードの再フォーマット時と保存時にフォーマットし、class 属性ではページが使うすべてのスタイルシートから補完できます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500"/>
+        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="言語サーバーからの補完が表示された TypeScript ファイル"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>書くままにページを</h3>
+                    <p>HTML ファイルは、システム自身の Web ビューでマークアップの横にプレビューされ、各編集に追従し、入力中の位置を保ちます。Markdown と SVG のファイルも同様にテキストの横にプレビューされ、SVG はそれが指定する画像とともに表示されます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500"/>
+        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="ライブ プレビューが横に表示された Passenger の HTML ファイル。スタイルを適用したランディング ページがそのマークアップの隣にあります"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>リソースと翻訳</h3>
+                    <p><code>.resx</code> はキー、値、コメントの表として開き、各セルをその場で書き込めます。XLIFF ファイルはユニットのソース、ターゲット、状態として開きます。ローカライザーのキーは C# で補完され、言語にないキーはコードがそれを読み込む場所で警告され、その修正で翻訳を尋ねます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500"/>
+        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger でキー、値、コメントの表として表示されたアプリの .resx 文字列"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card" id="understanding">
+    <h3>コードを理解する</h3>
+                    <p>各型とメンバーの上の道しるべはその使用箇所、実装、作成者を数え、依存関係マップはプロジェクト間の依存関係を示して入力に合わせてレイヤー ルールをチェックし、コード クローンの検索はソリューションが繰り返しているものを見つけ、コード メトリックはそれを測定し、コンパイル済みコードと構文ツリーのウィンドウはコンパイラーがそれから作るものを示します。</p>
+                
+</div>
+
+                <div class="card" id="vim">
+    <h3>Vim モード</h3>
+                    <p>設定でオンにすると、すべてのエディターでライブに使えます: ノーマル、挿入、置換、ビジュアルの各モード (文字、行、ブロック単位)、カウント、モーション、マーク、検索、テキスト オブジェクト付きの演算子 <code>d c y &lt; > = gq gu gU g~</code>、クリップボードを <code>+</code> と <code>*</code> とするレジスタ、<code>.</code>、マクロ、<code>:s</code> や <code>:g</code> から <code>:normal</code> までの ex コマンド。<code>=</code> はコードの再フォーマットと同じようにコードをレイアウトし、<code>:action</code> は IDE の任意のアクションを実行し、設定の横の <code>vimrc</code> がマッピングとリーダーを保持します。補完、リファクタリング、複数のキャレットはそのまま使え、Vim とキーマップの両方が使う各 Ctrl キーは選択した方に割り当てられます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ビルド、実行、発行</h3>
+                    <p>MSBuild が評価するとおりのソリューション ビュー (共有プロジェクトとソース ジェネレーターのファイルを含む)、選択した構成とプラットフォームでのビルドと問題ウィンドウのエラー、起動プロファイルと Node パッケージのスクリプトからの実行構成、順に開始される複数部分の実行、Ctrl キー 2 回での任意のものの実行、スタック フレームがその行にリンクするコンソール、そしてフォルダー、コンテナー イメージ、AppHost 自身のデプロイ ステップへの発行。</p>
+                
+</div>
+
+                <div class="card" id="tests">
+    <h3>単体テスト</h3>
+                    <p>VSTest または Microsoft.Testing.Platform による xUnit、NUnit、MSTest、TUnit。ビルド前にコードから検出し、ガターに実行マークを表示し、どのテストもデバッグでき、結果は再起動後も保持されます。カバレッジは実行が到達した行と分岐を示し、継続的テストは保存時に編集が及ぶものを再実行し、セッションはテストのセットを保持し、[フェイクの作成] はテスト ダブルを書き込みます。失敗した Avalonia のヘッドレス テスト (xUnit v3) には、各ウィンドウのそのときの画像が付きます。</p>
+                
+</div>
+
+                <div class="card" id="bdd">
+    <h3>Reqnroll と SpecFlow</h3>
+                    <p><code>.feature</code> ファイルは入力に合わせてチェックされ、各ステップはビルドなしでその定義に対応付けられ、補完、名前の変更、あらゆる場所での検索ができ、未定義のものはステップで定義できます。シナリオをその行から実行またはデバッグすると、各ステップの結果が表示されます。ステップ ライブラリはすべての定義を一覧表示します。</p>
+                
+</div>
+
+                <div class="card" id="history">
+    <h3>ローカル履歴</h3>
+                    <p>Git が把握しているかどうかにかかわらず、Passenger が見たファイルのすべてのバージョンを 5 日分の作業について保持します。比較、ラベル付け、復元ができます。</p>
+                
+</div>
+
+                <div class="card" id="nuget">
+    <h3>NuGet</h3>
+                    <p><code>nuget.config</code> が指定するフィード、プロジェクトごとまたはすべてのプロジェクトでの一括のパッケージのインストール、更新、削除、各参照のバージョン範囲を守る更新、中央パッケージ管理、各パッケージが持ち込むもの、そして非推奨または脆弱なバージョンへの導入前の印と、代わりに使うバージョン。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ターミナル</h3>
+                    <p>タブごとにシェルを持つ独自のターミナル エミュレーターで、vim、less、htop が全画面で実行されます。コンソール プログラムをそこで実行してデバッグでき、Spectre.Console や Terminal.Gui で描画するものは最初からそこで実行されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>プレビューと表</h3>
+                    <p>画像はズームでき、SVG と HTML のファイルはプレビューでき、フォントはプレビューとして開き、CSV、TSV、Excel ブックは並べ替えと検索ができる表として開きます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ウィンドウとレイアウト</h3>
+                    <p>ドッキング、フローティング、ファイルの間のタブとして配置できるツール ウィンドウ、タイトル付きのタブ、分割、横並び、専用ウィンドウでのエディター タブ、ファイルの横の差分、ウルトラワイド画面用のレイアウト、インターフェイス全体の拡大表示。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>新しいプロジェクト</h3>
+                    <p>[新しいソリューション] と [新しいプロジェクト] は、<code>dotnet&nbsp;new</code> のすべてのテンプレートをそのオプションとともに提供し、モバイルのものには必要なワークロードを、さらに Passenger 独自の Godot 4 ゲームを提供します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>更新</h3>
+                    <p>新しいリリースはそれぞれバックグラウンドでダウンロードされ、Passenger を閉じるときにインストールされ、その後新機能が表示されます。Windows、macOS、Linux で。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>アクセシビリティ</h3>
+                    <p>VoiceOver、ナレーター、NVDA、JAWS はコード エディターとターミナルを読み上げ、[テキストとして読む] はそれ以外をプレーン テキストとして開き、サウンド キューがエラーとブレークポイントを知らせ、システムが求めるとハイ コントラスト テーマが有効になります。</p>
+                
+    <a class="more" href="/ja/accessibility">各システムで使えるもの</a>
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="looks" class="looks">
+        <div class="wrap">
+            <p class="kicker">自分好みに</p>
+            <h2>個性のあるテーマ</h2>
+            <p class="intro">テーマが設定するのは色だけではありません: レイアウト、コードとウィンドウのフォント、形状、言語ごとの色、そしてコードの背後の淡い画像。Passenger には独自のテーマと、長い作業日のための落ち着いた高密度の Cubicle が同梱されており、設定では Passenger のテーマ リポジトリから、それぞれ個性のあるさらに 11 個のテーマを選べます。</p>
+            <figure class="shot cycle">
+    <picture>
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060"/>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060"/>
+        <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060"/>
+        <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async" alt="2 秒ごとにテーマを切り替える Passenger のウィンドウ。それぞれタイトル バーに名前が表示されます: Passenger、Cubicle、Harbour、Sorbet、Nocturne、Saffron、Bonbon、Ledger、Slate、Orbit、Nightjar、Moss、Phosphor。ダークのみの Nocturne、Slate、Nightjar ではライトのページは飛ばされます"/>
+    </picture>
+</figure>
+
+            <div class="grid">
+                <div class="card">
+    <h3>画像、フォント、レイアウト</h3>
+                    <p>Harbour の潮の線、Nocturne の三日月、Ledger の方眼紙、Moss のシダ、Phosphor の走査線。各テーマにはそれに合ったオープン フォントと開くときのレイアウトがあり、その色はコントラストがチェックされています。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Open VSX からの VS Code テーマ</h3>
+                    <p>[VS Code テーマの参照] は Open VSX を検索し、選んだテーマをすぐに描画します。Passenger のテーマは、その形状、フォント、画像を VS Code テーマの色の上に重ねられます。テーマはデータとして読み込まれ、その拡張機能は何も実行されません。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>自由に追加</h3>
+                    <p>テーマは、設定で追加したフォルダー、GitHub リポジトリ、アドレスから取得され、一度選ぶと保持されるのでオフラインでも描画できます。すべてのファイルには各テーマの色で専用のアイコンがあり、テーマは Catppuccin などの VS Code のアイコン テーマからそれを描画することもできます。エディターとターミナルのフォントも自由に選べます。</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="teams">
+        <div class="wrap">
+            <p class="kicker">チーム向け</p>
+            <h2>会社のコードにもすぐに</h2>
+            <p class="intro">Passenger はチームが既にリポジトリに持っているもので動作し、会社に何も求めません。</p>
+            <dl class="facts">
+                <div>
+                    <dt>プライベート フィード</dt>
+                    <dd><code>nuget.config</code> が指定するフィードを、その資格情報や Azure Artifacts などの資格情報プロバイダー、パッケージ ソース マッピングとともに、復元と同じように読み込みます。</dd>
+                </div>
+                <div>
+                    <dt>脆弱なパッケージと非推奨のパッケージ</dt>
+                    <dd>既知のアドバイザリがあるバージョンや所有者が非推奨にしたバージョンは、フィードのデータに基づいて導入前に印が付き、代わりに使うバージョンが示されます。</dd>
+                </div>
+                <div>
+                    <dt>共有の実行構成</dt>
+                    <dd>実行構成はリポジトリ内の起動プロファイル、Compose ファイル、AppHost から作られ、[起動プロファイルに書き込む] で変更をそこに戻して全員で共有できます。</dd>
+                </div>
+                <div>
+                    <dt><code>.editorconfig</code> に従う</dt>
+                    <dd>インデント、改行コード、文字セット、コードの再フォーマットはファイルごとにそれに従い、ステータス バーはファイルのインデントの由来を示し、設定は各オプションに対してそれが設定する内容を表示します。</dd>
+                </div>
+                <div>
+                    <dt>署名付きコミット</dt>
+                    <dd>Git の構成に従って SSH、GPG、X.509 で署名されたコミット。パスフレーズは Passenger で尋ねられ、各コミットの署名はログに表示されます。</dd>
+                </div>
+                <div>
+                    <dt>データベースの資格情報を安全に保持</dt>
+                    <dd>DB デッキはパスワードをファイルではなくシステムの資格情報ストアに保持し、本番環境の接続ではデータを変更するステートメントの前に確認します。</dd>
+                </div>
+                <div>
+                    <dt>チーム全体のエージェント</dt>
+                    <dd>リポジトリにコミットした <code>.mcp.json</code> で、そこを使うすべての Claude Code ユーザーが Passenger のツールを使えます。</dd>
+                </div>
+                <div>
+                    <dt>信頼されるまで待つコード</dt>
+                    <dd>初めて開くフォルダーでは、それを信頼するかどうかを確認します。信頼するまでは、ビルドや Git のフックを含め、そのコードは一切実行されません。</dd>
+                </div>
+                <div>
+                    <dt>登録は不要</dt>
+                    <dd>アカウントもライセンス サーバーもテレメトリもありません。承認するのは通知に一覧表示されたライセンスだけで、コードについて何も送信しません。</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="faq">
+        <div class="wrap">
+            <h2>よくある質問</h2>
+            <div class="faq">
+                <details>
+                    <summary>本当に無料ですか? 何か裏があるのでは?</summary>
+                    <p>MIT ライセンスの無料オープンソースで、仕事でも個人のプロジェクトでも使え、有料版も試用期間もアカウントもありません。コードに隠された裏はありません。すべて <a href="https://github.com/Zaneris/passenger">GitHub にあり</a>、通知には同梱するすべてのパッケージとアセットがそのライセンスとともに一覧表示されています。Roslyn のサーバー内の Microsoft のアセンブリ 2 つはオープンソースではありません。</p>
+                </details>
+                <details>
+                    <summary>日々の作業に使えますか?</summary>
+                    <p>Passenger はまだ若く (0.5.0)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</p>
+                </details>
+                <details>
+                    <summary>どのシステムとプロジェクトで動作しますか?</summary>
+                    <p>Windows (x64 と Arm64)、macOS (Apple シリコンと Intel)、Linux (x64 と Arm64) で、プロジェクトには .NET SDK 8 以降が必要です。最新の .NET (CoreCLR) で動作します: コンソール、ASP.NET Core、Blazor、Avalonia、WPF、.NET MAUI のプロジェクト、Windows の Windows Forms と WinUI のアプリ、.NET 11 以降の Android と iOS のアプリ、C# と GDScript の Godot 4 ゲーム、Compose ファイルや Aspire AppHost のサービス。.NET Framework と Mono は Passenger の対象外です。</p>
+                </details>
+                <details>
+                    <summary>アカウントは必要ですか? データは送信されますか?</summary>
+                    <p>アカウントもサインインもテレメトリもありません。Passenger がネットワークにアクセスするのは、使う機能に必要なとき (パッケージ フィード、JSON ファイルのスキーマ、Dockerfile のベース イメージ) と、1 日 1 回 GitHub に新しいリリースがあるかを問い合わせるときだけで、送るのはバージョンのみです。これは設定でオフにできます。</p>
+                </details>
+                <details>
+                    <summary>バグの報告と修正はどうなっていますか?</summary>
+                    <p><a href="https://github.com/Zaneris/passenger/issues">GitHub の Issues</a> で、行ったこと、期待したこと、起きたことを、ログ ([ヘルプ] の [ログの表示]) とともに書いてください。修正は <code>main</code> に取り込まれ、次のリリースのノートに載ります。</p>
+                </details>
+                <details>
+                    <summary>日本語で使えますか?</summary>
+                    <p>Passenger は英語、ドイツ語、フランス語、スペイン語、イタリア語、ブラジル ポルトガル語、簡体中国語、日本語、ヒンディー語、パンジャブ語に対応し、既定ではシステムの言語に従います。<a href="/ja/languages">言語</a>と、翻訳の改善に協力する方法。</p>
+                </details>
+                <details>
+                    <summary>スクリーン リーダーで使えますか?</summary>
+                    <p>はい、Windows と macOS で使えます。ナレーター、NVDA、JAWS、VoiceOver がコード エディターとターミナルを文字、単語、行単位で読み上げ、補完、ステータス メッセージ、ツリーも読み上げます。Linux では Orca がキャレットのある行を読み上げます。<a href="/ja/accessibility">各システムで使えるもの</a>と、まだ対応していないもの。</p>
+                </details>
+                <details>
+                    <summary>コーディング エージェントで使えますか?</summary>
+                    <p>はい。Passenger は Claude Code、Codex、OpenCode など、MCP サーバーを追加できるあらゆるエージェント向けの MCP サーバーです。1 分で<a href="/ja/agents">設定できます</a>。</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="download">
+        <div class="wrap">
+            <h2>ダウンロード</h2>
+            <p class="status" id="release-status"></p>
+            <div class="downloads">
+                <div class="platform" id="macos">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.dmg">Apple シリコン <span class="kind">.dmg</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">M チップ搭載の Mac には Apple シリコン、Intel プロセッサ搭載の Mac には Intel を (どちらかは [この Mac について] でわかります)。Passenger をアプリケーションにドラッグし、ターミナルで <code>passenger-ide</code> コマンドを使うには [ツール] の [passenger-ide コマンドの追加…] を選んでください。または Homebrew で <code>brew install passenger-ide</code> とインストールすると、コマンドも PATH に追加されます。新しいリリースはそれぞれバックグラウンドでダウンロードされ、Passenger を閉じるときにインストールされます。</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64.exe">x64 <span class="kind">インストーラー</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">インストーラー</span></a></li>
+                    </ul>
+                    <p class="note">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64 を (どちらかは [設定] の [システム] の [バージョン情報] でわかります)。管理者権限なしでユーザー専用にインストールされ、<code>passenger-ide</code> コマンドが Path に追加されます。新しいリリースはそれぞれバックグラウンドでダウンロードされ、Passenger を閉じるときにインストールされます。</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-x64.tar.gz">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-arm64.tar.gz">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">展開してその <code>install.sh</code> を実行すると、ユーザー専用またはすべてのユーザー向けにインストールされ、<code>passenger-ide</code> コマンドがリンクされます。このようにインストールすると、macOS や Windows と同じように自身で更新されます。</p>
+                    <a class="more" href="/ja/linux">Linux へのインストール方法</a>
+                </div>
+                <div class="platform portable" id="portable">
+                    <h3>ポータブル</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64-portable.zip">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64-portable.zip">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.zip">macOS、Apple シリコン <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.zip">macOS、Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">USB メモリを含め任意の場所に展開し、作成される Passenger フォルダーに <code>data</code> という名前のフォルダーを作ってください。そのコピーは設定、レイアウト、信頼済みフォルダー、履歴をユーザー自身のフォルダーではなくそこに保持し、新しいリリースが出ると知らせますが、自身を置き換えることはありません。Linux のアーカイブも同様にポータブルです。</p>
+                </div>
+            </div>
+            <div class="needs">
+                <p>Passenger に必要なもの:</p>
+                <ul>
+                    <li><strong>開くプロジェクト用の <a href="https://dotnet.microsoft.com/download">.NET SDK</a> (.NET 8 以降)。</strong> プロジェクトのビルドと実行に使います。ない場合は不足を示し、同意すれば 1 ステップでインストールします。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは、マシンにあるものにかかわらず、同梱の .NET で実行されます。</li>
+                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong> (バージョン管理用)。</li>
+                    <li><strong><a href="https://nodejs.org/">Node.js</a></strong>、またはそれを使うフォルダーでは <a href="https://bun.sh/">Bun</a> (JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML 用): TypeScript には Node.js 22.22.2 以降、YAML には 22.15 以降が必要です。C#、XAML、GDScript、シェーダーには不要です。</li>
+                    <li><strong>Chrome、Edge、その他の Chromium ブラウザー</strong> (Blazor の WebAssembly のデバッグ用)。</li>
+                    <li><strong>モバイル アプリ用</strong>には、各プラットフォームの .NET ワークロードと、Android には Android SDK と JDK (同意すれば Passenger がインストールします)、iOS と Mac Catalyst には Mac の Xcode が必要です。Android アプリは Windows、macOS、x64 Linux でビルドできます。</li>
+                    <li><strong>Linux コンテナーを実行するコンテナー エンジン</strong> (Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman、またはリモート エンジン)。Compose ファイル、Dockerfile、AppHost のコンテナーにのみ必要です。</li>
+                    <li><strong>Godot 4</strong> (Godot ゲーム用。C# には .NET ビルド)。<code>GODOT</code>、PATH、アプリケーションから見つけるか、設定で指定します。</li>
+                </ul>
+                <p>すべてのリリースは、そのノートと <code>SHA256SUMS</code> とともに <a href="https://github.com/Zaneris/passenger/releases">GitHub</a> にあります。</p>
+            </div>
+        </div>
+    </section>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。JetBrains、Microsoft、Godot Foundation とは関係ありません。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

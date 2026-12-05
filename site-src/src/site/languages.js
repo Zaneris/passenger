@@ -12,6 +12,7 @@ export const TRANSLATIONS = [
     { tag: "it", lang: "it", hreflang: "it", locale: "it_IT", name: "Italiano" },
     { tag: "pt", lang: "pt-BR", hreflang: "pt", locale: "pt_BR", name: "Português" },
     { tag: "zh-Hans", lang: "zh-Hans", hreflang: "zh-Hans", locale: "zh_CN", name: "简体中文" },
+    { tag: "ja", lang: "ja", hreflang: "ja", locale: "ja_JP", name: "日本語" },
     { tag: "hi", lang: "hi", hreflang: "hi", locale: "hi_IN", name: "हिन्दी" },
     { tag: "pa", lang: "pa", hreflang: "pa", locale: "pa_IN", name: "ਪੰਜਾਬੀ" },
 ];
