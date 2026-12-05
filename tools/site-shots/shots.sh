@@ -595,7 +595,7 @@ scene() {
             # The Blazor Web App debugged: its WebAssembly page stopped in the browser at its breakpoint, its fields shown.
             web_app_ready
             solution="$web_app" shot "$name" "$theme" --file Greenhouse.Web.Client/Pages/Benches.razor \
-                --caret 24:9 --key F9 --click-name DebugButton --wait 60000 --click 456,591 --wait 3000 --hover 200,420 ;;
+                --caret 24:9 --key F9 --click-name DebugButton --wait 60000 --click 311,589 --wait 3000 --hover 200,420 ;;
         usages)
             # Show Usages of the plant's watering interval, every use in the solution in a popup at the caret.
             shot "$name" "$theme" --file src/Greenhouse.Core/Plant.cs --caret 7:20 \
