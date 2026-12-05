@@ -573,7 +573,7 @@ scene() {
             # The game run: its scripts' values at their lines as it plays.
             game_ready
             solution="$game" shot "$name" "$theme" --file Greenhouse.cs --caret 8:5 --click-name RunButton --wait 30000 \
-                --key "meta+shift+F12" --wait 1000 --hover 600,640 ;;
+                --key "meta+shift+F12" --wait 1000 --hover 1000,560 ;;
         godot-live-tree)
             # The game run: its scene's nodes as they are in the Live tree, a plant chosen, its values in Properties.
             game_ready
