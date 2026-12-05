@@ -72,10 +72,13 @@ export npm_config_cache="$work/npm/cache"
 export npm_config_userconfig="$work/npm/npmrc"
 export GIT_CONFIG_GLOBAL="$work/gitconfig"
 export GIT_CONFIG_NOSYSTEM=1
-# A Terminal a picture shows (a theme's layout opens one) prompts with its folder alone, never the person's name.
-mkdir -p "$work/zsh"
-printf "PROMPT='%%1~ %%# '\n" > "$work/zsh/.zshrc"
-export ZDOTDIR="$work/zsh"
+# A picture's state, made afresh, with zsh's startup file there: a screenshot's Terminal (a theme's layout opens one)
+# reads it from its state, and this prompt, its folder alone, stands in for the system's, which names the person.
+fresh_state() {
+    rm -rf "$1"
+    mkdir -p "$1/zsh"
+    printf "PROMPT='%%1~ %%# '\n" > "$1/zsh/.zshrc"
+}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 export AVALONIA_TELEMETRY_OPTOUT=1
@@ -414,8 +417,7 @@ shot() {
         # The status bar names a profile's snapshot by its folder, so this is one named for the sample at a fixed place.
         state=/private/tmp/Greenhouse
     fi
-    rm -rf "$state"
-    mkdir -p "$state"
+    fresh_state "$state"
     # The sample's solution unless the scene names another (solution=…), under the HOME it names (home=…, never ~/.aspire's).
     HOME="${home:-$HOME}" PASSENGER_SETTINGS="$state" "$passenger" "${solution:-$folder/Greenhouse.slnx}" --theme "$theme" --look passenger \
         --size 1200x750 --scale 2 ${language:+--language "$language"} ${extra[@]+"${extra[@]}"} "$@" --screenshot "$png"
@@ -450,8 +452,7 @@ themes() {
     for look in "${shown[@]}"; do
         lower=$(tr '[:upper:]' '[:lower:]' <<< "$look")
         state="$tmp/passenger-site-shots/state/themes-$lower-$theme"
-        rm -rf "$state"
-        mkdir -p "$state"
+        fresh_state "$state"
         cp "$folder/Greenhouse.slnx" "$folder/$look.slnx"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the Explorer beside it.
         if ! PASSENGER_SETTINGS="$state" "$passenger" "$folder/$look.slnx" --theme "$theme" --look "$lower" \
@@ -483,8 +484,7 @@ first_start() {
     while IFS= read -r look; do
         file=${look// /-}
         state="$tmp/passenger-site-shots/state/first-start-$file-$theme"
-        rm -rf "$state"
-        mkdir -p "$state"
+        fresh_state "$state"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the theme's own layout round it.
         PASSENGER_SETTINGS="$state" "$passenger" "$folder/Greenhouse.slnx" --theme "$theme" --look "$look" \
             --size 936x585 --scale 3 --file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 \
