@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../UserTemporary.resx">
+    <body>
+      <trans-unit id="LinkNotOwn">
+        <source>{folder} is a link, not a folder of the user's own</source>
+        <target state="new">{folder} is a link, not a folder of the user's own</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. a folder in the temporary folder Passenger keeps its own files in is a link; {folder} its path.</note>
+      </trans-unit>
+      <trans-unit id="NotOwn">
+        <source>{folder} is another user's, or in one, not a folder of the user's own</source>
+        <target state="new">{folder} is another user's, or in one, not a folder of the user's own</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. a folder in the temporary folder Passenger keeps its own files in belongs to another user; {folder} its path.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

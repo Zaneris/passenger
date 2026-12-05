@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../RunFileWords.resx">
+    <body>
+      <trans-unit id="FileUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="new">{file} could not be read: {why}</target>
+        <note>A file of launch profiles or runs that could not be read, and the system's words; {file} is its name (Shop.slnLaunch, passenger-runs.json).</note>
+      </trans-unit>
+      <trans-unit id="FileNotText">
+        <source>{file} could not be read: it is not a text file</source>
+        <target state="new">{file} could not be read: it is not a text file</target>
+        <note>A file of launch profiles or runs that is not text; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="FileNotJson">
+        <source>{file} does not read as JSON: {why}</source>
+        <target state="new">{file} does not read as JSON: {why}</target>
+        <note>A file of launch profiles or runs that is not JSON, and the JSON reader's words; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoProfileList">
+        <source>{file} does not hold a list of profiles</source>
+        <target state="new">{file} does not hold a list of profiles</target>
+        <note>A file of a solution's launch profiles (Shop.slnLaunch) that holds no list of them.</note>
+      </trans-unit>
+      <trans-unit id="NoRunsObject">
+        <source>{file} does not hold an object of runs</source>
+        <target state="new">{file} does not hold an object of runs</target>
+        <note>A folder's file of runs (passenger-runs.json) that holds no object of them.</note>
+      </trans-unit>
+      <trans-unit id="LaterRunsFormat">
+        <source>{file} is of a later format than this Passenger reads</source>
+        <target state="new">{file} is of a later format than this Passenger reads</target>
+        <note>A folder's file of runs that a later Passenger wrote.</note>
+      </trans-unit>
+      <trans-unit id="FileSays">
+        <source>{file} {said}</source>
+        <target state="new">{file} {said}</target>
+        <note>A file of launch profiles or runs that could not be written: {said} is the JSON editor's own words (its root is not a list), after the file's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../OutboundHttp.resx">
+    <body>
+      <trans-unit id="Answers">
+        <source>{address} answers {status} {reason}</source>
+        <target state="new">{address} answers {status} {reason}</target>
+        <note>Why a download (a theme, the list of releases) failed: the server refused it; {address} the address, {status} the HTTP status code and {reason} its words ("500 Internal Server Error").</note>
+      </trans-unit>
+      <trans-unit id="TooLarge">
+        <source>{name} is {size}, more than the {most} Passenger reads</source>
+        <target state="new">{name} is {size}, more than the {most} Passenger reads</target>
+        <note>Why a download was refused unread: it is too large; {name} what was asked ("The list of releases", an address), {size} its size and {most} the most Passenger reads ("2 MB").</note>
+      </trans-unit>
+      <trans-unit id="MoreThan">
+        <source>{name} is more than the {most} Passenger reads</source>
+        <target state="new">{name} is more than the {most} Passenger reads</target>
+        <note>Why a download was refused: it came larger than Passenger reads; {name} what was asked ("The list of releases", an address), {most} the most Passenger reads ("2 MB").</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{address} could not be read: {why}</source>
+        <target state="new">{address} could not be read: {why}</target>
+        <note>Why a download failed; {address} the address, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerIn">
+        <source>{address} could not be read: no answer in {wait}</source>
+        <target state="new">{address} could not be read: no answer in {wait}</target>
+        <note>Why a download failed: no answer came in time; {address} the address, {wait} how long it was waited for ("30 s").</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../VimWords.resx">
+    <body>
+      <trans-unit id="SavesOnlyShown">
+        <source>Vim mode saves the file shown: :{command} {argument} is not done</source>
+        <target state="new">Vim mode saves the file shown: :{command} {argument} is not done</target>
+        <note>Vim mode's answer to :w given a file name, which it does not take; {command} the command as typed (w, update), {argument} what followed it.</note>
+      </trans-unit>
+      <trans-unit id="EditNeedsName">
+        <source>:e opens a file named after it; :e alone is not done</source>
+        <target state="new">:e opens a file named after it; :e alone is not done</target>
+        <note>Vim mode's answer to :e with no file named.</note>
+      </trans-unit>
+      <trans-unit id="ActionNeedsName">
+        <source>:action runs one of the IDE's actions, named after it by its id or title</source>
+        <target state="new">:action runs one of the IDE's actions, named after it by its id or title</target>
+        <note>Vim mode's answer to :action with no action named.</note>
+      </trans-unit>
+      <trans-unit id="NotDone">
+        <source>Vim mode does not do :{command}</source>
+        <target state="new">Vim mode does not do :{command}</target>
+        <note>Vim mode's answer to an ex command it does not have; {command} the command line as typed after the colon.</note>
+      </trans-unit>
+      <trans-unit id="NoConfirmFlag">
+        <source>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</source>
+        <target state="new">:s's c flag (asking at each match) is not done; Find and Replace asks match by match</target>
+        <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
+      </trans-unit>
+      <trans-unit id="PatternUnread">
+        <source>The pattern can't be read</source>
+        <target state="new">The pattern can't be read</target>
+        <note>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</note>
+      </trans-unit>
+      <trans-unit id="GlobalTakes">
+        <source>Vim mode's :g does d, s and normal; :g/.../{command} is not done</source>
+        <target state="new">Vim mode's :g does d, s and normal; :g/.../{command} is not done</target>
+        <note>Vim mode's answer to :g running a command it does not take there; {command} the command as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionsAsBegun">
+        <source>Vim mode's options are as they begin</source>
+        <target state="new">Vim mode's options are as they begin</target>
+        <note>Vim mode's answer to :set alone where no option differs from how it starts.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsIndent">
+        <source>{option} is the file's indent, which its .editorconfig sets, else its own lines</source>
+        <target state="new">{option} is the file's indent, which its .editorconfig sets, else its own lines</target>
+        <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsSetting">
+        <source>{option} is Passenger's {setting} ({place})</source>
+        <target state="new">{option} is Passenger's {setting} ({place})</target>
+        <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label, {place} its page (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="HighlightedBeforeStop">
+        <source>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</source>
+        <target state="new">Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</target>
+        <note>What a Vim search's highlight says where its regex ran past its time limit: the matches found before; {stopped} says the regex stopped.</note>
+      </trans-unit>
+      <trans-unit id="SaidAndHighlighted">
+        <source>{said}. {highlighted}</source>
+        <target state="new">{said}. {highlighted}</target>
+        <note>A Vim command's own answer followed by what its search's highlight says, as two sentences.</note>
+      </trans-unit>
+      <trans-unit id="MappingCommandUnread">
+        <source>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</source>
+        <target state="new">{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</target>
+        <note>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</note>
+      </trans-unit>
+      <trans-unit id="SetNamesOptions">
+        <source>set names the options it sets</source>
+        <target state="new">set names the options it sets</target>
+        <note>A problem of a vimrc line: set with no option.</note>
+      </trans-unit>
+      <trans-unit id="LetOnlyLeader">
+        <source>let sets only mapleader here, not {name}</source>
+        <target state="new">let sets only mapleader here, not {name}</target>
+        <note>A problem of a vimrc line: let of anything but mapleader; {name} what it names.</note>
+      </trans-unit>
+      <trans-unit id="LeaderOneKey">
+        <source>mapleader is one key, not {value}</source>
+        <target state="new">mapleader is one key, not {value}</target>
+        <note>A problem of a vimrc line: a mapleader of more than one key; {value} as written.</note>
+      </trans-unit>
+      <trans-unit id="ExprNotDone">
+        <source>&lt;expr&gt; mappings are not done: what they press is fixed text here</source>
+        <target state="new">&lt;expr&gt; mappings are not done: what they press is fixed text here</target>
+        <note>A problem of a vimrc line: a mapping marked &lt;expr&gt;, which Vim mode does not take.</note>
+      </trans-unit>
+      <trans-unit id="MappingNamesKeys">
+        <source>a mapping names the keys it takes</source>
+        <target state="new">a mapping names the keys it takes</target>
+        <note>A problem of a vimrc line: a mapping with no keys.</note>
+      </trans-unit>
+      <trans-unit id="NotMappedThere">
+        <source>{keys} is not mapped there</source>
+        <target state="new">{keys} is not mapped there</target>
+        <note>A problem of a vimrc line: an unmap of keys no mapping of that mode takes.</note>
+      </trans-unit>
+      <trans-unit id="MappedToNothing">
+        <source>{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</source>
+        <target state="new">{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</target>
+        <note>A problem of a vimrc line: a mapping with keys but nothing they press.</note>
+      </trans-unit>
+      <trans-unit id="NoPluginFunctions">
+        <source>&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</source>
+        <target state="new">&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</target>
+        <note>A problem of a vimrc line: a mapping to a plugin's or script's function.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelZsZe">
+        <source>\zs and \ze only at the pattern's top level</source>
+        <target state="new">\zs and \ze only at the pattern's top level</target>
+        <note>Why a Vim pattern can't be searched for: \zs or \ze inside a group.</note>
+      </trans-unit>
+      <trans-unit id="PercentAtoms">
+        <source>Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</source>
+        <target state="new">Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</target>
+        <note>Why a Vim pattern can't be searched for: a % atom the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="CountUnclosed">
+        <source>a \'{' count never closed</source>
+        <target state="new">a \'{' count never closed</target>
+        <note>Why a Vim pattern can't be searched for: a \{ count with no closing brace.</note>
+      </trans-unit>
+      <trans-unit id="BothBranches">
+        <source>Vim's \&amp; (both branches) has no counterpart here</source>
+        <target state="new">Vim's \&amp; (both branches) has no counterpart here</target>
+        <note>Why a Vim pattern can't be searched for: \&amp;, which the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="Lookarounds">
+        <source>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</source>
+        <target state="new">Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</target>
+        <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
+      </trans-unit>
+      <trans-unit id="RowLineNumbers">
+        <source>Show line numbers</source>
+        <target state="new">Show line numbers</target>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
+      </trans-unit>
+      <trans-unit id="RowSoftWrap">
+        <source>Soft-wrap these files</source>
+        <target state="new">Soft-wrap these files</target>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
+      </trans-unit>
+      <trans-unit id="RowWhitespaces">
+        <source>Show whitespaces</source>
+        <target state="new">Show whitespaces</target>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
+      </trans-unit>
+      <trans-unit id="SettingsWindow">
+        <source>Settings</source>
+        <target state="new">Settings</target>
+        <note>Settings' own title, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="EditorPage">
+        <source>Editor</source>
+        <target state="new">Editor</target>
+        <note>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="CtrlRDoes">
+        <source>Redo</source>
+        <target state="new">Redo</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
+      </trans-unit>
+      <trans-unit id="CtrlVDoes">
+        <source>Visual block mode</source>
+        <target state="new">Visual block mode</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
+      </trans-unit>
+      <trans-unit id="CtrlODoes">
+        <source>Back to the place before</source>
+        <target state="new">Back to the place before</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
+      </trans-unit>
+      <trans-unit id="CtrlIDoes">
+        <source>On to the place after</source>
+        <target state="new">On to the place after</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
+      </trans-unit>
+      <trans-unit id="NoPreviousCommandLine">
+        <source>E30: No previous command line</source>
+        <target state="new">E30: No previous command line</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): @: or : repeated with no command line run before.</note>
+      </trans-unit>
+      <trans-unit id="InvalidRange">
+        <source>E16: Invalid range</source>
+        <target state="new">E16: Invalid range</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command line's range of lines that runs past the file or backward.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentRequired">
+        <source>E471: Argument required</source>
+        <target state="new">E471: Argument required</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command given nothing after it where it needs something (:bufdo alone).</note>
+      </trans-unit>
+      <trans-unit id="MarkNotSet">
+        <source>E20: Mark not set</source>
+        <target state="new">E20: Mark not set</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion that was never set.</note>
+      </trans-unit>
+      <trans-unit id="MarkInvalidLine">
+        <source>E19: Mark has invalid line number</source>
+        <target state="new">E19: Mark has invalid line number</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion whose line a delete or an undo took at the file's end, which Vim keeps past its last line.</note>
+      </trans-unit>
+      <trans-unit id="PatternNotFound">
+        <source>E486: Pattern not found: {pattern}</source>
+        <target state="new">E486: Pattern not found: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a search or :s that found nothing; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoPreviousPattern">
+        <source>E35: No previous regular expression</source>
+        <target state="new">E35: No previous regular expression</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): n, N, // or :s// with no search made before.</note>
+      </trans-unit>
+      <trans-unit id="TrailingCharacters">
+        <source>E488: Trailing characters: {text}</source>
+        <target state="new">E488: Trailing characters: {text}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command followed by what it does not take; {text} what followed, as typed.</note>
+      </trans-unit>
+      <trans-unit id="PositiveCount">
+        <source>E939: Positive count required</source>
+        <target state="new">E939: Positive count required</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command's count of lines (:d 0, :y 0) that is no more than 0.</note>
+      </trans-unit>
+      <trans-unit id="PatternInEveryLine">
+        <source>E538: Pattern found in every line</source>
+        <target state="new">E538: Pattern found in every line</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :v (:g!) whose pattern matches every line, so it runs on none.</note>
+      </trans-unit>
+      <trans-unit id="InvalidAddress">
+        <source>E14: Invalid address</source>
+        <target state="new">E14: Invalid address</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m or :t given a line to move or copy to that is no line of the file.</note>
+      </trans-unit>
+      <trans-unit id="MoveIntoItself">
+        <source>E134: Cannot move a range of lines into itself</source>
+        <target state="new">E134: Cannot move a range of lines into itself</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m asked to move lines to a place among them.</note>
+      </trans-unit>
+      <trans-unit id="NumberRequired">
+        <source>E521: Number required after =: {item}</source>
+        <target state="new">E521: Number required after =: {item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given no number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentPositive">
+        <source>E487: Argument must be positive: {item}</source>
+        <target state="new">E487: Argument must be positive: {item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given a negative number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="UnknownOption">
+        <source>E518: Unknown option: {name}</source>
+        <target state="new">E518: Unknown option: {name}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of an option Vim mode does not know; {name} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoStringUnderCursor">
+        <source>E348: No string under cursor</source>
+        <target state="new">E348: No string under cursor</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): * or # with no word under the caret.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitTopUnmatched">
+        <source>E384: Search hit TOP without match for: {pattern}</source>
+        <target state="new">E384: Search hit TOP without match for: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a backward search that reached the file's first line, wrapping off, without a match; TOP the file's start, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitBottomUnmatched">
+        <source>E385: Search hit BOTTOM without match for: {pattern}</source>
+        <target state="new">E385: Search hit BOTTOM without match for: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a forward search that reached the file's last line, wrapping off, without a match; BOTTOM the file's end, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToBottom">
+        <source>search hit TOP, continuing at BOTTOM</source>
+        <target state="new">search hit TOP, continuing at BOTTOM</target>
+        <note>What Vim mode says, as Vim does, where a backward search passed the file's first line and goes on from its last; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToTop">
+        <source>search hit BOTTOM, continuing at TOP</source>
+        <target state="new">search hit BOTTOM, continuing at TOP</target>
+        <note>What Vim mode says, as Vim does, where a forward search passed the file's last line and goes on from its first; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="MatchesOnLines">
+        <source>{matches, plural, one {# match} other {# matches}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="new">{matches, plural, one {# match} other {# matches}} on {lines, plural, one {# line} other {# lines}}</target>
+        <note>What Vim mode says, as Vim does, after :s with the n flag, which counts matches and changes nothing: {matches} how many, {lines} on how many lines.</note>
+      </trans-unit>
+      <trans-unit id="SubstitutionsOnLines">
+        <source>{substitutions, plural, one {# substitution} other {# substitutions}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="new">{substitutions, plural, one {# substitution} other {# substitutions}} on {lines, plural, one {# line} other {# lines}}</target>
+        <note>What Vim mode says, as Vim does, after :s changed more than two lines: {substitutions} how many replacements, {lines} on how many lines.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{what}; before #{change}  {when}</source>
+        <target state="new">{what}; before #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after u took a change back: {what} how many lines came or went, or how many lines changed; {change} the number of the change taken back, as written after #; {when} when it was made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="RedoneAfter">
+        <source>{what}; after #{change}  {when}</source>
+        <target state="new">{what}; after #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R made a change again: {what} how many lines came or went, or how many lines changed; {change} the number of the change made again, as written after #; {when} when it was first made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="MoreLines">
+        <source>{count, plural, one {# more line} other {# more lines}}</source>
+        <target state="new">{count, plural, one {# more line} other {# more lines}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines more than before.</note>
+      </trans-unit>
+      <trans-unit id="FewerLines">
+        <source>{count, plural, one {# line less} other {# fewer lines}}</source>
+        <target state="new">{count, plural, one {# line less} other {# fewer lines}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines fewer than before.</note>
+      </trans-unit>
+      <trans-unit id="LinesChanged">
+        <source>{count, plural, one {# change} other {# changes}}</source>
+        <target state="new">{count, plural, one {# change} other {# changes}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has as many lines as before: how many lines the change spans, one where it changed nothing.</note>
+      </trans-unit>
+      <trans-unit id="SecondsAgo">
+        <source>{seconds, plural, one {# second ago} other {# seconds ago}}</source>
+        <target state="new">{seconds, plural, one {# second ago} other {# seconds ago}}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, as Vim does, for a change under 100 seconds old.</note>
+      </trans-unit>
+      <trans-unit id="ChangedAt">
+        <source>{at, time, medium}</source>
+        <target state="new">{at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of today 100 seconds old or more: its time.</note>
+      </trans-unit>
+      <trans-unit id="ChangedOn">
+        <source>{day, date, short} {at, time, medium}</source>
+        <target state="new">{day, date, short} {at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of an earlier day: its date ({day}) and time ({at}).</note>
+      </trans-unit>
+      <trans-unit id="AtOldestChange">
+        <source>Already at oldest change</source>
+        <target state="new">Already at oldest change</target>
+        <note>What Vim mode says, as Vim does, after u with no change left to take back.</note>
+      </trans-unit>
+      <trans-unit id="AtNewestChange">
+        <source>Already at newest change</source>
+        <target state="new">Already at newest change</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R with no change taken back to make again.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

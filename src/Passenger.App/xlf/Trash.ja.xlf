@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../Trash.resx">
+    <body>
+      <trans-unit id="AlreadyThere">
+        <source>{name} is already there</source>
+        <target state="new">{name} is already there</target>
+        <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. something stands where it was to go back to.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerInTrash">
+        <source>{name} is no longer in the Trash</source>
+        <target state="new">{name} is no longer in the Trash</target>
+        <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. </note>
+      </trans-unit>
+      <trans-unit id="NotThere">
+        <source>{name} is not there</source>
+        <target state="new">{name} is not there</target>
+        <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. the file to move is gone.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

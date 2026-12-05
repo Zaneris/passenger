@@ -154,10 +154,10 @@ public sealed class SettingsTests : IDisposable
             ComboBox languages = Editor<ComboBox>(dialog, "Language");
             ComboBoxItem[] choices = [.. languages.Items.Cast<ComboBoxItem>()];
             string?[] offered = Choices(languages);
-            // A language no installed face draws (Chinese or Punjabi on a Linux without their fonts) is named in the language in force instead.
+            // A language no installed face draws (Chinese, Japanese or Punjabi on a Linux without their fonts) is named in the language in force instead.
             string Listed(string value, string own, string english) =>
                 ScriptFonts.Lacking(UiLanguage.Of(value, LanguageSetting.Carried)!) is null ? own : english;
-            string[] named = ["Deutsch", "Português", Listed("zh-Hans", "简体中文", "Simplified Chinese"), Listed("pa", "ਪੰਜਾਬੀ", "Punjabi")];
+            string[] named = ["Deutsch", "Português", Listed("zh-Hans", "简体中文", "Simplified Chinese"), Listed("ja", "日本語", "Japanese"), Listed("pa", "ਪੰਜਾਬੀ", "Punjabi")];
             Assert.True(offered is ["System (English)", "English", ..] && offered.Length == 2 + LanguageSetting.Carried.Count && named.All(offered.Contains)
                 && !offered.Any(o => o?.Contains('—', StringComparison.Ordinal) == true),
                 $"The Language row offers [{string.Join(", ", offered)}], where System and English come first and each carried language is named in itself alone "

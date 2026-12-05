@@ -9,7 +9,7 @@ namespace Passenger.App;
 
 /// <summary>Whether a Linux has a font for the script of a language Passenger carries, where fontconfig may list none (a
 /// minimal install, WSL): Passenger carries Latin's letters alone, so a language written in another script (Hindi's
-/// Devanagari, Punjabi's Gurmukhi, Chinese) would draw as boxes without one. Such a language is never put in force:
+/// Devanagari, Punjabi's Gurmukhi, Chinese, Japanese) would draw as boxes without one. Such a language is never put in force:
 /// Settings greys it and refuses it to an agent (<see cref="LanguageSetting"/>), <c>--language</c> refuses it, and one
 /// kept gives way (<see cref="LanguageSetting.InForce"/>), each saying why and what adds a font (<see cref="Lacking"/>,
 /// <see cref="LinuxFonts"/>).</summary>
