@@ -496,17 +496,36 @@ public sealed class ExplorerTree
         {
             return;
         }
-        bool few = solution.Projects.Count() + programs.Count <= MostProjectsOpened;
+        bool few = OpensProjects(solution);
         // Down the rows as they open: a folder's rows come in after it, so each is reached once its holder is open.
         for (int at = 0; at < Rows.Count; at++)
         {
             ExplorerNode row = Rows[at];
-            if (row.Kind == NodeKind.SolutionFolder && row.Projects.Count > 0 || row.Kind == NodeKind.Project && few)
+            if (FirstLookOpens(row, few))
             {
                 Expand(row);
             }
         }
     }
+
+    /// <summary>Opens a row put in the solution shown (a project New Project or Add Existing Project added) as a first look at
+    /// the solution opens it (<see cref="OpenFirstLook"/>), so it stands as its siblings did at theirs.</summary>
+    public void OpenAsFirstLook(ExplorerNode row)
+    {
+        if (Root is { Kind: NodeKind.Solution } && solution is not null && FirstLookOpens(row, OpensProjects(solution)))
+        {
+            Expand(row);
+        }
+    }
+
+    /// <summary>Whether a first look at a solution opens its projects: at most <see cref="MostProjectsOpened"/>, the programs
+    /// beside it counted.</summary>
+    private bool OpensProjects(SolutionModel shown) => shown.Projects.Count() + programs.Count <= MostProjectsOpened;
+
+    /// <summary>Whether a first look opens a row: a solution folder leading to a project, and a project where the solution's
+    /// first look opens its projects (<paramref name="few"/>).</summary>
+    private static bool FirstLookOpens(ExplorerNode row, bool few) =>
+        row.Kind == NodeKind.SolutionFolder && row.Projects.Count > 0 || row.Kind == NodeKind.Project && few;
 
     /// <summary>What names a row from one showing of the tree to the next: its file or folder, a solution folder's place in
     /// the solution, else where it stands under its project.</summary>

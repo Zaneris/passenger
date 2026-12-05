@@ -107,32 +107,26 @@ public partial class MainWindow
             return;
         }
         using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.AddExistingProjectCommand(Plural.Listed(Words.Names(picked.Select(Path.GetFileNameWithoutExtension).OfType<string>()))));
-        if (await AddEachAsync(picked, (solution, project) => SolutionEdits.AddProject(solution, into, project), Path.GetFileNameWithoutExtension, recording, projects: true) is { } last)
-        {
-            Reveal(into, last);
-        }
+        Explorer.RevealAdded(into, await AddEachAsync(picked, (solution, project) => SolutionEdits.AddProject(solution, into, project), Path.GetFileNameWithoutExtension, recording, projects: true));
     }
 
     /// <summary>Add Existing Item: the files the person picks, listed in a solution folder.</summary>
     public async Task AddExistingItemsAsync(string into)
     {
         IReadOnlyList<string> picked = await PickFiles(WindowWords.AddExistingItemTo(FolderName(into)), null, true);
-        if (await AddEachAsync(picked, (solution, file) => SolutionEdits.AddFile(solution, into, file), Path.GetFileName) is { } last)
-        {
-            Reveal(into, last);
-        }
+        Explorer.RevealAdded(into, await AddEachAsync(picked, (solution, file) => SolutionEdits.AddFile(solution, into, file), Path.GetFileName));
     }
 
-    /// <summary>Adds each path picked, then, once the solution's file has landed, reads the solution once: the last one
-    /// added, or null with none, the status bar saying what was added (and <paramref name="besides"/>, what else was done
-    /// with it) or why one was not. Projects go in the solution filter open too; the files it writes are watched first by a
-    /// command's recording, for its undo.</summary>
-    private async Task<string?> AddEachAsync(IReadOnlyList<string> picked, Func<string, string, Words?> add, Func<string, string> named,
+    /// <summary>Adds each path picked, then, once the solution's file has landed, reads the solution once: those added, in
+    /// order, the status bar saying what was added (and <paramref name="besides"/>, what else was done with it) or why one
+    /// was not. Projects go in the solution filter open too; the files it writes are watched first by a command's recording,
+    /// for its undo.</summary>
+    private async Task<IReadOnlyList<string>> AddEachAsync(IReadOnlyList<string> picked, Func<string, string, Words?> add, Func<string, string> named,
         CommandHistory.Recording? recording = null, bool projects = false, Words? besides = null)
     {
         if (Solution is not { } solution || picked.Count == 0)
         {
-            return null;
+            return [];
         }
         // Reopened, the filter would leave out a project it does not list.
         string? filter = projects ? session.Workspace?.Filter?.Path : null;
@@ -167,18 +161,7 @@ public partial class MainWindow
             refused.Insert(0, besides is null ? adding : Clauses.Then(adding, besides));
         }
         status.Text = Joined(refused) ?? string.Empty;
-        return added.LastOrDefault();
-    }
-
-    /// <summary>Shows what was just added: in its solution folder, opened, or at the solution's top.</summary>
-    private void Reveal(string? into, string added)
-    {
-        if (into is null)
-        {
-            Explorer.Reveal(added);
-            return;
-        }
-        Explorer.RevealSolutionFolder(into, child: added);
+        return added;
     }
 
     /// <summary>Makes one change to the open solution's file and, once it has landed, reads the solution again: null when it

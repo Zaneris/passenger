@@ -230,6 +230,28 @@ public partial class ExplorerView : UserControl
         Rows.ScrollIntoView(chosen);
     }
 
+    /// <summary>Shows what was just put in the solution, in its solution folder (by its path in the solution) or at the
+    /// solution's top, each opened as a first look at the solution opens it (<see cref="ExplorerTree.OpenAsFirstLook"/>), so a
+    /// project stands as its siblings did at theirs, and the last chosen.</summary>
+    public void RevealAdded(string? into, IReadOnlyList<string> added)
+    {
+        foreach (string path in added)
+        {
+            if (into is null)
+            {
+                Reveal(path);
+            }
+            else
+            {
+                RevealSolutionFolder(into, child: path);
+            }
+            if (Selected is { } chosen && chosen.Path == path)
+            {
+                Tree.OpenAsFirstLook(chosen);
+            }
+        }
+    }
+
     public ExplorerTree Tree { get; } = new();
 
     private string? folder;

@@ -445,11 +445,15 @@ public sealed class NewSolutionTests : IDisposable
             ], added);
         }
 
-        // The solution folder's own rows, its projects: a first look opens each project to its contents below it.
-        Assert.Equal(["src", "  Shop.Core", "  Shop.Data"],
-            window.ExplorerView.Tree.Rows.SkipWhile(r => r.Name != "src").TakeWhile((r, i) => i == 0 || r.Depth > 1).Where(r => r.Depth <= 2).Select(r => new string(' ', (r.Depth - 1) * 2) + r.Name));
-        Assert.Equal(NodeKind.Project, window.ExplorerView.Selected?.Kind);
-        Assert.Equal("Shop.Data", window.ExplorerView.Selected?.Name);
+        // A first look at a solution this small opens each project: the one just made stands open as its sibling does.
+        ExplorerNode[] src = [.. window.ExplorerView.Tree.Rows.SkipWhile(r => r.Name != "src").TakeWhile((r, i) => i == 0 || r.Depth > 1)];
+        string shown = string.Join(" | ", src.Select(r => r.Name + (r.IsExpanded ? "+" : "")));
+        Assert.True(src.Where(r => r.Depth <= 2).Select(r => r.Name).SequenceEqual(["src", "Shop.Core", "Shop.Data"])
+            && src.Where(r => r.Kind == NodeKind.Project).All(r => r.IsExpanded) && window.ExplorerView.Selected is { Kind: NodeKind.Project, Name: "Shop.Data" },
+            $"The solution folder src shows {shown}, {window.ExplorerView.Selected?.Name ?? "nothing"} chosen, where New Project's Shop.Data stands open and chosen beside Shop.Core, open as a solution this small opens each project");
+        string made = PathNames.Canonical(Path.Combine(place, "src", "Shop.Data", "Shop.Data.csproj"));
+        Assert.True(window.ExplorerView.OpenRows().GetValueOrDefault(solution)?.Contains(made) == true,
+            $"The rows the window keeps open under the solution leave out Shop.Data, so the folder opened again shows it closed: [{string.Join(", ", window.ExplorerView.OpenRows().GetValueOrDefault(solution) ?? [])}]");
         Assert.Contains("Shop.Data", window.WorkspaceModel!.Projects.Select(p => p.Name));
         Assert.False(ReferenceEquals(server, window.CSharpService), "The language server was not started again with the new project");
         Assert.Equal(solution, window.CSharpService?.Session?.Solution);

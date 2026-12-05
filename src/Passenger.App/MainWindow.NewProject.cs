@@ -140,12 +140,13 @@ public partial class MainWindow
             using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewProjectCommand(Path.GetFileNameWithoutExtension(made.Projects[0])));
             Words? wrote = TemplateWrote(made, recording);
             Words? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, recording) : made.Unrestored;
-            if (await AddEachAsync(made.Projects, (file, project) => SolutionEdits.AddProject(file, into, project), Path.GetFileNameWithoutExtension, recording,
-                projects: true, besides: wrote) is not { } last)
+            IReadOnlyList<string> added = await AddEachAsync(made.Projects, (file, project) => SolutionEdits.AddProject(file, into, project), Path.GetFileNameWithoutExtension,
+                recording, projects: true, besides: wrote);
+            if (added.Count == 0)
             {
                 return status.Text;
             }
-            Reveal(into, last);
+            Explorer.RevealAdded(into, added);
             Words? problem = null;
             if (made.Setup != ProjectSetup.None)
             {
