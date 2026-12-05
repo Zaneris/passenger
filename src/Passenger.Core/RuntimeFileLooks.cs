@@ -5,7 +5,7 @@ namespace Passenger.Core;
 /// may keep them in at the first look that lists it, and its files at that look and the next few, while its runtime,
 /// starting, may not have made them yet, then no more until it goes, so a look costs the listing alone, however many
 /// processes the machine runs. Not thread-safe: its caller holds a lock.</summary>
-internal sealed class RuntimeFileLooks(Func<int, long?> startOf, Func<int, long, string?, bool> holdsFiles, Func<int, string?> ownFolder)
+internal sealed class RuntimeFileLooks(Func<int, long?> startOf, Func<int, long, string, string?, bool> holdsFiles, Func<int, string?> ownFolder)
 {
     /// <summary>How many looks a process is asked for its files at, from the first that lists it, until it has them.</summary>
     internal const int Asked = 10;
@@ -18,9 +18,9 @@ internal sealed class RuntimeFileLooks(Func<int, long?> startOf, Func<int, long,
     private readonly record struct Known(long Started, string? Folder, int Asked, bool Files, long Listed);
 
     /// <summary>Looks at the processes <paramref name="listed"/> (as the system lists them now; any id 0 or below passed
-    /// over), adding each with its runtime's files, by its id and start, to <paramref name="found"/>; those no longer listed
-    /// are forgotten.</summary>
-    public void Look(ReadOnlySpan<int> listed, List<(int Id, long Started)> found)
+    /// over), adding each with its runtime's files, in <paramref name="temporary"/> or a folder of its own, by its id and
+    /// start, to <paramref name="found"/>; those no longer listed are forgotten.</summary>
+    public void Look(ReadOnlySpan<int> listed, string temporary, List<(int Id, long Started)> found)
     {
         look++;
         foreach (int id in listed)
@@ -39,7 +39,7 @@ internal sealed class RuntimeFileLooks(Func<int, long?> startOf, Func<int, long,
             }
             if (!process.Files && process.Asked < Asked)
             {
-                process = process with { Asked = process.Asked + 1, Files = holdsFiles(id, process.Started, process.Folder) };
+                process = process with { Asked = process.Asked + 1, Files = holdsFiles(id, process.Started, temporary, process.Folder) };
             }
             known[id] = process with { Listed = look };
             if (process.Files)

@@ -241,34 +241,64 @@ public static partial class DotnetProcesses
         return ProcStat.Of(id) is { State: not 'Z' } stat ? stat.Started : null;
     }
 
-    /// <summary>The processes of process group <paramref name="group"/> now, on macOS and Linux; none elsewhere. Linux keeps
-    /// no list of a group's processes, so there each process /proc lists is asked its group, a call that reads no file and
-    /// allocates nothing.</summary>
-    internal static unsafe IReadOnlyList<int> InGroup(int group)
+    /// <summary>The processes of process group <paramref name="group"/> now, on macOS and Linux; none elsewhere.</summary>
+    internal static IReadOnlyList<int> InGroup(int group)
+    {
+        HashSet<int> found = [];
+        InGroups([group], found);
+        return [.. found];
+    }
+
+    /// <summary>Adds the processes of each of <paramref name="groups"/> now to <paramref name="found"/>, on macOS and Linux;
+    /// none elsewhere. Asked again and again (<see cref="Lifeline"/>'s look each second), so nothing is made for it: macOS
+    /// lists a group's processes onto the stack; Linux keeps no list of them, so there each process /proc lists is asked
+    /// its group, once for all the groups, a call that reads no file.</summary>
+    internal static void InGroups(ReadOnlySpan<int> groups, HashSet<int> found)
     {
         if (OperatingSystem.IsMacOS())
         {
-            const int GroupOnly = 2;
-            int[] ids = new int[1024];
-            fixed (int* buffer = ids)
+            Span<int> room = stackalloc int[256];
+            foreach (int group in groups)
             {
-                int bytes = ProcListPids(GroupOnly, (uint)group, buffer, ids.Length * sizeof(int));
-                return bytes <= 0 ? [] : [.. ids.Take(Math.Min(bytes / sizeof(int), ids.Length)).Where(id => id > 0)];
+                GroupInto(group, room, found);
             }
+            return;
         }
-        if (!OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsLinux() || groups.IsEmpty)
         {
-            return [];
+            return;
         }
-        List<int> found = [];
         foreach (int id in Processes)
         {
-            if (id > 0 && GroupOf(id) == group)
+            if (id > 0 && groups.Contains(GroupOf(id)))
             {
                 found.Add(id);
             }
         }
-        return found;
+    }
+
+    /// <summary>A macOS group's processes, listed into <paramref name="room"/> and added to <paramref name="found"/>; a group
+    /// that fills it is listed again into room four times as large.</summary>
+    private static unsafe void GroupInto(int group, Span<int> room, HashSet<int> found)
+    {
+        const int GroupOnly = 2;
+        int bytes;
+        fixed (int* buffer = room)
+        {
+            bytes = ProcListPids(GroupOnly, (uint)group, buffer, room.Length * sizeof(int));
+        }
+        if (bytes >= room.Length * sizeof(int) && room.Length < 64 * 1024)
+        {
+            GroupInto(group, new int[room.Length * 4], found);
+            return;
+        }
+        foreach (int id in room[..Math.Clamp(bytes / sizeof(int), 0, room.Length)])
+        {
+            if (id > 0)
+            {
+                found.Add(id);
+            }
+        }
     }
 
     /// <summary>The id of each process /proc lists, read from each folder's name where it lies; 0 for every other name.</summary>
@@ -278,28 +308,70 @@ public static partial class DotnetProcesses
 
     /// <summary>A variable of the environment a process started with, as the system keeps it (KERN_PROCARGS2 on macOS, /proc
     /// on Linux), which it gives for a process of the same user; null where the process has none, or it cannot be read (gone,
-    /// another user's, a program of the system's own, Windows).</summary>
+    /// another user's, a program of the system's own, Windows). Asked of each process Passenger's groups hold, so no string
+    /// is made but the value's.</summary>
     public static string? VariableOf(int id, string name)
     {
-        IReadOnlyList<string> environment;
-        try
-        {
-            environment = OperatingSystem.IsMacOS() ? MacStarted(id).Environment
-                : OperatingSystem.IsLinux() ? File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/environ")).Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                : [];
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        if (RentedEnvironment(id, out Range entries) is not { } buffer)
         {
             return null;
         }
-        foreach (string variable in environment)
+        try
         {
-            if (variable.Length > name.Length && variable[name.Length] == '=' && variable.StartsWith(name, StringComparison.Ordinal))
+            return ValueIn(buffer.AsSpan()[entries], name);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>The value of the first variable named <paramref name="name"/> among <paramref name="entries"/>, an
+    /// environment's variables each ending with a NUL (up to an empty one); null where none is.</summary>
+    internal static string? ValueIn(ReadOnlySpan<byte> entries, string name)
+    {
+        int most = Encoding.UTF8.GetMaxByteCount(name.Length) + 1;
+        Span<byte> prefix = most <= 256 ? stackalloc byte[most] : new byte[most];
+        int length = Encoding.UTF8.GetBytes(name, prefix);
+        prefix[length++] = (byte)'=';
+        while (!entries.IsEmpty)
+        {
+            int end = entries.IndexOf((byte)0);
+            ReadOnlySpan<byte> entry = end < 0 ? entries : entries[..end];
+            if (entry.IsEmpty)
             {
-                return variable[(name.Length + 1)..];
+                break;
             }
+            if (entry.StartsWith(prefix[..length]))
+            {
+                return Encoding.UTF8.GetString(entry[length..]);
+            }
+            entries = end < 0 ? default : entries[(end + 1)..];
         }
         return null;
+    }
+
+    /// <summary>The environment a process started with, its variables each ending with a NUL, at <paramref name="entries"/>
+    /// in a buffer rented from the shared pool and sized to the system's record of it, which the caller gives back: null
+    /// where it cannot be read (gone, another user's, Windows).</summary>
+    private static byte[]? RentedEnvironment(int id, out Range entries)
+    {
+        entries = default;
+        if (OperatingSystem.IsMacOS())
+        {
+            if (MacStartedRented(id, out int size) is not { } record)
+            {
+                return null;
+            }
+            entries = (size - EnvironmentIn(record.AsSpan(0, size)).Length)..size;
+            return record;
+        }
+        if (!OperatingSystem.IsLinux() || LinuxEnvironmentRented(id, out int length) is not { } environment)
+        {
+            return null;
+        }
+        entries = ..length;
+        return environment;
     }
 
     /// <summary>Whether this <see cref="System.Diagnostics.Process"/> started its process: a zombie of its own is .NET's to
@@ -600,22 +672,21 @@ public static partial class DotnetProcesses
         }
     }
 
-    /// <summary>Each process whose runtime has its files (<see cref="RuntimeFiles"/>) in this process's temporary folder, its
-    /// diagnostic socket or its debugger's pipe, with the start they are named for: asked by those names, as
-    /// <see cref="Candidates"/> asks, so the folder's other files are never read, and of each process only while it is new
-    /// to the looks (<see cref="RuntimeFileLooks"/>), so a look costs the listing alone. None on Windows.</summary>
-    internal static IReadOnlyList<(int Id, long Started)> WithRuntimeFiles()
+    /// <summary>Adds to <paramref name="found"/> each process whose runtime has its files (<see cref="RuntimeFiles"/>) in this
+    /// process's temporary folder, its diagnostic socket or its debugger's pipe, with the start they are named for: asked by
+    /// those names, as <see cref="Candidates"/> asks, so the folder's other files are never read, and of each process only
+    /// while it is new to the looks (<see cref="RuntimeFileLooks"/>), so a look costs the listing alone. None on Windows.</summary>
+    internal static void WithRuntimeFiles(List<(int Id, long Started)> found)
     {
         if (OperatingSystem.IsWindows())
         {
-            return [];
+            return;
         }
-        List<(int Id, long Started)> found = [];
+        string temporary = Path.GetTempPath();
         lock (FileLooks)
         {
-            FileLooks.Look(ListedInto(ref listing), found);
+            FileLooks.Look(ListedInto(ref listing), temporary, found);
         }
-        return found;
     }
 
     private static readonly RuntimeFileLooks FileLooks = new(StartKey, HoldsRuntimeFiles, LineageFolderOf);
@@ -623,15 +694,37 @@ public static partial class DotnetProcesses
     /// <summary>The buffer each look lists the processes into, made larger as the machine runs more (under <see cref="FileLooks"/>).</summary>
     private static int[] listing = [];
 
-    /// <summary>Whether a process's runtime has its diagnostic socket or its debugger's pipe in the temporary folder, or in
-    /// <paramref name="own"/>, the one its environment names (<see cref="LineageFolderOf"/>).</summary>
-    private static bool HoldsRuntimeFiles(int id, long started, string? own)
-    {
-        return Holds(Path.GetTempPath()) || own is not null && Holds(own);
+    /// <summary>Whether a process's runtime has its diagnostic socket or its debugger's pipe in <paramref name="temporary"/>,
+    /// this process's temporary folder, or in <paramref name="own"/>, the one its environment names (<see cref="LineageFolderOf"/>).</summary>
+    private static bool HoldsRuntimeFiles(int id, long started, string temporary, string? own) =>
+        Holds(temporary, id, started) || own is not null && Holds(own, id, started);
 
-        bool Holds(string folder) =>
-            File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"dotnet-diagnostic-{id}-{started}-socket")))
-            || File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"clr-debug-pipe-{id}-{started}-in")));
+    /// <summary>Whether a process's runtime files are in <paramref name="folder"/>, each path written in UTF-8 on the stack
+    /// and asked of the system as it is, so a look's question of a process new to it makes no string.</summary>
+    private static unsafe bool Holds(string folder, int id, long started)
+    {
+        Span<byte> path = stackalloc byte[1024];
+        string apart = folder.EndsWith('/') ? string.Empty : "/";
+        foreach ((string name, string end) in (ReadOnlySpan<(string, string)>)[("dotnet-diagnostic", "socket"), ("clr-debug-pipe", "in")])
+        {
+            if (!System.Text.Unicode.Utf8.TryWrite(path, CultureInfo.InvariantCulture, $"{folder}{apart}{name}-{id}-{started}-{end}\0", out _))
+            {
+                // A folder too long for the stack's room is asked as a string.
+                if (File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{id}-{started}-{end}"))))
+                {
+                    return true;
+                }
+                continue;
+            }
+            fixed (byte* named = path)
+            {
+                if (Libc.Access(named, Libc.IsThere) == 0)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /// <summary>What a variable of a Passenger's lineage starts with in an environment (<see cref="Lifeline.LineageVariable"/>).</summary>
@@ -644,16 +737,13 @@ public static partial class DotnetProcesses
     /// once for each process the looks list, so read in a buffer kept, no string made but the folder's.</summary>
     internal static string? LineageFolderOf(int id)
     {
-        if (OperatingSystem.IsWindows())
+        if (RentedEnvironment(id, out Range entries) is not { } buffer)
         {
             return null;
         }
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(OperatingSystem.IsMacOS() ? MostStarted() : 64 * 1024);
         try
         {
-            int read = OperatingSystem.IsMacOS() ? MacStartedInto(id, buffer) : LinuxEnvironmentInto(id, buffer);
-            ReadOnlySpan<byte> entries = OperatingSystem.IsMacOS() ? EnvironmentIn(buffer.AsSpan(0, read)) : buffer.AsSpan(0, read);
-            return LineageFolderIn(entries);
+            return LineageFolderIn(buffer.AsSpan()[entries]);
         }
         finally
         {
@@ -683,34 +773,56 @@ public static partial class DotnetProcesses
         return lineage && !folder.IsEmpty ? Encoding.UTF8.GetString(folder) : null;
     }
 
-    /// <summary>A Linux process's environment as it started, read into <paramref name="buffer"/> as far as it holds it: its
-    /// length, 0 for one gone or unreadable.</summary>
-    private static int LinuxEnvironmentInto(int id, byte[] buffer)
+    /// <summary>A Linux process's environment as it started, whole, in a buffer rented from the shared pool (a larger one
+    /// taken while it fills one), which the caller gives back: its length in <paramref name="length"/>; null for one gone or
+    /// unreadable.</summary>
+    private static byte[]? LinuxEnvironmentRented(int id, out int length)
     {
+        length = 0;
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(16 * 1024);
         try
         {
             using FileStream environ = new(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/environ"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 0);
-            int read = 0;
-            for (int got; read < buffer.Length && (got = environ.Read(buffer, read, buffer.Length - read)) > 0;)
+            for (int got; (got = environ.Read(buffer, length, buffer.Length - length)) > 0;)
             {
-                read += got;
+                length += got;
+                if (length == buffer.Length)
+                {
+                    byte[] larger = ArrayPool<byte>.Shared.Rent(2 * buffer.Length);
+                    buffer.AsSpan(0, length).CopyTo(larger);
+                    ArrayPool<byte>.Shared.Return(buffer);
+                    buffer = larger;
+                }
             }
-            return read;
+            return buffer;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return 0;
+            ArrayPool<byte>.Shared.Return(buffer);
+            return null;
         }
     }
 
     /// <summary>Every process the system lists now, on macOS and Linux, in <paramref name="into"/>, made larger where it
-    /// cannot hold them; on macOS the listing makes nothing once it can.</summary>
+    /// cannot hold them; the listing makes nothing once it can, but on Linux /proc's walk.</summary>
     private static unsafe ReadOnlySpan<int> ListedInto(ref int[] into)
     {
         if (!OperatingSystem.IsMacOS())
         {
-            into = [.. Listed()];
-            return into;
+            int count = 0;
+            foreach (int id in Processes)
+            {
+                if (id <= 0)
+                {
+                    continue;
+                }
+                if (count == into.Length)
+                {
+                    Array.Resize(ref into, Math.Max(256, 2 * into.Length));
+                }
+                into[count++] = id;
+            }
+            return into.AsSpan(0, count);
         }
         const int AllProcesses = 1;
         // Room for those started since the system said how many there are.
@@ -816,16 +928,13 @@ public static partial class DotnetProcesses
     /// the system gives none.</summary>
     private static (IReadOnlyList<string> Arguments, IReadOnlyList<string> Environment) MacStarted(int id)
     {
-        int most = MostStarted();
-        if (most <= 0)
+        if (MacStartedRented(id, out int length) is not { } buffer)
         {
             return ([], []);
         }
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(most);
         try
         {
-            int size = MacStartedInto(id, buffer);
-            return size <= 0 ? ([], []) : Started(buffer.AsSpan(0, size));
+            return Started(buffer.AsSpan(0, length));
         }
         finally
         {
@@ -835,32 +944,35 @@ public static partial class DotnetProcesses
 
     private const int CtlKern = 1;
 
-    /// <summary>The most bytes a record of how a process started holds (KERN_ARGMAX); 0 where the system will not say.</summary>
-    private static unsafe int MostStarted()
-    {
-        const int KernArgMax = 8;
-        int* query = stackalloc int[2];
-        query[0] = CtlKern;
-        query[1] = KernArgMax;
-        int most = 0;
-        nuint size = sizeof(int);
-        return SysCtl(query, 2, (byte*)&most, &size, null, 0) == 0 && most > 0 ? most : 0;
-    }
-
-    /// <summary>KERN_PROCARGS2's record of how a process started (<see cref="Started"/>), read into <paramref name="buffer"/>:
-    /// its length, 0 where the system gives none.</summary>
-    private static unsafe int MacStartedInto(int id, byte[] buffer)
+    /// <summary>KERN_PROCARGS2's record of how a process started (<see cref="Started"/>), its length in
+    /// <paramref name="length"/>, in a buffer rented from the shared pool, which the caller gives back; null where the system
+    /// gives none. Asked first with no buffer, the system says the record's own size, so a read takes that much room rather
+    /// than the most any record may hold (KERN_ARGMAX, a megabyte).</summary>
+    private static unsafe byte[]? MacStartedRented(int id, out int length)
     {
         const int KernProcArgs2 = 49;
         int* query = stackalloc int[3];
         query[0] = CtlKern;
         query[1] = KernProcArgs2;
         query[2] = id;
-        nuint size = (nuint)buffer.Length;
+        nuint size = 0;
+        length = 0;
+        if (SysCtl(query, 3, null, &size, null, 0) != 0 || size == 0 || size > int.MaxValue)
+        {
+            return null;
+        }
+        byte[] buffer = ArrayPool<byte>.Shared.Rent((int)size);
         fixed (byte* into = buffer)
         {
-            return buffer.Length > 0 && SysCtl(query, 3, into, &size, null, 0) == 0 ? (int)size : 0;
+            size = (nuint)buffer.Length;
+            if (SysCtl(query, 3, into, &size, null, 0) == 0 && size > 0)
+            {
+                length = (int)size;
+                return buffer;
+            }
         }
+        ArrayPool<byte>.Shared.Return(buffer);
+        return null;
     }
 
     /// <summary>The environment's variables in a record of how a process started (<see cref="Started"/>): what follows its

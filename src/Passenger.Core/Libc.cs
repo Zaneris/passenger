@@ -17,9 +17,16 @@ public static partial class Libc
     /// <summary>proc_pidpath's longest path, PROC_PIDPATHINFO_MAXSIZE.</summary>
     private const int LongestPath = 4096;
 
+    /// <summary>access's question whether the path is there at all (F_OK).</summary>
+    public const int IsThere = 0;
+
     /// <summary>access: 0 when the caller may do with the path what the mode asks.</summary>
     [LibraryImport("libc", EntryPoint = "access", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     public static partial int Access(string path, int mode);
+
+    /// <summary><see cref="Access(string, int)"/> of a path written in UTF-8 and ending with a NUL, asked with no string made.</summary>
+    [LibraryImport("libc", EntryPoint = "access", SetLastError = true)]
+    public static unsafe partial int Access(byte* path, int mode);
 
     /// <summary>kill: a signal to a process, or with a negative id to its group; signal 0 asks only whether it is there.</summary>
     [LibraryImport("libc", EntryPoint = "kill", SetLastError = true)]
