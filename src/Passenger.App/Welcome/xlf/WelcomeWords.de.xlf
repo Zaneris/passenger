@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="SearchRecent">
         <source>Search recent solutions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zuletzt verwendete Projektmappen durchsuchen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappen durchsuchen</target>
         <note>The Welcome page's search field.</note>
       </trans-unit>
       <trans-unit id="Open">

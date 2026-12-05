@@ -580,7 +580,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="TrustedRunsParent">
         <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während du arbeitest, und startet die Tools, die seine Dateien nennen; {trustParent} vertraut auch jedem Ordner in {parent}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während du arbeitest, und startet die Tools, die seine Dateien nennen; „{trustParent}“ vertraut auch jedem Ordner in {parent}.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="WhatRuns">
