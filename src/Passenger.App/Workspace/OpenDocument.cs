@@ -887,11 +887,12 @@ public sealed class OpenDocument : Observable
         return moved ?? shown;
     }
 
-    /// <summary>What its editors show after its lines: complexity increments, debugger annotations, pinned and live
-    /// values, and the errors of a run or failed step.</summary>
+    /// <summary>What its editors show after its lines: complexity increments, the values the person pinned, nearest the
+    /// code, so a stop's own words and values after them never push one out of sight, debugger annotations, live values,
+    /// and the errors of a run or failed step.</summary>
     public IReadOnlyList<LineAnnotation> ShownAnnotations => complexityAnnotations.Count == 0 && pinnedValues.Count == 0
         && liveValues.Count == 0 && errorPins.Count == 0 && stepMarks.Count == 0 ? lineAnnotations
-        : [.. complexityAnnotations, .. lineAnnotations, .. pinnedValues, .. liveValues, .. errorPins.Select(p => new LineAnnotation(p.Line, p.Last, p.Warnings ? LineAnnotationLook.Muted : LineAnnotationLook.Error)),
+        : [.. complexityAnnotations, .. pinnedValues, .. lineAnnotations, .. liveValues, .. errorPins.Select(p => new LineAnnotation(p.Line, p.Last, p.Warnings ? LineAnnotationLook.Muted : LineAnnotationLook.Error)),
             .. stepMarks.Where(m => m.Failure is not null).Select(m => new LineAnnotation(m.Line, m.Failure!, LineAnnotationLook.Error))];
 
     private IReadOnlyList<Editors.ErrorPin> errorPins = [];
