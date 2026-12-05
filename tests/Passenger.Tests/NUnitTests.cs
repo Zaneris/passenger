@@ -267,9 +267,12 @@ public sealed class NUnitTests : NUnitFolders
         TestNode first = doubles.Children[0];
         TestNode second = doubles.Children[1];
         TestOutcome before = first.Results[0];
+        // The caret put in the editor as a click puts it, the keys with it: the Unit Tests window holding them would run its chosen row.
         editor.GoTo(new TextPosition(26, 8));
+        editor.Focus();
         Ui.Run(window, AppActions.RunTests);
-        Ui.WaitFor(() => !window.Tests.IsBusy && !ReferenceEquals(first.Results.FirstOrDefault(), before), "the run of the test at the caret", TimeSpan.FromSeconds(120));
+        Ui.WaitFor(() => !window.Tests.IsBusy && !ReferenceEquals(first.Results.FirstOrDefault(), before), () => $"the run of the test at the caret, where the window says {Tally(window)}",
+            TimeSpan.FromSeconds(120));
         Assert.Equal("Tests passed: 2, failed: 0 of 2", Tally(window));
 
         if (!doubles.IsExpanded)
