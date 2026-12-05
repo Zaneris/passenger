@@ -264,7 +264,7 @@
       </trans-unit>
       <trans-unit id="NamelessImage">
         <source>An image with no name has nothing to pull</source>
-        <target state="translated" state-qualifier="leveraged-mt">Une image sans nom n’a rien à tirer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Une image sans nom ne permet aucun pull</target>
         <note>Pull refused for an image with no name.</note>
       </trans-unit>
       <trans-unit id="KindCannot">
@@ -274,7 +274,7 @@
       </trans-unit>
       <trans-unit id="Doing">
         <source>{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {Démarrage de {name}…} stop {Arrêt de {name}…} restart {Redémarrage de {name}…} pause {Suspension de {name}…} unpause {Reprise de {name}…} remove {Suppression de {name}…} pull {Tirage de {name}…} other {{action} {name}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {Démarrage de {name}…} stop {Arrêt de {name}…} restart {Redémarrage de {name}…} pause {Suspension de {name}…} unpause {Reprise de {name}…} remove {Suppression de {name}…} pull {Pull de {name}…} other {{action} {name}…}}</target>
         <note>A container action's stage while it runs; {name} is the container, the project or (pull) the image.</note>
       </trans-unit>
       <trans-unit id="PruneWhat">

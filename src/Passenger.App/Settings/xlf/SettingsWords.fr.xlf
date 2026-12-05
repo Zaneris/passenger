@@ -949,7 +949,7 @@
       </trans-unit>
       <trans-unit id="BuildKitChecksNote">
         <source>As a Dockerfile opens and is saved, the container engine's BuildKit checks it by its build rules with the engine's own Dockerfile frontend, never one a # syntax= line names, which is neither pulled nor run. BuildKit reads each base image's metadata from its registry. Off, no check runs and no registry is asked; a compose file's values and errors, which Compose works out on this computer, stay.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quand un Dockerfile s’ouvre et est enregistré, le BuildKit du moteur de conteneurs le vérifie selon ses règles de génération avec le frontend Dockerfile propre au moteur, jamais celui que nomme une ligne # syntax=, qui n’est ni tiré ni exécuté. BuildKit lit les métadonnées de chaque image de base depuis son registre. Désactivé, aucune vérification ne s’exécute et aucun registre n’est interrogé ; les valeurs et erreurs d’un fichier compose, que Compose calcule sur cet ordinateur, restent.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quand un Dockerfile s’ouvre et est enregistré, le BuildKit du moteur de conteneurs le vérifie selon ses règles de génération avec le frontend Dockerfile propre au moteur, jamais celui que nomme une ligne # syntax=, sans pull ni exécution de celui-ci. BuildKit lit les métadonnées de chaque image de base depuis son registre. Désactivé, aucune vérification ne s’exécute et aucun registre n’est interrogé ; les valeurs et erreurs d’un fichier compose, que Compose calcule sur cet ordinateur, restent.</target>
         <note>Settings row note: BuildKitChecks.</note>
       </trans-unit>
       <trans-unit id="TerminalFontSizeLabel">

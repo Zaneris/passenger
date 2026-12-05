@@ -1174,7 +1174,7 @@
       </trans-unit>
       <trans-unit id="f5692c7f467d">
         <source>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La fenêtre Commit avec ses modifications, où cocher des modifications dans le diff d’un fichier ne commite qu’elles, le journal avec son graphe et ses branches, des diffs côte à côte avec les mots modifiés signalés, le blame, des barres de modification dans la marge qui annulent une modification, l’historique d’un fichier, d’un dossier ou d’une sélection, les remises, push, pull et fetch avec les commits à récupérer et à envoyer dans la barre d’état, des conflits résolus par une fusion à trois voies, et des commits signés avec SSH, GPG ou X.509. Un rebase interactif montre l’historique qu’il produira avant de s’exécuter, et worktrees, étiquettes, dépôts distants et sous-modules ont chacun leur place, plusieurs dépôts dans une seule fenêtre Commit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La fenêtre Commit avec ses modifications, où cocher des modifications dans le diff d’un fichier ne commite qu’elles, le journal avec son graphe et ses branches, des diffs côte à côte avec les mots modifiés signalés, le blame, des barres de modification dans la marge qui annulent une modification, l’historique d’un fichier, d’un dossier ou d’une sélection, les remises, push, pull et fetch avec les commits du prochain pull et du prochain push dans la barre d’état, des conflits résolus par une fusion à trois voies, et des commits signés avec SSH, GPG ou X.509. Un rebase interactif montre l’historique qu’il produira avant de s’exécuter, et worktrees, étiquettes, dépôts distants et sous-modules ont chacun leur place, plusieurs dépôts dans une seule fenêtre Commit.</target>
         <note>index: p 86</note>
       </trans-unit>
       <trans-unit id="1d277a85acf6">
@@ -2459,7 +2459,7 @@
       </trans-unit>
       <trans-unit id="2d579502da22">
         <source>Compose projects with their services, then every other container, images, volumes and networks, each with its state, health and ports as links: start, stop, restart, pull, scale, prune and inspect, a container's log with Find, its stats, files and details, and a shell in a Terminal tab.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les projets Compose avec leurs services, puis tous les autres conteneurs, images, volumes et réseaux, chacun avec son état, son intégrité et ses ports en liens : démarrer, arrêter, redémarrer, tirer, mettre à l’échelle, nettoyer et inspecter, le journal d’un conteneur avec Rechercher, ses statistiques, fichiers et détails, et un shell dans un onglet du Terminal.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les projets Compose avec leurs services, puis tous les autres conteneurs, images, volumes et réseaux, chacun avec son état, son intégrité et ses ports en liens : démarrer, arrêter, redémarrer, faire un pull, mettre à l’échelle, nettoyer et inspecter, le journal d’un conteneur avec Rechercher, ses statistiques, fichiers et détails, et un shell dans un onglet du Terminal.</target>
         <note>containers: p 10</note>
       </trans-unit>
       <trans-unit id="dce827e3e645">
@@ -2579,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="90748fed26e7">
         <source>Publish builds the SDK's container image with several tags and platforms, into your engine or pushed to a registry your &lt;code&gt;docker&lt;/code&gt; is logged in to.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Publier construit l’image conteneur du SDK avec plusieurs étiquettes et plateformes, dans votre moteur ou envoyée vers un registre auquel votre &lt;code&gt;docker&lt;/code&gt; est connecté.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Publier construit l’image conteneur du SDK avec plusieurs étiquettes et plateformes, dans votre moteur, ou en fait un push vers un registre auquel votre &lt;code&gt;docker&lt;/code&gt; est connecté.</target>
         <note>containers: p 22</note>
       </trans-unit>
       <trans-unit id="d0d93647d494">

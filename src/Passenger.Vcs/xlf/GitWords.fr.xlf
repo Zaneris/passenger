@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="DetachedNoBranch">
         <source>A detached head has no branch to push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un HEAD détaché n’a aucune branche à envoyer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un HEAD détaché n’a aucune branche pour un push</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Push with no branch checked out.</note>
       </trans-unit>
       <trans-unit id="NoLocalChanges">

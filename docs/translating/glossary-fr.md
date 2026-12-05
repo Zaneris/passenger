@@ -17,13 +17,13 @@ Passenger's words in Français: how the language is written, and the word each t
 **Apostrophes:** typographic, ’ (decisions.md), which never quotes a brace. A straight `'` right before `{` or `}`
 must be doubled: `l''{file}`, `d''{app}` (README.md, "Messages").
 
-**Words developers keep:** each term is the word French .NET developers write, weighed against Microsoft Learn's
-French pages, Visual Studio's French interface and French developers' own writing. Where Visual Studio's French names an
-item a developer sees every day, this glossary takes its word (*point d’arrêt*, *pas à pas principal*, *Générer la
-solution*, *génération*, *espion*, *pile des appels*), so a developer coming from it meets the same words. Where
-developers write the English word, and Microsoft's French does too, the glossary keeps it (*commit*, *diff*, *thread*,
-*frame*, *cherry-pick*, *package*, *runtime*, *worktree*, *complétion*, *inliner*). A row's note says which, where the
-word alone could leave it in doubt.
+**Words developers keep:** each term is the word French .NET developers write, weighed against Microsoft Learn's French
+pages, Visual Studio's French interface and French developers' own writing. Where Visual Studio's French names an item a
+developer sees every day, this glossary takes its word (*point d’arrêt*, *pas à pas principal*, *Générer la solution*,
+*génération*, *espion*, *pile des appels*), so a developer coming from it meets the same words. Where developers write
+the English word, and Microsoft's French does too, the glossary keeps it (*commit*, *push*, *pull*, *fetch*, *diff*,
+*thread*, *frame*, *cherry-pick*, *package*, *runtime*, *worktree*, *complétion*, *inliner*). A row's note says which,
+where the word alone could leave it in doubt.
 
 **Plurals:** `one`, `many`, `other` (CLDR): `one` is 0 and 1 (and 1.5), `many` a whole million and more in round millions (1 000 000 *de* fichiers), `other` the rest. Write `many` wherever a noun follows the count (`many {# de fichiers}`).
 
@@ -305,9 +305,9 @@ word alone could leave it in doubt.
 | repository | dépôt |  |  |
 | commit | commit (n.), commiter (v.) |  | noun and verb, as developers and Microsoft's French Git pages write them (decisions.md 9) |
 | amend | amender; amendement (n.) |  | change the last commit; Visual Studio's Git window says *Amender* |
-| push | envoyer (push) |  | Visual Studio's French *Envoyer (push)*; Microsoft Learn's French shows the newer button as *Push* yet writes *pousser* beside it, too mixed to move |
-| pull | tirer (pull) |  | as push |
-| fetch | récupérer (fetch) |  | as push |
+| push | push (n.); Push (action); faire un push | keep | as Visual Studio's French Git window shows its buttons Fetch, Pull, Push and Sync (Microsoft Learn's French "git fetch, pull, push & sync"), and French developers say it; a noun in a sentence (*le push de main*, *faire un push*), *pusher* only where no noun fits |
+| pull | pull (n.); Pull (action); faire un pull | keep | as push |
+| fetch | fetch (n.); Fetch (action); faire un fetch | keep | as push; *au dernier fetch* for "as last fetched" |
 | branch | branche |  |  |
 | tag | étiquette |  | a Git tag |
 | remote | dépôt distant |  |  |
@@ -437,7 +437,7 @@ word alone could leave it in doubt.
 | Search Everywhere; Go to Everything | Rechercher partout; Atteindre tout |  | ActionTitles, GoToEverything |
 | recent locations | emplacements récents |  | ActionTitles, RecentLocations |
 | mute breakpoints | Ignorer les points d’arrêt |  | ActionTitles, MuteBreakpoints |
-| pull (a container image) | Tirer |  | ActionTitles, ContainerPull |
+| pull, push (a container image) | Pull; faire un pull, un push |  | ActionTitles, ContainerPull: as Git's |
 | a tool window named in a title (Build Tool Window) | Fenêtre Génération |  | ActionTitles, ShowBuild |
 | Click to {place} | Cliquez pour {place} (infinitive) |  | WindowWords, ClickTo |
 | outline (the Structure window's) | structure |  | ToolWindowWords, OutlineShowsHere |
@@ -586,7 +586,7 @@ word alone could leave it in doubt.
 | hook (Reqnroll); step phrase | hook; phrase |  | BddWords, Hooks |
 | design-time factory (EF Core) | fabrique au moment du design |  | MigrationsWords, FactoryFix |
 | a menu path in a sentence | Fichier \| Enregistrer (steps apart by a bar, Part 0) |  | SettingsWords, ReformatOnSaveNote |
-| force push | envoi forcé; Forcer l'envoi |  | VcsWords, ForcePushTitle |
+| force push | push forcé; Push forcé |  | VcsWords, ForcePushTitle |
 | Accept Left / Accept Right (merge window) | Accepter la gauche / Accepter la droite |  | VcsWords, AcceptLeft |
 | annotated / lightweight tag | étiquette annotée / légère |  | VcsWords, Annotated |
 | interactive rebase; Pick, Reword, Edit, Squash, Fixup, Drop | rebasage interactif; git's commands kept |  | VcsWords, InteractiveRebaseTitle |

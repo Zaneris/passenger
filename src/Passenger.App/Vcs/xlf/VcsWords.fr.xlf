@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="RemoveRemoteAsks">
         <source>Remove the remote {remote}? {branches, plural, =0 {It has no branches here} one {Its # branch here goes with it} other {Its # branches here go with it}}{tracking, plural, =0 {} one {, and {tracked} tracks nothing from then on} other {, and {tracked} track nothing from then on}}. The repository at {url} keeps everything: adding the remote again and fetching brings its branches back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Supprimer le dépôt distant {remote} ? {branches, plural, =0 {Il n’a aucune branche ici} one {Sa # branche ici est supprimée avec lui} many {Ses # de branches ici sont supprimées avec lui} other {Ses # branches ici sont supprimées avec lui}}{tracking, plural, =0 {} one {, et {tracked} ne suit plus rien ensuite} other {, et {tracked} ne suivent plus rien ensuite}}. Le dépôt à l’adresse {url} conserve tout : ajouter de nouveau le dépôt distant puis récupérer ramène ses branches.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer le dépôt distant {remote} ? {branches, plural, =0 {Il n’a aucune branche ici} one {Sa # branche ici est supprimée avec lui} many {Ses # de branches ici sont supprimées avec lui} other {Ses # branches ici sont supprimées avec lui}}{tracking, plural, =0 {} one {, et {tracked} ne suit plus rien ensuite} other {, et {tracked} ne suivent plus rien ensuite}}. Le dépôt à l’adresse {url} conserve tout : ajouter de nouveau le dépôt distant puis faire un fetch ramène ses branches.</target>
         <note>Remove Remote's question: {tracked} lists the local branches that track the remote's.</note>
       </trans-unit>
       <trans-unit id="RenamesRemote">
@@ -99,47 +99,47 @@
       </trans-unit>
       <trans-unit id="PushingBranch">
         <source>Pushing {branch}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi de {branch}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch}…</target>
         <note>Push's stage.</note>
       </trans-unit>
       <trans-unit id="DetachedNoPush">
         <source>A detached head has no branch to push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un HEAD détaché n’a aucune branche à envoyer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un HEAD détaché n’a aucune branche pour un push</target>
         <note>Why Push is refused: no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="PushStopped">
         <source>Push stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi arrêté</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push arrêté</target>
         <note>Push was stopped.</note>
       </trans-unit>
       <trans-unit id="PushedBranch">
         <source>Pushed {branch}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi de {branch} terminé</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch} terminé</target>
         <note>What Push did.</note>
       </trans-unit>
       <trans-unit id="PushFailed">
         <source>Push failed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Échec de l’envoi : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Échec du push : {why}</target>
         <note>Push failed; {why} is git's words.</note>
       </trans-unit>
       <trans-unit id="NoRemoteToPush">
         <source>No remote to push {branch} to: the repository has none</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun dépôt distant vers lequel envoyer {branch} : le dépôt n’en a aucun</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun dépôt distant pour le push de {branch} : le dépôt n’en a aucun</target>
         <note>Why Push is refused: no remote.</note>
       </trans-unit>
       <trans-unit id="SeveralRemotesToPush">
         <source>{branch} tracks no remote's branch, and there are {count, plural, one {# remote} other {# remotes}} to push it to ({remotes}): Push… in the window asks which</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} ne suit aucune branche distante, et il existe {count, plural, one {# dépôt distant} many {# de dépôts distants} other {# dépôts distants}} vers lesquels l’envoyer ({remotes}) : Envoyer… dans la fenêtre demande lequel</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ne suit aucune branche distante, et il existe {count, plural, one {# dépôt distant} many {# de dépôts distants} other {# dépôts distants}} pour son push ({remotes}) : Push… dans la fenêtre demande lequel</target>
         <note>Why an agent's Push is refused: several remotes, none tracked; {remotes} lists them.</note>
       </trans-unit>
       <trans-unit id="PushBranchTo">
         <source>Push {branch} to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer {branch} vers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch} vers</target>
         <note>The question choosing which remote a branch is pushed to.</note>
       </trans-unit>
       <trans-unit id="NotPushedNoRemote">
         <source>{branch} was not pushed: no remote was chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} n’a pas été envoyé : aucun dépôt distant n’a été choisi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas de push de {branch} : aucun dépôt distant n’a été choisi</target>
         <note>Push was not done: the person chose no remote.</note>
       </trans-unit>
       <trans-unit id="UnmergedBeforeUpdate">
@@ -224,22 +224,22 @@
       </trans-unit>
       <trans-unit id="FetchingAll">
         <source>Fetching…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupération…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch en cours…</target>
         <note>Fetch's stage.</note>
       </trans-unit>
       <trans-unit id="FetchStopped">
         <source>Fetch stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupération arrêtée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch arrêté</target>
         <note>Fetch was stopped.</note>
       </trans-unit>
       <trans-unit id="FetchedAll">
         <source>Fetched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupéré</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch terminé</target>
         <note>What Fetch did.</note>
       </trans-unit>
       <trans-unit id="FetchFailed">
         <source>Fetch failed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Échec de la récupération : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Échec du fetch : {why}</target>
         <note>Fetch failed; {why} is git's words.</note>
       </trans-unit>
       <trans-unit id="UpdatingSubmodules">
@@ -294,12 +294,12 @@
       </trans-unit>
       <trans-unit id="FetchingRemote">
         <source>Fetching {remote}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupération de {remote}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch de {remote}…</target>
         <note>A remote's Fetch stage.</note>
       </trans-unit>
       <trans-unit id="FetchedRemote">
         <source>Fetched {remote}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupération de {remote} terminée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch de {remote} terminé</target>
         <note>What a remote's Fetch did.</note>
       </trans-unit>
       <trans-unit id="SshNeedsKey">
@@ -399,7 +399,7 @@
       </trans-unit>
       <trans-unit id="GitPush">
         <source>Git push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi Git</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push Git</target>
         <note>Local History's name for what a remote branch's delete changed.</note>
       </trans-unit>
       <trans-unit id="GitUpdate">
@@ -559,37 +559,37 @@
       </trans-unit>
       <trans-unit id="TagAlone">
         <source>{done}: it is in this repository alone until pushed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} : elle n’existe que dans ce dépôt tant qu’elle n’est pas envoyée</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done} : elle n’existe que dans ce dépôt jusqu’à son push</target>
         <note>A tag made ({done}) and not pushed.</note>
       </trans-unit>
       <trans-unit id="TagMovedAlone">
         <source>{done} here: a remote that has it keeps it where it was until it is pushed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} ici : un dépôt distant qui l’a la garde à son ancienne place tant qu’elle n’est pas envoyée</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done} ici : un dépôt distant qui l’a la garde à son ancienne place jusqu’à son push</target>
         <note>A tag moved ({done}) and not pushed.</note>
       </trans-unit>
       <trans-unit id="PushingTagName">
         <source>Pushing {name} to {remote}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi de {name} vers {remote}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {name} vers {remote}…</target>
         <note>New Tag's stage as it pushes.</note>
       </trans-unit>
       <trans-unit id="TagPushStopped">
         <source>{done} here, but its push to {remote} was stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} ici, mais son envoi vers {remote} a été arrêté</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done} ici, mais son push vers {remote} a été arrêté</target>
         <note>A tag made or moved ({done}), its push stopped.</note>
       </trans-unit>
       <trans-unit id="TagPushFailed">
         <source>{done} here, but it was not pushed to {remote}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} ici, mais elle n’a pas été envoyée vers {remote} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done} ici, mais son push vers {remote} a échoué : {why}</target>
         <note>A tag made or moved ({done}), its push failed.</note>
       </trans-unit>
       <trans-unit id="TagPushed">
         <source>{done} and pushed it to {remote}, where whoever fetches gets it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} et envoyée vers {remote}, où quiconque récupère l’obtient</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done}, avec son push vers {remote}, où quiconque fait un fetch l’obtient</target>
         <note>A tag made ({done}) and pushed.</note>
       </trans-unit>
       <trans-unit id="TagMovedPushed">
         <source>{done} here and on {remote}: whoever fetched it before keeps it where it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done} ici et sur {remote} : qui l’a récupérée avant la garde à son ancienne place</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done} ici et sur {remote} : qui l’a obtenue par un fetch avant la garde à son ancienne place</target>
         <note>A tag moved ({done}) and pushed.</note>
       </trans-unit>
       <trans-unit id="NoRemoteForTag">
@@ -609,27 +609,27 @@
       </trans-unit>
       <trans-unit id="PushingTag">
         <source>Pushing tag {tag} to {remote}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi de l’étiquette {tag} vers {remote}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de l’étiquette {tag} vers {remote}…</target>
         <note>A tag's Push stage.</note>
       </trans-unit>
       <trans-unit id="RemoteHasOwnTag">
         <source>{remote} has its own tag {tag}, naming another commit: pushing it in place of that one moves it there for whoever fetches</source>
-        <target state="translated" state-qualifier="leveraged-mt">{remote} a sa propre étiquette {tag}, qui désigne un autre commit : l’envoyer à sa place la déplace là-bas pour quiconque récupère</target>
+        <target state="translated" state-qualifier="leveraged-mt">{remote} a sa propre étiquette {tag}, qui désigne un autre commit : un push de celle-ci à sa place la déplace là-bas pour quiconque fait un fetch</target>
         <note>A tag's push refused: the remote has its own of the name.</note>
       </trans-unit>
       <trans-unit id="PushedTagReplacing">
         <source>Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force</source>
-        <target state="translated" state-qualifier="leveraged-mt">Étiquette {tag} envoyée vers {remote} à la place de la sienne : qui a récupéré l’ancienne la garde jusqu’à récupérer de nouveau les étiquettes avec --force</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de l’étiquette {tag} vers {remote} à la place de la sienne : qui a obtenu l’ancienne par un fetch la garde jusqu’à refaire un fetch des étiquettes avec --force</target>
         <note>What a tag's push in place of the remote's did.</note>
       </trans-unit>
       <trans-unit id="PushedTag">
         <source>Pushed tag {tag} to {remote}, where whoever fetches gets it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Étiquette {tag} envoyée vers {remote}, où quiconque récupère l’obtient</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de l’étiquette {tag} vers {remote} terminé : quiconque fait un fetch l’obtient</target>
         <note>What a tag's push did.</note>
       </trans-unit>
       <trans-unit id="TagNotPushed">
         <source>Tag {tag} was not pushed to {remote}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’étiquette {tag} n’a pas été envoyée vers {remote} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Échec du push de l’étiquette {tag} vers {remote} : {why}</target>
         <note>A tag's push failed; {why} is git's words.</note>
       </trans-unit>
       <trans-unit id="DeletingTagOn">
@@ -639,7 +639,7 @@
       </trans-unit>
       <trans-unit id="DeletedTagOn">
         <source>Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Étiquette {tag} supprimée sur {remote} : un dépôt qui l’a récupérée garde la sienne, celui-ci aussi, jusqu’à ce qu’elle y soit supprimée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Étiquette {tag} supprimée sur {remote} : un dépôt qui l’a obtenue par un fetch garde la sienne, celui-ci aussi, jusqu’à ce qu’elle y soit supprimée</target>
         <note>What Delete on Remote did.</note>
       </trans-unit>
       <trans-unit id="TagNotDeletedOn">
@@ -704,22 +704,22 @@
       </trans-unit>
       <trans-unit id="RemoteAdded">
         <source>Added the remote {name}, at {url}: Fetch brings its branches in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url} : Récupérer importe ses branches</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url} : Fetch importe ses branches</target>
         <note>What Add Remote did, not fetching.</note>
       </trans-unit>
       <trans-unit id="RemoteAddedFetchStopped">
         <source>Added the remote {name}, at {url}, but its fetch was stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, mais sa récupération a été arrêtée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, mais son fetch a été arrêté</target>
         <note>What Add Remote did, its fetch stopped.</note>
       </trans-unit>
       <trans-unit id="RemoteAddedFetched">
         <source>Added the remote {name}, at {url} and fetched its branches</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, et ses branches récupérées</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, et fetch de ses branches terminé</target>
         <note>What Add Remote did, its branches fetched.</note>
       </trans-unit>
       <trans-unit id="RemoteAddedNotFetched">
         <source>Added the remote {name}, at {url}, but its branches were not fetched: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, mais ses branches n’ont pas été récupérées : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {name} ajouté, à {url}, mais le fetch de ses branches a échoué : {why}</target>
         <note>What Add Remote did, its fetch failed.</note>
       </trans-unit>
       <trans-unit id="RemoteNotRenamed">
@@ -734,12 +734,12 @@
       </trans-unit>
       <trans-unit id="RemoteRepointed">
         <source>The remote {name} fetches from and pushes to {url} now</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le dépôt distant {name} récupère désormais depuis {url} et envoie vers cette adresse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le fetch et le push du dépôt distant {name} passent désormais par {url}</target>
         <note>What Edit Remote's new URL did.</note>
       </trans-unit>
       <trans-unit id="RemoteRenamedRepointed">
         <source>Renamed the remote {was} to {name}, its branches here and those tracking them following; it fetches from and pushes to {url} now</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {was} renommé en {name}, ses branches ici et celles qui les suivent avec lui ; il récupère désormais depuis {url} et envoie vers cette adresse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dépôt distant {was} renommé en {name}, ses branches ici et celles qui les suivent avec lui ; son fetch et son push passent désormais par {url}</target>
         <note>What Edit Remote's rename and new URL did.</note>
       </trans-unit>
       <trans-unit id="RemoteUrlUnchanged">
@@ -769,37 +769,37 @@
       </trans-unit>
       <trans-unit id="PushingBranchTo">
         <source>Pushing {branch} to {remote}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi de {branch} vers {remote}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch} vers {remote}…</target>
         <note>The Push dialog's stage.</note>
       </trans-unit>
       <trans-unit id="ForcePushingBranchTo">
         <source>Force pushing {branch} to {remote}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi forcé de {branch} vers {remote}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push forcé de {branch} vers {remote}…</target>
         <note>The Push dialog's stage, forcing.</note>
       </trans-unit>
       <trans-unit id="ForcePushStopped">
         <source>Force push stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoi forcé arrêté</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push forcé arrêté</target>
         <note>A force push was stopped.</note>
       </trans-unit>
       <trans-unit id="NotPushedTo">
         <source>{branch} was not pushed to {there}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} n’a pas été envoyé vers {there} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Échec du push de {branch} vers {there} : {why}</target>
         <note>The Push dialog's push failed; {why} is git's words.</note>
       </trans-unit>
       <trans-unit id="NotForcePushedTo">
         <source>{branch} was not force pushed to {there}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} n’a pas été envoyé de force vers {there} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Échec du push forcé de {branch} vers {there} : {why}</target>
         <note>The Push dialog's force push failed; {why} is git's words.</note>
       </trans-unit>
       <trans-unit id="PushedTo">
         <source>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} envoyé vers {there}{track, select, true {, qu’il suit désormais} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch} vers {there} terminé{track, select, true {, et {branch} le suit désormais} other {}}</target>
         <note>What the Push dialog's push did.</note>
       </trans-unit>
       <trans-unit id="ForcePushedTo">
         <source>Force pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} envoyé de force vers {there}{track, select, true {, qu’il suit désormais} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push forcé de {branch} vers {there} terminé{track, select, true {, et {branch} le suit désormais} other {}}</target>
         <note>What the Push dialog's force push did.</note>
       </trans-unit>
       <trans-unit id="CreatedCheckedOut">
@@ -1494,7 +1494,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="PushKey">
         <source>{file}, which you push to {host} with</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, avec laquelle vous envoyez vers {host}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, avec laquelle vous faites un push vers {host}</target>
         <note>Commit Signing's offered key: the SSH key the person pushes with.</note>
       </trans-unit>
       <trans-unit id="AgentKey">
@@ -1679,12 +1679,12 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="RemotesAbout">
         <source>Each remote is another copy of the repository that this one fetches branches from and pushes them to, by its name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Chaque dépôt distant est une autre copie du dépôt, depuis laquelle celui-ci récupère des branches et vers laquelle il les envoie, sous son nom.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque dépôt distant est une autre copie du dépôt, avec laquelle celui-ci fait le fetch et le push de branches, sous son nom.</target>
         <note>Manage Remotes' explanation.</note>
       </trans-unit>
       <trans-unit id="PushesTo">
         <source>{url} (pushes to {push})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{url} (envoie vers {push})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{url} (push vers {push})</target>
         <note>A remote's row where it pushes elsewhere than it fetches from.</note>
       </trans-unit>
       <trans-unit id="ChooseRemoteFirst">
@@ -1709,12 +1709,12 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="FetchNow">
         <source>Fetch its branches now</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupérer ses branches maintenant</target>
+        <target state="translated" state-qualifier="leveraged-mt">Faire le fetch de ses branches maintenant</target>
         <note>Add Remote's Then choice.</note>
       </trans-unit>
       <trans-unit id="LeaveUnfetched">
         <source>Leave it until fetched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Laisser en l’état jusqu’à la récupération</target>
+        <target state="translated" state-qualifier="leveraged-mt">Laisser en l’état jusqu’au fetch</target>
         <note>Add Remote's Then choice.</note>
       </trans-unit>
       <trans-unit id="NameLabel">
@@ -1739,7 +1739,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="RemoteAbout">
         <source>A remote is another copy of the repository, on a server or in a folder, that this one fetches branches from and pushes them to, by a short name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un dépôt distant est une autre copie du dépôt, sur un serveur ou dans un dossier, depuis laquelle celui-ci récupère des branches et vers laquelle il les envoie, sous un nom court.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un dépôt distant est une autre copie du dépôt, sur un serveur ou dans un dossier, avec laquelle celui-ci fait le fetch et le push de branches, sous un nom court.</target>
         <note>Add or Edit Remote's explanation.</note>
       </trans-unit>
       <trans-unit id="ChangeNameOrUrl">
@@ -1759,22 +1759,22 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="AddsRemote">
         <source>Adds the remote {name}, which this repository fetches from and pushes to at {url}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ajoute le dépôt distant {name}, depuis lequel ce dépôt récupère et vers lequel il envoie, à {url}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajoute le dépôt distant {name}, à {url}, pour le fetch et le push de ce dépôt.</target>
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
         <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupère ses branches maintenant : elles apparaissent sous {place} dans les branches de l’historique Git, et rien de vos fichiers ne change.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait le fetch de ses branches maintenant : elles apparaissent sous {place} dans les branches de l’historique Git, et rien de vos fichiers ne change.</target>
         <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
         <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ne récupère rien pour l’instant : Récupérer, dans le menu Git, importe ses branches.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ne fait aucun fetch pour l’instant : Fetch, dans le menu Git, importe ses branches.</target>
         <note>Add Remote's preview, not fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesFromNow">
         <source>Fetches from and pushes to {url} from now on, in place of {was}; its branches here stay as last fetched until it is fetched again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupère depuis {url} et envoie vers cette adresse désormais, à la place de {was} ; ses branches ici restent telles que lors de la dernière récupération jusqu’à la prochaine.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait le fetch et le push avec {url} désormais, à la place de {was} ; ses branches ici restent telles qu’au dernier fetch jusqu’au prochain.</target>
         <note>Edit Remote's preview: a new URL.</note>
       </trans-unit>
       <trans-unit id="RemoteKept">
@@ -1784,7 +1784,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="PushTitle">
         <source>Push {branch}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer {branch}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de {branch}</target>
         <note>The Push dialog's title.</note>
       </trans-unit>
       <trans-unit id="TrackFromNow">
@@ -1804,22 +1804,22 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="PushButton">
         <source>Push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push</target>
         <note>The Push dialog's button.</note>
       </trans-unit>
       <trans-unit id="ForcePushButton">
         <source>Force Push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Forcer l’envoi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push forcé</target>
         <note>The Push dialog's button that forces.</note>
       </trans-unit>
       <trans-unit id="PushAboutTracks">
         <source>Sends the commits of {branch} to a branch of any remote. {branch} tracks {upstream}, where Push… sends it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoie les commits de {branch} vers une branche de n’importe quel dépôt distant. {branch} suit {upstream}, où Envoyer… l’envoie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait le push des commits de {branch} vers une branche de n’importe quel dépôt distant. {branch} suit {upstream}, la destination de Push…</target>
         <note>The Push dialog's explanation, the branch tracking one.</note>
       </trans-unit>
       <trans-unit id="PushAboutUntracked">
         <source>Sends the commits of {branch} to a branch of any remote. {branch} tracks no remote's branch yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoie les commits de {branch} vers une branche de n’importe quel dépôt distant. {branch} ne suit encore aucune branche distante.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait le push des commits de {branch} vers une branche de n’importe quel dépôt distant. {branch} ne suit encore aucune branche distante.</target>
         <note>The Push dialog's explanation, the branch tracking none.</note>
       </trans-unit>
       <trans-unit id="NoRemoteManage">
@@ -1829,17 +1829,17 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="ReadingRemoteLastFetched">
         <source>Reading what the remote has, as last fetched…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lecture de ce qu’a le dépôt distant, lors de la dernière récupération…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture de ce qu’a le dépôt distant, au dernier fetch…</target>
         <note>Why Push waits: the remote's branch is being read.</note>
       </trans-unit>
       <trans-unit id="NoBranchToReplace">
         <source>{remote} has no branch {branch} to replace, as last fetched: Push makes it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{remote} n’a aucune branche {branch} à remplacer, lors de la dernière récupération : Envoyer la crée</target>
+        <target state="translated" state-qualifier="leveraged-mt">{remote} n’a aucune branche {branch} à remplacer, au dernier fetch : Push la crée</target>
         <note>Why Force Push is greyed: nothing is replaced.</note>
       </trans-unit>
       <trans-unit id="NoCommitLacking">
         <source>{there} has no commit {branch} lacks, as last fetched: Push sends it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} n’a aucun commit qui manque à {branch}, lors de la dernière récupération : Envoyer l’envoie</target>
+        <target state="translated" state-qualifier="leveraged-mt">{there} n’a aucun commit qui manque à {branch}, au dernier fetch : un Push suffit</target>
         <note>Why Force Push is greyed: nothing is replaced.</note>
       </trans-unit>
       <trans-unit id="TracksAlready">
@@ -1854,12 +1854,12 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="NewestSent">
         <source>The newest {shown, number} of the {count, plural, one {# commit} other {# commits}} it sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les {shown, number} plus récents des {count, plural, one {# commit} many {# de commits} other {# commits}} envoyés</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les {shown, number} plus récents des {count, plural, one {# commit} many {# de commits} other {# commits}} du push</target>
         <note>The Push dialog's list title, cut short.</note>
       </trans-unit>
       <trans-unit id="AllSent">
         <source>The {count, plural, one {# commit} other {# commits}} it sends, newest first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Le # commit envoyé} many {Les # de commits envoyés, du plus récent au plus ancien} other {Les # commits envoyés, du plus récent au plus ancien}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Le # commit du push} many {Les # de commits du push, du plus récent au plus ancien} other {Les # commits du push, du plus récent au plus ancien}}</target>
         <note>The Push dialog's list title.</note>
       </trans-unit>
       <trans-unit id="ReadingRemote">
@@ -1869,12 +1869,12 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="SendsNothing">
         <source>Sends nothing: {there} has every commit of {branch} already, as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">N’envoie rien : {there} a déjà chaque commit de {branch}, lors de la dernière récupération.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le push n’envoie rien : {there} a déjà chaque commit de {branch}, au dernier fetch.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="SendsTo">
         <source>Sends {count, plural, one {# commit} other {# commits}} to {there}, as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoie {count, plural, one {# commit} many {# de commits} other {# commits}} vers {there}, selon la dernière récupération.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le push envoie {count, plural, one {# commit} many {# de commits} other {# commits}} vers {there}, selon le dernier fetch.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="MakesBranchAt">
@@ -1884,17 +1884,17 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="MakesBranchSending">
         <source>Makes the branch {remoteBranch} on {remote}, sending {count, plural, one {# commit} other {# commits}} it lacks, as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Crée la branche {remoteBranch} sur {remote}, en envoyant {count, plural, one {# commit qui lui manque} many {# de commits qui lui manquent} other {# commits qui lui manquent}}, selon la dernière récupération.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Crée la branche {remoteBranch} sur {remote}, avec le push de {count, plural, one {# commit qui lui manque} many {# de commits qui lui manquent} other {# commits qui lui manquent}}, selon le dernier fetch.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="RemoteAhead">
         <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, comme après un rebasage ou un amendement : git refuse Envoyer tant {count, plural, one {qu’il n’est pas intégré} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Forcer l’envoi {count, plural, one {le remplace} other {les remplace}}, uniquement tant que {there} est tel que lors de la dernière récupération.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, comme après un rebasage ou un amendement : git refuse Push tant {count, plural, one {qu’il n’est pas intégré} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Push forcé {count, plural, one {le remplace} other {les remplace}}, uniquement tant que {there} est tel qu’au dernier fetch.</target>
         <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
       </trans-unit>
       <trans-unit id="TracksFromNow">
         <source>{branch} tracks {there} from now on: Push… and Update Project go there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} suit désormais {there} : Envoyer… et Mettre à jour le projet… y vont.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} suit désormais {there} : Push… et Mettre à jour le projet… y vont.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="KeepsTracking">
@@ -1904,7 +1904,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="TracksNothing">
         <source>{branch} still tracks nothing: Push… asks where to send it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} ne suit toujours rien : Envoyer… demande où l’envoyer.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ne suit toujours rien : Push… en demande la destination.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="CommitRowName">
@@ -2094,12 +2094,12 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="PushItTo">
         <source>Push it to {remote}</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’envoyer vers {remote}</target>
+        <target state="translated" state-qualifier="leveraged-mt">En faire un push vers {remote}</target>
         <note>New Tag's Then choice: pushed to a remote.</note>
       </trans-unit>
       <trans-unit id="NoRemoteToPushTag">
         <source>The repository has no remote to push it to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le dépôt n’a aucun dépôt distant vers lequel l’envoyer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dépôt n’a aucun dépôt distant vers lequel en faire un push</target>
         <note>Why New Tag's Then is greyed.</note>
       </trans-unit>
       <trans-unit id="MessageLabel">
@@ -2179,7 +2179,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="KeepsMessageSigned">
         <source>Keeps the message, you as its tagger and the time with it; signs it with {key}, so whoever fetches it can check it is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Conserve le message, vous comme auteur de l’étiquette et l’heure avec ; la signe avec {key}, pour que quiconque la récupère puisse vérifier qu’elle est de vous.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conserve le message, vous comme auteur de l’étiquette et l’heure avec ; la signe avec {key}, pour que quiconque l’obtient par un fetch puisse vérifier qu’elle est de vous.</target>
         <note>New Tag's preview for a signed annotated tag.</note>
       </trans-unit>
       <trans-unit id="KeepsMessage">
@@ -2189,22 +2189,22 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="PushesTagTo">
         <source>Pushes it to {remote}, where whoever fetches from {remote} gets it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’envoie vers {remote}, où quiconque récupère depuis {remote} l’obtient.</target>
+        <target state="translated" state-qualifier="leveraged-mt">En fait un push vers {remote}, où quiconque fait un fetch depuis {remote} l’obtient.</target>
         <note>New Tag's preview, pushing.</note>
       </trans-unit>
       <trans-unit id="PushesTagInPlace">
         <source>Pushes it to {remote} in place of the {name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’envoie vers {remote} à la place de {name} qui s’y trouve, le cas échéant : qui a récupéré celle-ci la garde jusqu’à récupérer de nouveau les étiquettes avec --force.</target>
+        <target state="translated" state-qualifier="leveraged-mt">En fait un push vers {remote} à la place de {name} qui s’y trouve, le cas échéant : qui a obtenu celle-ci par un fetch la garde jusqu’à refaire un fetch des étiquettes avec --force.</target>
         <note>New Tag's preview, pushing a moved tag.</note>
       </trans-unit>
       <trans-unit id="KeepsTagHere">
         <source>Keeps it in this repository alone: others get it once it is pushed (Push… in its menu in the Git log's branches).</source>
-        <target state="translated" state-qualifier="leveraged-mt">La garde dans ce dépôt uniquement : les autres l’obtiennent une fois envoyée (Envoyer… dans son menu, dans les branches de l’historique Git).</target>
+        <target state="translated" state-qualifier="leveraged-mt">La garde dans ce dépôt uniquement : les autres l’obtiennent après son push (Push… dans son menu, dans les branches de l’historique Git).</target>
         <note>New Tag's preview, not pushing.</note>
       </trans-unit>
       <trans-unit id="RemoteKeepsOld">
         <source>A remote that has {name}, and whoever fetched it, keeps it where it was until it is pushed again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un dépôt distant qui a {name}, et quiconque l’a récupérée, la garde à son ancienne place jusqu’à ce qu’elle soit de nouveau envoyée.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un dépôt distant qui a {name}, et quiconque l’a obtenue par un fetch, la garde à son ancienne place jusqu’à un nouveau push.</target>
         <note>New Tag's preview, a moved tag not pushed.</note>
       </trans-unit>
       <trans-unit id="InteractiveRebaseTitle">
@@ -2658,8 +2658,8 @@ Cliquez pour ouvrir la fenêtre Commit</target>
 {outgoing, plural, one {# outgoing commit} other {# outgoing commits}} of {branch} to push
 
 Click to compare {branch} with {upstream} in the Git window</source>
-        <target state="translated" state-qualifier="leveraged-mt">{incoming, plural, one {# commit entrant} many {# de commits entrants} other {# commits entrants}} de {upstream}, selon la dernière récupération
-{outgoing, plural, one {# commit sortant} many {# de commits sortants} other {# commits sortants}} de {branch} à envoyer
+        <target state="translated" state-qualifier="leveraged-mt">{incoming, plural, one {# commit entrant} many {# de commits entrants} other {# commits entrants}} de {upstream}, selon le dernier fetch
+{outgoing, plural, one {# commit sortant} many {# de commits sortants} other {# commits sortants}} de {branch} pour le push
 
 Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <note>The tip of the status bar's Git widget of commits to pull and push.</note>
@@ -2941,17 +2941,17 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
       </trans-unit>
       <trans-unit id="ReadingPush">
         <source>Reading what Push sends…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lecture de ce qu’Envoyer envoie…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture de ce qu’envoie le push…</target>
         <note>Push's work while it reads what a push sends.</note>
       </trans-unit>
       <trans-unit id="ForcePushTitle">
         <source>Force Push</source>
-        <target state="translated" state-qualifier="leveraged-mt">Forcer l’envoi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push forcé</target>
         <note>The title of the question before a force push, and its answer.</note>
       </trans-unit>
       <trans-unit id="ForcePushAsked">
         <source>Force push {branch} to {there}? The commits there that {branch} lacks are replaced. Git replaces only what {branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Forcer l’envoi de {branch} vers {there} ? Les commits qui s’y trouvent et qui manquent à {branch} sont remplacés. Git ne remplace que ce que {branch} a contenu, selon l’état de {there} lors de la dernière récupération : si quelqu’un y a envoyé depuis, il refuse et rien n’est remplacé.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Faire un push forcé de {branch} vers {there} ? Les commits qui s’y trouvent et qui manquent à {branch} sont remplacés. Git ne remplace que ce que {branch} a contenu, selon l’état de {there} au dernier fetch : si quelqu’un y a fait un push depuis, il refuse et rien n’est remplacé.</target>
         <note>The question before a force push: the branch and where it goes (origin/main).</note>
       </trans-unit>
       <trans-unit id="StashBinary">
@@ -3011,7 +3011,7 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
       </trans-unit>
       <trans-unit id="PushTagTo">
         <source>Push tag {tag} to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer l’étiquette {tag} vers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push de l’étiquette {tag} vers</target>
         <note>The title of the list of remotes to push a tag to, where there are several.</note>
       </trans-unit>
       <trans-unit id="ReplaceRemoteTagTitle">
@@ -3021,7 +3021,7 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
       </trans-unit>
       <trans-unit id="ReplaceRemoteTagAsked">
         <source>{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{remote} a sa propre étiquette {tag}, qui désigne un autre commit. Envoyer celle-ci à sa place ? Quiconque récupère depuis {remote} obtient désormais celle-ci ; qui a récupéré celle de {remote} la garde jusqu’à récupérer de nouveau les étiquettes avec --force.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{remote} a sa propre étiquette {tag}, qui désigne un autre commit. Faire un push de celle-ci à sa place ? Quiconque fait un fetch depuis {remote} obtient désormais celle-ci ; qui a obtenu celle de {remote} par un fetch la garde jusqu’à refaire un fetch des étiquettes avec --force.</target>
         <note>The question before a tag replaces the remote's own of its name.</note>
       </trans-unit>
       <trans-unit id="ReplaceAnswer">
@@ -3041,7 +3041,7 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
       </trans-unit>
       <trans-unit id="DeleteRemoteTagAsked">
         <source>Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette {tag} sur {remote} ? Quiconque récupère depuis {remote} ne l’obtient plus ; un dépôt qui l’a récupérée, celui-ci aussi, garde la sienne jusqu’à ce qu’elle y soit supprimée.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette {tag} sur {remote} ? Quiconque fait un fetch depuis {remote} ne l’obtient plus ; un dépôt qui l’a obtenue par un fetch, celui-ci aussi, garde la sienne jusqu’à ce qu’elle y soit supprimée.</target>
         <note>The question before a tag is deleted on a remote.</note>
       </trans-unit>
       <trans-unit id="DeleteAnswer">

@@ -2684,12 +2684,12 @@
       </trans-unit>
       <trans-unit id="TelemetryContainersTip">
         <source>Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exécute le tableau de bord Aspire ({image}, tirée la première fois) à côté des services et indique à chaque service .NET de lui envoyer son OpenTelemetry, sauf si ses propres fichiers nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exécute le tableau de bord Aspire ({image}, pull à la première exécution) à côté des services et indique à chaque service .NET de lui envoyer son OpenTelemetry, sauf si ses propres fichiers nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a container configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="TelemetryProjectTip">
         <source>For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pour l’exécution de ce projet (Exécuter, Déboguer, rechargement à chaud et Profiler de la même façon) : exécute le tableau de bord Aspire ({image}, tirée la première fois) dans un conteneur pendant que le programme s’exécute, et indique au programme de lui envoyer son OpenTelemetry, sauf si son profil de lancement ou son environnement nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent. L’exécution d’un AppHost Aspire a son propre tableau de bord</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pour l’exécution de ce projet (Exécuter, Déboguer, rechargement à chaud et Profiler de la même façon) : exécute le tableau de bord Aspire ({image}, pull à la première exécution) dans un conteneur pendant que le programme s’exécute, et indique au programme de lui envoyer son OpenTelemetry, sauf si son profil de lancement ou son environnement nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent. L’exécution d’un AppHost Aspire a son propre tableau de bord</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a project's configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="WriteToProfileTip">
@@ -3549,7 +3549,7 @@
       </trans-unit>
       <trans-unit id="WindowsImagePushedOnly">
         <source>The engine runs Linux containers: an image for {runtime} can only be pushed to a registry</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le moteur exécute des conteneurs Linux : une image pour {runtime} ne peut qu’être envoyée vers un registre</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le moteur exécute des conteneurs Linux : une image pour {runtime} ne peut aller que dans un registre, par un push</target>
         <note>Why a container publish cannot go ahead: an image for Windows ({runtime}) goes into no engine here, so a registry must be named.</note>
       </trans-unit>
       <trans-unit id="SpectreInput">

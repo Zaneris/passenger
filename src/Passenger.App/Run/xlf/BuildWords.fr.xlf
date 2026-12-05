@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="NotPushed">
         <source>{what} was not pushed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} n’a pas été envoyé : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pas de push de {what} : {why}</target>
         <note>A container publish refused before it started: the registry wants a login none was found for.</note>
       </trans-unit>
       <trans-unit id="NotIntoEngine">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="PublishedPushed">
         <source>Published {what}: pushed the {images, plural, one {image} other {images}} {image}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} publié : {images, plural, one {image envoyée} many {images envoyées} other {images envoyées}} : {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} publié : push de {images, plural, one {l’image} many {des images} other {des images}} {image}</target>
         <note>A container publish pushed to a registry, the images it pushed named.</note>
       </trans-unit>
       <trans-unit id="Published">
@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="ImagePushed">
         <source>Publishing {what}: its image is pushed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Publication de {what} : son image est envoyée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Publication de {what} : push de son image terminé</target>
         <note>A container publish whose image is pushed to its registry.</note>
       </trans-unit>
       <trans-unit id="PublishersWriting">
@@ -334,12 +334,12 @@
       </trans-unit>
       <trans-unit id="PushesWithLogin">
         <source>Pushes {registry}/{images} with the login {user} and {password} give</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoie {registry}/{images} avec la connexion que donnent {user} et {password}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait un push de {registry}/{images} avec la connexion que donnent {user} et {password}</target>
         <note>Publish's line for a container pushed to a registry with the login the variables named give.</note>
       </trans-unit>
       <trans-unit id="PushesWithDockerLogin">
         <source>Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoie {registry}/{images} avec la connexion docker pour {registry}, s’il en demande une (docker login)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fait un push de {registry}/{images} avec la connexion docker pour {registry}, s’il en demande une (docker login)</target>
         <note>Publish's line for a container pushed to a registry with docker's own login.</note>
       </trans-unit>
       <trans-unit id="MakesInEngine">

@@ -804,7 +804,7 @@
       </trans-unit>
       <trans-unit id="ContainerPull">
         <source>Pull</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tirer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pull</target>
         <note>The title of the action app.containers.pull, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainerPrune">
@@ -1974,7 +1974,7 @@
       </trans-unit>
       <trans-unit id="CommitAndPush">
         <source>Commit and Push…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commiter et envoyer…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Commit et push…</target>
         <note>The title of the action app.vcs.commitAndPush, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="VcsOperations">
@@ -2624,7 +2624,7 @@
       </trans-unit>
       <trans-unit id="Push">
         <source>Push…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push…</target>
         <note>The title of the action app.vcs.push, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Branches">
@@ -2684,7 +2684,7 @@
       </trans-unit>
       <trans-unit id="Fetch">
         <source>Fetch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Récupérer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch</target>
         <note>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpdateSubmodules">
@@ -2769,7 +2769,7 @@
       </trans-unit>
       <trans-unit id="PushTo">
         <source>Push to…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Envoyer vers…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push vers…</target>
         <note>The title of the action app.vcs.pushTo, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowHistory">

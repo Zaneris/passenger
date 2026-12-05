@@ -864,7 +864,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="WslcNoImageLoad">
         <source>the .NET SDK loads an image into Docker or Podman, not WSL Containers: publish it to a registry, then pull it with wslc</source>
-        <target state="translated" state-qualifier="leveraged-mt">le SDK .NET charge une image dans Docker ou Podman, pas dans WSL Containers : publiez-la dans un registre, puis tirez-la avec wslc</target>
+        <target state="translated" state-qualifier="leveraged-mt">le SDK .NET charge une image dans Docker ou Podman, pas dans WSL Containers : publiez-la dans un registre, puis faites-en un pull avec wslc</target>
         <note>A container image published into the engine on WSL Containers: the .NET SDK loads one into Docker or Podman alone.</note>
       </trans-unit>
       <trans-unit id="Profiling">
@@ -1594,7 +1594,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NothingFetched">
         <source>No branch of {remote} is fetched yet: Fetch reads them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune branche de {remote} n’est encore récupérée : Récupérer les lit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun fetch n’a encore lu les branches de {remote} : Fetch les lit</target>
         <note>A remote's menu in the branch popup, with none of its branches fetched.</note>
       </trans-unit>
       <trans-unit id="DiscardIsThePersons">
