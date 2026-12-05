@@ -37,9 +37,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਕਵਰੇਜ ਅਤੇ ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ</target>
         <note>index: JSON-LD featureList 4</note>
       </trans-unit>
-      <trans-unit id="e90dae9aead5">
-        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਫੇਸ ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਵਿੱਚ</target>
+      <trans-unit id="d50c64bb0546">
+        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਫੇਸ ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਜਪਾਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਵਿੱਚ</target>
         <note>index: JSON-LD featureList 5</note>
       </trans-unit>
       <trans-unit id="1cda8c2a16ee">
@@ -172,9 +172,9 @@
         <target state="translated" state-qualifier="leveraged-mt">0.5.0 ਵਿੱਚ ਨਵਾਂ</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="49c1f3502602">
-        <source>Step back debugging, DB Deck, a Windows Forms designer, and Passenger in nine languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਅਤੇ ਨੌਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger</target>
+      <trans-unit id="6288ced87b7e">
+        <source>Step back debugging, DB Deck, a Windows Forms designer, and Passenger in ten languages</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਅਤੇ ਦਸ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -217,9 +217,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਤੱਕ ਦੀ ਸਭ ਤੋਂ ਵੱਡੀ ਰਿਲੀਜ਼</target>
         <note>index: h2 1</note>
       </trans-unit>
-      <trans-unit id="8edde5f8f37b">
-        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in eight more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਡੀਬੱਗਰ ਜੋ ਅੱਗੇ ਦੇ ਨਾਲ-ਨਾਲ ਪਿੱਛੇ ਵੀ ਜਾਂਦਾ ਹੈ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਸੋਧਦੇ ਸਮੇਂ ਮੁੜ ਚੱਲਣ ਵਾਲੇ ਟੈਸਟ, ਅਤੇ ਅੱਠ ਹੋਰ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger। ਸਭ ਕੁਝ ਮੁਫ਼ਤ, ਜਿਵੇਂ Passenger ਵਿੱਚ ਸਭ ਕੁਝ ਹੈ। &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;ਰਿਲੀਜ਼ ਨੋਟਸ ਪੜ੍ਹੋ&lt;/a&gt;।</target>
+      <trans-unit id="23a6c6748487">
+        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in nine more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਡੀਬੱਗਰ ਜੋ ਅੱਗੇ ਦੇ ਨਾਲ-ਨਾਲ ਪਿੱਛੇ ਵੀ ਜਾਂਦਾ ਹੈ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਸੋਧਦੇ ਸਮੇਂ ਮੁੜ ਚੱਲਣ ਵਾਲੇ ਟੈਸਟ, ਅਤੇ ਨੌਂ ਹੋਰ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger। ਸਭ ਕੁਝ ਮੁਫ਼ਤ, ਜਿਵੇਂ Passenger ਵਿੱਚ ਸਭ ਕੁਝ ਹੈ। &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;ਰਿਲੀਜ਼ ਨੋਟਸ ਪੜ੍ਹੋ&lt;/a&gt;।</target>
         <note>index: p 5</note>
       </trans-unit>
       <trans-unit id="b1ca6e996d53">
@@ -277,9 +277,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ Passenger</target>
         <note>index: h3 5</note>
       </trans-unit>
-      <trans-unit id="99029a3ec413">
-        <source>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi, following your system's, switched at once.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ, ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਮੁਤਾਬਕ, ਤੁਰੰਤ ਬਦਲਣ ਵਾਲੀਆਂ।</target>
+      <trans-unit id="48d89aa6a90a">
+        <source>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਜਪਾਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ, ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਮੁਤਾਬਕ, ਤੁਰੰਤ ਬਦਲਣ ਵਾਲੀਆਂ।</target>
         <note>index: p 10</note>
       </trans-unit>
       <trans-unit id="af38f27ec9cb">
@@ -1597,9 +1597,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਇਹ ਮੇਰੀ ਭਾਸ਼ਾ ਵਿੱਚ ਹੈ?</target>
         <note>index: summary 6</note>
       </trans-unit>
-      <trans-unit id="8627fffa1bc0">
-        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਬੋਲਦਾ ਹੈ, ਅਤੇ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਅਪਣਾਉਂਦਾ ਹੈ। &lt;a href="/languages"&gt;ਭਾਸ਼ਾਵਾਂ&lt;/a&gt;, ਅਤੇ ਅਨੁਵਾਦ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਿਵੇਂ ਕਰੀਏ।</target>
+      <trans-unit id="b78a12921ecf">
+        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਜਪਾਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਬੋਲਦਾ ਹੈ, ਅਤੇ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਅਪਣਾਉਂਦਾ ਹੈ। &lt;a href="/languages"&gt;ਭਾਸ਼ਾਵਾਂ&lt;/a&gt;, ਅਤੇ ਅਨੁਵਾਦ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਿਵੇਂ ਕਰੀਏ।</target>
         <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
@@ -3727,14 +3727,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ। ਇਹ Godot Foundation ਨਾਲ ਸੰਬੰਧਿਤ ਨਹੀਂ ਹੈ।</target>
         <note>godot: p 23</note>
       </trans-unit>
-      <trans-unit id="f530e74b7df6">
-        <source>Passenger in your language: a free C# IDE in nine languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ Passenger: ਨੌਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਇੱਕ ਮੁਫ਼ਤ C# IDE</target>
+      <trans-unit id="140dfdb2bee6">
+        <source>Passenger in your language: a free C# IDE in ten languages</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ Passenger: ਦਸ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਇੱਕ ਮੁਫ਼ਤ C# IDE</target>
         <note>languages: title 1</note>
       </trans-unit>
-      <trans-unit id="07c2803f656f">
-        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Hindi and Punjabi.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE, Passenger, ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਵਿੱਚ।</target>
+      <trans-unit id="e9697bb186ff">
+        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE, Passenger, ਅੰਗਰੇਜ਼ੀ, ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਜਪਾਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਵਿੱਚ।</target>
         <note>languages: meta description 1</note>
       </trans-unit>
       <trans-unit id="90edbd1e8efa">
@@ -3752,9 +3752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ</target>
         <note>languages: h1 1</note>
       </trans-unit>
-      <trans-unit id="497ada6efad8">
-        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in nine languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੀ ਵਿੰਡੋ ਦਾ ਹਰ ਸ਼ਬਦ, ਉਸਦੇ ਮੀਨੂ ਅਤੇ ਡਾਇਲਾਗਾਂ ਤੋਂ ਲੈ ਕੇ ਉਸਦੇ ਇਨਕਾਰਾਂ ਅਤੇ ਸੈਟਿੰਗਾਂ ਤੱਕ, ਨੌਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ। ਇਹ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਅਪਣਾਉਂਦਾ ਹੈ, ਆਪਣੇ ਕੋਲ ਮੌਜੂਦ ਸਭ ਤੋਂ ਨੇੜਲੀ ਭਾਸ਼ਾ 'ਤੇ ਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਬਿਨਾਂ ਮੁੜ-ਚਾਲੂ ਕੀਤੇ ਤੁਰੰਤ ਬਦਲ ਜਾਂਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
+      <trans-unit id="a85d6adc6b9a">
+        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in ten languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੀ ਵਿੰਡੋ ਦਾ ਹਰ ਸ਼ਬਦ, ਉਸਦੇ ਮੀਨੂ ਅਤੇ ਡਾਇਲਾਗਾਂ ਤੋਂ ਲੈ ਕੇ ਉਸਦੇ ਇਨਕਾਰਾਂ ਅਤੇ ਸੈਟਿੰਗਾਂ ਤੱਕ, ਦਸ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ। ਇਹ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਅਪਣਾਉਂਦਾ ਹੈ, ਆਪਣੇ ਕੋਲ ਮੌਜੂਦ ਸਭ ਤੋਂ ਨੇੜਲੀ ਭਾਸ਼ਾ 'ਤੇ ਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਬਿਨਾਂ ਮੁੜ-ਚਾਲੂ ਕੀਤੇ ਤੁਰੰਤ ਬਦਲ ਜਾਂਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
         <note>languages: p 2</note>
       </trans-unit>
       <trans-unit id="dba525cff50f">
@@ -3762,9 +3762,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਜਰਮਨ ਵਿੱਚ Passenger ਦੀ ਵਿੰਡੋ, C# ਵਿੱਚ ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕੀ: ਐਕਸਪਲੋਰਰ ਦਾ Abhängigkeiten, ਡੀਬੱਗ ਵਿੰਡੋ ਦੀਆਂ ਟੈਬਾਂ Konsole, Arbeitsspeicher ਅਤੇ Momentaufnahmen ਅਤੇ ਉਸਦੀ ਟਾਈਮਲਾਈਨ ਦਾ Diese Methode, ਸਟਾਪ ਦੀ ਲਾਈਨ 'ਤੇ ਡੀਬੱਗਿੰਗ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦਾ ਸਮਾਂ ਜਰਮਨ ਵਿੱਚ, ਅਤੇ ਸਟੇਟਸ ਬਾਰ ਦਾ angehalten</target>
         <note>languages: img alt 1</note>
       </trans-unit>
-      <trans-unit id="c4488bca4962">
-        <source>Nine languages, whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨੌਂ ਭਾਸ਼ਾਵਾਂ, ਪੂਰੀਆਂ</target>
+      <trans-unit id="a382152e8a26">
+        <source>Ten languages, whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਦਸ ਭਾਸ਼ਾਵਾਂ, ਪੂਰੀਆਂ</target>
         <note>languages: h2 1</note>
       </trans-unit>
       <trans-unit id="41561d67d345">
@@ -3807,15 +3807,20 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਰਲ ਚੀਨੀ।</target>
         <note>languages: dd 7</note>
       </trans-unit>
+      <trans-unit id="b0d839e8debf">
+        <source>Japanese.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਪਾਨੀ।</target>
+        <note>languages: dd 8</note>
+      </trans-unit>
       <trans-unit id="5937b8b2fdbc">
         <source>Hindi, in Devanagari.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਿੰਦੀ, ਦੇਵਨਾਗਰੀ ਵਿੱਚ।</target>
-        <note>languages: dd 8</note>
+        <note>languages: dd 9</note>
       </trans-unit>
       <trans-unit id="31919fa4af00">
         <source>Punjabi, in Gurmukhi.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੰਜਾਬੀ, ਗੁਰਮੁਖੀ ਵਿੱਚ।</target>
-        <note>languages: dd 9</note>
+        <note>languages: dd 10</note>
       </trans-unit>
       <trans-unit id="a73ddbb6d9e7">
         <source>The language you read in, chosen for you</source>
@@ -3857,9 +3862,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਲਿਪੀਆਂ ਜੋ ਸਹੀ ਦਿਸਦੀਆਂ ਹਨ</target>
         <note>languages: h3 4</note>
       </trans-unit>
-      <trans-unit id="f821ca179f64">
-        <source>Chinese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਫੌਂਟਾਂ ਵਿੱਚ ਦਿਸਦੀਆਂ ਹਨ, ਅਤੇ ਜਿਸ Linux 'ਤੇ ਉਹਨਾਂ ਦੀ ਲਿਪੀ ਦਾ ਫੌਂਟ ਨਾ ਹੋਵੇ, ਉੱਥੇ Passenger ਇਹ ਦੱਸਦਾ ਹੈ ਅਤੇ ਇੰਸਟਾਲ ਕਰਨ ਵਾਲੇ ਪੈਕੇਜ ਦਾ ਨਾਮ ਦਿੰਦਾ ਹੈ।</target>
+      <trans-unit id="5aeb89587627">
+        <source>Chinese, Japanese, Hindi and Punjabi are drawn in your system's own fonts, and on a Linux with no font for their script, Passenger says so and names the package to install.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੀਨੀ, ਜਪਾਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਫੌਂਟਾਂ ਵਿੱਚ ਦਿਸਦੀਆਂ ਹਨ, ਅਤੇ ਜਿਸ Linux 'ਤੇ ਉਹਨਾਂ ਦੀ ਲਿਪੀ ਦਾ ਫੌਂਟ ਨਾ ਹੋਵੇ, ਉੱਥੇ Passenger ਇਹ ਦੱਸਦਾ ਹੈ ਅਤੇ ਇੰਸਟਾਲ ਕਰਨ ਵਾਲੇ ਪੈਕੇਜ ਦਾ ਨਾਮ ਦਿੰਦਾ ਹੈ।</target>
         <note>languages: p 7</note>
       </trans-unit>
       <trans-unit id="196a5a5752aa">
@@ -4152,9 +4157,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ।&lt;/span&gt;C# ਅਤੇ .NET ਲਈ&lt;br&gt;ਮੁਫ਼ਤ IDE।</target>
         <note>social-card: h1 1</note>
       </trans-unit>
-      <trans-unit id="e19ed21ff815">
-        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਡਾਟਾਬੇਸਾਂ ਲਈ DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਸੋਧਦੇ-ਸੋਧਦੇ ਮੁੜ ਚੱਲਣ ਵਾਲੇ ਟੈਸਟ, ਅਤੇ ਨੌਂ ਭਾਸ਼ਾਵਾਂ, ਅਤੇ ਇਹ ਸਭ ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ ਵੀ ਚਲਾ ਸਕਦਾ ਹੈ।</target>
+      <trans-unit id="18fd75118929">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and ten languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਡਾਟਾਬੇਸਾਂ ਲਈ DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਸੋਧਦੇ-ਸੋਧਦੇ ਮੁੜ ਚੱਲਣ ਵਾਲੇ ਟੈਸਟ, ਅਤੇ ਦਸ ਭਾਸ਼ਾਵਾਂ, ਅਤੇ ਇਹ ਸਭ ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ ਵੀ ਚਲਾ ਸਕਦਾ ਹੈ।</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

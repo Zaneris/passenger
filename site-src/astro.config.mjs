@@ -19,7 +19,7 @@ export default defineConfig({
     },
     integrations: [svelte()],
     i18n: {
-        locales: ["en", "de", "fr", "es", "it", "pt", "zh-Hans", "hi", "pa"],
+        locales: ["en", "de", "fr", "es", "it", "pt", "zh-Hans", "ja", "hi", "pa"],
         defaultLocale: "en",
         routing: { prefixDefaultLocale: false },
     },

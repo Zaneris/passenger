@@ -51,6 +51,7 @@ LANGUAGES = [
     Language("it", "it", "it", "it_IT", "Italiano"),
     Language("pt", "pt-BR", "pt", "pt_BR", "Português"),
     Language("zh-Hans", "zh-Hans", "zh-Hans", "zh_CN", "简体中文"),
+    Language("ja", "ja", "ja", "ja_JP", "日本語"),
     Language("hi", "hi", "hi", "hi_IN", "हिन्दी"),
     Language("pa", "pa", "pa", "pa_IN", "ਪੰਜਾਬੀ"),
 ]
@@ -541,6 +542,7 @@ CARD_SCRIPT_STYLE = {
     "hi": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
     "pa": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
     "zh-Hans": "    h1 { line-height: 1.24; letter-spacing: 0; }\n",
+    "ja": "    h1 { line-height: 1.24; letter-spacing: 0; }\n",
 }
 
 
