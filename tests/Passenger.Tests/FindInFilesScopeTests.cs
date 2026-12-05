@@ -376,7 +376,7 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
     /// <summary>A row's right-click menu, Edit, and an item of it, as clicks on them would; the popup it opens.</summary>
     private static FindInFilesPopup FromMenu(MainWindow window, ExplorerNode row, string item)
     {
-        Ui.ChooseFromRowMenu(window, row, "Edit", item);
+        Ui.ChooseFromRowMenu(window, row, "Find", item);
         return Assert.IsType<FindInFilesPopup>(window.Popup);
     }
 
