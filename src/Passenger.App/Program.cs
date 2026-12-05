@@ -38,6 +38,11 @@ internal static class Program
     private static int Start(string[] args)
     {
         StartedAt = Stopwatch.GetTimestamp();
+        // Windows writes a program of no console in its ANSI code page, which lacks most of Passenger's languages: UTF-8.
+        if (OperatingSystem.IsWindows())
+        {
+            Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        }
         // Run by git as an interactive rebase's sequence editor, first, as git's other helpers share its environment.
         if (Passenger.Vcs.RebaseTodo.Write(args) is int written)
         {
