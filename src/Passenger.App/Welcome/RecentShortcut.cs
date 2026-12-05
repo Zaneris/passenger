@@ -12,8 +12,10 @@ public sealed record RecentShortcut(string Title, string Tip, IReadOnlyList<stri
         newest.Where(r => exists(r.Path)).Select(r => (r.Path, new RecentShortcut(r.Name, r.Path, [r.Path])));
 
     /// <summary>The recent ones a list shows together, titled so none reads as another: one whose name another shares is
-    /// followed by the folder it is in, as few of the folder's last names as tell it from the other folders, and its own
-    /// name too where another is in the same folder. <paramref name="shown"/> gives a path as the person reads it (from ~).</summary>
+    /// followed by the folder it is in, as few of the folder's last names as tell it from the other folders, as every list of
+    /// files tells one from another of its name (<see cref="Workspace.NamesApart.NamesTelling"/>), and its own name too where
+    /// another is in the same folder, as the names they are titled by are not their files'. <paramref name="shown"/> gives a
+    /// path as the person reads it (from ~), which the folder's names are written as.</summary>
     public static IReadOnlyList<RecentShortcut> ToldApart(IReadOnlyList<(string Path, RecentShortcut Shortcut)> listed, Func<string, string> shown)
     {
         string[] titles = [.. listed.Select(entry => entry.Shortcut.Title)];
@@ -27,13 +29,11 @@ public sealed record RecentShortcut(string Title, string Tip, IReadOnlyList<stri
             for (int each = 0; each < alike.Length; each++)
             {
                 string folder = folders[each];
-                string[] elsewhere = [.. folders.Where(other => !string.Equals(other, folder, StringComparison.Ordinal))];
-                int names = 1;
-                while (!Tail(folder, names).Whole && elsewhere.Any(other => Tail(other, names).Text == Tail(folder, names).Text))
-                {
-                    names++;
-                }
-                wheres[each] = folders.Length - elsewhere.Length > 1 ? Tail(paths[each], names + 1).Text : Tail(folder, names).Text;
+                string[][] elsewhere = [.. folders.Where(other => !string.Equals(other, folder, StringComparison.Ordinal)).Select(Workspace.NamesApart.Folders)];
+                bool beside = folders.Length - elsewhere.Length > 1;
+                wheres[each] = Workspace.NamesApart.NamesTelling(Workspace.NamesApart.Folders(folder), elsewhere) is int names
+                    ? beside ? Tail(paths[each], names + 1) : Tail(folder, names)
+                    : beside ? paths[each] : folder;
             }
             for (int each = 0; each < alike.Length; each++)
             {
@@ -46,7 +46,7 @@ public sealed record RecentShortcut(string Title, string Tip, IReadOnlyList<stri
     }
 
     /// <summary>The last <paramref name="names"/> names of a path as it writes them, or the whole of one with no more.</summary>
-    private static (string Text, bool Whole) Tail(string path, int names)
+    private static string Tail(string path, int names)
     {
         int end = path.Length;
         while (end > 1 && IsSeparator(path[end - 1]))
@@ -59,10 +59,10 @@ public sealed record RecentShortcut(string Title, string Tip, IReadOnlyList<stri
             start = path.AsSpan(0, start).LastIndexOfAny(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (start <= 0)
             {
-                return (path, true);
+                return path;
             }
         }
-        return (path[(start + 1)..end], false);
+        return path[(start + 1)..end];
     }
 
     /// <summary>The folder a path is in, as written, or the path itself at a root.</summary>

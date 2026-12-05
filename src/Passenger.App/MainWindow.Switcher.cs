@@ -46,15 +46,16 @@ public partial class MainWindow
         (Editors.Groups.Any(g => g.Tabs.Count > 0) || Dock.Windows.Any(w => w.Unserved is null && w.Action is not null) ? null : Refusals.NothingToSwitchTo)?.Shown;
 
     /// <summary>The Switcher's rows as they stand: the tabs open (a file's or a diff's; a tool window's is among the
-    /// windows), the latest used first, those not used since the window opened in Recent Files' order, then the tool
-    /// windows the folder has, by name.</summary>
+    /// windows), the latest used first, those not used since the window opened in Recent Files' order, each named as its tab
+    /// is, told apart from another of its name (<see cref="EditorArea.ListedTitle"/>), then the tool windows the folder
+    /// has, by name.</summary>
     public IReadOnlyList<SwitcherRow> SwitcherRows()
     {
         string? root = Folder;
         IReadOnlyList<string> recent = session.RecentFiles;
         List<OpenDocument> tabs = [.. Editors.Groups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Tool is null).Distinct()
             .OrderBy(d => RankIn(recent, d))];
-        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(d.Title, !d.OfNoFile && root is not null ? Path.GetDirectoryName(PathNames.Shown(d.Path, root)) ?? string.Empty : string.Empty, d, null))];
+        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(Editors.ListedTitle(d), !d.OfNoFile && root is not null ? Path.GetDirectoryName(PathNames.Shown(d.Path, root)) ?? string.Empty : string.Empty, d, null))];
         rows.AddRange(Dock.Windows.Where(w => w.Unserved is null && w.Action is not null).OrderBy(w => w.Title.Shown, Collation.Shown)
             .Select(w => new SwitcherRow(w.Title.Shown, actions!.Shortcut(w.Action!)?.Shown ?? string.Empty, null, w)));
         return rows;

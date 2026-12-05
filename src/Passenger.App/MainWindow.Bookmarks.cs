@@ -20,7 +20,8 @@ public partial class MainWindow
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Bookmarks, ToolWindowTitles.Bookmarks, IconKeys.Bookmark, () =>
         {
             bookmarksView = new(session.Bookmarks, (path, line) =>
-                Editors.Find(path) is { HoldsText: true } open && line < open.Text.Snapshot.LineCount ? open.Text.Snapshot.GetLineText(line) : string.Empty);
+                Editors.Find(path) is { HoldsText: true } open && line < open.Text.Snapshot.LineCount ? open.Text.Snapshot.GetLineText(line) : string.Empty,
+                path => session.ProjectNameOf(path));
             bookmarksView.GoToRequested += (_, bookmark) => NavigateTo(bookmark.Path, new TextPosition(bookmark.Line, 0));
             bookmarksView.ActionRequested += (_, action) => Request(action);
             return bookmarksView;

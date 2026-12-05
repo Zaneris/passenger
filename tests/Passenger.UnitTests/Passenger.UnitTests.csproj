@@ -211,6 +211,7 @@
        recently used list as Passenger changes it, as XML. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Welcome/RecentShortcut.cs" Link="App/RecentShortcut.cs" />
+    <Compile Include="../../src/Passenger.App/Workspace/NamesApart.cs" Link="App/NamesApart.cs" />
     <Compile Include="../../src/Passenger.App/Welcome/RecentlyUsed.cs" Link="App/RecentlyUsed.cs" />
   </ItemGroup>
 

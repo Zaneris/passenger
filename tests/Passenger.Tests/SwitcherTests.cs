@@ -14,7 +14,8 @@ namespace Passenger.Tests;
 /// last and a second comes back; held, its popup lists the tabs by use, the one before chosen and told a screen reader,
 /// each Tab moving on and Shift+Tab back, Ctrl let go opening the one chosen and Escape changing nothing; its order follows
 /// a tab clicked and a file closed; asked for by its action it waits for Enter, and a tool window chosen is gone to; an
-/// agent's input switches without opening it.</summary>
+/// agent's input switches without opening it; and two files of one name are told apart in it, in Recent Locations and in
+/// the Bookmarks window, as their tabs are.</summary>
 public sealed class SwitcherTests : IDisposable
 {
     private static readonly string[] Three = ["One.txt", "Two.txt", "Three.txt"];
@@ -33,13 +34,15 @@ public sealed class SwitcherTests : IDisposable
 
     /// <summary>The switcher: a quick Ctrl+Tab goes back to the tab used last and a second comes back, held its popup
     /// lists the tabs by use, Tab and Shift+Tab move, letting Ctrl go opens the one chosen and Escape changes nothing,
-    /// and an agent's input switches as a quick press, never opening the popup.</summary>
+    /// an agent's input switches as a quick press, never opening the popup, and two files of one name are told apart in
+    /// every list of them.</summary>
     [AvaloniaFact]
     public void The_switcher_goes_back_to_the_tab_used_last_or_the_one_chosen_and_an_agent_never_opens_it()
     {
         Flow.StepApart<SwitcherTests>("a quick Ctrl Tab goes back to the tab used last and a second comes back without the popup", t => t.A_quick_Ctrl_Tab_goes_back_to_the_tab_used_last_and_a_second_comes_back_without_the_popup());
         Flow.StepApart<SwitcherTests>("held its popup lists the tabs by use Tab moves on Shift Tab back Ctrl let go opens the one chosen and Escape changes nothing", t => t.Held_its_popup_lists_the_tabs_by_use_Tab_moves_on_Shift_Tab_back_Ctrl_let_go_opens_the_one_chosen_and_Escape_changes_nothing());
         Flow.StepApart<SwitcherTests>("an agent's input switches as a quick press never opening the popup", t => t.An_agents_input_switches_as_a_quick_press_never_opening_the_popup());
+        Flow.StepApart<SwitcherTests>("two files of one name are told apart by their folders in the Switcher Recent Locations and the Bookmarks window", t => t.Two_files_of_one_name_are_told_apart_by_their_folders_in_the_Switcher_Recent_Locations_and_the_Bookmarks_window());
     }
 
     private void A_quick_Ctrl_Tab_goes_back_to_the_tab_used_last_and_a_second_comes_back_without_the_popup()
@@ -116,6 +119,53 @@ public sealed class SwitcherTests : IDisposable
             Ui.Settle();
             Assert.True(window.EditorArea.Active?.Name == "Two.txt", $"An agent's Ctrl+Tab went to {window.EditorArea.Active?.Name}, not Two.txt, as a quick press does");
             Assert.True(window.Popups.Shown == shown && !window.IsPopupOpen, "An agent's Ctrl+Tab opened the Switcher's popup, which waits for a modifier only the person holds");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Left/Twin.txt and Right/Twin.txt, each opened and bookmarked, are named with their folders wherever files are
+    /// listed by name, as their tabs name them: "Twin.txt (Left)" and "Twin.txt (Right)" in the Switcher and in Recent
+    /// Locations, "Twin.txt:1 (Left)" and "Twin.txt:1 (Right)" in the Bookmarks window, where each read "Twin.txt" alone,
+    /// and One.txt, whose name no other shares, alone (#2648).</summary>
+    private void Two_files_of_one_name_are_told_apart_by_their_folders_in_the_Switcher_Recent_Locations_and_the_Bookmarks_window()
+    {
+        TestFolders.Write(folder, "Left/Twin.txt", "left\n");
+        TestFolders.Write(folder, "Right/Twin.txt", "right\n");
+        MainWindow window = Opened();
+        try
+        {
+            foreach (string twin in (string[])["Left/Twin.txt", "Right/Twin.txt"])
+            {
+                Assert.Null(window.OpenFile(twin));
+                Ui.Settle();
+                Ui.Run(window, AppActions.ToggleBookmark);
+            }
+            Assert.Null(window.OpenFile("One.txt"));
+            Ui.Settle();
+
+            Hold(window);
+            Ui.Press(window, "control TAB");
+            string[] switched = [.. Shown(window).Rows.Where(r => r.Document is not null).Select(r => r.Name)];
+            Ui.Press(window, "control ESCAPE");
+            LetGo(window);
+            Assert.True(switched.Contains("Twin.txt (Left)") && switched.Contains("Twin.txt (Right)") && switched.Contains("One.txt") && !switched.Contains("Twin.txt"),
+                $"The Switcher lists the tabs as [{string.Join(", ", switched)}], where each Twin.txt is named with its folder, as its tab is, and One.txt alone");
+
+            Assert.Null(window.Actions.Run(AppActions.RecentLocations)?.Shown);
+            Ui.Settle();
+            string[] recent = [.. Assert.IsType<RecentLocationsPopup>(window.Popup).Rows.Select(r => r.Named.English)];
+            Ui.Press(window, "ESCAPE");
+            Assert.True(recent.Contains("Twin.txt (Left)") && recent.Contains("Twin.txt (Right)") && !recent.Contains("Twin.txt"),
+                $"Recent Locations lists the places as [{string.Join(", ", recent)}], where each Twin.txt is named with its folder");
+
+            Ui.Run(window, AppActions.ShowBookmarks);
+            ListBox list = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Items.OfType<Bookmark>().Any());
+            string[] marked = [.. window.Bookmarks.All.Select(b => Ui.Row(list, b).GetVisualDescendants().OfType<TextBlock>().First(t => t.Text?.StartsWith("Twin.txt", StringComparison.Ordinal) == true).Text!)];
+            Assert.True(marked.SequenceEqual(["Twin.txt:1 (Left)", "Twin.txt:1 (Right)"]),
+                $"The Bookmarks window lists the bookmarks as [{string.Join(", ", marked)}], where each Twin.txt is named with its folder");
         }
         finally
         {

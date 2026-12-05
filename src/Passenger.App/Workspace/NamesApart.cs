@@ -3,8 +3,9 @@ using Passenger.Core;
 namespace Passenger.App.Workspace;
 
 /// <summary>What tells a file apart from the others of its name in one list, one way wherever files are listed by name
-/// (the editor's tabs and the window's title, Find in Files' and Show Usages' popups): its project, where each of theirs is
-/// another project; else the end of its folder's path that none of theirs ends with ("Models", "Shop/Models").</summary>
+/// (the editor's tabs and the window's title, the Switcher, Recent Locations, the Bookmarks window, Find in Files' and Show
+/// Usages' popups, the system's recent lists outside the window): its project, where each of theirs is another project;
+/// else the end of its folder's path that none of theirs ends with ("Models", "Shop/Models").</summary>
 public static class NamesApart
 {
     /// <summary>What tells <paramref name="path"/> apart from the files of its name among <paramref name="listed"/> (itself
@@ -23,17 +24,8 @@ public static class NamesApart
         {
             return project;
         }
-        string[] folders = Folders(path);
-        List<string[]> others = [.. named.Select(Folders)];
-        for (int ending = 1; ending <= folders.Length; ending++)
-        {
-            string mine = string.Join('/', folders[^ending..]);
-            if (others.All(o => !string.Equals(string.Join('/', o[^Math.Min(ending, o.Length)..]), mine, StringComparison.OrdinalIgnoreCase)))
-            {
-                return mine;
-            }
-        }
-        return null;
+        string[] folders = Folders(Path.GetDirectoryName(path));
+        return NamesTelling(folders, named.Select(other => Folders(Path.GetDirectoryName(other)))) is int names ? string.Join('/', folders[^names..]) : null;
     }
 
     /// <summary>What tells each of a list's files apart from the others of its name (<see cref="Of"/>), by its path, for the
@@ -54,5 +46,39 @@ public static class NamesApart
         return apart;
     }
 
-    private static string[] Folders(string path) => Path.GetDirectoryName(path)?.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries) ?? [];
+    /// <summary>How few of a folder's last names (<paramref name="folder"/>'s, from its root) none of the other folders ends
+    /// with; null where every one of its names leaves it like another, as a folder whose path another's ends with.</summary>
+    public static int? NamesTelling(IReadOnlyList<string> folder, IEnumerable<IReadOnlyList<string>> others)
+    {
+        List<IReadOnlyList<string>> theirs = [.. others];
+        for (int names = 1; names <= folder.Count; names++)
+        {
+            if (theirs.All(other => !EndsAlike(folder, other, names)))
+            {
+                return names;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A folder's names from its root, written with either separator.</summary>
+    public static string[] Folders(string? folder) => folder?.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+    /// <summary>Whether a folder's last <paramref name="names"/> names read as another's last as many (all of another with fewer).</summary>
+    private static bool EndsAlike(IReadOnlyList<string> folder, IReadOnlyList<string> other, int names)
+    {
+        int theirs = Math.Min(names, other.Count);
+        if (theirs != names)
+        {
+            return false;
+        }
+        for (int i = 1; i <= names; i++)
+        {
+            if (!string.Equals(folder[^i], other[^i], StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 }

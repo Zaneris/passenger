@@ -30,7 +30,7 @@ public partial class MainWindow
         Button button = group.HiddenTabsButton;
         // Its right edge under the button's, at the strip's end.
         Avalonia.Point? under = popups.PointIn(button, new Avalonia.Point(button.Bounds.Width - PopupFrame.Medium, button.Bounds.Height));
-        popups.Show(new HiddenTabsPopup(hidden, Folder), chosen =>
+        popups.Show(new HiddenTabsPopup(hidden, Folder, Editors.ListedTitle), chosen =>
         {
             if (chosen is not null && group.Has(chosen.Document))
             {

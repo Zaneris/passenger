@@ -14,16 +14,26 @@ namespace Passenger.App.Navigation;
 /// the file is.</summary>
 public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours)
 {
-    /// <summary>Whether a query typed into the popup finds it: in its file's name, what it is in, or its code.</summary>
+    /// <summary>What tells its file apart from another of its name among the places shown (<see cref="Workspace.NamesApart"/>);
+    /// null where none shares its name.</summary>
+    public string? Told { get; init; }
+
+    /// <summary>Its file's name as its row says it, told apart from another of its name ("Program.cs (Shop.Web)").</summary>
+    public Passenger.Core.Words Named => Told is { } told
+        ? Editors.EditorWords.FileToldApart(Passenger.Core.Words.Verbatim(Name), Passenger.Core.Words.Verbatim(told))
+        : Passenger.Core.Words.Verbatim(Name);
+
+    /// <summary>Whether a query typed into the popup finds it: in its file's name or what tells it apart, what it is in, or its code.</summary>
     public bool Matches(string query) =>
         query.Length == 0
         || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || Told?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
         || Member?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
         || Lines.Contains(query, StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Recent Locations: the places left and edited, the latest first, each with its file, what it is in and its
-/// lines of code. Show edited only (or the action's keys again) keeps the places edited. Typing narrows them by file,
+/// <summary>Recent Locations: the places left and edited, the latest first, each with its file (told apart from another of
+/// its name), what it is in and its lines of code. Show edited only (or the action's keys again) keeps the places edited. Typing narrows them by file,
 /// member or code; Up and Down move, Enter or a double-click goes, Delete forgets a place, Escape leaves.</summary>
 public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
 {
@@ -143,7 +153,7 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
         {
             icon.DataKey = Explorer.FileIcons.FileKey(place.Place.Path);
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(place.Place.Path);
-            name.Text = place.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, place.Named);
             member.Text = place.Member ?? string.Empty;
             ShownWords.Set(header, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(place.Place.Path));
             TextDocument lines = new(place.Lines);

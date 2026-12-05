@@ -378,6 +378,11 @@ public sealed partial class EditorArea : UserControl
     public Words NameOf(OpenDocument document) =>
         ToldApart(document) is { } apart ? EditorWords.FileToldApart(Words.Verbatim(document.Name), Words.Verbatim(apart)) : Words.Verbatim(document.Name);
 
+    /// <summary>A tab's title as a list of the tabs names it (the Switcher, the tabs a strip has no room for), told apart from
+    /// another tab's of its name as the window's title tells it (<see cref="ToldApart"/>): "Program.cs (Shop.Web)".</summary>
+    public string ListedTitle(OpenDocument document) =>
+        ToldApart(document) is { } apart ? EditorWords.FileToldApart(Words.Verbatim(document.Title), Words.Verbatim(apart)).Shown : document.Title;
+
     /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
     /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
     public string? ToldApart(OpenDocument document) => document.OfNoFile

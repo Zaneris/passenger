@@ -247,7 +247,7 @@ public sealed class Navigator
         List<IDisposable> made = [];
         HistoryPlace? here = Here();
         NavigationHistory places = Places;
-        RecentLocationsPopup popup = new(editedOnly => [.. places.Recent(editedOnly, here).Select(place => Location(place, files, made)).OfType<RecentLocation>().Take(RecentLocationsShown)],
+        RecentLocationsPopup popup = new(editedOnly => ToldApart([.. places.Recent(editedOnly, here).Select(place => Location(place, files, made)).OfType<RecentLocation>().Take(RecentLocationsShown)]),
             recentEditedOnly);
         popup.Forgot += (_, place) => places.Forget(place);
         popup.DetachedFromVisualTree += (_, _) =>
@@ -267,6 +267,14 @@ public sealed class Navigator
             }
         });
         return popup;
+    }
+
+    /// <summary>The places Recent Locations shows, each file told apart from another of its name among them, as every list of
+    /// files tells one (<see cref="NamesApart"/>).</summary>
+    private IReadOnlyList<RecentLocation> ToldApart(IReadOnlyList<RecentLocation> shown)
+    {
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(shown.Select(p => p.Place.Path), Session.ProjectNameOf);
+        return apart.Count == 0 ? shown : [.. shown.Select(p => apart.TryGetValue(p.Place.Path, out string? told) ? p with { Told = told } : p)];
     }
 
     /// <summary>A place as Recent Locations shows it: its line and those either side, coloured as the file is (an open
