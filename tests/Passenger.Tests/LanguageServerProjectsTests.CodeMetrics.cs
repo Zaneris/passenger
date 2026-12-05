@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Explorer;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
@@ -26,14 +27,13 @@ public sealed partial class LanguageServerProjectsTests
         window.OpenFile(program);
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
-        // Before any report the window names the action that fills it.
+        // Before any report the window says what shows there, over a link to the action that fills it.
         window.ShowToolWindow(ToolWindowIds.CodeMetrics);
         Ui.Settle();
-        string[] said = [.. window.DockHost[ToolWindowIds.CodeMetrics].Content.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => t.IsEffectivelyVisible && t.Classes.Contains(StyleClasses.EmptyText)).Select(t => t.Text ?? string.Empty)];
-        Assert.True(said is [{ } empty] && empty.StartsWith("Calculate Code Metrics", StringComparison.Ordinal) && empty.Contains(" lists here how large", StringComparison.Ordinal),
-            $"The Code Metrics window before any report says [{string.Join(" | ", said)}], where it names Calculate Code Metrics and what it lists");
-        StopMetrics(window);
+        EmptyState empty = Assert.Single(window.DockHost[ToolWindowIds.CodeMetrics].Content.GetVisualDescendants().OfType<EmptyState>(), e => e.IsEffectivelyVisible);
+        Assert.True(empty.Text == CodeMetricsWords.MetricsShownHere.Shown && empty.Offered is { } offered && offered.StartsWith(ActionTitles.CalculateCodeMetrics.Shown, StringComparison.Ordinal),
+            $"The Code Metrics window before any report says [{empty.Text}] over a link [{empty.Offered}], where it says what it lists over a link to Calculate Code Metrics");
+        StopMetrics(window, empty.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
 
         Hearing heard = ActionWork.Hear();
         Assert.True(window.Perform(AppActions.CalculateCodeMetrics));
@@ -94,7 +94,8 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(app[6..], MetricValues(view, "Solution summary", 0)[6..]);
     }
 
-    private static void StopMetrics(MainWindow window)
+    /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by the toolbar's Stop as it waits on the server.</summary>
+    private static void StopMetrics(MainWindow window, Button link)
     {
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task held = window.CSharpService!.Session!.Server.HoldNext(LspMethods.DispatchExtensionMessage, request =>
@@ -102,7 +103,7 @@ public sealed partial class LanguageServerProjectsTests
         try
         {
             Hearing heard = ActionWork.Hear();
-            Assert.True(window.Perform(AppActions.CalculateCodeMetrics));
+            Ui.Click(link, settle: false);
             heard.Ran();
             Ui.AwaitPumped(held, "the metrics request to reach the language server connection");
             Working work = Assert.IsType<Working>(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));
