@@ -49,6 +49,7 @@ public sealed class FindTests : IDisposable
         Flow.StepApart<FindTests>("Shift+Enter puts a line break in the replacement and a regex reads backslash n each written as the file's own", t => t.Shift_enter_puts_a_line_break_in_the_replacement_and_a_regex_reads_backslash_n_each_written_as_the_files_own());
         Flow.StepApart<FindTests>("Replace All that would make the text too long is refused before any of it is made", t => t.Replace_all_that_would_make_the_text_too_long_is_refused_before_any_of_it_is_made());
         Flow.StepApart<FindTests>("Find Word at Caret walks the word's copies In Selection finds and replaces inside the selection alone and Incremental Search opens empty", t => t.Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty());
+        Flow.StepApart<FindTests>("past the matches the bar keeps Find goes on from the caret round the text's ends and In Selection finds its own", t => t.Past_the_matches_the_bar_keeps_find_goes_on_from_the_caret_round_the_texts_ends_and_in_selection_finds_its_own());
     }
 
     private void Typing_a_query_selects_the_nearest_match_and_enter_and_shift_enter_walk_them()
@@ -119,6 +120,42 @@ public sealed class FindTests : IDisposable
         Ui.Press(window, Ui.Shortcut(AppActions.FindWordAtCaret));
         Assert.True(editor.Selections.Primary == new Selection(13, 17) && bar.CountText == "2/4",
             $"Find Word at Caret from inside the first beta after a search for four chose {editor.Selections.Primary}, the bar counting '{bar.CountText}', where it goes to the next beta, 2/4");
+        window.Close();
+    }
+
+    /// <summary>In a file of more matches than the bar keeps, Find chooses the match at the caret deep in the file, the count
+    /// saying which it is among them all; Find Next and Previous go on from it and round the text's ends to its first and
+    /// last; In Selection over lines past the first thousand matches finds theirs, and no more (#2670, area 4).</summary>
+    private void Past_the_matches_the_bar_keeps_find_goes_on_from_the_caret_round_the_texts_ends_and_in_selection_finds_its_own()
+    {
+        string text = string.Concat(Enumerable.Range(0, 4000).Select(i => $"beta {i}\n"));
+        (MainWindow window, CodeEditor editor) = Open(text);
+        FindBar bar = window.EditorArea.FindBar;
+        int Line(int i) => text.IndexOf($"beta {i}\n", StringComparison.Ordinal);
+        string Chosen() => $"{editor.Selections.Primary} chosen ({text[..editor.Selections.Primary.Start].Count(c => c == '\n')} lines in), the bar counting '{bar.CountText}'";
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(Line(2500));
+        Ui.Press(window, Ui.Shortcut(AppActions.Find));
+        window.KeyTextInput("beta");
+        Ui.Settle();
+        Assert.True(editor.Selections.Primary == new Selection(Line(2500), Line(2500) + 4) && bar.CountText == "2,501/3,000+",
+            $"Find typed with the caret on the 2,501st of 4,000 lines left {Chosen()}, where it chooses that line's beta, 2,501/3,000+");
+        Ui.Press(window, "ENTER");
+        Assert.True(editor.Selections.Primary == new Selection(Line(2501), Line(2501) + 4), $"Find Next from the 2,501st beta left {Chosen()}, where it goes to the next line's");
+
+        editor.Selections = SelectionSet.Single(text.Length);
+        Ui.Press(window, Ui.Shortcut(AppActions.FindNext));
+        Assert.True(editor.Selections.Primary == new Selection(0, 4) && bar.CountText == "1/1,000+",
+            $"Find Next from the text's end left {Chosen()}, where it comes round to the first beta, 1/1,000+");
+        Ui.Press(window, Ui.Shortcut(AppActions.FindPrevious));
+        Assert.True(editor.Selections.Primary == new Selection(Line(3999), Line(3999) + 4) && bar.CountText == "4,000/4,000",
+            $"Find Previous from the first beta left {Chosen()}, where it comes round to the last, 4,000/4,000");
+
+        editor.Selections = SelectionSet.Single(new Selection(Line(2700), Line(2703)));
+        window.Perform(AppActions.FindInSelection);
+        Ui.Settle();
+        Assert.True(bar.CountText == "1/3" && editor.Selections.Primary == new Selection(Line(2700), Line(2700) + 4),
+            $"In Selection over the 2,701st to 2,703rd lines left {Chosen()}, where it finds their three betas and no more, the first chosen");
         window.Close();
     }
 
