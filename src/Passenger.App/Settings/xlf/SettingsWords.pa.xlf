@@ -178,8 +178,8 @@
         <note>Settings row label: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsNote">
-        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਐਕਸਪਲੋਰਰ, ਕਮਿਟ ਵਿੰਡੋ ਅਤੇ ਕਿਸੇ ਕੰਟੇਨਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਰੂਪਰੇਖਾ ਦੀ ਥਾਂ ਭਰਿਆ ਹੋਇਆ ਬਣਦਾ ਹੈ, ਅਤੇ ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ ਦਾ, ਜੋ ਨਹੀਂ ਤਾਂ ਭਰਿਆ ਹੁੰਦਾ ਹੈ, ਰੂਪਰੇਖਾ ਵਿੱਚ, ਤਾਂ ਜੋ ਕੋਈ ਦੂਜੇ ਵਰਗਾ ਨਾ ਲੱਗੇ। ਕਿਸੇ ਥੀਮ ਦੀ ਫ਼ਾਈਲ ਆਈਕਨ ਥੀਮ ਆਪਣੇ ਫੋਲਡਰ ਆਪ ਬਣਾਉਂਦੀ ਹੈ।</target>
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਐਕਸਪਲੋਰਰ, ਕਮਿਟ ਵਿੰਡੋ ਅਤੇ ਕਿਸੇ ਕੰਟੇਨਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਰੂਪਰੇਖਾ ਦੀ ਥਾਂ ਭਰਿਆ ਹੋਇਆ ਬਣਦਾ ਹੈ, ਅਤੇ ਤਦ ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਰੂਪਰੇਖਾ ਵਿੱਚ ਬਣਦਾ ਹੈ, ਤਾਂ ਜੋ ਦੋਵੇਂ ਕਦੇ ਇੱਕੋ ਜਿਹੇ ਨਾ ਲੱਗਣ। ਕਿਸੇ ਥੀਮ ਦੀ ਫ਼ਾਈਲ ਆਈਕਨ ਥੀਮ ਹੁਣ ਵੀ ਆਪਣੇ ਫੋਲਡਰ ਆਪ ਬਣਾਉਂਦੀ ਹੈ।</target>
         <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
@@ -1114,7 +1114,7 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsOff">
         <source>Show icons on plain folders is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰਾਂ 'ਤੇ ਆਈਕਨ ਦਿਖਾਓ ਬੰਦ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰਾਂ 'ਤੇ ਆਈਕਨ ਦਿਖਾਉਣਾ ਬੰਦ ਹੈ</target>
         <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
       </trans-unit>
       <trans-unit id="SignpostsOff">

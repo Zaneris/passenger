@@ -178,8 +178,8 @@
         <note>Settings row label: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsNote">
-        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O ícone de uma pasta comum é desenhado preenchido em vez de contornado no Explorador, na janela Commit e nos arquivos de um contêiner, e o de uma pasta de solução, preenchido nos outros casos, contornado, para que nenhuma passe pela outra. O tema de ícones de arquivo de um tema desenha as próprias pastas.</target>
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O ícone de uma pasta comum é desenhado preenchido em vez de contornado no Explorador, na janela Commit e nos arquivos de um contêiner, e o de uma pasta de solução passa a ser desenhado contornado, para que as duas nunca se pareçam. O tema de ícones de arquivo de um tema continua desenhando as próprias pastas.</target>
         <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
@@ -1114,7 +1114,7 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsOff">
         <source>Show icons on plain folders is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">“Mostrar ícones em pastas comuns” está desativado</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar ícones em pastas comuns está desativado</target>
         <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
       </trans-unit>
       <trans-unit id="SignpostsOff">

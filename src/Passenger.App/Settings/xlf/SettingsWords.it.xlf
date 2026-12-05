@@ -178,8 +178,8 @@
         <note>Settings row label: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsNote">
-        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’icona di una cartella normale è disegnata piena anziché a contorno in Esplora risorse, nella finestra Commit e nei file di un container, e quella di una cartella della soluzione, altrimenti piena, a contorno, così che nessuna passi per l’altra. Il tema di icone di file di un tema disegna le proprie cartelle.</target>
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’icona di una cartella normale è disegnata piena anziché a contorno in Esplora risorse, nella finestra Commit e nei file di un container, e quella di una cartella della soluzione è allora disegnata a contorno, così che le due non si somiglino mai. Il tema di icone di file di un tema continua a disegnare le proprie cartelle.</target>
         <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">

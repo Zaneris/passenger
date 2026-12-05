@@ -178,8 +178,8 @@
         <note>Settings row label: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsNote">
-        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Symbol eines einfachen Ordners wird im Explorer, im Fenster „Commit“ und in den Dateien eines Containers gefüllt statt als Umriss gezeichnet, das eines Projektmappenordners, sonst gefüllt, als Umriss, sodass keiner für den anderen gehalten wird. Das Dateisymboldesign eines Designs zeichnet seine eigenen Ordner.</target>
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Symbol eines einfachen Ordners wird im Explorer, im Fenster „Commit“ und in den Dateien eines Containers gefüllt statt als Umriss gezeichnet, das eines Projektmappenordners dann als Umriss, sodass beide nie gleich aussehen. Das Dateisymboldesign eines Designs zeichnet weiterhin seine eigenen Ordner.</target>
         <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
