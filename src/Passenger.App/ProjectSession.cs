@@ -2288,6 +2288,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 GodotIde = GodotIde,
                 GodotCodeRead = GodotMarks.Changed,
                 Stylesheets = Stylesheets,
+                HoldsStepDefinitions = () => (Holds & FolderHolds.StepDefinitions) != 0,
             };
             CSharpChanged?.Invoke(this, EventArgs.Empty);
             CSharpService started = CSharp;
