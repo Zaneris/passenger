@@ -559,7 +559,7 @@
       </trans-unit>
       <trans-unit id="EditorRefusedPlay">
         <source>Godot's editor on {project} {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} の Godot エディター: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の Godot エディター{said}</target>
         <note>Godot's editor refusing a play asked through its IDE messaging, with what it said after its project's name.</note>
       </trans-unit>
       <trans-unit id="PlaysThroughMessaging">

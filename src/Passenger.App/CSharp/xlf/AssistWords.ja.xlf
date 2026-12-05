@@ -2051,7 +2051,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NoKindIs">
         <source>No {kind} ''{name}'' is {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where}に{kind}「{name}」はありません</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}「{name}」は{where}ありません</target>
         <note>A Godot name's card, or why Go to Declaration from it goes nowhere: no {kind} (input action, group) of the name is where Godot looks ({where}).</note>
       </trans-unit>
       <trans-unit id="LayerHasNoName">
