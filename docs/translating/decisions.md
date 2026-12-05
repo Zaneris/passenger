@@ -31,7 +31,7 @@ it reaches, in the same change.
    *rechargement à chaud*, *Recarga activa*, *Ricaricamento rapido*, *Recarga Dinâmica* and 热重载 in the others.
 9. **Where Visual Studio's word and developers' word differ**, Visual Studio's, except Git's commands and terms where it
    translates them at length or against all use, which keep the word that language's developers use: Spanish *hacer
-   rebase*, *stash*, *cherry-pick*; French *dépôt* for repository; Italian and Portuguese Git words after Visual Studio's
+   rebase*, *stash*, *cherry-pick*; French *dépôt* for repository, and *push*, *pull* and *fetch* as Visual Studio's French Git window shows them; Italian and Portuguese Git words after Visual Studio's
    verb (*Esegui il push*, *Efetuar Push*). Each glossary's Git rows decide.
 10. **French and Italian apostrophes** are typographic, ’ (U+2019) in *l’application*, *dell’app*, as their typography
     writes them; it also never quotes a message's braces, where a straight `'` before `{` must be doubled.
