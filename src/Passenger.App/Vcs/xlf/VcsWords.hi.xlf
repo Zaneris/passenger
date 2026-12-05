@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{commit} चेरी-पिक किया</target>
         <note>What Cherry-Pick did.</note>
       </trans-unit>
+      <trans-unit id="HasCommitAlready">
+        <source>{branch} has {commit} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} में {commit} पहले से है</target>
+        <note>Why Cherry-Pick is greyed on a commit: the branch checked out (or HEAD) has it in its history.</note>
+      </trans-unit>
       <trans-unit id="CherryPickConflicts">
         <source>Cherry-pick stopped due to conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़्लिक्ट के कारण चेरी-पिक रुका</target>

@@ -2719,6 +2719,23 @@ public sealed partial class Git
     /// <summary>Whether every commit of a branch is in HEAD's history.</summary>
     public async Task<bool> IsMergedAsync(string branch) => (await RunAsync(Root, ["merge-base", "--is-ancestor", branch, "HEAD"], answers: [1])).Succeeded;
 
+    /// <summary>Those of <paramref name="commits"/> (full hashes) HEAD's history holds, HEAD's own among them: one git asked
+    /// what they reach that HEAD does not. None where HEAD names no commit yet, or git could not say.</summary>
+    public async Task<IReadOnlySet<string>> OnHeadAsync(IReadOnlyList<string> commits)
+    {
+        if (commits.Count == 0 || await CommitOfAsync("HEAD") is not { } head)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+        GitResult apart = await RunAsync(Root, ["rev-list", "--stdin"], input: string.Join('\n', [.. commits, $"^{head}"]) + "\n");
+        if (!apart.Succeeded)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+        HashSet<string> off = new(apart.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.Ordinal);
+        return commits.Where(c => !off.Contains(c)).ToHashSet(StringComparer.Ordinal);
+    }
+
     /// <summary>A local branch that is not checked out brought up to date with the remote's branch it tracks: forward only,
     /// refused where the two went apart. Canceled, as <see cref="FetchUpstreamAsync"/>.</summary>
     public Task<GitResult> FetchIntoAsync(string remote, string remoteBranch, string local, CancellationToken cancel = default, GitAsker? asker = null) =>

@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">已挑拣 {commit}</target>
         <note>What Cherry-Pick did.</note>
       </trans-unit>
+      <trans-unit id="HasCommitAlready">
+        <source>{branch} has {commit} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} 已包含 {commit}</target>
+        <note>Why Cherry-Pick is greyed on a commit: the branch checked out (or HEAD) has it in its history.</note>
+      </trans-unit>
       <trans-unit id="CherryPickConflicts">
         <source>Cherry-pick stopped due to conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">挑拣因冲突而停止</target>

@@ -284,6 +284,10 @@
     <value>Cherry-picked {commit}</value>
     <comment>What Cherry-Pick did.</comment>
   </data>
+  <data name="HasCommitAlready" xml:space="preserve">
+    <value>{branch} has {commit} already</value>
+    <comment>Why Cherry-Pick is greyed on a commit: the branch checked out (or HEAD) has it in its history.</comment>
+  </data>
   <data name="CherryPickConflicts" xml:space="preserve">
     <value>Cherry-pick stopped due to conflicts</value>
     <comment>Cherry-Pick stopped for conflicts.</comment>

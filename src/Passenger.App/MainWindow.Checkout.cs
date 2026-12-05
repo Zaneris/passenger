@@ -31,9 +31,10 @@ public partial class MainWindow
     public Task<VcsOutcome?> CheckoutRevisionAsync(CommitInfo commit) =>
         SwitchWithChangesAsync(commit.Short, commit.Hash, () => session.Vcs.CheckoutRevisionAsync(commit.Hash));
 
-    /// <summary>Cherry-Pick from the Git log: the commit's change made again on the head.</summary>
-    public Task<VcsOutcome?> CherryPickAsync(CommitInfo commit) =>
-        MergeWithChangesAsync(MergeOperation.CherryPick, commit.Hash, VcsWords.CherryPickOf(Words.Verbatim(commit.Short)), () => session.Vcs.CherryPickAsync(commit.Hash));
+    /// <summary>Cherry-Pick from the Git log: the commit's change made again on the head, refused where the head has it.</summary>
+    public async Task<VcsOutcome?> CherryPickAsync(CommitInfo commit) =>
+        await session.Vcs.WhyNotCherryPickAsync(commit.Hash) is { } had ? RefusedChange(had)
+        : await MergeWithChangesAsync(MergeOperation.CherryPick, commit.Hash, VcsWords.CherryPickOf(Words.Verbatim(commit.Short)), () => session.Vcs.CherryPickAsync(commit.Hash));
 
     /// <summary>Revert Commit from the Git log: the commit's change undone by a new one.</summary>
     public Task<VcsOutcome?> RevertCommitAsync(CommitInfo commit) =>

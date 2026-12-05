@@ -1587,6 +1587,13 @@ public sealed class VcsController : IDisposable
     public Task<VcsOutcome> NewBranchAtAsync(string name, string hash) =>
         SwitchAsync(repository => repository.NewBranchAtAsync(name, hash), VcsWords.CreatedCheckedOutAt(Words.Verbatim(name), Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
 
+    /// <summary>Why Cherry-Pick cannot make a commit's change again on the head: the head's history holds it already;
+    /// null where it can.</summary>
+    public async Task<Words?> WhyNotCherryPickAsync(string hash) => git is { } repository && await repository.IsMergedAsync(hash) ? HasAlready(hash) : null;
+
+    /// <summary>What Cherry-Pick says of a commit the head's history holds, greyed or refused.</summary>
+    public Words HasAlready(string hash) => VcsWords.HasCommitAlready(Words.Verbatim(Branch ?? "HEAD"), Words.Verbatim(GitHashes.Short(hash)));
+
     public Task<VcsOutcome> CherryPickAsync(string hash) =>
         SignedSwitchAsync((repository, signer) => repository.CherryPickAsync(hash, signer), VcsWords.CherryPicked(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCherryPick, VcsWords.CherryPickConflicts);
 
