@@ -133,12 +133,25 @@ public sealed partial class CodeEditor
             return null;
         }
         int column = ColumnWith(view, gaps, x, span.Length);
-        if (column > 0 && XWith(view, gaps, column) > x)
+        if (column > 0 && (view.Reordered ? !Holds(Across(view, gaps, 0, span.Start + column, span.Start + column + 1), x) : XWith(view, gaps, column) > x))
         {
-            // The nearest boundary is after the character the point is over.
+            // The nearest boundary is after the character the point is over, in the order it is read.
             column--;
         }
         return (span.Start + column, span, view);
+    }
+
+    /// <summary>Whether an x falls in any of the stretches.</summary>
+    private static bool Holds(ReadOnlySpan<(double From, double To)> stretches, double x)
+    {
+        foreach ((double from, double to) in stretches)
+        {
+            if (x >= from && x < to)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>The link under a point in the control: the one holding the character the point is over, never one the
@@ -448,7 +461,10 @@ public sealed partial class CodeEditor
             if (to > from)
             {
                 pen ??= palette.PenOf(palette.LinkUnderline, 1);
-                context.DrawLine(pen, new Point(left + XWith(view, gaps, from), under), new Point(left + XWith(view, gaps, to, afterHints: false), under));
+                foreach ((double x1, double x2) in Across(view, gaps, left, span.Start + from, span.Start + to))
+                {
+                    context.DrawLine(pen, new Point(x1, under), new Point(x2, under));
+                }
             }
         }
     }

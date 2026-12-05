@@ -141,12 +141,13 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            (double x1, double x2) = Across(view, gaps, left, s.Start, s.End);
             // A selection that runs on through the line break fills to the edge.
-            x2 = s.End > span.End ? width : x2;
-            if (x2 > x1)
+            foreach ((double x1, double x2) in Across(view, gaps, left, s.Start, s.End, s.End > span.End ? width : null))
             {
-                context.FillRectangle(brush, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+                if (x2 > x1)
+                {
+                    context.FillRectangle(brush, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+                }
             }
         }
     }
@@ -157,12 +158,12 @@ public sealed partial class CodeEditor
         IReadOnlyList<TextRange> ranges = Highlights;
         for (int i = Sorted.FirstAfter(ranges, static r => r.End, span.Start); i < ranges.Count && ranges[i].Start <= span.End; i++)
         {
-            int from = Math.Max(ranges[i].Start, span.Start) - span.Start;
-            int to = Math.Min(ranges[i].End, span.End) - span.Start;
-            double x1 = left + XWith(view, gaps, from);
-            double x2 = left + XWith(view, gaps, to, afterHints: false);
-            if (x2 > x1)
+            foreach ((double x1, double x2) in Across(view, gaps, left, ranges[i].Start, ranges[i].End))
             {
+                if (x2 <= x1)
+                {
+                    continue;
+                }
                 Rect box = new(x1, y + 1, x2 - x1, metrics.LineHeight - 2);
                 if (i == CurrentHighlight)
                 {
@@ -282,9 +283,10 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            double x1 = left + XWith(view, gaps, Math.Max(range.Start, span.Start) - span.Start);
-            double x2 = left + XWith(view, gaps, Math.Min(range.End, span.End) - span.Start, afterHints: false);
-            context.FillRectangle(palette.Faded, new Rect(x1, y, Math.Max(0, x2 - x1), metrics.LineHeight));
+            foreach ((double x1, double x2) in Across(view, gaps, left, range.Start, range.End))
+            {
+                context.FillRectangle(palette.Faded, new Rect(x1, y, Math.Max(0, x2 - x1), metrics.LineHeight));
+            }
         }
     }
 
@@ -320,28 +322,26 @@ public sealed partial class CodeEditor
                 }
                 from = code;
             }
-            double x1 = left + XWith(view, gaps, from);
-            double x2 = left + XWith(view, gaps, to, afterHints: false);
-            if (x2 - x1 < metrics.CharWidth / 2)
-            {
-                // A zero-width diagnostic (a missing semicolon) still needs something to see.
-                x2 = x1 + metrics.CharWidth;
-            }
-            if (marker.Kind == MarkerKind.Unnecessary || marker.Faded)
-            {
-                context.FillRectangle(palette.Faded, new Rect(x1, y, x2 - x1, metrics.LineHeight));
-                if (marker.Kind == MarkerKind.Unnecessary)
-                {
-                    continue;
-                }
-            }
+            ReadOnlySpan<(double From, double To)> boxes = Across(view, gaps, left, span.Start + from, span.Start + to);
             IBrush brush = marker.Kind switch
             {
                 MarkerKind.Error => palette.Error,
                 MarkerKind.Warning => palette.Warning,
                 _ => palette.Info,
             };
-            DrawUnderline(context, Underlines.Of(marker.Kind), brush, x1, x2, y + metrics.LineHeight - 3, clipLeft, clipRight);
+            foreach ((double x1, double right) in boxes)
+            {
+                // A zero-width diagnostic (a missing semicolon) still needs something to see.
+                double x2 = boxes.Length == 1 && right - x1 < metrics.CharWidth / 2 ? x1 + metrics.CharWidth : right;
+                if (marker.Kind == MarkerKind.Unnecessary || marker.Faded)
+                {
+                    context.FillRectangle(palette.Faded, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+                }
+                if (marker.Kind != MarkerKind.Unnecessary)
+                {
+                    DrawUnderline(context, Underlines.Of(marker.Kind), brush, x1, x2, y + metrics.LineHeight - 3, clipLeft, clipRight);
+                }
+            }
         }
     }
 

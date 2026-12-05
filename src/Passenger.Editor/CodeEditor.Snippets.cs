@@ -144,9 +144,20 @@ public sealed partial class CodeEditor
                 {
                     continue;
                 }
+                double y = (row * metrics.LineHeight) - scroll.Y;
+                RowSpan span = RowOfOffset(text, place.Start, beforeWrap: false).Span;
+                LineView view = ViewOf(text, span);
+                if (view.Reordered && place.Length > 0)
+                {
+                    // Right-to-left text: a box around each stretch the field is drawn in.
+                    foreach ((double from, double to) in Across(view, GapsOn(span), left + span.Indent, place.Start, place.End))
+                    {
+                        context.DrawRectangle(null, pen, new Rect(from - 1, y + 1, Math.Max(2, to - from) + 2, metrics.LineHeight - 2), 2, 2);
+                    }
+                    continue;
+                }
                 double x1 = left + start;
                 double x2 = Math.Max(x1 + 2, left + end);
-                double y = (row * metrics.LineHeight) - scroll.Y;
                 context.DrawRectangle(null, pen, new Rect(x1 - 1, y + 1, x2 - x1 + 2, metrics.LineHeight - 2), 2, 2);
             }
         }

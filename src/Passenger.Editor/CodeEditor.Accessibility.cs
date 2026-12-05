@@ -70,8 +70,9 @@ public sealed partial class CodeEditor
             editor.ApplyEdits([new TextEdit(start, Math.Clamp(range.Length, 0, Snapshot.Length - start), text)]);
         }
 
-        /// <summary>A rectangle for each row on screen holding a piece of the range, an empty piece's as wide as nothing:
-        /// only the rows in view are visited, so a range of the whole text costs what one of a screen does.</summary>
+        /// <summary>A rectangle for each row on screen holding a piece of the range (for each stretch of it where right-to-left
+        /// text breaks it up), an empty piece's as wide as nothing: only the rows in view are visited, so a range of the
+        /// whole text costs what one of a screen does.</summary>
         public override IReadOnlyList<Rect> BoundsOf(TextRange range)
         {
             TextSnapshot text = Snapshot;
@@ -100,15 +101,30 @@ public sealed partial class CodeEditor
                 {
                     continue;
                 }
+                double top = (rowsAskedAt[i] * height) - editor.scroll.Y;
+                LineView view = editor.ViewOf(text, span);
+                if (view.Reordered && Math.Min(to, span.End) > Math.Max(from, span.Start))
+                {
+                    // Right-to-left text in the row: a rectangle for each stretch the piece is drawn in.
+                    foreach ((double x1, double x2) in editor.Across(view, editor.GapsOn(span), editor.TextLeft - editor.scroll.X + span.Indent, from, to))
+                    {
+                        Keep(new Rect(x1, top, Math.Max(0, x2 - x1), height));
+                    }
+                    continue;
+                }
                 double left = editor.Place(text, Math.Max(from, span.Start), beforeWrap: false).X;
                 double right = editor.Place(text, Math.Min(to, span.End), beforeWrap: true).X;
-                Rect row = new(editor.TextLeft - editor.scroll.X + left, (rowsAskedAt[i] * height) - editor.scroll.Y, Math.Max(0, right - left), height);
+                Keep(new Rect(editor.TextLeft - editor.scroll.X + left, top, Math.Max(0, right - left), height));
+            }
+            return rows;
+
+            void Keep(Rect row)
+            {
                 if (row.Intersects(shown) || (row.Width == 0 && shown.Contains(row.TopLeft)))
                 {
                     rows.Add(row);
                 }
             }
-            return rows;
         }
 
         public override int OffsetAt(Point point) => editor.OffsetAt(point);

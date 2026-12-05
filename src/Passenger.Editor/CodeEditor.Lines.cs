@@ -332,8 +332,37 @@ public sealed partial class CodeEditor
         private int replaced;
         private Address[]? addresses;
         private Func<string, object?>? addressesBy;
+        private bool? reordered;
 
         public TextLine Line { get; } = line;
+
+        /// <summary>Whether the formatter laid any of the line's characters out of their order, as it lays right-to-left text
+        /// and the digits and marks it carries: read from the line's runs the first time it is asked.</summary>
+        public bool Reordered => reordered ??= AnyReordered(Line.TextRuns);
+
+        /// <summary>The stretches the line draws the characters from one column to another in, left to right, each moved
+        /// right by <paramref name="x"/>, into <paramref name="boxes"/>.</summary>
+        public void Bounds(int from, int to, double x, List<(double From, double To)> boxes)
+        {
+            IReadOnlyList<TextBounds> bounds = Line.GetTextBounds(from, to - from);
+            for (int i = 0; i < bounds.Count; i++)
+            {
+                Rect box = bounds[i].Rectangle;
+                boxes.Add((x + box.Left, x + box.Right));
+            }
+        }
+
+        private static bool AnyReordered(IReadOnlyList<TextRun> runs)
+        {
+            for (int i = 0; i < runs.Count; i++)
+            {
+                if (runs[i] is ShapedTextRun { BidiLevel: not 0 })
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>The addresses in the line's comments and strings, in its columns, as <paramref name="by"/> takes them:
         /// found the first time they are asked for.</summary>
@@ -446,6 +475,34 @@ public sealed partial class CodeEditor
                 return From + hit.FirstCharacterIndex + hit.TrailingLength;
             }
             return Long.ColumnAt(x);
+        }
+
+        /// <summary>Whether the row's formatted text is laid out of its order: right-to-left text in it.</summary>
+        public bool Reordered => Text is { Reordered: true };
+
+        /// <summary>The stretches the characters from one column to another are drawn in, left to right, into
+        /// <paramref name="boxes"/>: as the formatted row lays them out, a long line's outside its window by its measure.</summary>
+        public void Bounds(int from, int to, List<(double From, double To)> boxes)
+        {
+            if (Long is null)
+            {
+                Text!.Bounds(from, to, 0, boxes);
+                return;
+            }
+            int start = Math.Clamp(from, From, To);
+            int end = Math.Clamp(to, start, To);
+            if (from < start)
+            {
+                boxes.Add((Long.XOf(from), Long.XOf(Math.Min(start, to))));
+            }
+            if (end > start)
+            {
+                Text!.Bounds(start - From, end - From, X, boxes);
+            }
+            if (to > end && to > from)
+            {
+                boxes.Add((Long.XOf(Math.Max(end, from)), Long.XOf(to)));
+            }
         }
 
         public void Draw(DrawingContext context, double left, double top) => Text!.Line.Draw(context, new Point(left + X, top));

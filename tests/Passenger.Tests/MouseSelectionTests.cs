@@ -12,11 +12,15 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>A selection made with the mouse, in the editor and in the Run and Debug consoles, as a person sees and uses it:
-/// drawn in the selection's colour wherever a drag or a key grows it, and copied by every key the keymap in force gives
-/// Copy, in each keymap.</summary>
+/// drawn in the selection's colour wherever a drag or a key grows it, right-to-left text's reversed runs too, and copied by
+/// every key the keymap in force gives Copy, in each keymap.</summary>
 public sealed class MouseSelectionTests : IDisposable
 {
     private const string Lines = "first line of the notes\nalpha beta gamma delta epsilon zeta eta theta\niota kappa lambda mu nu xi omicron pi\nrho sigma tau upsilon phi chi psi omega\n";
+
+    /// <summary>Persian in a string and Hebrew and Persian in a comment, each among Latin and digits: right-to-left runs the
+    /// formatter draws reversed inside left-to-right lines.</summary>
+    private const string RightToLeft = "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Persian = \"ab کتاب دنیا خوب 42 cd\";\n    // שלום עולם 2026 and کتاب دنیا خوب\n}\n";
 
     private readonly string folder = TestFolders.Create("mouse-selection-");
 
@@ -57,6 +61,73 @@ public sealed class MouseSelectionTests : IDisposable
             int end = start + "sigma tau upsilon phi".Length;
             Ui.DragDrawn(window, Place(window, run.Editor, start), Place(window, run.Editor, end));
             AssertDrawnSelected(window, run.Editor, start, end, "A drag forward along line 4 of the Run console");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>In right-to-left text a selection grown by a drag or by Shift+Right is drawn over the characters it holds and
+    /// none beside them, wherever the reversed run puts them; a click on a character's right half puts the caret before it
+    /// and on its left half after it; and Find's marks sit on their matches (#2703).</summary>
+    internal void Right_to_left_text_is_drawn_selected_clicked_and_found_where_its_characters_stand()
+    {
+        string file = Path.Combine(folder, "Greetings.cs");
+        File.WriteAllText(file, RightToLeft);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string written = editor.Document.Snapshot.GetText(0, editor.Document.Snapshot.Length);
+            int persian = written.IndexOf("کتاب", StringComparison.Ordinal);
+            int hebrew = written.IndexOf("שלום", StringComparison.Ordinal);
+            for (int at = persian; at < persian + "کتاب دنیا".Length; at++)
+            {
+                Assert.True(editor.PointOf(at + 1).X < editor.PointOf(at).X,
+                    $"The caret after character {at - persian + 1} of \"کتاب دنیا\" stands at {editor.PointOf(at + 1).X}, not left of the one before it at {editor.PointOf(at).X}: the editor places right-to-left text's columns left to right, where it is not drawn");
+            }
+
+            // From inside کتاب to inside دنیا: the run's reversal leaves ک and ی unselected on either side.
+            int from = persian + 1;
+            int to = persian + "کتاب دن".Length;
+            Ui.DragDrawn(window, Place(window, editor, from), Place(window, editor, to));
+            AssertDrawnSelected(window, editor, from, to, "A drag across part of a Persian string");
+
+            int caret = hebrew + 1;
+            editor.Selections = SelectionSet.Single(caret);
+            Ui.Settle();
+            for (int i = 0; i < "לום ע".Length; i++)
+            {
+                Ui.Press(window, "shift RIGHT");
+            }
+            AssertDrawnSelected(window, editor, caret, caret + "לום ע".Length, "Shift+Right pressed along a Hebrew comment");
+
+            int letter = persian + "کتا".Length;
+            (double left, double right) = Cell(editor, letter);
+            double middle = editor.PointOf(letter).Y + (editor.LineHeight / 2);
+            Ui.Click(editor, new Point(right - ((right - left) / 4), middle));
+            Assert.True(editor.Selections.Primary.Caret == letter,
+                $"A click on the right half of ب in کتاب put the caret at {editor.Selections.Primary.Caret}, not before ب at {letter}: in right-to-left text the caret lands away from where the person clicked");
+            Ui.Click(editor, new Point(left + ((right - left) / 4), middle));
+            Assert.True(editor.Selections.Primary.Caret == letter + 1,
+                $"A click on the left half of ب in کتاب put the caret at {editor.Selections.Primary.Caret}, not after ب at {letter + 1}: in right-to-left text the caret lands away from where the person clicked");
+
+            // From the text's start the string's match is the nearest, which Find selects; the comment's is the other.
+            editor.Selections = SelectionSet.Single(0);
+            Ui.Settle();
+            Ui.Press(window, Ui.Shortcut(AppActions.Find));
+            window.KeyTextInput("دنیا");
+            Ui.Settle();
+            int current = written.IndexOf("دنیا", StringComparison.Ordinal);
+            int other = written.LastIndexOf("دنیا", StringComparison.Ordinal);
+            Assert.True(editor.Selections.Primary.Range == new TextRange(current, "دنیا".Length),
+                $"Find selected {editor.Selections.Primary.Range}, not the string's دنیا at {current}");
+            AssertDrawnOver(window, editor, current, current + "دنیا".Length, TokenKeys.Editor_SearchCurrent, "Find's current match in a Persian string");
+            AssertDrawnOver(window, editor, other, other + "دنیا".Length, TokenKeys.Editor_SearchMatch, "Find's other match in a Persian comment");
+            Ui.Press(window, "ESCAPE");
         }
         finally
         {
@@ -127,27 +198,49 @@ public sealed class MouseSelectionTests : IDisposable
         Ui.Settle();
     }
 
-    /// <summary>Fails unless the editor draws every character of a stretch it has selected in the selection's colour, read
-    /// from the window's last frame at the top of each character's cell, where no glyph reaches.</summary>
+    /// <summary>Fails unless the editor draws every character of a stretch it has selected in the selection's colour, and
+    /// the characters either side of it without, read from the window's last frame at the top of each character's cell,
+    /// where no glyph reaches.</summary>
     private static void AssertDrawnSelected(MainWindow window, CodeEditor editor, int start, int end, string what)
     {
         Ui.Settle();
         Assert.True(editor.Selections.Primary.Range == TextRange.FromBounds(start, end),
             $"{what} selected {editor.Selections.Primary.Range}, not {TextRange.FromBounds(start, end)}");
-        Color selection = Application.Current!.TryFindResource(TokenKeys.Editor_Selection, window.ActualThemeVariant, out object? brush) && brush is ISolidColorBrush solid
+        AssertDrawnOver(window, editor, start, end, TokenKeys.Editor_Selection, what);
+    }
+
+    /// <summary>Fails unless every character of a stretch is drawn on a token's colour and the characters either side of it
+    /// are not, each read at the top of its cell, between where its caret places stand, so wherever right-to-left text is
+    /// drawn reversed.</summary>
+    private static void AssertDrawnOver(MainWindow window, CodeEditor editor, int start, int end, string token, string what)
+    {
+        Color colour = Application.Current!.TryFindResource(token, window.ActualThemeVariant, out object? brush) && brush is ISolidColorBrush solid
             ? solid.Color
-            : throw new InvalidOperationException($"The {window.ActualThemeVariant} theme has no {TokenKeys.Editor_Selection}");
-        Point[] cells = [.. Enumerable.Range(start, end - start).Select(at =>
+            : throw new InvalidOperationException($"The {window.ActualThemeVariant} theme has no {token}");
+        int[] offsets = [start - 1, .. Enumerable.Range(start, end - start), end];
+        Color[] drawn = Ui.Pixels(window, [.. offsets.Select(at =>
         {
-            Point left = editor.PointOf(at);
-            return editor.TranslatePoint(new Point((left.X + editor.PointOf(at + 1).X) / 2, left.Y + 1), window)!.Value;
-        })];
-        Color[] drawn = Ui.Pixels(window, cells);
-        int[] unselected = [.. Enumerable.Range(0, drawn.Length).Where(i => drawn[i] != selection)];
-        Assert.True(unselected.Length == 0,
-            $"{what} selected \"{editor.Document.Snapshot.GetText(start, end - start)}\", but {unselected.Length} of its {drawn.Length} characters are drawn "
-            + $"without the selection's colour {selection} (the first, character {unselected.FirstOrDefault() + 1}, in {drawn[unselected.FirstOrDefault()]}): "
-            + "a person sees no selection where the text is selected");
+            (double left, double right) = Cell(editor, at);
+            return editor.TranslatePoint(new Point((left + right) / 2, editor.PointOf(at).Y + 2), window)!.Value;
+        })]);
+        int[] bare = [.. Enumerable.Range(1, drawn.Length - 2).Where(i => drawn[i] != colour)];
+        Assert.True(bare.Length == 0,
+            $"{what} holds \"{editor.Document.Snapshot.GetText(start, end - start)}\", but {bare.Length} of its {drawn.Length - 2} characters are drawn "
+            + $"without {token}'s colour {colour} (the first, character {bare.FirstOrDefault()}, in {drawn[bare.FirstOrDefault()]}): "
+            + "a person sees no mark on text that has it");
+        int[] beside = [.. new[] { 0, drawn.Length - 1 }.Where(i => drawn[i] == colour)];
+        Assert.True(beside.Length == 0,
+            $"{what} holds \"{editor.Document.Snapshot.GetText(start, end - start)}\", but the character {(beside.FirstOrDefault() == 0 ? "before" : "after")} it, "
+            + $"'{editor.Document.Snapshot.GetText(offsets[beside.FirstOrDefault()], 1)}', is drawn on {token}'s colour {colour}: a person sees the mark on text that lacks it");
+    }
+
+    /// <summary>The left and right of the cell a character is drawn in, from the caret places before and after it, which
+    /// right-to-left text puts the other way round.</summary>
+    private static (double Left, double Right) Cell(CodeEditor editor, int offset)
+    {
+        double before = editor.PointOf(offset).X;
+        double after = editor.PointOf(offset + 1).X;
+        return (Math.Min(before, after), Math.Max(before, after));
     }
 
     /// <summary>Where a press lands on an offset's character, in the window: its left edge, the middle of its row.</summary>

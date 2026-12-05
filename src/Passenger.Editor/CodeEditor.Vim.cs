@@ -511,8 +511,16 @@ public sealed partial class CodeEditor
         int next = TextNavigation.NextGrapheme(text, caret);
         if (next > caret && next <= text.GetLine(text.GetLineFromOffset(caret)).End)
         {
+            (RowSpan span, int at) = RowOfOffset(text, caret, LeansBack(caret));
+            LineView view = ViewOf(text, span);
             (int nextRow, double nextX) = Place(text, next, beforeWrap: true);
-            if (nextRow == row && nextX > x)
+            if (at == row && view.Reordered && next <= span.End)
+            {
+                // Right-to-left text: over the stretch the character is drawn in, wherever its run puts it.
+                ReadOnlySpan<(double From, double To)> drawn = Across(view, GapsOn(span), span.Indent, caret, next);
+                (x, width) = (drawn[0].From, drawn[^1].To - drawn[0].From);
+            }
+            else if (nextRow == row && nextX > x)
             {
                 width = nextX - x;
             }

@@ -110,19 +110,21 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            (double x1, double x2) = Across(view, gaps, left, range.Start, range.End);
-            if (x2 <= x1)
+            foreach ((double x1, double x2) in Across(view, gaps, left, range.Start, range.End))
             {
-                continue;
-            }
-            Rect box = new(x1 - 1, y + 1, x2 - x1 + 2, metrics.LineHeight - 2);
-            if (i == session.Current)
-            {
-                context.DrawRectangle(palette.SmartStepChosen, new Pen(palette.SmartStepBorder, 1), box, 2, 2);
-            }
-            else
-            {
-                context.FillRectangle(palette.SmartStepTarget, box, 2);
+                if (x2 <= x1)
+                {
+                    continue;
+                }
+                Rect box = new(x1 - 1, y + 1, x2 - x1 + 2, metrics.LineHeight - 2);
+                if (i == session.Current)
+                {
+                    context.DrawRectangle(palette.SmartStepChosen, new Pen(palette.SmartStepBorder, 1), box, 2, 2);
+                }
+                else
+                {
+                    context.FillRectangle(palette.SmartStepTarget, box, 2);
+                }
             }
         }
     }

@@ -133,19 +133,12 @@ public sealed partial class CodeEditor
 
     private void FillRange(DrawingContext context, LineView view, Gap[] gaps, double left, double y, TextRange range, IBrush brush)
     {
-        (double x1, double x2) = Across(view, gaps, left, range.Start, range.End);
-        if (x2 > x1)
+        foreach ((double x1, double x2) in Across(view, gaps, left, range.Start, range.End))
         {
-            context.FillRectangle(brush, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+            if (x2 > x1)
+            {
+                context.FillRectangle(brush, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+            }
         }
-    }
-
-    /// <summary>Where a range of the text runs across a row, from its start's x to its end's, the range held to the row; the
-    /// end's x before any hint there.</summary>
-    private (double From, double To) Across(LineView view, Gap[] gaps, double left, int start, int end)
-    {
-        RowSpan span = view.Span;
-        return (left + XWith(view, gaps, Math.Max(start, span.Start) - span.Start),
-            left + XWith(view, gaps, Math.Min(end, span.End) - span.Start, afterHints: false));
     }
 }
