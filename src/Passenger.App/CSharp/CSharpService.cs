@@ -2728,6 +2728,10 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The stylesheets the folder's pages link, whose classes a Razor file's are checked against; none without a session.</summary>
     public Web.PageStylesheets? Stylesheets { get; init; }
 
+    /// <summary>Whether the folder holds a Reqnroll or SpecFlow project, as its projects say (<see cref="FolderHolds.StepDefinitions"/>):
+    /// only then are a C# file's step definitions asked of the extension; none without a session.</summary>
+    public Func<bool>? HoldsStepDefinitions { get; init; }
+
     /// <summary>A Godot project's C# file was read against its scenes, as a pull of it read it: what the open scenes are
     /// read against may have changed.</summary>
     public Action? GodotCodeRead { get; init; }

@@ -165,11 +165,10 @@ public sealed class StepMatcher
             int? fit = Fit(binding, context);
             if (arguments != binding.Parameters.Count)
             {
-                Words counted = StepWords.TakesParameters(Words.Verbatim(binding.Shown), binding.Parameters.Count, arguments);
-                refused.Add(counted);
+                refused.Add(StepCounts.Said(binding, arguments));
                 if (fit is not null)
                 {
-                    unconverted.Add((binding, match, [], counted));
+                    unconverted.Add((binding, match, [], StepCounts.Fails(binding, arguments)));
                 }
                 continue;
             }
@@ -221,7 +220,7 @@ public sealed class StepMatcher
                 return new StepMatch(MatchStatus.Defined, [new BoundStep(only.Binding, ArgumentsOf(only.Match))])
                 {
                     Refused = only.Arguments,
-                    Miscounted = only.Miscounted is { } counted ? StepWords.RunFailsThere(counted) : null,
+                    Miscounted = only.Miscounted,
                 };
             }
             RefusedArgument[] arguments = unconverted.Count > 0 ? [.. unconverted.SelectMany(u => u.Arguments)] : NearlyBound(kind, text, hasDocString, hasTable, context);

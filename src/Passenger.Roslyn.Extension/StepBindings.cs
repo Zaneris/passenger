@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Text;
@@ -28,12 +29,14 @@ internal static class StepBindingReading
     {
         List<ProjectStepsFound> found = [];
         HashSet<string> seen = new(PathNames.Comparer);
+        DocumentId[] holding = asked.File is { } written ? [.. DocumentIdsOf(solution, written)] : [];
         foreach (Project project in solution.Projects)
         {
             cancel.ThrowIfCancellationRequested();
             // Read once per project file (several targets), never compiled for one reaching no Reqnroll or SpecFlow.
             if (project.Language != LanguageNames.CSharp || project.FilePath is not { } file
-                || (asked.Projects.Count > 0 && !asked.Projects.Any(path => SamePath(path, file))) || !seen.Add(PathNames.Canonical(file))
+                || (asked.Projects.Count > 0 && !asked.Projects.Any(path => SamePath(path, file))) || (asked.File is not null && !holding.Any(id => id.ProjectId == project.Id))
+                || !seen.Add(PathNames.Canonical(file))
                 || (!project.MetadataReferences.Any(r => Path.GetFileName(r.Display) is "Reqnroll.dll" or "TechTalk.SpecFlow.dll") && !project.ProjectReferences.Any())
                 || await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation)
             {
@@ -46,8 +49,15 @@ internal static class StepBindingReading
                 continue;
             }
             IReadOnlyList<string> named = asked.BindingAssemblies?.FirstOrDefault(p => SamePath(p.Key, file)).Value ?? [];
-            ProjectReading reading = new(compilation, ns, cancel);
-            await reading.ReadAsync(AssembliesOf(solution, compilation, named)).ConfigureAwait(false);
+            ProjectReading reading = new(compilation, ns, cancel) { File = asked.File };
+            if (asked.File is null)
+            {
+                await reading.ReadAsync(AssembliesOf(solution, compilation, named)).ConfigureAwait(false);
+            }
+            else
+            {
+                await reading.ReadFileAsync([.. holding.Where(id => id.ProjectId == project.Id).Select(project.GetDocument).OfType<Document>()], file).ConfigureAwait(false);
+            }
             found.Add(new ProjectStepsFound(PathNames.Canonical(file), ns != "Reqnroll", reading.Steps, reading.Hooks, reading.Transformations));
         }
         return new StepsFound(found);
@@ -82,6 +92,9 @@ internal static class StepBindingReading
         private readonly INamedTypeSymbol? transformation = compilation.GetTypeByMetadataName(ns + ".StepArgumentTransformationAttribute");
         private readonly INamedTypeSymbol? scope = compilation.GetTypeByMetadataName(ns + ".ScopeAttribute");
 
+        /// <summary>The file whose bindings alone are read; null for every one's.</summary>
+        public string? File { get; init; }
+
         public List<ProjectStep> Steps { get; } = [];
 
         public List<StepHookFound> Hooks { get; } = [];
@@ -96,6 +109,32 @@ internal static class StepBindingReading
                 {
                     cancel.ThrowIfCancellationRequested();
                     if (type.TypeKind == TypeKind.Class && IsBinding(type))
+                    {
+                        await ReadTypeAsync(type, project).ConfigureAwait(false);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The bindings a file's documents write, from the classes they declare alone (nested ones too), never a walk of
+        /// the assembly: a method a class here inherits from another file's is passed over (<see cref="File"/>), and so is one
+        /// written here in a class no binding is, which only a class elsewhere deriving from it makes one.</summary>
+        public async Task ReadFileAsync(IReadOnlyList<Document> documents, string project)
+        {
+            HashSet<INamedTypeSymbol> read = new(SymbolEqualityComparer.Default);
+            foreach (Document document in documents)
+            {
+                if (await document.GetSyntaxTreeAsync(cancel).ConfigureAwait(false) is not { } tree || !compilation.ContainsSyntaxTree(tree))
+                {
+                    continue;
+                }
+                SemanticModel model = compilation.GetSemanticModel(tree);
+                SyntaxNode root = await tree.GetRootAsync(cancel).ConfigureAwait(false);
+                foreach (TypeDeclarationSyntax declared in root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
+                    .OfType<TypeDeclarationSyntax>())
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    if (model.GetDeclaredSymbol(declared, cancel) is { TypeKind: TypeKind.Class } type && read.Add(type) && IsBinding(type))
                     {
                         await ReadTypeAsync(type, project).ConfigureAwait(false);
                     }
@@ -158,7 +197,7 @@ internal static class StepBindingReading
         private async Task ReadMethodAsync(INamedTypeSymbol type, IMethodSymbol method, List<StepScopeFound> typeScopes, string? project)
         {
             IReadOnlyList<AttributeData> attributes = method.GetAttributes();
-            if (attributes.Count == 0)
+            if (attributes.Count == 0 || (File is not null && !method.DeclaringSyntaxReferences.Any(r => SamePath(r.SyntaxTree.FilePath, File))))
             {
                 return;
             }
