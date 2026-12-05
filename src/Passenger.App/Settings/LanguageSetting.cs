@@ -45,7 +45,7 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
         new State.StateDocument<AppSettings>(Path.Combine(State.StateStore.DefaultRoot, State.StateStore.SettingsFile)).KeptNow()?.DisplayLanguage is { } value
             ? InForce(value) : null;
 
-    /// <summary>A language's name in itself ("Deutsch", "Português (Brasil)", "English"), as its own words name it, or as its
+    /// <summary>A language's name in itself ("Deutsch", "Português", "English"), as its own words name it, or as its
     /// culture does where they name it none.</summary>
     public static Words NameOf(UiLanguage language)
     {

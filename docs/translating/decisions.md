@@ -6,7 +6,8 @@ it reaches, in the same change.
 1. **Portuguese (`pt`) is Brazilian Portuguese**: *arquivo*, *tela*, *usuário*, *você*, and Visual Studio's Brazilian
    Portuguese words and Title Case. CLDR's `pt` is Brazilian, Brazil has by far the most of the language's developers,
    and pt-PT reaches `pt` until a `pt-PT` translation is carried, which pt-PT would then reach first. Settings names it
-   *Português (Brasil)*, and the macOS bundle declares it as `pt`, which AppKit reads as Brazilian Portuguese.
+   *Português*, as Brazilians name their language (a `pt-PT` translation would be *Português (Portugal)*), and the macOS
+   bundle declares it as `pt`, which AppKit reads as Brazilian Portuguese.
 2. **Chinese is Simplified (`zh-Hans`)**, with mainland conventions: zh-CN and zh-SG reach it; Traditional Chinese
    (zh-TW, zh-HK) never does, and would be a `zh-Hant` of its own.
 3. **Spanish is neutral**, for every Spanish-speaking country: Microsoft's technical terms and everyday words every
