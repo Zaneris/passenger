@@ -55,10 +55,12 @@ public sealed partial class PassengerTools
             (double Min, double Max)? range = SettingRange(p.Key, p.Value);
             (IReadOnlyList<string> Choices, string? Note)? font = fonts.TryGetValue(p.Value.Name, out (IReadOnlyList<string>, string?) offered) ? offered : null;
             bool vimKeys = p.Value.Name == Declared.VimKeysToKeymap.Property;
-            IReadOnlyList<string>? choices = type.IsEnum ? Enum.GetNames(type) : vimKeys ? VimKeysSetting.Keys : font?.Choices;
+            bool language = p.Value.Name == nameof(AppSettings.DisplayLanguage);
+            IReadOnlyList<string>? choices = type.IsEnum ? Enum.GetNames(type) : vimKeys ? VimKeysSetting.Keys
+                : language ? [.. LanguageSetting.Values.OfType<string>()] : font?.Choices;
             return new SettingInfo(p.Key, JsonSerializer.SerializeToElement(values[p.Key]), SettingKind(p.Value), choices, range?.Min, range?.Max)
             {
-                Note = font?.Note ?? ThemeNote(p.Value.Name) ?? (vimKeys ? VimKeysNote() : null) ?? ThemesUntilSet(own[p.Key], values[p.Key]),
+                Note = font?.Note ?? ThemeNote(p.Value.Name) ?? (vimKeys ? VimKeysNote() : null) ?? (language ? LanguageNote : null) ?? ThemesUntilSet(own[p.Key], values[p.Key]),
                 EditorConfig = over.GetValueOrDefault(p.Key),
             };
         })]);
@@ -132,6 +134,9 @@ public sealed partial class PassengerTools
     private string VimKeysNote() =>
         "the keys the keymap takes from Vim mode, any of choices with a space between each, the rest Vim mode's: "
         + VimKeysSetting.Described(stroke => SettingsDialog.KeymapDoes(window.Actions, stroke));
+
+    /// <summary>How the language the window's words are in is given: a tag of its choices, as Settings lists them.</summary>
+    private const string LanguageNote = "null follows the system's languages; a language no installed font draws is refused, as Settings greys it";
 
     /// <summary>What says a value in force is the theme's, where the person's own is unset.</summary>
     private static string? ThemesUntilSet(JsonNode? own, JsonNode? inForce) =>

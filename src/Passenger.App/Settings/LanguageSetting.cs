@@ -93,7 +93,9 @@ public sealed class LanguageSetting(Func<AppSettings, string?> get, Func<AppSett
     public override AppSettings Clamp(AppSettings settings) => Values.Contains(get(settings)) ? settings : set(settings, null);
 
     public override string? Refused(AppSettings was, AppSettings now) =>
-        get(now) is { } value && value != get(was) && WhyNot(value) is { } why ? $"{Row!.Label.English} {value} ({SettingsDialog.PlaceOfPage(Row.Page)}): {why.English}" : null;
+        get(now) is not { } value || value == get(was) ? null
+        : !Values.Contains(value) ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) has no language {value}: its languages are {Plural.Listed([.. Values.OfType<string>()])}, null following the system's"
+        : WhyNot(value) is { } why ? $"{Row!.Label.English} {value} ({SettingsDialog.PlaceOfPage(Row.Page)}): {why.English}" : null;
 
     public override AppSettings Other(AppSettings settings) => set(settings, get(settings) is null ? English : null);
 }

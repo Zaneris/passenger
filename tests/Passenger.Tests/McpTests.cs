@@ -1848,9 +1848,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>settings names what an agent may give a choosing setting, and settings_set takes one and refuses as Settings
     /// does, nothing changed: the editor's and the window's fonts (saying how many installed families it left out), the
-    /// Ctrl keys Vim mode may give the keymap (saying what each does on either side), and a theme by its source and name,
-    /// one its source does not list refused naming those it lists, a code colour scheme kept before settings_set answers,
-    /// the carried Cubicle taken and one of the themes repository's fetched and kept.</summary>
+    /// Ctrl keys Vim mode may give the keymap (saying what each does on either side), the window's language by its tags, and
+    /// a theme by its source and name; a tag or theme it lists none of refused naming those it lists, a code colour scheme
+    /// kept before settings_set answers, the carried Cubicle taken and one of the themes repository's fetched and kept.</summary>
     private async Task Settings_names_each_choice_an_agent_may_give_and_settings_set_takes_one_refusing_what_settings_refuses()
     {
         string folder = TestFolders.Create("mcp-settings-");
@@ -1897,6 +1897,14 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             && (!given.TryGetProperty("note", out JsonElement note) || note.ValueKind == JsonValueKind.Null),
             $"settings_set giving the keymap Ctrl+O and Ctrl+V answered: {given.GetRawText()}");
         Assert.Equal("<C-o> <C-v>", (await ListedAsync("vimKeysToKeymap")).GetProperty("value").GetString());
+
+        JsonElement language = await ListedAsync("displayLanguage");
+        Assert.True(language.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual(LanguageSetting.Values.OfType<string>())
+            && language.GetProperty("note").GetString()!.Contains("null follows the system's languages", StringComparison.Ordinal),
+            $"settings listed the window's language, which Settings chooses from a list, as: {language.GetRawText()}");
+        CallToolResult noLanguage = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["displayLanguage"] = "xx" } });
+        Assert.True(noLanguage.IsError == true && Text(noLanguage).Contains($"Language (Settings | General) has no language xx: its languages are {Plural.Listed([.. LanguageSetting.Values.OfType<string>()])}", StringComparison.Ordinal),
+            $"settings_set of a language Passenger does not carry answered: {Text(noLanguage)}");
 
         foreach (string name in (string[])["Slat", "Cubicle"])
         {
