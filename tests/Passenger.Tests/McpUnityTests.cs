@@ -19,6 +19,7 @@ namespace Passenger.Tests;
 /// where a person's editors look, nor in the person's own state folder were the agent's named it, and the editor the person's
 /// to play until one links. Its Passenger is a process of its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
+[AboutMacOS]
 public sealed class McpUnityTests : McpRig
 {
     /// <summary>Each step in an instance of its own: the editor started on the agent's state linked and its scenes read, and

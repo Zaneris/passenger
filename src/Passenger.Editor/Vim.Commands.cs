@@ -152,13 +152,7 @@ public sealed partial class Vim
         }
         body.AddRange(keys.Skip(i).Take(op.Length));
         i += op.Length;
-        long second = 0;
-        while (i < keys.Count && keys[i].Length == 1 && char.IsAsciiDigit(keys[i][0]) && (keys[i][0] != '0' || second > 0))
-        {
-            second = Math.Min(second * 10 + (keys[i][0] - '0'), int.MaxValue);
-            i++;
-        }
-        count = Multiply(count, second);
+        count = Multiply(count, CountAt(keys, ref i));
         // v, V or CTRL-V after the operator forces its motion, the last one typed taking it, a count after them too.
         string? forced = null;
         while (i < keys.Count && keys[i] is "v" or "V" or VimKeys.CtrlV)
@@ -169,13 +163,7 @@ public sealed partial class Vim
         if (forced is not null)
         {
             body.Add(forced);
-            long third = 0;
-            while (i < keys.Count && keys[i].Length == 1 && char.IsAsciiDigit(keys[i][0]) && (keys[i][0] != '0' || third > 0))
-            {
-                third = Math.Min(third * 10 + (keys[i][0] - '0'), int.MaxValue);
-                i++;
-            }
-            count = Multiply(count, third);
+            count = Multiply(count, CountAt(keys, ref i));
         }
         if (i >= keys.Count)
         {
@@ -209,6 +197,19 @@ public sealed partial class Vim
     }
 
     private static long Multiply(long count, long current) => current == 0 ? count : count == 0 ? current : Math.Min(count * current, int.MaxValue);
+
+    /// <summary>The count typed from <paramref name="i"/> on, <paramref name="i"/> moved past it: 0 where none is (a 0 first
+    /// is a motion, never a count), at most int.MaxValue.</summary>
+    private static long CountAt(List<string> keys, ref int i)
+    {
+        long count = 0;
+        while (i < keys.Count && keys[i].Length == 1 && char.IsAsciiDigit(keys[i][0]) && (keys[i][0] != '0' || count > 0))
+        {
+            count = Math.Min(count * 10 + (keys[i][0] - '0'), int.MaxValue);
+            i++;
+        }
+        return count;
+    }
 
     /// <summary>The motion the keys from <paramref name="at"/> make, the key it takes after it and how many keys it used.</summary>
     private static (string? Name, string? Argument, int Used) Motion(List<string> keys, int at, out bool incomplete)

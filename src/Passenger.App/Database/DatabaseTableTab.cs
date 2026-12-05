@@ -505,6 +505,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
     }
 
+    /// <summary>The tab's view: its rows' grid, filter, toolbar and summary, each button made and named on lines of its own,
+    /// alike only in shape, each a different action's, so kept apart.</summary>
     public Control Make()
     {
         CellGrid cells = new() { Name = "DatabaseTabResults" };

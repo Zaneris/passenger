@@ -54,6 +54,8 @@ public partial class MainWindow
     /// the editor shown as it opened, as Paste pastes, and goes on the clipboard.</summary>
     public async Task<ChoicePopup> ShowPasteHistoryAsync()
     {
+        // The clipboard's read is the action's work until its popup shows, which an agent's ide_action hears.
+        using Working reading = actions!.Work.Unseen(AppActions.PasteFromHistory);
         CodeEditor editor = Editors.CodeEditor;
         if (await ClipboardText.ReadAsync(this) is { Length: > 0 } now && !copied.Any(c => c.Text == now))
         {

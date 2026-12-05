@@ -108,6 +108,14 @@ internal static class LibraryCode
         Writer(solution)?.TryGetWorkspace() is { } written && System.Uri.TryCreate(uri, UriKind.Absolute, out _)
         && (await written.CurrentSolution.GetTextDocumentsAsync(new DocumentUri(uri), cancel).ConfigureAwait(false)).FirstOrDefault() is Document document
             ? document : null;
+
+    /// <summary>A caret in a library's code the server wrote: the file, the symbol there and the file's tree; null where the
+    /// file is no such code or the place no symbol.</summary>
+    public static async Task<(Document Document, ISymbol Symbol, SyntaxTree Tree)?> CaretAsync(Solution solution, LibraryCaret caret, CancellationToken cancel) =>
+        await DocumentAsync(solution, caret.Uri, cancel).ConfigureAwait(false) is { } document
+        && await SymbolNames.AtAsync(document, caret.At, cancel).ConfigureAwait(false) is { } symbol
+        && await document.GetSyntaxTreeAsync(cancel).ConfigureAwait(false) is { } tree
+            ? (document, symbol, tree) : null;
 }
 
 /// <summary>The symbol at a caret in a library's code the server wrote, as the solution's project the code was written for
@@ -134,9 +142,7 @@ public sealed class LibraryDeclaredHere : IExtensionWorkspaceMessageHandler<Libr
 {
     public async Task<LibraryDeclared> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
-        if (await LibraryCode.DocumentAsync(context.Solution, message.Uri, cancellationToken).ConfigureAwait(false) is not { } document
-            || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
-            || await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is not { } tree)
+        if (await LibraryCode.CaretAsync(context.Solution, message, cancellationToken).ConfigureAwait(false) is not (_, { } symbol, { } tree))
         {
             return new LibraryDeclared([]);
         }
@@ -153,9 +159,7 @@ public sealed class LibraryUsages : IExtensionWorkspaceMessageHandler<LibraryCar
 {
     public async Task<LibraryDeclared> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
-        if (await LibraryCode.DocumentAsync(context.Solution, message.Uri, cancellationToken).ConfigureAwait(false) is not { } document
-            || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
-            || await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is not { } tree)
+        if (await LibraryCode.CaretAsync(context.Solution, message, cancellationToken).ConfigureAwait(false) is not ({ } document, { } symbol, { } tree))
         {
             return new LibraryDeclared([]);
         }

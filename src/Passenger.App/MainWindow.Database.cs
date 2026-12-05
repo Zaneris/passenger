@@ -17,6 +17,8 @@ public partial class MainWindow
     public DatabaseController Database => database!;
     public DatabaseExplorer DatabaseExplorer => databaseExplorer ?? (DatabaseExplorer)Dock[ToolWindowIds.Database].Content;
 
+    /// <summary>The Database window, its controller and its actions, each action registered on a line of its own: lines alike
+    /// only in shape, each a different action's, so kept apart.</summary>
     private void AddDatabase()
     {
         DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };

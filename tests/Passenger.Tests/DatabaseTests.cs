@@ -372,7 +372,7 @@ public sealed partial class DatabaseTests
                 }
                 Assert.Equal(["Products", "Orders", "Orders", "Products"], chosen);
                 // The zoom's keys and its bar are every zoomed view's, the zoom shown after its buttons.
-                Ui.Press(window, OperatingSystem.IsMacOS() ? "meta EQUALS" : "control EQUALS");
+                Ui.Press(window, Ui.Command("EQUALS"));
                 TextBlock zoomShown = window.EditorArea.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown" && t.IsEffectivelyVisible);
                 Assert.True(zoomShown.Text == Numbers.Percent(canvas.Zoom * 100, 0).Shown && canvas.Zoom > 1,
                     $"Zoomed in, the diagram is at {canvas.Zoom:P0} and its bar says '{zoomShown.Text}', where its zoom is shown as every zoomed view's is");

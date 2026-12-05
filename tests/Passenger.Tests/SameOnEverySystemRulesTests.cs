@@ -77,6 +77,13 @@ public sealed partial class SameOnEverySystemRulesTests
         ("Xunit.Assert::Skip", "skips"),
     ];
 
+    /// <summary>Passenger's words resources (DebuggerWords.resx's), by their types' full names: reading one is reading words,
+    /// the same on every system, whatever the namespace it stands in runs.</summary>
+    private static readonly HashSet<string> WordsResources = [.. typeof(SameOnEverySystemRulesTests).Assembly.GetReferencedAssemblies()
+        .Where(name => name.Name?.StartsWith("Passenger.", StringComparison.Ordinal) == true).Select(Assembly.Load)
+        .SelectMany(assembly => assembly.GetManifestResourceNames()).Where(resource => resource.EndsWith("Words.resources", StringComparison.Ordinal))
+        .Select(resource => resource[..^".resources".Length])];
+
     /// <summary>The tests' own helpers whose work differs by system, by type name or Type.Method, and why.</summary>
     private static readonly Dictionary<string, string> DifferingHelpers = new(StringComparer.Ordinal)
     {
@@ -183,8 +190,8 @@ public sealed partial class SameOnEverySystemRulesTests
                     yield return $"{type.Name} names {action ?? "the Terminal window"}, which starts what another system may run otherwise: {reached.Path}";
                 }
             }
-            else if (reached.Called is { } name && Differing.FirstOrDefault(entry => name.StartsWith(entry.Called, StringComparison.Ordinal)) is { Why: { } why }
-                && said.Add($"{name}:{why}"))
+            else if (reached.Called is { } name && !WordsResources.Contains(name.Split("::")[0])
+                && Differing.FirstOrDefault(entry => name.StartsWith(entry.Called, StringComparison.Ordinal)) is { Why: { } why } && said.Add($"{name}:{why}"))
             {
                 yield return $"{type.Name} {why}: {reached.Path} → {name}";
             }
