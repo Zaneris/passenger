@@ -83,6 +83,14 @@ public sealed class RecorderRingTests
             Assert.True(!ran.HeldAt(250, 1) && ran.Since == 300 && ran.HeldBefore(300) == 100,
                 $"A record at 250 was {(ran.HeldAt(250, 1) ? "held" : "the program's")}, {ran.HeldBefore(300)} held before 300 and the hold since {ran.Since}, where the program ran "
                 + "from the continue at 200 to the event heard at 300, its calls there its own, not the debugger's");
+            // The event it ran to heard on the runtime's callback thread before the continue was found unseen: the same.
+            ProgramHolds raced = new();
+            raced.Stopped(100, heard: true);
+            raced.Stopped(300, heard: true);
+            raced.Unseen(200, []);
+            Assert.True(!raced.HeldAt(250, 1) && raced.Since == 300 && raced.HeldBefore(300) == 100,
+                $"A record at 250 was {(raced.HeldAt(250, 1) ? "held" : "the program's")}, the hold since {raced.Since}, where the event heard at 300 beside the continue at 200 ended "
+                + "the hold there: Main's first call, made between them, taken for the debugger's own");
             // Another stop held it past the continue at 200, which let nothing go: a stop asked settles nothing, the continue at 400 ends it.
             ProgramHolds nested = new();
             nested.Stopped(100, heard: true);
