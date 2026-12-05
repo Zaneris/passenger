@@ -456,7 +456,7 @@ themes() {
         cp "$folder/Greenhouse.slnx" "$folder/$look.slnx"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the Explorer beside it.
         if ! PASSENGER_SETTINGS="$state" "$passenger" "$folder/$look.slnx" --theme "$theme" --look "$lower" \
-            --size 932x530 --scale 2 ${extra[@]+"${extra[@]}"} --file src/Greenhouse.Core/WateringPlan.cs \
+            --size 960x546 --scale 2 ${extra[@]+"${extra[@]}"} --file src/Greenhouse.Core/WateringPlan.cs \
             --caret 4:21 --screenshot "$work/png/themes/$lower-$theme.png"; then
             rm -f "$folder/$look.slnx"
             exit 1
@@ -487,7 +487,7 @@ first_start() {
         fresh_state "$state"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the theme's own layout round it.
         PASSENGER_SETTINGS="$state" "$passenger" "$folder/Greenhouse.slnx" --theme "$theme" --look "$look" \
-            --size 936x585 --scale 3 --file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 \
+            --size 960x600 --scale 3 --file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 \
             --screenshot "$work/png/first-start/$file-$theme.png"
         cwebp -quiet -lossless -z 9 "$work/png/first-start/$file-$theme.png" -o "$out/$file-$theme.webp"
         echo "site-shots: $out/$file-$theme.webp ($(($(wc -c < "$out/$file-$theme.webp") / 1024)) KB)"

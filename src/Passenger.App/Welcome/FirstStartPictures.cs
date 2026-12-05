@@ -7,7 +7,7 @@ public static class FirstStartPictures
 {
     /// <summary>The widest a tile draws a picture, in the window's units: as wide as the window it shows, so never larger than
     /// life.</summary>
-    public const double Widest = 936;
+    public const double Widest = 960;
 
     /// <summary>The narrowest a tile draws a picture before the page scrolls rather than draw it narrower.</summary>
     public const double Least = 160;
