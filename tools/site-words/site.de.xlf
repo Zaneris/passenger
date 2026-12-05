@@ -3832,9 +3832,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Oder die, die Sie wählen</target>
         <note>languages: h3 2</note>
       </trans-unit>
-      <trans-unit id="59d0d2e68481">
-        <source>Settings | General | Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einstellungen | Allgemein | Sprache listet jede Sprache in ihrem eigenen Namen und in Ihrem, und ein Wechsel erscheint sofort in jedem Fenster, ohne Neustart.</target>
+      <trans-unit id="8af44a2fdc55">
+        <source>Settings | General | Language lists each language by its own name, and a change shows at once in every window, with no restart.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Einstellungen | Allgemein | Sprache listet jede Sprache unter ihrem eigenen Namen, und ein Wechsel erscheint sofort in jedem Fenster, ohne Neustart.</target>
         <note>languages: p 5</note>
       </trans-unit>
       <trans-unit id="d955e95fde6c">

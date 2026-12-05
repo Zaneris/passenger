@@ -89,8 +89,8 @@
                         to English.</p>
                 </Card>
                 <Card title="Or the one you choose">
-                    <p>Settings | General | Language lists each language named in itself and in yours, and a
-                        change shows at once in every window, with no restart.</p>
+                    <p>Settings | General | Language lists each language by its own name, and a change shows at once
+                        in every window, with no restart.</p>
                 </Card>
                 <Card title="Words that read whole">
                     <p>Every list, tree, button and Settings page cuts a long word with "…" and shows it whole in a tip,
