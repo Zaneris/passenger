@@ -445,8 +445,9 @@ public sealed class NewSolutionTests : IDisposable
             ], added);
         }
 
+        // The solution folder's own rows, its projects: a first look opens each project to its contents below it.
         Assert.Equal(["src", "  Shop.Core", "  Shop.Data"],
-            window.ExplorerView.Tree.Rows.SkipWhile(r => r.Name != "src").TakeWhile((r, i) => i == 0 || r.Depth > 1).Select(r => new string(' ', (r.Depth - 1) * 2) + r.Name));
+            window.ExplorerView.Tree.Rows.SkipWhile(r => r.Name != "src").TakeWhile((r, i) => i == 0 || r.Depth > 1).Where(r => r.Depth <= 2).Select(r => new string(' ', (r.Depth - 1) * 2) + r.Name));
         Assert.Equal(NodeKind.Project, window.ExplorerView.Selected?.Kind);
         Assert.Equal("Shop.Data", window.ExplorerView.Selected?.Name);
         Assert.Contains("Shop.Data", window.WorkspaceModel!.Projects.Select(p => p.Name));
