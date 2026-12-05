@@ -16,9 +16,10 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>The project a folder made at a path is kept by: the one owning it but a file-based program's, the path under
-    /// its folder and in none of it never shown for having nothing in it (<see cref="ProjectFiles.LeftOut"/>); null for none.</summary>
+    /// its folder and in none of it never shown for having nothing in it (<see cref="ProjectFiles.LeftOut"/>), nor in its
+    /// Godot folder, whose every folder on disk its row shows; null for none.</summary>
     private ProjectModel? KeepingFolder(string path) =>
-        ProjectOf(path) is { IsProgram: false } project && Below(path, project.Folder) ? project : null;
+        ProjectOf(path) is { IsProgram: false } project && Below(path, project.Folder) && !(project.GodotFolder is { } game && PathNames.IsUnder(path, game)) ? project : null;
 
     /// <summary>Whether a path lies under a project's folder and in none of it never shown (<see cref="ProjectFiles.LeftOut"/>).</summary>
     private static bool Below(string path, string folder) =>

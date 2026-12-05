@@ -70,15 +70,22 @@ public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTest
     }
 
     /// <summary>The Solution view lists a Godot game's scenes and scripts under its project's row: one above its Godot folder
-    /// in that folder's row beside the C# it compiles there, one beside its project.godot and solution, as Godot's editor
-    /// makes them, at the project's top; Godot's own folder and the .uid kept beside a script left out, as the project's
-    /// file and the solution are.</summary>
+    /// in that folder's row beside the C# it compiles there, a folder made there too with nothing written to the project,
+    /// one beside its project.godot and solution, as Godot's editor makes them, at the project's top; Godot's own folder and
+    /// the .uid kept beside a script left out, as the project's file and the solution are.</summary>
     private void A_godot_games_scene_and_script_show_under_its_project_whether_it_stands_above_its_godot_folder_or_beside_its_project_godot()
     {
         MainWindow above = game.Open(null, languageServer: false);
         try
         {
             ListedUnder(above, "Spinner/game", game.PathOf("game"));
+            string project = File.ReadAllText(game.PathOf("Spinner.csproj"));
+            Assert.Null(Ui.Await(above.CreateFolderAsync(game.PathOf("game"), "levels"), "New Folder levels"));
+            string levels = PathNames.Canonical(game.PathOf(Path.Combine("game", "levels")));
+            Ui.WaitFor(() => above.ExplorerView.Tree.Rows.Any(r => r.Path is { } row && PathNames.Same(row, levels)),
+                () => $"the Solution view to list the new folder levels in game: it lists {string.Join(", ", above.ExplorerView.Tree.Rows.Select(r => r.Name))}");
+            Assert.True(project == File.ReadAllText(game.PathOf("Spinner.csproj")),
+                $"New Folder in the Godot folder wrote the game's project, which lists that folder's every folder as on disk:\n{File.ReadAllText(game.PathOf("Spinner.csproj"))}");
         }
         finally
         {
