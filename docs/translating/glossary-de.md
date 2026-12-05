@@ -33,6 +33,12 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
   Punjabi) for the English word written in the language's script, as the language's developers say it.
 - Names of products, programs, formats and code are never translated (README.md, "What stays as written"), and are not
   listed here.
+- **How each term is weighed:** Visual Studio's German where Visual Studio shows it every day (*Haltepunkt*,
+  *Projektmappe*, *Aufrufliste*, *Prozedurschritt*), and the English word where German developers write it and
+  Visual Studio's German writes it too or has none (*Build*, *Commit*, *Branch*, *Repository*, *Thread*, *Heap*), each
+  such row's note saying why. Another program's own German wins for its own things: Godot's editor and docs say *Node*,
+  *Szene*, *Skript*. The sources are Microsoft Learn's German pages, Visual Studio's German menus and windows as
+  Microsoft documents them, Godot's German editor and docs, and German .NET writing; one term is one word everywhere.
 - A term that is missing: choose it by the same sources and rules (Microsoft's terminology for Visual Studio first,
   then what the language's developers say), and add it under "Added while translating" at the end of this file, with
   the file and key where it first appears, in the change that first uses it, so every translation after uses it too.
@@ -46,7 +52,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| solution | Projektmappe |  | a .sln or .slnx and the projects it lists |
+| solution | Projektmappe |  | a .sln or .slnx and the projects it lists; Visual Studio's German, shown every day (Projektmappen-Explorer) |
 | Solution (the Explorer's view) | Projekte |  | the view switch naming the view of the solution's projects, beside Dateien: Projektmappe runs past its room |
 | project | Projekt |  | a .csproj or other project file |
 | solution folder | Projektmappenordner |  | a folder inside a solution |
@@ -55,22 +61,22 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | folder | Ordner |  |  |
 | path | Pfad |  | a file's place on disk |
 | item | Element |  | a file a project includes (New Item) |
-| reference | Verweis |  | a project's, package's or assembly's |
+| reference | Verweis |  | a project's, package's or assembly's; Visual Studio's German, shown every day (Verweis hinzufügen) |
 | target framework | Zielframework |  | net10.0 and the like |
 | template | Vorlage |  | a project or item template |
-| workload | Workload |  | a .NET workload (Android, iOS) |
+| workload | Workload |  | a .NET workload (Android, iOS); Visual Studio Installer's word, and German developers' |
 | SDK | SDK | keep | the .NET SDK |
-| runtime | Runtime |  | the .NET runtime |
+| runtime | Runtime |  | the .NET runtime; as Microsoft Learn's German and German developers write it |
 
 ### Build and run
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| build | Build (n.), erstellen (v.) |  | noun; and the verb (Build Solution) |
+| build | Build (n.), erstellen (v.) |  | noun; and the verb (Build Solution); the noun as Visual Studio's German Output says it (Build: 1 erfolgreich), the verb as its Build menu |
 | rebuild | neu erstellen |  | Rebuild Solution |
 | clean | bereinigen |  | Clean Solution |
 | run | ausführen; Ausführen (window) |  | the verb; the Run window takes the noun |
-| run configuration | Ausführungskonfiguration |  | what Run and Debug start |
+| run configuration | Ausführungskonfiguration |  | what Run and Debug start; Passenger's own; ausführen as Visual Studio's Ohne Debuggen ausführen |
 | launch profile | Startprofil |  | launchSettings.json's profiles |
 | startup project | Startprojekt |  |  |
 | build configuration | Buildkonfiguration |  | Debug or Release, and the platform |
@@ -93,37 +99,37 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
 | debug | debuggen; Debuggen (window) |  | the verb; the Debug window |
-| debugger | Debugger |  |  |
-| breakpoint | Haltepunkt |  |  |
+| debugger | Debugger |  | as Visual Studio and German developers write it |
+| breakpoint | Haltepunkt |  | Visual Studio's German, shown every day; never Breakpoint |
 | method breakpoint | Methodenhaltepunkt |  |  |
 | data breakpoint | Datenhaltepunkt |  | breaks when a value changes |
 | condition | Bedingung |  | a breakpoint's |
-| tracepoint | Ablaufverfolgungspunkt |  | a breakpoint that logs a message |
+| tracepoint | Ablaufverfolgungspunkt |  | a breakpoint that logs a message; Visual Studio's German, shown every day (Ablaufverfolgungspunkt einfügen) |
 | exception | Ausnahme |  |  |
 | exception settings | Ausnahmeeinstellungen |  |  |
-| watch | Überwachung |  | an expression watched while paused |
+| watch | Überwachung |  | an expression watched while paused; Visual Studio's German, shown every day (the Überwachen windows) |
 | evaluate expression | Ausdruck auswerten |  |  |
 | expression | Ausdruck |  |  |
 | value | Wert |  |  |
 | variable | Variable |  |  |
 | local variable | lokale Variable |  | also the Locals |
-| call stack | Aufrufliste |  | the Frames |
-| frame (stack) | Frame |  | a stack frame |
-| thread | Thread |  |  |
-| step over | Prozedurschritt |  |  |
-| step into | Einzelschritt |  |  |
-| step out | Ausführen bis Rücksprung |  |  |
+| call stack | Aufrufliste |  | the Frames; Visual Studio's German, shown every day (the Aufrufliste window) |
+| frame (stack) | Frame |  | a stack frame; as German developers write it (Stackframe) |
+| thread | Thread |  | as Visual Studio's Threads window and German developers write it |
+| step over | Prozedurschritt |  | Visual Studio's German, shown every day |
+| step into | Einzelschritt |  | Visual Studio's German, shown every day |
+| step out | Ausführen bis Rücksprung |  | Visual Studio's German, shown every day |
 | smart step into | Intelligenter Einzelschritt |  | chooses which call to step into |
 | run to cursor | Ausführen bis Cursor |  |  |
 | set next statement | Nächste Anweisung festlegen |  |  |
-| Just My Code | Nur eigenen Code |  |  |
+| Just My Code | Nur eigenen Code |  | Visual Studio's German, shown every day (Debuggen | Optionen) |
 | attach to process | An Prozess anhängen |  |  |
 | detach | trennen |  |  |
 | pause | anhalten |  | Pause Program |
 | resume | fortsetzen |  | Resume Program |
 | stop | beenden |  |  |
 | restart | neu starten |  |  |
-| Hot Reload | Hot Reload | keep | applies code changes to a running app |
+| Hot Reload | Hot Reload | keep | applies code changes to a running app; decision 8: Microsoft keeps it English in German |
 | Step Back | Schritt zurück |  | goes back to a recorded moment |
 | Step Forward | Schritt vor |  |  |
 | Record Calls | Aufrufe aufzeichnen |  | turns step back debugging's recording on |
@@ -132,7 +138,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | Compiled Code | Kompilierter Code |  | tool window: IL and decompiled C# |
 | module | Modul |  | a loaded assembly (Modules) |
 | symbol | Symbol |  | a code symbol; debug symbols |
-| Live Visual Tree | Visuelle Livestruktur |  | tool window: a running app's elements |
+| Live Visual Tree | Visuelle Livestruktur |  | tool window: a running app's elements; Visual Studio's German, shown every day |
 | Select Element | Element auswählen |  | picks an element in the running app |
 | inspector | Inspektor |  | Passenger's part inside a running app |
 
@@ -141,7 +147,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
 | code | Code |  |  |
-| refactor | Refactoring (n.), umgestalten (v.) |  | Refactor This… |
+| refactor | Refactoring |  | Refactor This…; the English word Duden lists and German developers write, as Visual Studio's own Schnellaktionen und Refactorings; never umgestalten |
 | rename | umbenennen |  |  |
 | extract method | Methode extrahieren |  |  |
 | inline | inline einfügen |  |  |
@@ -162,13 +168,13 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | declaration | Deklaration |  |  |
 | definition | Definition |  |  |
 | implementation | Implementierung |  |  |
-| namespace | Namespace |  |  |
+| namespace | Namespace |  | as Microsoft Learn's German and German developers write it |
 | type | Typ |  | a code type (class, struct) |
 | class | Klasse |  |  |
-| interface | Schnittstelle |  |  |
-| struct | Struct | keep |  |
+| interface | Schnittstelle |  | Visual Studio's German, shown every day (Schnittstelle extrahieren) |
+| struct | Struct | keep | as German C# developers write it; Microsoft Learn's Strukturtyp is the docs' |
 | enum | Enumeration |  |  |
-| member | Member |  |  |
+| member | Member |  | as Microsoft Learn's German writes it |
 | method | Methode |  |  |
 | function | Funktion |  |  |
 | property | Eigenschaft |  |  |
@@ -181,7 +187,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | statement | Anweisung |  |  |
 | generated code | generierter Code |  |  |
 | source generator | Quellgenerator |  |  |
-| analyzer | Analysetool |  |  |
+| analyzer | Analysetool |  | Visual Studio's German, shown every day (the Analysetools node of a project) |
 | language server | Sprachserver |  |  |
 | error | Fehler |  |  |
 | warning | Warnung |  |  |
@@ -194,10 +200,10 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| editor | Editor |  |  |
-| tab | Registerkarte |  | an editor's tab |
+| editor | Editor |  | as German developers write it |
+| tab | Registerkarte |  | an editor's tab; Visual Studio's, VS Code's and Windows Terminal's German word; browsers' Tab stays theirs |
 | split | teilen; Teilung aufheben |  | Split Right, Unsplit |
-| caret | Cursor |  | the text cursor |
+| caret | Cursor |  | the text cursor; as German developers say it; Einfügemarke is a word of Visual Studio's options alone |
 | selection | Auswahl |  |  |
 | line | Zeile |  | a line of text |
 | column | Spalte |  | a column of text or of a table |
@@ -207,7 +213,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | soft wrap | automatischer Zeilenumbruch |  |  |
 | collapse, expand | einklappen, ausklappen |  | folding |
 | bookmark | Lesezeichen |  |  |
-| gutter | Indikatorrand |  | the editor's margin of marks |
+| gutter | Indikatorrand |  | the editor's margin of marks; Visual Studio's German, shown every day |
 | encoding | Codierung |  | a file's |
 | undo, redo | rückgängig machen, wiederholen |  |  |
 | copy, paste, cut | kopieren, einfügen, ausschneiden |  |  |
@@ -227,7 +233,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | navigate | Navigieren |  | the menu |
 | preview | Vorschau |  | XAML, Markdown, HTML preview |
 | designer | Designer |  | View Designer |
-| Toolbox | Toolbox |  | tool window |
+| Toolbox | Toolbox |  | tool window; Visual Studio's German, shown every day |
 | control | Steuerelement |  | a UI control |
 | element | Element |  | a XAML or UI element |
 | binding | Bindung |  | a data binding |
@@ -241,7 +247,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | Explorer | Explorer |  | tool window: the folder's and solution's files |
 | Structure | Struktur |  | tool window: the file's outline |
 | stripe | Leiste |  | the bars of tool window buttons down the window's sides |
-| layout | Layout |  |  |
+| layout | Layout |  | as German developers and Windows' German write it |
 | dock, float, pin | andocken, abdocken, anheften |  |  |
 | toolbar | Symbolleiste |  |  |
 | status bar | Statusleiste |  |  |
@@ -289,9 +295,9 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | trusted folder | vertrauenswürdiger Ordner |  |  |
 | trust | vertrauen |  | Trust Folder |
 | untrusted | nicht vertrauenswürdig |  |  |
-| agent | Agent |  | a coding agent connected over MCP |
+| agent | Agent |  | a coding agent connected over MCP; as German developers write it (Coding-Agent) |
 | MCP server | MCP-Server |  |  |
-| tool | Tool |  | an agent's MCP tool |
+| tool | Tool |  | an agent's MCP tool; as German developers write it |
 | allow, deny | zulassen, verweigern |  | an agent's question |
 | Local History | Lokaler Verlauf |  |  |
 | change set | Änderungssatz |  | an entry of Local History |
@@ -301,26 +307,26 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| repository | Repository |  |  |
-| commit | Commit (n.), committen (v.) |  | noun and verb |
+| repository | Repository |  | Visual Studio's German Git word, and German developers' |
+| commit | Commit (n.), committen (v.) |  | noun and verb; Visual Studio's German Git word (Committen), and German developers' |
 | amend | Commit ändern |  | change the last commit |
-| push | pushen (Push) |  |  |
-| pull | pullen (Pull) |  |  |
+| push | pushen (Push) |  | Visual Studio's German Git word (Pushen) |
+| pull | pullen (Pull) |  | Visual Studio's German Git word (Pullen) |
 | fetch | abrufen (Fetch) |  |  |
-| branch | Branch |  |  |
+| branch | Branch |  | Visual Studio's German Git word, and German developers' |
 | tag | Tag |  | a Git tag |
-| remote | Remote |  |  |
+| remote | Remote |  | as German developers and Visual Studio's German write it |
 | merge | zusammenführen (Merge) |  |  |
-| rebase | Rebase |  |  |
-| cherry-pick | Cherry-Pick |  |  |
-| stash, unstash | Stash, Stash anwenden |  |  |
-| stage, unstage | stagen, Stagen aufheben |  | Git's index |
+| rebase | Rebase |  | Visual Studio's German Git word |
+| cherry-pick | Cherry-Pick |  | Visual Studio's German Git word |
+| stash, unstash | Stash, Stash anwenden |  | Visual Studio's German Git word |
+| stage, unstage | stagen, Stagen aufheben |  | Git's index; German developers' word (decision 9): Visual Studio's bereitstellen is this glossary's deploy |
 | conflict | Konflikt |  |  |
 | resolve | auflösen |  |  |
 | Accept Yours, Accept Theirs | Aktuelle übernehmen, Eingehende übernehmen |  | a conflict's sides: the branch checked out, the one coming in |
 | working tree | Arbeitsverzeichnis |  | the files checked out |
 | worktree | Worktree | keep | git worktree |
-| diff | Diff |  | Show Diff |
+| diff | Diff |  | Show Diff; as German developers write it |
 | compare | vergleichen |  | Compare Files, Compare with Branch |
 | revision | Revision |  |  |
 | history | Verlauf |  | Show History, the log |
@@ -338,7 +344,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
 | package | Paket |  | a NuGet package |
-| feed | Feed |  | a NuGet feed |
+| feed | Feed |  | a NuGet feed; as Visual Studio's NuGet windows and German developers write it |
 | version | Version |  |  |
 | vulnerability | Sicherheitsrisiko |  |  |
 | deprecated | veraltet |  |  |
@@ -361,31 +367,31 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| container | Container |  |  |
-| image | Image |  | a container image |
+| container | Container |  | as German developers write it |
+| image | Image |  | a container image; as German developers write it; Abbild is nobody's |
 | service | Dienst |  | a Compose or .NET service |
 | replica | Replikat |  |  |
 | resource | Ressource |  | an Aspire resource |
 | orchestration | Orchestrierung |  | Add Aspire Orchestration |
-| dashboard | Dashboard |  |  |
-| logs, traces, metrics | Protokolle, Traces, Metriken |  |  |
+| dashboard | Dashboard |  | as German developers write it |
+| logs, traces, metrics | Protokolle, Traces, Metriken |  | Traces as German developers write OpenTelemetry's; Protokoll as Microsoft's German says log |
 | structured logs | strukturierte Protokolle |  |  |
 | telemetry | Telemetrie |  |  |
 | endpoint | Endpunkt |  |  |
-| request, response | Anforderung, Antwort |  |  |
-| port | Port |  |  |
-| volume | Volume |  | a container volume |
+| request, response | Anforderung, Antwort |  | Microsoft Learn's ASP.NET Core German; developers' Request competes with MDN's Anfrage, so no one word all of them write |
+| port | Port |  | as German developers write it |
+| volume | Volume |  | a container volume; as Docker's users write it |
 
 ### Profiling
 
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
-| Performance Profiler | Leistungs-Profiler |  | tool window |
+| Performance Profiler | Leistungs-Profiler |  | tool window; Visual Studio's German (Debuggen | Leistungs-Profiler) |
 | profile | Profil erstellen |  | the verb: run under the profiler |
-| snapshot | Momentaufnahme |  |  |
+| snapshot | Momentaufnahme |  | Visual Studio's Diagnosetools (Momentaufnahme erstellen) |
 | memory snapshot | Speichermomentaufnahme |  | Get Memory Snapshot |
-| heap | Heap |  |  |
-| allocation | Zuordnung |  |  |
+| heap | Heap |  | as Visual Studio's German and German developers write it |
+| allocation | Zuordnung |  | Visual Studio's German (.NET-Objektzuordnung) |
 | recording | Aufzeichnung |  |  |
 
 ### Databases
@@ -406,9 +412,9 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | English | Deutsch | Keep | Note |
 |---|---|---|---|
 | game | Spiel |  | a Godot game |
-| scene, node, script | Szene, Knoten, Skript |  | as Godot's editor names them |
-| signal | Signal |  |  |
-| shader | Shader |  |  |
+| scene, node, script | Szene, Node, Skript |  | as Godot's German editor and docs name them (Nodes und Szenen, Node-Pfad); a dependency map's node stays Knoten |
+| signal | Signal |  | as Godot's German editor writes it (Signale) |
+| shader | Shader |  | as Godot's German editor writes it |
 | addon | Add-on |  | Passenger's Godot addon |
 | export, export template | Export, Exportvorlage |  |  |
 | game loop | Spielschleife |  | Pause Game Loop |
@@ -497,7 +503,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | Maintainability Index; cyclomatic complexity; class coupling | Wartbarkeitsindex; zyklomatische Komplexität; Klassenkopplung |  | CodeMetricsWords |
 | Settings pages: Typing / Analysis and Hints / Code Folding / Saving / Code Style | Eingabe / Analyse und Hinweise / Codegliederung / Speichern / Codestil |  | SettingsWords, *Page |
 | Settings pages: Accessibility / General / Trusted Folders / Diagnostics / Version Control | Barrierefreiheit / Allgemein / Vertrauenswürdige Ordner / Diagnose / Versionskontrolle |  | SettingsWords, *Page |
-| Settings pages: Build, Run and Debug / Languages and Frameworks / Agents | Erstellen, Ausführen, Debuggen / Sprachen und Frameworks / Agenten |  | SettingsWords, *Page |
+| Settings pages: Build, Run and Debug / Languages and Frameworks / Agents | Build, Ausführen, Debuggen / Sprachen und Frameworks / Agenten |  | SettingsWords, *Page |
 | live template; postfix completion | Live-Vorlage; Postfix-Vervollständigung |  | SettingsWords, LiveTemplatesPage |
 | signposts; cognitive complexity | Wegweiser; kognitive Komplexität |  | SettingsWords, SignpostsLabel |
 | sound cue | Audiohinweis |  | SettingsWords, SoundCuesLabel |
