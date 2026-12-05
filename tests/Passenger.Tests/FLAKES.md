@@ -30,6 +30,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-05
 
+- `AspireCodeHelpTests`' `An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably`,
+  step 12, CI 47510526569 (Windows report shard 1), at 7270928a7: "Waited 225 s for mode's mark to come back once Undo
+  took its value away: key". **A race in the IDE**: Undo took the AppHost's Aspire secrets and their folder away, and the
+  watch of that file outside the folder (WatchedFile) kept the watcher that ended with the folder as its watch once the
+  look the end asked for found the folder there again (the system's words told late, after the CLI's write made it again,
+  or a look that read the disk before the folder went arming over a later one's), so Undo's later write was never heard;
+  a watcher's end now arms another at that look and the disk is read under the arm's lock and again once armed (b69130808).
 - `SolutionFoldersTests`' `Solution_folders_and_projects_change_only_their_own_lines_of_the_solution`, step 7, CI
   47502790388 (Linux and Windows report shard 1), at b21518127: "Collections differ at index 3 … Expected: "    notes.md"
   Actual: "      Dependencies"". **The test**: since a project put in a solution opens as a first look at the solution
