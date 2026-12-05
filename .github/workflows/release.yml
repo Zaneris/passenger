@@ -228,12 +228,13 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
       # The recorder a recorded program loads (src/Passenger.Recorder, Rust), which the publish builds with cargo for the
-      # package's processor: the runner's rustup takes that target's standard library, and Linux on Arm a linker for it.
+      # package's processor: the runner's rustup takes that target's standard library, and Linux on Arm a linker for it
+      # with Arm's C library to link against, which the linker only recommends.
       - name: Rust for the recorder
         run: |
           if [ "$RID" = linux-arm64 ]; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+            sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
             echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
           fi
           tools/recorder-rust.sh "$RID"
