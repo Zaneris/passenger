@@ -1019,7 +1019,7 @@ public sealed class ContainersTests
         {
             DotnetProcess program = new(7, "Spins", "dotnet /app/Spins.dll", "root", true) { Container = name };
             Ui.Launched(window, window.AttachProfilerAsync(program), "the profiler to attach to the stand-in tools' program");
-            foreach (string said in (string[])[$"more than the {Numbers.Said(1L << 30)} the IDE reads of one", "does not hold together", "does not hold together"])
+            foreach (string said in (string[])[$"more than the {Sizes.Words(1L << 30).English} the IDE reads of one", "does not hold together", "does not hold together"])
             {
                 Assert.Null(Ui.Await(window.MemorySnapshotAsync(), "the memory snapshot's answer"));
                 Assert.StartsWith("No memory snapshot: ", window.Status, StringComparison.Ordinal);
@@ -1045,13 +1045,14 @@ public sealed class ContainersTests
         {
             byte[] frame = new byte[10 + body.Length];
             frame[0] = kind;
-            frame[1] = 1;
+            // The heap wire's version this Passenger reads (HeapWire.Version).
+            frame[1] = 3;
             System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(frame.AsSpan(2), length);
             body.CopyTo(frame, 10);
             return frame;
         }
 
-        // The heap wire's version 1, deflated: a snapshot of one object of one type kept by one static.
+        // The heap wire's version 3, deflated: a snapshot of one object of one type kept by one static.
         static byte[] Snapshot(int objectType, int types = 1)
         {
             using MemoryStream body = new();
@@ -1061,7 +1062,9 @@ public sealed class ContainersTests
                 w.Write(1);
                 w.Write(DateTime.UtcNow.ToBinary());
                 w.Write(0L);
-                w.Write("dumped");
+                w.Write(0L);
+                w.Write(false);
+                w.Write(0L);
                 w.Write(8);
                 w.Write(0L);
                 w.Write(0L);
@@ -1074,6 +1077,7 @@ public sealed class ContainersTests
                 w.Write7BitEncodedInt(1);
                 w.Write((byte)0);
                 w.Write("Program.Kept");
+                w.Write7BitEncodedInt(0);
                 w.Write7BitEncodedInt(1);
                 w.Write7BitEncodedInt64(4096);
                 foreach ((int value, bool wide) in (ReadOnlySpan<(int, bool)>)[(objectType, false), (24, true), (1, false), (0, false)])
