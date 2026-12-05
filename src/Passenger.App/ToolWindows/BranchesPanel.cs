@@ -217,6 +217,10 @@ public sealed class BranchesPanel : DockPanel
 
     public event EventHandler<BranchInfo>? NewBranchRequested;
 
+    /// <summary>A branch to merge into the one checked out, which the window asks of where changes not yet committed are in
+    /// its way.</summary>
+    public event EventHandler<BranchInfo>? MergeRequested;
+
     public event EventHandler<BranchInfo>? RenameRequested;
 
     /// <summary>Push… of a local branch, which the window asks of in its Push dialog.</summary>
@@ -308,7 +312,7 @@ public sealed class BranchesPanel : DockPanel
         }
         if (!isCurrent)
         {
-            Add(current is null ? ToolWindowWords.MergeIntoCurrent : ToolWindowWords.MergeInto(branch: it, current: current), () => IdeErrors.Observe(vcs.MergeAsync(branch)));
+            Add(current is null ? ToolWindowWords.MergeIntoCurrent : ToolWindowWords.MergeInto(branch: it, current: current), () => MergeRequested?.Invoke(this, branch));
         }
         Separate();
         if (branch.Kind == RefKind.Local)

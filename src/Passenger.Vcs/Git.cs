@@ -652,8 +652,8 @@ public sealed partial class Git
 
     /// <summary>Whether git would refuse to move the working tree from HEAD to <paramref name="target"/> with its uncommitted
     /// changes, as a checkout does where the target changes a file they change too (or has one where a new file stands): git's
-    /// own trial of the move, in a copy of the index whose files' stats are read again first, so the real index stays as it
-    /// stands. Null where git would carry them along, or HEAD or the target names no commit.</summary>
+    /// own trial of the move (<see cref="TriedAsync"/>). Null where git would carry them along, or HEAD or the target names no
+    /// commit.</summary>
     public async Task<ChangesInTheWay?> InTheWayAsync(string target)
     {
         // What git answers is what the window shows next (a question's choice greyed): a screenshot waits for it.
@@ -662,6 +662,51 @@ public sealed partial class Git
         {
             return null;
         }
+        return await TriedAsync(head, head, to);
+    }
+
+    /// <summary>Whether git would refuse to merge a change into HEAD with the uncommitted changes: a cherry-pick's of
+    /// <paramref name="revision"/> (from its parent to it), a revert's (back), or a merge's of it (from where the two went
+    /// apart; a fast-forward's moves the tree as a checkout does). Git merges into no staged change, so each is in the way,
+    /// as is a changed or new file where the change writes. Null where git would carry them along, or a revision names no
+    /// commit.</summary>
+    public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision)
+    {
+        // What git answers is what the window shows next (a question asked or a refusal): a screenshot waits for it.
+        using GitHold held = new();
+        if (await CommitOfAsync("HEAD") is not { } head || await CommitOfAsync(revision) is not { } commit)
+        {
+            return null;
+        }
+        (string? from, string to) = operation switch
+        {
+            MergeOperation.CherryPick => (await ParentOrEmptyAsync(commit), commit),
+            MergeOperation.Revert => (commit, await ParentOrEmptyAsync(commit) ?? commit),
+            MergeOperation.Merge => (await MergeBaseAsync(head, commit), commit),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Only a cherry-pick, a revert or a merge merges a change into HEAD"),
+        };
+        return from is null || from == to ? null
+            : operation is MergeOperation.Merge && from == head ? await TriedAsync(head, head, to)
+            : await TriedAsync(head, from, to);
+    }
+
+    /// <summary>A commit's first parent, or the empty tree where it is a first commit; null where git could not say.</summary>
+    private async Task<string?> ParentOrEmptyAsync(string commit) =>
+        await CommitOfAsync($"{commit}^") is { } parent ? parent
+        : (await RunAsync(Root, ["hash-object", "-t", "tree", "--stdin"], input: string.Empty)) is { Succeeded: true } empty ? empty.Output.Trim() : null;
+
+    /// <summary>Where two commits went apart, as a merge of them starts from; null where they share no history.</summary>
+    private async Task<string?> MergeBaseAsync(string one, string other) =>
+        await RunAsync(Root, ["merge-base", "--end-of-options", one, other], answers: [1]) is { Succeeded: true } found && found.Output.Trim() is { Length: > 0 } hash ? hash : null;
+
+    /// <summary>Git's own trial of a change to the working tree with its uncommitted changes, in a copy of the index whose
+    /// files' stats are read again first, so the real index stays as it stands: a move from <paramref name="head"/> to
+    /// <paramref name="to"/> where <paramref name="from"/> is the head (a checkout), else the change from
+    /// <paramref name="from"/> to <paramref name="to"/> merged into the head, which takes no staged change. Null where git
+    /// would carry them along.</summary>
+    private async Task<ChangesInTheWay?> TriedAsync(string head, string from, string to)
+    {
+        bool merged = from != head;
         GitResult named = await RunAsync(Root, ["rev-parse", "--git-path", "index"]);
         byte[] index;
         try
@@ -675,19 +720,23 @@ public sealed partial class Git
         using CommitFile trial = CommitFile.Index(GitDir, "trial", index);
         Dictionary<string, string> environment = new() { [GitVariables.IndexFile] = trial.Path };
         await RunAsync(Root, ["update-index", "-q", "--refresh"], environment: environment, answers: [1]);
-        GitResult tried = await RunAsync(Root, ["read-tree", "-m", "-u", "-n", "--exclude-per-directory=.gitignore", head, to], environment: environment, answers: [128]);
+        GitResult tried = await RunAsync(Root, ["read-tree", "-m", "-u", "-n", "--exclude-per-directory=.gitignore", .. merged ? [from, head, to] : new[] { head, to }],
+            environment: environment, answers: [128]);
         if (tried.Succeeded)
         {
             return null;
         }
-        // The trial names only the first file git met: those in the way are the changed or new where the two commits differ.
+        // The trial names only the first file git met: those in the way are the changed or new it writes, a merge's staged.
         GitResult changed = await RunAsync(Root, ["diff-index", "--name-only", "-z", "--no-renames", head, "--"], environment: environment);
         GitResult untracked = await RunAsync(Root, ["ls-files", "-z", "--others", "--exclude-standard"]);
-        HashSet<string> differing = new(await DifferingAsync(head, to) ?? [], StringComparer.Ordinal);
+        GitResult? staged = merged ? await RunAsync(Root, ["diff-index", "--cached", "--name-only", "-z", "--no-renames", head, "--"], environment: environment) : null;
+        HashSet<string> differing = new(await DifferingAsync(from, to) ?? [], StringComparer.Ordinal);
         DiskNames names = new(Root);
         string[] files = [.. ((string[])[.. changed.Succeeded ? changed.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [],
             .. untracked.Succeeded ? untracked.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries) : []])
-            .Where(differing.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(names.Full)];
+            .Where(differing.Contains)
+            .Concat(staged is { Succeeded: true } ? staged.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [])
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(names.Full)];
         return new ChangesInTheWay(files, OneLine(tried.Message));
     }
 

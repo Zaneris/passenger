@@ -2697,6 +2697,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">Git ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਲਿਆ ਸਕਦਾ: {to} ਵੀ {files} ਬਦਲਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਉੱਤੇ ਇਸ ਨੂੰ ਚੈੱਕ ਆਊਟ ਕਰਨ ਨਾਲ ਲਿਖਿਆ ਜਾਵੇਗਾ</target>
         <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
+      <trans-unit id="UncommittedInTheWay">
+        <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ {what} ਵਿੱਚ ਰੁਕਾਵਟ ਹਨ: ਪਹਿਲਾਂ ਇਨ੍ਹਾਂ ਨੂੰ ਕਮਿਟ ਕਰੋ, ਸਟੈਸ਼ ਕਰੋ ਜਾਂ ਛੱਡੋ</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UncommittedInTheWaySaying">
+        <source>Your uncommitted changes are in the way of {what}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀਆਂ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ {what} ਵਿੱਚ ਰੁਕਾਵਟ ਹਨ: {said}</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made, in git's own words where it named no file. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
       <trans-unit id="TwoFilesAndMore">
         <source>{first}, {second} and {more, plural, one {# more file} other {# more files}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}, {second} ਅਤੇ {more, plural, one {# ਹੋਰ ਫ਼ਾਈਲ} other {# ਹੋਰ ਫ਼ਾਈਲਾਂ}}</target>

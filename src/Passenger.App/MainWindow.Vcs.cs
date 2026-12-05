@@ -175,6 +175,8 @@ public partial class MainWindow
         view.NewTagRequested += (_, commit) => IdeErrors.Observe(ShowNewTagAsync(commit.Hash));
         view.ResetRequested += (_, reset) => IdeErrors.Observe(ResetToAsync(reset));
         view.InteractiveRebaseRequested += (_, commit) => IdeErrors.Observe(InteractiveRebaseAsync(commit));
+        view.CherryPickRequested += (_, commit) => IdeErrors.Observe(CherryPickAsync(commit));
+        view.RevertRequested += (_, commit) => IdeErrors.Observe(RevertCommitAsync(commit));
         FollowBranches(view.Log.Branches!);
         return view;
     }

@@ -2161,6 +2161,14 @@ The databases its files name</value>
     <value>Git cannot bring them: {to} changes {files} too, which checking it out would write over</value>
     <comment>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</comment>
   </data>
+  <data name="UncommittedInTheWay" xml:space="preserve">
+    <value>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</value>
+    <comment>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</comment>
+  </data>
+  <data name="UncommittedInTheWaySaying" xml:space="preserve">
+    <value>Your uncommitted changes are in the way of {what}: {said}</value>
+    <comment>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made, in git's own words where it named no file. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</comment>
+  </data>
   <data name="TwoFilesAndMore" xml:space="preserve">
     <value>{first}, {second} and {more, plural, one {# more file} other {# more files}}</value>
     <comment>A list of files cut short after two.</comment>

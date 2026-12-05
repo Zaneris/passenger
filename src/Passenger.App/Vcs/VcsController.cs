@@ -1649,6 +1649,12 @@ public sealed class VcsController : IDisposable
     /// (<see cref="Git.InTheWayAsync"/>); null where it would carry them along, or there is no working tree.</summary>
     public async Task<ChangesInTheWay?> InTheWayAsync(string target) => git is { } repository ? await repository.InTheWayAsync(target) : null;
 
+    /// <summary>The uncommitted changes git would have to write over to merge a change into the head: a cherry-pick's or a
+    /// revert's of a commit, a merge's of a branch (<see cref="Git.InTheWayOfAsync"/>); null where it would carry them along,
+    /// or there is no working tree.</summary>
+    public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision) =>
+        git is { } repository ? await repository.InTheWayOfAsync(operation, revision) : null;
+
     /// <summary>The uncommitted changes as they stand once what is open is saved and the status read again, which a checkout
     /// would take along; none, and why, where the saves were refused.</summary>
     public async Task<(IReadOnlyList<FileChange> Changes, Words? Unsaved)> ChangesSavedAsync()
@@ -1680,6 +1686,33 @@ public sealed class VcsController : IDisposable
         }
         VcsOutcome back = await UnstashAsync(stash, pop: true);
         return (Report(false, back.Succeeded ? VcsWords.UnstashedAgain(switched.Said) : VcsWords.NotUnstashedAgain(switched.Said, back.Said)), null);
+    }
+
+    /// <summary>A change merged into the head (<paramref name="change"/>: a cherry-pick, a revert, a merge, said as
+    /// <paramref name="what"/>) with the uncommitted changes stashed first, new files too: unstashed after it where
+    /// <paramref name="back"/> asks, and again where it failed without stopping for conflicts; else left in the stash list,
+    /// and said so. What came of it.</summary>
+    public async Task<VcsOutcome> StashedChangeAsync(Words what, Func<Task<VcsOutcome>> change, bool back)
+    {
+        VcsOutcome stashed = await StashAsync($"Changes stashed for {what.English}");
+        if (!stashed.Succeeded)
+        {
+            return stashed;
+        }
+        StashInfo? stash = (await StashesAsync()).FirstOrDefault();
+        VcsOutcome changed = await change();
+        if (stash is null)
+        {
+            return changed;
+        }
+        if (Merge.Operation is not MergeOperation.None || changed.Succeeded && !back)
+        {
+            return Report(changed.Succeeded, VcsWords.LeftStashed(changed.Said));
+        }
+        VcsOutcome unstashed = await UnstashAsync(stash, pop: true);
+        return !changed.Succeeded ? Report(false, unstashed.Succeeded ? VcsWords.UnstashedAgain(changed.Said) : VcsWords.NotUnstashedAgain(changed.Said, unstashed.Said))
+            : unstashed.Succeeded ? Report(true, VcsWords.UnstashedAfter(changed.Said))
+            : unstashed;
     }
 
     /// <summary>What a stash a checkout made says, beside the branch git names it was made on.</summary>

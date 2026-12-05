@@ -4,6 +4,7 @@ using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Text;
+using Passenger.Vcs;
 using Passenger.Workspace;
 
 namespace Passenger.App;
@@ -425,7 +426,20 @@ public static partial class Refusals
     /// the files it would write over there, or git's own words where it named none.</summary>
     public static Words CannotBring(string to, IReadOnlyList<string> files, string said) => files.Count == 0
         ? GitCannotBringSaying(to, said)
-        : GitCannotBringOver(to, files.Count <= 3 ? Plural.Listed(Words.Names(files)) : TwoFilesAndMore(files[0], files[1], files.Count - 2));
+        : GitCannotBringOver(to, FilesNamed(files));
+
+    /// <summary>Why <paramref name="what"/> (a checkout, a cherry-pick, a revert, a merge) was not made where nobody could be
+    /// asked of the uncommitted changes in its way: the files git would write over, or git's own words where it named none.</summary>
+    public static Words InTheWay(Words what, ChangesInTheWay inTheWay) => inTheWay.Files.Count == 0
+        ? UncommittedInTheWaySaying(what, inTheWay.Said)
+        : UncommittedInTheWay(FilesNamed(NamesOf(inTheWay)), what);
+
+    /// <summary>The names of the files in the way, as a question or a refusal names them.</summary>
+    public static IReadOnlyList<string> NamesOf(ChangesInTheWay inTheWay) => [.. inTheWay.Files.Select(Path.GetFileName).OfType<string>()];
+
+    /// <summary>Files named in a question or a refusal: each of up to three, else the first two and how many more.</summary>
+    public static Words FilesNamed(IReadOnlyList<string> files) =>
+        files.Count <= 3 ? Plural.Listed(Words.Names(files)) : TwoFilesAndMore(files[0], files[1], files.Count - 2);
 
     /// <summary>A .NET installed for every user that installs workloads into itself, not each user's own folder, which takes
     /// an administrator's rights: <paramref name="command"/> as an administrator runs it (<see cref="WorkloadInstalls.AsAdministrator"/>).</summary>

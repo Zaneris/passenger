@@ -101,8 +101,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ListMenus.Item(ActionTitles.NewBranch, () => NewBranchRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewTag, () => NewTagRequested?.Invoke(this, commit)),
             new Separator(),
-            ListMenus.Item(ToolWindowWords.CherryPick, () => IdeErrors.Observe(vcs.CherryPickAsync(commit.Hash))),
-            ListMenus.Item(ToolWindowWords.RevertCommit, () => IdeErrors.Observe(vcs.RevertAsync(commit.Hash))),
+            ListMenus.Item(ToolWindowWords.CherryPick, () => CherryPickRequested?.Invoke(this, commit)),
+            ListMenus.Item(ToolWindowWords.RevertCommit, () => RevertRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.InteractiveRebase, () => InteractiveRebaseRequested?.Invoke(this, commit), vcs.WhyNotInteractiveRebase),
             ListMenus.Sub(ToolWindowWords.ResetToHere,
                 ListMenus.Item(ToolWindowWords.ResetSoft, () => ResetRequested?.Invoke(this, (commit, ResetMode.Soft))),
@@ -259,6 +259,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>The commits from one up to HEAD to plan an interactive rebase of.</summary>
     public event EventHandler<CommitInfo>? InteractiveRebaseRequested;
+
+    /// <summary>A commit whose change to make again on the head, which the window asks of where changes not yet committed
+    /// are in its way.</summary>
+    public event EventHandler<CommitInfo>? CherryPickRequested;
+
+    /// <summary>A commit to undo by a new one, which the window asks of where changes not yet committed are in its way.</summary>
+    public event EventHandler<CommitInfo>? RevertRequested;
 
     /// <summary>A tag to make at a commit, asked for in the New Tag dialog.</summary>
     public event EventHandler<CommitInfo>? NewTagRequested;

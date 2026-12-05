@@ -2252,6 +2252,42 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>{said}, and the changes left on it were unstashed</value>
     <comment>What a checkout came to where it unstashed the changes left on the branch checked out again: what the checkout said first.</comment>
   </data>
+  <data name="CherryPickOf" xml:space="preserve">
+    <value>the cherry-pick of {commit}</value>
+    <comment>A clause naming a cherry-pick, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</comment>
+  </data>
+  <data name="RevertOf" xml:space="preserve">
+    <value>the revert of {commit}</value>
+    <comment>A clause naming a revert of a commit, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</comment>
+  </data>
+  <data name="MergeOf" xml:space="preserve">
+    <value>the merge of {branch} into {into}</value>
+    <comment>A clause naming a merge of a branch into the one checked out, said inside a question or a refusal of uncommitted changes in its way.</comment>
+  </data>
+  <data name="CheckoutOf" xml:space="preserve">
+    <value>the checkout of {to}</value>
+    <comment>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</comment>
+  </data>
+  <data name="InTheWayAsked" xml:space="preserve">
+    <value>Your changes to {files} are in the way of {what}. Stash them, or discard them?</value>
+    <comment>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</comment>
+  </data>
+  <data name="UnstashAfter" xml:space="preserve">
+    <value>Unstash them after {what}</value>
+    <comment>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</comment>
+  </data>
+  <data name="DiscardBefore" xml:space="preserve">
+    <value>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</value>
+    <comment>The question before uncommitted changes in a cherry-pick's, a revert's or a merge's way are discarded: {name} is the one file's name; {what} the operation, as a clause (the cherry-pick of a1b2c3d).</comment>
+  </data>
+  <data name="UnstashedAfter" xml:space="preserve">
+    <value>{said}, and your changes were unstashed</value>
+    <comment>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and unstashed after: what it said first.</comment>
+  </data>
+  <data name="LeftStashed" xml:space="preserve">
+    <value>{said}, and your changes stay in the stash list</value>
+    <comment>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and left stashed (as asked, or as it stopped for conflicts): what it said first.</comment>
+  </data>
   <data name="NoConflictsFound" xml:space="preserve">
     <value>No conflicts found</value>
     <comment>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</comment>
