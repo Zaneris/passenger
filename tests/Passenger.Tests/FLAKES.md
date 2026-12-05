@@ -53,6 +53,32 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   person …; it was titled nothing and filled in". **The test**: it held the report's language to "English (en)", the tag
   of a system asking for no region, where CI's Windows runner asks for en-US and the report rightly said "English
   (en-US)"; it now holds the tag in force (2befdc344).
+- `GodotExportTests`' `A_games_export_takes_its_templates_and_publishes_as_godot_would`, step 1, CI 47478022144 (the
+  macOS, Linux and Windows report lanes), at c12b823b4: "Waited 180 s for Make Godot's Solution to make Spinner.sln
+  (Spinner)". **The IDE**: a Godot game's folder, its .csproj beside its project.godot, opened as the folder then
+  (94d204e3d), so the solution Make Godot's Solution made turned the open folder into that solution, named Spinner, and
+  the status bar, showing the folder's name again as it changed, put it in place of what the action said before the test
+  read it; the folder opens as its project again (821d126e3, #2647), named as the solution the action makes, and the step
+  passes on the Mac with Godot 4.7.2.
+- `ToolWindowServesTests`' flow, step 4, CI 47478022144 (Linux gate shard 2's report lane, Windows report shard 3), at
+  c12b823b4: "Waited 180 s for the Game window's tab once a Godot project came". **The test**: under titled tabs a place's
+  foot lists only the windows open there since #2638 (8fcedffb6), Cubicle's unnamed windows closed, so the Game window
+  serves but stays closed as a Godot project comes; the step now finds it among its side's closed windows by a right
+  click beside its place's tabs, its tab coming as it is chosen there (73991a2e0).
+- `MauiXamlTests`' flow, step 2, CI 47478022144 (Linux and Windows report shards 1), at c12b823b4: "Expected: "Dark",
+  Actual: null". **The test**: the MAUI preview's choosers hold ComboBoxItems carrying their words since #2641
+  (579ee48d0), and two checks of the theme chooser still cast its chosen item to Words; they read it as the screen and
+  platform choosers' are read (a1cab0dc4).
+- `NUnitTests`' flow, step 5, CI 47478022144 (Linux gate shard 1's report lane, Windows report shard 1), at c12b823b4,
+  and on the Mac: "Waited 240 s for the run of the test at the caret". **The test**: a run ending in a failure chooses
+  its first failure in the Unit Tests window since #2644 (82f78ea84), and the step put the caret in the editor while the
+  Unit Tests window, which Show Unit Tests opened, held the keys, so Run Unit Tests ran the chosen row (Fails) alone;
+  the editor now takes the keys as a click putting the caret there gives them (e1c34276d).
+- `GameWindowsTests`, CI 47478022144 (Windows report shard 3), at c12b823b4: "its middle is 0C0C0C … the windows shown in
+  front of the game's over its place CASCADIA_HOSTING_WINDOW_CLASS …hosted-compute-agent". **The IDE**: a stopped game's
+  last picture was read from the screen at its place, where the runner's own console stood in front of the test's host,
+  as any window in front of Passenger's would; it is read from the game's own window as Windows composes it
+  (Windows.Graphics.Capture), and the test holds that under a window of its own over the place (7db02b48e).
 
 - `UnitTestsResponsivenessTests`' `The_tests_tree_keeps_up_with_thousands_of_results_and_typing_without_holding_the_window`,
   step 1, CI 47478022144 (Linux report shard 4, run in the gate's shard 1 job, and Windows report shard 2), at
